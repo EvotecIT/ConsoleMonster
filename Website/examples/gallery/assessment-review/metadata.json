@@ -1,0 +1,21 @@
+{
+  "slug": "assessment-review",
+  "title": "Assessment review",
+  "pitch": "Review completed checks in one table and keep the exact check source alongside the failure.",
+  "category": "Everyday",
+  "tags": ["table", "assessment", "source", "export"],
+  "terminal": { "width": 88, "height": 24 },
+  "runtime": { "powershell": "7.4+", "dotnet": "8.0+" },
+  "addons": [],
+  "makeItYours": [
+    "Project results from your assessment into check, target, status, and detail.",
+    "Use the same table in a terminal report or as part of an HTML export.",
+    "Select the relevant source excerpt and keep its original line numbers."
+  ],
+  "mode": "static",
+  "steps": 1,
+  "tier": "starter",
+  "useCase": "Use it when a failed check needs a report and its exact source.",
+  "featured": false,
+  "capture": { "states": [{}] }
+}

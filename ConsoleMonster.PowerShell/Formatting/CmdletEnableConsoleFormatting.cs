@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Management.Automation;
 using ConsoleMonster.Views;
+using ConsoleMonster.Widgets;
 
 namespace ConsoleMonster.PowerShell {
     /// <summary>Enables the everyday console views, native format commands and theme colours.</summary>
@@ -98,6 +99,14 @@ namespace ConsoleMonster.PowerShell {
         [PSDefaultValue(Help = "Standard")]
         public string ErrorLayout { get; set; } = "Standard";
 
+        /// <summary><para type="description">Compact keeps one line. TwoLine gives the input marker its own line. Requires the Prompt feature.</para></summary>
+        [Parameter, PSDefaultValue(Help = "Compact")]
+        public ShellPromptLayout PromptLayout { get; set; }
+
+        /// <summary><para type="description">Choose Path, Git, Duration and Status, or use None for just the input marker. Requires the Prompt feature.</para></summary>
+        [Parameter, PSDefaultValue(Help = "All")]
+        public ShellPromptSegments PromptSegments { get; set; } = ShellPromptSegments.All;
+
         /// <summary><para type="description">Replaces an existing Out-Default function, Write-Progress alias, or an Out-GridView function/alias when the native grid is unavailable (Disable-ConsoleFormatting puts it back). A working native Out-GridView is always kept. Prompt requires Force to replace oh-my-posh or Starship.</para></summary>
         [Parameter]
         [PSDefaultValue(Help = "$false")]
@@ -113,12 +122,12 @@ namespace ConsoleMonster.PowerShell {
         [PSDefaultValue(Help = "$false")]
         public SwitchParameter ProfileSnippet { get; set; }
 
-        /// <summary><para type="description">Also writes the Include, Exclude, ErrorLayout and NoBuiltIn choices to the settings file. Later, Enable-ConsoleFormatting without any of them uses the saved choices, so the profile line stays short. Enable-ConsoleFormatting -Save without them saves the default set.</para></summary>
+        /// <summary><para type="description">Also writes the feature, error layout, built-in view and prompt choices to the settings file. Later, Enable-ConsoleFormatting without any of them uses the saved choices. Enable-ConsoleFormatting -Save without them saves the default set.</para></summary>
         [Parameter]
         [PSDefaultValue(Help = "$false")]
         public SwitchParameter Save { get; set; }
 
-        private static readonly string[] Choices = { nameof(Include), nameof(Exclude), nameof(ErrorLayout), nameof(NoBuiltIn) };
+        private static readonly string[] Choices = { nameof(Include), nameof(Exclude), nameof(ErrorLayout), nameof(NoBuiltIn), nameof(PromptLayout), nameof(PromptSegments) };
 
         /// <inheritdoc />
         protected override void EndProcessing() {
@@ -126,7 +135,7 @@ namespace ConsoleMonster.PowerShell {
             if (!chosen && !Save.IsPresent) { UseSaved(); }
             var options = new ConsoleFormattingOptions {
                 Include = Include, Exclude = Exclude, Force = Force.IsPresent, BuiltIn = !NoBuiltIn.IsPresent,
-                ErrorLayout = ErrorLayout, ProfileSnippet = ProfileSnippet.IsPresent
+                ErrorLayout = ErrorLayout, ProfileSnippet = ProfileSnippet.IsPresent, PromptLayout = PromptLayout, PromptSegments = PromptSegments
             };
             if (ProfileSnippet.IsPresent) { ConsoleHostFormatting.Enable(this, options); return; }
             ConsoleFormattingFeature selected = ConsoleHostFormatting.Selected(options);
@@ -145,6 +154,10 @@ namespace ConsoleMonster.PowerShell {
                 else { WriteWarning("Settings file: Formatting.ErrorLayout: ignored invalid value '" + text + "'"); }
             }
             if (saved.TryGetValue("BuiltIn", out object? builtIn) && builtIn is bool flag) { NoBuiltIn = !flag; }
+            if (saved.TryGetValue(nameof(PromptLayout), out object? promptLayout) && promptLayout is string layoutName
+                && Enum.TryParse(layoutName, true, out ShellPromptLayout chosenLayout) && Enum.IsDefined(typeof(ShellPromptLayout), chosenLayout)) { PromptLayout = chosenLayout; }
+            if (saved.TryGetValue(nameof(PromptSegments), out object? promptSegments) && promptSegments is string segmentNames
+                && Enum.TryParse(segmentNames, true, out ShellPromptSegments chosenSegments) && (chosenSegments & ~ShellPromptSegments.All) == 0) { PromptSegments = chosenSegments; }
             WriteVerbose("Using the formatting saved in " + ConsoleSettings.FilePath + ".");
         }
 
@@ -164,6 +177,8 @@ namespace ConsoleMonster.PowerShell {
             if (Exclude != null) { saved[nameof(Exclude)] = Names(Exclude); }
             saved[nameof(ErrorLayout)] = ErrorLayout;
             saved["BuiltIn"] = !NoBuiltIn.IsPresent;
+            if (PromptLayout != ShellPromptLayout.Compact) { saved[nameof(PromptLayout)] = PromptLayout.ToString(); }
+            if (PromptSegments != ShellPromptSegments.All) { saved[nameof(PromptSegments)] = PromptSegments.ToString(); }
             try {
                 ConsoleSettings.SaveSection("Formatting", saved);
             } catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException) {

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Management.Automation;
+using System.Management.Automation.Language;
 using ConsoleMonster.Data;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Widgets;
@@ -10,8 +11,8 @@ using ConsoleMonster.Widgets;
 namespace ConsoleMonster.PowerShell {
     public abstract partial class ConsoleDisplayCmdlet {
         private void ValidateView(string view) {
-            if (AsWidget.IsPresent && (view.Equals("Table", StringComparison.OrdinalIgnoreCase) || view.Equals("Auto", StringComparison.OrdinalIgnoreCase))) {
-                throw new PSArgumentException("Use New-ConsoleTable to build a table, for example: Get-Process | New-ConsoleTable -Property ProcessName, Id. AsWidget captures List, Tree, Code, Json, Error or Markdown views.");
+            if (AsWidget.IsPresent && view.Equals("Auto", StringComparison.OrdinalIgnoreCase)) {
+                throw new PSArgumentException("AsWidget requires an explicit view such as Table, List, Tree, Code, Json, Error or Markdown.");
             }
             const string common = "InputObject Content Title Width Culture AsWidget PassThru View";
             string specific;
@@ -20,7 +21,7 @@ namespace ConsoleMonster.PowerShell {
                 case "table": specific = "Property GroupBy ShowTotals MaxRows Border Caption CardsBelow NoHeaderSeparator Expand StatusProperty ShowGroupColumn NoSort Wrap TitleIndent WrapHeaders KeepAllColumns GroupHeadersAsRows RecordViewRows ShowKeyField NoHiddenColumns NoStableWidths NoHeader RowTitles ShowSubtotals TotalLabel WrapLines TotalRowCount Presentation"; break;
                 case "list": specific = "Property GroupBy ShowEmpty Depth"; break;
                 case "tree": specific = "Property Depth MaxItems MaxNodes Exclude"; break;
-                case "code": specific = "Path Language LineNumbers FirstLine MaxLines Highlight Wrap NoTitle"; break;
+                case "code": specific = "Path Language LineNumbers FirstLine SourceLines FunctionName MaxLines Highlight Wrap NoTitle"; break;
                 case "json": specific = "Path Depth LineNumbers FirstLine MaxLines Highlight Wrap NoTitle"; break;
                 case "error": specific = "ShowFrameworkFrames MaxFrames NoStack ErrorLayout MaxInner NoSource"; break;
                 case "markdown": specific = "Path NoPager"; break;
@@ -51,14 +52,30 @@ namespace ConsoleMonster.PowerShell {
             }
         }
 
-        private IWidget BuildCodeView(IReadOnlyList<PSObject> items, bool json) => Views.ConsoleView.BuildCode(
-            items.Select(item => PSText.Unwrap(item) is string text ? (object?)text : item).ToArray(),
-            new Views.ConsoleViewOptions {
+        private IWidget BuildCodeView(IReadOnlyList<PSObject> items, bool json) {
+            object?[] input = items.Select(item => PSText.Unwrap(item) is string text ? (object?)text : item).ToArray();
+            int[]? sourceLines = SourceLines;
+            int firstLine = FirstLine;
+            if (FunctionName != null) {
+                if (sourceLines != null) { throw new PSArgumentException("Choose SourceLines or FunctionName."); }
+                if (input.Any(item => !(item is string))) { throw new PSArgumentException("FunctionName needs PowerShell source text."); }
+                string text = string.Join("\n", input);
+                ScriptBlockAst ast = Parser.ParseInput(text, out _, out ParseError[] errors);
+                if (errors.Length != 0) { throw new PSArgumentException(errors[0].Message); }
+                FunctionDefinitionAst[] functions = ast.FindAll(node => node is FunctionDefinitionAst function
+                    && function.Name.Equals(FunctionName, StringComparison.OrdinalIgnoreCase), true).Cast<FunctionDefinitionAst>().ToArray();
+                if (functions.Length != 1) { throw new PSArgumentException("Expected one function named '" + FunctionName + "'."); }
+                firstLine = checked(FirstLine + functions[0].Extent.StartLineNumber - 1);
+                input = new object?[] { functions[0].Extent.Text };
+            }
+            return Views.ConsoleView.BuildCode(input, new Views.ConsoleViewOptions {
                 View = json ? Views.ConsoleViewKind.Json : Views.ConsoleViewKind.Code,
-                Language = Language, Path = Path, LineNumbers = LineNumbers.IsPresent, FirstLine = FirstLine,
+                Language = FunctionName != null && string.Equals(Language, "Auto", StringComparison.OrdinalIgnoreCase) ? "PowerShell" : Language, Path = Path,
+                LineNumbers = LineNumbers.IsPresent || FunctionName != null, FirstLine = firstLine, SourceLines = sourceLines,
                 Wrap = Wrap.IsPresent, MaxLines = MaxLines, Title = PSText.Markup(Title), NoTitle = NoTitle.IsPresent,
                 Highlight = Highlight, MaxDepth = Depth, Shape = Binding.PSShaping.Options()
             });
+        }
 
         private IWidget BuildErrorView(IReadOnlyList<PSObject> items) => Views.ConsoleView.BuildErrors(
             items.Select(item => (object?)PSErrors.Describe(PSText.Unwrap(item)!, !string.Equals(ErrorLayout, "Standard", StringComparison.OrdinalIgnoreCase))).ToArray(),

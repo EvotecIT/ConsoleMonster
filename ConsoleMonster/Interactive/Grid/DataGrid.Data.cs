@@ -13,7 +13,7 @@ namespace ConsoleMonster.Interactive {
         }
 
         private void Rebuild(object? focused = null) {
-            focused ??= CurrentRowCore?.Id;
+            focused ??= CurrentRowCore?.Id ?? _emptyFilterFocus;
             string[] words = _filter.Trim().Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
             List<int> shown = ShownColumns();
             _order = Sorted(AllRows());
@@ -21,6 +21,7 @@ namespace ConsoleMonster.Interactive {
             _markedSelection = null;
             int keep = focused == null ? -1 : _visible.FindIndex(i => Equals(_rows[i].Id, focused));
             _cursor = keep < 0 ? Clamp(_cursor) : keep;
+            _emptyFilterFocus = _visible.Count == 0 ? focused : null;
             _dragAnchor = -1;
         }
 

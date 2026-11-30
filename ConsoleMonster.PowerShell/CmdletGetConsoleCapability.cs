@@ -23,12 +23,16 @@ namespace ConsoleMonster.PowerShell {
     /// Get-ConsoleDemo -Slug 'welcome-rich' | Select-Object -ExpandProperty Source</code>
     /// </example>
     [Cmdlet(VerbsCommon.Get, "ConsoleCapability", HelpUri = "https://consolemonster.dev/powershell/commands/get-consolecapability/")]
-    [OutputType(typeof(TerminalProfile))]
+    [OutputType(typeof(TerminalProfile), typeof(string))]
     public sealed class CmdletGetConsoleCapability : NoPipelineInputCmdlet {
         /// <summary><para type="description">Detect again instead of returning the cached profile.</para></summary>
         [Parameter]
         [PSDefaultValue(Help = "$false")]
         public SwitchParameter Refresh { get; set; }
+
+        /// <summary><para type="description">Returns the decision lines directly, including any PowerShell host width override.</para></summary>
+        [Parameter, PSDefaultValue(Help = "$false")]
+        public SwitchParameter Explain { get; set; }
 
         /// <inheritdoc />
         protected override void ProcessWithoutPipelineInput() {
@@ -38,8 +42,11 @@ namespace ConsoleMonster.PowerShell {
             // Report the width cmdlets use: output written through the host follows the host's width unless COLUMNS sets it.
             TerminalProfile profile = Terminal.GetCurrentProfile();
             int width = HostOutput.UseHost(this, profile) ? HostWidth.Resolve(Host, profile) : profile.Width;
-            WriteObject(width == profile.Width ? profile
-                : profile.WithSize(width, profile.Height).WithDecision("width: " + width.ToString(System.Globalization.CultureInfo.InvariantCulture) + " (PowerShell host; COLUMNS sets it for redirected output)"));
+            if (width != profile.Width) {
+                profile = profile.WithSize(width, profile.Height).WithDecision("width: " + width.ToString(System.Globalization.CultureInfo.InvariantCulture) + " (PowerShell host; COLUMNS sets it for redirected output)");
+            }
+            if (Explain.IsPresent) { WriteObject(profile.Decisions, true); }
+            else { WriteObject(profile); }
         }
     }
 }

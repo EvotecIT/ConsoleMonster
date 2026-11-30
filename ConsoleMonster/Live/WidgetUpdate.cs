@@ -131,6 +131,13 @@ namespace ConsoleMonster.Live {
             get => _clearRows;
             set { _clearRows = value; _bound.Add(nameof(ClearRows)); }
         }
+
+        private string? _filter;
+        /// <summary>Sets a live table's literal filter. An empty value shows all rows.</summary>
+        public string? Filter {
+            get => _filter;
+            set { _filter = value; _bound.Add(nameof(Filter)); }
+        }
         private int[]? _index;
         /// <summary>The zero-based cell positions.</summary>
         public int[]? Index {

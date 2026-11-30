@@ -37,6 +37,9 @@ namespace ConsoleMonster.Views {
         /// <summary>The first displayed code line number.</summary>
         public int FirstLine { get; set; } = 1;
 
+        /// <summary>An inclusive, one-based pair of source line numbers for Code views.</summary>
+        public int[]? SourceLines { get; set; }
+
         /// <summary>The maximum displayed code lines.</summary>
         public int MaxLines { get; set; } = 2000;
 

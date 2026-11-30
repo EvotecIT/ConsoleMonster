@@ -22,6 +22,7 @@ namespace ConsoleMonster.Interactive {
         private List<int> _order = new List<int>();
         private IReadOnlyList<object?>? _markedSelection;
         private int _cursor;
+        private object? _emptyFilterFocus;
         private int _top;
         private int _pageRows = 10;
         private string _filter = string.Empty;

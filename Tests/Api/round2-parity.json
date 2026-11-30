@@ -1064,6 +1064,46 @@
           "MemberKind": "HostPolicy",
           "Conversion": "SettingsFile",
           "Reason": "Writes the Include, Exclude, ErrorLayout and BuiltIn choices to the Formatting section of the settings file; a later call without them reads that section."
+        },
+        {
+          "Parameter": "PromptLayout",
+          "ParameterType": "ConsoleMonster.Widgets.ShellPromptLayout",
+          "Default": "Compact",
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.PowerShell.ConsoleFormattingOptions",
+          "Member": "PromptLayout",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "ConsoleMonster.Widgets.ShellPromptLayout",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "PromptSegments",
+          "ParameterType": "ConsoleMonster.Widgets.ShellPromptSegments",
+          "Default": "All",
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.PowerShell.ConsoleFormattingOptions",
+          "Member": "PromptSegments",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "ConsoleMonster.Widgets.ShellPromptSegments",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
         }
       ]
     },
@@ -1421,6 +1461,25 @@
           "Nullable": "NotNull",
           "Writable": true,
           "Static": false
+        },
+        {
+          "Parameter": "LinesPerPage",
+          "ParameterType": "System.Nullable`1[System.Int32]",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Widgets.CodeView",
+          "Member": "Paginate",
+          "MemberKind": "Method",
+          "Argument": "linesPerPage",
+          "Conversion": "OptionalPageSize",
+          "CSharpTypeName": "System.Int32",
+          "Reason": "The optional page count invokes CodeView.Paginate before exporting each page."
         }
       ]
     },
@@ -2199,6 +2258,21 @@
           "MemberKind": "HostPolicy",
           "Conversion": "HostPolicy",
           "Reason": "Requests fresh detection instead of the host-cached terminal profile."
+        },
+        {
+          "Parameter": "Explain",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "ShellOutputPolicy",
+          "Reason": "Emits the decision lines from TerminalProfile.Decisions directly to the PowerShell pipeline."
         }
       ]
     },
@@ -12788,6 +12862,26 @@
           "Nullable": "NotNull",
           "Writable": true,
           "Static": false
+        },
+        {
+          "Parameter": "Filter",
+          "ParameterType": "System.String",
+          "Default": "",
+          "Sets": [
+            {
+              "Name": "Live",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Widgets.LiveTable",
+          "Member": "Filter",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.String",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
         }
       ],
       "SetBindings": [
@@ -17423,6 +17517,41 @@
           "Nullable": "NotNull",
           "Writable": true,
           "Static": false
+        },
+        {
+          "Parameter": "FunctionName",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "ShellOutputPolicy",
+          "Reason": "PowerShell resolves the exact source extent with its native AST. C# can use CodeView.FromLines or pass an already-selected extent."
+        },
+        {
+          "Parameter": "SourceLines",
+          "ParameterType": "System.Int32[]",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Views.ConsoleViewOptions",
+          "Member": "SourceLines",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Int32[]",
+          "Nullable": "Nullable",
+          "Writable": true,
+          "Static": false
         }
       ]
     },
@@ -20358,6 +20487,21 @@
           "Nullable": "NotNull",
           "Writable": true,
           "Static": false
+        },
+        {
+          "Parameter": "AsWidget",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "ShellOutputPolicy",
+          "Reason": "Returns the configured table. C# construction already returns a reusable table."
         }
       ],
       "ShortcutOf": "Show-Console",
@@ -21171,6 +21315,11 @@
               "Mandatory": false
             },
             {
+              "Name": "FilterRows",
+              "Position": -2147483648,
+              "Mandatory": false
+            },
+            {
               "Name": "Cells",
               "Position": -2147483648,
               "Mandatory": false
@@ -21354,6 +21503,11 @@
               "Mandatory": false
             },
             {
+              "Name": "FilterRows",
+              "Position": -2147483648,
+              "Mandatory": false
+            },
+            {
               "Name": "Cells",
               "Position": -2147483648,
               "Mandatory": false
@@ -21519,6 +21673,11 @@
               "Mandatory": true
             },
             {
+              "Name": "FilterRows",
+              "Position": 0,
+              "Mandatory": true
+            },
+            {
               "Name": "Cells",
               "Position": 0,
               "Mandatory": true
@@ -21555,6 +21714,26 @@
           "MemberKind": "Method",
           "Conversion": "Identity",
           "CSharpTypeName": "System.String"
+        },
+        {
+          "Parameter": "Filter",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "FilterRows",
+              "Position": -2147483648,
+              "Mandatory": true
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Live.WidgetUpdate",
+          "Member": "Filter",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.String",
+          "Nullable": "Nullable",
+          "Writable": true,
+          "Static": false
         }
       ],
       "SetBindings": [
@@ -30330,7 +30509,9 @@
     "ConsoleMonster.Export.OutputFormat",
     "ConsoleMonster.Icon",
     "ConsoleMonster.ThemeMode",
-    "ConsoleMonster.Tone"
+    "ConsoleMonster.Tone",
+    "ConsoleMonster.Widgets.ShellPromptLayout",
+    "ConsoleMonster.Widgets.ShellPromptSegments"
   ],
   "RelatedBindings": [
     {
@@ -32947,6 +33128,24 @@
       "Command": "New-ConsoleFacts",
       "Parameter": "InputObject",
       "Reason": "Fact records supply values, labels, captions, presenters, roles and line breaks to the shared widget."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.ShellPrompt",
+      "Member": "Layout",
+      "MemberId": "ConsoleMonster.Widgets.ShellPrompt.Layout",
+      "CSharpTypeName": "ConsoleMonster.Widgets.ShellPromptLayout",
+      "Command": "Enable-ConsoleFormatting",
+      "Parameter": "PromptLayout",
+      "Reason": "The PowerShell prompt installer applies the same setting to ShellPrompt."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.ShellPrompt",
+      "Member": "Segments",
+      "MemberId": "ConsoleMonster.Widgets.ShellPrompt.Segments",
+      "CSharpTypeName": "ConsoleMonster.Widgets.ShellPromptSegments",
+      "Command": "Enable-ConsoleFormatting",
+      "Parameter": "PromptSegments",
+      "Reason": "The PowerShell prompt installer applies the same setting to ShellPrompt."
     }
   ],
   "Endings": [
@@ -33916,6 +34115,14 @@
         {
           "Noun": "Markdown",
           "Reason": "Concrete Markdown composition uses generated property setters without a polymorphic Build or cast."
+        },
+        {
+          "Noun": "Code",
+          "Reason": "PowerShell builds a code widget with Show-Console -View Code -AsWidget."
+        },
+        {
+          "Noun": "ShellPrompt",
+          "Reason": "PowerShell installs a prompt with Enable-ConsoleFormatting -Include Prompt; embedding hosts can also construct a prompt view."
         }
       ],
       "PrimaryInputs": [
@@ -34110,6 +34317,14 @@
           "Parameter": "WidgetId",
           "Position": 0,
           "Reason": "The live widget identity is fixed at construction; remaining settings use the typed chain."
+        },
+        {
+          "Noun": "Code",
+          "Argument": "text",
+          "Command": "Show-Console",
+          "Parameter": "InputObject",
+          "Position": 0,
+          "Reason": "Source text is the primary value in both code view entry points."
         }
       ],
       "Pattern": "Ui.{Noun}()",

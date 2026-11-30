@@ -13,6 +13,19 @@ using Xunit;
 namespace ConsoleMonster.Tests.Highlighting {
     /// <summary>The highlighting engine: token goldens per language, smart values, detection, safety and the code view.</summary>
     public sealed class HighlighterTests {
+        [Fact]
+        public void SelectedSourceKeepsOriginalNumbersOnEveryPage() {
+            var code = CodeView.FromLines("skip\r\nselected\r\nmarked\r\nlast\r\nskip", 2, 4, "Text").HighlightLines(3);
+            var pages = code.Paginate(2);
+            Assert.Equal(2, pages.Count);
+            Assert.Equal(4, pages[1].FirstLine);
+            Assert.Contains("3", TestTerminal.RenderText(pages[0], 40, glyphs: GlyphTier.Ascii));
+            Assert.DoesNotContain("skip", TestTerminal.RenderText(pages[0], 40, glyphs: GlyphTier.Ascii));
+            Assert.Contains("last", TestTerminal.RenderText(pages[1], 40, glyphs: GlyphTier.Ascii));
+            Assert.All(pages[1].Rows(2, Terminal.CreateContext(TerminalProfile.Fixed(2, 10, glyphs: GlyphTier.Ascii))),
+                row => Assert.InRange(row.Width, 0, 2));
+        }
+
         private static readonly Dictionary<string, string> Samples = new Dictionary<string, string> {
             ["json"] = "{\n  \"name\": \"ConsoleMonster\",\n  \"version\": 2.0,\n  \"tags\": [\"console\", \"tui\"],\n  \"stable\": false,\n  \"license\": null,\n  oops\n}",
             ["powershell"] = "# Deploy the agent\nfunction Publish-Agent {\n    param([string] $Path = 'C:\\Agent', [int] $Retries = 3)\n    <# block #>\n    if ($Retries -gt 0 -and $env:CI) {\n        Get-ChildItem -Path $Path | Where-Object { $_.Length -gt 10MB }\n        Write-Host \"Copied $Path to `\"$Target`\"\" -ForegroundColor Green\n    }\n    return $true\n}",

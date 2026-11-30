@@ -32,6 +32,17 @@ Describe 'Show-ConsoleCode, Show-Console -View Json and smart highlighting' {
         { 'x' | Show-Console -Language Klingon -View Code } | Should -Throw '*Unknown language*'
     }
 
+    It 'selects the exact function without evaluating it and exports numbered pages' {
+        $scriptText = "# header`nfunction Test-Selected {`n throw 'Do not invoke'`n}; function Test-Other { 2 }`n"
+        $code = $scriptText | Show-Console -View Code -FunctionName Test-Selected -AsWidget
+        $code.FirstLine | Should -Be 2
+        $code.Text | Should -Not -Match 'Test-Other'
+        $target = Join-Path $TestDrive 'slide.svg'
+        $pages = @($code | Export-ConsoleFrame -Format Svg -LinesPerPage 2 -Path $target -PassThru)
+        $pages.Name | Should -Be @('slide-001.svg', 'slide-002.svg')
+        (Get-Content -LiteralPath $pages[0].FullName -Raw) | Should -Match 'Donotinvoke'
+    }
+
     It 'converts objects to JSON with Show-ConsoleJson' {
         $view = [pscustomobject] @{ Name = 'alpha'; Count = 7; Tags = @('a', 'b') } | Show-Console -AsWidget -View Json
         $view.Text | Should -Match '"Name":\s+"alpha"'

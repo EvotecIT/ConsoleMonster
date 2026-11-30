@@ -7,6 +7,11 @@ using ConsoleMonster.Interactive;
 namespace ConsoleMonster {
     /// <summary>Passive widgets and validated construction definitions. Typed renderer factories retain C# handles; Chart and Progress expose the shared polymorphic definitions.</summary>
     public static partial class Ui {
+        /// <summary>A shell prompt with the same segments and layout as PowerShell's prompt feature.</summary>
+        public static ShellPrompt ShellPrompt() => new ShellPrompt();
+
+        /// <summary>Source text with syntax highlighting, line numbers, selection and pagination.</summary>
+        public static CodeView Code(string text) => CodeView.For(text, null);
         /// <summary>Retained tabs with keyboard and pointer navigation.</summary>
         public static Tabs Tabs() => new Tabs();
         /// <summary>Swappable regions that show one active subtree at narrow widths.</summary>

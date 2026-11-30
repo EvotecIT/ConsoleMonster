@@ -58,6 +58,10 @@ namespace ConsoleMonster.PowerShell {
         [PSDefaultValue(Help = "0")]
         public int Height { get; set; }
 
+        /// <summary><para type="description">Split a single code view into pages of this many source lines. Multiple files get numbered suffixes; without Path each page goes to the pipeline.</para></summary>
+        [Parameter, ValidateRange(1, 2000)]
+        public int? LinesPerPage { get; set; }
+
         /// <summary><para type="description">Auto (both HTML renderings), Dark, Light, HighContrast, or Current: the theme in use on the background it is made for. Without -Theme, Current is used when a theme was chosen (Set-ConsoleTheme, Set-ConsoleSetting Theme, CONSOLEMONSTER_THEME or the settings file), so the export looks like your terminal; otherwise Auto. Raster Auto uses Dark.</para></summary>
         [Parameter]
         [PSDefaultValue(Help = "Auto")]
@@ -135,21 +139,37 @@ namespace ConsoleMonster.PowerShell {
                 WindowChrome = ChromeStyle != WindowChromeStyle.None, ChromeStyle = ChromeStyle,
                 FontSize = FontSize
             };
+            string? path = Path == null ? null : SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path);
+            if (LinesPerPage.HasValue) {
+                if (_items.Count != 1 || PSText.Unwrap(_items[0]) is not ConsoleMonster.Widgets.CodeView code) {
+                    throw new PSArgumentException("LinesPerPage requires one Code view from Show-Console -View Code -AsWidget.");
+                }
+                IReadOnlyList<ConsoleMonster.Widgets.CodeView> pages = code.Paginate(LinesPerPage.Value);
+                for (int i = 0; i < pages.Count; i++) {
+                    string? pagePath = path == null || pages.Count == 1 ? path
+                        : System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path)!,
+                            System.IO.Path.GetFileNameWithoutExtension(path) + "-" + (i + 1).ToString("D3", System.Globalization.CultureInfo.InvariantCulture) + System.IO.Path.GetExtension(path));
+                    Export(new object[] { pages[i] }, pagePath, format, graphics, options);
+                }
+                return;
+            }
+            Export(_items, path, format, graphics, options);
+        }
+
+        private void Export(IReadOnlyList<object> items, string? target, string format, bool graphics, ExportOptions options) {
             if (graphics) {
-                string? target = Path == null ? null : SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path);
-                object result = GraphicsExportBridge.Frame(_items, target, Preset, FontFamily, Fit, Background, BackgroundColor, BackgroundEndColor, options, this, MaxFontSize, FontFallbacks);
+                object result = GraphicsExportBridge.Frame(items, target, Preset, FontFamily, Fit, Background, BackgroundColor, BackgroundEndColor, options, this, MaxFontSize, FontFallbacks);
                 if (target == null || PassThru.IsPresent) { WriteObject(result, false); }
                 return;
             }
-            string document = PSOutputExport.Document(_items, format, options, this);
-            if (Path == null) {
+            string document = PSOutputExport.Document(items, format, options, this);
+            if (target == null) {
                 WriteObject(document);
                 return;
             }
-            string path = SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path);
-            File.WriteAllText(path, document, new UTF8Encoding(false));
+            File.WriteAllText(target, document, new UTF8Encoding(false));
             if (PassThru.IsPresent) {
-                WriteObject(new FileInfo(path));
+                WriteObject(new FileInfo(target));
             }
         }
 

@@ -145,6 +145,14 @@ namespace ConsoleMonster.PowerShell {
         [PSDefaultValue(Help = "1")]
         public override int FirstLine { get; set; } = 1;
 
+        /// <summary><para type="description">Code view: the first and last source line to show, inclusive.</para></summary>
+        [Parameter, ValidateCount(2, 2)]
+        public override int[]? SourceLines { get; set; }
+
+        /// <summary><para type="description">Code view: select one PowerShell function by name without running the script.</para></summary>
+        [Parameter]
+        public override string? FunctionName { get; set; }
+
         /// <summary><para type="description">Maximum displayed code lines; default 2000.</para></summary>
         [Parameter(DontShow = true)]
         [PSDefaultValue(Help = "2000")]

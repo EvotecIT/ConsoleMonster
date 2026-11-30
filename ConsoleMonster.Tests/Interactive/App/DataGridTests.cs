@@ -58,6 +58,18 @@ namespace ConsoleMonster.Tests.Interactive.App {
         }
 
         [Fact]
+        public void AnEmptyFilterKeepsTheFocusedKeyAcrossRefresh() {
+            using var grid = new DataGrid("Rows", Listing("a", "b", "c"));
+            grid.Move(1);
+            grid.Filter = "missing";
+            Assert.Null(grid.CurrentRow);
+            grid.SetRows(new[] { new GridRow("new b", "b") { Id = "b" }, new GridRow("new c", "c") { Id = "c" } });
+            FrameComposer.RenderBlock(grid, 30, Context);
+            grid.Filter = "";
+            Assert.Equal("new b", grid.CurrentRow!.Item);
+        }
+
+        [Fact]
         public async Task LargeListingOnlyStartsVisibleCellsAndRepaintsCompletedValues() {
             int started = 0;
             var firstStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);

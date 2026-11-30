@@ -75,6 +75,10 @@ namespace ConsoleMonster.PowerShell {
         public virtual string[]? Highlight { get; set; }
         /// <summary><para type="description">The first code line number; default one.</para></summary>
         public virtual int FirstLine { get; set; } = 1;
+        /// <summary><para type="description">Selects an inclusive pair of source lines.</para></summary>
+        public virtual int[]? SourceLines { get; set; }
+        /// <summary><para type="description">Selects one PowerShell function by name.</para></summary>
+        public virtual string? FunctionName { get; set; }
         /// <summary><para type="description">Maximum displayed code lines; default 2000.</para></summary>
         public virtual int MaxLines { get; set; } = 2000;
         /// <summary><para type="description">Hides a code file title.</para></summary>
