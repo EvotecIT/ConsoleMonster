@@ -24,6 +24,7 @@ namespace ConsoleMonster.PowerShell {
             Table? table = null;
             string? title = null;
             bool sectionGroups = capture?.Presentation?.GroupHeadersAsRows == true;
+            bool autoSize = false;
             bool pendingGroup = false;
             int rowIndex = 0;
             ShapeOptions shapeOptions = PSShaping.Options();
@@ -43,6 +44,7 @@ namespace ConsoleMonster.PowerShell {
                     case "FormatStartData":
                         Flush();
                         shape = Get(record, "shapeInfo");
+                        autoSize = Get(record, "autosizeInfo") != null;
                         string shapeType = Raw(shape)?.GetType().Name ?? string.Empty;
                         if (shapeType != "TableHeaderInfo" && shapeType != "ListViewHeaderInfo") { return false; }
                         // Page decorations and custom controls are deliberately left to the native renderer.
@@ -75,12 +77,12 @@ namespace ConsoleMonster.PowerShell {
                                     PSFormatting.SharedTitle(new[] { capture.Sources[rowIndex] }, capture.Presentation.Title);
                                 if (table != null && table.Title != Markup.Escape(tableTitle ?? string.Empty)) { Flush(); }
                                 if (table == null) {
-                                    table = TableFor(shape, tableTitle, Bool(entry, "multiLine"));
+                                    table = TableFor(shape, tableTitle, Bool(entry, "multiLine"), autoSize);
                                     table.GroupHeadersAsRows = true;
                                     pendingGroup = true;
                                 }
                                 if (pendingGroup) { table.Group(Markup.Escape(title ?? string.Empty)); pendingGroup = false; }
-                            } else { table ??= TableFor(shape, title, Bool(entry, "multiLine")); }
+                            } else { table ??= TableFor(shape, title, Bool(entry, "multiLine"), autoSize); }
                             // A valid native wildcard can match no properties. Preserve its native empty shape.
                             if (table.Columns.Count == 0) { return false; }
                             if (capture != null && capture.Columns.Count > 0 && rowIndex < capture.Rows.Count) {
@@ -139,13 +141,14 @@ namespace ConsoleMonster.PowerShell {
         private static TableCell FormattedCell(object? value, string text, string name) => CellPresenters.ForStatus(name, value) != null && StatusEnumPresenter.TryRead(Convert.ToString(value, CultureInfo.CurrentCulture), out StatusKind status)
             ? TableCell.ForStatus(status, text) : new TableCell(Markup.Escape(text));
 
-        private static Table TableFor(object? shape, string? title, bool wrap) {
+        private static Table TableFor(object? shape, string? title, bool wrap, bool autoSize) {
             Table table = new Table { Title = Markup.Escape(title ?? string.Empty), ShowHeader = !Bool(shape, "hideHeader"), RecordViewRows = 0, CardsBelow = 0, WrapLines = wrap ? 0 : 1 };
             foreach (object column in Items(Get(shape, "tableColumnInfoList"))) {
                 string label = String(Get(column, "label"));
                 if (label.Length == 0) { label = String(Get(column, "propertyName")); }
                 int alignment = Number(Get(column, "alignment"));
-                int width = Number(Get(column, "width"));
+                // AutoSize lets the renderer fit the measured values even when the header declares a width.
+                int width = autoSize ? 0 : Number(Get(column, "width"));
                 table.Column(new TableColumn(Markup.Escape(label)) {
                     Alignment = alignment == (int)Alignment.Center ? HorizontalAlignment.Center : alignment == (int)Alignment.Right ? HorizontalAlignment.Right : HorizontalAlignment.Left,
                     Width = width > 0 ? width : (int?)null,
