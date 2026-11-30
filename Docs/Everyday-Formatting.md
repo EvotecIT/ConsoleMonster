@@ -234,7 +234,7 @@ PowerShell's public view metadata can omit custom group headers. Named views wit
 | --- | --- |
 | `-Property` | Names, wildcards and calculated properties select columns, list fields or wide values. Labels, format strings, alignment and declared widths retain native semantics. Table/list cells use raw evaluated values through the shared presenters. |
 | `-GroupBy` | PowerShell's group labels head each group, in native order. |
-| `-AutoSize` | Native values and width hints feed ConsoleMonster's measured layout; wide output calculates how many values fit. |
+| `-AutoSize` | Tables measure the displayed values and fit them to the available width. Wide output calculates how many values fit across. |
 | `-Wrap` | Table cells show all wrapped lines; without it they truncate to one line. |
 | `-HideTableHeaders` | Suppresses the table's header row. |
 | `-View` | Selects PowerShell's named table, list or wide view. Custom controls and page decorations retain the native rendering route. |

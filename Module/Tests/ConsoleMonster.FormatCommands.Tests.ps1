@@ -53,6 +53,34 @@ foreach ($width in 20, 21, 40, 41, 80) {
         $text | Should -Match 'WIDE_FIT_OK'
     }
 
+    It 'fits Format-Table AutoSize columns to content and honors declared widths otherwise' {
+        $text = Invoke-EverydayChild @'
+$longName = 'A longer name that fits'
+$values = @(
+    [pscustomobject]@{ Name = 'Short'; State = 'Pass' }
+    [pscustomobject]@{ Name = $longName; State = 'Fail' }
+)
+$columns = @(
+    @{ Label = 'Name'; Expression = 'Name'; Width = 9 }
+    'State'
+)
+$adapterType = (Get-Command Show-Console).ImplementingType.Assembly.GetType('ConsoleMonster.PowerShell.CmdletOutConsoleFormatCommand')
+$adapter = [Management.Automation.CmdletInfo]::new('Out-ConsoleFormatCommand', $adapterType)
+$fixed = $values | Microsoft.PowerShell.Utility\Format-Table -Property $columns |
+    & $adapter -AsWidget | Export-ConsoleFrame -Format Text -Width 80
+if ($fixed.Contains($longName) -or -not $fixed.Contains('A long') -or -not $fixed.Contains('Short')) {
+    throw "Format-Table did not honor the declared width.`n$fixed"
+}
+$sized = $values | Microsoft.PowerShell.Utility\Format-Table -Property $columns -AutoSize |
+    & $adapter -AsWidget | Export-ConsoleFrame -Format Text -Width 80
+if (-not $sized.Contains($longName)) {
+    throw "Format-Table -AutoSize truncated text that fits in the console.`n$sized"
+}
+'TABLE_AUTOSIZE_OK'
+'@
+        $text | Should -Match 'TABLE_AUTOSIZE_OK'
+    }
+
     It 'preserves exact native records, captures and file bytes for Format-<Kind>' -ForEach @(
         @{ Kind = 'Table'; Arguments = "-Property Name, State -GroupBy Site -AutoSize -Wrap -HideTableHeaders" }
         @{ Kind = 'List'; Arguments = "-Property N*, @{Label='Health';Expression={ `$_.State }} -GroupBy Site" }
