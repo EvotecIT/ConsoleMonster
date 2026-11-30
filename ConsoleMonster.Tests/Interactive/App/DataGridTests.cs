@@ -63,7 +63,7 @@ namespace ConsoleMonster.Tests.Interactive.App {
             grid.Move(1);
             grid.Filter = "missing";
             Assert.Null(grid.CurrentRow);
-            grid.SetRows(new[] { new GridRow("new b", "b") { Id = "b" }, new GridRow("new c", "c") { Id = "c" } });
+            grid.SetRows(new[] { new GridRow("new c", "c") { Id = "c" }, new GridRow("new b", "b") { Id = "b" } });
             FrameComposer.RenderBlock(grid, 30, Context);
             grid.Filter = "";
             Assert.Equal("new b", grid.CurrentRow!.Item);

@@ -160,7 +160,7 @@ namespace ConsoleMonster.Widgets {
                     rows.Add(new StyledLine(spans));
                 }
             }
-            int total = TotalLines();
+            int total = TotalLines(Text);
             if (total > shown) {
                 int more = total - shown;
                 StyledLine note = StyledLine.From(new string(' ', gutter) + Localization.WidgetLabels.Format(more == 1 ? Localization.WidgetLabels.Current.OneMoreLine : Localization.WidgetLabels.Current.ManyMoreLines, more.ToString(CultureInfo.InvariantCulture)), muted);
@@ -172,7 +172,7 @@ namespace ConsoleMonster.Widgets {
         private List<StyledLine> Lines(RenderContext context) {
             int maxLines = Math.Max(1, MaxLines);
             if (_highlightSource == null) { return TokenizedLines(context, maxLines); }
-            int count = Math.Min(maxLines, TotalLines());
+            int count = Math.Min(maxLines, TotalLines(Text));
             List<StyledLine> lines = _highlightSource.TokenizedLines(context, Math.Max(_sourceLimit, _sourceOffset + count), fullSource: true);
             return lines.GetRange(_sourceOffset, Math.Min(count, lines.Count - _sourceOffset));
         }
@@ -194,10 +194,10 @@ namespace ConsoleMonster.Widgets {
             }
         }
 
-        private int TotalLines() {
+        private static int TotalLines(string text) {
             int lines = 1;
-            for (int i = 0; i < Text.Length; i++) {
-                if (Text[i] == '\n' && i < Text.Length - 1) {
+            for (int i = 0; i < text.Length - 1; i++) {
+                if (text[i] == '\n') {
                     lines++;
                 }
             }

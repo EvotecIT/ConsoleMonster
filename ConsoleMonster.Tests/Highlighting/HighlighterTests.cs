@@ -26,15 +26,20 @@ namespace ConsoleMonster.Tests.Highlighting {
                 row => Assert.InRange(row.Width, 0, 2));
         }
 
-        [Fact]
-        public void SourceSlicesPreserveTheOriginalMultilineTokenStyle() {
-            const string source = "/* start comment\nvar notCode = 1;\nend comment */";
+        [Theory]
+        [InlineData("\n")]
+        [InlineData("\r\n")]
+        [InlineData("\r")]
+        public void SourceSlicesPreserveTheOriginalMultilineTokenStyle(string lineBreak) {
+            string source = string.Join(lineBreak, "/* start comment", "var notCode = 1;", "end comment */");
             var context = Terminal.CreateContext(TerminalProfile.Fixed(60, 10));
             var excerpt = CodeView.FromLines(source, 2, 2, "csharp");
-            var page = CodeView.For(source, "csharp").Paginate(1)[1];
+            var pages = CodeView.For(source, "csharp").Paginate(1);
+            Assert.Equal(3, pages.Count);
+            Assert.Equal(2, pages[1].FirstLine);
             var style = HighlightStyles.For(HighlightRole.Comment, context);
             Assert.Contains(excerpt.Rows(60, context)[0], span => span.Text.Contains("var notCode") && span.Style.Equals(style));
-            Assert.Contains(page.Rows(60, context)[0], span => span.Text.Contains("var notCode") && span.Style.Equals(style));
+            Assert.Contains(pages[1].Rows(60, context)[0], span => span.Text.Contains("var notCode") && span.Style.Equals(style));
         }
 
         private static readonly Dictionary<string, string> Samples = new Dictionary<string, string> {

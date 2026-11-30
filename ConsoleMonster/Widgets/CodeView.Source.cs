@@ -42,7 +42,7 @@ namespace ConsoleMonster.Widgets {
             int seen = 0;
             string sourceText = NormalizeSource(Text);
             CodeView source = _highlightSource ?? (ReferenceEquals(sourceText, Text) ? this : new CodeView(sourceText, Highlighter));
-            int limit = Math.Min(Math.Max(1, MaxLines), TotalLines());
+            int limit = Math.Min(Math.Max(1, MaxLines), TotalLines(sourceText));
             using (StringReader reader = new StringReader(sourceText)) {
                 while (seen < limit) {
                     StringBuilder text = new StringBuilder();

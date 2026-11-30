@@ -17,7 +17,8 @@ var table = Table.For(checks)
     .Column(check => check.Detail);
 table.Expand = true;
 
-string source = "# Check fixture\nfunction Test-NameResolution {\n    param([string] $Target)\n    Resolve-DnsName -Name $Target -ErrorAction Stop\n}";
+string source = ("# Check fixture\nfunction Test-NameResolution {\n    param([string] $Target)\n    "
+    + "Resolve-DnsName -Name $Target -ErrorAction Stop\n}");
 var excerpt = CodeView.FromLines(source, 2, 5, "PowerShell");
 excerpt.Title = "Name resolution check";
 excerpt.HighlightLines(4);
