@@ -16,7 +16,7 @@ New-ConsoleTable [[-InputObject] <psobject[]>] [-Property <Object[]>] [-GroupBy 
 
 ### Live
 ```powershell
-New-ConsoleTable [[-WidgetId] <string>] [[-InputObject] <psobject[]>] -Live [-Property <Object[]>] [-GroupBy <Object>] [-ShowTotals] [-CardsBelow <int>] [-NoSort] [-Wrap] [-ShowGroupColumn] [-StatusProperty <string>] [-Title <Object>] [-Caption <Object>] [-Border <TableBorder>] [-NoHeaderSeparator] [-Expand] [-KeyProperty <string>] [-Table <Table>] [-MaxRows <int>] [-SortColumn <Object>] [-Descending] [<CommonParameters>]
+New-ConsoleTable [[-WidgetId] <string>] [[-InputObject] <psobject[]>] -Live [-Property <Object[]>] [-GroupBy <Object>] [-ShowTotals] [-CardsBelow <int>] [-NoSort] [-Wrap] [-ShowGroupColumn] [-StatusProperty <string>] [-Title <Object>] [-Caption <Object>] [-Border <TableBorder>] [-NoHeaderSeparator] [-Expand] [-KeyProperty <string>] [-Table <Table>] [-MaxRows <int>] [-SortColumn <Object>] [-Filter <string>] [-Descending] [<CommonParameters>]
 ```
 
 ### Bind
@@ -165,6 +165,22 @@ Possible values:
 Required: False
 Position: named
 Default value: $false
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Filter
+Only displays rows whose cell values match every literal word before formatting, ignoring case. The live table retains hidden rows.
+
+```yaml
+Type: String
+Parameter Sets: Live
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

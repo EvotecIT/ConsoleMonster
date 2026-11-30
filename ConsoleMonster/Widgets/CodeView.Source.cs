@@ -14,7 +14,7 @@ namespace ConsoleMonster.Widgets {
         public static CodeView FromLines(string text, int first, int? last = null, string? language = null, string? path = null) {
             if (first < 1) { throw new ArgumentOutOfRangeException(nameof(first)); }
             if (last < first) { throw new ArgumentOutOfRangeException(nameof(last)); }
-            CodeView source = For(text, language, path);
+            CodeView source = For(NormalizeSource(text ?? string.Empty), language, path);
             using (StringReader reader = new StringReader(source.Text)) {
                 StringBuilder lines = new StringBuilder();
                 int count = 0;
@@ -28,7 +28,9 @@ namespace ConsoleMonster.Widgets {
                 if (count == 0 || (last.HasValue && count != last.Value - first + 1)) {
                     throw new ArgumentOutOfRangeException(nameof(first), "The range must be within the source.");
                 }
-                return new CodeView(lines.ToString(), source.Highlighter) { FirstLine = first, LineNumbers = true };
+                return new CodeView(lines.ToString(), source.Highlighter) {
+                    FirstLine = first, LineNumbers = true, _highlightSource = source, _sourceOffset = first - 1
+                };
             }
         }
 
@@ -38,8 +40,10 @@ namespace ConsoleMonster.Widgets {
             if (linesPerPage < 1) { throw new ArgumentOutOfRangeException(nameof(linesPerPage)); }
             List<CodeView> pages = new List<CodeView>();
             int seen = 0;
-            int limit = Math.Max(1, MaxLines);
-            using (StringReader reader = new StringReader(Text)) {
+            string sourceText = NormalizeSource(Text);
+            CodeView source = _highlightSource ?? (ReferenceEquals(sourceText, Text) ? this : new CodeView(sourceText, Highlighter));
+            int limit = Math.Min(Math.Max(1, MaxLines), TotalLines());
+            using (StringReader reader = new StringReader(sourceText)) {
                 while (seen < limit) {
                     StringBuilder text = new StringBuilder();
                     int count = 0;
@@ -51,7 +55,8 @@ namespace ConsoleMonster.Widgets {
                     }
                     if (count == 0) { break; }
                     pages.Add(new CodeView(text.ToString(), Highlighter) {
-                        FirstLine = FirstLine + seen, LineNumbers = LineNumbers, Wrap = Wrap, MaxLines = count, Title = Title
+                        FirstLine = FirstLine + seen, LineNumbers = LineNumbers, Wrap = Wrap, MaxLines = count, Title = Title,
+                        _highlightSource = source, _sourceOffset = _sourceOffset + seen, _sourceLimit = _sourceOffset + limit
                     }.CopyRanges(_ranges));
                     seen += count;
                 }
@@ -59,5 +64,7 @@ namespace ConsoleMonster.Widgets {
             if (pages.Count == 0) { pages.Add(this); }
             return pages.AsReadOnly();
         }
+
+        private static string NormalizeSource(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n');
     }
 }

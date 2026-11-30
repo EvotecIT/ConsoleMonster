@@ -50,7 +50,7 @@ namespace ConsoleMonster.Widgets {
         /// <summary>Whether <see cref="SortColumn"/> sorts from the largest value down.</summary>
         public bool SortDescending { get; set; }
 
-        /// <summary>Only show rows containing each literal word, ignoring case. Empty restores the full table.</summary>
+        /// <summary>Only show rows whose cell values contain each literal word before formatting, ignoring case. Empty restores the full table.</summary>
         public string Filter {
             get => _filter;
             set { _filter = value ?? string.Empty; _dirty = true; }
@@ -230,9 +230,16 @@ namespace ConsoleMonster.Widgets {
 
         private bool Matches(object?[] values, string[] words) {
             CultureInfo culture = Table.Presentation.Culture ?? CultureInfo.CurrentCulture;
-            string[] cells = values.Select(value => value is RichText rich ? rich.PlainText
-                : value is TableCell cell ? Markup.Strip(cell.Markup) : Presenters.PresenterValues.ToText(value, culture)).ToArray();
+            string[] cells = values.Select(value => SearchText(value, culture)).ToArray();
             return words.All(word => cells.Any(cell => cell.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0));
+        }
+
+        private static string SearchText(object? value, CultureInfo culture) {
+            if (value is TableCell cell) {
+                if (!cell.HasValue) { return Markup.Strip(cell.Markup); }
+                value = cell.Value;
+            }
+            return value is RichText rich ? rich.PlainText : Presenters.PresenterValues.ToText(value, culture);
         }
 
         private static object? Cell(object?[] values, int column) => column >= 0 && column < values.Length ? values[column] : null;

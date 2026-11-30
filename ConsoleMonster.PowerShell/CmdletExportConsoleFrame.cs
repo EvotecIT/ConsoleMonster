@@ -3,6 +3,7 @@ using System.IO;
 using System.Management.Automation;
 using System.Text;
 using ConsoleMonster.Export;
+using ConsoleMonster.Layout;
 
 namespace ConsoleMonster.PowerShell {
     /// <summary>Exports a widget, a rendered frame or a live-session snapshot to PNG, HTML, SVG, Markdown or text.</summary>
@@ -141,7 +142,9 @@ namespace ConsoleMonster.PowerShell {
             };
             string? path = Path == null ? null : SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path);
             if (LinesPerPage.HasValue) {
-                if (_items.Count != 1 || PSText.Unwrap(_items[0]) is not ConsoleMonster.Widgets.CodeView code) {
+                object? single = _items.Count == 1 ? PSText.Unwrap(_items[0]) : null;
+                CultureScope? culture = single as CultureScope;
+                if ((culture?.Child ?? single) is not ConsoleMonster.Widgets.CodeView code) {
                     throw new PSArgumentException("LinesPerPage requires one Code view from Show-Console -View Code -AsWidget.");
                 }
                 IReadOnlyList<ConsoleMonster.Widgets.CodeView> pages = code.Paginate(LinesPerPage.Value);
@@ -149,7 +152,8 @@ namespace ConsoleMonster.PowerShell {
                     string? pagePath = path == null || pages.Count == 1 ? path
                         : System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path)!,
                             System.IO.Path.GetFileNameWithoutExtension(path) + "-" + (i + 1).ToString("D3", System.Globalization.CultureInfo.InvariantCulture) + System.IO.Path.GetExtension(path));
-                    Export(new object[] { pages[i] }, pagePath, format, graphics, options);
+                    IWidget widget = culture == null ? pages[i] : new CultureScope(pages[i], culture.Culture);
+                    Export(new object[] { widget }, pagePath, format, graphics, options);
                 }
                 return;
             }

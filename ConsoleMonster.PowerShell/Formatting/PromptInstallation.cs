@@ -100,7 +100,7 @@ namespace ConsoleMonster.PowerShell {
             _layout = options.PromptLayout;
             _segments = options.PromptSegments;
             _editorProperties.Restore();
-            if (_layout != ShellPromptLayout.TwoLine) { return; }
+            if (_layout != ShellPromptLayout.TwoLine || !ReadLineFormattingInstallation.MayStyle(cmdlet, Terminal.GetCurrentProfile())) { return; }
             try {
                 string continuation = ShellPrompt.Continuation(new RenderContext(Terminal.GetCurrentProfile(), Terminal.Theme));
                 foreach (PSObject editor in ReadLineFormattingInstallation.LoadedOptions(cmdlet)) {

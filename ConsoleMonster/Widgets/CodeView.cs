@@ -18,9 +18,14 @@ namespace ConsoleMonster.Widgets {
     [Fluent]
     public sealed partial class CodeView : IWidget {
         private readonly List<int[]> _ranges = new List<int[]>();
+        private readonly object _tokensGate = new object();
         private List<StyledLine>? _cache;
         private RenderContext? _cacheContext;
         private int _cachedMaxLines;
+        private bool _cachedFullSource;
+        private CodeView? _highlightSource;
+        private int _sourceOffset;
+        private int _sourceLimit;
 
         /// <summary>Creates a view.</summary>
         /// <param name="text">The text.</param>
@@ -165,14 +170,28 @@ namespace ConsoleMonster.Widgets {
         }
 
         private List<StyledLine> Lines(RenderContext context) {
-            if (_cache == null || _cachedMaxLines != MaxLines || !ReferenceEquals(_cacheContext?.Theme, context.Theme) || _cacheContext!.Depth != context.Depth || _cacheContext.Glyphs.Tier != context.Glyphs.Tier) {
-                // Only what can be shown is tokenized, so a huge file costs no more than the line cap.
-                int cut = Cut(Text, Math.Max(1, MaxLines));
-                _cache = HighlightStyles.ToLines(cut < Text.Length ? Text.Substring(0, cut) : Text, Highlighter, context, Math.Max(1, MaxLines));
-                _cacheContext = context;
-                _cachedMaxLines = MaxLines;
+            int maxLines = Math.Max(1, MaxLines);
+            if (_highlightSource == null) { return TokenizedLines(context, maxLines); }
+            int count = Math.Min(maxLines, TotalLines());
+            List<StyledLine> lines = _highlightSource.TokenizedLines(context, Math.Max(_sourceLimit, _sourceOffset + count), fullSource: true);
+            return lines.GetRange(_sourceOffset, Math.Min(count, lines.Count - _sourceOffset));
+        }
+
+        private List<StyledLine> TokenizedLines(RenderContext context, int maxLines, bool fullSource = false) {
+            lock (_tokensGate) {
+                if (_cache == null || _cachedMaxLines != maxLines || _cachedFullSource != fullSource
+                    || !ReferenceEquals(_cacheContext?.Theme, context.Theme)
+                    || _cacheContext!.Depth != context.Depth || _cacheContext.Glyphs.Tier != context.Glyphs.Tier
+                    || !_cacheContext.Profile.WidthProfile.Equals(context.Profile.WidthProfile)) {
+                    // A token intersecting a slice may open before it and close after it.
+                    int cut = fullSource ? Text.Length : Cut(Text, maxLines);
+                    _cache = HighlightStyles.ToLines(cut < Text.Length ? Text.Substring(0, cut) : Text, Highlighter, context, maxLines);
+                    _cacheContext = context;
+                    _cachedMaxLines = maxLines;
+                    _cachedFullSource = fullSource;
+                }
+                return _cache;
             }
-            return _cache;
         }
 
         private int TotalLines() {
@@ -204,7 +223,10 @@ namespace ConsoleMonster.Widgets {
             return false;
         }
 
-        private Panel Framed() => new Panel(new CodeView(Text, Highlighter) { LineNumbers = LineNumbers, FirstLine = FirstLine, Wrap = Wrap, MaxLines = MaxLines }.CopyRanges(_ranges), Markup.Escape(Title!)) { PaddingTop = 0 };
+        private Panel Framed() => new Panel(new CodeView(Text, Highlighter) {
+            LineNumbers = LineNumbers, FirstLine = FirstLine, Wrap = Wrap, MaxLines = MaxLines,
+            _highlightSource = _highlightSource, _sourceOffset = _sourceOffset, _sourceLimit = _sourceLimit
+        }.CopyRanges(_ranges), Markup.Escape(Title!)) { PaddingTop = 0 };
 
         private CodeView CopyRanges(List<int[]> ranges) {
             _ranges.AddRange(ranges);

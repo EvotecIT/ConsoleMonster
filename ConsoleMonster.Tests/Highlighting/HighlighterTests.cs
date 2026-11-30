@@ -26,6 +26,17 @@ namespace ConsoleMonster.Tests.Highlighting {
                 row => Assert.InRange(row.Width, 0, 2));
         }
 
+        [Fact]
+        public void SourceSlicesPreserveTheOriginalMultilineTokenStyle() {
+            const string source = "/* start comment\nvar notCode = 1;\nend comment */";
+            var context = Terminal.CreateContext(TerminalProfile.Fixed(60, 10));
+            var excerpt = CodeView.FromLines(source, 2, 2, "csharp");
+            var page = CodeView.For(source, "csharp").Paginate(1)[1];
+            var style = HighlightStyles.For(HighlightRole.Comment, context);
+            Assert.Contains(excerpt.Rows(60, context)[0], span => span.Text.Contains("var notCode") && span.Style.Equals(style));
+            Assert.Contains(page.Rows(60, context)[0], span => span.Text.Contains("var notCode") && span.Style.Equals(style));
+        }
+
         private static readonly Dictionary<string, string> Samples = new Dictionary<string, string> {
             ["json"] = "{\n  \"name\": \"ConsoleMonster\",\n  \"version\": 2.0,\n  \"tags\": [\"console\", \"tui\"],\n  \"stable\": false,\n  \"license\": null,\n  oops\n}",
             ["powershell"] = "# Deploy the agent\nfunction Publish-Agent {\n    param([string] $Path = 'C:\\Agent', [int] $Retries = 3)\n    <# block #>\n    if ($Retries -gt 0 -and $env:CI) {\n        Get-ChildItem -Path $Path | Where-Object { $_.Length -gt 10MB }\n        Write-Host \"Copied $Path to `\"$Target`\"\" -ForegroundColor Green\n    }\n    return $true\n}",

@@ -276,7 +276,7 @@ namespace ConsoleMonster.PowerShell {
         [PSDefaultValue(Help = "$false")]
         public SwitchParameter ClearRows { get; set; }
 
-        /// <summary><para type="description">Filters a live table by literal words, without dropping rows. An empty string clears the filter.</para></summary>
+        /// <summary><para type="description">Filters a live table's cell values before formatting by literal words, without dropping rows. An empty string clears the filter.</para></summary>
         [Parameter(ParameterSetName = "FilterRows", Mandatory = true)]
         [AllowEmptyString]
         public string? Filter { get; set; }

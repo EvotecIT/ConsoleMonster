@@ -11,12 +11,12 @@ Shows objects as a table with fitted columns, readable values and optional group
 ## SYNTAX
 ### Objects (Default)
 ```powershell
-Show-ConsoleTable [[-InputObject] <psobject>] [-Property <Object[]>] [-GroupBy <Object>] [-Title <Object>] [-Caption <Object>] [-Width <int>] [-Culture <cultureinfo>] [-PassThru] [-ShowTotals] [-MaxRows <int>] [-Border <TableBorder>] [-CardsBelow <int>] [-NoHeaderSeparator] [-Expand] [-StatusProperty <string>] [-ShowGroupColumn] [-NoSort] [-Wrap] [<CommonParameters>]
+Show-ConsoleTable [[-InputObject] <psobject>] [-Property <Object[]>] [-GroupBy <Object>] [-Title <Object>] [-Caption <Object>] [-Width <int>] [-Culture <cultureinfo>] [-PassThru] [-AsWidget] [-ShowTotals] [-MaxRows <int>] [-Border <TableBorder>] [-CardsBelow <int>] [-NoHeaderSeparator] [-Expand] [-StatusProperty <string>] [-ShowGroupColumn] [-NoSort] [-Wrap] [<CommonParameters>]
 ```
 
 ### Content
 ```powershell
-Show-ConsoleTable -Content <Object> [-Property <Object[]>] [-GroupBy <Object>] [-Title <Object>] [-Caption <Object>] [-Width <int>] [-Culture <cultureinfo>] [-PassThru] [-ShowTotals] [-MaxRows <int>] [-Border <TableBorder>] [-CardsBelow <int>] [-NoHeaderSeparator] [-Expand] [-StatusProperty <string>] [-ShowGroupColumn] [-NoSort] [-Wrap] [<CommonParameters>]
+Show-ConsoleTable -Content <Object> [-Property <Object[]>] [-GroupBy <Object>] [-Title <Object>] [-Caption <Object>] [-Width <int>] [-Culture <cultureinfo>] [-PassThru] [-AsWidget] [-ShowTotals] [-MaxRows <int>] [-Border <TableBorder>] [-CardsBelow <int>] [-NoHeaderSeparator] [-Expand] [-StatusProperty <string>] [-ShowGroupColumn] [-NoSort] [-Wrap] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -153,6 +153,22 @@ $records | Show-ConsoleTable @tableOptions
 Display the two recorded times as 12:00 and 12:05 UTC regardless of the local time zone. Presentation takes a PresentationOptions object. PowerShell converts the nested hashtable to that object when binding the splat. TimeZone affects absolute timestamps, while Now is the optional reference time for relative dates.
 
 ## PARAMETERS
+
+### -AsWidget
+Returns the configured table for composing or exporting. Choose AsWidget or PassThru.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Objects, Content
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: $false
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Border
 Table border style; default Rounded.

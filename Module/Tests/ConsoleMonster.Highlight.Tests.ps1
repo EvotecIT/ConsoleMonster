@@ -34,9 +34,9 @@ Describe 'Show-ConsoleCode, Show-Console -View Json and smart highlighting' {
 
     It 'selects the exact function without evaluating it and exports numbered pages' {
         $scriptText = "# header`nfunction Test-Selected {`n throw 'Do not invoke'`n}; function Test-Other { 2 }`n"
-        $code = $scriptText | Show-Console -View Code -FunctionName Test-Selected -AsWidget
-        $code.FirstLine | Should -Be 2
-        $code.Text | Should -Not -Match 'Test-Other'
+        $code = $scriptText | Show-Console -View Code -FunctionName Test-Selected -AsWidget -Culture en-US
+        $code.Child.FirstLine | Should -Be 2
+        $code.Child.Text | Should -Not -Match 'Test-Other'
         $target = Join-Path $TestDrive 'slide.svg'
         $pages = @($code | Export-ConsoleFrame -Format Svg -LinesPerPage 2 -Path $target -PassThru)
         $pages.Name | Should -Be @('slide-001.svg', 'slide-002.svg')

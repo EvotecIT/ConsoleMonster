@@ -2300,9 +2300,45 @@ Disable-ConsoleFormatting @formattingOptions</dev:code>
           <dev:defaultValue>$false</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PromptLayout</maml:name>
+          <maml:description>
+            <maml:para>Compact keeps one line. TwoLine gives the input marker its own line. Requires the Prompt feature.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ShellPromptLayout</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Compact</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TwoLine</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ShellPromptLayout</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>Compact</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PromptSegments</maml:name>
+          <maml:description>
+            <maml:para>Choose Path, Git, Duration and Status, or use None for just the input marker. Requires the Prompt feature.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ShellPromptSegments</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Path</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Git</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Duration</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Status</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">All</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ShellPromptSegments</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>All</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Save</maml:name>
           <maml:description>
-            <maml:para>Also writes the Include, Exclude, ErrorLayout and NoBuiltIn choices to the settings file. Later, Enable-ConsoleFormatting without any of them uses the saved choices, so the profile line stays short. Enable-ConsoleFormatting -Save without them saves the default set.</maml:para>
+            <maml:para>Also writes the feature, error layout, built-in view and prompt choices to the settings file. Later, Enable-ConsoleFormatting without any of them uses the saved choices. Enable-ConsoleFormatting -Save without them saves the default set.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -2416,9 +2452,45 @@ Disable-ConsoleFormatting @formattingOptions</dev:code>
         <dev:defaultValue>$false</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PromptLayout</maml:name>
+        <maml:description>
+          <maml:para>Compact keeps one line. TwoLine gives the input marker its own line. Requires the Prompt feature.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ShellPromptLayout</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Compact</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TwoLine</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ShellPromptLayout</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>Compact</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PromptSegments</maml:name>
+        <maml:description>
+          <maml:para>Choose Path, Git, Duration and Status, or use None for just the input marker. Requires the Prompt feature.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ShellPromptSegments</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Path</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Git</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Duration</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Status</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">All</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ShellPromptSegments</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>All</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Save</maml:name>
         <maml:description>
-          <maml:para>Also writes the Include, Exclude, ErrorLayout and NoBuiltIn choices to the settings file. Later, Enable-ConsoleFormatting without any of them uses the saved choices, so the profile line stays short. Enable-ConsoleFormatting -Save without them saves the default set.</maml:para>
+          <maml:para>Also writes the feature, error layout, built-in view and prompt choices to the settings file. Later, Enable-ConsoleFormatting without any of them uses the saved choices. Enable-ConsoleFormatting -Save without them saves the default set.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -2709,6 +2781,18 @@ Enable-ConsoleFormatting @formattingOptions; Write-Progress -Activity 'Backup' -
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LinesPerPage</maml:name>
+          <maml:description>
+            <maml:para>Split a single code view into pages of this many source lines. Multiple files get numbered suffixes; without Path each page goes to the pipeline.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxFontSize</maml:name>
           <maml:description>
             <maml:para>Maximum raster font size in pixels; default 72.</maml:para>
@@ -2959,6 +3043,18 @@ Enable-ConsoleFormatting @formattingOptions; Write-Progress -Activity 'Backup' -
         <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
         <dev:type>
           <maml:name>Object</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LinesPerPage</maml:name>
+        <maml:description>
+          <maml:para>Split a single code view into pages of this many source lines. Multiple files get numbered suffixes; without Path each page goes to the pipeline.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -4646,6 +4742,18 @@ Export-ConsoleTheme @themeOptions</dev:code>
       <command:syntaxItem parameterSetName="__AllParameterSets">
         <maml:name>Get-ConsoleCapability</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Explain</maml:name>
+          <maml:description>
+            <maml:para>Returns the decision lines directly, including any PowerShell host width override.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>$false</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Refresh</maml:name>
           <maml:description>
             <maml:para>Detect again instead of returning the cached profile.</maml:para>
@@ -4660,6 +4768,18 @@ Export-ConsoleTheme @themeOptions</dev:code>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Explain</maml:name>
+        <maml:description>
+          <maml:para>Returns the decision lines directly, including any PowerShell host width override.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>$false</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Refresh</maml:name>
         <maml:description>
@@ -4678,6 +4798,11 @@ Export-ConsoleTheme @themeOptions</dev:code>
       <command:returnValue>
         <dev:type>
           <maml:name>ConsoleMonster.Capabilities.TerminalProfile</maml:name>
+        </dev:type>
+      </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.String</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -25711,6 +25836,18 @@ Get-ConsoleDemo -Slug 'toolbox' | Select-Object -ExpandProperty Source</dev:code
           <dev:defaultValue>$false</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Filter</maml:name>
+          <maml:description>
+            <maml:para>Only displays rows whose cell values match every literal word before formatting, ignoring case. The live table retains hidden rows.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>GroupBy</maml:name>
           <maml:description>
             <maml:para>Groups rows by a property or script block.</maml:para>
@@ -26175,6 +26312,18 @@ Get-ConsoleDemo -Slug 'toolbox' | Select-Object -ExpandProperty Source</dev:code
           <maml:uri />
         </dev:type>
         <dev:defaultValue>$false</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Filter</maml:name>
+        <maml:description>
+          <maml:para>Only displays rows whose cell values match every literal word before formatting, ignoring case. The live table retains hidden rows.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>GroupBy</maml:name>
@@ -33016,6 +33165,18 @@ Set-ConsoleTheme -Path ./team-theme.psd1</dev:code>
           <dev:defaultValue>$false</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FunctionName</maml:name>
+          <maml:description>
+            <maml:para>Code view: select one PowerShell function by name without running the script.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>GroupBy</maml:name>
           <maml:description>
             <maml:para>Groups rows or records by a property or script block.</maml:para>
@@ -33206,6 +33367,18 @@ Set-ConsoleTheme -Path ./team-theme.psd1</dev:code>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>$false</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SourceLines</maml:name>
+          <maml:description>
+            <maml:para>Code view: the first and last source line to show, inclusive.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32[]</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>StatusProperty</maml:name>
@@ -33402,6 +33575,18 @@ Set-ConsoleTheme -Path ./team-theme.psd1</dev:code>
           <dev:defaultValue>$false</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FunctionName</maml:name>
+          <maml:description>
+            <maml:para>Code view: select one PowerShell function by name without running the script.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>GroupBy</maml:name>
           <maml:description>
             <maml:para>Groups rows or records by a property or script block.</maml:para>
@@ -33592,6 +33777,18 @@ Set-ConsoleTheme -Path ./team-theme.psd1</dev:code>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>$false</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SourceLines</maml:name>
+          <maml:description>
+            <maml:para>Code view: the first and last source line to show, inclusive.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32[]</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>StatusProperty</maml:name>
@@ -33800,6 +33997,18 @@ Set-ConsoleTheme -Path ./team-theme.psd1</dev:code>
           <dev:defaultValue>$false</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FunctionName</maml:name>
+          <maml:description>
+            <maml:para>Code view: select one PowerShell function by name without running the script.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>GroupBy</maml:name>
           <maml:description>
             <maml:para>Groups rows or records by a property or script block.</maml:para>
@@ -33978,6 +34187,18 @@ Set-ConsoleTheme -Path ./team-theme.psd1</dev:code>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>$false</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SourceLines</maml:name>
+          <maml:description>
+            <maml:para>Code view: the first and last source line to show, inclusive.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32[]</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>StatusProperty</maml:name>
@@ -34186,6 +34407,18 @@ Set-ConsoleTheme -Path ./team-theme.psd1</dev:code>
         <dev:defaultValue>$false</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>FunctionName</maml:name>
+        <maml:description>
+          <maml:para>Code view: select one PowerShell function by name without running the script.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>GroupBy</maml:name>
         <maml:description>
           <maml:para>Groups rows or records by a property or script block.</maml:para>
@@ -34388,6 +34621,18 @@ Set-ConsoleTheme -Path ./team-theme.psd1</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>$false</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SourceLines</maml:name>
+        <maml:description>
+          <maml:para>Code view: the first and last source line to show, inclusive.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32[]</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>StatusProperty</maml:name>
@@ -39535,6 +39780,18 @@ Show-ConsoleStatusLine @statusLineOptions</dev:code>
       <command:syntaxItem parameterSetName="Objects">
         <maml:name>Show-ConsoleTable</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AsWidget</maml:name>
+          <maml:description>
+            <maml:para>Returns the configured table for composing or exporting. Choose AsWidget or PassThru.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>$false</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Border</maml:name>
           <maml:description>
             <maml:para>Table border style; default Rounded.</maml:para>
@@ -39762,6 +40019,18 @@ Show-ConsoleStatusLine @statusLineOptions</dev:code>
       <command:syntaxItem parameterSetName="Content">
         <maml:name>Show-ConsoleTable</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AsWidget</maml:name>
+          <maml:description>
+            <maml:para>Returns the configured table for composing or exporting. Choose AsWidget or PassThru.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>$false</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Border</maml:name>
           <maml:description>
             <maml:para>Table border style; default Rounded.</maml:para>
@@ -39988,6 +40257,18 @@ Show-ConsoleStatusLine @statusLineOptions</dev:code>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AsWidget</maml:name>
+        <maml:description>
+          <maml:para>Returns the configured table for composing or exporting. Choose AsWidget or PassThru.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>$false</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Border</maml:name>
         <maml:description>
@@ -41583,6 +41864,45 @@ Get-ConsoleFormatting</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
       </command:syntaxItem>
+      <command:syntaxItem parameterSetName="FilterRows">
+        <maml:name>Update-Console</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Filter</maml:name>
+          <maml:description>
+            <maml:para>Filters a live table's cell values before formatting by literal words, without dropping rows. An empty string clears the filter.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Session</maml:name>
+          <maml:description>
+            <maml:para>The session, otherwise ConsoleSession or the current session.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">LiveSession</command:parameterValue>
+          <dev:type>
+            <maml:name>LiveSession</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>WidgetId</maml:name>
+          <maml:description>
+            <maml:para>The live widget identifier.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
       <command:syntaxItem parameterSetName="Cells">
         <maml:name>Update-Console</maml:name>
         <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
@@ -42196,6 +42516,18 @@ Get-ConsoleFormatting</dev:code>
         <maml:name>EdgeKey</maml:name>
         <maml:description>
           <maml:para>The flow edge whose status or connectivity changes.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Filter</maml:name>
+        <maml:description>
+          <maml:para>Filters a live table's cell values before formatting by literal words, without dropping rows. An empty string clears the filter.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>

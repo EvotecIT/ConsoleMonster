@@ -1,5 +1,7 @@
 ﻿[CmdletBinding()]
 param(
+    [ValidateNotNullOrEmpty()]
+    [psobject[]] $Checks,
     [switch] $Interactive,
     [switch] $NoLive,
     [string] $ReportPath
@@ -7,13 +9,16 @@ param(
 
 if (-not (Get-Module -Name ConsoleMonster)) { Import-Module -Name ConsoleMonster }
 
-# Local fixture for the review. No assessment commands or sample hosts are invoked.
-$checks = @(
-    [pscustomobject] @{ Check = 'Replication'; Target = 'dc-west-01'; Group = 'Health'; Status = 'Pass'; Detail = 'All partners responded' }
-    [pscustomobject] @{ Check = 'Name resolution'; Target = 'dc-east-02'; Group = 'DNS'; Status = 'Fail'; Detail = 'No DNS response before the deadline' }
-    [pscustomobject] @{ Check = 'Disk capacity'; Target = 'dc-west-01'; Group = 'Health'; Status = 'Warn'; Detail = '14% free on the system volume' }
-)
-$run = Start-ConsoleRun -InputObject $checks -Title 'Assessment' -Label Check -Target Target -Group Group -NoLive:$NoLive -ReportPath $ReportPath
+# Replay supplied results or use the built-in fixture.
+if (!$PSBoundParameters.ContainsKey('Checks')) {
+    $Checks = @(
+        [pscustomobject] @{ Check = 'Replication'; Target = 'dc-west-01'; Group = 'Health'; Status = 'Pass'; Detail = 'All partners responded' }
+        [pscustomobject] @{ Check = 'Name resolution'; Target = 'dc-east-02'; Group = 'DNS'; Status = 'Fail'; Detail = 'No DNS response before the deadline' }
+        [pscustomobject] @{ Check = 'Disk capacity'; Target = 'dc-west-01'; Group = 'Health'; Status = 'Warn'; Detail = '14% free on the system volume' }
+    )
+}
+$run = Start-ConsoleRun -InputObject $checks -Title 'Assessment' -Label Check -Target Target -Group Group -NoLive:$NoLive
+$cancelled = $false
 try {
     for ($i = 0; $i -lt $checks.Count; $i++) {
         if ($run.Cancellation.IsCancellationRequested) { break }
@@ -24,17 +29,24 @@ try {
     }
 }
 finally {
+    $cancelled = $run.Cancellation.IsCancellationRequested
     Complete-ConsoleRun -Run $run
 }
+if ($cancelled) { return }
 
 $statusColumn = @{ Name = 'Status'; Expression = 'Status'; Presenter = 'StatusWord' }
 $table = $checks | Show-ConsoleTable -Property Check, Target, $statusColumn, Detail -Title 'Assessment results' -AsWidget
 $table | Show-Console
 
 if ($Interactive) {
-    $scope = Read-ConsoleSelect -Title 'Review scope' -Choices 'Needs attention', 'All checks' -Default 'Needs attention'
+    try {
+        $scope = Read-ConsoleSelect -Title 'Review scope' -Choices 'Needs attention', 'All checks' -Default 'Needs attention'
+    } catch {
+        if ($_.FullyQualifiedErrorId -like 'PromptCanceled,*') { return }
+        throw
+    }
     if (!$scope) { return }
-    $form = New-ConsoleForm -Title 'Find a check' -Content {
+    $form = New-ConsoleForm -Title 'Find a check' -NoReview -SubmitText 'Find' -Content {
         New-ConsoleField -Key Filter -Label 'Filter by check, target, or result' -Default 'Fail'
     }
     $answer = Read-ConsoleForm -Form $form

@@ -14,9 +14,7 @@ namespace ConsoleMonster.PowerShell {
 
         internal void Apply(PSCmdlet cmdlet) {
             TerminalProfile profile = Terminal.GetCurrentProfile();
-            if (profile.ColorDepth == ColorDepth.None || string.Equals(
-                NativeFormattingProperties.ReadObject(cmdlet.SessionState.PSVariable.GetValue("PSStyle"), "OutputRendering")?.BaseObject.ToString(),
-                "PlainText", System.StringComparison.OrdinalIgnoreCase)) { return; }
+            if (!MayStyle(cmdlet, profile)) { return; }
             foreach (PSObject options in LoadedOptions(cmdlet)) {
                 RenderContext context = new RenderContext(profile, Terminal.Theme);
                 Set(options, "Command", HighlightStyles.For(HighlightRole.Identifier, context));
@@ -33,6 +31,11 @@ namespace ConsoleMonster.PowerShell {
                 Set(options, "InlinePrediction", context.Style(ThemeToken.Muted));
             }
         }
+
+        internal static bool MayStyle(PSCmdlet cmdlet, TerminalProfile profile) =>
+            profile.ColorDepth != ColorDepth.None && !string.Equals(
+                NativeFormattingProperties.ReadObject(cmdlet.SessionState.PSVariable.GetValue("PSStyle"), "OutputRendering")?.BaseObject.ToString(),
+                "PlainText", System.StringComparison.OrdinalIgnoreCase);
 
         internal static IEnumerable<PSObject> LoadedOptions(PSCmdlet cmdlet) {
             string script;

@@ -9,11 +9,31 @@ Import-Module ConsoleMonster
 ./Module/Examples/Example-AssessmentWorkflow.ps1 -NoLive -ReportPath ./assessment.html
 ```
 
-Remove `-NoLive` to see running work in a terminal. A short pane keeps failures ahead of warnings in the attention area. Each completion still appears in the output, and the final summary includes the counts. Add `-Interactive` for the scope picker, filter form, original-object grid, detail view and export confirmation. Escape leaves the current question or grid without choosing an item. Use the default run for scripts and redirected output.
+Remove `-NoLive` to see running work in a terminal. A short pane keeps failures ahead of warnings in the attention area. Each completion still appears in the output, and the final summary includes the counts. Add `-Interactive` for the scope picker, filter form, original-object grid, detail view and export confirmation. In the grid, Enter opens details and Escape closes them. Use Ctrl+Enter or F10 to return the focused check. From the grid itself, Escape clears the filter first and then exits. Use the default run for scripts and redirected output.
 
-Use `Show-ConsoleTable -AsWidget` to retain the same column choices for further composition. Use `-PassThru` when the pipeline needs the original objects. For a live table, use `New-ConsoleTable -Live -Filter 'west fail'` and change its filter from the owning session with `Update-Console -WidgetId checks -Filter 'west fail'`. Give the table the same `-WidgetId checks` on creation. An empty filter restores the latest value of each retained row.
+Use `Show-ConsoleTable -AsWidget` to retain the same column choices for further composition. Use `-PassThru` when the pipeline needs the original objects. For a live table, use `New-ConsoleTable -Live -Filter 'west fail'` and change its filter from the owning session with `Update-Console -WidgetId checks -Filter 'west fail'`. Give the table the same `-WidgetId checks` on creation. Filtering uses cell values before presentation, so enter `1024` for a byte count displayed as `1 KiB`. An empty filter restores the latest value of each retained row.
 
 The [assessment review gallery example](../Website/examples/gallery/assessment-review) shows the report and the exact code excerpt in PowerShell, C# initializers, and C# fluent code.
+
+### Replay a saved assessment
+
+Pass your own checks to review an existing export locally. This example reads the pass and fail rows from a TestimoX assessment document.
+
+```powershell
+$assessment = Get-Content -LiteralPath ./assessment.json -Raw | ConvertFrom-Json
+$checks = foreach ($result in $assessment.results) {
+    if ($result.outcome -in 'Pass', 'Fail') {
+        [pscustomobject] @{
+            Check = $result.title
+            Target = $result.target.displayName
+            Group = $result.source
+            Status = $result.outcome
+            Detail = $result.result
+        }
+    }
+}
+./Module/Examples/Example-AssessmentWorkflow.ps1 -Checks $checks -Interactive
+```
 
 ## Share a failed run
 
@@ -48,3 +68,10 @@ Disable-ConsoleFormatting -Feature Prompt
 The compact prompt is the default. The two-line layout gives the input marker its own line and uses a muted continuation marker in supported, already loaded PSReadLine versions. Choose only the segments you need. Omitting Git and Duration also skips their lookups. `-ProfileSnippet` prints reusable settings and `-Save` saves your chosen layout and segments. The C# model exposes the same layout through `new ShellPrompt { Layout = ShellPromptLayout.TwoLine }` and `Ui.ShellPrompt().Layout(ShellPromptLayout.TwoLine)`.
 
 PowerShell continues to own input editing. A standalone Bash or Zsh installer and transient redraw would need their own host integration and latency review.
+
+## Explore related workflows
+
+- [Format data and inspect objects](Everyday-Formatting.md)
+- [Run live work and show progress](Usage.md#inline-live-area-and-write-progress)
+- [Build an interactive app](Interactive-Apps.md)
+- [Export tables, charts, diagrams, and recordings](Output-Exports.md)

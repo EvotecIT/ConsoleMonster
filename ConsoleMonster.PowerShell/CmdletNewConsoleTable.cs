@@ -121,7 +121,7 @@ namespace ConsoleMonster.PowerShell {
         /// <summary><para type="description">For Live, the column index or header used for sorting.</para></summary>
         [Parameter(ParameterSetName = "Live")] public object? SortColumn { get; set; }
 
-        /// <summary><para type="description">Only displays rows matching every literal word, ignoring case. The live table retains hidden rows.</para></summary>
+        /// <summary><para type="description">Only displays rows whose cell values match every literal word before formatting, ignoring case. The live table retains hidden rows.</para></summary>
         [Parameter(ParameterSetName = "Live")]
         public string Filter { get; set; } = string.Empty;
         /// <summary><para type="description">For Live, sorts larger values first.</para></summary>
