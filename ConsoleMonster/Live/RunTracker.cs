@@ -89,7 +89,7 @@ namespace ConsoleMonster.Live {
         /// <summary>The running items, oldest first.</summary>
         public IReadOnlyList<RunActivity> Running { get; }
 
-        /// <summary>The failed and timed-out items, in the order they finished.</summary>
+        /// <summary>The failed, errored and timed-out items, in the order they finished.</summary>
         public IReadOnlyList<RunFailure> Failures { get; }
 
         /// <summary>The run time (fixed once finished).</summary>
@@ -232,7 +232,7 @@ namespace ConsoleMonster.Live {
         private void FinishedCore(int index, StatusKind outcome, string label, string? message, bool timedOut) {
             _states[index] = outcome;
             _running.Remove(index);
-            if (outcome == StatusKind.Fail) { _failures.Add(new RunFailure(index, label ?? string.Empty, message ?? string.Empty, timedOut)); }
+            if (outcome == StatusKind.Fail || outcome == StatusKind.Error) { _failures.Add(new RunFailure(index, label ?? string.Empty, message ?? string.Empty, timedOut)); }
         }
 
         /// <summary>The run ended: items never started count as skipped and the clock stops.</summary>

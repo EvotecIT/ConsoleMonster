@@ -33,6 +33,8 @@ namespace ConsoleMonster.Tests.Live {
             tracker.FinishItem(2, StatusKind.NotRun);
             RunSnapshot snapshot = tracker.Snapshot();
             Assert.Equal(new[] { 1, 1, 1, 3 }, new[] { snapshot.Errors, snapshot.Investigate, snapshot.NotRun, snapshot.Done });
+            // A check that could not run keeps its message with the failures.
+            Assert.Equal("RPC server unavailable", Assert.Single(snapshot.Failures).Message);
             Assert.Null(tracker.FinishItem(0, StatusKind.Fail));
             Assert.Throws<ArgumentOutOfRangeException>(() => tracker.FinishItem(3, StatusKind.Running));
             Assert.Contains("1 errored · 1 to investigate · 1 not run", snapshot.ProgressLine());
