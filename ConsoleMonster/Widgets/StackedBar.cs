@@ -315,7 +315,7 @@ namespace ConsoleMonster.Widgets {
                 current.Add(new TextSpan(new string(' ', padding - before), textStyle));
                 current.Add(new TextSpan(" " + StatColumn.Pad(Count(segment.Value, context), countWidth, CountColumn.Alignment), context.Style(ThemeToken.Text)));
                 if (percentWidth > 0) {
-                    string percent = NumberFormat.IsFinite(segment.Value) ? percents[i].ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%" : NumberFormat.Missing(context.Glyphs.Tier);
+                    string percent = NumberFormat.IsFinite(segment.Value) ? NumberFormat.Share(percents[i], segment.Value > 0, segment.Value < total) : NumberFormat.Missing(context.Glyphs.Tier);
                     current.Add(new TextSpan(" " + StatColumn.Pad(percent, percentWidth, PercentColumn.Alignment), context.Style(ThemeToken.Muted)));
                 }
             }
