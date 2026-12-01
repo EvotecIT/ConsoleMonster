@@ -198,6 +198,17 @@ namespace ConsoleMonster.Capabilities {
         /// <summary>Whether <see cref="Width"/> came from <c>COLUMNS</c> for redirected output, so a host keeps it instead of its own width.</summary>
         internal bool WidthFromColumns { get; set; }
 
+        // Whether a caller chose the width (WithSize), so redirected output keeps it as a real width.
+        internal bool ExplicitWidth { get; set; }
+
+        /// <summary>
+        /// Whether <see cref="Width"/> is the destination's real width: a terminal window, <c>COLUMNS</c> or a size the caller
+        /// chose. It is false for redirected output without <c>COLUMNS</c>, where <see cref="Width"/> is only the layout default
+        /// (<see cref="DefaultWidth"/>): line output (status lists, text, facts) is then not wrapped or cut at that width,
+        /// while tables, panels and charts still lay out at it.
+        /// </summary>
+        public bool IsWidthKnown => !IsOutputRedirected || WidthFromColumns || ExplicitWidth;
+
         /// <summary>Whether output goes to a real Windows console handle (UTF-16 through WriteConsoleW).</summary>
         public bool IsConsoleHandle { get; }
 
@@ -373,7 +384,7 @@ namespace ConsoleMonster.Capabilities {
         public TerminalProfile WithCulture(CultureInfo? culture) {
             return new TerminalProfile(ColorDepth, Glyphs, Mode, Width, Height, Kind, SupportsVirtualTerminal, IsOutputRedirected,
                 IsConsoleHandle, IsContinuousIntegration, FontFace, _decisions, WidthProfile, ProbeWidths, ThemeMode, culture, _supportsHyperlinks) {
-                Language = Language, DefaultForeground = DefaultForeground, DefaultBackground = DefaultBackground, WidthFromColumns = WidthFromColumns,
+                Language = Language, DefaultForeground = DefaultForeground, DefaultBackground = DefaultBackground, WidthFromColumns = WidthFromColumns, ExplicitWidth = ExplicitWidth,
                 ImageSupport = ImageSupport, ImageSource = ImageSource, IsAccessible = IsAccessible, ReducedMotion = ReducedMotion, MotionOverride = MotionOverride, Border = Border, StatusMarkers = StatusMarkers, Density = Density, Palette = Palette,
                 TextCodePage = TextCodePage
             };
@@ -393,6 +404,25 @@ namespace ConsoleMonster.Capabilities {
         /// <param name="height">Height in cells.</param>
         /// <returns>A new profile.</returns>
         public TerminalProfile WithSize(int width, int height) => Copy(width: width, height: height);
+
+        /// <summary>
+        /// Returns this profile as detection would see it with standard output redirected to a file, pipe or log: append-only
+        /// stream output (plain stays plain), no colour, no VT sequences or links, the Basic glyph tier at most, and a width
+        /// that is only the layout default (<see cref="IsWidthKnown"/> is false). Hosts use it for a second destination,
+        /// such as standard error, instead of building a profile by hand.
+        /// </summary>
+        /// <returns>The copy.</returns>
+        public TerminalProfile WithRedirectedOutput() =>
+            Copy(colorDepth: ColorDepth.None, glyphs: Glyphs == GlyphTier.Full ? GlyphTier.Basic : Glyphs, mode: Mode == OutputMode.Plain ? OutputMode.Plain : OutputMode.Stream,
+                supportsHyperlinks: false, redirected: true).WithDecision("redirected output (WithRedirectedOutput)");
+
+        /// <summary>
+        /// Returns this profile in plain mode, as <c>CONSOLEMONSTER_MODE=plain</c> gives: append-only ASCII lines without
+        /// colour or escape sequences.
+        /// </summary>
+        /// <returns>The copy.</returns>
+        public TerminalProfile WithPlainOutput() =>
+            Copy(colorDepth: ColorDepth.None, glyphs: GlyphTier.Ascii, mode: OutputMode.Plain, supportsHyperlinks: false).WithDecision("plain output (WithPlainOutput)");
 
         /// <summary>Returns a copy with an extra decision note appended.</summary>
         /// <param name="decision">The note.</param>
@@ -431,7 +461,8 @@ namespace ConsoleMonster.Capabilities {
             return Kind + " " + Width + "x" + Height + " " + Mode + " " + ColorDepth + " " + Glyphs;
         }
 
-        private TerminalProfile Copy(ColorDepth? colorDepth = null, GlyphTier? glyphs = null, OutputMode? mode = null, int? width = null, int? height = null, IReadOnlyList<string>? decisions = null, TerminalWidthProfile? widthProfile = null, ThemeMode? themeMode = null, bool? supportsHyperlinks = null) {
+        private TerminalProfile Copy(ColorDepth? colorDepth = null, GlyphTier? glyphs = null, OutputMode? mode = null, int? width = null, int? height = null, IReadOnlyList<string>? decisions = null, TerminalWidthProfile? widthProfile = null, ThemeMode? themeMode = null, bool? supportsHyperlinks = null, bool? redirected = null) {
+            bool isRedirected = redirected ?? IsOutputRedirected;
             return new TerminalProfile(
                 colorDepth ?? ColorDepth,
                 glyphs ?? Glyphs,
@@ -439,9 +470,9 @@ namespace ConsoleMonster.Capabilities {
                 width ?? Width,
                 height ?? Height,
                 Kind,
-                SupportsVirtualTerminal,
-                IsOutputRedirected,
-                IsConsoleHandle,
+                SupportsVirtualTerminal && !(redirected ?? false),
+                isRedirected,
+                IsConsoleHandle && !(redirected ?? false),
                 IsContinuousIntegration,
                 FontFace,
                 decisions ?? _decisions,
@@ -450,7 +481,8 @@ namespace ConsoleMonster.Capabilities {
                 themeMode ?? ThemeMode,
                 Culture, supportsHyperlinks ?? _supportsHyperlinks) {
                 Language = Language, DefaultForeground = DefaultForeground, DefaultBackground = DefaultBackground,
-                WidthFromColumns = WidthFromColumns && (width ?? Width) == Width, ImageSupport = ImageSupport, ImageSource = ImageSource, IsAccessible = IsAccessible, ReducedMotion = ReducedMotion, MotionOverride = MotionOverride, Border = Border, StatusMarkers = StatusMarkers, Density = Density, Palette = Palette,
+                WidthFromColumns = WidthFromColumns && (width ?? Width) == Width && redirected == null,
+                ExplicitWidth = (ExplicitWidth || width.HasValue) && redirected == null, ImageSupport = ImageSupport, ImageSource = ImageSource, IsAccessible = IsAccessible, ReducedMotion = ReducedMotion, MotionOverride = MotionOverride, Border = Border, StatusMarkers = StatusMarkers, Density = Density, Palette = Palette,
                 // A chosen glyph tier, plain mode or double-width ambiguous characters transliterate caller text again.
                 TextCodePage = glyphs.HasValue || (mode ?? Mode) == OutputMode.Plain || (widthProfile ?? WidthProfile).AmbiguousWidth == 2 ? 0 : TextCodePage
             };

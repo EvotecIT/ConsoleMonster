@@ -271,20 +271,35 @@ namespace ConsoleMonster {
             TerminalProfile p = profile ?? GetCurrentProfile();
             writer = writer ?? Target.Writer;
             RenderContext context = CreateContext(p, theme);
+            int width = LineWidth(widget, p, context);
             Live.LiveSession? owner = writer == null ? ConsoleOwner : null;
             if (owner != null) {
-                Live.ConsoleWriteBlock prepared = new Live.ConsoleWriteBlock(RenderChunks(widget, p.Width, context));
+                Live.ConsoleWriteBlock prepared = new Live.ConsoleWriteBlock(RenderChunks(widget, width, context));
                 if (!owner.TryWriteAbove(prepared) && !owner.TryWriteFallback(prepared)) { WritePrepared(prepared, p, writer); }
                 return;
             }
             lock (WriteGate) {
                 using (ITerminalOutput output = CreateOutput(p, writer)) {
-                    foreach (CellBuffer block in RenderChunks(widget, p.Width, context)) {
+                    foreach (CellBuffer block in RenderChunks(widget, width, context)) {
                         output.WriteBlock(block);
                     }
                 }
                 writer?.Flush();
             }
+        }
+
+        // The widest a line widget is laid out when the destination width is unknown.
+        private const int MaxLineWidth = 16384;
+
+        // Redirected output without COLUMNS has no real width (TerminalProfile.IsWidthKnown): line widgets (status lists,
+        // text, facts) take the width their lines need, so a log line is never wrapped or cut at the layout default.
+        // Tables, panels and charts still lay out at the profile's width.
+        internal static int LineWidth(IWidget widget, TerminalProfile profile, RenderContext context) {
+            if (profile.IsWidthKnown || profile.Mode == OutputMode.Interactive || !(widget is Widgets.ILineFlow)) {
+                return profile.Width;
+            }
+            int natural = widget.Measure(new Constraints(MaxLineWidth), context).Width;
+            return Math.Max(profile.Width, Math.Min(MaxLineWidth, natural));
         }
 
         /// <summary>
