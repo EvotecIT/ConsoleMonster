@@ -18,6 +18,12 @@ namespace ConsoleMonster.Live {
             Console.SetError(_error);
         }
 
+        /// <summary>Lets writes reach the console directly (true) or captures them again (false).</summary>
+        internal void Bypass(bool bypass) {
+            _out.Bypass(bypass);
+            _error.Bypass(bypass);
+        }
+
         public void Dispose() {
             lock (this) {
                 if (_disposed) { return; }

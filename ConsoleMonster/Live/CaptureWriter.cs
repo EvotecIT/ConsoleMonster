@@ -16,6 +16,8 @@ namespace ConsoleMonster.Live {
         private readonly Action<string> _write;
         private readonly TextWriter _fallback;
         private bool _completed;
+        // While another component owns the screen, every thread's writes go straight to the original stream.
+        private bool _bypassed;
 
         internal CaptureWriter(Action<string> write, TextWriter fallback) {
             _write = write;
@@ -23,6 +25,22 @@ namespace ConsoleMonster.Live {
         }
 
         internal static bool PassingThrough => t_passThrough > 0;
+
+        /// <summary>
+        /// Sends every thread's writes to the original stream (true) or back to the log (false). Turning it on first hands
+        /// the unfinished lines to the log, so text written before keeps its place ahead of what follows.
+        /// </summary>
+        internal void Bypass(bool bypass) {
+            lock (_gate) {
+                if (_completed || _bypassed == bypass) { return; }
+                if (bypass) {
+                    foreach (Fragment fragment in _fragments.Values) {
+                        if (fragment.Buffer.Length > 0) { Emit(fragment); }
+                    }
+                }
+                _bypassed = bypass;
+            }
+        }
 
         internal static void EnterPassThrough() => t_passThrough++;
 
@@ -32,7 +50,7 @@ namespace ConsoleMonster.Live {
 
         public override void Write(char value) {
             lock (_gate) {
-                if (_completed || PassingThrough) { _fallback.Write(value); return; }
+                if (_completed || _bypassed || PassingThrough) { _fallback.Write(value); return; }
                 Append(_fragments.Value!, value);
             }
         }
@@ -40,7 +58,7 @@ namespace ConsoleMonster.Live {
         public override void Write(string? value) {
             if (value == null) { return; }
             lock (_gate) {
-                if (_completed || PassingThrough) { _fallback.Write(value); return; }
+                if (_completed || _bypassed || PassingThrough) { _fallback.Write(value); return; }
                 Fragment fragment = _fragments.Value!;
                 foreach (char c in value) { Append(fragment, c); }
             }
@@ -50,7 +68,7 @@ namespace ConsoleMonster.Live {
 
         public override void WriteLine(string? value) {
             lock (_gate) {
-                if (_completed || PassingThrough) { _fallback.WriteLine(value); return; }
+                if (_completed || _bypassed || PassingThrough) { _fallback.WriteLine(value); return; }
                 Fragment fragment = _fragments.Value!;
                 if (value != null) { foreach (char c in value) { Append(fragment, c); } }
                 Append(fragment, '\n');
@@ -58,7 +76,7 @@ namespace ConsoleMonster.Live {
         }
 
         public override void Flush() {
-            if (PassingThrough) {
+            if (PassingThrough || Volatile.Read(ref _bypassed)) {
                 lock (_gate) { _fallback.Flush(); }
             }
         }

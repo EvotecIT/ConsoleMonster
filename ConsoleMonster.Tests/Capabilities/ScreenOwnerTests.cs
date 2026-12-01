@@ -91,6 +91,35 @@ namespace ConsoleMonster.Tests.Capabilities {
             }
         }
 
+        // While an owner holds the screen, its console writes reach the console instead of the yielded session's capture;
+        // text written before keeps its place in the session log, and capture resumes when the screen comes back.
+        [Fact]
+        public void YieldScreen_CapturingSession_LetsTheOwnersConsoleOutputThrough() {
+            System.IO.TextWriter original = Console.Out;
+            using var stdout = new System.IO.StringWriter();
+            Console.SetOut(stdout);
+            try {
+                RecordingTarget target = TestTerminal.Target();
+                using (LiveSession session = new LiveSession(new LogRegion(), new LiveSessionOptions {
+                    Target = target, CaptureConsole = true, Discoverable = false, HandleCancelKey = false, PrintFinalState = false, StreamHeartbeat = TimeSpan.Zero
+                })) {
+                    session.Start();
+                    Console.Write("before the owner");
+                    Assert.True(session.YieldScreen());
+                    Console.WriteLine("owner frame");
+                    Assert.Contains("owner frame", stdout.ToString());
+                    session.ReclaimScreen();
+                    Console.WriteLine("after the owner");
+                    session.Stop();
+                }
+                Assert.DoesNotContain("before the owner", stdout.ToString());
+                Assert.DoesNotContain("after the owner", stdout.ToString());
+                Assert.Contains("before the owner", target.Text);
+                Assert.Contains("after the owner", target.Text);
+                Assert.DoesNotContain("owner frame", target.Text);
+            } finally { Console.SetOut(original); }
+        }
+
         [Theory]
         [InlineData(null)]
         [InlineData(" ")]

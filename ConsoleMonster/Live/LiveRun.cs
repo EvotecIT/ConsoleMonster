@@ -107,7 +107,8 @@ namespace ConsoleMonster.Live {
         }
 
         private void Append(RunItemSnapshot item, bool force = false) {
-            if (!force && Dashboard.ProblemsOnly && item.Status != StatusKind.Fail && item.Status != StatusKind.Warn) { return; }
+            // The same problems the dashboard pins: failures, errors, results to investigate and warnings.
+            if (!force && Dashboard.ProblemsOnly && !RunDashboard.IsProblem(item.Status)) { return; }
             _session.Post(new LiveEvent(Dashboard.Log.WidgetId, "write", text: item.ToString(), status: item.Status == StatusKind.Fail ? "error" : item.Status.ToString().ToLowerInvariant()) { Payload = new RunCompletion(item) });
         }
 

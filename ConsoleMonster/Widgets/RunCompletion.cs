@@ -15,6 +15,19 @@ namespace ConsoleMonster.Widgets {
         /// <summary>Creates a line over an immutable completed item.</summary>
         /// <param name="item">The completion to display. Full detail remains in the run snapshot and summary.</param>
         public RunCompletion(RunItemSnapshot item) { _item = item ?? throw new ArgumentNullException(nameof(item)); }
+        // The word after the symbol in output without colour, so a log line keeps its outcome: the plain markers' words.
+        internal static string PlainWord(StatusKind status) {
+            switch (status) {
+                case StatusKind.Pass: return "OK";
+                case StatusKind.Fail: return "ERR";
+                case StatusKind.Warn: return "WARN";
+                case StatusKind.Error: return "ERROR";
+                case StatusKind.Investigate: return "REVIEW";
+                case StatusKind.NotRun: return "NOTRUN";
+                default: return "SKIP";
+            }
+        }
+
         /// <inheritdoc />
         public Size Measure(Constraints constraints, RenderContext context) => new Size(constraints.MaxWidth, Math.Min(1, constraints.MaxHeight));
         /// <inheritdoc />
@@ -25,12 +38,13 @@ namespace ConsoleMonster.Widgets {
             string tag = context.Glyphs.StatusSymbol(_item.Status);
             bool plain = context.Depth == ColorDepth.None || context.Profile.Mode == OutputMode.Plain;
             if (plain) {
-                tag += " " + (_item.Status == StatusKind.Pass ? "OK" : _item.Status == StatusKind.Fail ? "ERR" : _item.Status == StatusKind.Warn ? "WARN" : "SKIP");
+                tag += " " + PlainWord(_item.Status);
             }
             string duration = NumberFormat.Duration(_item.Duration);
             int durationWidth = Math.Min(region.Width, Math.Max(7, DisplayWidth.Measure(duration)));
             int bodyWidth = Math.Max(0, region.Width - durationWidth - 2);
-            int prefixWidth = plain ? 8 : 2;
+            // The widest plain tag ("? REVIEW") and a space.
+            int prefixWidth = plain ? 9 : 2;
             region.Write(0, 0, TextWrapper.Truncate(tag + " ", Math.Min(prefixWidth, bodyWidth), context.Ellipsis), state);
             int x = prefixWidth;
             int available = Math.Max(0, bodyWidth - x);
