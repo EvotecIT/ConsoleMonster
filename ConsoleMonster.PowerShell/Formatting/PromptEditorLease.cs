@@ -43,16 +43,15 @@ namespace ConsoleMonster.PowerShell {
 
         internal bool CanRewrite { get; private set; }
 
-        internal void Bind(string chord, string fallback, Action<string, bool, Action> callback) {
+        internal void Bind(string chord, string fallback, Action<string, Action> callback) {
             object? key = FindKey(chord);
             object? original = key == null ? null : _keys[key];
             var action = original?.GetType().GetField("Action", Fields)?.GetValue(original) as Action<ConsoleKeyInfo?, object>;
-            string? originalName = Convert.ToString(original?.GetType().GetField("BriefDescription", Fields)?.GetValue(original));
             if (original != null && action == null) { return; }
             MethodInfo? native = _type.GetMethod(fallback, Fields, null, new[] { typeof(ConsoleKeyInfo?), typeof(object) }, null);
             if (original == null && native == null) { return; }
             Action<ConsoleKeyInfo?, object> handler = (pressed, argument) => {
-                callback(Buffer(), original == null || originalName == fallback, () => {
+                callback(Buffer(), () => {
                     if (action != null) { action(pressed, argument); }
                     else { native!.Invoke(null, new object?[] { pressed, argument }); }
                 });
@@ -71,6 +70,23 @@ namespace ConsoleMonster.PowerShell {
         }
 
         internal bool Accepted => _type.GetField("_inputAccepted", Fields)?.GetValue(_instance) is bool result && result;
+
+        internal bool PaintRight(int first, int padding, string text, int promptLines, int bufferCells, int width, int paintedWidth) {
+            if (!(_type.GetField("_initialY", Fields)?.GetValue(_instance) is int inputRow)
+                || !(_type.GetField("_initialX", Fields)?.GetValue(_instance) is int inputColumn)) { return false; }
+            int row = inputRow - promptLines;
+            if (row < 0 || promptLines == 0 && first <= inputColumn + bufferCells) { return false; }
+            try {
+                if (paintedWidth != Console.WindowWidth || width >= Console.BufferWidth || row >= Console.BufferHeight) { return false; }
+                int column = Console.CursorLeft;
+                int currentRow = Console.CursorTop;
+                Console.SetCursorPosition(first, row);
+                try { Console.Write(new string(' ', padding) + text); }
+                finally { Console.SetCursorPosition(column, currentRow); }
+                return true;
+            } catch (Exception error) when (error is InvalidOperationException || error is ArgumentOutOfRangeException
+                || error is System.IO.IOException || error is PlatformNotSupportedException) { return false; }
+        }
 
         internal void EnableDispatch(Action callback) {
             var executionThread = typeof(PSEventSubscriber).GetProperty("ShouldProcessInExecutionThread", Fields);

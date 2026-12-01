@@ -21,9 +21,10 @@ Gets the prompt configuration or the most recent segment observations.
 
 ### EXAMPLE 1
 ```powershell
-Get-ConsolePrompt -Segment
+Get-ConsolePrompt -Segment | Sort-Object -Property Duration -Descending
 ```
 
+Check the most recent segment values and probe timings
 
 ## PARAMETERS
 

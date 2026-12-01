@@ -25597,6 +25597,21 @@
       "CSharpType": "ConsoleMonster.Prompts.PromptConfiguration",
       "Bindings": [
         {
+          "Parameter": "PipelineInput",
+          "ParameterType": "System.Management.Automation.PSObject",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "PipelineInputPolicy",
+          "Reason": "Rejects unsupported pipeline objects once at the PowerShell boundary."
+        },
+        {
           "Parameter": "Hints",
           "ParameterType": "System.Management.Automation.SwitchParameter",
           "Default": false,
@@ -25783,6 +25798,21 @@
       "CSharpType": "ConsoleMonster.Prompts.PromptEngine",
       "Bindings": [
         {
+          "Parameter": "PipelineInput",
+          "ParameterType": "System.Management.Automation.PSObject",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "PipelineInputPolicy",
+          "Reason": "Rejects unsupported pipeline objects once at the PowerShell boundary."
+        },
+        {
           "Parameter": "Segment",
           "ParameterType": "System.Management.Automation.SwitchParameter",
           "Default": false,
@@ -25804,6 +25834,21 @@
       "Job": "Show-ConsolePrompt",
       "CSharpType": "ConsoleMonster.Widgets.ShellPrompt",
       "Bindings": [
+        {
+          "Parameter": "PipelineInput",
+          "ParameterType": "System.Management.Automation.PSObject",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "PipelineInputPolicy",
+          "Reason": "Rejects unsupported pipeline objects once at the PowerShell boundary."
+        },
         {
           "Parameter": "AsWidget",
           "ParameterType": "System.Management.Automation.SwitchParameter",
@@ -25841,7 +25886,7 @@
         {
           "Parameter": "Width",
           "ParameterType": "System.Int32",
-          "Default": 80,
+          "Default": 0,
           "Sets": [
             {
               "Name": "__AllParameterSets",

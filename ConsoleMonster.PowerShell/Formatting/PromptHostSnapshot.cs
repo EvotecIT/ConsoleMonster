@@ -13,8 +13,8 @@ using ConsoleMonster.Capabilities;
 namespace ConsoleMonster.PowerShell {
     internal sealed class PromptHostSnapshot {
         private static readonly string[] Variables = { "VIRTUAL_ENV", "CONDA_DEFAULT_ENV", "PYENV_VERSION", "AWS_PROFILE", "AWS_DEFAULT_PROFILE",
-            "AWS_CONFIG_FILE", "CLOUDSDK_CONFIG", "CLOUDSDK_CORE_PROJECT", "AZURE_CONFIG_DIR", "KUBECONFIG", "XDG_CONFIG_HOME",
-            "SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY", "LOGNAME", "USER", "DOTNET_ROOT", "NVM_BIN", "RUSTUP_TOOLCHAIN" };
+            "AWS_CONFIG_FILE", "CLOUDSDK_CONFIG", "CLOUDSDK_CORE_PROJECT", "CLOUDSDK_ACTIVE_CONFIG_NAME", "AZURE_CONFIG_DIR", "KUBECONFIG",
+            "SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY", "LOGNAME", "APPDATA", "RUSTUP_TOOLCHAIN" };
         private static readonly bool Elevated = IsElevated();
         private readonly SessionState _session;
         private readonly Runspace? _runspace;
@@ -59,6 +59,11 @@ namespace ConsoleMonster.PowerShell {
             foreach (string variable in Variables) {
                 if (Environment.GetEnvironmentVariable(variable) is string value) { environment[variable] = value; }
             }
+            if (configuration.Hints || configuration.Left.Contains("azure") || configuration.Right.Contains("azure")
+                || configuration.Transient?.Contains("azure") == true) {
+                string? activeSubscription = ActiveAzureSubscription();
+                if (activeSubscription != null) { environment["AZURE_POWERSHELL_SUBSCRIPTION"] = activeSubscription; }
+            }
             var version = _session.PSVariable.GetValue("PSVersionTable") as IDictionary;
             if (profile.Glyphs == GlyphTier.Full && ConsoleSettings.Get("Glyphs").Value == "Auto") { profile = profile.WithGlyphs(GlyphTier.Basic); }
             return new PromptContext(location.Path, profile, Terminal.Theme, DateTimeOffset.Now,
@@ -69,6 +74,19 @@ namespace ConsoleMonster.PowerShell {
                 Convert.ToInt32(_session.PSVariable.GetValue("nestedPromptLevel")), _runspace?.Debugger?.InBreakpoint == true, jobs,
                 Convert.ToString(version?["PSEdition"]), Version.TryParse(Convert.ToString(version?["PSVersion"]), out Version? shellVersion) ? shellVersion : null,
                 environment, environment.TryGetValue("LOGNAME", out string? user) ? user : null, segments.IsGitWorkTree(location.ProviderPath));
+        }
+
+        private string? ActiveAzureSubscription() {
+            CommandInfo? command = _session.InvokeCommand.GetCommands("Get-AzContext", CommandTypes.Cmdlet, nameIsPattern: true)
+                .FirstOrDefault(candidate => candidate.ModuleName == "Az.Accounts");
+            if (command == null) { return null; }
+            using var query = System.Management.Automation.PowerShell.Create(RunspaceMode.CurrentRunspace);
+            try {
+                // The default Get-AzContext reads the loaded session's local context and needs no sign-in.
+                PSObject? context = query.AddCommand("Az.Accounts\\Get-AzContext").AddParameter("ErrorAction", ActionPreference.Ignore).Invoke().FirstOrDefault();
+                object? subscription = context?.Properties["Subscription"]?.Value;
+                return subscription == null ? null : PSObject.AsPSObject(subscription).Properties["Name"]?.Value as string;
+            } catch (RuntimeException) { return null; }
         }
 
         private bool WasNative(string commandLine) {

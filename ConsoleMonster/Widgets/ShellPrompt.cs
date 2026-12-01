@@ -70,22 +70,23 @@ namespace ConsoleMonster.Widgets {
         }
 
         internal static string RenderAnsi(PromptContext snapshot, PromptConfiguration configuration, PromptEngine? engine,
-            RenderContext context, int width, bool transient = false, string? hint = null) {
-            StyledLine[] lines = PromptRenderer.Build(snapshot, configuration, engine, context, width, transient, hint);
+            RenderContext context, int width, bool transient = false, string? hint = null) =>
+            RenderAnsi(snapshot, configuration, engine, context, width, out _, out _, transient, hint);
+
+        internal static string RenderAnsi(PromptContext snapshot, PromptConfiguration configuration, PromptEngine? engine,
+            RenderContext context, int width, out int rightStart, out int leftEnd, bool transient = false, string? hint = null) {
+            StyledLine[] lines = PromptRenderer.Build(snapshot, configuration, engine, context, width, transient, hint, out int rightIndex, out rightStart, out leftEnd);
             var result = new StringBuilder();
-            bool compactRight = !transient && configuration.Layout == PromptLayout.Compact && snapshot.Terminal.SupportsVirtualTerminal;
+            bool compactRight = !transient && configuration.Layout == PromptLayout.Compact
+                && snapshot.Terminal.Mode == OutputMode.Interactive && snapshot.Terminal.SupportsVirtualTerminal;
             for (int i = 0; i < lines.Length; i++) {
                 if (i > 0) { result.Append('\n'); }
                 bool restore = false;
                 for (int j = 0; j < lines[i].Count; j++) {
                     TextSpan span = lines[i][j];
-                    SgrEncoder.Append(result, span.Style, SgrEncoder.DepthFor(context.Profile), context.Profile);
-                    string? link = context.Profile.SupportsHyperlinks ? HyperlinkTarget.From(span.Style.Link) : null;
-                    if (link != null) { result.Append("\u001b]8;;").Append(link).Append("\u001b\\"); }
-                    result.Append(span.Text);
-                    if (link != null) { result.Append("\u001b]8;;\u001b\\"); }
-                    // If the compact line continues after the input marker, paint the right area and return to it.
-                    if (compactRight && j < lines[i].Count - 1 && span.Text == "> ") {
+                    AppendSpan(result, span, context);
+                    // The padding immediately before the right area is where the compact input cursor waits.
+                    if (compactRight && i == 0 && rightIndex > 0 && span.Text == "> " && j < rightIndex) {
                         result.Append("\u001b[s");
                         restore = true;
                     }
@@ -94,6 +95,24 @@ namespace ConsoleMonster.Widgets {
                 if (restore) { result.Append("\u001b[u"); }
             }
             return result.ToString();
+        }
+
+        internal static string RenderRightAnsi(PromptContext snapshot, PromptConfiguration configuration, PromptEngine engine,
+            RenderContext context, int width, string? hint, out int start) {
+            StyledLine[] lines = PromptRenderer.Build(snapshot, configuration, engine, context, width, false, hint, out int index, out start, out _);
+            if (index < 0) { return string.Empty; }
+            var result = new StringBuilder();
+            for (int i = index; i < lines[0].Count; i++) { AppendSpan(result, lines[0][i], context); }
+            SgrEncoder.AppendReset(result, context.Profile);
+            return result.ToString();
+        }
+
+        private static void AppendSpan(StringBuilder result, TextSpan span, RenderContext context) {
+            SgrEncoder.Append(result, span.Style, SgrEncoder.DepthFor(context.Profile), context.Profile);
+            string? link = context.Profile.SupportsHyperlinks ? HyperlinkTarget.From(span.Style.Link) : null;
+            if (link != null) { result.Append("\u001b]8;;").Append(link).Append("\u001b\\"); }
+            result.Append(span.Text);
+            if (link != null) { result.Append("\u001b]8;;\u001b\\"); }
         }
 
         private StyledLine[] Build(RenderContext context, int width) {

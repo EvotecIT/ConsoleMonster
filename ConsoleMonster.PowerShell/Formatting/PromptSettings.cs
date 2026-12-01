@@ -61,8 +61,7 @@ namespace ConsoleMonster.PowerShell {
             foreach (KeyValuePair<string, PromptSegmentOptions> segment in configuration.Segments) {
                 var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
                 foreach (KeyValuePair<string, string> option in segment.Value.Values) {
-                    values[option.Key] = bool.TryParse(option.Value, out bool flag) ? (object)flag
-                        : long.TryParse(option.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long number) ? number : option.Value;
+                    values[option.Key] = option.Value;
                 }
                 sections[segment.Key] = values;
             }

@@ -10,8 +10,15 @@ using ConsoleMonster.Text;
 namespace ConsoleMonster.Prompts {
     internal static class PromptRenderer {
         internal static StyledLine[] Build(PromptContext snapshot, PromptConfiguration configuration, PromptEngine? engine,
-            RenderContext context, int width, bool transient = false, string? hint = null) {
+            RenderContext context, int width, bool transient = false, string? hint = null) =>
+            Build(snapshot, configuration, engine, context, width, transient, hint, out _, out _, out _);
+
+        internal static StyledLine[] Build(PromptContext snapshot, PromptConfiguration configuration, PromptEngine? engine,
+            RenderContext context, int width, bool transient, string? hint, out int rightIndex, out int rightStart, out int leftEnd) {
             width = Math.Max(1, width);
+            rightIndex = -1;
+            rightStart = width;
+            leftEnd = 0;
             bool plain = snapshot.Terminal.IsAccessible || snapshot.Terminal.Mode == OutputMode.Plain;
             PromptStyle style = plain || context.Glyphs.Tier == GlyphTier.Ascii || context.Depth == ColorDepth.None
                 ? PromptStyle.Plain : configuration.Style;
@@ -38,12 +45,15 @@ namespace ConsoleMonster.Prompts {
                 else { left[0] = new Part(part.Name, shortened, part.Style, part.Priority, Cells(shortened, context)); }
             }
 
+            leftEnd = Width(left, style);
             var spans = new List<TextSpan>();
             Append(spans, left, style, context);
             if (twoLine) {
                 if (right.Count > 0) {
                     int remaining = width - Width(left, style) - Width(right, style);
                     spans.Add(new TextSpan(new string(' ', Math.Max(0, remaining))));
+                    rightIndex = spans.Count;
+                    rightStart = width - Width(right, style);
                     Append(spans, right, style, context);
                 }
                 return spans.Count == 0 ? new[] { new StyledLine(new[] { input }) }
@@ -56,6 +66,8 @@ namespace ConsoleMonster.Prompts {
                 spans.Add(input);
                 int tail = width - Width(left, style) - Width(right, style) - marker.Length - (left.Count > 0 ? 1 : 0);
                 if (tail > 0) { spans.Add(new TextSpan(new string(' ', tail))); }
+                rightIndex = spans.Count;
+                rightStart = width - Width(right, style);
                 Append(spans, right, style, context);
             } else {
                 if (spans.Count != 0) { spans.Add(new TextSpan(" ")); }

@@ -7,6 +7,7 @@ using System.Threading;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Capabilities;
 using ConsoleMonster.Prompts;
+using ConsoleMonster.Text;
 using ConsoleMonster.Widgets;
 
 namespace ConsoleMonster.PowerShell {
@@ -21,6 +22,9 @@ namespace ConsoleMonster.PowerShell {
         private string? _requestedHint;
         private int _redraw;
         private volatile string? _hint;
+        private int _rightStart;
+        private int _leftEnd;
+        private int _paintedWidth;
 
         private void ConfigureInput(PSCmdlet cmdlet, TerminalProfile profile) {
             if (Console.IsInputRedirected || Console.IsOutputRedirected || profile.Mode != OutputMode.Interactive
@@ -60,38 +64,62 @@ namespace ConsoleMonster.PowerShell {
             if (editor == null || observed == null || !ReferenceEquals(observed, _lastSnapshot) || !_awaitingInput
                 || editor.Accepted || !OwnsPrompt()) { return; }
             string buffer = editor.Buffer();
-            if (buffer.Length == 0 || hint != null && hint == _hint && HintFor(CommandWord(buffer)) == hint) {
-                Draw(editor, transient: false);
-            }
+            if (buffer.Length == 0) { Draw(editor, transient: false); }
+            else if (hint != null && hint == _hint && HintFor(CommandWord(buffer)) == hint) { DrawHint(editor, observed, buffer); }
         }
 
-        private void Accept(string buffer, bool native, Action original) {
+        private void Accept(string buffer, Action original) {
             PromptEditorLease? editor = _editor;
             PromptContext? context = _lastSnapshot;
             _awaitingInput = false;
             if (editor == null || context == null || !OwnsPrompt() || string.IsNullOrWhiteSpace(buffer)) { original(); return; }
-            if (native && editor.CanRewrite && _configuration.Transient != null) {
+            bool rewritten = false;
+            if (editor.CanRewrite && _configuration.Transient != null) {
                 Parser.ParseInput(buffer, out _, out ParseError[] errors);
-                if (!errors.Any(error => error.IncompleteInput)) { Draw(editor, transient: true); }
+                if (!errors.Any(error => error.IncompleteInput)) {
+                    Draw(editor, transient: true);
+                    rewritten = true;
+                }
             }
-            original();
-            if (editor.Accepted) {
-                if (UsesShellIntegration(context)) { Console.Write(PromptShellIntegration.Output); }
-                _finishedCommand = true;
-            } else {
-                _awaitingInput = true;
+            try { original(); }
+            finally {
+                if (editor.Accepted) {
+                    if (UsesShellIntegration(context)) { Console.Write(PromptShellIntegration.Output); }
+                    _finishedCommand = true;
+                } else {
+                    if (rewritten) { Draw(editor, transient: false); }
+                    _awaitingInput = true;
+                }
             }
         }
 
-        private void Hint(string buffer, bool native, Action original) {
+        private void Hint(string _, Action original) {
             original();
             PromptEditorLease? editor = _editor;
-            if (editor == null || !_awaitingInput || !OwnsPrompt()) { return; }
-            string? hint = HintFor(CommandWord(editor.Buffer()));
+            if (editor == null || _lastSnapshot == null || !_awaitingInput || !OwnsPrompt()) { return; }
+            string current = editor.Buffer();
+            string? hint = HintFor(CommandWord(current));
             if (hint == _hint) { return; }
             _hint = hint;
             Interlocked.Exchange(ref _hintRepaints, 0);
-            Draw(editor, transient: false);
+            DrawHint(editor, _lastSnapshot, current);
+        }
+
+        private void DrawHint(PromptEditorLease editor, PromptContext context, string buffer) {
+            int width = Math.Max(1, context.Terminal.Width - 1);
+            string right = ShellPrompt.RenderRightAnsi(context, _configuration, _segmentsEngine,
+                new RenderContext(context.Terminal, context.Theme), width, _hint, out int start);
+            int first = Math.Min(start, _rightStart);
+            int promptLines = _extraPromptLines ?? 0;
+            if (first == width || promptLines > 0 && first <= _leftEnd) { return; }
+            int occupied = 0;
+            if (promptLines == 0) {
+                int newline = buffer.IndexOf('\n');
+                string firstLine = newline < 0 ? buffer : buffer.Substring(0, newline);
+                if (firstLine.IndexOf('\t') >= 0) { return; }
+                occupied = DisplayWidth.Measure(firstLine, context.Terminal.WidthProfile);
+            }
+            if (editor.PaintRight(first, start - first, right, promptLines, occupied, width, _paintedWidth)) { _rightStart = start; }
         }
 
         private static string? CommandWord(string buffer) {
@@ -102,6 +130,7 @@ namespace ConsoleMonster.PowerShell {
         private string? HintFor(string? word) {
             if (string.IsNullOrWhiteSpace(word)) { return null; }
             foreach (string segment in PromptEngine.SegmentNames) {
+                if (_configuration.Left.Contains(segment) || _configuration.Right.Contains(segment)) { continue; }
                 string patterns = _configuration.Options(segment).Get("Commands", DefaultCommands(segment));
                 foreach (string pattern in patterns.Split(',')) {
                     string value = pattern.Trim();
@@ -133,7 +162,8 @@ namespace ConsoleMonster.PowerShell {
 
         private string RenderPrompt(PromptContext context, bool reprint, bool transient) {
             string text = ShellPrompt.RenderAnsi(context, _configuration, _segmentsEngine,
-                new RenderContext(context.Terminal, context.Theme), Math.Max(1, context.Terminal.Width - 1), transient, _hint);
+                new RenderContext(context.Terminal, context.Theme), Math.Max(1, context.Terminal.Width - 1), out int rightStart, out int leftEnd, transient, _hint);
+            if (!transient) { _rightStart = rightStart; _leftEnd = leftEnd; _paintedWidth = context.Terminal.Width; }
             if (_configuration.Layout == PromptLayout.TwoLine) { SetEditorPrompt(text.IndexOf('\n') >= 0 ? 1 : 0); }
             if (!reprint && UsesShellIntegration(context)) {
                 text = PromptShellIntegration.Start(context, _finishedCommand) + text + PromptShellIntegration.Input;

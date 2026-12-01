@@ -5,6 +5,7 @@ using System.Linq;
 using System.Management.Automation;
 using ConsoleMonster.PowerShell.Display;
 using ConsoleMonster.Prompts;
+using ConsoleMonster.Styling;
 using ConsoleMonster.Widgets;
 
 namespace ConsoleMonster.PowerShell {
@@ -12,7 +13,7 @@ namespace ConsoleMonster.PowerShell {
     /// <remarks><para>Changes the effective settings for this PowerShell session. Enable-ConsoleFormatting -Include Prompt installs the prompt. With Save, the configuration is also written to the Prompt section of the settings file.</para></remarks>
     /// <example><para>Use a two-line prompt preset</para><code>Set-ConsolePrompt -Preset Powerline -Save</code></example>
     [Cmdlet(VerbsCommon.Set, "ConsolePrompt", HelpUri = "https://consolemonster.dev/powershell/commands/set-consoleprompt/")]
-    public sealed class CmdletSetConsolePrompt : PSCmdlet {
+    public sealed class CmdletSetConsolePrompt : NoPipelineInputCmdlet {
         /// <summary><para type="description">Use Plain, Powerline or Diamond as the starting configuration.</para></summary>
         [Parameter, ValidateSet("Plain", "Powerline", "Diamond")] public string? Preset { get; set; }
         /// <summary><para type="description">Presentation of the selected segments.</para></summary>
@@ -35,7 +36,7 @@ namespace ConsoleMonster.PowerShell {
         [Parameter] public SwitchParameter Save { get; set; }
 
         /// <inheritdoc />
-        protected override void EndProcessing() {
+        protected override void ProcessWithoutPipelineInput() {
             FormattingSessionState session = FormattingSessionState.Current;
             PromptConfiguration previous = Preset == null ? PromptSettings.Effective(session, WriteWarning) : PromptConfiguration.FromPreset(Preset);
             var configured = PromptSettings.Validate(new PromptConfiguration(Style ?? previous.Style, Layout ?? previous.Layout,
@@ -51,14 +52,15 @@ namespace ConsoleMonster.PowerShell {
     }
 
     /// <summary>Gets the prompt configuration or the most recent segment observations.</summary>
+    /// <example><para>Check the most recent segment values and probe timings</para><code>Get-ConsolePrompt -Segment | Sort-Object -Property Duration -Descending</code></example>
     [Cmdlet(VerbsCommon.Get, "ConsolePrompt", HelpUri = "https://consolemonster.dev/powershell/commands/get-consoleprompt/")]
     [OutputType(typeof(PromptConfiguration), typeof(PromptSegmentReading))]
-    public sealed class CmdletGetConsolePrompt : PSCmdlet {
+    public sealed class CmdletGetConsolePrompt : NoPipelineInputCmdlet {
         /// <summary><para type="description">Report each observed segment's last value, probe duration, age and staleness.</para></summary>
         [Parameter] public SwitchParameter Segment { get; set; }
 
         /// <inheritdoc />
-        protected override void EndProcessing() {
+        protected override void ProcessWithoutPipelineInput() {
             FormattingSessionState session = FormattingSessionState.Current;
             if (Segment.IsPresent) { WriteObject(session.Prompt?.Readings ?? Array.Empty<PromptSegmentReading>(), true); }
             else { WriteObject(PromptSettings.Effective(session, WriteWarning)); }
@@ -69,27 +71,44 @@ namespace ConsoleMonster.PowerShell {
     /// <example><para>Preview all built-in prompt presets</para><code>Show-ConsolePrompt -Preset *</code></example>
     [Cmdlet(VerbsCommon.Show, "ConsolePrompt", HelpUri = "https://consolemonster.dev/powershell/commands/show-consoleprompt/")]
     [OutputType(typeof(ShellPrompt))]
-    public sealed class CmdletShowConsolePrompt : PSCmdlet {
+    public sealed class CmdletShowConsolePrompt : NoPipelineInputCmdlet {
         private static readonly PromptEngine PreviewEngine = new PromptEngine(PromptSegments.All
-            .Where(segment => segment.Kind == PromptSegmentKind.Immediate).Append(new PreviewGit()));
+            .Where(segment => segment.Kind == PromptSegmentKind.Immediate).Concat(new[] {
+                new PreviewSegment("git", "8de3f605 !1 rebase", ThemeToken.Fail, 60),
+                new PreviewSegment("dotnet", ".NET 10.0.100", ThemeToken.Info, 42),
+                new PreviewSegment("node", "Node v22.16.0", ThemeToken.Info, 38),
+                new PreviewSegment("python", "Python 3.13.4 (.venv)", ThemeToken.Info, 38),
+                new PreviewSegment("go", "Go 1.24.4", ThemeToken.Info, 38),
+                new PreviewSegment("rust", "Rust 1.87.0", ThemeToken.Info, 38),
+                new PreviewSegment("kubectl", "K8s staging/ops", ThemeToken.Warn, 68),
+                new PreviewSegment("azure", "Azure Development", ThemeToken.Warn, 67),
+                new PreviewSegment("aws", "AWS staging", ThemeToken.Warn, 67),
+                new PreviewSegment("gcloud", "GCP example-project", ThemeToken.Warn, 67),
+                new PreviewSegment("battery", "Battery 19% discharging", ThemeToken.Warn, 53)
+            }));
 
-        private sealed class PreviewGit : IPromptSegment {
-            public string Name => "git";
+        private sealed class PreviewSegment : IPromptSegment {
+            private readonly PromptSegmentValue _sample;
+            internal PreviewSegment(string name, string sample, ThemeToken role, int priority) {
+                Name = name;
+                _sample = new PromptSegmentValue(sample, role, priority);
+            }
+            public string Name { get; }
             public PromptSegmentKind Kind => PromptSegmentKind.Immediate;
-            public PromptSegmentValue? Evaluate(PromptContext context, PromptSegmentOptions options) =>
-                PromptSegments.GitValue(new[] { "# branch.oid 8de3f60510278d", "# branch.head (detached)", "u AA sample" }, "rebase", true);
+            public PromptSegmentValue Evaluate(PromptContext context, PromptSegmentOptions options) => _sample;
         }
 
         /// <summary><para type="description">A built-in preset. Use * for all presets, or omit it to preview the current configuration.</para></summary>
         [Parameter, ValidateSet("Plain", "Powerline", "Diamond", "*")] public string? Preset { get; set; }
-        /// <summary><para type="description">The preview width in terminal columns.</para></summary>
-        [Parameter, ValidateRange(1, 1000)] public int Width { get; set; } = 80;
+        /// <summary><para type="description">The preview width in terminal columns. Zero uses the current output width.</para></summary>
+        [Parameter, ValidateRange(0, 1000)] public int Width { get; set; }
         /// <summary><para type="description">Return the prompt widgets for composition or export.</para></summary>
         [Parameter] public SwitchParameter AsWidget { get; set; }
 
         /// <inheritdoc />
-        protected override void EndProcessing() {
-            var profile = Terminal.GetCurrentProfile().WithSize(Width, 24);
+        protected override void ProcessWithoutPipelineInput() {
+            int width = Terminal.ResolveWidth(Width);
+            var profile = Terminal.GetCurrentProfile().WithSize(width, 24);
             var context = new PromptContext("/home/sam/projects/consolemonster", profile, Terminal.Theme,
                 new DateTimeOffset(2026, 6, 15, 14, 25, 0, TimeSpan.Zero), home: "/home/sam", succeeded: false,
                 exitCode: 7, duration: TimeSpan.FromSeconds(3.2), user: "sam", host: "devbox", ssh: true,
@@ -99,7 +118,7 @@ namespace ConsoleMonster.PowerShell {
             foreach (PromptConfiguration configuration in configurations) {
                 var preview = new ShellPrompt { Context = context, Configuration = configuration, Engine = PreviewEngine };
                 if (AsWidget.IsPresent) { WriteObject(preview); }
-                else { HostOutput.Write(this, preview, Width); }
+                else { HostOutput.Write(this, preview, width); }
             }
         }
     }

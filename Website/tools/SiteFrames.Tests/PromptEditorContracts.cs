@@ -23,7 +23,7 @@ namespace SiteFrames.Tests {
                 environment["CONSOLEMONSTER_DEVELOPMENT_CONFIGURATION"] = NativeEditorTheoryAttribute.Configuration;
                 string[] args = custom ? new[] { "-NoLogo", "-NoProfile", "-NoExit", "-File", script, "-ModulePath", module, "-Custom" }
                     : new[] { "-NoLogo", "-NoProfile", "-NoExit", "-File", script, "-ModulePath", module };
-                const string command = "Disable-ConsoleFormatting -Feature Prompt; $e = (Get-PSReadLineKeyHandler -Bound | Where-Object Key -EQ 'Enter').Function; [Console]::WriteLine(('EDITOR_RESTORED={0}|CHAINED={1}' -f ($e -eq $global:CMOriginalEnter),$global:CMAcceptCount)); exit";
+                const string command = "Disable-ConsoleFormatting -Feature Prompt; $e = (Get-PSReadLineKeyHandler -Bound | Where-Object Key -EQ 'Enter').Function; $s = (Get-PSReadLineKeyHandler -Bound | Where-Object Key -In 'Spacebar','Space',' ').Function; [Console]::WriteLine(('EDITOR_RESTORED={0}|SPACE_RESTORED={1}|CHAINED={2}' -f ($e -eq $global:CMOriginalEnter),($s -eq $global:CMOriginalSpace),$global:CMAcceptCount)); exit";
                 var chunks = TerminalCapture.Run(host.Executable, args, 120, 25, environment, root, TimeSpan.FromSeconds(45),
                     inputText: command, readyMarker: "CM_PROMPT_READY", completionText: "\r");
                 var output = new StringBuilder();
@@ -33,8 +33,9 @@ namespace SiteFrames.Tests {
                 Assert.True(installed.Success, text);
                 bool hints = Version.Parse(installed.Groups[1].Value) >= new Version(2, 1);
                 Assert.Equal(hints ? "1" : "0", installed.Groups[2].Value);
-                Assert.Equal(hints && !custom, text.Contains("CM_TRANSIENT_MARK", StringComparison.Ordinal));
-                Assert.Contains("EDITOR_RESTORED=True|CHAINED=" + (custom ? "1" : "0"), text);
+                Assert.Equal(hints, text.Contains("CM_TRANSIENT_MARK", StringComparison.Ordinal));
+                if (custom) { Assert.Contains("CM_SPACE_RECONFIGURED:True", text); }
+                Assert.Contains("EDITOR_RESTORED=True|SPACE_RESTORED=True|CHAINED=" + (custom ? "1" : "0"), text);
             }
         }
 
@@ -61,6 +62,30 @@ namespace SiteFrames.Tests {
                     Assert.Contains(chunks, chunk => Encoding.UTF8.GetString(chunk.Data).Contains(name, StringComparison.Ordinal));
                 }
             } finally { Directory.Delete(scratch, true); }
+        }
+
+        [NativeEditorTheory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ContextHintAppearsWithoutReplacingTheTypedCommand(bool compact) {
+            string root = Repository();
+            string script = Path.Combine(root, "Website", "tools", "SiteFrames", "Capture", "PromptEditorProbe.ps1");
+            string module = Path.Combine(root, "Module", "ConsoleMonster.psd1");
+            var environment = PowerShellRunner.Environment("Dark", color: "none", mode: "interactive");
+            environment["CONSOLEMONSTER_DEVELOPMENT_CONFIGURATION"] = NativeEditorTheoryAttribute.Configuration;
+            environment["AWS_PROFILE"] = "CM_HINT_PROFILE";
+            var args = new System.Collections.Generic.List<string> {
+                "-NoLogo", "-NoProfile", "-NoExit", "-File", script, "-ModulePath", module, "-HintDemo"
+            };
+            if (compact) { args.Add("-Compact"); }
+            string raw = string.Empty;
+            var chunks = TerminalCapture.Run(PowerShellHost.Core.Executable, args, 120, 25, environment, root,
+                TimeSpan.FromSeconds(15), readyText: "CM_PROMPT_READY", inputKeys: "Write-Output ",
+                readyMarker: "AWS CM_HINT_PROFILE", inputText: "('CM_'+'BUFFER_OK'); exit", completionText: "\r",
+                recording: capture => raw = capture);
+            string output = Encoding.UTF8.GetString(PowerShellRunner.Bytes(chunks));
+            Assert.Contains("AWS CM_HINT_PROFILE", raw);
+            Assert.Contains("CM_BUFFER_OK", output);
         }
 
         private static string Repository([CallerFilePath] string source = "") =>

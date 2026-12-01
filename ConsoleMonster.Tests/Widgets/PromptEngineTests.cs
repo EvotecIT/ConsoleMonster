@@ -61,6 +61,20 @@ namespace ConsoleMonster.Tests.Widgets {
         }
 
         [Fact]
+        public void StreamPromptKeepsRightContentWithoutCursorMovement() {
+            TerminalProfile terminal = TerminalProfile.Fixed(80, 24, ColorDepth.TrueColor, GlyphTier.Basic).WithMode(OutputMode.Stream);
+            var prompt = new ShellPrompt {
+                Context = new PromptContext("project", terminal, Theme.Dark, Now),
+                Configuration = new PromptConfiguration(left: new[] { "path" }, right: new[] { "time" })
+            };
+            string text = prompt.ToAnsi(new RenderContext(terminal, Theme.Dark), terminal.Width);
+            Assert.Contains("> ", text);
+            Assert.Contains(Now.ToString("t", terminal.Culture), text);
+            Assert.DoesNotContain("\u001b[s", text);
+            Assert.DoesNotContain("\u001b[u", text);
+        }
+
+        [Fact]
         public void CacheCoalescesProbesCarriesStaleDataAndDiscardsAnotherLocation() {
             DateTimeOffset clock = Now;
             var queued = new Queue<Action>();

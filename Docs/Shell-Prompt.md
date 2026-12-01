@@ -7,7 +7,7 @@ Set-ConsolePrompt -Preset Powerline -Left admin,session,path,git -Right status,d
 Enable-ConsoleFormatting -Include Prompt
 ```
 
-Use `Show-ConsolePrompt -Preset *` to preview Plain, Powerline, and Diamond, or add `-AsWidget` to export the preview. Use `Get-ConsolePrompt` to inspect the effective configuration and `Get-ConsolePrompt -Segment` to see the last values, timings, and cache ages. Cached values use the muted theme role after their lifetime expires.
+Use `Show-ConsolePrompt -Preset *` to preview Plain, Powerline, and Diamond, or add `-AsWidget` to export the preview. The preview uses sample values, including for optional providers in the current configuration. Use `Get-ConsolePrompt` to inspect the effective configuration and `Get-ConsolePrompt -Segment` to see the last values, timings, and cache ages. Cached values use the muted theme role after their lifetime expires.
 
 Add `-Save` to `Set-ConsolePrompt` to store the configuration in the settings file's `Prompt` section. `Enable-ConsoleFormatting -Save` still remembers which formatting features to install. `Disable-ConsoleFormatting -Feature Prompt` restores the previous PowerShell prompt and editor settings.
 
@@ -26,6 +26,26 @@ Set-ConsolePrompt -Segments $segments -Transient time -Hints
 ```
 
 Path styles include Full, Folder, Agnoster, and Unique. Unique uses cached directory information to distinguish sibling names. Duration reports only times above the threshold. Git refreshes asynchronously and can show tracking, working tree changes, stash count, and in-progress operations.
+
+## Optional segments
+
+Add optional segments to either side. The built-in presets leave them off.
+
+```powershell
+Set-ConsolePrompt -Preset Powerline -Left admin,session,path,git,dotnet -Right status,kubectl,battery -Hints
+```
+
+| Segment | Source |
+| --- | --- |
+| `dotnet`, `node`, `python`, `go`, `rust` | Project files, pins, and the active Python environment. When a file supplies no version, the provider checks the installed tool. Project detection stops at the repository root. |
+| `kubectl` | The active context and namespace from `KUBECONFIG` or the default kubeconfig. |
+| `azure` | The active subscription in a loaded Az.Accounts session, a saved Az context, or the Azure CLI profile. |
+| `aws`, `gcloud` | The active AWS profile or Google Cloud project from configuration and environment variables. |
+| `battery` | System charge and state on Windows, Linux, and macOS, shown while discharging or at or below `Threshold` (20% by default). |
+
+Use `BudgetMilliseconds` or `CacheMilliseconds` in a segment's option hashtable to change its probe deadline or refresh interval. Contextual hints use the first command word after Space. Set a segment's `Commands` option to a comma-separated list of patterns to choose when its hint appears.
+
+## Editing and terminal integration
 
 An empty transient list keeps only the input marker after Enter. Pass `-Transient $null` to disable transient prompts. Supported PSReadLine versions chain the existing key handlers. Older editors keep the full prompt and omit contextual hints. Plain and accessible modes keep editing undisturbed. Use `-ShellIntegration:$false` to disable terminal prompt marks and directory notifications.
 

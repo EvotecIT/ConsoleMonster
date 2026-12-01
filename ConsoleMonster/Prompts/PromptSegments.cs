@@ -20,7 +20,17 @@ namespace ConsoleMonster.Prompts {
             new Segment("jobs", (c, _) => c.Jobs > 0 ? Value(c.Jobs.ToString(c.Terminal.Culture) + " jobs", ThemeToken.Info, 25) : null),
             new Segment("debug", (c, _) => c.Debugging || c.Nesting > 0 ? Value(
                 c.Debugging ? "debug" : "nested " + c.Nesting.ToString(c.Terminal.Culture), ThemeToken.Warn, 80) : null),
-            new Segment("shell", (c, _) => c.Version == null ? null : Value((c.Edition ?? "PowerShell") + " " + c.Version, ThemeToken.Muted, 15))
+            new Segment("shell", (c, _) => c.Version == null ? null : Value((c.Edition ?? "PowerShell") + " " + c.Version, ThemeToken.Muted, 15)),
+            new Segment("dotnet", Dotnet, PromptSegmentKind.Async),
+            new Segment("node", Node, PromptSegmentKind.Async),
+            new Segment("python", Python, PromptSegmentKind.Async),
+            new Segment("go", Go, PromptSegmentKind.Async),
+            new Segment("rust", Rust, PromptSegmentKind.Async),
+            new Segment("kubectl", Kubernetes, PromptSegmentKind.Async),
+            new Segment("azure", Azure, PromptSegmentKind.Async),
+            new Segment("aws", Aws, PromptSegmentKind.Async),
+            new Segment("gcloud", Gcloud, PromptSegmentKind.Async),
+            new Segment("battery", Battery, PromptSegmentKind.Async)
         };
 
         private static PromptSegmentValue? Duration(PromptContext context, PromptSegmentOptions options) {

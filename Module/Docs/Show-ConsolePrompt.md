@@ -61,7 +61,7 @@ Accept wildcard characters: False
 ```
 
 ### -Width
-The preview width in terminal columns.
+The preview width in terminal columns. Zero uses the current output width.
 
 ```yaml
 Type: Int32

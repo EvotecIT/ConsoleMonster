@@ -5007,9 +5007,9 @@ Enable-ConsoleFormatting @formattingOptions; Get-ConsoleFormatting</dev:code>
     <command:examples>
       <command:example>
         <maml:title>EXAMPLE 1</maml:title>
-        <dev:code>Get-ConsolePrompt -Segment</dev:code>
+        <dev:code>Get-ConsolePrompt -Segment | Sort-Object -Property Duration -Descending</dev:code>
         <dev:remarks>
-          <maml:para></maml:para>
+          <maml:para>Check the most recent segment values and probe timings</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -39479,7 +39479,7 @@ Show-ConsolePresentation @presentationOptions</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Width</maml:name>
           <maml:description>
-            <maml:para>The preview width in terminal columns.</maml:para>
+            <maml:para>The preview width in terminal columns. Zero uses the current output width.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -39524,7 +39524,7 @@ Show-ConsolePresentation @presentationOptions</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Width</maml:name>
         <maml:description>
-          <maml:para>The preview width in terminal columns.</maml:para>
+          <maml:para>The preview width in terminal columns. Zero uses the current output width.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>

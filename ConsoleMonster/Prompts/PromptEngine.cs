@@ -83,7 +83,7 @@ namespace ConsoleMonster.Prompts {
             CancellationTokenSource? probe = null;
             PromptSegmentReading reading;
             lock (_gate) {
-                if (!_states.TryGetValue(name, out State? existing) || !existing.Matches(context, options)) {
+                if (!_states.TryGetValue(name, out State? existing) || !existing.Matches(context, options, TracksEnvironment(name))) {
                     CancelLater(existing?.Probe);
                     state = _states[name] = new State(context, options);
                 } else { state = existing; }
@@ -107,7 +107,7 @@ namespace ConsoleMonster.Prompts {
             PromptSegmentValue? value = null;
             bool failed = false;
             try {
-                int defaultBudget = name == "git" ? 100 : 20;
+                int defaultBudget = DefaultBudget(name);
                 using var deadline = new Timer(_ => TryCancel(probe), null, options.Int("BudgetMilliseconds", defaultBudget, 1, 2000), Timeout.Infinite);
                 probe.Token.ThrowIfCancellationRequested();
                 value = segment.Evaluate(context, options.WithCancellation(probe.Token));
@@ -131,6 +131,21 @@ namespace ConsoleMonster.Prompts {
                 probe.Dispose();
             }
             if (changed) { Changed?.Invoke(name); }
+        }
+
+        private static bool TracksEnvironment(string segment) {
+            switch (segment) {
+                case "python": case "rust": case "kubectl": case "azure": case "aws": case "gcloud": return true;
+                default: return false;
+            }
+        }
+
+        private static int DefaultBudget(string segment) {
+            switch (segment) {
+                case "git": case "dotnet": case "node": case "python": case "go": case "rust": return 100;
+                case "battery": return System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.OSX) ? 100 : 20;
+                default: return 20;
+            }
         }
 
         private static bool Same(PromptSegmentValue? first, PromptSegmentValue? second) => ReferenceEquals(first, second)
@@ -170,18 +185,28 @@ namespace ConsoleMonster.Prompts {
             internal string Path { get; }
             private readonly string _provider;
             private readonly PromptSegmentOptions _options;
+            private readonly IReadOnlyDictionary<string, string> _environment;
+            private readonly string? _home;
 
             internal State(PromptContext context, PromptSegmentOptions options) {
                 Path = context.ProviderPath;
                 _provider = context.Provider;
                 _options = options;
+                _environment = context.Environment;
+                _home = context.Home;
                 Lifetime = TimeSpan.FromMilliseconds(options.Int("CacheMilliseconds", 5000, 100, 3600000));
             }
 
-            internal bool Matches(PromptContext context, PromptSegmentOptions options)
-                => string.Equals(Path, context.ProviderPath, StringComparison.Ordinal)
-                    && string.Equals(_provider, context.Provider, StringComparison.OrdinalIgnoreCase)
-                    && ReferenceEquals(_options, options);
+            internal bool Matches(PromptContext context, PromptSegmentOptions options, bool trackEnvironment) {
+                if (Path != context.ProviderPath || !string.Equals(_provider, context.Provider, StringComparison.OrdinalIgnoreCase)
+                    || !ReferenceEquals(_options, options)) { return false; }
+                if (!trackEnvironment) { return true; }
+                if (_home != context.Home || _environment.Count != context.Environment.Count) { return false; }
+                foreach (KeyValuePair<string, string> item in _environment) {
+                    if (!context.Environment.TryGetValue(item.Key, out string? value) || value != item.Value) { return false; }
+                }
+                return true;
+            }
             internal TimeSpan Lifetime { get; }
             internal PromptSegmentValue? Value { get; set; }
             internal CancellationTokenSource? Probe { get; set; }

@@ -1,0 +1,183 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using ConsoleMonster.Capabilities;
+using ConsoleMonster.Prompts;
+using ConsoleMonster.Styling;
+using Xunit;
+
+namespace ConsoleMonster.Tests.Widgets {
+    public sealed class PromptProviderTests {
+        [Theory]
+        [InlineData("dotnet", ".NET 8.0.412")]
+        [InlineData("node", "Node v22.16.0")]
+        [InlineData("python", "Python 3.13.4 (fixture-venv)")]
+        [InlineData("go", "Go 1.24.4")]
+        [InlineData("rust", "Rust 1.87.0")]
+        public void ProjectToolsPreferFilesAndFindPinsAboveTheCurrentProject(string segment, string expected) {
+            using var files = new Fixture();
+            files.Write("project/.git", "gitdir: ../external-git");
+            files.Write("project/global.json", """{"sdk":{"version":"8.0.412"}}""");
+            files.Write("project/src/service.csproj", "<Project />");
+            files.Write("project/.nvmrc", "v22.16.0");
+            files.Write("project/src/package.json", "{}");
+            files.Write("project/src/go.mod", "module fixture.test/x\n\ngo 1.24.0\ntoolchain go1.24.4\n");
+            files.Write("project/src/Cargo.toml", "[package]\nname = 'fixture'");
+            files.Write("project/rust-toolchain.toml", "[toolchain]\nchannel = \"1.87.0\" # note");
+            files.Write("fixture-venv/pyvenv.cfg", "version = 3.13.4");
+            var snapshot = files.Context("project/src", new Dictionary<string, string> {
+                ["VIRTUAL_ENV"] = files.At("fixture-venv")
+            });
+            Assert.Equal(expected, Probe(segment, snapshot)?.Text);
+        }
+
+        [Theory]
+        [InlineData("dotnet", "global.json", """{"sdk":{"version":"99.0.1"}}""")]
+        [InlineData("node", "package.json", "{}")]
+        [InlineData("go", "go.mod", "module fixture.test\n\ngo 1.24.4")]
+        [InlineData("rust", "Cargo.toml", "[package]\nname = 'fixture'")]
+        public void DoesNotInheritProjectMarkersFromAboveTheRepository(string segment, string marker, string content) {
+            using var files = new Fixture();
+            files.Write(marker, content);
+            files.Write("foreign/.git", "gitdir: ../other");
+            files.Write("foreign/src/.keep", "");
+            Assert.Null(Probe(segment, files.Context("foreign/src")));
+        }
+
+        [Fact]
+        public void KubeconfigHonoursTheFirstContextDefinitionAndMergesTheSelectedContext() {
+            using var files = new Fixture();
+            files.Write("one.yaml", """
+                apiVersion: v1
+                contexts:
+                - name: 'infra # staging'
+                  context:
+                    namespace: "ops-staging" # override
+                """);
+            files.Write("two.json", """
+                {"current-context":"infra # staging","contexts":[{"name":"infra # staging","context":{"namespace":"incorrect"}}]}
+                """);
+            var snapshot = files.Context("", new Dictionary<string, string> {
+                ["KUBECONFIG"] = string.Join(Path.PathSeparator.ToString(), "missing.yaml", "one.yaml", "two.json")
+            });
+            Assert.Equal("K8s infra # staging/ops-staging", Probe("kubectl", snapshot)?.Text);
+        }
+
+        [Theory]
+        [InlineData("contexts: [{name: work, context: {cluster: fixture, namespace: 'staging'}}]")]
+        [InlineData("contexts:\n  - context: {cluster: fixture, namespace: staging}\n    name: work")]
+        public void KubeconfigReadsFlowStyleContextMaps(string contexts) {
+            using var files = new Fixture();
+            files.Write(".kube/config", "current-context: work\n" + contexts);
+            Assert.Equal("K8s work/staging", Probe("kubectl", files.Context(""))?.Text);
+        }
+
+        [Fact]
+        public void KubeconfigDefaultsAnUnspecifiedNamespace() {
+            using var files = new Fixture();
+            files.Write(".kube/config", """
+                contexts:
+                  - context:
+                      cluster: cluster-west
+                    name: west
+                current-context: west
+                """);
+            Assert.Equal("K8s west/default", Probe("kubectl", files.Context(""))?.Text);
+        }
+
+        [Fact]
+        public void CloudProvidersReadTheEffectiveProfileAndSubscription() {
+            using var files = new Fixture();
+            files.Write(".Azure/AzureRmContext.json", """
+                {"DefaultContextKey":"primary","Contexts":{"unused":{"Subscription":{"Name":"Wrong"}},"primary":{"Subscription":{"Name":"Dev Subscription"}}}}
+                """);
+            files.Write("cli/azureProfile.json", """
+                {"subscriptions":[{"name":"Wrong","isDefault":false},{"name":"CLI Subscription","isDefault":true}]}
+                """);
+            files.Write("custom.aws", "[profile other]\nregion = eu-west-1\n[default]\nregion = eu-central-1");
+            files.Write("gcp/active_config", "dev");
+            files.Write("gcp/configurations/config_dev", "[core]\nproject = fixture-project\n[other]\nproject = wrong");
+            files.Write("gcp/configurations/config_lab", "[core]\nproject = fixture-lab");
+            var variables = new Dictionary<string, string> {
+                ["AZURE_CONFIG_DIR"] = files.At("cli"), ["AWS_CONFIG_FILE"] = files.At("custom.aws"), ["CLOUDSDK_CONFIG"] = files.At("gcp")
+            };
+            var snapshot = files.Context("", variables);
+            Assert.Equal("Azure Dev Subscription", Probe("azure", snapshot)?.Text);
+            Assert.Equal("AWS default", Probe("aws", snapshot)?.Text);
+            Assert.Equal("GCP fixture-project", Probe("gcloud", snapshot)?.Text);
+
+            variables["AZURE_POWERSHELL_SUBSCRIPTION"] = "Process Subscription";
+            Assert.Equal("Azure Process Subscription", Probe("azure", files.Context("", variables))?.Text);
+            variables.Remove("AZURE_POWERSHELL_SUBSCRIPTION");
+            File.Delete(files.At(".Azure/AzureRmContext.json"));
+            variables["AWS_PROFILE"] = "work";
+            variables["CLOUDSDK_ACTIVE_CONFIG_NAME"] = "lab";
+            snapshot = files.Context("", variables);
+            Assert.Equal("Azure CLI Subscription", Probe("azure", snapshot)?.Text);
+            Assert.Equal("AWS work", Probe("aws", snapshot)?.Text);
+            Assert.Equal("GCP fixture-lab", Probe("gcloud", snapshot)?.Text);
+            variables["CLOUDSDK_CORE_PROJECT"] = "override-project";
+            Assert.Equal("GCP override-project", Probe("gcloud", files.Context("", variables))?.Text);
+        }
+
+        [Fact]
+        public void CloudEnvironmentChangeStartsAProbeWithoutShowingTheOldProfile() {
+            using var files = new Fixture();
+            var provider = PromptSegments.All.Single(segment => segment.Name == "aws");
+            var queued = new Queue<Action>();
+            using var engine = new PromptEngine(new[] { provider }, () => Fixture.Clock, queued.Enqueue);
+            var options = new PromptSegmentOptions(new Dictionary<string, string> { ["BudgetMilliseconds"] = "2000" });
+            PromptSegmentReading Read(string name) =>
+                engine.Get("aws", files.Context("", new Dictionary<string, string> { ["AWS_PROFILE"] = name }), options);
+            Assert.Null(Read("dev").Value);
+            queued.Dequeue()();
+            Assert.Equal("AWS dev", Read("dev").Value?.Text);
+            Assert.Null(Read("prod").Value);
+            queued.Dequeue()();
+            Assert.Equal("AWS prod", Read("prod").Value?.Text);
+        }
+
+        [Fact]
+        public void BatteryIgnoresPeripheralsAndShowsDischargeOrLowCharge() {
+            using var files = new Fixture();
+            files.Write("hid/type", "Battery");
+            files.Write("hid/scope", "Device");
+            files.Write("hid/capacity", "1");
+            files.Write("hid/status", "Discharging");
+            files.Write("BAT0/type", "Battery");
+            files.Write("BAT0/capacity", "82");
+            files.Write("BAT0/status", "Full");
+            Assert.Null(PromptSegments.LinuxBattery(files.At(""), 20, default));
+
+            files.Write("BAT0/status", "Discharging");
+            Assert.Equal("Battery 82% discharging", PromptSegments.LinuxBattery(files.At(""), 20, default)?.Text);
+            files.Write("BAT0/capacity", "20");
+            files.Write("BAT0/status", "Charging");
+            PromptSegmentValue result = Assert.IsType<PromptSegmentValue>(PromptSegments.LinuxBattery(files.At(""), 20, default));
+            Assert.Equal("Battery 20% charging", result.Text);
+            Assert.Equal(ThemeToken.Warn, result.Role);
+        }
+
+        private static PromptSegmentValue? Probe(string name, PromptContext context) {
+            IPromptSegment provider = PromptSegments.All.Single(segment => segment.Name == name);
+            Assert.Equal(PromptSegmentKind.Async, provider.Kind);
+            return provider.Evaluate(context, new PromptSegmentOptions());
+        }
+
+        private sealed class Fixture : IDisposable {
+            internal static readonly DateTimeOffset Clock = new DateTimeOffset(2026, 6, 15, 14, 25, 0, TimeSpan.Zero);
+            private readonly string _root = Path.Combine(Path.GetTempPath(), "cm-prompt-providers-" + Guid.NewGuid().ToString("N"));
+            internal Fixture() { Directory.CreateDirectory(_root); }
+            internal string At(string relative) => Path.Combine(_root, relative);
+            internal void Write(string relative, string value) {
+                string path = At(relative);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, value);
+            }
+            internal PromptContext Context(string path, IReadOnlyDictionary<string, string>? variables = null) =>
+                new PromptContext(At(path), TerminalProfile.Fixed(120, 25), Theme.Dark, Clock, home: _root, environment: variables);
+            public void Dispose() => Directory.Delete(_root, true);
+        }
+    }
+}

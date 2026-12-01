@@ -87,16 +87,16 @@ Set-ConsoleSetting Theme Dark
 
     It 'loads the saved prompt layout and segments in a fresh session' {
         $null = Invoke-SettingsChild -File $script:File -Script @'
-Set-ConsolePrompt -Preset Diamond -Layout TwoLine -Left path,duration -Right status -Save
+Set-ConsolePrompt -Preset Diamond -Layout TwoLine -Left path,duration -Right status,time -Segments @{ time = @{ Format = '0000' } } -Save
 Enable-ConsoleFormatting -Include Prompt -Save
 '@
         $next = Invoke-SettingsChild -File $script:File -Script @'
 Enable-ConsoleFormatting -ProfileSnippet
 $prompt = Get-ConsolePrompt
-"$($prompt.Style):$($prompt.Layout):$($prompt.Left -join ','):$($prompt.Right -join ',')"
+"$($prompt.Style):$($prompt.Layout):$($prompt.Left -join ','):$($prompt.Right -join ','):$($prompt.Segments['time'].Values['Format'])"
 '@
         $next | Should -Match '-Include Prompt'
-        $next | Should -Match 'Diamond:TwoLine:path,duration:status'
+        $next | Should -Match 'Diamond:TwoLine:path,duration:status,time:0000'
     }
 
     It 'reports invalid saved prompt settings and falls back to the defaults' {
