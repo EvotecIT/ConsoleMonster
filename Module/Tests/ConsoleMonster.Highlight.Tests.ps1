@@ -49,6 +49,116 @@ Describe 'Show-ConsoleCode, Show-Console -View Json and smart highlighting' {
             Should -Throw '*range must be within the source*'
     }
 
+    It 'keeps PowerShell functions and top-level statements together in paged exports inside the selection' {
+        $source = @'
+# outside the selection
+function Get-First {
+    'one'
+    'two'
+}
+if ($true) {
+    'three'
+    'four'
+    'five'
+}
+function Get-Last {
+    'six'
+    'seven'
+}
+# outside again
+'@
+        $code = $source | Show-Console -View Code -Language PowerShell -SourceLines 2,14 -AsWidget
+        $files = @($code | Export-ConsoleFrame -LinesPerPage 6 -Path (Join-Path $TestDrive 'structures.svg') -PassThru)
+        $sourcePages = @($files | ForEach-Object { Import-ConsoleCodeFrame -Path $_.FullName })
+        $sourcePages.FirstLine | Should -Be @(2, 6, 11)
+        $sourcePages.LastLine | Should -Be @(5, 10, 14)
+        $sourcePages[0].Source | Should -Match '(?s)^function Get-First.*\}\s*$'
+        $sourcePages[1].Source | Should -Match '(?s)^if .*five.*\}\s*$'
+        $sourcePages[2].Source | Should -Match '(?s)^function Get-Last.*\}\s*$'
+
+        $advanced = @'
+# Script help
+# Invocation
+param()
+begin {
+    'one'
+    'two'
+    'three'
+}
+process {
+    'four'
+    'five'
+    'six'
+}
+'@
+        $scriptView = $advanced | Show-Console -View Code -Language PowerShell -AsWidget -IndentationGuides
+        $scriptPages = @($scriptView.Paginate(6))
+        $scriptPages.FirstLine | Should -Be @(1, 4, 9)
+        $guide = [char]0x2502
+        ($scriptPages[1] | Export-ConsoleFrame -Format Text) | Should -Match "(?m)^${guide}   'one'"
+    }
+
+    It 'includes attached help without swallowing unrelated comments or extending ordinary function selection' {
+        $source = @'
+# Project notes
+
+# .SYNOPSIS
+# Reads an item.
+
+function Get-First {
+    throw 'Do not execute'
+}
+
+# Unrelated note
+function Get-Second {
+    <#
+    .SYNOPSIS
+    Uses in-body help.
+    #>
+}
+
+<#
+.SYNOPSIS
+Attached block help.
+#>
+function Get-Third { 3 }
+'@
+        $regular = $source | Show-Console -View Code -FunctionName Get-First -AsWidget
+        $regular.FirstLine | Should -Be 6
+        $withHelp = $source | Show-Console -View Code -FunctionName Get-First -IncludeHelp -AsWidget
+        $withHelp.FirstLine | Should -Be 3
+        $withHelp.Text | Should -Match '(?s)^# \.SYNOPSIS.*Reads an item.*Do not execute'
+        $withHelp.Text | Should -Not -Match 'Project notes|Get-Second'
+        $inside = $source | Show-Console -View Code -FunctionName Get-Second -IncludeHelp -AsWidget
+        $inside.FirstLine | Should -Be 11
+        $inside.Text | Should -Match 'Uses in-body help'
+        $inside.Text | Should -Not -Match 'Unrelated note'
+        $block = $source | Show-Console -View Code -FunctionName Get-Third -IncludeHelp -AsWidget
+        $block.FirstLine | Should -Be 18
+        $block.Text | Should -Match 'Attached block help'
+        { $source | Show-Console -View Code -SourceLines 1,2 -IncludeHelp -AsWidget -ErrorAction Stop } |
+            Should -Throw '*IncludeHelp requires FunctionName*'
+    }
+
+    It 'renders opt-in scope guides without changing the source or the original widget' {
+        $source = "function Get-ItemFrame {`n    if (`$true) {`n        @{`n            Status = 'Ready'`n        }`n    }`n}"
+        $code = $source | Show-Console -View Code -Language PowerShell -AsWidget
+        $guide = [char]0x2502
+        ($code | Export-ConsoleFrame -Format Text) | Should -Not -Match $guide
+        $shown = $source | Show-Console -View Code -Language PowerShell -IndentationGuides -AsWidget
+        ($shown | Export-ConsoleFrame -Format Text) | Should -Match "(?m)^${guide}   ${guide}   ${guide}   Status"
+        ($code | Export-ConsoleFrame -Format Text -IndentationGuides) | Should -Match "(?m)^${guide}   ${guide}   ${guide}   Status"
+        $code.IndentationGuides | Should -BeFalse
+
+        $target = Join-Path $TestDrive 'scopes.svg'
+        $shown | Export-ConsoleFrame -Path $target
+        $restored = Import-ConsoleCodeFrame -Path $target
+        $restored.Source | Should -BeExactly $source
+        $restored.Language | Should -BeExactly 'powershell'
+        $shown | Export-ConsoleFrame -Path $target -NoCodeSource
+        { Import-ConsoleCodeFrame -Path $target -ErrorAction Stop } | Should -Throw '*no ConsoleMonster code source*'
+    }
+
     It 'retires unedited pages when a shorter code export replaces them' {
         $target = Join-Path $TestDrive 'code.txt'
         $code = "one`ntwo`nthree" | Show-Console -View Code -AsWidget

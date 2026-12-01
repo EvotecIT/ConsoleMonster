@@ -1480,6 +1480,47 @@
           "Conversion": "OptionalPageSize",
           "CSharpTypeName": "System.Int32",
           "Reason": "The optional page count invokes CodeView.Paginate before exporting each page."
+        },
+        {
+          "Parameter": "IndentationGuides",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Widgets.CodeView",
+          "Member": "IndentationGuides",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Boolean",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "NoCodeSource",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Export.ExportOptions",
+          "Member": "IncludeCodeSource",
+          "MemberKind": "Property",
+          "Conversion": "BooleanInversion",
+          "CSharpTypeName": "System.Boolean",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false,
+          "Reason": "The opt-out disables original source metadata in SVG code exports."
         }
       ]
     },
@@ -17537,6 +17578,41 @@
           "Nullable": "Nullable",
           "Writable": true,
           "Static": false
+        },
+        {
+          "Parameter": "IncludeHelp",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "ShellOutputPolicy",
+          "Reason": "PowerShell resolves its comment-based help and includes the attached lines in CodeView.FromLines."
+        },
+        {
+          "Parameter": "IndentationGuides",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Widgets.CodeView",
+          "Member": "IndentationGuides",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Boolean",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
         }
       ]
     },
@@ -25363,6 +25439,32 @@
       ]
     },
     {
+      "Command": "Import-ConsoleCodeFrame",
+      "Job": "Import-ConsoleCodeFrame",
+      "CSharpType": "ConsoleMonster.Export.CodeFrameSource",
+      "Bindings": [
+        {
+          "Parameter": "Path",
+          "ParameterType": "System.String",
+          "Default": "",
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": 0,
+              "Mandatory": true
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Export.CodeFrameSource",
+          "Member": "ReadSvg",
+          "MemberKind": "Method",
+          "Argument": "input",
+          "Conversion": "ProviderPathToReader",
+          "CSharpTypeName": "System.IO.TextReader",
+          "Reason": "The cmdlet resolves the PowerShell path and opens a text reader for the shared SVG source reader."
+        }
+      ]
+    },
+    {
       "Command": "Import-ConsoleTheme",
       "Job": "Import-ConsoleTheme",
       "CSharpType": "ConsoleMonster.Styling.TerminalScheme",
@@ -29868,11 +29970,19 @@
       "Reason": "The terminal-palette preset is selected by Set-ConsoleTheme Terminal.",
       "Alternative": "Use Set-ConsoleTheme Terminal or Set-ConsoleSetting Theme Terminal.",
       "Disposition": "Preset"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.CodeView",
+      "Member": "Structure",
+      "CSharpTypeName": "ConsoleMonster.Widgets.CodeStructure",
+      "Reason": "Native callers can provide source ranges and scopes from their parser.",
+      "Alternative": "Show-Console -View Code derives PowerShell syntax structure automatically for pagination and scope guides.",
+      "Disposition": "CSharpOnly"
     }
   ],
   "SchemaVersion": 2,
   "BaselineCount": 144,
-  "ExpectedCount": 118,
+  "ExpectedCount": 119,
   "ConfigurableRoots": [
     "ConsoleMonster.Interactive.BrowserGridOptions",
     "ConsoleMonster.Capabilities.CapabilityDetector",
@@ -29888,6 +29998,7 @@
     "ConsoleMonster.Data.InspectorOptions",
     "ConsoleMonster.Demos.ConsolePresentation",
     "ConsoleMonster.Demos.DemoOptions",
+    "ConsoleMonster.Export.CodeFrameSource",
     "ConsoleMonster.Export.ExportOptions",
     "ConsoleMonster.Export.FrameExporter",
     "ConsoleMonster.Export.Recording",
@@ -30132,6 +30243,7 @@
     "ConsoleMonster.Dates.CalendarData",
     "ConsoleMonster.Demos.ConsolePresentation",
     "ConsoleMonster.Demos.DemoOptions",
+    "ConsoleMonster.Export.CodeFrameSource",
     "ConsoleMonster.Export.ExportOptions",
     "ConsoleMonster.Export.ExportTheme",
     "ConsoleMonster.Export.FrameExporter",
@@ -30374,6 +30486,9 @@
     "ConsoleMonster.Widgets.ChartOptions",
     "ConsoleMonster.Widgets.ChartSeries",
     "ConsoleMonster.Widgets.ChartType",
+    "ConsoleMonster.Widgets.CodeLineRange",
+    "ConsoleMonster.Widgets.CodeScope",
+    "ConsoleMonster.Widgets.CodeStructure",
     "ConsoleMonster.Widgets.CodeView",
     "ConsoleMonster.Widgets.ColumnAggregate",
     "ConsoleMonster.Widgets.ColumnOverflow",

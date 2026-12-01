@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Text;
 using ConsoleMonster.Capabilities;
+using ConsoleMonster.Export;
 using ConsoleMonster.Highlighting;
 using ConsoleMonster.Testing;
 using ConsoleMonster.Tests.Rendering;
@@ -124,11 +126,67 @@ namespace ConsoleMonster.Tests.Highlighting {
 
         [Fact]
         public void CodeView_Wrap_KeepsTheGutterOnContinuationRows() {
-            CodeView view = new CodeView("short\n" + new string('x', 70), null) { LineNumbers = true, Wrap = true };
+            CodeView view = new CodeView("short\n" + new string('x', 70), null) { LineNumbers = true, Wrap = true }.HighlightLines(2);
             string[] lines = TestTerminal.RenderText(view, 40).TrimEnd('\n').Split('\n');
             Assert.Equal(3, lines.Length);
-            Assert.StartsWith(" 2 │ xxx", lines[1]);
+            Assert.StartsWith("▌2 │ xxx", lines[1]);
             Assert.StartsWith("   │ xxx", lines[2]);
+            var options = new ExportOptions { Width = 40, Theme = ExportTheme.Dark, Glyphs = GlyphTier.Ascii };
+            Assert.Equal(1, view.ToSvg(options).Split(new[] { "&gt;" }, StringSplitOptions.None).Length - 1);
+            Assert.Equal(1, view.ToHtml(options).Split(new[] { "&gt;" }, StringSplitOptions.None).Length - 1);
+        }
+
+        [Fact]
+        public void CodePaginationKeepsSyntacticBlocksWhenHalfThePageStillFits() {
+            string source = string.Join("\n", Enumerable.Range(1, 21).Select(index => "source " + index));
+            var structure = new CodeStructure(new[] { new CodeLineRange(5, 11), new CodeLineRange(12, 21) }, Array.Empty<CodeScope>());
+            CodeView view = CodeView.FromLines(source, 1, 20, "text");
+            view.Structure = structure;
+            Assert.Equal(new[] { 1, 5, 13 }, view.Paginate(8).Select(page => page.FirstLine));
+            Assert.DoesNotContain("source 21", view.Paginate(8)[2].Text);
+
+            var fallback = new CodeView("item\n    nested\n\nnext\n    nested\n    nested\nlast");
+            Assert.Equal(new[] { 1, 4 }, fallback.Paginate(4).Select(page => page.FirstLine));
+
+            var python = new CodeView("def first():\n    one()\n    two()\n    three()\n\n"
+                + "def second():\n    four()\n    if ready:\n        five()\n        six()\n    seven()\n    eight()");
+            Assert.Equal(new[] { 1, 6 }, python.Paginate(10).Select(page => page.FirstLine));
+        }
+
+        [Fact]
+        public void CodeScopeGuidesUseThemeDepthAndTheRenderersGlyphTier() {
+            const string source = "head\n    literal\n      nested\n    close\nend";
+            var view = new CodeView(source) { IndentationGuides = true, LineNumbers = true };
+            var context = Terminal.CreateContext(TerminalProfile.Fixed(32, 8, glyphs: GlyphTier.Ascii));
+            var inner = view.Rows(32, context)[2];
+            Assert.Equal(" 3 | |   | nested", inner.PlainText);
+            Assert.Equal(context.Style(Styling.ThemeToken.Series1), inner[3].Style);
+            Assert.Contains(inner, span => span.Text == "|" && span.Style.Equals(context.Style(Styling.ThemeToken.Series2)));
+            Golden.Match("highlight/codeview.guides.txt", TestTerminal.RenderText(view, 32, glyphs: GlyphTier.Full));
+        }
+
+        [Fact]
+        public void SvgRecoversOnlyTheUnwrappedOriginalPageSource() {
+            var excerpt = CodeView.FromLines("private\r\n\tval café = \"🐈\"\r\nexcluded\r\nprivate", 2, 3, "text");
+            excerpt.FirstLine = 500;
+            excerpt.MaxLines = 1;
+            excerpt.Wrap = true;
+            var options = new ExportOptions { Width = 12 };
+            string svg = excerpt.ToSvg(options);
+            var recovered = CodeFrameSource.ReadSvg(new StringReader(svg));
+            Assert.Equal("\tval café = \"🐈\"\r\n", recovered.Source);
+            Assert.Equal("text", recovered.Language);
+            Assert.Equal(2, recovered.FirstLine);
+            Assert.Equal(2, recovered.LastLine);
+            options.IncludeCodeSource = false;
+            Assert.Throws<InvalidDataException>(() => CodeFrameSource.ReadSvg(new StringReader(excerpt.ToSvg(options))));
+            Assert.DoesNotContain("<metadata>", new TextBlock("unrelated").ToSvg());
+            Assert.Throws<InvalidDataException>(() => CodeFrameSource.ReadSvg(new StringReader(
+                "<!DOCTYPE svg [<!ENTITY x 'unsafe'>]><svg xmlns='http://www.w3.org/2000/svg'>&x;</svg>")));
+            Assert.Throws<InvalidDataException>(() => CodeFrameSource.ReadSvg(new StringReader(
+                svg.Replace("first-line=\"2\"", "first-line=\"1\""))));
+            string malformed = new CodeView("x\uD800").ToSvg();
+            Assert.Equal("x\uFFFD", CodeFrameSource.ReadSvg(new StringReader(malformed)).Source);
         }
 
         [Theory]

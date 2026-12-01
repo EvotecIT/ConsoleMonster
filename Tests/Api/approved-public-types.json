@@ -79,6 +79,7 @@
     "ConsoleMonster.Demos.DemoStepKind",
     "ConsoleMonster.Demos.DemoTypingClock",
     "ConsoleMonster.Demos.SemanticPromptDetector",
+    "ConsoleMonster.Export.CodeFrameSource",
     "ConsoleMonster.Export.ConsoleExporter",
     "ConsoleMonster.Export.ExportFrameSize",
     "ConsoleMonster.Export.ExportOptions",
@@ -655,6 +656,9 @@
     "ConsoleMonster.Widgets.ChartSeries",
     "ConsoleMonster.Widgets.ChartSeriesFluent",
     "ConsoleMonster.Widgets.ChartType",
+    "ConsoleMonster.Widgets.CodeLineRange",
+    "ConsoleMonster.Widgets.CodeScope",
+    "ConsoleMonster.Widgets.CodeStructure",
     "ConsoleMonster.Widgets.CodeView",
     "ConsoleMonster.Widgets.CodeViewFluent",
     "ConsoleMonster.Widgets.ColumnAggregate",
@@ -863,6 +867,7 @@
     "ConsoleMonster.PowerShell.CmdletGetConsoleDemo",
     "ConsoleMonster.PowerShell.CmdletGetConsoleFormatting",
     "ConsoleMonster.PowerShell.CmdletGetConsoleSetting",
+    "ConsoleMonster.PowerShell.CmdletImportConsoleCodeFrame",
     "ConsoleMonster.PowerShell.CmdletImportConsoleTheme",
     "ConsoleMonster.PowerShell.CmdletInvokeConsoleDashboard",
     "ConsoleMonster.PowerShell.CmdletInvokeConsoleHeadless",
@@ -1022,7 +1027,8 @@
     "ConsoleMonster.PowerShell.Display.DefaultDisplayStreaming",
     "ConsoleMonster.PowerShell.Display.HostOutput",
     "ConsoleMonster.PowerShell.Display.IDefaultDisplayNativeSink",
-    "ConsoleMonster.PowerShell.Display.ModuleLease"
+    "ConsoleMonster.PowerShell.Display.ModuleLease",
+    "ConsoleMonster.PowerShell.Display.PowerShellCodeStructure"
   ],
   "ConsoleMonster.Markdown": [
     "ConsoleMonster.Markdown.MarkdownConsole",

@@ -33,6 +33,7 @@ namespace ConsoleMonster.Widgets {
         public CodeView(string text, ITextHighlighter? highlighter = null) {
             Text = text ?? string.Empty;
             Highlighter = highlighter;
+            _indentationScopes = new Lazy<IReadOnlyList<CodeScope>>(() => InferIndentation(Text));
         }
 
         /// <summary>
@@ -71,6 +72,21 @@ namespace ConsoleMonster.Widgets {
 
         /// <summary>Wraps long lines instead of truncating them.</summary>
         public bool Wrap { get; set; }
+
+        /// <summary>Shows scope or indentation guides in the leading whitespace.</summary>
+        public bool IndentationGuides { get; set; }
+
+        /// <summary>Optional syntax ranges for the original source. Indentation provides a fallback.</summary>
+        public CodeStructure? Structure {
+            get => _structure?.Value;
+            set => _structure = value == null ? null : new Lazy<CodeStructure?>(() => value);
+        }
+
+        private Lazy<CodeStructure?>? _structure;
+
+        internal void AnalyzeStructure(Func<CodeStructure?> analyze) {
+            _structure ??= new Lazy<CodeStructure?>(analyze);
+        }
 
         /// <summary>The most lines shown (default 2000); the rest are counted.</summary>
         public int MaxLines { get; set; } = 2000;
@@ -137,6 +153,7 @@ namespace ConsoleMonster.Widgets {
             Style muted = context.Style(ThemeToken.Muted);
             Style accent = context.Style(ThemeToken.Accent).With(TextDecoration.Bold);
             List<StyledLine> rows = new List<StyledLine>();
+            IReadOnlyList<CodeScope>? scopes = IndentationGuides ? Structure?.Scopes ?? (_highlightSource ?? this)._indentationScopes.Value : null;
             for (int i = 0; i < shown; i++) {
                 int number = FirstLine + i;
                 bool marked = IsMarked(number);
@@ -156,7 +173,8 @@ namespace ConsoleMonster.Widgets {
                             spans.Add(new TextSpan(" "));
                         }
                     }
-                    spans.AddRange(parts[p]);
+                    spans.AddRange(scopes != null && p == 0
+                        ? AddGuides(parts[p], _sourceOffset + i + 1, codeWidth, scopes, context) : parts[p]);
                     rows.Add(new StyledLine(spans));
                 }
             }
@@ -184,7 +202,8 @@ namespace ConsoleMonster.Widgets {
                     || !_cacheContext.Profile.WidthProfile.Equals(context.Profile.WidthProfile)) {
                     // Keep the prefix to establish lexical context, and leave the hidden suffix unprocessed.
                     int cut = Cut(Text, maxLines);
-                    _cache = HighlightStyles.ToLines(cut < Text.Length ? Text.Substring(0, cut) : Text, Highlighter, context, maxLines);
+                    string prefix = cut < Text.Length ? Text.Substring(0, cut) : Text;
+                    _cache = HighlightStyles.ToLines(NormalizeSource(prefix), Highlighter, context, maxLines);
                     _cacheContext = context;
                     _cachedMaxLines = maxLines;
                 }
@@ -195,7 +214,7 @@ namespace ConsoleMonster.Widgets {
         private static int TotalLines(string text) {
             int lines = 1;
             for (int i = 0; i < text.Length - 1; i++) {
-                if (text[i] == '\n') {
+                if (NextLineBreak(text, ref i) && i < text.Length - 1) {
                     lines++;
                 }
             }
@@ -205,7 +224,7 @@ namespace ConsoleMonster.Widgets {
         private static int Cut(string text, int lineCount) {
             int lines = 0;
             for (int i = 0; i < text.Length; i++) {
-                if (text[i] == '\n' && ++lines >= lineCount) {
+                if (NextLineBreak(text, ref i) && ++lines >= lineCount) {
                     return i + 1;
                 }
             }
@@ -221,10 +240,13 @@ namespace ConsoleMonster.Widgets {
             return false;
         }
 
-        private Panel Framed() => new Panel(new CodeView(Text, Highlighter) {
-            LineNumbers = LineNumbers, FirstLine = FirstLine, Wrap = Wrap, MaxLines = MaxLines,
+        private Panel Framed() => new Panel(Copy(IndentationGuides, title: null), Markup.Escape(Title!)) { PaddingTop = 0 };
+
+        internal CodeView Copy(bool indentationGuides, string? title) => new CodeView(Text, Highlighter) {
+            LineNumbers = LineNumbers, FirstLine = FirstLine, Wrap = Wrap, MaxLines = MaxLines, Title = title,
+            IndentationGuides = indentationGuides, _structure = _structure, _indentationScopes = _indentationScopes, _originalText = _originalText,
             _highlightSource = _highlightSource, _sourceOffset = _sourceOffset, _sourceLimit = _sourceLimit, _omittedLines = _omittedLines
-        }.CopyRanges(_ranges), Markup.Escape(Title!)) { PaddingTop = 0 };
+        }.CopyRanges(_ranges);
 
         private CodeView CopyRanges(List<int[]> ranges) {
             _ranges.AddRange(ranges);

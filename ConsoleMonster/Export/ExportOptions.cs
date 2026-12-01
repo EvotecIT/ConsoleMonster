@@ -128,6 +128,9 @@ namespace ConsoleMonster.Export {
         /// <summary>SVG: writes one text element per grapheme instead of compact x-coordinate lists, for consumers with a limited SVG text model.</summary>
         public bool IndividualTextElements { get; set; }
 
+        /// <summary>SVG: include the original source of a code view (default true).</summary>
+        public bool IncludeCodeSource { get; set; } = true;
+
         /// <summary>The font size in pixels (default 14).</summary>
         public double FontSize { get; set; } = 14;
 

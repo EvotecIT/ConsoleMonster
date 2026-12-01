@@ -1017,8 +1017,13 @@
     },
     {
       "verb": "Import",
-      "count": 1,
+      "count": 2,
       "commands": [
+        {
+          "name": "Import-ConsoleCodeFrame",
+          "synopsis": "Recovers the embedded source from a ConsoleMonster SVG code frame.",
+          "url": "/powershell/commands/import-consolecodeframe/"
+        },
         {
           "name": "Import-ConsoleTheme",
           "synopsis": "Imports a terminal colour scheme as a version 3 ConsoleMonster theme.",

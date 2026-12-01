@@ -3,7 +3,7 @@
 
 Cmdlet parameters, C# configuration and fluent calls use the same domain names. Familiar PowerShell conventions keep their own spelling, with each reason recorded in the contract. PowerShell keeps numeric duration parameters with units; C# keeps TimeSpan values. PrintFinalState and AutoPlay default to true in both surfaces; pass :$false in PowerShell or false in C# to disable them. Other PowerShell switches default to false.
 
-The contract covers **118 commands**, **1269 parameters** and **389 reachable public types**. The metadata gate checks names, types, sets, positions, defaults, nullability and member paths. Rendering and triplet tests check behavior.
+The contract covers **119 commands**, **1274 parameters** and **393 reachable public types**. The metadata gate checks names, types, sets, positions, defaults, nullability and member paths. Rendering and triplet tests check behavior.
 
 Show-ConsoleTable displays tables. Show-Console -View List and Show-Console -View Tree display lists and trees. Read-* returns answers; New-ConsoleForm/Menu defines a question workflow; Show-ConsoleApp runs a persistent reactive application.
 
@@ -662,6 +662,7 @@ Native host hooks, runtime models and equivalent representations are listed indi
 | `ConsoleMonster.Styling.ThemeCheckOptions.GlyphTier` | Host policy: The PowerShell checker uses the effective terminal profile; embedding hosts can supply rendering conditions explicitly. | Use Set-ConsoleSetting Glyphs before Test-ConsoleTheme. |
 | `ConsoleMonster.Styling.ThemeCheckOptions.StatusMarkers` | Host policy: The PowerShell checker uses the effective terminal profile; embedding hosts can supply rendering conditions explicitly. | Use Set-ConsoleSetting StatusMarkers before Test-ConsoleTheme. |
 | `ConsoleMonster.Styling.Theme.Terminal` | Preset: The terminal-palette preset is selected by Set-ConsoleTheme Terminal. | Use Set-ConsoleTheme Terminal or Set-ConsoleSetting Theme Terminal. |
+| `ConsoleMonster.Widgets.CodeView.Structure` | CSharpOnly: Native callers can provide source ranges and scopes from their parser. | Show-Console -View Code derives PowerShell syntax structure automatically for pagination and scope guides. |
 
 ## .NET host integrations
 

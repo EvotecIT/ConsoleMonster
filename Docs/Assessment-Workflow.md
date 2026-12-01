@@ -51,13 +51,29 @@ Open the HTML report for a static result or the recording for a timeline. From a
 ## Share the code that explains a check
 
 ```powershell
-$code = Show-Console -View Code -Path ./Checks.ps1 -FunctionName Test-NameResolution -AsWidget
+$code = Show-Console -View Code -Path ./Checks.ps1 -FunctionName Test-NameResolution -IncludeHelp -AsWidget
 $code | Export-ConsoleFrame -Format Png -Preset Slide16x9 -Path ./dns.png
 ```
 
-`-FunctionName` includes the whole first and last lines of the function, preserving indentation. Use `-SourceLines 20,35` to select an inclusive range. C# can use `CodeView.FromLines(source, 20, 35)` or the fluent `Ui.Code(excerpt).LineNumbers().FirstLine(20)` for already selected text.
+`-FunctionName` includes the whole first and last lines of the function, preserving indentation. Add `-IncludeHelp` to include comment-based help immediately above it. Help inside the function already travels with its source. Use `-SourceLines 20,35` for an inclusive range and `-Title` to name the frame.
 
-The slide preset fits a short excerpt on one canvas. For longer excerpts, add `-LinesPerPage 12` or use `CodeView.Paginate(12)` from C#. Wrapped source lines can use several display rows, so adjust it for dense code. Multiple output files get suffixes such as `dns-001.png`. Keep the adjacent `.consolemonster-pages` folder if you plan to export again to the same path. The receipts let ConsoleMonster move unchanged obsolete pages to `.consolemonster-retired` for recovery. Edited or unrelated files at obsolete page paths stay in place. Each export overwrites its active output paths, such as `dns-001.png`. Move any edited active page you want to keep before exporting again.
+The slide preset fits a short excerpt on one canvas. For longer excerpts, add `-LinesPerPage 12` or use `CodeView.Paginate(12)` from C#. Pagination can move a PowerShell function or top-level statement to the next page if it fits there and the current page stays at least half full. Other languages look for blank lines and changes in indentation. Page breaks stay inside an explicit source selection. Wrap continuations share the source line's number and marker on the first row.
+
+Multiple output files get suffixes such as `dns-001.png`. Keep the adjacent `.consolemonster-pages` folder if you plan to export again to the same path. The receipts let ConsoleMonster move unchanged obsolete pages to `.consolemonster-retired` for recovery. Edited or unrelated files at obsolete page paths stay in place. Each export overwrites its active output paths, such as `dns-001.png`. Move any edited active page you want to keep before exporting again.
+
+Add `-IndentationGuides` to `Show-Console -View Code` or `Export-ConsoleFrame` to draw themed scope guides. PowerShell uses script blocks, statement blocks and hashtables for valid PowerShell source. Other languages and incomplete source use indentation. Native C# uses `CodeView.IndentationGuides` or `Ui.Code(source).IndentationGuides()`. A C# host that already references `ConsoleMonster.PowerShell.Display` can set `CodeView.Structure` using `PowerShellCodeStructure.Analyze(source)` to use the PowerShell AST.
+
+To share a recoverable code frame, export SVG and read it back with `Import-ConsoleCodeFrame`.
+
+```powershell
+$code | Export-ConsoleFrame -Path ./dns.svg
+$original = Import-ConsoleCodeFrame -Path ./dns.svg
+$original.Source
+```
+
+SVG code frames store the original selected text and its physical line range in UTF-8 metadata. The metadata preserves indentation and line endings, applies per page, and respects `-MaxLines`. Use `-NoCodeSource` or C# `ExportOptions.IncludeCodeSource = false` when you only want the image. C# readers can use `CodeFrameSource.ReadSvg(TextReader)`.
+
+Code frame improvements were [inspired by PSCodeFrame](https://github.com/HCRitter/PSCodeFrame).
 
 ## Use the same theme in the shell
 

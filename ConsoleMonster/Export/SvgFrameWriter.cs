@@ -13,7 +13,7 @@ namespace ConsoleMonster.Export {
     /// </summary>
     internal static class SvgFrameWriter {
 
-        public static string Write(IReadOnlyList<ExportLayer> layers, ExportOptions options, bool raster = false, double? ascent = null) {
+        public static string Write(IReadOnlyList<ExportLayer> layers, ExportOptions options, bool raster = false, double? ascent = null, CodeFrameSource? codeSource = null) {
             SvgGeometry g = SvgGeometry.For(layers[0].Frame.Width, layers[0].Frame.Height, options);
             SvgStyles styles = new SvgStyles();
             StringBuilder content = new StringBuilder();
@@ -40,6 +40,7 @@ namespace ConsoleMonster.Export {
                 svg.Append('"');
             }
             svg.Append(">\n");
+            codeSource?.AppendMetadata(svg);
             if (!string.IsNullOrEmpty(options.Title)) {
                 svg.Append("<title>");
                 ExportText.AppendEscaped(svg, options.Title);

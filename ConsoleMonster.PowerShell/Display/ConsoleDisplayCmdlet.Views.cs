@@ -6,6 +6,7 @@ using System.Management.Automation;
 using System.Management.Automation.Language;
 using ConsoleMonster.Data;
 using ConsoleMonster.Layout;
+using ConsoleMonster.PowerShell.Display;
 using ConsoleMonster.Widgets;
 
 namespace ConsoleMonster.PowerShell {
@@ -21,7 +22,7 @@ namespace ConsoleMonster.PowerShell {
                 case "table": specific = "Property GroupBy ShowTotals MaxRows Border Caption CardsBelow NoHeaderSeparator Expand StatusProperty ShowGroupColumn NoSort Wrap TitleIndent WrapHeaders KeepAllColumns GroupHeadersAsRows RecordViewRows ShowKeyField NoHiddenColumns NoStableWidths NoHeader RowTitles ShowSubtotals TotalLabel WrapLines TotalRowCount Presentation"; break;
                 case "list": specific = "Property GroupBy ShowEmpty Depth"; break;
                 case "tree": specific = "Property Depth MaxItems MaxNodes Exclude"; break;
-                case "code": specific = "Path Language LineNumbers FirstLine SourceLines FunctionName MaxLines Highlight Wrap NoTitle"; break;
+                case "code": specific = "Path Language LineNumbers FirstLine SourceLines FunctionName IncludeHelp IndentationGuides MaxLines Highlight Wrap NoTitle"; break;
                 case "json": specific = "Path Depth LineNumbers FirstLine MaxLines Highlight Wrap NoTitle"; break;
                 case "error": specific = "ShowFrameworkFrames MaxFrames NoStack ErrorLayout MaxInner NoSource"; break;
                 case "markdown": specific = "Path NoPager"; break;
@@ -55,25 +56,34 @@ namespace ConsoleMonster.PowerShell {
         private IWidget BuildCodeView(IReadOnlyList<PSObject> items, bool json) {
             object?[] input = items.Select(item => PSText.Unwrap(item) is string text ? (object?)text : item).ToArray();
             int[]? sourceLines = SourceLines;
+            ScriptBlockAst? syntax = null;
+            if (IncludeHelp.IsPresent && FunctionName == null) { throw new PSArgumentException("IncludeHelp requires FunctionName."); }
             if (FunctionName != null) {
                 if (sourceLines != null) { throw new PSArgumentException("Choose SourceLines or FunctionName."); }
                 if (input.Any(item => !(item is string))) { throw new PSArgumentException("FunctionName needs PowerShell source text."); }
                 string text = string.Join("\n", input);
-                ScriptBlockAst ast = Parser.ParseInput(text, out _, out ParseError[] errors);
+                syntax = Parser.ParseInput(text, out Token[] tokens, out ParseError[] errors);
                 if (errors.Length != 0) { throw new PSArgumentException(errors[0].Message); }
-                FunctionDefinitionAst[] functions = ast.FindAll(node => node is FunctionDefinitionAst function
+                FunctionDefinitionAst[] functions = syntax.FindAll(node => node is FunctionDefinitionAst function
                     && function.Name.Equals(FunctionName, StringComparison.OrdinalIgnoreCase), true).Cast<FunctionDefinitionAst>().ToArray();
                 if (functions.Length != 1) { throw new PSArgumentException("Expected one function named '" + FunctionName + "'."); }
                 IScriptExtent extent = functions[0].Extent;
-                sourceLines = new[] { extent.StartLineNumber, extent.EndLineNumber };
+                int firstLine = IncludeHelp.IsPresent ? PowerShellFunctionHelp.FirstLine(text, tokens, functions[0]) : extent.StartLineNumber;
+                sourceLines = new[] { firstLine, extent.EndLineNumber };
             }
-            return Views.ConsoleView.BuildCode(input, new Views.ConsoleViewOptions {
+            CodeView code = Views.ConsoleView.BuildCode(input, new Views.ConsoleViewOptions {
                 View = json ? Views.ConsoleViewKind.Json : Views.ConsoleViewKind.Code,
                 Language = FunctionName != null && string.Equals(Language, "Auto", StringComparison.OrdinalIgnoreCase) ? "PowerShell" : Language, Path = Path,
                 LineNumbers = LineNumbers.IsPresent, FirstLine = FirstLine, SourceLines = sourceLines,
                 Wrap = Wrap.IsPresent, MaxLines = MaxLines, Title = PSText.Markup(Title), NoTitle = NoTitle.IsPresent,
                 Highlight = Highlight, MaxDepth = Depth, Shape = Binding.PSShaping.Options()
             });
+            code.IndentationGuides = IndentationGuides.IsPresent;
+            if (syntax != null || code.Highlighter?.Name == "powershell") {
+                string source = code.AnalysisSource;
+                code.AnalyzeStructure(() => syntax == null ? PowerShellCodeStructure.Analyze(source) : PowerShellCodeStructure.Analyze(syntax, source));
+            }
+            return code;
         }
 
         private IWidget BuildErrorView(IReadOnlyList<PSObject> items) => Views.ConsoleView.BuildErrors(

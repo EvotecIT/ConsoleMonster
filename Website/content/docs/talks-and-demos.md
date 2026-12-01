@@ -85,6 +85,17 @@ Export-ConsoleRecording ./talk.cast -Format Png -Preset Slide16x9 -Fit Terminal 
 
 Use `-Theme Dark`, `Light` or `HighContrast`, and `-ChromeStyle MacOS`, `Windows`, `Linux` or `None`. The embedded JetBrains Mono font makes default text consistent across operating systems. `-FontFamily 'Consolas'` chooses an installed font; C# also accepts additional fallback families. Emoji and CJK coverage depends on installed fonts. Box drawing, blocks and braille use geometric cell shapes, so they join without font seams.
 
+### Put source code on slides
+
+```powershell
+$code = Show-Console -View Code -Path ./Checks.ps1 -LineNumbers -AsWidget
+$code | Export-ConsoleFrame -Preset Slide16x9 -LinesPerPage 20 -IndentationGuides -Path ./checks.png
+```
+
+Pagination keeps PowerShell functions and top-level statements together when they fit on a page and the earlier page stays at least half full. Other languages look for blank lines and changes in indentation. A short excerpt fits on one canvas. Use `-SourceLines` for an exact range, or use `-FunctionName` with `-IncludeHelp` to show a function with its comment-based help.
+
+Use an SVG when you want to share a frame that carries its source. `Import-ConsoleCodeFrame -Path ./checks.svg` returns the original text, language and physical line range of that frame. Use `-NoCodeSource` on the export to omit the embedded source.
+
 ## Make it readable
 
 Add export instructions to the demo without slowing the recording itself:

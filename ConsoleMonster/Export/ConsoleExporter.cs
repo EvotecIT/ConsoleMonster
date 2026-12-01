@@ -95,7 +95,11 @@ namespace ConsoleMonster.Export {
         /// <returns>The SVG.</returns>
         public static string ToSvg(this IWidget widget, ExportOptions? options = null) {
             ExportOptions ready = Ready(options);
-            return SvgFrameWriter.Write(Layers(widget, ready), ready);
+            IWidget root = widget;
+            while (root is ConsoleMonster.Layout.CultureScope scope) { root = scope.Child; }
+            CodeFrameSource? source = ready.IncludeCodeSource && root is ConsoleMonster.Widgets.CodeView code
+                ? CodeFrameSource.FromCode(code) : null;
+            return SvgFrameWriter.Write(Layers(widget, ready), ready, codeSource: source);
         }
 
         /// <summary>Exports a rendered frame as an SVG image.</summary>

@@ -11,17 +11,17 @@ Shows objects, text and widgets in a readable view that fits the terminal.
 ## SYNTAX
 ### Objects (Default)
 ```powershell
-Show-Console [[-InputObject] <psobject>] [-View <string>] [-Property <Object[]>] [-GroupBy <Object>] [-Title <Object>] [-Caption <Object>] [-Width <int>] [-Culture <cultureinfo>] [-AsWidget] [-PassThru] [-ShowTotals] [-MaxRows <int>] [-Border <TableBorder>] [-CardsBelow <int>] [-NoHeaderSeparator] [-Expand] [-StatusProperty <string>] [-ShowGroupColumn] [-NoSort] [-Wrap] [-ShowEmpty] [-Depth <int>] [-MaxItems <int>] [-MaxNodes <int>] [-Exclude <string[]>] [-Language <string>] [-LineNumbers] [-SourceLines <int[]>] [-FunctionName <string>] [-ErrorLayout <string>] [-MaxInner <int>] [-NoPager] [<CommonParameters>]
+Show-Console [[-InputObject] <psobject>] [-View <string>] [-Property <Object[]>] [-GroupBy <Object>] [-Title <Object>] [-Caption <Object>] [-Width <int>] [-Culture <cultureinfo>] [-AsWidget] [-PassThru] [-ShowTotals] [-MaxRows <int>] [-Border <TableBorder>] [-CardsBelow <int>] [-NoHeaderSeparator] [-Expand] [-StatusProperty <string>] [-ShowGroupColumn] [-NoSort] [-Wrap] [-ShowEmpty] [-Depth <int>] [-MaxItems <int>] [-MaxNodes <int>] [-Exclude <string[]>] [-Language <string>] [-LineNumbers] [-SourceLines <int[]>] [-FunctionName <string>] [-IncludeHelp] [-IndentationGuides] [-ErrorLayout <string>] [-MaxInner <int>] [-NoPager] [<CommonParameters>]
 ```
 
 ### Path
 ```powershell
-Show-Console -Path <string> [-View <string>] [-Property <Object[]>] [-GroupBy <Object>] [-Title <Object>] [-Caption <Object>] [-Width <int>] [-Culture <cultureinfo>] [-AsWidget] [-PassThru] [-ShowTotals] [-MaxRows <int>] [-Border <TableBorder>] [-CardsBelow <int>] [-NoHeaderSeparator] [-Expand] [-StatusProperty <string>] [-ShowGroupColumn] [-NoSort] [-Wrap] [-ShowEmpty] [-Depth <int>] [-MaxItems <int>] [-MaxNodes <int>] [-Exclude <string[]>] [-Language <string>] [-LineNumbers] [-SourceLines <int[]>] [-FunctionName <string>] [-ErrorLayout <string>] [-MaxInner <int>] [-NoPager] [<CommonParameters>]
+Show-Console -Path <string> [-View <string>] [-Property <Object[]>] [-GroupBy <Object>] [-Title <Object>] [-Caption <Object>] [-Width <int>] [-Culture <cultureinfo>] [-AsWidget] [-PassThru] [-ShowTotals] [-MaxRows <int>] [-Border <TableBorder>] [-CardsBelow <int>] [-NoHeaderSeparator] [-Expand] [-StatusProperty <string>] [-ShowGroupColumn] [-NoSort] [-Wrap] [-ShowEmpty] [-Depth <int>] [-MaxItems <int>] [-MaxNodes <int>] [-Exclude <string[]>] [-Language <string>] [-LineNumbers] [-SourceLines <int[]>] [-FunctionName <string>] [-IncludeHelp] [-IndentationGuides] [-ErrorLayout <string>] [-MaxInner <int>] [-NoPager] [<CommonParameters>]
 ```
 
 ### Content
 ```powershell
-Show-Console -Content <Object> [-View <string>] [-Property <Object[]>] [-GroupBy <Object>] [-Title <Object>] [-Caption <Object>] [-Width <int>] [-Culture <cultureinfo>] [-AsWidget] [-PassThru] [-ShowTotals] [-MaxRows <int>] [-Border <TableBorder>] [-CardsBelow <int>] [-NoHeaderSeparator] [-Expand] [-StatusProperty <string>] [-ShowGroupColumn] [-NoSort] [-Wrap] [-ShowEmpty] [-Depth <int>] [-MaxItems <int>] [-MaxNodes <int>] [-Exclude <string[]>] [-Language <string>] [-LineNumbers] [-SourceLines <int[]>] [-FunctionName <string>] [-ErrorLayout <string>] [-MaxInner <int>] [-NoPager] [<CommonParameters>]
+Show-Console -Content <Object> [-View <string>] [-Property <Object[]>] [-GroupBy <Object>] [-Title <Object>] [-Caption <Object>] [-Width <int>] [-Culture <cultureinfo>] [-AsWidget] [-PassThru] [-ShowTotals] [-MaxRows <int>] [-Border <TableBorder>] [-CardsBelow <int>] [-NoHeaderSeparator] [-Expand] [-StatusProperty <string>] [-ShowGroupColumn] [-NoSort] [-Wrap] [-ShowEmpty] [-Depth <int>] [-MaxItems <int>] [-MaxNodes <int>] [-Exclude <string[]>] [-Language <string>] [-LineNumbers] [-SourceLines <int[]>] [-FunctionName <string>] [-IncludeHelp] [-IndentationGuides] [-ErrorLayout <string>] [-MaxInner <int>] [-NoPager] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -336,6 +336,38 @@ Groups rows or records by a property or script block.
 
 ```yaml
 Type: Object
+Parameter Sets: Objects, Path, Content
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -IncludeHelp
+Include comment-based help immediately before the function selected with FunctionName. Help inside the function is already part of its source.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Objects, Path, Content
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -IndentationGuides
+Show themed scope or indentation guides in a Code view.
+
+```yaml
+Type: SwitchParameter
 Parameter Sets: Objects, Path, Content
 Aliases: None
 Possible values:
