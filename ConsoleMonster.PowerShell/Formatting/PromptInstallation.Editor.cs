@@ -4,7 +4,6 @@ using System.Management.Automation;
 using System.Management.Automation.Language;
 using System.Reflection;
 using System.Threading;
-using System.Threading.Tasks;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Capabilities;
 using ConsoleMonster.Prompts;
@@ -17,7 +16,7 @@ namespace ConsoleMonster.PowerShell {
         private volatile PromptContext? _lastSnapshot;
         private volatile bool _awaitingInput;
         private bool _finishedCommand;
-        private int _repaints;
+        private readonly PromptRepaintGate _repaints = new PromptRepaintGate();
         private int _hintRepaints;
         private PromptContext? _requested;
         private string? _requestedHint;
@@ -67,11 +66,10 @@ namespace ConsoleMonster.PowerShell {
                 return;
             }
             // Give concurrent probes a short window before requesting the one ordinary repaint.
-            if (Interlocked.Exchange(ref _repaints, 1) == 0) { _ = ScheduleRepaint(editor, observed); }
+            _repaints.Request(() => RequestRepaint(editor, observed));
         }
 
-        private async Task ScheduleRepaint(PromptEditorLease editor, PromptContext observed) {
-            await Task.Delay(75).ConfigureAwait(false);
+        private void RequestRepaint(PromptEditorLease editor, PromptContext observed) {
             if (!_awaitingInput || !ReferenceEquals(observed, _lastSnapshot) || !ReferenceEquals(editor, _editor)) { return; }
             Interlocked.Exchange(ref _requested, observed);
             editor.Schedule();

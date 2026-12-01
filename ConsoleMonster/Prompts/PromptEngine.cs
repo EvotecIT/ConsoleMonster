@@ -19,7 +19,7 @@ namespace ConsoleMonster.Prompts {
         public TimeSpan Duration { get; }
         /// <summary>Time since the last successful observation, if any.</summary>
         public TimeSpan? Age { get; }
-        /// <summary>Whether the value has expired or its refresh failed.</summary>
+        /// <summary>Whether no fresh answer is available: the refresh failed or missed its budget, or the value expired with no refresh in flight.</summary>
         public bool IsStale { get; }
     }
 
@@ -31,16 +31,19 @@ namespace ConsoleMonster.Prompts {
         private readonly CancellationTokenSource _stop = new CancellationTokenSource();
         private readonly Func<DateTimeOffset> _clock;
         private readonly Action<Action> _queue;
+        private readonly Func<TimeSpan, Action, IDisposable> _deadline;
         private bool _disposed;
 
         /// <summary>Uses the built-in segment catalogue, or a caller-owned provider catalogue.</summary>
         public PromptEngine(IEnumerable<IPromptSegment>? segments = null)
             : this(segments ?? PromptSegments.All, () => DateTimeOffset.UtcNow, body => Task.Run(body)) { }
 
-        internal PromptEngine(IEnumerable<IPromptSegment> segments, Func<DateTimeOffset> clock, Action<Action> queue) {
+        internal PromptEngine(IEnumerable<IPromptSegment> segments, Func<DateTimeOffset> clock, Action<Action> queue,
+            Func<TimeSpan, Action, IDisposable>? deadline = null) {
             _providers = segments.ToDictionary(segment => segment.Name, StringComparer.OrdinalIgnoreCase);
             _clock = clock;
             _queue = queue;
+            _deadline = deadline ?? ((due, body) => new Timer(_ => body(), null, due, Timeout.InfiniteTimeSpan));
         }
 
         /// <summary>The names that the built-in catalogue recognizes.</summary>
@@ -93,7 +96,7 @@ namespace ConsoleMonster.Prompts {
                         if (provider.Kind == PromptSegmentKind.Immediate && ReferenceEquals(state.ImmediateContext, context)
                             && state.Matches(context, options, trackEnvironment: false)) { return Read(name, state, now); }
                         if (provider.Kind == PromptSegmentKind.Async && state.Matches(context, options, TracksEnvironment(name))) {
-                            return Read(name, state, now, state.HistoryId != context.HistoryId);
+                            return Read(name, state, now);
                         }
                     }
                 }
@@ -127,9 +130,10 @@ namespace ConsoleMonster.Prompts {
                     CancelLater(existing?.Probe);
                     state = _states[name] = new State(context, options);
                 } else if (existing.HistoryId != context.HistoryId) {
+                    // A command may have changed the answer: keep drawing the last value normally and confirm it now.
                     CancelLater(existing.Probe);
                     state = _states[name] = new State(context, options) {
-                        Value = existing.Value, Observed = existing.Observed, Duration = existing.Duration, Invalidated = existing.Observed.HasValue
+                        Value = existing.Value, Observed = existing.Observed, Duration = existing.Duration, Failed = existing.Failed
                     };
                 } else { state = existing; }
                 if (!_disposed && state.Probe == null && state.Next <= now) {
@@ -152,8 +156,8 @@ namespace ConsoleMonster.Prompts {
             PromptSegmentValue? value = null;
             bool failed = false;
             try {
-                int defaultBudget = DefaultBudget(name);
-                using var deadline = new Timer(_ => TryCancel(probe), null, options.Int("BudgetMilliseconds", defaultBudget, 1, 2000), Timeout.Infinite);
+                TimeSpan budget = TimeSpan.FromMilliseconds(options.Int("BudgetMilliseconds", DefaultBudget(name), 1, 2000));
+                using IDisposable deadline = _deadline(budget, () => MissBudget(name, state, probe));
                 probe.Token.ThrowIfCancellationRequested();
                 value = segment.Evaluate(context, options.WithCancellation(probe.Token));
                 probe.Token.ThrowIfCancellationRequested();
@@ -170,13 +174,26 @@ namespace ConsoleMonster.Prompts {
                     state.Duration = watch.Elapsed;
                     if (!failed) {
                         state.Value = value;
-                        state.Invalidated = false;
                         state.Observed = now;
                         state.Next = state.Observed.Value + state.Lifetime;
                     }
                     state.Probe = null;
                 }
                 probe.Dispose();
+            }
+            if (changed) { Changed?.Invoke(name); }
+        }
+
+        // A refresh that misses its budget leaves no fresh answer, so the kept value turns muted now, not when the probe ends.
+        private void MissBudget(string name, State state, CancellationTokenSource probe) {
+            TryCancel(probe);
+            bool changed = false;
+            lock (_gate) {
+                if (!_disposed && _states.TryGetValue(name, out State? current) && ReferenceEquals(state, current)
+                    && ReferenceEquals(state.Probe, probe) && !state.Failed) {
+                    state.Failed = true;
+                    changed = state.Value != null;
+                }
             }
             if (changed) { Changed?.Invoke(name); }
         }
@@ -200,13 +217,14 @@ namespace ConsoleMonster.Prompts {
             || first != null && second != null && first.Text == second.Text && first.Role == second.Role
             && first.Icon == second.Icon && first.Link == second.Link && first.Priority == second.Priority;
 
-        private static PromptSegmentReading Read(string name, State state, DateTimeOffset now, bool historyChanged = false) {
+        private static PromptSegmentReading Read(string name, State state, DateTimeOffset now) {
             TimeSpan? age = state.Observed.HasValue ? now - state.Observed.Value : (TimeSpan?)null;
-            return new PromptSegmentReading(name, state.Value, state.Duration, age, IsStale(state, now) || historyChanged);
+            return new PromptSegmentReading(name, state.Value, state.Duration, age, IsStale(state, now));
         }
 
+        // A refresh still inside its budget counts as current; only a missing fresh answer is drawn muted.
         private static bool IsStale(State state, DateTimeOffset now) =>
-            state.Failed || state.Invalidated || state.Observed.HasValue && now - state.Observed.Value >= state.Lifetime;
+            state.Failed || state.Probe == null && state.Observed.HasValue && now - state.Observed.Value >= state.Lifetime;
 
         /// <summary>Cancels pending probes and releases this session's cache.</summary>
         public void Dispose() {
@@ -261,7 +279,6 @@ namespace ConsoleMonster.Prompts {
             }
             internal long HistoryId { get; }
             internal PromptContext? ImmediateContext { get; set; }
-            internal bool Invalidated { get; set; }
             internal TimeSpan Lifetime { get; }
             internal PromptSegmentValue? Value { get; set; }
             internal CancellationTokenSource? Probe { get; set; }

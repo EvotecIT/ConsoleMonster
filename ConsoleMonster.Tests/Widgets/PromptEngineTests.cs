@@ -165,7 +165,7 @@ namespace ConsoleMonster.Tests.Widgets {
         }
 
         [Fact]
-        public void CacheCoalescesProbesCarriesStaleDataAndDiscardsAnotherLocation() {
+        public void CacheCoalescesProbesKeepsTheLastValueAndDiscardsAnotherLocation() {
             DateTimeOffset clock = Now;
             var queued = new Queue<Action>();
             int changes = 0;
@@ -183,9 +183,8 @@ namespace ConsoleMonster.Tests.Widgets {
             Assert.Equal(1, changes);
             Assert.Equal("/work/first", Read("/work/first").Value?.Text);
             clock += TimeSpan.FromSeconds(6);
-            PromptSegmentReading stale = Read("/work/first");
-            Assert.True(stale.IsStale);
-            Assert.Equal("/work/first", stale.Value?.Text);
+            PromptSegmentReading expired = Read("/work/first");
+            Assert.Equal("/work/first", expired.Value?.Text);
             Assert.Single(queued);
             Assert.Null(Read("/work/next").Value);
             queued.Dequeue()(); // The first location was superseded before the refresh could run.
@@ -196,7 +195,7 @@ namespace ConsoleMonster.Tests.Widgets {
         }
 
         [Fact]
-        public void AnUnchangedExpiredValueNotifiesWhenItIsFreshAgain() {
+        public void AnExpiredValueIsStaleOnlyUntilARefreshStarts() {
             DateTimeOffset clock = Now;
             var queue = new Queue<Action>();
             using var engine = new PromptEngine(new[] { new Provider("git", PromptSegmentKind.Async,
@@ -208,32 +207,96 @@ namespace ConsoleMonster.Tests.Widgets {
             engine.Get("git", context, options);
             queue.Dequeue()();
             clock = clock.AddSeconds(6);
-            Assert.True(engine.Get("git", context, options).IsStale);
+            Assert.True(engine.Observe("git", context, options).IsStale);
+            Assert.False(engine.Get("git", context, options).IsStale);
             queue.Dequeue()();
             Assert.False(engine.Get("git", context, options).IsStale);
-            Assert.Equal(2, changes);
+            Assert.Equal(1, changes);
         }
 
-        [Fact]
-        public void ANewHistoryEntryRefreshesBeforeTheCacheExpires() {
+        [Theory]
+        [InlineData("main ~1", 1)]
+        [InlineData("main +1", 2)]
+        public void ANewHistoryEntryKeepsTheLastValueCurrentAndRepaintsOnlyWhenItChanges(string next, int expectedChanges) {
             var queue = new Queue<Action>();
             using var engine = new PromptEngine(new[] { new Provider("git", PromptSegmentKind.Async,
-                context => new PromptSegmentValue(context.HistoryId == 1 ? "main ~1" : "main +1", ThemeToken.Info)) },
+                context => new PromptSegmentValue(context.HistoryId == 1 ? "main ~1" : next, ThemeToken.Info)) },
                 () => Now, queue.Enqueue);
+            int changes = 0;
+            engine.Changed += _ => changes++;
             var options = new PromptSegmentOptions();
             PromptSegmentReading Read(long id) => engine.Get("git",
                 new PromptContext("/repo", TerminalProfile.Fixed(80, 24), Theme.Dark, Now, historyId: id), options);
             Read(1);
             queue.Dequeue()();
-            Assert.False(Read(1).IsStale);
             PromptSegmentReading afterCommand = Read(2);
             Assert.Equal("main ~1", afterCommand.Value?.Text);
-            Assert.True(afterCommand.IsStale);
+            Assert.False(afterCommand.IsStale);
             Assert.Single(queue);
             queue.Dequeue()();
-            Assert.Equal("main +1", Read(2).Value?.Text);
+            Assert.Equal(next, Read(2).Value?.Text);
             Assert.False(Read(2).IsStale);
+            Assert.Equal(expectedChanges, changes);
         }
+
+        [Fact]
+        public void ARefreshThatMissesItsBudgetMutesTheKeptValueUntilAnAnswerArrives() {
+            var queue = new Queue<Action>();
+            var deadlines = new List<Action>();
+            bool slow = false;
+            using var engine = new PromptEngine(new[] { new Provider("git", PromptSegmentKind.Async, context => {
+                if (slow) { deadlines[deadlines.Count - 1](); }
+                return new PromptSegmentValue("main", ThemeToken.Info);
+            }) }, () => Now, queue.Enqueue, (_, expire) => { deadlines.Add(expire); return new Release(); });
+            int changes = 0;
+            engine.Changed += _ => changes++;
+            var options = new PromptSegmentOptions();
+            PromptSegmentReading Read(long id) => engine.Get("git",
+                new PromptContext("/repo", TerminalProfile.Fixed(80, 24), Theme.Dark, Now, historyId: id), options);
+            Read(1);
+            queue.Dequeue()();
+            Assert.Equal(1, changes);
+
+            slow = true;
+            Assert.False(Read(2).IsStale);
+            queue.Dequeue()();
+            PromptSegmentReading late = Read(2);
+            Assert.True(late.IsStale);
+            Assert.Equal("main", late.Value?.Text);
+            Assert.Equal(2, changes);
+
+            slow = false;
+            Assert.True(Read(3).IsStale);
+            queue.Dequeue()();
+            Assert.False(Read(3).IsStale);
+            Assert.Equal(3, changes);
+        }
+
+        [Fact]
+        public void ResultsThatArriveTogetherShareOneRepaintAndALaterResultGetsAnother() {
+            var queue = new Queue<Action>();
+            var scheduled = new List<Action>();
+            using var engine = new PromptEngine(new[] {
+                new Provider("dotnet", PromptSegmentKind.Async, _ => new PromptSegmentValue("8.0", ThemeToken.Info)),
+                new Provider("node", PromptSegmentKind.Async, _ => new PromptSegmentValue("22", ThemeToken.Info))
+            }, () => Now, queue.Enqueue);
+            var gate = new PromptRepaintGate((_, repaint) => scheduled.Add(repaint));
+            int repaints = 0;
+            engine.Changed += _ => gate.Request(() => repaints++);
+            var context = new PromptContext("/repo", TerminalProfile.Fixed(80, 24), Theme.Dark, Now);
+            engine.Refresh(context, new PromptConfiguration(left: new[] { "dotnet", "node" }));
+            queue.Dequeue()();
+            queue.Dequeue()();
+            Assert.Single(scheduled);
+            Assert.Equal(0, repaints);
+            scheduled[0]();
+            Assert.Equal(1, repaints);
+
+            engine.Refresh(new PromptContext("/other", TerminalProfile.Fixed(80, 24), Theme.Dark, Now), new PromptConfiguration(left: new[] { "dotnet" }));
+            queue.Dequeue()();
+            Assert.Equal(2, scheduled.Count);
+        }
+
 
         [Fact]
         public void AnUnbornBranchShowsItsNameAndStagedCount() {
@@ -287,6 +350,10 @@ namespace ConsoleMonster.Tests.Widgets {
             public string Name { get; }
             public PromptSegmentKind Kind { get; }
             public PromptSegmentValue? Evaluate(PromptContext context, PromptSegmentOptions options) => _value(context);
+        }
+
+        private sealed class Release : IDisposable {
+            public void Dispose() { }
         }
     }
 }

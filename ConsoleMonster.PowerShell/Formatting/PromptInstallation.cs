@@ -190,7 +190,7 @@ namespace ConsoleMonster.PowerShell {
             _hint = null;
             _lastSnapshot = context;
             _awaitingInput = true;
-            System.Threading.Interlocked.Exchange(ref _repaints, 0);
+            _repaints.Reset();
             System.Threading.Interlocked.Exchange(ref _hintRepaints, 0);
             _segmentsEngine.Refresh(context, _configuration);
             return RenderPrompt(context, reprint: false, transient: false);

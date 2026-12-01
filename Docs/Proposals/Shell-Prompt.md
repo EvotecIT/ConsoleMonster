@@ -78,8 +78,10 @@ with every style and glyph tier.
 
 Async segments run on the existing background pattern of `PromptGitCache`: the prompt renders the last known value
 immediately, a background probe refreshes it within the segment's budget, and the prompt repaints once when the new
-value differs (1.5). A value older than its cache lifetime is drawn with the `Muted` role, so a stale value is never
-presented as current.
+value differs (1.5). After every command the last value is drawn with its normal role while a refresh confirms it.
+The `Muted` role marks a value only when no fresh answer exists: its refresh failed or missed the budget, or it is
+older than its cache lifetime with no refresh in flight. A stale value is never presented as current, and an
+unchanged value never flickers.
 
 Phase 1 segments:
 
@@ -139,7 +141,9 @@ cannot report the prompt position reliably, keep the full prompt.
 
 When an async value changes while the user has not typed yet, the prompt repaints once through
 `PSConsoleReadLine.InvokePrompt()`. If the user has started typing, the new value is used at the next prompt instead
-of moving their input. Repaints are coalesced: at most one per prompt.
+of moving their input. Repaints are coalesced: results that arrive within 75 ms share one repaint, and a result
+that arrives after that repaint gets its own. A refresh that returns the value already shown
+causes no repaint. A refresh that misses its budget repaints the kept value with the `Muted` role.
 
 ### 1.6 Contextual hints
 
