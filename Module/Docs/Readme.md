@@ -58,6 +58,9 @@ Shows the formatting features enabled in this runspace.
 ### [Get-ConsoleSetting](Get-ConsoleSetting.md)
 Shows ConsoleMonster's settings: the value of each and where it came from.
 
+### [Import-ConsoleCodeFrame](Import-ConsoleCodeFrame.md)
+Recovers the embedded source from a ConsoleMonster SVG code frame.
+
 ### [Import-ConsoleTheme](Import-ConsoleTheme.md)
 Imports a terminal colour scheme as a version 3 ConsoleMonster theme.
 

@@ -153,6 +153,14 @@ namespace ConsoleMonster.PowerShell {
         [Parameter]
         public override string? FunctionName { get; set; }
 
+        /// <summary><para type="description">Include comment-based help immediately before the function selected with FunctionName. Help inside the function is already part of its source.</para></summary>
+        [Parameter]
+        public override SwitchParameter IncludeHelp { get; set; }
+
+        /// <summary><para type="description">Show themed scope or indentation guides in a Code view.</para></summary>
+        [Parameter]
+        public override SwitchParameter IndentationGuides { get; set; }
+
         /// <summary><para type="description">Maximum displayed code lines; default 2000.</para></summary>
         [Parameter(DontShow = true)]
         [PSDefaultValue(Help = "2000")]

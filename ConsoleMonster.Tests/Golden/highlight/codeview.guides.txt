@@ -1,0 +1,5 @@
+ 1 │ head
+ 2 │ │   literal
+ 3 │ │   │ nested
+ 4 │ │   close
+ 5 │ end

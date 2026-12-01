@@ -85,8 +85,11 @@ namespace ConsoleMonster.Graphics {
         }
         private static CellBuffer Render(IWidget widget, GraphicsExportOptions settings) {
             ExportOptions frame = settings.Frame.ResolveCurrent();
+            bool fitCode = settings.Fit == GraphicsFit.Content
+                && (settings.Preset == GraphicsPreset.Slide16x9 || settings.Preset == GraphicsPreset.Slide4x3);
             return ConsoleExporter.Render(widget, frame,
-                frame.Theme == ExportTheme.Light ? frame.LightTheme ?? Theme.Light : frame.DarkTheme ?? (frame.Theme == ExportTheme.HighContrast ? Theme.HighContrast : Theme.Dark));
+                frame.Theme == ExportTheme.Light ? frame.LightTheme ?? Theme.Light : frame.DarkTheme ?? (frame.Theme == ExportTheme.HighContrast ? Theme.HighContrast : Theme.Dark),
+                fitCode);
         }
         private static bool IsEmpty(CellBuffer frame) {
             for (int y = 0; y < frame.Height; y++) {

@@ -4,6 +4,7 @@ using System.Management.Automation;
 using System.Text;
 using ConsoleMonster.Export;
 using ConsoleMonster.Layout;
+using ConsoleMonster.PowerShell.Display;
 using ConsoleMonster.Widgets;
 
 namespace ConsoleMonster.PowerShell {
@@ -60,9 +61,17 @@ namespace ConsoleMonster.PowerShell {
         [PSDefaultValue(Help = "0")]
         public int Height { get; set; }
 
-        /// <summary><para type="description">Split a single code view into pages of this many source lines. Multiple files get numbered suffixes. A receipt beside the export lets a later export of the same view to this path remove obsolete, unedited pages. Without Path each page goes to the pipeline.</para></summary>
+        /// <summary><para type="description">Split a single code view into pages of at most this many source lines. Page breaks try to keep source blocks together. Multiple files get numbered suffixes. A receipt beside the export lets a later export of the same view to this path remove obsolete, unedited pages. Without Path each page goes to the pipeline.</para></summary>
         [Parameter, ValidateRange(1, 2000)]
         public int? LinesPerPage { get; set; }
+
+        /// <summary><para type="description">Show themed scope or indentation guides in a single code view.</para></summary>
+        [Parameter]
+        public SwitchParameter IndentationGuides { get; set; }
+
+        /// <summary><para type="description">Omit the recoverable source normally embedded in an SVG code export.</para></summary>
+        [Parameter]
+        public SwitchParameter NoCodeSource { get; set; }
 
         /// <summary><para type="description">Auto (both HTML renderings), Dark, Light, HighContrast, or Current: the theme in use on the background it is made for. Without -Theme, Current is used when a theme was chosen (Set-ConsoleTheme, Set-ConsoleSetting Theme, CONSOLEMONSTER_THEME or the settings file), so the export looks like your terminal; otherwise Auto. Raster Auto uses Dark.</para></summary>
         [Parameter]
@@ -139,7 +148,7 @@ namespace ConsoleMonster.PowerShell {
                 Theme = MyInvocation.BoundParameters.ContainsKey(nameof(Theme)) || !Terminal.HasChosenTheme ? Theme : ExportTheme.Current,
                 Title = Title,
                 WindowChrome = ChromeStyle != WindowChromeStyle.None, ChromeStyle = ChromeStyle,
-                FontSize = FontSize
+                FontSize = FontSize, IncludeCodeSource = !NoCodeSource.IsPresent
             };
             string? path = Path == null ? null : SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path);
             object? single = _items.Count == 1 ? PSText.Unwrap(_items[0]) : null;
@@ -147,6 +156,14 @@ namespace ConsoleMonster.PowerShell {
             CodeView? code = (culture?.Child ?? single) as CodeView;
             if (LinesPerPage.HasValue && code == null) {
                 throw new PSArgumentException("LinesPerPage requires one Code view from Show-Console -View Code -AsWidget.");
+            }
+            if (IndentationGuides.IsPresent) {
+                if (code == null) { throw new PSArgumentException("IndentationGuides requires a single Code view."); }
+                code = code.Copy(indentationGuides: true, title: code.Title);
+            }
+            if (code != null && code.Highlighter?.Name == "powershell" && (code.IndentationGuides || LinesPerPage.HasValue)) {
+                string source = code.AnalysisSource;
+                code.AnalyzeStructure(() => PowerShellCodeStructure.Analyze(source));
             }
             if (code != null && (LinesPerPage.HasValue || (path != null && PagedFrameFiles.HasReceipt(path)))) {
                 IReadOnlyList<CodeView> pages = LinesPerPage.HasValue ? code.Paginate(LinesPerPage.Value) : new[] { code };
@@ -164,6 +181,8 @@ namespace ConsoleMonster.PowerShell {
                     files?.Complete();
                 }
                 foreach (FileInfo file in published) { WriteObject(file); }
+            } else if (IndentationGuides.IsPresent && code != null) {
+                Export(new object[] { culture == null ? code : new CultureScope(code, culture.Culture) }, path, format, graphics, options);
             } else {
                 Export(_items, path, format, graphics, options);
             }

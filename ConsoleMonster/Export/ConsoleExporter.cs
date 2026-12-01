@@ -8,6 +8,7 @@ using ConsoleMonster.Layout;
 using ConsoleMonster.Live;
 using ConsoleMonster.Rendering;
 using ConsoleMonster.Styling;
+using ConsoleMonster.Widgets;
 
 namespace ConsoleMonster.Export {
     /// <summary>
@@ -95,7 +96,11 @@ namespace ConsoleMonster.Export {
         /// <returns>The SVG.</returns>
         public static string ToSvg(this IWidget widget, ExportOptions? options = null) {
             ExportOptions ready = Ready(options);
-            return SvgFrameWriter.Write(Layers(widget, ready), ready);
+            IWidget root = widget;
+            while (root is ConsoleMonster.Layout.CultureScope scope) { root = scope.Child; }
+            CodeFrameSource? source = ready.IncludeCodeSource && root is ConsoleMonster.Widgets.CodeView code
+                ? CodeFrameSource.FromCode(code) : null;
+            return SvgFrameWriter.Write(Layers(widget, ready), ready, codeSource: source);
         }
 
         /// <summary>Exports a rendered frame as an SVG image.</summary>
@@ -195,7 +200,9 @@ namespace ConsoleMonster.Export {
         /// <param name="options">The options.</param>
         /// <param name="theme">The theme.</param>
         /// <returns>The frame.</returns>
-        public static CellBuffer Render(IWidget widget, ExportOptions options, ITheme theme) {
+        public static CellBuffer Render(IWidget widget, ExportOptions options, ITheme theme) => Render(widget, options, theme, fitCode: false);
+
+        internal static CellBuffer Render(IWidget widget, ExportOptions options, ITheme theme, bool fitCode) {
             if (widget == null) {
                 throw new ArgumentNullException(nameof(widget));
             }
@@ -203,12 +210,23 @@ namespace ConsoleMonster.Export {
                 throw new ArgumentNullException(nameof(options));
             }
             options = Ready(options);
-            RenderContext context = CreateContext(options, theme, options.Height > 0 ? options.Height : 24);
+            int contextHeight = options.Height > 0 ? options.Height : 24;
+            RenderContext context = CreateContext(options, theme, contextHeight);
+            if (fitCode && CompactCode(widget) is IWidget compact) {
+                options.Width = Math.Max(1, compact.Measure(new Constraints(options.Width), context).Width);
+                context = CreateContext(options, theme, contextHeight);
+            }
             if (options.Height > 0) {
                 return FrameComposer.Compose(widget, options.Width, options.Height, context);
             }
             CellBuffer block = FrameComposer.RenderBlock(widget, options.Width, context);
             return block.Height > 0 ? block : FrameComposer.Compose(widget, options.Width, 1, context);
+        }
+
+        private static IWidget? CompactCode(IWidget widget) {
+            if (widget is CodeView code) { return code.FitContentWidth(); }
+            if (widget is CultureScope scope && CompactCode(scope.Child) is IWidget child) { return new CultureScope(child, scope.Culture); }
+            return null;
         }
 
         internal static RenderContext CreateContext(ExportOptions options, ITheme theme, int height) {

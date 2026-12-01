@@ -79,6 +79,10 @@ namespace ConsoleMonster.PowerShell {
         public virtual int[]? SourceLines { get; set; }
         /// <summary><para type="description">Selects one PowerShell function by name.</para></summary>
         public virtual string? FunctionName { get; set; }
+        /// <summary>Includes comment-based help associated with a selected PowerShell function.</summary>
+        public virtual SwitchParameter IncludeHelp { get; set; }
+        /// <summary>Shows scope and indentation guides in a code view.</summary>
+        public virtual SwitchParameter IndentationGuides { get; set; }
         /// <summary><para type="description">Maximum displayed code lines; default 2000.</para></summary>
         public virtual int MaxLines { get; set; } = 2000;
         /// <summary><para type="description">Hides a code file title.</para></summary>

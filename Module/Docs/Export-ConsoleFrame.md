@@ -11,7 +11,7 @@ Exports a widget, a rendered frame or a live-session snapshot to PNG, HTML, SVG,
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Export-ConsoleFrame [-InputObject] <Object> [[-Path] <string>] [-Format <string>] [-Width <int>] [-Height <int>] [-LinesPerPage <Int32>] [-Theme <ExportTheme>] [-Title <string>] [-ChromeStyle <WindowChromeStyle>] [-FontSize <double>] [-PassThru] [-Preset <string>] [-Fit <string>] [-Background <string>] [-BackgroundColor <string>] [-BackgroundEndColor <string>] [-FontFamily <string>] [-MaxFontSize <double>] [-FontFallbacks <string[]>] [<CommonParameters>]
+Export-ConsoleFrame [-InputObject] <Object> [[-Path] <string>] [-Format <string>] [-Width <int>] [-Height <int>] [-LinesPerPage <Int32>] [-IndentationGuides] [-NoCodeSource] [-Theme <ExportTheme>] [-Title <string>] [-ChromeStyle <WindowChromeStyle>] [-FontSize <double>] [-PassThru] [-Preset <string>] [-Fit <string>] [-Background <string>] [-BackgroundColor <string>] [-BackgroundEndColor <string>] [-FontFamily <string>] [-MaxFontSize <double>] [-FontFallbacks <string[]>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -206,6 +206,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -IndentationGuides
+Show themed scope or indentation guides in a single code view.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -InputObject
 A widget, a rendered frame (CellBuffer), a live session, text, or objects to show as a table.
 
@@ -223,7 +239,7 @@ Accept wildcard characters: False
 ```
 
 ### -LinesPerPage
-Split a single code view into pages of this many source lines. Multiple files get numbered suffixes. A receipt beside the export lets a later export of the same view to this path remove obsolete, unedited pages. Without Path each page goes to the pipeline.
+Split a single code view into pages of at most this many source lines. Page breaks try to keep source blocks together. Multiple files get numbered suffixes. A receipt beside the export lets a later export of the same view to this path remove obsolete, unedited pages. Without Path each page goes to the pipeline.
 
 ```yaml
 Type: Int32
@@ -250,6 +266,22 @@ Possible values:
 Required: False
 Position: named
 Default value: 72
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoCodeSource
+Omit the recoverable source normally embedded in an SVG code export.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
