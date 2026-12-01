@@ -45,6 +45,9 @@ namespace ConsoleMonster.Localization {
         /// <summary>The header status of a finished run with errors.</summary>
         public string TestsStatusErrored { get; set; } = "errors";
 
+        /// <summary>The heading of the results to investigate after the failures.</summary>
+        public string TestsToInvestigate { get; set; } = "To investigate";
+
         /// <summary>The header status of a finished run with results to investigate.</summary>
         public string TestsStatusInvestigate { get; set; } = "to investigate";
     }

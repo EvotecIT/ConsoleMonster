@@ -28,7 +28,7 @@ namespace ConsoleMonster.Tests.TestRuns {
             run.TestFinished(Check(Entra, "Entra ID", "MT.1001 Conditional Access blocks legacy authentication", StatusKind.Pass, Severity.Critical, 210));
             run.TestFinished(Check(Entra, "Entra ID", "MT.1003 Break-glass accounts are excluded", StatusKind.Fail, Severity.High, 95, "Expected 2, but got 0."));
             run.TestFinished(Check(Entra, "Entra ID", "MT.1005 Guest invitations are restricted", StatusKind.Fail, Severity.Medium, 40, "Expected 'adminsAndGuestInviters', but got 'everyone'."));
-            run.TestFinished(Check(Entra, "Entra ID", "MT.1008 Sign-in risk policy reviewed", StatusKind.Investigate, Severity.Low, 15));
+            run.TestFinished(Check(Entra, "Entra ID", "MT.1008 Sign-in risk policy reviewed", StatusKind.Investigate, Severity.Low, 15, "Two sign-in risk policies are in report-only mode."));
             run.TestFinished(Check(Entra, "Entra ID", "MT.1011 Security defaults", StatusKind.Skip, Severity.Info, 0, reasonCode: "NotApplicable"));
             run.TestFinished(Check(Entra, "Entra ID", "MT.1012 Admin consent workflow", StatusKind.Pass, Severity.Medium, 30));
             _now = TimeSpan.FromSeconds(4);
@@ -152,6 +152,34 @@ namespace ConsoleMonster.Tests.TestRuns {
             TestRunSummary summary = new TestRunSummary(Assessment().Snapshot()) { GroupLabel = "Product", ReportPath = @"C:\checks\out\maester-report.html" };
             string text = TestTerminal.RenderText(summary, 120, 0, tier);
             Golden.Match("testrun/summary.grouped." + tier.ToString().ToLowerInvariant() + ".txt", text);
+        }
+
+        [Fact]
+        public void Summary_StatusCounts_TakeTheirColumnRoleAndZerosAreMuted() {
+            Canvas.RenderContext context = Terminal.CreateContext(TerminalProfile.Fixed(120, 40, ColorDepth.TrueColor), Theme.Dark);
+            Canvas.CellBuffer frame = global::ConsoleMonster.Rendering.FrameComposer.RenderBlock(new TestRunSummary(Assessment().Snapshot()), 120, context);
+            foreach (string name in new[] { "Teams ", "Total " }) {
+                int row = Enumerable.Range(0, frame.Height).First(y => frame.GetRowText(y).Contains(name));
+                string text = frame.GetRowText(row);
+                // The right-aligned count of column i ends two cells before the next separator.
+                int[] separators = Enumerable.Range(0, text.Length).Where(x => text[x] == '│').ToArray();
+                Func<int, Color> count = column => frame[separators[column + 1] - 2, row].Style.Color;
+                // Teams: 2 passed, 0 failed, 1 error, 0 to investigate; totals: 4 passed, 2 failed, 1 error, 1 to investigate.
+                Assert.Equal(context.Style(ThemeToken.Pass).Color, count(2));
+                Assert.Equal(context.Style(name == "Teams " ? ThemeToken.Muted : ThemeToken.Fail).Color, count(3));
+                Assert.Equal(context.Style(ThemeToken.Gap).Color, count(4));
+                Assert.Equal(context.Style(name == "Teams " ? ThemeToken.Muted : ThemeToken.Warn).Color, count(5));
+            }
+        }
+
+        [Fact]
+        public void LiveView_Lanes_CountEveryOutcomeAndKeepNotRunFilesApart() {
+            string text = TestTerminal.RenderText(new TestRunView(Assessment(finished: false)) { Title = "Maester" }, 110, 34);
+            string entra = text.Split('\n').First(line => line.Contains("Entra.Tests.ps1"));
+            Assert.Contains("✓ 2 ✗ 2 – 1 ‼ 0 ? 1 Ø 0", entra);
+            Assert.Contains("Ø Exchange.Tests.ps1", text);
+            Assert.DoesNotContain("skipped: Exchange", text);
+            Assert.Contains("2 of 3 done", text);
         }
 
         [Fact]

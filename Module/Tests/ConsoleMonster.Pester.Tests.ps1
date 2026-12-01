@@ -63,7 +63,7 @@ Get-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 Remove-Item -LiteralPath $env:GITHUB_STEP_SUMMARY
 '@
         $text | Should -Match '::error file=.*Sample\.Tests\.ps1,line=3,title=fails number::Expected 4, but got 3\.'
-        $text | Should -Match '\| File \| Tests \| Passed \| Failed \| Skipped \| Time \|'
+        $text | Should -Match '\| File \| Tests \| Passed \| Failed \| Skipped \| Test time \|'
         $text | Should -Match '\|.*Sample.Tests.ps1.*\|.*4.*\|.*2.*\|.*1.*\|.*1.*\|'
         $text | Should -Match '\| Math / fails number \| Expected 4, but got 3\.'
     }

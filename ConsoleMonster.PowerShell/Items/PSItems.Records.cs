@@ -90,13 +90,15 @@ namespace ConsoleMonster.PowerShell {
 
         private static bool TryAddLaneRecord(Lanes lanes, object item) {
             if (item is Lane || !IsRecord(item) || Field(item, "Key") == null) { return false; }
-            RecordFields(item, "Key Label Total Value Status Detail Passed Failed Warned Skipped StartedSeconds FinishedSeconds");
+            RecordFields(item, "Key Label Total Value Status Detail Passed Failed Warned Skipped Errors Investigate NotRun StartedSeconds FinishedSeconds");
             string key = PSText.PlainText(Field(item, "Key"));
             object? label = Field(item, "Label");
             var lane = new Lane(key, label == null ? key : PSText.PlainText(label)) {
                 Total = RecordNumber(item, "Total"), Value = RecordNumber(item, "Value"), Status = RecordStatus(item) ?? StatusKind.Pending,
                 Passed = LanguagePrimitives.ConvertTo<int>(Field(item, "Passed") ?? 0), Failed = LanguagePrimitives.ConvertTo<int>(Field(item, "Failed") ?? 0),
-                Warned = LanguagePrimitives.ConvertTo<int>(Field(item, "Warned") ?? 0), Skipped = LanguagePrimitives.ConvertTo<int>(Field(item, "Skipped") ?? 0)
+                Warned = LanguagePrimitives.ConvertTo<int>(Field(item, "Warned") ?? 0), Skipped = LanguagePrimitives.ConvertTo<int>(Field(item, "Skipped") ?? 0),
+                Errors = LanguagePrimitives.ConvertTo<int>(Field(item, "Errors") ?? 0), Investigate = LanguagePrimitives.ConvertTo<int>(Field(item, "Investigate") ?? 0),
+                NotRun = LanguagePrimitives.ConvertTo<int>(Field(item, "NotRun") ?? 0)
             };
             if (label is RichText rich) { lane.LabelText = rich; }
             if (Field(item, "Detail") is RichText styled) { lane.DetailText = styled; }

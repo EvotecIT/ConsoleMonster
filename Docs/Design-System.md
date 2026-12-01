@@ -89,8 +89,9 @@ cards and dialogs always use Accent.
 
 Error, Investigate and NotRun reuse existing roles, so every theme, scheme and theme file covers them: an error takes the
 evidence-gap colour of `Severity.CouldNotEvaluate` rather than the failure colour, and its symbol differs from the fail
-symbol, so the two read apart without colour. Counts that only know three problem kinds (lanes) add errors to failures
-and results to investigate to warnings.
+symbol, so the two read apart without colour. Lanes add a count column for each of them once a lane counts one, with
+the same symbol as the header counts, and a file whose tests were all not run keeps its own row with the not-run
+symbol; only skipped files fold into the skipped line.
 
 `IGlyphSet.StatusSymbol` gives the one-cell symbol (lane markers, activity rows). `IGlyphSet.StatusMarker` gives the
 marker for status columns (status lists, phases, the dashboard header). `RenderContext.Spinner()` is the running
@@ -180,8 +181,11 @@ one cell wide in every tier.
 - **A failure** reads the same in the live view, the summary and the export: the fail symbol and the path, then
   `expected` and `actual` (labels Muted, values in Pass and Fail, the differing characters underlined) or up to three
   message lines, then the file and line as a link in Muted.
-- **Summary:** a table of results by file whose status cell is the row's one colour signal, a totals row, the failures,
-  and a closing line with the outcome in its status colour and the totals in Muted. When records name a group, the table
+- **Summary:** a table of results by file whose status cell is the row's colour signal, a totals row, the failures, the
+  results to investigate (the same layout, bounded by `MaxFailures`), and a closing line with the outcome in its status
+  colour and the totals in Muted. Status counts take their column's role (passed Pass, failed Fail, error Gap,
+  investigate Warn, skipped and not run Muted) and zeros are Muted. The Test time column is the sum of the test
+  durations; the run's clock is on the closing line. When records name a group, the table
   counts by group under the caller's `GroupLabel`. Error, Investigate and Not run columns appear only when the run has
   such results, and a Severity column (the worst severity among results that did not pass, as a severity cell) only
   when records carry severities. Skip and not-run reasons follow the table as one line per status (the status symbol

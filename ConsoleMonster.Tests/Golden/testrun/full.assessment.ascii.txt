@@ -3,9 +3,9 @@
  ###############-----   11/14 | 78% | ~12s left | x 2 failed | E 1 errored | + 3 passed | ? 1 to investigate
 +- Files -------------------------------------------------------------------------------------- 2 of 3 done -+
 |                                                                                                            |
-| x Entra.Tests.ps1     ############################# 100%  P 2 F 2 S 1  done in 4.0s                        |
-| | Teams.Tests.ps1     ###########------------------  40%  P 1 F 1 S 0  TMS.1003 Anonymous join             |
-| - 1 skipped: Exchange.Tests.ps1 (3)                                                                        |
+| x Entra.Tests.ps1     ######################## 100%  P 2 F 2 S 1 E 0 ? 1 / 0  done in 4.0s                 |
+| / Exchange.Tests.ps1  ######################## 100%  P 0 F 0 S 0 E 0 ? 0 / 3  done in 1.0s                 |
+| | Teams.Tests.ps1     #########---------------  40%  P 1 F 0 S 0 E 1 ? 0 / 0  TMS.1003 Anonymous join      |
 +------------------------------------------------------------------------------------------------------------+
  + x x ? - + / / / + E * . .
  / Teams > TMS.1003 Anonymous join                                                                        36s

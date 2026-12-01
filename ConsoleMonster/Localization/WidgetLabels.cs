@@ -264,8 +264,8 @@ namespace ConsoleMonster.Localization {
         /// <summary>The skipped column.</summary>
         public string TestsSkippedColumn { get; set; } = "Skipped";
 
-        /// <summary>The time column.</summary>
-        public string TestsTimeColumn { get; set; } = "Time";
+        /// <summary>The time the tests took (the sum of their durations, not the run's clock).</summary>
+        public string TestsTimeColumn { get; set; } = "Test time";
 
         /// <summary>The failures heading.</summary>
         public string TestsFailures { get; set; } = "Failures";

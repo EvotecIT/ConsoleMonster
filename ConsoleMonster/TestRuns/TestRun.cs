@@ -21,6 +21,7 @@ namespace ConsoleMonster.TestRuns {
         private readonly List<TestGroupState> _groups = new List<TestGroupState>();
         private readonly Dictionary<string, TestGroupState> _groupsByName = new Dictionary<string, TestGroupState>(StringComparer.OrdinalIgnoreCase);
         private readonly List<TestReasonCount> _reasons = new List<TestReasonCount>();
+        private readonly List<TestRecord> _investigations = new List<TestRecord>();
         private TimeSpan? _currentStarted;
         private int? _total;
         private int _passed;
@@ -154,6 +155,7 @@ namespace ConsoleMonster.TestRuns {
                     case StatusKind.Investigate:
                         _investigate++;
                         container.Investigate++;
+                        _investigations.Add(record);
                         group.Investigate++;
                         break;
                     case StatusKind.Skip:
@@ -267,7 +269,7 @@ namespace ConsoleMonster.TestRuns {
                 return new TestRunSnapshot(_total, _passed, _failed, _skipped, _inconclusive, _notRun, containers, new List<TestRecord>(_failures), slowest,
                     new List<double>(_durations), _currentName, _currentBlocks, _currentContainer, _finished ?? _clock(), _finished.HasValue,
                     new List<StatusKind>(_outcomes), _currentName != null ? _currentStarted : null, _incompleteReason,
-                    _errors, _investigate, groups, reasons, _worstSeverity, _hasSeverity);
+                    _errors, _investigate, groups, reasons, _worstSeverity, _hasSeverity, new List<TestRecord>(_investigations));
             }
         }
 

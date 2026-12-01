@@ -263,8 +263,9 @@ namespace ConsoleMonster.TestRuns {
             return heartbeat.Update(snapshot.Done, snapshot.Total, problems.Count == 0 ? null : string.Join(dot, problems));
         }
 
-        // A listed record is a failure, a block failure or an error (a check that could not run to a verdict).
-        private static StatusKind Problem(TestRecord record) => record.Status == StatusKind.Error && !record.IsBlockFailure ? StatusKind.Error : StatusKind.Fail;
+        // A listed record is a failure, a block failure, an error (a check that could not run to a verdict) or a result to investigate.
+        private static StatusKind Problem(TestRecord record) =>
+            record.IsBlockFailure ? StatusKind.Fail : record.Status == StatusKind.Error || record.Status == StatusKind.Investigate ? record.Status : StatusKind.Fail;
 
         // "expected" and "actual" padded to the same width, so the two values line up.
         private static string Pad(string word, string other) => word.PadRight(Math.Max(word.Length, other.Length));

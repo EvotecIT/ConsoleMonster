@@ -8,7 +8,7 @@ namespace ConsoleMonster.TestRuns {
         internal TestRunSnapshot(int? total, int passed, int failed, int skipped, int inconclusive, int notRun, IReadOnlyList<TestContainerState> containers,
             IReadOnlyList<TestRecord> failures, IReadOnlyList<TestRecord> slowest, IReadOnlyList<double> durations, string? currentName,
             IReadOnlyList<string>? currentBlocks, string? currentContainer, TimeSpan elapsed, bool isFinished, IReadOnlyList<StatusKind>? outcomes = null, TimeSpan? currentStarted = null, string? incompleteReason = null,
-            int errors = 0, int investigate = 0, IReadOnlyList<TestGroupState>? groups = null, IReadOnlyList<TestReasonCount>? reasons = null, Severity? worstSeverity = null, bool hasSeverity = false) {
+            int errors = 0, int investigate = 0, IReadOnlyList<TestGroupState>? groups = null, IReadOnlyList<TestReasonCount>? reasons = null, Severity? worstSeverity = null, bool hasSeverity = false, IReadOnlyList<TestRecord>? investigations = null) {
             Total = total;
             Passed = passed;
             Failed = failed;
@@ -33,7 +33,11 @@ namespace ConsoleMonster.TestRuns {
             Reasons = reasons ?? new TestReasonCount[0];
             WorstSeverity = worstSeverity;
             HasSeverity = hasSeverity;
+            Investigations = investigations ?? new TestRecord[0];
         }
+
+        /// <summary>The results to investigate, in the order they ended.</summary>
+        public IReadOnlyList<TestRecord> Investigations { get; }
 
         /// <summary>Tests that could not run to a verdict (<see cref="StatusKind.Error"/>).</summary>
         public int Errors { get; }

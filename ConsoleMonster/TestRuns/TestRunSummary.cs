@@ -25,7 +25,7 @@ namespace ConsoleMonster.TestRuns {
             _snapshot = snapshot ?? throw new ArgumentNullException(nameof(snapshot));
         }
 
-        /// <summary>The most failures listed (default 20); the rest are counted.</summary>
+        /// <summary>The most failures listed (default 20), and the most results to investigate; the rest are counted.</summary>
         public int MaxFailures { get; set; } = 20;
 
         /// <summary>Whether the failures are listed (default true); off when the test framework already printed them.</summary>
@@ -55,7 +55,10 @@ namespace ConsoleMonster.TestRuns {
                 rows.Add(new LinesWidget(ReasonLines(context)), LayoutSize.Auto);
             }
             if (ShowFailures && _snapshot.Failures.Count > 0) {
-                rows.Add(new FailureBlock(_snapshot.Failures, MaxFailures), LayoutSize.Auto);
+                rows.Add(new FailureBlock(context.Labels.TestsFailures, _snapshot.Failures, MaxFailures, true), LayoutSize.Auto);
+            }
+            if (ShowFailures && _snapshot.Investigations.Count > 0) {
+                rows.Add(new FailureBlock(context.Labels.TestsToInvestigate, _snapshot.Investigations, MaxFailures, false), LayoutSize.Auto);
             }
             rows.Add(new ClosingLine(_snapshot), LayoutSize.Auto);
             if (!string.IsNullOrEmpty(ReportPath)) {
@@ -101,11 +104,11 @@ namespace ConsoleMonster.TestRuns {
 
         private static TableCell[] Cells(TableCell name, int done, int passed, int failed, int errors, int investigate, int skipped, int notRun, Severity? worst, TimeSpan duration,
             bool showErrors, bool showInvestigate, bool showNotRun, bool showSeverity) {
-            List<TableCell> cells = new List<TableCell> { name, Number(done), Number(passed), Number(failed) };
-            if (showErrors) { cells.Add(Number(errors)); }
-            if (showInvestigate) { cells.Add(Number(investigate)); }
-            cells.Add(Number(skipped));
-            if (showNotRun) { cells.Add(Number(notRun)); }
+            List<TableCell> cells = new List<TableCell> { name, Number(done), Count(passed, StatusKind.Pass), Count(failed, StatusKind.Fail) };
+            if (showErrors) { cells.Add(Count(errors, StatusKind.Error)); }
+            if (showInvestigate) { cells.Add(Count(investigate, StatusKind.Investigate)); }
+            cells.Add(Count(skipped, StatusKind.Skip));
+            if (showNotRun) { cells.Add(Count(notRun, StatusKind.NotRun)); }
             if (showSeverity) { cells.Add(worst.HasValue ? TableCell.ForSeverity(worst.Value) : new TableCell(string.Empty)); }
             cells.Add(NumberFormat.Duration(duration));
             return cells.ToArray();
@@ -155,6 +158,9 @@ namespace ConsoleMonster.TestRuns {
 
         private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
 
+        // A status count takes its column's colour; a zero is Muted, as in every report count (Docs/Design-System.md).
+        private static TableCell Count(int value, StatusKind status) => new TableCell(Number(value)).WithTone(value == 0 ? Tone.Muted : status.ToTone());
+
         // Ready-made lines, cut to the width.
         private sealed class LinesWidget : IWidget {
             private readonly List<StyledLine> _lines;
@@ -176,15 +182,21 @@ namespace ConsoleMonster.TestRuns {
             private readonly IReadOnlyList<TestRecord> _failures;
             private readonly int _limit;
 
-            public FailureBlock(IReadOnlyList<TestRecord> failures, int limit) {
+            private readonly string _title;
+            private readonly bool _failureWords;
+
+            // Failures say "+ 3 more failures"; other lists use the plain "+3 more".
+            public FailureBlock(string title, IReadOnlyList<TestRecord> failures, int limit, bool failureWords) {
+                _title = title;
                 _failures = failures;
                 _limit = Math.Max(1, limit);
+                _failureWords = failureWords;
             }
 
             private List<StyledLine> Lines(RenderContext context) {
                 List<StyledLine> lines = new List<StyledLine> { StyledLine.Empty };
                 Style title = context.Style(ThemeToken.Title);
-                lines.Add(StyledLine.From(" " + context.Labels.TestsFailures, title));
+                lines.Add(StyledLine.From(" " + _title, title));
                 int shown = Math.Min(_failures.Count, _limit);
                 for (int i = 0; i < shown; i++) {
                     lines.Add(StyledLine.Empty);
@@ -196,7 +208,8 @@ namespace ConsoleMonster.TestRuns {
                 }
                 if (shown < _failures.Count) {
                     int more = _failures.Count - shown;
-                    lines.Add(StyledLine.From(" " + Localization.WidgetLabels.Format(more == 1 ? context.Labels.TestsOneMoreFailure : context.Labels.TestsManyMoreFailures, more.ToString(CultureInfo.InvariantCulture)), context.Style(ThemeToken.Muted)));
+                    string format = !_failureWords ? context.Labels.MoreCount : more == 1 ? context.Labels.TestsOneMoreFailure : context.Labels.TestsManyMoreFailures;
+                    lines.Add(StyledLine.From(" " + Localization.WidgetLabels.Format(format, more.ToString(CultureInfo.InvariantCulture)), context.Style(ThemeToken.Muted)));
                 }
                 return lines;
             }

@@ -132,7 +132,7 @@ namespace ConsoleMonster.TestRuns {
             int rows = 0;
             bool skipped = false;
             foreach (TestContainerState container in snapshot.Containers) {
-                if (container.Status == StatusKind.Skip || container.Status == StatusKind.NotRun) {
+                if (container.Status == StatusKind.Skip) {
                     skipped = true;
                 } else {
                     rows++;
@@ -230,12 +230,13 @@ namespace ConsoleMonster.TestRuns {
                 Lane lane = lanes.Add(container.Key, container.Name, container.Tests);
                 lane.Value = container.Done;
                 lane.Passed = container.Passed;
-                // Lanes count three problem kinds: errors join failures, and results to investigate join warnings.
-                lane.Failed = container.Failed + container.Errors;
-                lane.Skipped = container.Skipped + container.NotRun;
-                lane.Warned = container.Inconclusive + container.Investigate;
-                // Files that did not run fold with the skipped ones.
-                lane.Status = container.Status == StatusKind.NotRun ? StatusKind.Skip : container.Status;
+                lane.Failed = container.Failed;
+                lane.Errors = container.Errors;
+                lane.Investigate = container.Investigate;
+                lane.Skipped = container.Skipped;
+                lane.NotRun = container.NotRun;
+                lane.Warned = container.Inconclusive;
+                lane.Status = container.Status;
                 lane.Started = container.Started;
                 lane.Finished = container.Finished;
                 lane.Detail = container.Current;

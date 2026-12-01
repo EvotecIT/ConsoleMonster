@@ -160,6 +160,9 @@ namespace ConsoleMonster.Widgets {
             lane.Failed = snapshot.Failed;
             lane.Warned = snapshot.Warned;
             lane.Skipped = snapshot.Skipped;
+            lane.Errors = snapshot.Errors;
+            lane.Investigate = snapshot.Investigate;
+            lane.NotRun = snapshot.NotRun;
             lane.Started = snapshot.Started;
             lane.Finished = snapshot.Finished;
             if (snapshot.DetailText != null) { lane.DetailText = snapshot.DetailText; }
@@ -191,8 +194,8 @@ namespace ConsoleMonster.Widgets {
             bool warned = false;
             bool open = false;
             foreach (Lane lane in _lanes) {
-                failed |= lane.Status == StatusKind.Fail || lane.Failed > 0;
-                warned |= lane.Status == StatusKind.Warn || lane.Warned > 0;
+                failed |= lane.Status == StatusKind.Fail || lane.Status == StatusKind.Error || lane.Failed > 0 || lane.Errors > 0;
+                warned |= lane.Status == StatusKind.Warn || lane.Status == StatusKind.Investigate || lane.Warned > 0 || lane.Investigate > 0;
                 open |= !lane.IsFinished;
                 if (lane.Total > 0) {
                     total += lane.Total;
@@ -310,15 +313,21 @@ namespace ConsoleMonster.Widgets {
                         lane.Passed += steps;
                         break;
                     case StatusKind.Fail:
-                    case StatusKind.Error:
                         lane.Failed += steps;
                         break;
+                    case StatusKind.Error:
+                        lane.Errors += steps;
+                        break;
                     case StatusKind.Warn:
-                    case StatusKind.Investigate:
                         lane.Warned += steps;
                         break;
-                    case StatusKind.Skip:
+                    case StatusKind.Investigate:
+                        lane.Investigate += steps;
+                        break;
                     case StatusKind.NotRun:
+                        lane.NotRun += steps;
+                        break;
+                    case StatusKind.Skip:
                         lane.Skipped += steps;
                         break;
                 }
@@ -360,7 +369,10 @@ namespace ConsoleMonster.Widgets {
         private static string Counts(Lane lane) {
             Localization.WidgetLabels labels = Localization.WidgetLabels.Current;
             return Localization.WidgetLabels.Format(labels.StepCounts, lane.Passed.ToString(CultureInfo.InvariantCulture), lane.Failed.ToString(CultureInfo.InvariantCulture), lane.Warned.ToString(CultureInfo.InvariantCulture))
-                + (lane.Skipped > 0 ? ", " + Localization.WidgetLabels.Format(labels.SkippedCount, lane.Skipped.ToString(CultureInfo.InvariantCulture)) : string.Empty);
+                + (lane.Skipped > 0 ? ", " + Localization.WidgetLabels.Format(labels.SkippedCount, lane.Skipped.ToString(CultureInfo.InvariantCulture)) : string.Empty)
+                + (lane.Errors > 0 ? ", " + Localization.WidgetLabels.Format(labels.ErrorCount, lane.Errors.ToString(CultureInfo.InvariantCulture)) : string.Empty)
+                + (lane.Investigate > 0 ? ", " + Localization.WidgetLabels.Format(labels.InvestigateCount, lane.Investigate.ToString(CultureInfo.InvariantCulture)) : string.Empty)
+                + (lane.NotRun > 0 ? ", " + Localization.WidgetLabels.Format(labels.TestsNotRunCount, lane.NotRun.ToString(CultureInfo.InvariantCulture)) : string.Empty);
         }
     }
 }

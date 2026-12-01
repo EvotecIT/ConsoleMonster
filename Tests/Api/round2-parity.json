@@ -31944,6 +31944,36 @@
     },
     {
       "CSharpType": "ConsoleMonster.Widgets.Lane",
+      "Member": "Errors",
+      "MemberId": "ConsoleMonster.Widgets.Lane.Errors",
+      "CSharpTypeName": "System.Int32",
+      "Command": "New-ConsoleLanes",
+      "Parameter": "InputObject",
+      "Reason": "The parent record field Errors supplies this typed item member.",
+      "RecordField": "Errors"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.Lane",
+      "Member": "Investigate",
+      "MemberId": "ConsoleMonster.Widgets.Lane.Investigate",
+      "CSharpTypeName": "System.Int32",
+      "Command": "New-ConsoleLanes",
+      "Parameter": "InputObject",
+      "Reason": "The parent record field Investigate supplies this typed item member.",
+      "RecordField": "Investigate"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.Lane",
+      "Member": "NotRun",
+      "MemberId": "ConsoleMonster.Widgets.Lane.NotRun",
+      "CSharpTypeName": "System.Int32",
+      "Command": "New-ConsoleLanes",
+      "Parameter": "InputObject",
+      "Reason": "The parent record field NotRun supplies this typed item member.",
+      "RecordField": "NotRun"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.Lane",
       "Member": "Status",
       "MemberId": "ConsoleMonster.Widgets.Lane.Status",
       "CSharpTypeName": "ConsoleMonster.Styling.StatusKind",

@@ -82,7 +82,8 @@ namespace ConsoleMonster.Widgets {
         public int Order { get; }
 
         /// <summary>Whether the row has finished (pass, fail, warn or skip).</summary>
-        public bool IsFinished => Status == StatusKind.Pass || Status == StatusKind.Fail || Status == StatusKind.Warn || Status == StatusKind.Skip;
+        public bool IsFinished => Status == StatusKind.Pass || Status == StatusKind.Fail || Status == StatusKind.Warn || Status == StatusKind.Skip
+            || Status == StatusKind.Error || Status == StatusKind.Investigate || Status == StatusKind.NotRun;
 
         /// <summary>The fraction done, 0 to 1 (1 once finished).</summary>
         public double Fraction => IsFinished ? 1 : (Total <= 0 ? 0 : Math.Max(0, Math.Min(1, Done / Total)));
