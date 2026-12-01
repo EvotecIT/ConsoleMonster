@@ -150,8 +150,8 @@ namespace ConsoleMonster.Highlighting {
         public static RegexHighlighter CSharp() {
             return new RegexHighlighter("csharp")
                 .Rule(@"//[^\n]*", HighlightRole.Comment)
-                .Rule(@"/\*[\s\S]*?\*/", HighlightRole.Comment)
-                .Rule(@"\$?@""(?:[^""]|"""")*""|\$?""(?:[^""\\\n]|\\.)*""|'(?:[^'\\\n]|\\.){1,6}'", HighlightRole.String)
+                .Rule(@"/\*[\s\S]*?(?:\*/|\z)", HighlightRole.Comment)
+                .Rule(@"\$?@""(?:[^""]|"""")*(?:""|\z)|\$?""(?:[^""\\\n]|\\.)*""|'(?:[^'\\\n]|\\.){1,6}'", HighlightRole.String)
                 .Rule(@"^\s*#\w+[^\n]*", HighlightRole.Keyword)
                 .Words(HighlightRole.Keyword, "abstract", "as", "async", "await", "base", "break", "case", "catch", "checked", "class", "const", "continue", "default", "delegate", "do", "else", "enum", "event", "explicit", "extern", "finally", "fixed", "for", "foreach", "get", "goto", "if", "implicit", "in", "init", "interface", "internal", "is", "lock", "namespace", "new", "operator", "out", "override", "params", "partial", "private", "protected", "public", "readonly", "record", "ref", "return", "sealed", "set", "sizeof", "stackalloc", "static", "struct", "switch", "this", "throw", "try", "typeof", "unchecked", "unsafe", "using", "value", "var", "virtual", "void", "volatile", "when", "where", "while", "yield")
                 .Words(HighlightRole.Literal, "true", "false", "null")
@@ -165,8 +165,8 @@ namespace ConsoleMonster.Highlighting {
         public static RegexHighlighter Sql() {
             return new RegexHighlighter("sql", true)
                 .Rule(@"--[^\n]*", HighlightRole.Comment)
-                .Rule(@"/\*[\s\S]*?\*/", HighlightRole.Comment)
-                .Rule(@"N?'(?:[^']|'')*'", HighlightRole.String)
+                .Rule(@"/\*[\s\S]*?(?:\*/|\z)", HighlightRole.Comment)
+                .Rule(@"N?'(?:[^']|'')*(?:'|\z)", HighlightRole.String)
                 .Rule(@"\[[^\]\n]+\]|""[^""\n]+""", HighlightRole.Type)
                 .Rule(@"@@?\w+", HighlightRole.Variable)
                 .Words(HighlightRole.Keyword, "select", "from", "where", "and", "or", "not", "insert", "into", "values", "update", "set", "delete", "create", "alter", "drop", "table", "view", "index", "procedure", "function", "trigger", "join", "inner", "left", "right", "full", "outer", "cross", "on", "as", "group", "by", "order", "having", "union", "all", "distinct", "top", "limit", "offset", "case", "when", "then", "else", "end", "begin", "commit", "rollback", "transaction", "declare", "exec", "execute", "return", "if", "exists", "in", "is", "like", "between", "primary", "key", "foreign", "references", "default", "with", "asc", "desc", "go", "use", "grant", "revoke", "merge", "output", "over", "partition")

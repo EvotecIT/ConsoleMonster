@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Live;
@@ -23,6 +24,8 @@ namespace ConsoleMonster.Widgets {
         private readonly Dictionary<string, long> _inserted = new Dictionary<string, long>(StringComparer.Ordinal);
         private long _sequence;
         private bool _dirty = true;
+        private string _filter = string.Empty;
+        private string[] _visibleKeys = Array.Empty<string>();
 
         /// <summary>Creates a live table.</summary>
         /// <param name="table">The table that defines the columns and options (its own rows are replaced).</param>
@@ -46,6 +49,17 @@ namespace ConsoleMonster.Widgets {
 
         /// <summary>Whether <see cref="SortColumn"/> sorts from the largest value down.</summary>
         public bool SortDescending { get; set; }
+
+        /// <summary>Only show rows whose cell values contain each literal word before formatting, ignoring case. Empty restores the full table.</summary>
+        public string Filter {
+            get => _filter;
+            set { _filter = value ?? string.Empty; _dirty = true; }
+        }
+
+        /// <summary>Currently matching row keys, in display order. Hidden rows remain available for updates.</summary>
+        public IReadOnlyList<string> VisibleKeys {
+            get { Rebuild(); return Array.AsReadOnly(_visibleKeys); }
+        }
 
         /// <summary>The row keys in display order.</summary>
         public IReadOnlyList<string> Keys {
@@ -113,6 +127,9 @@ namespace ConsoleMonster.Widgets {
                     break;
                 case "clear":
                     Clear();
+                    break;
+                case "filter":
+                    Filter = liveEvent.Text ?? string.Empty;
                     break;
             }
         }
@@ -203,10 +220,26 @@ namespace ConsoleMonster.Widgets {
                 _order.AddRange(sorted);
             }
             Table.ClearRows();
-            foreach (string key in _order) {
+            string[] words = _filter.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+            _visibleKeys = words.Length == 0 ? _order.ToArray() : _order.Where(key => Matches(_rows[key], words)).ToArray();
+            foreach (string key in _visibleKeys) {
                 Table.Values(_rows[key]);
             }
             _dirty = false;
+        }
+
+        private bool Matches(object?[] values, string[] words) {
+            CultureInfo culture = Table.Presentation.Culture ?? CultureInfo.CurrentCulture;
+            string[] cells = values.Select(value => SearchText(value, culture)).ToArray();
+            return words.All(word => cells.Any(cell => cell.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0));
+        }
+
+        private static string SearchText(object? value, CultureInfo culture) {
+            if (value is TableCell cell) {
+                if (!cell.HasValue) { return Markup.Strip(cell.Markup); }
+                value = cell.Value;
+            }
+            return value is RichText rich ? rich.PlainText : Presenters.PresenterValues.ToText(value, culture);
         }
 
         private static object? Cell(object?[] values, int column) => column >= 0 && column < values.Length ? values[column] : null;
@@ -251,6 +284,9 @@ namespace ConsoleMonster.Widgets {
 
         /// <summary>Removes every row; the column widths stay.</summary>
         public void Clear() => Update(new WidgetUpdate { ClearRows = true });
+
+        /// <summary>Changes the visible rows without removing any row data.</summary>
+        public void SetFilter(string filter) => Update(new WidgetUpdate { Filter = filter });
 
         private void Send(string operation, string key, object?[] values) {
             if (key == null) {

@@ -68,6 +68,18 @@ namespace ConsoleMonster.Tests.Widgets {
         }
 
         [Fact]
+        public void TwoLinePresetKeepsFailureAndInputSeparateWithoutDisabledSegments() {
+            ShellPrompt prompt = new ShellPrompt {
+                Layout = ShellPromptLayout.TwoLine, Segments = ShellPromptSegments.Path | ShellPromptSegments.Status,
+                Path = "/work/project", Branch = "hidden-branch", Duration = TimeSpan.FromSeconds(3), Succeeded = false
+            };
+            Assert.Equal("/work/project\n[FAIL] > ", prompt.ToAnsi(Context(), 20));
+            Assert.Equal(">", prompt.ToAnsi(Context(), 1));
+            prompt.Segments = ShellPromptSegments.Path;
+            Assert.Equal("/work/project\n> ", prompt.ToAnsi(Context(), 20));
+        }
+
+        [Fact]
         public void ActiveThemeAndGlyphsStyleTheSamePromptWithoutChangingTerminalState() {
             ShellPrompt prompt = new ShellPrompt { Path = "~/src", Branch = "main", Dirty = true, Succeeded = false };
             RenderContext context = Context(ColorDepth.TrueColor, GlyphTier.Full);

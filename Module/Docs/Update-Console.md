@@ -29,6 +29,11 @@ Update-Console [-WidgetId] <string> -Key <string> -RemoveRow [-Session <LiveSess
 Update-Console [-WidgetId] <string> -ClearRows [-Session <LiveSession>] [<CommonParameters>]
 ```
 
+### FilterRows
+```powershell
+Update-Console [-WidgetId] <string> -Filter <string> [-Session <LiveSession>] [<CommonParameters>]
+```
+
 ### Cells
 ```powershell
 Update-Console [-WidgetId] <string> -Status <StatusKind> -Index <int[]> [-Session <LiveSession>] [<CommonParameters>]
@@ -384,6 +389,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Filter
+Filters a live table's cell values before formatting by literal words, without dropping rows. An empty string clears the filter.
+
+```yaml
+Type: String
+Parameter Sets: FilterRows
+Aliases: None
+Possible values:
+
+Required: True
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Increment
 The additive change; cannot be combined with Value.
 
@@ -581,7 +602,7 @@ The session, otherwise ConsoleSession or the current session.
 
 ```yaml
 Type: LiveSession
-Parameter Sets: Fields, Append, RemoveRow, ClearRows, Cells, AppendCells, ResizeCells, FlowNode, FlowEdge, Row, Content
+Parameter Sets: Fields, Append, RemoveRow, ClearRows, FilterRows, Cells, AppendCells, ResizeCells, FlowNode, FlowEdge, Row, Content
 Aliases: None
 Possible values:
 
@@ -645,7 +666,7 @@ The live widget identifier.
 
 ```yaml
 Type: String
-Parameter Sets: Fields, Append, RemoveRow, ClearRows, Cells, AppendCells, ResizeCells, FlowNode, FlowEdge, Row, Content
+Parameter Sets: Fields, Append, RemoveRow, ClearRows, FilterRows, Cells, AppendCells, ResizeCells, FlowNode, FlowEdge, Row, Content
 Aliases: None
 Possible values:
 

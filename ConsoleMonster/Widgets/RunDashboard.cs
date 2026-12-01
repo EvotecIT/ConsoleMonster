@@ -45,7 +45,8 @@ namespace ConsoleMonster.Widgets {
             }
             RunSnapshot snapshot = _tracker.Snapshot();
             List<IWidget> rows = Header(snapshot, context, region.Width);
-            RunItemSnapshot[] problems = snapshot.Items.Where(i => i.Status == StatusKind.Fail || i.Status == StatusKind.Warn).OrderBy(i => i.CompletionOrder).ToArray();
+            RunItemSnapshot[] problems = snapshot.Items.Where(i => i.Status == StatusKind.Fail || i.Status == StatusKind.Warn)
+                .OrderBy(i => i.Status == StatusKind.Fail ? 0 : 1).ThenByDescending(i => i.CompletionOrder).ToArray();
             RunItemSnapshot[] running = snapshot.Items.Where(i => i.Status == StatusKind.Running).ToArray();
             RunItemSnapshot[] next = snapshot.Items.Where(i => i.Status == StatusKind.Pending).ToArray();
             if (region.Height <= 3) {
@@ -57,7 +58,7 @@ namespace ConsoleMonster.Widgets {
                 totals.Render(region.Sub(0, 0, region.Width, 1), context);
                 if (region.Height == 1) { return; }
                 if (region.Height == 3) { Line(running.Length + " running · " + next.Length + " queued", ThemeToken.Muted).Render(region.Sub(0, 1, region.Width, 1), context); }
-                IWidget last = problems.Length > 0 ? Problem(problems[problems.Length - 1], context) : Line("Problems · 0", ThemeToken.Muted);
+                IWidget last = problems.Length > 0 ? Problem(problems[0], context) : Line("Problems · 0", ThemeToken.Muted);
                 last.Render(region.Sub(0, region.Height - 1, region.Width, 1), context);
                 return;
             }
@@ -69,8 +70,8 @@ namespace ConsoleMonster.Widgets {
                     Label("Problems · " + problems.Length)
                 };
                 if (problems.Length > 0) {
-                    if (region.Height == 4) { compact[3] = Problem(problems[problems.Length - 1], context); }
-                    else { compact.Add(Problem(problems[problems.Length - 1], context)); }
+                    if (region.Height == 4) { compact[3] = Problem(problems[0], context); }
+                    else { compact.Add(Problem(problems[0], context)); }
                 }
                 for (int i = 0; i < Math.Min(region.Height, compact.Count); i++) { compact[i].Render(region.Sub(0, i, region.Width, 1), context); }
                 return;
@@ -80,7 +81,7 @@ namespace ConsoleMonster.Widgets {
             int spare = Math.Max(0, region.Height - rows.Count - problemRows - 2 - (ShowKeys ? 1 : 0));
             int columns = region.Width >= 100 ? 2 : 1;
             int needed = (running.Length + columns - 1) / columns;
-            int activeRows = spare >= needed ? needed : 0;
+            int activeRows = Math.Min(spare, needed);
             spare -= activeRows;
             IGrouping<string, RunItemSnapshot>[] groups = snapshot.Items.Where(i => i.Item.Group.Length > 0).GroupBy(i => i.Item.Group).ToArray();
             int groupRows = ShowGroups && groups.Length > 0 && spare > 0 ? (spare >= groups.Length + 1 ? groups.Length + 1 : 1) : 0;
@@ -103,7 +104,7 @@ namespace ConsoleMonster.Widgets {
             int hidden = Math.Max(0, problems.Length - (problemRows - 1));
             List<IWidget> pinned = new List<IWidget> { Label("Problems so far · " + problems.Length + (hidden > 0 ? " · + " + hidden + " more" : "")) };
             int visible = Math.Max(0, problemRows - 1);
-            foreach (RunItemSnapshot item in problems.Skip(Math.Max(0, problems.Length - visible))) {
+            foreach (RunItemSnapshot item in problems.Take(visible)) {
                 pinned.Add(Problem(item, context));
             }
             int y = 0;

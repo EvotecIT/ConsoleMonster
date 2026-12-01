@@ -791,6 +791,8 @@
     "ConsoleMonster.Widgets.ScrollViewFluent",
     "ConsoleMonster.Widgets.ShellPrompt",
     "ConsoleMonster.Widgets.ShellPromptFluent",
+    "ConsoleMonster.Widgets.ShellPromptLayout",
+    "ConsoleMonster.Widgets.ShellPromptSegments",
     "ConsoleMonster.Widgets.Sparkline",
     "ConsoleMonster.Widgets.SparklineFluent",
     "ConsoleMonster.Widgets.SparklineHandle",

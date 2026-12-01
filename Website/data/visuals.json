@@ -90,6 +90,12 @@
       "dark": "/site/nav/demos/incident-workbench-dark.svg",
       "light": "/site/nav/demos/incident-workbench-light.svg"
     },
+    "demos/assessment-review": {
+      "w": 96,
+      "h": 60,
+      "dark": "/site/nav/demos/assessment-review-dark.svg",
+      "light": "/site/nav/demos/assessment-review-light.svg"
+    },
     "demos/backup-runner": {
       "w": 96,
       "h": 60,

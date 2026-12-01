@@ -57,6 +57,17 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Fact]
+        public void AShortDashboardKeepsTheFailureVisibleAfterALaterWarning() {
+            var tracker = new RunTracker(new[] { new RunItem("Name resolution"), new RunItem("Disk capacity") }, () => TimeSpan.Zero);
+            tracker.FinishItem(0, StatusKind.Fail, "No answer");
+            tracker.FinishItem(1, StatusKind.Warn, "Low space");
+            var context = new RenderContext(TerminalProfile.Fixed(62, 6, ColorDepth.None), Theme.Dark);
+            string text = FrameComposer.Compose(new RunDashboard(tracker), 62, 3, context).ToPlainText();
+            Assert.Contains("Name resolution", text);
+            Assert.DoesNotContain("Disk capacity", text);
+        }
+
+        [Fact]
         public void TrendWaitsForFiveSamplesAndSteadyThroughputStaysAtTheFloor() {
             TimeSpan clock = TimeSpan.Zero;
             var tracker = new RunTracker(Enumerable.Range(0, 40).Select(i => new RunItem("check " + i)), () => clock);

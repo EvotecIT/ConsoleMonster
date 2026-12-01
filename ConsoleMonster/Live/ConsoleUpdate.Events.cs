@@ -46,7 +46,8 @@ namespace ConsoleMonster.Live {
                 if (u.Complete) { Add("complete", u.Key, u.Detail, u.Has(nameof(u.Status)) ? u.Status.ToString() : null); }
                 if (u.Has(nameof(u.Detail))) { Add("detail", u.Key, u.Detail); }
             } else if (target is LiveTable) {
-                if (u.ClearRows) { Add("clear"); }
+                if (u.Has(nameof(u.Filter))) { Add("filter", text: u.Filter ?? string.Empty); }
+                else if (u.ClearRows) { Add("clear"); }
                 else if (u.RemoveRow) { Add("remove", u.Key); }
                 else {
                     object?[] values = (object?[])u.Row!.Values.Clone();

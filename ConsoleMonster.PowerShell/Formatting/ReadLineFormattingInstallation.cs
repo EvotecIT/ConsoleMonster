@@ -1,4 +1,5 @@
 using System.IO;
+using System.Collections.Generic;
 using System.Management.Automation;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Capabilities;
@@ -13,14 +14,8 @@ namespace ConsoleMonster.PowerShell {
 
         internal void Apply(PSCmdlet cmdlet) {
             TerminalProfile profile = Terminal.GetCurrentProfile();
-            if (profile.ColorDepth == ColorDepth.None || string.Equals(
-                NativeFormattingProperties.ReadObject(cmdlet.SessionState.PSVariable.GetValue("PSStyle"), "OutputRendering")?.BaseObject.ToString(),
-                "PlainText", System.StringComparison.OrdinalIgnoreCase)) { return; }
-            string script;
-            using (Stream stream = typeof(ReadLineFormattingInstallation).Assembly.GetManifestResourceStream(
-                "ConsoleMonster.PowerShell.Formatting.ReadLineOptions.ps1")!)
-            using (StreamReader reader = new StreamReader(stream)) { script = reader.ReadToEnd(); }
-            foreach (PSObject options in cmdlet.InvokeCommand.InvokeScript(script)) {
+            if (!MayStyle(cmdlet, profile)) { return; }
+            foreach (PSObject options in LoadedOptions(cmdlet)) {
                 RenderContext context = new RenderContext(profile, Terminal.Theme);
                 Set(options, "Command", HighlightStyles.For(HighlightRole.Identifier, context));
                 Set(options, "Parameter", HighlightStyles.For(HighlightRole.Key, context));
@@ -35,6 +30,19 @@ namespace ConsoleMonster.PowerShell {
                 Set(options, "Selection", context.Style(ThemeToken.Focus));
                 Set(options, "InlinePrediction", context.Style(ThemeToken.Muted));
             }
+        }
+
+        internal static bool MayStyle(PSCmdlet cmdlet, TerminalProfile profile) =>
+            profile.ColorDepth != ColorDepth.None && !string.Equals(
+                NativeFormattingProperties.ReadObject(cmdlet.SessionState.PSVariable.GetValue("PSStyle"), "OutputRendering")?.BaseObject.ToString(),
+                "PlainText", System.StringComparison.OrdinalIgnoreCase);
+
+        internal static IEnumerable<PSObject> LoadedOptions(PSCmdlet cmdlet) {
+            string script;
+            using (Stream stream = typeof(ReadLineFormattingInstallation).Assembly.GetManifestResourceStream(
+                "ConsoleMonster.PowerShell.Formatting.ReadLineOptions.ps1")!)
+            using (StreamReader reader = new StreamReader(stream)) { script = reader.ReadToEnd(); }
+            return cmdlet.InvokeCommand.InvokeScript(script);
         }
 
         internal void Restore() => _properties.Restore();

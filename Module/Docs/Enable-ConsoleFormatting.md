@@ -11,7 +11,7 @@ Enables the everyday console views, native format commands and theme colours.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Enable-ConsoleFormatting [-Include <ConsoleFormattingFeature[]>] [-Exclude <ConsoleFormattingFeature[]>] [-ErrorLayout <string>] [-Force] [-NoBuiltIn] [-ProfileSnippet] [-Save] [-WhatIf] [-Confirm] [<CommonParameters>]
+Enable-ConsoleFormatting [-Include <ConsoleFormattingFeature[]>] [-Exclude <ConsoleFormattingFeature[]>] [-ErrorLayout <string>] [-PromptLayout <ShellPromptLayout>] [-PromptSegments <ShellPromptSegments>] [-Force] [-NoBuiltIn] [-ProfileSnippet] [-Save] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -215,8 +215,40 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -PromptLayout
+Compact keeps one line. TwoLine gives the input marker its own line. Requires the Prompt feature.
+
+```yaml
+Type: ShellPromptLayout
+Parameter Sets: Default
+Aliases: None
+Possible values: Compact, TwoLine
+
+Required: False
+Position: named
+Default value: Compact
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -PromptSegments
+Choose Path, Git, Duration and Status, or use None for just the input marker. Requires the Prompt feature.
+
+```yaml
+Type: ShellPromptSegments
+Parameter Sets: Default
+Aliases: None
+Possible values: None, Path, Git, Duration, Status, All
+
+Required: False
+Position: named
+Default value: All
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Save
-Also writes the Include, Exclude, ErrorLayout and NoBuiltIn choices to the settings file. Later, Enable-ConsoleFormatting without any of them uses the saved choices, so the profile line stays short. Enable-ConsoleFormatting -Save without them saves the default set.
+Also writes the feature, error layout, built-in view and prompt choices to the settings file. Later, Enable-ConsoleFormatting without any of them uses the saved choices. Enable-ConsoleFormatting -Save without them saves the default set.
 
 ```yaml
 Type: SwitchParameter

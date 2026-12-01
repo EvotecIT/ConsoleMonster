@@ -53,7 +53,7 @@ namespace ConsoleMonster.Live {
             if (target is ActivityList) { return "Key ParentKey Label Detail Value Total Remaining Complete"; }
             if (target is CellMap) { return "Index Status AppendCells Count CellCount"; }
             if (target is Lanes) { return "Key Label Detail Total Status Result Increment Complete"; }
-            if (target is LiveTable) { return "Row Key RemoveRow ClearRows"; }
+            if (target is LiveTable) { return "Row Key RemoveRow ClearRows Filter"; }
             if (target is Phases) { return "Key ParentKey Label Status Detail"; }
             if (target is ProgressBar) { return "Value Total Increment Label Status"; }
             if (target is Spinner) { return "Label Detail Restart Status"; }
@@ -121,7 +121,8 @@ namespace ConsoleMonster.Live {
                 if (u.Has(nameof(u.CellCount)) && (u.CellCount < 1 || u.CellCount > CellMap.MaxItems)) { throw new ArgumentOutOfRangeException(nameof(u.CellCount)); }
             }
             if (target is LiveTable) {
-                if ((u.Has(nameof(u.Row)) ? 1 : 0) + (u.RemoveRow ? 1 : 0) + (u.ClearRows ? 1 : 0) != 1) { throw new ArgumentException("Choose Row, RemoveRow or ClearRows."); }
+                if ((u.Has(nameof(u.Row)) ? 1 : 0) + (u.RemoveRow ? 1 : 0) + (u.ClearRows ? 1 : 0) + (u.Has(nameof(u.Filter)) ? 1 : 0) != 1) { throw new ArgumentException("Choose Row, RemoveRow, ClearRows or Filter."); }
+                if (u.Has(nameof(u.Filter)) && u.Has(nameof(u.Key))) { throw new ArgumentException("Filter applies to the whole table and cannot be used with Key."); }
                 if (u.RemoveRow) { RequireKey(u.Key); }
                 if (u.Has(nameof(u.Row))) {
                     if (u.Row == null || u.Row.Values == null) { throw new ArgumentException("Row requires Key and Values."); }

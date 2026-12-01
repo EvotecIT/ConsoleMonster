@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Management.Automation;
 using ConsoleMonster.Views;
+using ConsoleMonster.Widgets;
 
 namespace ConsoleMonster.PowerShell {
     /// <summary>How objects of a registered type are shown by Enable-ConsoleFormatting (Register-ConsoleView).</summary>
@@ -171,10 +172,14 @@ namespace ConsoleMonster.PowerShell {
         }
 
         /// <summary>The profile lines that turn the formatting on in every session, with the given options (printed, never written).</summary>
-        internal static IReadOnlyList<string> ProfileSnippet(string? profilePath, bool noBuiltIn, bool force, ConsoleFormattingFeature included, ConsoleFormattingFeature excluded, string errorLayout) {
+        internal static IReadOnlyList<string> ProfileSnippet(string? profilePath, ConsoleFormattingOptions configuration) {
+            ConsoleFormattingFeature included = ConsoleHostFormatting.Combine(configuration.Include);
+            ConsoleFormattingFeature excluded = ConsoleHostFormatting.Combine(configuration.Exclude);
             string options = (included != ConsoleFormattingFeature.None ? " -Include " + FeatureList(included) : string.Empty) + (excluded != ConsoleFormattingFeature.None ? " -Exclude " + FeatureList(excluded) : string.Empty)
-                + (!string.Equals(errorLayout, "Standard", StringComparison.OrdinalIgnoreCase) ? " -ErrorLayout " + errorLayout : string.Empty)
-                + (noBuiltIn ? " -NoBuiltIn" : string.Empty) + (force ? " -Force" : string.Empty);
+                + (!string.Equals(configuration.ErrorLayout, "Standard", StringComparison.OrdinalIgnoreCase) ? " -ErrorLayout " + configuration.ErrorLayout : string.Empty)
+                + (configuration.PromptLayout != ShellPromptLayout.Compact ? " -PromptLayout " + configuration.PromptLayout : string.Empty)
+                + (configuration.PromptSegments != ShellPromptSegments.All ? " -PromptSegments '" + configuration.PromptSegments + "'" : string.Empty)
+                + (!configuration.BuiltIn ? " -NoBuiltIn" : string.Empty) + (configuration.Force ? " -Force" : string.Empty);
             List<string> lines = new List<string> {
                 "# ConsoleMonster: nicer default output in every session." + (string.IsNullOrEmpty(profilePath) ? string.Empty : " Add these lines to " + profilePath),
                 "Import-Module ConsoleMonster"

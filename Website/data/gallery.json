@@ -605,6 +605,142 @@
       "fps": 10
     },
     {
+      "slug": "assessment-review",
+      "title": "Assessment review",
+      "pitch": "Review completed checks in one table and keep the exact check source alongside the failure.",
+      "category": "Everyday",
+      "tags": [
+        "table",
+        "assessment",
+        "source",
+        "export"
+      ],
+      "terminal": {
+        "width": 88,
+        "height": 24
+      },
+      "runtime": {
+        "powershell": "7.4+",
+        "dotnet": "8.0+"
+      },
+      "addons": [],
+      "makeItYours": [
+        "Project results from your assessment into check, target, status, and detail.",
+        "Use the same table in a terminal report or as part of an HTML export.",
+        "Select the relevant source excerpt and keep its original line numbers."
+      ],
+      "mode": "static",
+      "steps": 1,
+      "tier": "starter",
+      "useCase": "Use it when a failed check needs a report and its exact source.",
+      "featured": false,
+      "capture": {
+        "states": [
+          {}
+        ]
+      },
+      "id": "assessment-review",
+      "source": {
+        "powershell": {
+          "file": "assessment-review.ps1",
+          "text": "# A fixture shaped like assessment results. It never contacts the sample hosts.\nImport-Module -Name ConsoleMonster\n$checks = @(\n    [pscustomobject] @{ Check = 'Replication'; Target = 'dc-west-01'; Status = 'Pass'\n        Detail = 'All partners responded' }\n    [pscustomobject] @{ Check = 'Disk capacity'; Target = 'dc-west-01'; Status = 'Warn'\n        Detail = '14% free on the system volume' }\n    [pscustomobject] @{ Check = 'Name resolution'; Target = 'dc-east-02'; Status = 'Fail'\n        Detail = 'No DNS response before the deadline' }\n)\n$statusColumn = @{ Name = 'Status'; Expression = 'Status'; Presenter = 'StatusWord' }\n$table = $checks |\n    New-ConsoleTable -Property Check, Target, $statusColumn, Detail -Expand\n$source = @'\n# Check fixture\nfunction Test-NameResolution {\n    param([string] $Target)\n    Resolve-DnsName -Name $Target -ErrorAction Stop\n}\n'@\n$consoleParameters = @{\n    View = 'Code'\n    FunctionName = 'Test-NameResolution'\n    Title = 'Name resolution check'\n    Highlight = 4\n    AsWidget = $true\n}\n$excerpt = $source |\n    Show-Console @consoleParameters\nNew-ConsoleRows -Gap 1 -Content {\n    New-ConsoleRule -Title '[accent bold]Assessment review[/]'\n    $table\n    $excerpt\n} | Show-Console\n",
+          "repo": "Website/examples/gallery/assessment-review/assessment-review.ps1"
+        },
+        "csharp": {
+          "file": "Program.cs",
+          "text": "using ConsoleMonster;\nusing ConsoleMonster.Layout;\nusing ConsoleMonster.Presenters;\nusing ConsoleMonster.Widgets;\n\n// A fixture shaped like assessment results. It never contacts the sample hosts.\nCheckResult[] checks = new CheckResult[]\n{\n    new(\"Replication\", \"dc-west-01\", \"Pass\", \"All partners responded\"),\n    new(\"Disk capacity\", \"dc-west-01\", \"Warn\", \"14% free on the system volume\"),\n    new(\"Name resolution\", \"dc-east-02\", \"Fail\", \"No DNS response before the deadline\")\n};\nvar table = Table.For(checks)\n    .Column(check => check.Check)\n    .Column(check => check.Target)\n    .Column(check => check.Status, column => column.Presenter = CellPresenters.StatusWord)\n    .Column(check => check.Detail);\ntable.Expand = true;\n\nstring source = (\"# Check fixture\\nfunction Test-NameResolution {\\n    param([string] $Target)\\n    \"\n    + \"Resolve-DnsName -Name $Target -ErrorAction Stop\\n}\");\nvar excerpt = CodeView.FromLines(source, 2, 5, \"PowerShell\");\nexcerpt.Title = \"Name resolution check\";\nexcerpt.HighlightLines(4);\nRows report = new Rows(new Rule(\"[accent bold]Assessment review[/]\"), table, excerpt) { Gap = 1 };\nTerminal.Write(report);\n\nrecord CheckResult(string Check, string Target, string Status, string Detail);\n",
+          "repo": "Website/examples/gallery/assessment-review/Program.cs"
+        },
+        "csharpFluent": {
+          "file": "Program.Fluent.cs",
+          "text": "using ConsoleMonster;\nusing ConsoleMonster.Layout;\nusing ConsoleMonster.Presenters;\nusing ConsoleMonster.Widgets;\n\n// A fixture shaped like assessment results. It never contacts the sample hosts.\nCheckResult[] checks = new CheckResult[]\n{\n    new(\"Replication\", \"dc-west-01\", \"Pass\", \"All partners responded\"),\n    new(\"Disk capacity\", \"dc-west-01\", \"Warn\", \"14% free on the system volume\"),\n    new(\"Name resolution\", \"dc-east-02\", \"Fail\", \"No DNS response before the deadline\")\n};\nvar table = Ui.Table(checks)\n    .Column(check => check.Check)\n    .Column(check => check.Target)\n    .Column(check => check.Status, column => column.Presenter(CellPresenters.StatusWord))\n    .Column(check => check.Detail)\n    .Expand();\nstring source = (\"# Check fixture\\nfunction Test-NameResolution {\\n    param([string] $Target)\\n    \"\n    + \"Resolve-DnsName -Name $Target -ErrorAction Stop\\n}\");\nvar excerpt = CodeView.FromLines(source, 2, 5, \"PowerShell\").Title(\"Name resolution check\");\nexcerpt.HighlightLines(4);\nRows report = Ui.Rows().Gap(1).Content(rowsContent =>\n{\n    rowsContent.Rule(\"[accent bold]Assessment review[/]\");\n    rowsContent.Add(table);\n    rowsContent.Add(excerpt);\n});\nreport.Show();\n\nrecord CheckResult(string Check, string Target, string Status, string Detail);\n",
+          "repo": "Website/examples/gallery/assessment-review/Program.Fluent.cs"
+        }
+      },
+      "powershell": "# A fixture shaped like assessment results. It never contacts the sample hosts.\nImport-Module -Name ConsoleMonster\n$checks = @(\n    [pscustomobject] @{ Check = 'Replication'; Target = 'dc-west-01'; Status = 'Pass'\n        Detail = 'All partners responded' }\n    [pscustomobject] @{ Check = 'Disk capacity'; Target = 'dc-west-01'; Status = 'Warn'\n        Detail = '14% free on the system volume' }\n    [pscustomobject] @{ Check = 'Name resolution'; Target = 'dc-east-02'; Status = 'Fail'\n        Detail = 'No DNS response before the deadline' }\n)\n$statusColumn = @{ Name = 'Status'; Expression = 'Status'; Presenter = 'StatusWord' }\n$table = $checks |\n    New-ConsoleTable -Property Check, Target, $statusColumn, Detail -Expand\n$source = @'\n# Check fixture\nfunction Test-NameResolution {\n    param([string] $Target)\n    Resolve-DnsName -Name $Target -ErrorAction Stop\n}\n'@\n$consoleParameters = @{\n    View = 'Code'\n    FunctionName = 'Test-NameResolution'\n    Title = 'Name resolution check'\n    Highlight = 4\n    AsWidget = $true\n}\n$excerpt = $source |\n    Show-Console @consoleParameters\nNew-ConsoleRows -Gap 1 -Content {\n    New-ConsoleRule -Title '[accent bold]Assessment review[/]'\n    $table\n    $excerpt\n} | Show-Console\n",
+      "csharp": "using ConsoleMonster;\nusing ConsoleMonster.Layout;\nusing ConsoleMonster.Presenters;\nusing ConsoleMonster.Widgets;\n\n// A fixture shaped like assessment results. It never contacts the sample hosts.\nCheckResult[] checks = new CheckResult[]\n{\n    new(\"Replication\", \"dc-west-01\", \"Pass\", \"All partners responded\"),\n    new(\"Disk capacity\", \"dc-west-01\", \"Warn\", \"14% free on the system volume\"),\n    new(\"Name resolution\", \"dc-east-02\", \"Fail\", \"No DNS response before the deadline\")\n};\nvar table = Table.For(checks)\n    .Column(check => check.Check)\n    .Column(check => check.Target)\n    .Column(check => check.Status, column => column.Presenter = CellPresenters.StatusWord)\n    .Column(check => check.Detail);\ntable.Expand = true;\n\nstring source = (\"# Check fixture\\nfunction Test-NameResolution {\\n    param([string] $Target)\\n    \"\n    + \"Resolve-DnsName -Name $Target -ErrorAction Stop\\n}\");\nvar excerpt = CodeView.FromLines(source, 2, 5, \"PowerShell\");\nexcerpt.Title = \"Name resolution check\";\nexcerpt.HighlightLines(4);\nRows report = new Rows(new Rule(\"[accent bold]Assessment review[/]\"), table, excerpt) { Gap = 1 };\nTerminal.Write(report);\n\nrecord CheckResult(string Check, string Target, string Status, string Detail);\n",
+      "csharpFluent": "using ConsoleMonster;\nusing ConsoleMonster.Layout;\nusing ConsoleMonster.Presenters;\nusing ConsoleMonster.Widgets;\n\n// A fixture shaped like assessment results. It never contacts the sample hosts.\nCheckResult[] checks = new CheckResult[]\n{\n    new(\"Replication\", \"dc-west-01\", \"Pass\", \"All partners responded\"),\n    new(\"Disk capacity\", \"dc-west-01\", \"Warn\", \"14% free on the system volume\"),\n    new(\"Name resolution\", \"dc-east-02\", \"Fail\", \"No DNS response before the deadline\")\n};\nvar table = Ui.Table(checks)\n    .Column(check => check.Check)\n    .Column(check => check.Target)\n    .Column(check => check.Status, column => column.Presenter(CellPresenters.StatusWord))\n    .Column(check => check.Detail)\n    .Expand();\nstring source = (\"# Check fixture\\nfunction Test-NameResolution {\\n    param([string] $Target)\\n    \"\n    + \"Resolve-DnsName -Name $Target -ErrorAction Stop\\n}\");\nvar excerpt = CodeView.FromLines(source, 2, 5, \"PowerShell\").Title(\"Name resolution check\");\nexcerpt.HighlightLines(4);\nRows report = Ui.Rows().Gap(1).Content(rowsContent =>\n{\n    rowsContent.Rule(\"[accent bold]Assessment review[/]\");\n    rowsContent.Add(table);\n    rowsContent.Add(excerpt);\n});\nreport.Show();\n\nrecord CheckResult(string Check, string Target, string Status, string Detail);\n",
+      "apiMap": [
+        {
+          "powershell": "New-ConsoleTable -InputObject $rows -Property …",
+          "csharp": "Table.For(rows)",
+          "fluent": "Ui.Table(rows)",
+          "memberId": "M:ConsoleMonster.Ui.Table",
+          "note": "Inside Content: c.Table(t => …)."
+        },
+        {
+          "powershell": "New-ConsoleTable -Expand",
+          "csharp": "Expand = true",
+          "fluent": ".Expand()",
+          "memberId": "ConsoleMonster.Widgets.Table.Expand",
+          "note": null
+        },
+        {
+          "powershell": "Show-Console -Title …",
+          "csharp": "Title = …",
+          "fluent": ".Title(…)",
+          "memberId": "ConsoleMonster.Widgets.CodeView.Title",
+          "note": "The shared factory/view adapter applies this option to the resulting CodeView."
+        },
+        {
+          "powershell": "New-ConsoleRows",
+          "csharp": "new Rows(…)",
+          "fluent": "Ui.Rows()",
+          "memberId": "M:ConsoleMonster.Ui.Rows",
+          "note": "Inside Content: c.Rows(r => …)."
+        },
+        {
+          "powershell": "New-ConsoleRows -Gap …",
+          "csharp": "Gap = …",
+          "fluent": ".Gap(…)",
+          "memberId": "ConsoleMonster.Layout.Rows.Gap",
+          "note": null
+        },
+        {
+          "powershell": "New-ConsoleRows -Content { … }",
+          "csharp": "new Rows(widgets)",
+          "fluent": ".Content(c => { … })",
+          "memberId": "M:ConsoleMonster.Layout.RowsFluent.Content"
+        }
+      ],
+      "powershellRepo": "Website/examples/gallery/assessment-review/assessment-review.ps1",
+      "csharpRepo": "Website/examples/gallery/assessment-review/Program.cs",
+      "csharpFluentRepo": "Website/examples/gallery/assessment-review/Program.Fluent.cs",
+      "powershellFile": "assessment-review.ps1",
+      "csharpFile": "Program.cs",
+      "csharpFluentFile": "Program.Fluent.cs",
+      "powershellDownload": "/examples/gallery/assessment-review/assessment-review.ps1",
+      "csharpDownload": "/examples/gallery/assessment-review/Program.cs",
+      "csharpFluentDownload": "/examples/gallery/assessment-review/Program.Fluent.cs",
+      "projectDownload": "/examples/gallery/assessment-review/GalleryDemo.csproj",
+      "lines": {
+        "powershell": 34,
+        "csharp": 28,
+        "csharpFluent": 31
+      },
+      "thumbnail": "/site/gallery/assessment-review.svg",
+      "frame": {
+        "w": 88,
+        "h": 16,
+        "dark": "<i class=\"g2500 c2 f4b5060\">──</i><span class=c1> </span><span class=\"f60a5fa B c17\">Assessment review</span><span class=c1> </span><i class=\"g2500 c67 f4b5060\">───────────────────────────────────────────────────────────────────</i>\n\n<span class=f4b5060><i class=g256d>╭</i><i class=\"g2500 c19\">───────────────────</i><i class=g252c>┬</i><i class=\"g2500 c14\">──────────────</i><i class=g252c>┬</i><i class=\"g2500 c8\">────────</i><i class=g252c>┬</i><i class=\"g2500 c42\">──────────────────────────────────────────</i><i class=g256e>╮</i></span>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"B c5\">Check</span><span class=c13>             </span><i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"B c6\">Target</span><span class=c7>       </span><i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"B c6\">Status</span><span class=c1> </span><i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"B c6\">Detail</span><span class=c35>                                   </span><i class=\"g2502 f4b5060\">│</i>\n<span class=f4b5060><i class=g251c>├</i><i class=\"g2500 c19\">───────────────────</i><i class=g253c>┼</i><i class=\"g2500 c14\">──────────────</i><i class=g253c>┼</i><i class=\"g2500 c8\">────────</i><i class=g253c>┼</i><i class=\"g2500 c42\">──────────────────────────────────────────</i><i class=g2524>┤</i></span>\n<i class=\"g2502 f4b5060\">│</i><span class=c19> Replication       </span><i class=\"g2502 f4b5060\">│</i><span class=c14> dc-west-01   </span><i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"f4ade80 c6\"><i class=n>✓</i> Pass</span><span class=c1> </span><i class=\"g2502 f4b5060\">│</i><span class=c42> All partners responded                   </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c19> Disk capacity     </span><i class=\"g2502 f4b5060\">│</i><span class=c14> dc-west-01   </span><i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"ffbbf24 c6\"><i class=n>▲</i> Warn</span><span class=c1> </span><i class=\"g2502 f4b5060\">│</i><span class=c42> 14% free on the system volume            </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c19> Name resolution   </span><i class=\"g2502 f4b5060\">│</i><span class=c14> dc-east-02   </span><i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"ff87171 c6\"><i class=n>✗</i> Fail</span><span class=c1> </span><i class=\"g2502 f4b5060\">│</i><span class=c42> No DNS response before the deadline      </span><i class=\"g2502 f4b5060\">│</i>\n<span class=f4b5060><i class=g2570>╰</i><i class=\"g2500 c19\">───────────────────</i><i class=g2534>┴</i><i class=\"g2500 c14\">──────────────</i><i class=g2534>┴</i><i class=\"g2500 c8\">────────</i><i class=g2534>┴</i><i class=\"g2500 c42\">──────────────────────────────────────────</i><i class=g256f>╯</i></span>\n\n<span class=\"f4b5060 c2\"><i class=g256d>╭</i><i class=g2500>─</i></span><span class=c1> </span><span class=\"B c21\">Name resolution check</span><span class=c1> </span><span class=f4b5060><i class=\"g2500 c62\">──────────────────────────────────────────────────────────────</i><i class=g256e>╮</i></span>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"f60a5fa B c1\"> </span><span class=\"f8b8f9a c4\">2 <i class=g2502>│</i> </span><span class=\"fc084fc c8\">function</span><span class=c1> </span><span class=\"f2dd4bf c19\">Test-NameResolution</span><span class=c1> </span><span class=\"f8b8f9a c1\">{</span><span class=c50>                                                  </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"f60a5fa B c1\"> </span><span class=\"f8b8f9a c4\">3 <i class=g2502>│</i> </span><span class=c4>    </span><span class=\"fc084fc c5\">param</span><span class=\"f8b8f9a c1\">(</span><span class=\"f2dd4bf c8\">[string]</span><span class=c1> </span><span class=\"fc084fc c7\">$Target</span><span class=\"f8b8f9a c1\">)</span><span class=c53>                                                     </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"f60a5fa B c2\"><i class=g258c>▌</i>4</span><span class=\"f8b8f9a c3\"> <i class=g2502>│</i> </span><span class=c4>    </span><span class=\"f2dd4bf c15\">Resolve-DnsName</span><span class=c1> </span><span class=\"f60a5fa c5\">-Name</span><span class=c1> </span><span class=\"fc084fc c7\">$Target</span><span class=c1> </span><span class=\"f60a5fa c12\">-ErrorAction</span><span class=c34> Stop                             </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"f60a5fa B c1\"> </span><span class=\"f8b8f9a c5\">5 <i class=g2502>│</i> }</span><span class=c79>                                                                               </span><i class=\"g2502 f4b5060\">│</i>\n<span class=f4b5060><i class=g2570>╰</i><i class=\"g2500 c86\">──────────────────────────────────────────────────────────────────────────────────────</i><i class=g256f>╯</i></span>"
+      },
+      "parity": [
+        {
+          "step": 0,
+          "identical": true,
+          "styles": 3,
+          "encoding": "UTF-8 SVG"
+        }
+      ],
+      "replay": null,
+      "run": {
+        "powershell": "Show-ConsoleDemo assessment-review",
+        "export": "$source = (Get-ConsoleDemo assessment-review).Source\n[IO.File]::WriteAllText(\"$PWD/assessment-review.ps1\", $source, [Text.UTF8Encoding]::new($true))",
+        "csharp": null,
+        "csharpFluent": null
+      }
+    },
+    {
       "slug": "backup-runner",
       "title": "Backup jobs with retry",
       "pitch": "Run a bounded wave, retain its outcomes and retry only unfinished jobs.",

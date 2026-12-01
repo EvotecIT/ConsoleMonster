@@ -141,6 +141,29 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Fact]
+        public void LiveTable_FilterKeepsHiddenUpdatesAndRestoresTheirLatestValues() {
+            var target = TestTerminal.Target(80);
+            LiveTable jobs = Jobs();
+            using (LiveSession session = Session(target, jobs)) {
+                session.Start();
+                var handle = jobs.Handle(session);
+                Assert.Throws<ArgumentException>(() => ConsoleUpdate.Apply(session, jobs.WidgetId,
+                    new WidgetUpdate { Key = "1", Filter = "backup" }));
+                handle.SetFilter("backup fail");
+                handle.AddRow("1", "backup", "Fail", 12);
+                handle.AddRow("2", "sync", "Warn", 18);
+                handle.UpdateRow("2", TableCell.FromValue("sync"), "Pass", 21);
+            }
+            Assert.Equal(new[] { "1" }, jobs.VisibleKeys);
+            Assert.Equal(new[] { "1", "2" }, jobs.Keys);
+            jobs.Filter = "sync pass";
+            Assert.Equal(new[] { "2" }, jobs.VisibleKeys);
+            jobs.Filter = "";
+            Assert.Equal(new[] { "1", "2" }, jobs.VisibleKeys);
+            Assert.Contains("21", TestTerminal.RenderText(jobs, 60, glyphs: GlyphTier.Ascii));
+        }
+
+        [Fact]
         public void LiveTable_HandleUpdatesThroughTheSessionAndStreamsRows() {
             RecordingTarget target = TestTerminal.Target(80);
             LiveTable jobs = Jobs();

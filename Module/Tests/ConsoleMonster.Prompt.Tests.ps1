@@ -46,6 +46,38 @@ if ((prompt) -cne 'ORIGINAL_CLOSURE') { throw 'Closure scope not restored' }
         Invoke-PromptChild $source.Replace('__ENDING__', $Ending) | Should -Match 'RESTORE_OK'
     }
 
+    It 'leases both PSReadLine prompt options through install, reconfiguration and module removal' {
+        Invoke-PromptChild @'
+$env:NO_COLOR = $null
+$env:CONSOLEMONSTER_MODE = 'interactive'
+$env:CONSOLEMONSTER_COLOR = 'truecolor'
+if (Get-Variable PSStyle -ErrorAction Ignore) { $PSStyle.OutputRendering = 'Host' }
+$null = Get-ConsoleCapability -Refresh
+Import-Module PSReadLine
+Set-PSReadLineOption -ContinuationPrompt 'Prior> ' -ExtraPromptLineCount 2
+function Assert-Editor([int] $Extra, [bool] $Styled) {
+    $editor = Get-PSReadLineOption
+    if ($editor.ExtraPromptLineCount -ne $Extra) {
+        throw "Expected $Extra extra prompt lines, got $($editor.ExtraPromptLineCount)"
+    }
+    if ($Styled -and $editor.ContinuationPrompt -notlike '*>> *') { throw 'Continuation marker missing' }
+    if (!$Styled -and $editor.ContinuationPrompt -cne 'Prior> ') { throw 'Original continuation was not restored' }
+}
+$options = @{ Include = 'Prompt'; Exclude = 'Output', 'FormatCommands', 'Errors', 'Streams', 'ReadLine' }
+Enable-ConsoleFormatting @options -PromptLayout TwoLine -PromptSegments Path
+Assert-Editor 1 $true
+Enable-ConsoleFormatting @options -PromptLayout TwoLine -PromptSegments Status
+Assert-Editor 0 $true
+Enable-ConsoleFormatting @options -PromptLayout Compact
+Assert-Editor 2 $false
+Enable-ConsoleFormatting @options -PromptLayout TwoLine -PromptSegments Path
+Assert-Editor 1 $true
+Remove-Module ConsoleMonster -Force
+Assert-Editor 2 $false
+'EDITOR_RESTORED'
+'@ | Should -Match 'EDITOR_RESTORED'
+    }
+
     It 'keeps a protected <Engine> prompt unless Force is explicit' -ForEach @(
         @{ Engine = 'oh-my-posh' }
         @{ Engine = 'starship' }
@@ -62,6 +94,30 @@ if (${function:global:prompt}.ToString() -cne $original.ToString()) { throw 'For
 'PROTECTED_OK'
 '@
         Invoke-PromptChild $source.Replace('__ENGINE__', $Engine) | Should -Match 'PROTECTED_OK'
+    }
+
+    It 'leaves PSReadLine options and a replacement prompt alone when re-enabled' {
+        Invoke-PromptChild @'
+Import-Module PSReadLine
+Set-PSReadLineOption -ContinuationPrompt 'User> ' -ExtraPromptLineCount 0
+$options = @{ Include = 'Prompt'; Exclude = 'Output', 'FormatCommands', 'Errors', 'Streams', 'ReadLine' }
+Enable-ConsoleFormatting @options -PromptLayout Compact
+function global:prompt { 'USER_PROMPT' }
+Enable-ConsoleFormatting @options -PromptLayout TwoLine -PromptSegments Path
+$editor = Get-PSReadLineOption
+if ($editor.ExtraPromptLineCount -ne 0 -or $editor.ContinuationPrompt -cne 'User> ') { throw 'Editor settings changed after ownership was lost' }
+Disable-ConsoleFormatting -Feature Prompt
+if ((prompt) -cne 'USER_PROMPT') { throw 'Replacement prompt lost' }
+Enable-ConsoleFormatting @options -PromptLayout TwoLine -PromptSegments Path
+function global:prompt { 'NEWER_USER_PROMPT' }
+Set-PSReadLineOption -ContinuationPrompt 'Newer> ' -ExtraPromptLineCount 3
+Enable-ConsoleFormatting @options -PromptLayout TwoLine -PromptSegments Path
+Disable-ConsoleFormatting -Feature Prompt
+$editor = Get-PSReadLineOption
+if ($editor.ExtraPromptLineCount -ne 3 -or $editor.ContinuationPrompt -cne 'Newer> ') { throw 'New user editor settings lost' }
+if ((prompt) -cne 'NEWER_USER_PROMPT') { throw 'Newer replacement prompt lost' }
+'OWNED_EDITOR_OK'
+'@ | Should -Match 'OWNED_EDITOR_OK'
     }
 
     It 'preserves later user replacement and does not install core or stream proxies' {

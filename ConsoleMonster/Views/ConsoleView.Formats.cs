@@ -33,9 +33,15 @@ namespace ConsoleMonster.Views {
                     text = ValueJson.Serialize(items.Count == 1 ? items[0] : items, options.MaxDepth, options.Shape);
                 } else { text = indented; }
             }
-            CodeView code = CodeView.For(text, json ? "Json" : options.Language, options.Path);
-            code.LineNumbers = options.LineNumbers;
-            code.FirstLine = options.FirstLine;
+            int[]? selected = options.SourceLines;
+            if (selected != null && (json || selected.Length != 2)) {
+                throw new ArgumentException("A code source range needs two line numbers and a Code view.", nameof(options));
+            }
+            CodeView code = selected == null
+                ? CodeView.For(text, json ? "Json" : options.Language, options.Path)
+                : CodeView.FromLines(text, selected[0], selected[1], options.Language, options.Path);
+            code.LineNumbers = options.LineNumbers || selected != null;
+            code.FirstLine = checked(options.FirstLine + (selected == null ? 0 : selected[0] - 1));
             code.Wrap = options.Wrap;
             code.MaxLines = Math.Max(1, options.MaxLines);
             code.Title = options.NoTitle ? null : options.Title ?? (options.Path == null ? null : Path.GetFileName(options.Path));

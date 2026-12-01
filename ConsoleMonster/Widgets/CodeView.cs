@@ -7,6 +7,7 @@ using ConsoleMonster.Highlighting;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Text;
+using PowerForge.Fluent;
 
 namespace ConsoleMonster.Widgets {
     /// <summary>
@@ -14,10 +15,17 @@ namespace ConsoleMonster.Widgets {
     /// ranges marked in the gutter, long lines wrapped or truncated with the tier's ellipsis, and a line cap with
     /// "+n more lines". The text is literal: markup is not interpreted and control characters are dropped.
     /// </summary>
-    public sealed class CodeView : IWidget {
+    [Fluent]
+    public sealed partial class CodeView : IWidget {
         private readonly List<int[]> _ranges = new List<int[]>();
+        private readonly object _tokensGate = new object();
         private List<StyledLine>? _cache;
         private RenderContext? _cacheContext;
+        private int _cachedMaxLines;
+        private CodeView? _highlightSource;
+        private int _sourceOffset;
+        private int _sourceLimit;
+        private int _omittedLines;
 
         /// <summary>Creates a view.</summary>
         /// <param name="text">The text.</param>
@@ -124,7 +132,8 @@ namespace ConsoleMonster.Widgets {
             string marker = context.Glyphs.Tier == Capabilities.GlyphTier.Ascii ? ">" : "▌";
             string separator = context.Glyphs.Get(Glyph.Separator);
             int gutter = LineNumbers ? 1 + digits + 3 : (_ranges.Count > 0 ? 2 : 0);
-            int codeWidth = Math.Max(4, width - gutter);
+            if (gutter >= width) { gutter = 0; }
+            int codeWidth = Math.Max(1, width - gutter);
             Style muted = context.Style(ThemeToken.Muted);
             Style accent = context.Style(ThemeToken.Accent).With(TextDecoration.Bold);
             List<StyledLine> rows = new List<StyledLine>();
@@ -151,28 +160,42 @@ namespace ConsoleMonster.Widgets {
                     rows.Add(new StyledLine(spans));
                 }
             }
-            int total = TotalLines();
-            if (total > shown) {
-                int more = total - shown;
-                rows.Add(StyledLine.From(new string(' ', gutter) + Localization.WidgetLabels.Format(more == 1 ? Localization.WidgetLabels.Current.OneMoreLine : Localization.WidgetLabels.Current.ManyMoreLines, more.ToString(CultureInfo.InvariantCulture)), muted));
+            int more = TotalLines(Text) - shown + _omittedLines;
+            if (more > 0) {
+                StyledLine note = StyledLine.From(new string(' ', gutter) + Localization.WidgetLabels.Format(more == 1 ? Localization.WidgetLabels.Current.OneMoreLine : Localization.WidgetLabels.Current.ManyMoreLines, more.ToString(CultureInfo.InvariantCulture)), muted);
+                rows.Add(TextWrapper.Truncate(note, width, context.Ellipsis));
             }
             return rows;
         }
 
         private List<StyledLine> Lines(RenderContext context) {
-            if (_cache == null || !ReferenceEquals(_cacheContext?.Theme, context.Theme) || _cacheContext!.Depth != context.Depth || _cacheContext.Glyphs.Tier != context.Glyphs.Tier) {
-                // Only what can be shown is tokenized, so a huge file costs no more than the line cap.
-                int cut = Cut(Text, Math.Max(1, MaxLines));
-                _cache = HighlightStyles.ToLines(cut < Text.Length ? Text.Substring(0, cut) : Text, Highlighter, context, Math.Max(1, MaxLines));
-                _cacheContext = context;
-            }
-            return _cache;
+            int maxLines = Math.Max(1, MaxLines);
+            if (_highlightSource == null) { return TokenizedLines(context, maxLines); }
+            int count = Math.Min(maxLines, TotalLines(Text));
+            List<StyledLine> lines = _highlightSource.TokenizedLines(context, Math.Max(_sourceLimit, _sourceOffset + count));
+            return lines.GetRange(_sourceOffset, Math.Min(count, lines.Count - _sourceOffset));
         }
 
-        private int TotalLines() {
+        private List<StyledLine> TokenizedLines(RenderContext context, int maxLines) {
+            lock (_tokensGate) {
+                if (_cache == null || _cachedMaxLines != maxLines
+                    || !ReferenceEquals(_cacheContext?.Theme, context.Theme)
+                    || _cacheContext!.Depth != context.Depth || _cacheContext.Glyphs.Tier != context.Glyphs.Tier
+                    || !_cacheContext.Profile.WidthProfile.Equals(context.Profile.WidthProfile)) {
+                    // Keep the prefix to establish lexical context, and leave the hidden suffix unprocessed.
+                    int cut = Cut(Text, maxLines);
+                    _cache = HighlightStyles.ToLines(cut < Text.Length ? Text.Substring(0, cut) : Text, Highlighter, context, maxLines);
+                    _cacheContext = context;
+                    _cachedMaxLines = maxLines;
+                }
+                return _cache;
+            }
+        }
+
+        private static int TotalLines(string text) {
             int lines = 1;
-            for (int i = 0; i < Text.Length; i++) {
-                if (Text[i] == '\n' && i < Text.Length - 1) {
+            for (int i = 0; i < text.Length - 1; i++) {
+                if (text[i] == '\n') {
                     lines++;
                 }
             }
@@ -198,7 +221,10 @@ namespace ConsoleMonster.Widgets {
             return false;
         }
 
-        private Panel Framed() => new Panel(new CodeView(Text, Highlighter) { LineNumbers = LineNumbers, FirstLine = FirstLine, Wrap = Wrap, MaxLines = MaxLines }.CopyRanges(_ranges), Markup.Escape(Title!)) { PaddingTop = 0 };
+        private Panel Framed() => new Panel(new CodeView(Text, Highlighter) {
+            LineNumbers = LineNumbers, FirstLine = FirstLine, Wrap = Wrap, MaxLines = MaxLines,
+            _highlightSource = _highlightSource, _sourceOffset = _sourceOffset, _sourceLimit = _sourceLimit, _omittedLines = _omittedLines
+        }.CopyRanges(_ranges), Markup.Escape(Title!)) { PaddingTop = 0 };
 
         private CodeView CopyRanges(List<int[]> ranges) {
             _ranges.AddRange(ranges);

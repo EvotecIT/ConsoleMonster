@@ -126,6 +126,7 @@ namespace ConsoleMonster.PowerShell {
         [Parameter(ValueFromPipeline = true, DontShow = true, ParameterSetName = "Append")]
         [Parameter(ValueFromPipeline = true, DontShow = true, ParameterSetName = "RemoveRow")]
         [Parameter(ValueFromPipeline = true, DontShow = true, ParameterSetName = "ClearRows")]
+        [Parameter(ValueFromPipeline = true, DontShow = true, ParameterSetName = "FilterRows")]
         [Parameter(ValueFromPipeline = true, DontShow = true, ParameterSetName = "Cells")]
         [Parameter(ValueFromPipeline = true, DontShow = true, ParameterSetName = "AppendCells")]
         [Parameter(ValueFromPipeline = true, DontShow = true, ParameterSetName = "ResizeCells")]
@@ -139,6 +140,7 @@ namespace ConsoleMonster.PowerShell {
         [Parameter(ParameterSetName = "Row", Mandatory = true, Position = 0)]
         [Parameter(ParameterSetName = "RemoveRow", Mandatory = true, Position = 0)]
         [Parameter(ParameterSetName = "ClearRows", Mandatory = true, Position = 0)]
+        [Parameter(ParameterSetName = "FilterRows", Mandatory = true, Position = 0)]
         [Parameter(ParameterSetName = "Cells", Mandatory = true, Position = 0)]
         [Parameter(ParameterSetName = "AppendCells", Mandatory = true, Position = 0)]
         [Parameter(ParameterSetName = "ResizeCells", Mandatory = true, Position = 0)]
@@ -153,6 +155,7 @@ namespace ConsoleMonster.PowerShell {
         [Parameter(ParameterSetName = "Row")]
         [Parameter(ParameterSetName = "RemoveRow")]
         [Parameter(ParameterSetName = "ClearRows")]
+        [Parameter(ParameterSetName = "FilterRows")]
         [Parameter(ParameterSetName = "Cells")]
         [Parameter(ParameterSetName = "AppendCells")]
         [Parameter(ParameterSetName = "ResizeCells")]
@@ -273,6 +276,11 @@ namespace ConsoleMonster.PowerShell {
         [PSDefaultValue(Help = "$false")]
         public SwitchParameter ClearRows { get; set; }
 
+        /// <summary><para type="description">Filters a live table's cell values before formatting by literal words, without dropping rows. An empty string clears the filter.</para></summary>
+        [Parameter(ParameterSetName = "FilterRows", Mandatory = true)]
+        [AllowEmptyString]
+        public string? Filter { get; set; }
+
         /// <summary><para type="description">Array of zero-based positions. In the Cells set, each entry identifies a cell to receive Status. In the Run set, supply exactly one entry to identify an item by its position in the run input. Use @(0) for the first item.</para></summary>
         [Parameter(ParameterSetName = "Cells", Mandatory = true)]
         [Parameter(ParameterSetName = "Run", Mandatory = true)]
@@ -331,6 +339,7 @@ namespace ConsoleMonster.PowerShell {
                 if (MyInvocation.BoundParameters.ContainsKey(nameof(Row))) { update.Row = TableRow(Row, session, WidgetId); }
                 if (MyInvocation.BoundParameters.ContainsKey(nameof(RemoveRow))) { update.RemoveRow = RemoveRow.IsPresent; }
                 if (MyInvocation.BoundParameters.ContainsKey(nameof(ClearRows))) { update.ClearRows = ClearRows.IsPresent; }
+                if (MyInvocation.BoundParameters.ContainsKey(nameof(Filter))) { update.Filter = Filter; }
                 if (MyInvocation.BoundParameters.ContainsKey(nameof(AppendCells))) { update.AppendCells = AppendCells.IsPresent; }
                 if (MyInvocation.BoundParameters.ContainsKey(nameof(Content))) { update.Content = ContentWidget(Content); }
                 ConsoleUpdate.Apply(session, WidgetId, update);

@@ -3,6 +3,8 @@ using System.IO;
 using System.Management.Automation;
 using System.Text;
 using ConsoleMonster.Export;
+using ConsoleMonster.Layout;
+using ConsoleMonster.Widgets;
 
 namespace ConsoleMonster.PowerShell {
     /// <summary>Exports a widget, a rendered frame or a live-session snapshot to PNG, HTML, SVG, Markdown or text.</summary>
@@ -57,6 +59,10 @@ namespace ConsoleMonster.PowerShell {
         [ValidateRange(0, 1000)]
         [PSDefaultValue(Help = "0")]
         public int Height { get; set; }
+
+        /// <summary><para type="description">Split a single code view into pages of this many source lines. Multiple files get numbered suffixes. A receipt beside the export lets a later export of the same view to this path remove obsolete, unedited pages. Without Path each page goes to the pipeline.</para></summary>
+        [Parameter, ValidateRange(1, 2000)]
+        public int? LinesPerPage { get; set; }
 
         /// <summary><para type="description">Auto (both HTML renderings), Dark, Light, HighContrast, or Current: the theme in use on the background it is made for. Without -Theme, Current is used when a theme was chosen (Set-ConsoleTheme, Set-ConsoleSetting Theme, CONSOLEMONSTER_THEME or the settings file), so the export looks like your terminal; otherwise Auto. Raster Auto uses Dark.</para></summary>
         [Parameter]
@@ -135,21 +141,48 @@ namespace ConsoleMonster.PowerShell {
                 WindowChrome = ChromeStyle != WindowChromeStyle.None, ChromeStyle = ChromeStyle,
                 FontSize = FontSize
             };
+            string? path = Path == null ? null : SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path);
+            object? single = _items.Count == 1 ? PSText.Unwrap(_items[0]) : null;
+            CultureScope? culture = single as CultureScope;
+            CodeView? code = (culture?.Child ?? single) as CodeView;
+            if (LinesPerPage.HasValue && code == null) {
+                throw new PSArgumentException("LinesPerPage requires one Code view from Show-Console -View Code -AsWidget.");
+            }
+            if (code != null && (LinesPerPage.HasValue || (path != null && PagedFrameFiles.HasReceipt(path)))) {
+                IReadOnlyList<CodeView> pages = LinesPerPage.HasValue ? code.Paginate(LinesPerPage.Value) : new[] { code };
+                var published = new List<FileInfo>();
+                using (var files = path == null ? null : new PagedFrameFiles(path, pages.Count)) {
+                    for (int i = 0; i < pages.Count; i++) {
+                        IWidget widget = culture == null ? pages[i] : new CultureScope(pages[i], culture.Culture);
+                        var items = new object[] { widget };
+                        if (files == null) { Export(items, null, format, graphics, options); }
+                        else {
+                            string output = files.WritePage(i, staging => Export(items, staging, format, graphics, options, emitFile: false));
+                            if (PassThru.IsPresent) { published.Add(new FileInfo(output)); }
+                        }
+                    }
+                    files?.Complete();
+                }
+                foreach (FileInfo file in published) { WriteObject(file); }
+            } else {
+                Export(_items, path, format, graphics, options);
+            }
+        }
+
+        private void Export(IReadOnlyList<object> items, string? target, string format, bool graphics, ExportOptions options, bool emitFile = true) {
             if (graphics) {
-                string? target = Path == null ? null : SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path);
-                object result = GraphicsExportBridge.Frame(_items, target, Preset, FontFamily, Fit, Background, BackgroundColor, BackgroundEndColor, options, this, MaxFontSize, FontFallbacks);
-                if (target == null || PassThru.IsPresent) { WriteObject(result, false); }
+                object result = GraphicsExportBridge.Frame(items, target, Preset, FontFamily, Fit, Background, BackgroundColor, BackgroundEndColor, options, this, MaxFontSize, FontFallbacks);
+                if (target == null || (emitFile && PassThru.IsPresent)) { WriteObject(result, false); }
                 return;
             }
-            string document = PSOutputExport.Document(_items, format, options, this);
-            if (Path == null) {
+            string document = PSOutputExport.Document(items, format, options, this);
+            if (target == null) {
                 WriteObject(document);
                 return;
             }
-            string path = SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path);
-            File.WriteAllText(path, document, new UTF8Encoding(false));
-            if (PassThru.IsPresent) {
-                WriteObject(new FileInfo(path));
+            File.WriteAllText(target, document, new UTF8Encoding(false));
+            if (emitFile && PassThru.IsPresent) {
+                WriteObject(new FileInfo(target));
             }
         }
 

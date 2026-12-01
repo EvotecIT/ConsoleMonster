@@ -2,6 +2,8 @@
 
 See [the README](../README.md) for installation and first examples, or [consolemonster.dev](https://consolemonster.dev/) for the interactive gallery and references.
 
+The [assessment workflow](Assessment-Workflow.md) connects shell setup, everyday output, a live run, interactive review, and sharing the result.
+
 For worker updates, output ordering, capture, cancellation, and the tests behind each promise, see [Concurrency guarantees](Concurrency-Guarantees.md).
 
 ## Layers
