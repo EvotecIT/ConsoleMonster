@@ -55,6 +55,9 @@ Lists gallery demos and returns their complete PowerShell source.
 ### [Get-ConsoleFormatting](Get-ConsoleFormatting.md)
 Shows the formatting features enabled in this runspace.
 
+### [Get-ConsolePrompt](Get-ConsolePrompt.md)
+Gets the prompt configuration or the most recent segment observations.
+
 ### [Get-ConsoleSetting](Get-ConsoleSetting.md)
 Shows ConsoleMonster's settings: the value of each and where it came from.
 
@@ -274,6 +277,9 @@ Undoes Set-ConsoleSetting for this session, and with -Save removes the value fro
 ### [Set-ConsoleFormValue](Set-ConsoleFormValue.md)
 Sets field values of a form, whether or not it is shown.
 
+### [Set-ConsolePrompt](Set-ConsolePrompt.md)
+Sets the shell prompt's presentation and segments.
+
 ### [Set-ConsoleSetting](Set-ConsoleSetting.md)
 Changes a ConsoleMonster setting for this session, and with -Save for every session.
 
@@ -312,6 +318,9 @@ Shows a compact, read-only summary of the local host.
 
 ### [Show-ConsolePresentation](Show-ConsolePresentation.md)
 Presents a scripted demo one command at a time in a real shell.
+
+### [Show-ConsolePrompt](Show-ConsolePrompt.md)
+Previews the ConsoleMonster shell prompt without installing it.
 
 ### [Show-ConsoleReplay](Show-ConsoleReplay.md)
 Rewinds a recorded run: an in-terminal player with a timeline, markers, failures, warnings and log search.

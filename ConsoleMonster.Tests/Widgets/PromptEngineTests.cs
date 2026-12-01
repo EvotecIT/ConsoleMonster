@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using ConsoleMonster.Canvas;
+using ConsoleMonster.Capabilities;
+using ConsoleMonster.Prompts;
+using ConsoleMonster.Styling;
+using ConsoleMonster.Tests.Rendering;
+using ConsoleMonster.Text;
+using ConsoleMonster.Widgets;
+using Xunit;
+
+namespace ConsoleMonster.Tests.Widgets {
+    public sealed class PromptEngineTests {
+        private static readonly DateTimeOffset Now = new DateTimeOffset(2026, 6, 15, 14, 25, 0, TimeSpan.Zero);
+
+        [Fact]
+        public void PresetsUseEveryThemeAndGlyphTierForTheSameContext() {
+            Theme[] themes = { Theme.Dark, Theme.Light, Theme.ColorBlindSafe };
+            var output = new StringBuilder();
+            foreach (Theme theme in themes) {
+                foreach (GlyphTier tier in Enum.GetValues(typeof(GlyphTier))) {
+                    var terminal = TerminalProfile.Fixed(76, 24, ColorDepth.TrueColor, tier).WithCulture(System.Globalization.CultureInfo.InvariantCulture);
+                    foreach (string preset in PromptConfiguration.Presets) {
+                        using var engine = new PromptEngine(PromptSegments.All.Where(segment => segment.Name != "git").Append(
+                            new Provider("git", PromptSegmentKind.Immediate, _ => PromptSegments.GitValue(new[] {
+                                "# branch.oid 8de3f60510278d", "# branch.head (detached)", "u AA sample"
+                            }, "rebase", true))));
+                        var snapshot = new PromptContext("/home/sam/projects/consolemonster", terminal, theme, Now,
+                            home: "/home/sam", succeeded: false, exitCode: 7, duration: TimeSpan.FromSeconds(4),
+                            user: "sam", host: "devbox", elevated: true, ssh: true);
+                        var prompt = new ShellPrompt { Context = snapshot, Configuration = PromptConfiguration.FromPreset(preset), Engine = engine };
+                        string text = prompt.ToAnsi(new RenderContext(terminal, theme), terminal.Width);
+                        output.AppendLine(theme.Name + " " + tier + " " + preset).AppendLine(text.Replace("\u001b", "<ESC>"));
+                    }
+                }
+            }
+            Golden.Match("prompt/segment-presets.ansi.txt", output.ToString());
+        }
+
+        [Theory]
+        [InlineData(60, true, true)]
+        [InlineData(36, true, false)]
+        [InlineData(16, false, false)]
+        public void WidthShedsRightThenLowPriorityLeftAndMaintainsTheInputBoundary(int width, bool duration, bool clock) {
+            var terminal = TerminalProfile.Fixed(width, 24, ColorDepth.None, GlyphTier.Ascii).WithCulture(System.Globalization.CultureInfo.InvariantCulture);
+            var prompt = new ShellPrompt {
+                Context = new PromptContext("/very/long/development/project", terminal, Theme.Dark, Now,
+                    duration: TimeSpan.FromSeconds(3)),
+                Configuration = new PromptConfiguration(layout: PromptLayout.TwoLine, left: new[] { "path", "duration" }, right: new[] { "time" },
+                    segments: new Dictionary<string, PromptSegmentOptions> {
+                        ["time"] = new PromptSegmentOptions(new Dictionary<string, string> { ["Format"] = "'RIGHT CLOCK LONG'" })
+                    })
+            };
+            string raw = prompt.ToAnsi(new RenderContext(terminal, Theme.Dark), width);
+            Assert.Equal(duration, raw.Contains("3.0s"));
+            Assert.Equal(clock, raw.Contains("RIGHT CLOCK LONG"));
+            Assert.All(raw.Split('\n'), line => Assert.True(DisplayWidth.Measure(line) <= width));
+            Assert.EndsWith("\n> ", raw);
+        }
+
+        [Fact]
+        public void CacheCoalescesProbesCarriesStaleDataAndDiscardsAnotherLocation() {
+            DateTimeOffset clock = Now;
+            var queued = new Queue<Action>();
+            int changes = 0;
+            using var engine = new PromptEngine(new[] { new Provider("git", PromptSegmentKind.Async,
+                snapshot => new PromptSegmentValue(snapshot.Path, ThemeToken.Info)) }, () => clock, queued.Enqueue);
+            engine.Changed += _ => changes++;
+            var options = new PromptSegmentOptions();
+            PromptSegmentReading Read(string path) => engine.Get("git",
+                new PromptContext(path, TerminalProfile.Fixed(80, 24), Theme.Dark, clock), options);
+
+            Assert.Null(Read("/work/first").Value);
+            Assert.Null(Read("/work/first").Value);
+            Assert.Single(queued);
+            queued.Dequeue()();
+            Assert.Equal(1, changes);
+            Assert.Equal("/work/first", Read("/work/first").Value?.Text);
+            clock += TimeSpan.FromSeconds(6);
+            PromptSegmentReading stale = Read("/work/first");
+            Assert.True(stale.IsStale);
+            Assert.Equal("/work/first", stale.Value?.Text);
+            Assert.Single(queued);
+            Assert.Null(Read("/work/next").Value);
+            queued.Dequeue()(); // The first location was superseded before the refresh could run.
+            Assert.Equal(1, changes);
+            queued.Dequeue()();
+            Assert.Equal("/work/next", Read("/work/next").Value?.Text);
+            Assert.Equal(2, changes);
+        }
+
+        [Fact]
+        public void PorcelainGitProvidesCountsAndMarksDetachedConflicts() {
+            PromptSegmentValue result = Assert.IsType<PromptSegmentValue>(PromptSegments.GitValue(new[] {
+                "# branch.oid 8de3f60510278d", "# branch.head (detached)", "# branch.upstream origin/main", "# branch.ab +4 -3",
+                "# stash 2", "1 M. staged", "1 .M edited", "? new", "u AA conflict"
+            }, "merge", true));
+            Assert.Equal("8de3f605 +4 -3 +1 ~1 ?1 !1 stash:2 merge", result.Text);
+            Assert.Equal(ThemeToken.Fail, result.Role);
+        }
+
+        [Theory]
+        [InlineData(true, null, "0")]
+        [InlineData(false, null, "1")]
+        [InlineData(false, 37, "37")]
+        public void ShellIntegrationMarksTheLastOutcomeAndEncodesTheDirectory(bool success, int? native, string expected) {
+            var snapshot = new PromptContext("/tmp/project name", TerminalProfile.Fixed(80, 24), Theme.Dark, Now,
+                succeeded: success, exitCode: native);
+            string start = PromptShellIntegration.Start(snapshot, previousCommand: true);
+            Assert.StartsWith("\u001b]133;D;" + expected + "\u001b\\", start);
+            Assert.Contains("\u001b]7;file:///tmp/project%20name\u001b\\", start);
+            Assert.EndsWith("\u001b]133;A\u001b\\", start);
+            Assert.Equal("\u001b]133;B\u001b\\", PromptShellIntegration.Input);
+            Assert.Equal("\u001b]133;C\u001b\\", PromptShellIntegration.Output);
+        }
+
+        private sealed class Provider : IPromptSegment {
+            private readonly Func<PromptContext, PromptSegmentValue?> _value;
+            internal Provider(string name, PromptSegmentKind kind, Func<PromptContext, PromptSegmentValue?> value) {
+                Name = name; Kind = kind; _value = value;
+            }
+            public string Name { get; }
+            public PromptSegmentKind Kind { get; }
+            public PromptSegmentValue? Evaluate(PromptContext context, PromptSegmentOptions options) => _value(context);
+        }
+    }
+}

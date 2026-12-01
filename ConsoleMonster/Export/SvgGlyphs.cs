@@ -36,7 +36,8 @@ namespace ConsoleMonster.Export {
                 return false;
             }
             char c = glyph[0];
-            return (c >= 0x2500 && c <= 0x259F) || (c >= 0x2800 && c <= 0x28FF);
+            return (c >= 0x2500 && c <= 0x259F) || (c >= 0x2800 && c <= 0x28FF)
+                || c == '\uE0B0' || c == '\uE0B2' || c == '\uE0B4' || c == '\uE0B6';
         }
 
         /// <summary>
@@ -57,6 +58,10 @@ namespace ConsoleMonster.Export {
                 return false;
             }
             char c = glyph[0];
+            if (c >= 0xE0B0) {
+                PromptSeparator(sb, c, x, y, w, h, fill);
+                return true;
+            }
             if (c >= 0x2800) {
                 Braille(sb, c - 0x2800, x, y, w, h, fill);
                 return true;
@@ -65,6 +70,20 @@ namespace ConsoleMonster.Export {
                 return Block(sb, c, x, y, w, h, fill);
             }
             return Box(sb, c, x, y, w, h, fill);
+        }
+
+        private static void PromptSeparator(SvgShapes shapes, char glyph, double x, double y, double w, double h, string fill) {
+            bool left = glyph == '\uE0B2' || glyph == '\uE0B6';
+            bool rounded = glyph == '\uE0B4' || glyph == '\uE0B6';
+            string edge = ExportText.Num(left ? x + w : x);
+            string tip = ExportText.Num(left ? x : x + w);
+            string top = ExportText.Num(y);
+            string bottom = ExportText.Num(y + h);
+            string middle = ExportText.Num(y + h / 2);
+            string outline = rounded ? "Q" + tip + " " + top + " " + tip + " " + middle
+                + "Q" + tip + " " + bottom + " " + edge + " " + bottom
+                : "L" + tip + " " + middle + "L" + edge + " " + bottom;
+            shapes.FillPath("M" + edge + " " + top + outline + "z", fill);
         }
 
         private static bool Box(SvgShapes sb, char c, double x, double y, double w, double h, string fill) {

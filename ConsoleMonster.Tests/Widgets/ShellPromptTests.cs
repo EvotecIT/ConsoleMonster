@@ -2,6 +2,7 @@ using System;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Capabilities;
 using ConsoleMonster.Rendering;
+using ConsoleMonster.Prompts;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Text;
 using ConsoleMonster.Widgets;
@@ -69,14 +70,15 @@ namespace ConsoleMonster.Tests.Widgets {
 
         [Fact]
         public void TwoLinePresetKeepsFailureAndInputSeparateWithoutDisabledSegments() {
-            ShellPrompt prompt = new ShellPrompt {
-                Layout = ShellPromptLayout.TwoLine, Segments = ShellPromptSegments.Path | ShellPromptSegments.Status,
-                Path = "/work/project", Branch = "hidden-branch", Duration = TimeSpan.FromSeconds(3), Succeeded = false
+            RenderContext context = Context();
+            var prompt = new ShellPrompt {
+                Configuration = new PromptConfiguration(layout: PromptLayout.TwoLine, left: new[] { "path", "status" }),
+                Context = new PromptContext("/work/project", context.Profile, context.Theme, DateTimeOffset.UtcNow, succeeded: false)
             };
-            Assert.Equal("/work/project\n[FAIL] > ", prompt.ToAnsi(Context(), 20));
-            Assert.Equal(">", prompt.ToAnsi(Context(), 1));
-            prompt.Segments = ShellPromptSegments.Path;
-            Assert.Equal("/work/project\n> ", prompt.ToAnsi(Context(), 20));
+            Assert.Equal("/work/project FAIL\n> ", prompt.ToAnsi(context, 20));
+            Assert.Equal(">", prompt.ToAnsi(context, 1));
+            prompt.Configuration = new PromptConfiguration(layout: PromptLayout.TwoLine, left: new[] { "path" });
+            Assert.Equal("/work/project\n> ", prompt.ToAnsi(context, 20));
         }
 
         [Fact]

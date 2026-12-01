@@ -1,6 +1,6 @@
 {
   "BaselineCount": 144,
-  "ExpectedCount": 119,
+  "ExpectedCount": 122,
   "Commands": [
     "Add-ConsoleRecordingMarker",
     "Assert-ConsoleOutput",
@@ -120,7 +120,10 @@
     "Import-ConsoleCodeFrame",
     "Import-ConsoleTheme",
     "ConvertTo-ConsoleView",
-    "New-ConsoleFacts"
+    "New-ConsoleFacts",
+    "Get-ConsolePrompt",
+    "Set-ConsolePrompt",
+    "Show-ConsolePrompt"
   ],
   "Retired": [
     "Add-ConsoleItem",

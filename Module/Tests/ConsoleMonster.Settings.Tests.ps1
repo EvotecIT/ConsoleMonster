@@ -87,21 +87,23 @@ Set-ConsoleSetting Theme Dark
 
     It 'loads the saved prompt layout and segments in a fresh session' {
         $null = Invoke-SettingsChild -File $script:File -Script @'
-Enable-ConsoleFormatting -Include Prompt -PromptLayout TwoLine -PromptSegments 'Path, Duration' -Save
+Set-ConsolePrompt -Preset Diamond -Layout TwoLine -Left path,duration -Right status -Save
+Enable-ConsoleFormatting -Include Prompt -Save
 '@
-        $next = Invoke-SettingsChild -File $script:File -Script 'Enable-ConsoleFormatting -ProfileSnippet'
+        $next = Invoke-SettingsChild -File $script:File -Script @'
+Enable-ConsoleFormatting -ProfileSnippet
+$prompt = Get-ConsolePrompt
+"$($prompt.Style):$($prompt.Layout):$($prompt.Left -join ','):$($prompt.Right -join ',')"
+'@
         $next | Should -Match '-Include Prompt'
-        $next | Should -Match '-PromptLayout TwoLine'
-        $next | Should -Match "-PromptSegments 'Path, Duration'"
+        $next | Should -Match 'Diamond:TwoLine:path,duration:status'
     }
 
     It 'reports invalid saved prompt settings and falls back to the defaults' {
-        '{"Formatting":{"PromptLayout":"ThreeLine","PromptSegments":"UnknownSegment"}}' |
-            Set-Content -LiteralPath $script:File -Encoding Utf8
-        $next = Invoke-SettingsChild -File $script:File -Script 'Enable-ConsoleFormatting -ProfileSnippet 3>&1 | ForEach-Object { "$_" }'
-        $next | Should -Match "Formatting\.PromptLayout: ignored invalid value 'ThreeLine'"
-        $next | Should -Match "Formatting\.PromptSegments: ignored invalid value 'UnknownSegment'"
-        $next | Should -Not -Match '-PromptLayout|-PromptSegments'
+        '{"Prompt":{"Layout":"ThreeLine"}}' | Set-Content -LiteralPath $script:File -Encoding Utf8
+        $next = Invoke-SettingsChild -File $script:File -Script 'Get-ConsolePrompt 3>&1 | ForEach-Object { if ($_ -is [Management.Automation.WarningRecord]) { "$_" } else { $_.Layout } }'
+        $next | Should -Match 'Settings file: Prompt: Layout has an invalid value'
+        $next | Should -Match 'Compact'
     }
 
     It 'exports in the chosen theme unless -Theme says otherwise' {

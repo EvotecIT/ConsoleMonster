@@ -32,6 +32,8 @@ namespace ConsoleMonster.Export {
                 .Append('a').Append(rr).Append(' ').Append(rr).Append(" 0 1 0 -").Append(d).Append(" 0z");
         }
 
+        internal void FillPath(string data, string fill) => Fill(fill, Opacity).Append(data);
+
         public void Stroke(string data, string color, double width) {
             string key = color + "|" + ExportText.Num(width) + "|" + Alpha(Opacity);
             if (!_strokes.TryGetValue(key, out StringBuilder? sb)) {

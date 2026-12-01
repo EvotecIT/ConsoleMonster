@@ -64,13 +64,17 @@ function Assert-Editor([int] $Extra, [bool] $Styled) {
     if (!$Styled -and $editor.ContinuationPrompt -cne 'Prior> ') { throw 'Original continuation was not restored' }
 }
 $options = @{ Include = 'Prompt'; Exclude = 'Output', 'FormatCommands', 'Errors', 'Streams', 'ReadLine' }
-Enable-ConsoleFormatting @options -PromptLayout TwoLine -PromptSegments Path
+Set-ConsolePrompt -Layout TwoLine -Left path
+Enable-ConsoleFormatting @options
 Assert-Editor 1 $true
-Enable-ConsoleFormatting @options -PromptLayout TwoLine -PromptSegments Status
+Set-ConsolePrompt -Layout TwoLine -Left status
+Enable-ConsoleFormatting @options
 Assert-Editor 0 $true
-Enable-ConsoleFormatting @options -PromptLayout Compact
+Set-ConsolePrompt -Layout Compact
+Enable-ConsoleFormatting @options
 Assert-Editor 2 $false
-Enable-ConsoleFormatting @options -PromptLayout TwoLine -PromptSegments Path
+Set-ConsolePrompt -Layout TwoLine -Left path
+Enable-ConsoleFormatting @options
 Assert-Editor 1 $true
 Remove-Module ConsoleMonster -Force
 Assert-Editor 2 $false
@@ -101,17 +105,21 @@ if (${function:global:prompt}.ToString() -cne $original.ToString()) { throw 'For
 Import-Module PSReadLine
 Set-PSReadLineOption -ContinuationPrompt 'User> ' -ExtraPromptLineCount 0
 $options = @{ Include = 'Prompt'; Exclude = 'Output', 'FormatCommands', 'Errors', 'Streams', 'ReadLine' }
-Enable-ConsoleFormatting @options -PromptLayout Compact
+Set-ConsolePrompt -Layout Compact
+Enable-ConsoleFormatting @options
 function global:prompt { 'USER_PROMPT' }
-Enable-ConsoleFormatting @options -PromptLayout TwoLine -PromptSegments Path
+Set-ConsolePrompt -Layout TwoLine -Left path
+Enable-ConsoleFormatting @options
 $editor = Get-PSReadLineOption
 if ($editor.ExtraPromptLineCount -ne 0 -or $editor.ContinuationPrompt -cne 'User> ') { throw 'Editor settings changed after ownership was lost' }
 Disable-ConsoleFormatting -Feature Prompt
 if ((prompt) -cne 'USER_PROMPT') { throw 'Replacement prompt lost' }
-Enable-ConsoleFormatting @options -PromptLayout TwoLine -PromptSegments Path
+Set-ConsolePrompt -Layout TwoLine -Left path
+Enable-ConsoleFormatting @options
 function global:prompt { 'NEWER_USER_PROMPT' }
 Set-PSReadLineOption -ContinuationPrompt 'Newer> ' -ExtraPromptLineCount 3
-Enable-ConsoleFormatting @options -PromptLayout TwoLine -PromptSegments Path
+Set-ConsolePrompt -Layout TwoLine -Left path
+Enable-ConsoleFormatting @options
 Disable-ConsoleFormatting -Feature Prompt
 $editor = Get-PSReadLineOption
 if ($editor.ExtraPromptLineCount -ne 3 -or $editor.ContinuationPrompt -cne 'Newer> ') { throw 'New user editor settings lost' }
@@ -223,45 +231,6 @@ Disable-ConsoleFormatting
 if (${function:global:prompt}.ToString() -cne $original.ToString()) { throw 'Final disable lost prompt' }
 'SELECTIVE_OK'
 '@ | Should -Match 'SELECTIVE_OK'
-    }
-
-    It 'caches git with a controlled clock, coalesces probes and never shows another directory state' {
-        Invoke-PromptChild @'
-$flags = [Reflection.BindingFlags]'Instance,Static,NonPublic,Public'
-$type = ((Get-Command Show-Console).ImplementingType.Assembly.GetType('ConsoleMonster.PowerShell.CmdletEnableConsoleFormatting')).Assembly.GetType('ConsoleMonster.PowerShell.PromptGitCache')
-$script:now = 100L
-$script:probes = 0
-$queue = [Collections.Generic.List[Action]]::new()
-$clock = [Func[long]] { $script:now }
-$probe = [Func[string,ValueTuple[string,bool]]] { param($path) $script:probes++; [ValueTuple[string,bool]]::new($path, $true) }
-$schedule = [Action[Action]] { param($action) $queue.Add($action) }
-$constructor = $type.GetConstructors($flags) | Where-Object { $_.GetParameters().Count -eq 3 }
-$cache = $constructor.Invoke(@($clock, $probe, $schedule))
-$read = $type.GetMethod('Read', $flags)
-$null = $read.Invoke($cache, @('/one'))
-$null = $read.Invoke($cache, @('/one'))
-if ($queue.Count -ne 1) { throw 'Concurrent probe duplicate' }
-$queue[0].Invoke()
-$queue.Clear()
-$result = $read.Invoke($cache, @('/one'))
-if ($result.Item1 -cne '/one' -or -not $result.Item2 -or $script:probes -ne 1) { throw 'Cached result missing' }
-$script:now = 5099L
-$null = $read.Invoke($cache, @('/one'))
-if ($queue.Count -ne 0) { throw 'Cache expired early' }
-$script:now = 5100L
-$null = $read.Invoke($cache, @('/one'))
-if ($queue.Count -ne 1) { throw 'Cache did not expire' }
-$result = $read.Invoke($cache, @('/two'))
-if ($null -ne $result.Item1) { throw 'Old directory state leaked' }
-$cache.Dispose()
-$queue[0].Invoke()
-$null = $read.Invoke($cache, @('/two'))
-if ($queue.Count -ne 1) { throw 'Disposed cache queued work' }
-$parse = $type.GetMethod('ParseBranch', $flags)
-if ($parse.Invoke($null, @('## main...origin/main [ahead 1]')) -cne 'main') { throw 'Upstream metadata leaked' }
-if ($parse.Invoke($null, @('## No commits yet on new')) -cne 'new') { throw 'Unborn branch lost' }
-'CACHE_OK'
-'@ | Should -Match 'CACHE_OK'
     }
 
     It 'keeps installations and original prompt restoration local to each runspace' {

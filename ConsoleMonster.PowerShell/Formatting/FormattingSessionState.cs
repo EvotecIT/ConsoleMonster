@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Management.Automation;
 using System.Management.Automation.Runspaces;
 using System.Runtime.CompilerServices;
+using ConsoleMonster.Prompts;
 
 namespace ConsoleMonster.PowerShell {
     /// <summary>Mutable formatting installation state belongs to the runspace whose commands are being replaced.</summary>
@@ -23,6 +24,7 @@ namespace ConsoleMonster.PowerShell {
             if (args.RunspaceStateInfo.State != RunspaceState.Closed && args.RunspaceStateInfo.State != RunspaceState.Broken) { return; }
             Streams.Restore();
             ReadLine.Restore();
+            Prompt?.DisposeEditor();
             if (sender is Runspace owner) { owner.StateChanged -= OnOwnerStateChanged; }
         }
 
@@ -45,6 +47,7 @@ namespace ConsoleMonster.PowerShell {
         internal StreamFormattingInstallation Streams { get; } = new StreamFormattingInstallation();
         internal ReadLineFormattingInstallation ReadLine { get; } = new ReadLineFormattingInstallation();
         internal PromptInstallation? Prompt { get; set; }
+        internal PromptConfiguration? PromptConfiguration { get; set; }
 
         internal Dictionary<string, ConsoleViewRegistration> Views { get; } = new Dictionary<string, ConsoleViewRegistration>(StringComparer.OrdinalIgnoreCase);
         internal HashSet<string> ViewModules { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

@@ -9,8 +9,17 @@ ConsoleMonster now follows the authoring convention shared with ChartForgeX, Can
 - Paint-only tones take the shared `Tone`, and `StatusKind`/`Severity` map to it with `ToTone()`. `GlyphIcon` becomes the `Icons` catalog of icon keys; `MenuItem.Icon` is the key and free text moves to `MenuItem.Mark` (`-Mark` in PowerShell; `-IconName` stays as an alias of `-Icon` until 4.0).
 - `Ui.Panel("Build", p => ...)` and the other titled factories take a title and an optional configuration.
 
+#### Shell prompt migration
+
+| Earlier formatting option | Prompt configuration |
+| --- | --- |
+| `Enable-ConsoleFormatting -Include Prompt -PromptLayout TwoLine` | `Set-ConsolePrompt -Layout TwoLine`, then `Enable-ConsoleFormatting -Include Prompt` |
+| `Enable-ConsoleFormatting -Include Prompt -PromptSegments 'Path, Git, Status'` | `Set-ConsolePrompt -Left path,git,status`, then `Enable-ConsoleFormatting -Include Prompt` |
+| Saved prompt settings in `Formatting` | Use `Set-ConsolePrompt -Save` to write the `Prompt` section. |
+
 #### What's new
 - Code frames keep PowerShell functions and top-level blocks together when paging, with blank-line and indentation breaks for other languages. Short excerpts scale to their content on slides. Use `-IndentationGuides` for themed guides and `-FunctionName -IncludeHelp` to include attached comment-based help. SVG exports preserve the selected source and its line range for `Import-ConsoleCodeFrame`. Use `-NoCodeSource` to omit it.
+- The PowerShell prompt has configurable segment lists, Plain, Powerline and Diamond styles, a right area, optional transient prompts and hints, and shell integration on supported terminals. Use `Show-ConsolePrompt -Preset *` for a preview.
 - Text construction is literal in all three API styles: `new TextBlock(text)` matches `Ui.Text(text)` and `New-ConsoleText`. Use `TextBlock.FromMarkup` or `Ui.Markup` for markup. Typed chart and progress factories remove casts, and content builders compose images and parsed Markdown through their owning packages.
 - PowerShell parameter names align with C# while retaining the familiar `Depth`, `Message`, `Exclude` and `Descending` conventions. `Show-ConsoleSetting` joins the singular setting commands. `PrintFinalState` defaults to true for both progress and dashboards; `AutoPlay` defaults to true for replay. Help includes scalar defaults, concise synopses and runnable examples.
 - `Get-ChildItem` names take the colour of their kind in the table and the recursive tree, on Windows as well as Unix: folders, links, executables, scripts and source code, archives and packages, images and media, and muted hidden and generated files (`.log`, `.tmp`, `.bak`). The colours come from the theme, so they follow light and dark terminals, the colour depth and `NO_COLOR`, and need no special font. Terminals that support links make each name a link to the file.

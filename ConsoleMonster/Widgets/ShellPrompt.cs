@@ -5,40 +5,22 @@ using System.Text;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Capabilities;
 using ConsoleMonster.Layout;
+using ConsoleMonster.Prompts;
 using ConsoleMonster.Rendering;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Text;
 using PowerForge.Fluent;
 
 namespace ConsoleMonster.Widgets {
-    /// <summary>Placement of the shell's input marker.</summary>
-    public enum ShellPromptLayout {
-        /// <summary>Fits prompt information and the input marker on one line.</summary>
-        Compact,
-        /// <summary>Gives the input marker a line of its own.</summary>
-        TwoLine
-    }
-
-    /// <summary>Information shown before the shell's input marker.</summary>
-    [Flags]
-    public enum ShellPromptSegments {
-        /// <summary>Only the input marker.</summary>
-        None = 0,
-        /// <summary>Current provider path.</summary>
-        Path = 1,
-        /// <summary>Git branch and working tree state.</summary>
-        Git = 2,
-        /// <summary>Duration of the previous command.</summary>
-        Duration = 4,
-        /// <summary>Success or failure of the previous command.</summary>
-        Status = 8,
-        /// <summary>All available information.</summary>
-        All = Path | Git | Duration | Status
-    }
-
     /// <summary>A compact shell prompt. The host supplies status, history duration and optional cached git data.</summary>
     [Fluent]
     public sealed class ShellPrompt : IWidget {
+        /// <summary>The immutable shell and terminal context for the segment engine.</summary>
+        public PromptContext? Context { get; set; }
+        /// <summary>Presentation, segment order and options for a snapshot-backed prompt.</summary>
+        public PromptConfiguration Configuration { get; set; } = new PromptConfiguration();
+        /// <summary>A shared engine when asynchronous values should be available.</summary>
+        public PromptEngine? Engine { get; set; }
         /// <summary>The current provider path.</summary>
         public string Path { get; set; } = string.Empty;
         /// <summary>The home directory, abbreviated only at a complete path boundary.</summary>
@@ -51,16 +33,12 @@ namespace ConsoleMonster.Widgets {
         public bool Succeeded { get; set; } = true;
         /// <summary>The last completed command's duration. Only values strictly above two seconds are shown.</summary>
         public TimeSpan Duration { get; set; }
-        /// <summary>Whether to put the input marker on its own line.</summary>
-        public ShellPromptLayout Layout { get; set; }
-        /// <summary>Information shown in the prompt. Defaults to all segments.</summary>
-        public ShellPromptSegments Segments { get; set; } = ShellPromptSegments.All;
-
         /// <summary>Returns the prompt as terminal text without writing or changing terminal state.</summary>
         /// <param name="context">The active theme, glyphs and terminal capabilities.</param>
         /// <param name="width">Available terminal cells, including a trailing input space.</param>
         /// <returns>Prompt text, with SGR only when colour is supported.</returns>
         public string ToAnsi(RenderContext context, int width) {
+            if (Context != null) { return RenderAnsi(Context, Configuration, Engine, context, width); }
             StyledLine[] lines = Build(context, width);
             StringBuilder result = new StringBuilder();
             for (int i = 0; i < lines.Length; i++) {
@@ -91,26 +69,51 @@ namespace ConsoleMonster.Widgets {
             }
         }
 
+        internal static string RenderAnsi(PromptContext snapshot, PromptConfiguration configuration, PromptEngine? engine,
+            RenderContext context, int width, bool transient = false, string? hint = null) {
+            StyledLine[] lines = PromptRenderer.Build(snapshot, configuration, engine, context, width, transient, hint);
+            var result = new StringBuilder();
+            bool compactRight = !transient && configuration.Layout == PromptLayout.Compact && snapshot.Terminal.SupportsVirtualTerminal;
+            for (int i = 0; i < lines.Length; i++) {
+                if (i > 0) { result.Append('\n'); }
+                bool restore = false;
+                for (int j = 0; j < lines[i].Count; j++) {
+                    TextSpan span = lines[i][j];
+                    SgrEncoder.Append(result, span.Style, SgrEncoder.DepthFor(context.Profile), context.Profile);
+                    string? link = context.Profile.SupportsHyperlinks ? HyperlinkTarget.From(span.Style.Link) : null;
+                    if (link != null) { result.Append("\u001b]8;;").Append(link).Append("\u001b\\"); }
+                    result.Append(span.Text);
+                    if (link != null) { result.Append("\u001b]8;;\u001b\\"); }
+                    // If the compact line continues after the input marker, paint the right area and return to it.
+                    if (compactRight && j < lines[i].Count - 1 && span.Text == "> ") {
+                        result.Append("\u001b[s");
+                        restore = true;
+                    }
+                }
+                SgrEncoder.AppendReset(result, context.Profile);
+                if (restore) { result.Append("\u001b[u"); }
+            }
+            return result.ToString();
+        }
+
         private StyledLine[] Build(RenderContext context, int width) {
+            if (Context != null) { return PromptRenderer.Build(Context, Configuration, Engine, context, width); }
             width = Math.Max(1, width);
             StatusKind status = Succeeded ? StatusKind.Pass : StatusKind.Fail;
-            bool twoLine = Layout == ShellPromptLayout.TwoLine;
-            string tail = Has(ShellPromptSegments.Status)
-                ? (twoLine ? "" : " ") + context.Glyphs.StatusMarker(status) + " > "
-                : (twoLine ? "> " : " > ");
+            string tail = " " + context.Glyphs.StatusMarker(status) + " > ";
             if (width <= 2) {
                 return new[] { StyledLine.From(width == 1 ? ">" : "> ", context.Style(status)) };
             }
             if (Cells(tail, context) > width) { tail = "> "; }
-            string duration = Has(ShellPromptSegments.Duration) && Duration.TotalSeconds > 2
+            string duration = Duration.TotalSeconds > 2
                 ? " " + Duration.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + "s" : string.Empty;
-            string branch = !Has(ShellPromptSegments.Git) || string.IsNullOrEmpty(Branch) ? string.Empty : " (" + Clean(Branch!) + (Dirty ? "*" : string.Empty) + ")";
+            string branch = string.IsNullOrEmpty(Branch) ? string.Empty : " (" + Clean(Branch!) + (Dirty ? "*" : string.Empty) + ")";
             // Keep the status and input cursor visible; long branches and paths share the remaining cells.
-            int budget = width - (twoLine ? 0 : Cells(tail, context));
+            int budget = width - Cells(tail, context);
             if (Cells(duration, context) > budget) { duration = string.Empty; }
             budget -= Cells(duration, context);
             if (Cells(branch, context) > budget / 2) { branch = Shorten(branch, budget / 2, context); }
-            string path = Has(ShellPromptSegments.Path) ? Clean(Path) : string.Empty;
+            string path = Clean(Path);
             string home = Home?.TrimEnd('/', '\\') ?? string.Empty;
             StringComparison comparison = path.IndexOf('\\') >= 0 ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
             if (home.Length > 0 && path.StartsWith(home, comparison)
@@ -122,17 +125,9 @@ namespace ConsoleMonster.Widgets {
                 new TextSpan(path, context.Style(ThemeToken.Accent)),
                 new TextSpan(branch + duration, context.Style(ThemeToken.Muted))
             };
-            var marker = new TextSpan(tail, Has(ShellPromptSegments.Status) ? context.Style(status) : context.Style(ThemeToken.Accent));
-            if (twoLine) {
-                return path.Length + branch.Length + duration.Length > 0
-                    ? new[] { new StyledLine(spans), new StyledLine(new[] { marker }) }
-                    : new[] { new StyledLine(new[] { marker }) };
-            }
-            spans.Add(marker);
+            spans.Add(new TextSpan(tail, context.Style(status)));
             return new[] { new StyledLine(spans) };
         }
-
-        private bool Has(ShellPromptSegments segment) => (Segments & segment) != 0;
 
         /// <summary>Returns a subdued continuation marker for a line editor that supports styling.</summary>
         public static string Continuation(RenderContext context) {

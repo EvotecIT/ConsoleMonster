@@ -1,6 +1,5 @@
 using System;
 using System.Management.Automation;
-using ConsoleMonster.Widgets;
 using PowerForge.Fluent;
 
 namespace ConsoleMonster.PowerShell {
@@ -17,10 +16,6 @@ namespace ConsoleMonster.PowerShell {
         public bool BuiltIn { get; set; } = true;
         /// <summary>Error detail: Compact, Standard or Detailed.</summary>
         public string ErrorLayout { get; set; } = "Standard";
-        /// <summary>Placement of the installed shell prompt's input marker.</summary>
-        public ShellPromptLayout PromptLayout { get; set; }
-        /// <summary>Information shown by the installed shell prompt.</summary>
-        public ShellPromptSegments PromptSegments { get; set; } = ShellPromptSegments.All;
         internal bool Detailed => string.Equals(ErrorLayout, "Detailed", StringComparison.OrdinalIgnoreCase);
         internal bool CompactErrors => !string.Equals(ErrorLayout, "Standard", StringComparison.OrdinalIgnoreCase);
         /// <summary>Returns profile setup lines through the host instead of changing the session.</summary>
@@ -52,11 +47,6 @@ namespace ConsoleMonster.PowerShell {
             if ((options.CompactErrors || options.Detailed) && (wanted & ConsoleFormattingFeature.Errors) == 0) {
                 throw new ArgumentException("ErrorLayout requires the Errors feature.");
             }
-            if (!Enum.IsDefined(typeof(ShellPromptLayout), options.PromptLayout) || (options.PromptSegments & ~ShellPromptSegments.All) != 0) {
-                throw new ArgumentException("Unknown shell prompt layout or segments.", nameof(options));
-            }
-            if ((options.PromptLayout != ShellPromptLayout.Compact || options.PromptSegments != ShellPromptSegments.All)
-                && (wanted & ConsoleFormattingFeature.Prompt) == 0) { throw new ArgumentException("PromptLayout and PromptSegments require the Prompt feature."); }
             if (options.ProfileSnippet) {
                 foreach (string line in ConsoleFormatting.ProfileSnippet(Convert.ToString(source.SessionState.PSVariable.GetValue("PROFILE"), System.Globalization.CultureInfo.InvariantCulture), options)) {
                     source.WriteObject(line);

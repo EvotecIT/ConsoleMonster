@@ -6,28 +6,30 @@ using System.Management.Automation.Host;
 using System.Management.Automation.Language;
 using System.Reflection;
 using System.Resources;
+using System.Management.Automation.Runspaces;
+using ConsoleMonster.Prompts;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Localization;
 using ConsoleMonster.Widgets;
 
 namespace ConsoleMonster.PowerShell {
     /// <summary>Owns the global prompt slot, its original script block, and one bounded git cache.</summary>
-    internal sealed class PromptInstallation {
+    internal sealed partial class PromptInstallation {
         private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
         private static readonly ResourceManager Messages = new ResourceManager("ConsoleMonster.PowerShell.Formatting.PromptMessages", typeof(PromptInstallation).Assembly);
         private readonly SessionState _session;
         private readonly PSModuleInfo _module;
         private readonly ScriptBlock? _saved;
         private FunctionInfo? _original;
-        private readonly PromptGitCache _git = new PromptGitCache();
+        private readonly PromptEngine _segmentsEngine = new PromptEngine();
+        private readonly PromptHostSnapshot _snapshot;
         private readonly NativeFormattingProperties _editorProperties = new NativeFormattingProperties();
         private readonly object _engine;
         private readonly PropertyInfo _success;
         private readonly PropertyInfo _position;
         private ScriptBlock? _installed;
         private bool _removed;
-        private ShellPromptLayout _layout;
-        private ShellPromptSegments _segments;
+        private PromptConfiguration _configuration = new PromptConfiguration();
         private readonly List<PSObject> _editors = new List<PSObject>();
         private string? _continuation;
         private int? _extraPromptLines;
@@ -39,11 +41,14 @@ namespace ConsoleMonster.PowerShell {
             _engine = engine;
             _success = success;
             _position = position;
+            _snapshot = new PromptHostSnapshot(_session, Runspace.DefaultRunspace);
+            _segmentsEngine.Changed += OnSegmentChanged;
         }
 
         internal static bool Install(PSCmdlet cmdlet, ConsoleFormattingOptions options) {
             FormattingSessionState state = FormattingSessionState.Current;
-            if (state.Prompt != null) { state.Prompt.Configure(cmdlet, options); return true; }
+            PromptConfiguration configuration = PromptSettings.Effective(state, cmdlet.WriteWarning);
+            if (state.Prompt != null) { state.Prompt.Configure(cmdlet, configuration); return true; }
             ScriptBlock? original = FormatCommandInstallation.GlobalFunction(cmdlet.SessionState, "prompt");
             // Leave native binding and pipeline lifecycle intact for signatures a display-only wrapper cannot proxy.
             ScriptBlockAst? ast = original?.Ast as ScriptBlockAst ?? (original?.Ast as FunctionDefinitionAst)?.Body;
@@ -94,28 +99,34 @@ namespace ConsoleMonster.PowerShell {
                 FormatCommandInstallation.SetGlobalFunction(cmdlet.SessionState, "prompt", prompt);
                 installation._installed = FormatCommandInstallation.GlobalFunction(cmdlet.SessionState, "prompt");
                 state.Prompt = installation;
-                installation.Configure(cmdlet, options);
+                installation.Configure(cmdlet, configuration);
                 return true;
-            } catch { installation._git.Dispose(); throw; }
+            } catch {
+                if (ReferenceEquals(state.Prompt, installation)) { Remove(state); }
+                else { installation.DisposeEditor(); }
+                throw;
+            }
         }
 
-        private void Configure(PSCmdlet cmdlet, ConsoleFormattingOptions options) {
+        internal void Configure(PSCmdlet cmdlet, PromptConfiguration configuration) {
+            ReleaseInput();
             RestoreEditor();
             _editors.Clear();
             _continuation = null;
             if (!OwnsPrompt()) { return; }
-            _layout = options.PromptLayout;
-            _segments = options.PromptSegments;
-            if (_layout != ShellPromptLayout.TwoLine) { return; }
+            _configuration = configuration;
             try {
                 var profile = Terminal.GetCurrentProfile();
+                ConfigureInput(cmdlet, profile);
+                if (_configuration.Layout != PromptLayout.TwoLine) { return; }
                 _continuation = ReadLineFormattingInstallation.MayStyle(cmdlet, profile)
                     ? ShellPrompt.Continuation(new RenderContext(profile, Terminal.Theme)) : null;
                 foreach (PSObject editor in ReadLineFormattingInstallation.LoadedOptions(cmdlet)) {
                     _editors.Add(editor);
                 }
-                SetEditorPrompt((_segments & ~ShellPromptSegments.Status) == 0 ? 0 : 1);
-            } catch (Exception error) when (NativeFormattingProperties.Unavailable(error)) {
+                SetEditorPrompt(System.Linq.Enumerable.Any(System.Linq.Enumerable.Concat(_configuration.Left, _configuration.Right), name => name != "status") ? 1 : 0);
+            } catch (Exception error) when (NativeFormattingProperties.Unavailable(error) || error is TargetInvocationException) {
+                ReleaseInput();
                 // The shell prompt still works when the optional editor cannot expose its options.
             }
         }
@@ -158,29 +169,24 @@ namespace ConsoleMonster.PowerShell {
         private Invocation Invoke(bool succeeded, InvocationInfo invocation, PSHost host, object[] stack) {
             Invocation frame = new Invocation(this, succeeded, invocation);
             try {
+                int redraw = System.Threading.Volatile.Read(ref _redraw);
+                if (!_removed && redraw != 0 && _lastSnapshot is PromptContext previous) {
+                    frame.Text = RenderPrompt(previous, reprint: true, transient: redraw == 2);
+                    return frame;
+                }
                 bool shellPrompt = !_removed && IsHostPromptCall(invocation, host, stack);
                 if (!shellPrompt || !DirectHost(host)) {
                     if (shellPrompt && _extraPromptLines.HasValue) { RestoreEditor(); }
                     if (_original == null) { frame.Text = NativePrompt(); }
                     return frame;
                 }
-                PathInfo location = _session.Path.CurrentLocation;
-                (string? branch, bool dirty) = (_segments & ShellPromptSegments.Git) != 0 && string.Equals(location.Provider.Name, "FileSystem", StringComparison.OrdinalIgnoreCase)
-                    ? _git.Read(location.ProviderPath) : (null, false);
-                TimeSpan duration = TimeSpan.Zero;
-                // History measures completed commands already. Never replace a PSReadLine callback to time input.
-                if ((_segments & ShellPromptSegments.Duration) != 0) {
-                    using (System.Management.Automation.PowerShell history = System.Management.Automation.PowerShell.Create(RunspaceMode.CurrentRunspace)) {
-                        var records = history.AddCommand("Microsoft.PowerShell.Core\\Get-History").AddParameter("Count", 1).Invoke();
-                        if (records.Count > 0 && records[0].Properties["StartExecutionTime"]?.Value is DateTime start
-                            && records[0].Properties["EndExecutionTime"]?.Value is DateTime end && end >= start) { duration = end - start; }
-                    }
-                }
-                ShellPrompt prompt = new ShellPrompt { Path = location.Path, Home = Convert.ToString(_session.PSVariable.GetValue("HOME")),
-                    Branch = branch, Dirty = dirty, Succeeded = succeeded, Duration = duration, Layout = _layout, Segments = _segments };
-                var profile = Terminal.GetCurrentProfile();
-                frame.Text = prompt.ToAnsi(new RenderContext(profile, Terminal.Theme), Math.Max(1, profile.Width - 1));
-                SetEditorPrompt(frame.Text.IndexOf('\n') >= 0 ? 1 : 0);
+                PromptContext context = _snapshot.Capture(_configuration, _segmentsEngine, succeeded);
+                _hint = null;
+                _lastSnapshot = context;
+                _awaitingInput = true;
+                System.Threading.Interlocked.Exchange(ref _repaints, 0);
+                System.Threading.Interlocked.Exchange(ref _hintRepaints, 0);
+                frame.Text = RenderPrompt(context, reprint: false, transient: false);
                 return frame;
             } catch { frame.Restore(); throw; }
         }
@@ -236,17 +242,23 @@ namespace ConsoleMonster.PowerShell {
         }
 
         private bool DirectHost(PSHost host) =>
-            Convert.ToInt32(_session.PSVariable.GetValue("nestedPromptLevel")) == 0
-                && _session.PSVariable.GetValue("PSSenderInfo") == null
+            _session.PSVariable.GetValue("PSSenderInfo") == null
                 && Terminal.IsConsole(Terminal.Target) && !Terminal.GetCurrentProfile().IsContinuousIntegration
                 && FormatCommandRouter.IsUnrecorded(host);
+
+        internal IReadOnlyList<PromptSegmentReading> Readings => _segmentsEngine.Readings;
+
+        internal void DisposeEditor() {
+            ReleaseInput();
+            _segmentsEngine.Dispose();
+            RestoreEditor();
+        }
 
         internal static void Remove(FormattingSessionState state) {
             PromptInstallation? installation = state.Prompt;
             if (installation == null) { return; }
             installation._removed = true;
-            installation._git.Dispose();
-            installation.RestoreEditor();
+            installation.DisposeEditor();
             if (installation.OwnsPrompt()) {
                 if (installation._saved == null) { FormatCommandInstallation.RemoveGlobalFunction(installation._module, "prompt"); }
                 else { FormatCommandInstallation.SetGlobalFunction(installation._session, "prompt", installation._saved); }

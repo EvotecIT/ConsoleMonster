@@ -771,7 +771,7 @@
     },
     {
       "verb": "Show",
-      "count": 15,
+      "count": 16,
       "commands": [
         {
           "name": "Show-Console",
@@ -827,6 +827,11 @@
           "name": "Show-ConsolePresentation",
           "synopsis": "Presents a scripted demo one command at a time in a real shell.",
           "url": "/powershell/commands/show-consolepresentation/"
+        },
+        {
+          "name": "Show-ConsolePrompt",
+          "synopsis": "Previews the ConsoleMonster shell prompt without installing it.",
+          "url": "/powershell/commands/show-consoleprompt/"
         },
         {
           "name": "Show-ConsoleReplay",
@@ -991,7 +996,7 @@
     },
     {
       "verb": "Get",
-      "count": 4,
+      "count": 5,
       "commands": [
         {
           "name": "Get-ConsoleCapability",
@@ -1007,6 +1012,11 @@
           "name": "Get-ConsoleFormatting",
           "synopsis": "Shows the formatting features enabled in this runspace.",
           "url": "/powershell/commands/get-consoleformatting/"
+        },
+        {
+          "name": "Get-ConsolePrompt",
+          "synopsis": "Gets the prompt configuration or the most recent segment observations.",
+          "url": "/powershell/commands/get-consoleprompt/"
         },
         {
           "name": "Get-ConsoleSetting",
@@ -1055,12 +1065,17 @@
     },
     {
       "verb": "Set",
-      "count": 3,
+      "count": 4,
       "commands": [
         {
           "name": "Set-ConsoleFormValue",
           "synopsis": "Sets field values of a form, whether or not it is shown.",
           "url": "/powershell/commands/set-consoleformvalue/"
+        },
+        {
+          "name": "Set-ConsolePrompt",
+          "synopsis": "Sets the shell prompt's presentation and segments.",
+          "url": "/powershell/commands/set-consoleprompt/"
         },
         {
           "name": "Set-ConsoleSetting",

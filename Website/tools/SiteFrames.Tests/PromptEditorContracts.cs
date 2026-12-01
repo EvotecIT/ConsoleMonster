@@ -1,0 +1,69 @@
+using System;
+using System.IO;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using SiteFrames.Capture;
+using SiteFrames.Vt;
+using Xunit;
+
+namespace SiteFrames.Tests {
+    /// <summary>Qualifies the prompt bindings against each installed PowerShell editor on an attached console.</summary>
+    public sealed class PromptEditorContracts {
+        [NativeEditorTheory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void PromptChainsAndRestoresTheEnterBinding(bool custom) {
+            string root = Repository();
+            string script = Path.Combine(root, "Website", "tools", "SiteFrames", "Capture", "PromptEditorProbe.ps1");
+            string module = Path.Combine(root, "Module", "ConsoleMonster.psd1");
+            foreach (PowerShellHost host in PowerShellHost.Available) {
+                var environment = PowerShellRunner.Environment("Dark", color: "none", mode: "interactive");
+                environment["CONSOLEMONSTER_DEVELOPMENT_CONFIGURATION"] = NativeEditorTheoryAttribute.Configuration;
+                string[] args = custom ? new[] { "-NoLogo", "-NoProfile", "-NoExit", "-File", script, "-ModulePath", module, "-Custom" }
+                    : new[] { "-NoLogo", "-NoProfile", "-NoExit", "-File", script, "-ModulePath", module };
+                const string command = "Disable-ConsoleFormatting -Feature Prompt; $e = (Get-PSReadLineKeyHandler -Bound | Where-Object Key -EQ 'Enter').Function; [Console]::WriteLine(('EDITOR_RESTORED={0}|CHAINED={1}' -f ($e -eq $global:CMOriginalEnter),$global:CMAcceptCount)); exit";
+                var chunks = TerminalCapture.Run(host.Executable, args, 120, 25, environment, root, TimeSpan.FromSeconds(45),
+                    inputText: command, readyMarker: "CM_PROMPT_READY", completionText: "\r");
+                var output = new StringBuilder();
+                foreach (OutputChunk chunk in chunks) { output.Append(Encoding.UTF8.GetString(chunk.Data)); }
+                string text = output.ToString();
+                Match installed = Regex.Match(text, @"CM_EDITOR:(\d+\.\d+(?:\.\d+){0,2})\|ConsoleMonster:Enter\|(\d)");
+                Assert.True(installed.Success, text);
+                bool hints = Version.Parse(installed.Groups[1].Value) >= new Version(2, 1);
+                Assert.Equal(hints ? "1" : "0", installed.Groups[2].Value);
+                Assert.Equal(hints && !custom, text.Contains("CM_TRANSIENT_MARK", StringComparison.Ordinal));
+                Assert.Contains("EDITOR_RESTORED=True|CHAINED=" + (custom ? "1" : "0"), text);
+            }
+        }
+
+        [NativeEditorTheory]
+        [InlineData("CM_ASYNC_BRANCH")]
+        public void GitRefreshesOnTheEditorThreadBeforeTheFirstKey(string name) {
+            string root = Repository();
+            string scratch = Path.Combine(Path.GetTempPath(), "cm-prompt-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(scratch);
+            try {
+                using (Process git = Process.Start(new ProcessStartInfo {
+                    FileName = "git", Arguments = "init --quiet -b " + name, WorkingDirectory = scratch, CreateNoWindow = true, UseShellExecute = false
+                })!) {
+                    Assert.True(git.WaitForExit(5000) && git.ExitCode == 0);
+                }
+                string script = Path.Combine(root, "Website", "tools", "SiteFrames", "Capture", "PromptEditorProbe.ps1");
+                string module = Path.Combine(root, "Module", "ConsoleMonster.psd1");
+                foreach (PowerShellHost host in PowerShellHost.Available) {
+                    var environment = PowerShellRunner.Environment("Dark", color: "none", mode: "interactive");
+                    environment["CONSOLEMONSTER_DEVELOPMENT_CONFIGURATION"] = NativeEditorTheoryAttribute.Configuration;
+                    var chunks = TerminalCapture.Run(host.Executable, new[] {
+                        "-NoLogo", "-NoProfile", "-NoExit", "-File", script, "-ModulePath", module, "-Async"
+                    }, 120, 25, environment, scratch, TimeSpan.FromSeconds(15), inputText: "exit", readyMarker: name, completionText: "\r");
+                    Assert.Contains(chunks, chunk => Encoding.UTF8.GetString(chunk.Data).Contains(name, StringComparison.Ordinal));
+                }
+            } finally { Directory.Delete(scratch, true); }
+        }
+
+        private static string Repository([CallerFilePath] string source = "") =>
+            Path.GetFullPath(Path.Combine(Path.GetDirectoryName(source)!, "..", "..", ".."));
+    }
+}
