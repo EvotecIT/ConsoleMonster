@@ -1,0 +1,17 @@
+Runs an assessment against a forest.
+
+Usage
+  testimox run [options] <forest>
+  testimox run --list-rules
+
+Options
+  <forest>                   Required. The forest to assess.
+
+  Output
+  --report [path]            Writes the HTML report; without a path it goes next to the
+                             data.
+  --format <html|word|json>  The report format.  [default: html]
+
+  Selection
+  --rule <name>[,<name>...]  Runs only these rules.
+  --workers <count>          The most checks that run at once.  [default: 4]

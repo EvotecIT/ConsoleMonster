@@ -139,6 +139,18 @@ namespace ConsoleMonster.Help {
 
         /// <summary>The description, or null.</summary>
         public string? Description { get; set; }
+
+        /// <summary>The heading command-line help lists the option under (for example <c>Output</c>), or null for the main list.</summary>
+        public string? Group { get; set; }
+
+        /// <summary>Whether the value may be left out (<c>--report [path]</c> instead of <c>--report &lt;path&gt;</c>).</summary>
+        public bool ValueOptional { get; set; }
+
+        /// <summary>
+        /// The literal syntax command-line help shows instead of the names and type (for example
+        /// <c>--filter &lt;rule&gt;[,&lt;rule&gt;...]</c>), or null to build it.
+        /// </summary>
+        public string? Syntax { get; set; }
     }
 
     /// <summary>One example: a title, the code and the remarks.</summary>
