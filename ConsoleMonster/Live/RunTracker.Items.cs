@@ -53,13 +53,13 @@ namespace ConsoleMonster.Live {
 
         /// <summary>Completes a declared item exactly once, retaining its message and duration.</summary>
         /// <param name="index">Zero-based input position.</param>
-        /// <param name="outcome">Pass, Fail, Warn or Skip.</param>
+        /// <param name="outcome">Pass, Fail, Warn, Skip, Error, Investigate or NotRun.</param>
         /// <param name="message">Full literal completion message.</param>
         /// <param name="duration">Explicit duration, or null to use the running clock.</param>
         /// <param name="timedOut">Whether the item's failure was a timeout.</param>
         /// <returns>The new completion, or null if it was already completed.</returns>
         public RunItemSnapshot? FinishItem(int index, StatusKind outcome, string? message = null, TimeSpan? duration = null, bool timedOut = false) {
-            if (!IsTerminal(outcome)) { throw new ArgumentOutOfRangeException(nameof(outcome), "Use Pass, Fail, Warn or Skip."); }
+            if (!IsTerminal(outcome)) { throw new ArgumentOutOfRangeException(nameof(outcome), "Use Pass, Fail, Warn, Skip, Error, Investigate or NotRun."); }
             if (duration < TimeSpan.Zero) { throw new ArgumentOutOfRangeException(nameof(duration)); }
             lock (_gate) {
                 CheckItem(index);
@@ -78,7 +78,8 @@ namespace ConsoleMonster.Live {
         private void CheckItem(int index) {
             if (index < 0 || index >= _items.Length) { throw new ArgumentOutOfRangeException(nameof(index)); }
         }
-        internal static bool IsTerminal(StatusKind state) => state == StatusKind.Pass || state == StatusKind.Fail || state == StatusKind.Warn || state == StatusKind.Skip;
+        internal static bool IsTerminal(StatusKind state) => state == StatusKind.Pass || state == StatusKind.Fail || state == StatusKind.Warn || state == StatusKind.Skip
+            || state == StatusKind.Error || state == StatusKind.Investigate || state == StatusKind.NotRun;
 
         private RunItemSnapshot ItemAt(int index, TimeSpan now) {
             TimeSpan duration = _running.TryGetValue(index, out RunActivity? active) ? now - active.Started : _durations[index];

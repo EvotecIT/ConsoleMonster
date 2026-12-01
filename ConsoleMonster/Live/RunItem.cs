@@ -21,8 +21,10 @@ namespace ConsoleMonster.Live {
         public string Label { get; }
         /// <summary>The target, or an empty string.</summary>
         public string Target { get; }
-        /// <summary>The group, or an empty string.</summary>
+        /// <summary>The group (the category a check belongs to), or an empty string. The dashboard's groups and map rows use it.</summary>
         public string Group { get; }
+        /// <summary>How serious a failure of this item is (its band), or null; the dashboard ranks problems worst first by it.</summary>
+        public Severity? Severity { get; set; }
         /// <summary>The name followed by its optional target, for logs and activity rows.</summary>
         public string DisplayName => Label + (Target.Length > 0 ? " · " + Target : "");
         /// <summary>The display name, so a listed item (a PowerShell table of run results) shows its name rather than its type.</summary>
@@ -67,7 +69,8 @@ namespace ConsoleMonster.Live {
         public TimeSpan? Remaining => Rate > 0 && Total > Done ? TimeSpan.FromSeconds(Math.Min(TimeSpan.MaxValue.TotalSeconds / 2, (Total - Done) / Rate)) : (Done == Total ? TimeSpan.Zero : (TimeSpan?)null);
         /// <summary>Formats the same compact progress line used by CI output.</summary>
         /// <returns>Completion counts, ETA and throughput in items per minute.</returns>
-        public string ProgressLine() => Done + "/" + Total + " · " + Passed + " passed · " + Failed + " failed · " + Warned + " warnings · " + Skipped + " skipped · ETA "
+        public string ProgressLine() => Done + "/" + Total + " · " + Passed + " passed · " + Failed + " failed · " + Warned + " warnings · " + Skipped + " skipped"
+            + (Errors > 0 ? " · " + Errors + " errored" : "") + (Investigate > 0 ? " · " + Investigate + " to investigate" : "") + (NotRun > 0 ? " · " + NotRun + " not run" : "") + " · ETA "
             + (Remaining.HasValue ? NumberFormat.Duration(Remaining.Value) : "--") + " · " + (Rate * 60).ToString("0.0", CultureInfo.InvariantCulture) + "/min";
     }
 }
