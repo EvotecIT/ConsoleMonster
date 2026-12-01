@@ -741,7 +741,9 @@ Invoke-ConsolePester -Configuration $config -FullScreen -Path .\pester.html -Pas
   running test is shown under them. On the full screen there are also the failures (expected against actual, with the
   differing characters underlined, and the file and line as a link), the slowest tests and a histogram of durations.
 - When the run ends, a table of results by file, the failures and the totals go to the scrollback. `-ExportHtml` saves
-  the final dashboard. In CI, jobs and redirected output there is one line per failure and a summary line.
+  the final dashboard, and the summary ends with its path (a link where the terminal supports links). In CI, jobs and
+  redirected output there is one line per failure, a progress line every 30 seconds and a summary line; Azure Pipelines
+  also shows the task's progress.
 - Write-Host, warnings, errors and other records the tests write appear above the inline area, and one-shot
   ConsoleMonster output (tables, panels, markup) is printed there too instead of over the frame.
 - Pester has no public reporter API, so the live view uses Pester's internal plugin steps through a guarded adapter.
@@ -750,6 +752,74 @@ Invoke-ConsolePester -Configuration $config -FullScreen -Path .\pester.html -Pas
   Windows PowerShell 5.1 and PowerShell 7. [Docs/Pester-Upstream-Proposal.md](Pester-Upstream-Proposal.md) describes the public
   hook that would replace the adapter.
 - The view is a plain widget (`TestRunView` over a `TestRun`), so other test frameworks can feed it from C#.
+
+### Assessment results
+
+Assessment engines feed the same `TestRun` with richer records. Besides Pass, Fail and Skip, a record can end as
+`Error` (the check threw or timed out: no verdict, which is not a failure), `Investigate` (needs a human look) or
+`NotRun` (deliberately not executed). A record can also carry a `Group` (the product or area it belongs to), a
+`Severity`, and for skipped and not-run checks a `ReasonCode` or `Reason`.
+
+```csharp
+run.TestFinished(new TestRecord(file, "MT.1003 Break-glass accounts are excluded", StatusKind.Fail) {
+    Group = "Entra ID", Severity = Severity.High, Message = "Expected 2, but got 0."
+});
+run.TestFinished(new TestRecord(file, "EXO.1001 Mailbox auditing", StatusKind.NotRun)
+    .Group("Exchange Online").ReasonCode("ServiceNotConnected"));
+
+Terminal.Write(new TestRunSummary(run.Snapshot()) { GroupLabel = "Product", ReportPath = reportPath });
+```
+
+- Once a record names a group, `TestRunSummary` counts by group instead of by file (records without a group count under
+  their file's name). Error, Investigate and Not run columns appear when the run has such results, and a Severity
+  column shows the worst severity among the records that did not pass, per group and in the totals.
+- Skipped and not-run records are counted by reason under the table (`Not run: ServiceNotConnected 3`).
+- `ReportPath` (a path or a URL) ends the summary with a `Report:` line, a link where the terminal supports links.
+- `TestRecord.ParseStatus` reads Error, Errored and Timeout as `Error`, Investigate as `Investigate`, and NotRun and
+  NotExecuted as `NotRun`; Inconclusive stays a warning. The Markdown export (and the CI job summary) carries the
+  same columns, the reasons and the report link.
+- In append-only output, `TestRunText.Heartbeat(heartbeat, snapshot, glyphs)` writes a progress line with the
+  problems so far when the `ProgressHeartbeat` says one is due (see [CI progress](#ci-progress-heartbeat)).
+
+### CI progress heartbeat
+
+A long run in a CI log shows nothing between failures. `ProgressHeartbeat` writes one plain line every `Every` items
+or every `Interval` (30 seconds by default), and in Azure Pipelines also moves the task's progress with
+`##vso[task.setprogress]`. GitHub Actions and GitLab CI have no progress command, so there it is only the line.
+
+```csharp
+var heartbeat = new ProgressHeartbeat("Checks").Every(100);
+foreach (Check check in checks) {
+    Run(check);
+    heartbeat.Update(++done, checks.Count, failed > 0 ? failed + " failed" : null);
+}
+// Checks: 300/1200 (25%) · 4 failed · 00:01:12
+```
+
+`ContinuousIntegration.ReportProgress(percent, label)` sets the Azure progress on its own and returns false elsewhere.
+Use the heartbeat only for append-only output; an interactive terminal draws a live view instead.
+
+### When another component owns the screen
+
+A full-screen dashboard that is not a ConsoleMonster session (a host's own display, another library's TUI) can declare
+that it owns the screen. Until the scope ends, console output from every thread uses stream mode: live views, progress
+and dashboards write append-only lines, and prompts that redraw do not start, so nothing draws over the owner's frames.
+
+```csharp
+using (Terminal.UseScreenOwner("Maester dashboard")) {
+    RunChecks();   // ConsoleMonster progress inside writes stream lines
+}
+```
+
+```powershell
+$screen = [ConsoleMonster.Terminal]::UseScreenOwner('My dashboard')
+try { Invoke-Checks } finally { $screen.Dispose() }
+```
+
+`Terminal.ScreenOwner` names the current owner. Plain output stays plain, and output sent to another target (a
+recording, `Use-ConsoleTarget`) or a session given its own `Profile` or `Output` is not affected. For a child process,
+`CONSOLEMONSTER_MODE=stream` does the same. ConsoleMonster's own live frames are written as synchronized updates
+(DEC mode 2026), so a terminal that supports them never shows a half-drawn frame; terminals that do not ignore it.
 ## Errors and exceptions
 
 ```powershell

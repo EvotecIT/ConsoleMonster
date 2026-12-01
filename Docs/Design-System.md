@@ -83,6 +83,14 @@ cards and dialogs always use Accent.
 | running | spinner (●) | spinner (*) | [BUSY] | Running |
 | queued | ○ | . | [WAIT] | Pending |
 | info | ◆ | i | [INFO] | Info |
+| error (could not run to a verdict) | ‼ | E | [ERROR] | Gap |
+| investigate (needs a human look) | ? | ? | [REVIEW] | Warn |
+| not run (deliberately not executed) | Ø | / | [NOTRUN] | Muted |
+
+Error, Investigate and NotRun reuse existing roles, so every theme, scheme and theme file covers them: an error takes the
+evidence-gap colour of `Severity.CouldNotEvaluate` rather than the failure colour, and its symbol differs from the fail
+symbol, so the two read apart without colour. Counts that only know three problem kinds (lanes) add errors to failures
+and results to investigate to warnings.
 
 `IGlyphSet.StatusSymbol` gives the one-cell symbol (lane markers, activity rows). `IGlyphSet.StatusMarker` gives the
 marker for status columns (status lists, phases, the dashboard header). `RenderContext.Spinner()` is the running
@@ -173,9 +181,15 @@ one cell wide in every tier.
   `expected` and `actual` (labels Muted, values in Pass and Fail, the differing characters underlined) or up to three
   message lines, then the file and line as a link in Muted.
 - **Summary:** a table of results by file whose status cell is the row's one colour signal, a totals row, the failures,
-  and a closing line with the outcome in its status colour and the totals in Muted.
-- **Stream output:** one line per failure (`✗ Block › test: expected 4, actual 3 (File.Tests.ps1:12)`) and one summary
-  line, with the separators of the tier.
+  and a closing line with the outcome in its status colour and the totals in Muted. When records name a group, the table
+  counts by group under the caller's `GroupLabel`. Error, Investigate and Not run columns appear only when the run has
+  such results, and a Severity column (the worst severity among results that did not pass, as a severity cell) only
+  when records carry severities. Skip and not-run reasons follow the table as one line per status (the status symbol
+  and word, then `reason count` items separated as facts). A report path ends the summary as `Report: path`, underlined
+  and linked where links are supported.
+- **Stream output:** one line per failure or error (`✗ Block › test: expected 4, actual 3 (File.Tests.ps1:12)`), a
+  heartbeat line every 30 seconds (`Tests: 120/450 (26%) · 3 failed · 00:01:12`) and one summary line, with the
+  separators of the tier.
 
 ## Hierarchy
 
