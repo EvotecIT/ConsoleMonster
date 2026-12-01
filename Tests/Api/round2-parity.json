@@ -26095,6 +26095,14 @@
       "Disposition": "CSharpOnly"
     },
     {
+      "CSharpType": "ConsoleMonster.Frames.Distribution",
+      "Member": "WorstFirst",
+      "CSharpTypeName": "System.Boolean",
+      "Reason": "A script-built frame keeps this default; C# sets it, as module views do.",
+      "Alternative": "New-ConsoleDashboardFrame builds the frame from records; set this member from C# or a module's registered view.",
+      "Disposition": "CSharpOnly"
+    },
+    {
       "CSharpType": "ConsoleMonster.Frames.GroupedColumn`1",
       "Member": "AlignRight",
       "CSharpTypeName": "System.Boolean",
@@ -26232,6 +26240,14 @@
     },
     {
       "CSharpType": "ConsoleMonster.Help.CommandLineHelp",
+      "Member": "Program",
+      "CSharpTypeName": "System.String",
+      "Reason": "PowerShell reads Program from native Get-Help/command metadata; C# application hosts construct their own help model.",
+      "Alternative": "Show-ConsoleHelp reads the actual native command/help topic.",
+      "Disposition": "RuntimeModel"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Help.CommandLineHelp",
       "Member": "Usage",
       "CSharpTypeName": "System.String",
       "Reason": "PowerShell reads Usage from native Get-Help/command metadata; C# application hosts construct their own help model.",
@@ -26288,6 +26304,14 @@
     },
     {
       "CSharpType": "ConsoleMonster.Help.HelpParameter",
+      "Member": "Group",
+      "CSharpTypeName": "System.String",
+      "Reason": "PowerShell reads Group from native Get-Help/command metadata; C# application hosts construct their own help model.",
+      "Alternative": "Show-ConsoleHelp reads the actual native command/help topic.",
+      "Disposition": "RuntimeModel"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Help.HelpParameter",
       "Member": "Named",
       "CSharpTypeName": "System.Boolean",
       "Reason": "PowerShell reads Named from native Get-Help/command metadata; C# application hosts construct their own help model.",
@@ -26320,9 +26344,25 @@
     },
     {
       "CSharpType": "ConsoleMonster.Help.HelpParameter",
+      "Member": "Syntax",
+      "CSharpTypeName": "System.String",
+      "Reason": "PowerShell reads Syntax from native Get-Help/command metadata; C# application hosts construct their own help model.",
+      "Alternative": "Show-ConsoleHelp reads the actual native command/help topic.",
+      "Disposition": "RuntimeModel"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Help.HelpParameter",
       "Member": "Type",
       "CSharpTypeName": "System.String",
       "Reason": "PowerShell reads Type from native Get-Help/command metadata; C# application hosts construct their own help model.",
+      "Alternative": "Show-ConsoleHelp reads the actual native command/help topic.",
+      "Disposition": "RuntimeModel"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Help.HelpParameter",
+      "Member": "ValueOptional",
+      "CSharpTypeName": "System.Boolean",
+      "Reason": "PowerShell reads ValueOptional from native Get-Help/command metadata; C# application hosts construct their own help model.",
       "Alternative": "Show-ConsoleHelp reads the actual native command/help topic.",
       "Disposition": "RuntimeModel"
     },
@@ -27279,6 +27319,14 @@
       "Reason": "PowerShell supplies the last native/pipeline outcome; a C# shell host supplies its own command result.",
       "Alternative": "Enable-ConsoleFormatting -Include Prompt obtains this data from the owning PowerShell session.",
       "Disposition": "RuntimeOwned"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.StatusItem",
+      "Member": "Children",
+      "CSharpTypeName": "System.Collections.Generic.IList`1[ConsoleMonster.Widgets.StatusItem]",
+      "Reason": "Nested rows are added from C# with StatusList.Child; PowerShell status records stay one level.",
+      "Alternative": "Build the status list in C# or a module's registered view when rows need nested details.",
+      "Disposition": "CSharpOnly"
     },
     {
       "CSharpType": "ConsoleMonster.Widgets.TextBlock",
@@ -30864,6 +30912,7 @@
     "ConsoleMonster.Widgets.Rule",
     "ConsoleMonster.Widgets.RunCompletion",
     "ConsoleMonster.Widgets.RunDashboard",
+    "ConsoleMonster.Widgets.RunDashboardSection",
     "ConsoleMonster.Widgets.RunProgress",
     "ConsoleMonster.Widgets.RunSummary",
     "ConsoleMonster.Widgets.RunView",

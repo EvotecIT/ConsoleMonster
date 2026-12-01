@@ -94,7 +94,10 @@ the same symbol as the header counts, and a file whose tests were all not run ke
 symbol; only skipped files fold into the skipped line.
 
 `IGlyphSet.StatusSymbol` gives the one-cell symbol (lane markers, activity rows). `IGlyphSet.StatusMarker` gives the
-marker for status columns (status lists, phases, the dashboard header). `RenderContext.Spinner()` is the running
+marker for status columns (status lists, phases, the dashboard header). Every status column of one profile uses the same marker, so
+redirected output shows `▲` and plain output `[WARN]` for a warning; hosts derive other destinations with
+`TerminalProfile.WithRedirectedOutput()` or `WithPlainOutput()` so their markers match. A status list row can have child rows (`StatusList.Child`), indented under its
+label with their own marker; a plain detail row uses the neutral marker. `RenderContext.Spinner()` is the running
 symbol for live widgets, so lanes, phases, status lists, activities and spinners turn together. Destructive questions
 use the warn symbol in the Warn colour.
 

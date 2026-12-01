@@ -431,7 +431,7 @@ bool go = Prompt.Confirm("Continue?", true);
 | Selection | Fuzzy filter, groups, hotkeys (`/` filters then), badges, descriptions, disabled choices with their reason, a preview pane beside or below the list. |
 | Multi-selection | Tri-state group checkboxes (Space toggles a group; ←→ collapse it), Ctrl+A all, Ctrl+N none, Ctrl+T invert, Ctrl+O selected only, minimum and maximum, a live count. |
 | Text | Default (Enter accepts it, Tab edits it), placeholder, required, length, pattern and scriptblock validation shown inline, history. |
-| Secret | Masked or hidden, Ctrl+R reveals it; a SecureString in PowerShell unless `-AsPlainText`. |
+| Secret | Masked or hidden, Ctrl+R reveals it; a SecureString in PowerShell unless `-AsPlainText`, and in C# with `Prompt.SecureSecret` or `SecretPrompt.ShowSecure` (`Show` returns the string). |
 | Number | Whole or decimal, minimum and maximum, Up and Down step. |
 | Path | Folder entries listed while typing, Tab completes, must-exist and file/folder checks. |
 | Confirm | Y/N answer at once, the default focused; `-TypedConfirmation` for destructive actions. |
@@ -811,11 +811,6 @@ using (Terminal.UseScreenOwner("Maester dashboard")) {
 }
 ```
 
-```powershell
-$screen = [ConsoleMonster.Terminal]::UseScreenOwner('My dashboard')
-try { Invoke-Checks } finally { $screen.Dispose() }
-```
-
 `Terminal.ScreenOwner` names the current owner. Plain output stays plain, and output sent to another target (a
 recording, `Use-ConsoleTarget`) or a session given its own `Profile` or `Output` is not affected. For a child process,
 `CONSOLEMONSTER_MODE=stream` does the same. ConsoleMonster's own live frames are written as synchronized updates
@@ -1096,6 +1091,31 @@ Show-ConsoleApp -Title 'Settings' -Content { $matrix }
 honours the caller's `-WhatIf` (preview only, `$false`) and `-Confirm:$false` or `-Force` (no question). In C#:
 `ObjectDiff.Compare(before, after, options)`, `new ChangeView(changes)` and `ChangePreview.Confirm(changes)`.
 
+## Assessment dashboards
+
+`RunDashboard` draws a declared run (`RunTracker` over `RunItem`s) in a bounded height: totals, the work running now,
+the queued work, groups and the problems so far. Assessment runs add a few parts:
+
+- **Outcomes.** Items finish as Pass, Fail, Warn or Skip, and also Error, Investigate or NotRun; the counts line shows
+  the new ones once they happen and the problems list includes errors and results to investigate. `RunItem.Group` is
+  the category, `RunItem.Target` the scope, and `RunItem.Severity` the item's band.
+- **Workers.** `Workers = 4` reads "3 of 4 workers busy" and shows idle worker slots. `StartItem(index, phase)` on a
+  running item changes its phase in place.
+- **Category × target map.** `ShowMap = true` draws one row per category and one cell per target, coloured by the worst
+  outcome there. `CellMap.Cell(row, column, state)` builds the same grid for any widget.
+- **Host sections.** `Section(title, widget, priority)` or `Section(title, snapshot => widget, priority)` adds the host's
+  own part, such as a score so far. The dashboard fits every part into its height by priority: the running work (90),
+  the map (70), host sections (50 by default), groups (30) and queued work (20). When the height runs out, lower
+  priorities shrink first and then drop out; the totals and pinned problems always stay.
+- **Worst first.** `Distribution.WorstFirst` ranks buckets by state, then count, and `Add(label, count, state, detail)`
+  adds a short note after the count, which makes a "where it hurts" section.
+
+```csharp
+RunDashboard dashboard = new RunDashboard(tracker) { Title = "Assessment", Workers = 4, ShowMap = true }
+    .Section("Score so far", snapshot => new TextBlock(Score(snapshot) + " of 100 so far"), 60)
+    .Section("Where it hurts", snapshot => WorstGroups(snapshot), 40);
+```
+
 ## Rewinding runs
 
 ```powershell
@@ -1285,6 +1305,52 @@ UTF-8 file, `-Writer` a TextWriter, `-Target` any target, and with none of them 
 ```powershell
 Use-ConsoleTarget -Path .\report.txt -Width 120 { $servers | Show-ConsoleTable; Write-ConsoleText -Markup '[pass]done[/]' }
 $text = Use-ConsoleTarget -Width 80 { Get-Service | Select-Object -First 5 | Show-ConsoleTable }
+```
+
+### Standard error, redirected and plain profiles
+
+Warnings and errors that must not mix with data go to standard error with the same capability decisions as standard
+output: `Terminal.WriteError(widget)` and `Terminal.WriteErrorMarkupLine(markup)` write there, and
+`using (Terminal.Use(Terminal.ErrorTarget)) { ... }` sends a whole block. When standard error is redirected it gets the
+redirected profile (no colour, word markers, whole lines); on a terminal it keeps the console's colours and glyphs.
+
+```csharp
+Terminal.WriteError(new StatusList().Add("Development build, not licensed for production", StatusKind.Warn));
+```
+
+A host that needs "this profile, but redirected" or "but plain" asks the profile instead of building one by hand:
+`profile.WithRedirectedOutput()` gives what detection gives a redirected stream (stream mode, no colour, no VT or links,
+the Basic glyph tier at most, an unknown width), and `profile.WithPlainOutput()` what `CONSOLEMONSTER_MODE=plain` gives
+(ASCII lines without colour or escape sequences).
+
+Two rules keep logs readable:
+
+- **Whole lines when the width is unknown.** Redirected output without `COLUMNS` has no real width
+  (`TerminalProfile.IsWidthKnown` is false; `Width` is only the layout default of 80). Line widgets (status lists, text
+  blocks, facts) are then printed at the width their lines need, never wrapped or cut, so a log line stays one line.
+  Tables, panels and charts still lay out at the default width; set `COLUMNS` (or `WithSize`) to choose it. Interactive
+  output and redirected output with `COLUMNS` keep the real width for everything.
+- **One marker set per profile.** Status lists, status lines and status cells in tables take their marker from the
+  profile's glyph tier: redirected output gets the Basic tier (`▲ warning`), plain output and non-Unicode code pages get
+  ASCII (`[WARN] warning`). Two hosts writing to one log show the same marker only when they use the same profile, so a
+  host derives its second destination with `WithRedirectedOutput()` or `WithPlainOutput()` rather than choosing a tier
+  itself. `CONSOLEMONSTER_STATUS_MARKERS=words` gives word markers on every tier.
+
+### Command-line help
+
+`HelpView` draws a `HelpTopic` with a `CommandLineHelp` the way a command-line tool's `--help` reads. Set `Program` to
+the executable name: each usage line starts with it, drawn as the command, so `Usage` can hold just the forms. Options
+(`HelpParameter`) can be grouped under headings with `Group`, show an optional value as `--report [path]` with
+`ValueOptional`, and take a literal `Syntax` when the generated `names <type>` does not fit.
+
+```csharp
+HelpTopic topic = new HelpTopic("run") {
+    Synopsis = "Runs an assessment against a forest.",
+    CommandLine = new CommandLineHelp { Program = "testimox", Usage = "run [options] <forest>" }
+};
+topic.Parameters.Add(new HelpParameter("-report") { Type = "path", ValueOptional = true, Group = "Output", Description = "Writes the HTML report." });
+topic.Parameters.Add(new HelpParameter("-rule") { Syntax = "--rule <name>[,<name>...]", Group = "Selection", Description = "Runs only these rules." });
+Terminal.Write(new HelpView(topic));
 ```
 
 ## Command-line tools with System.CommandLine
