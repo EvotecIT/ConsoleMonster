@@ -218,6 +218,28 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Fact]
+        public void Render_OneRow_CountsErrorsAndResultsToInvestigate() {
+            var tracker = new RunTracker(new[] { new RunItem("threw"), new RunItem("look") }, () => TimeSpan.Zero);
+            tracker.FinishItem(0, StatusKind.Error, "timed out");
+            tracker.FinishItem(1, StatusKind.Investigate, "report-only");
+            string text = TestTerminal.RenderText(new RunDashboard(tracker), 80, 1);
+            Assert.Contains("1 errored", text);
+            Assert.Contains("1 to investigate", text);
+        }
+
+        [Fact]
+        public void Render_CountsWiderThanTheRow_WrapOntoTheirOwnLines() {
+            var tracker = new RunTracker(new[] { new RunItem("a"), new RunItem("b"), new RunItem("c"), new RunItem("d"), new RunItem("e") }, () => TimeSpan.Zero);
+            tracker.FinishItem(0, StatusKind.Pass);
+            tracker.FinishItem(1, StatusKind.Fail, "broken");
+            tracker.FinishItem(2, StatusKind.Warn, "slow");
+            tracker.FinishItem(3, StatusKind.Skip);
+            string text = TestTerminal.RenderText(new RunDashboard(tracker) { ShowGroups = false }, 50, 30);
+            Assert.Contains("1 skipped", text);
+            Assert.Contains("1 failed", text);
+        }
+
+        [Fact]
         public void Distribution_WorstFirst_RanksByStateThenCountAndKeepsDetails() {
             Distribution distribution = new Distribution { WorstFirst = true }
                 .Add("DNS", 1, HealthState.Warning, "DC03: stale zone")

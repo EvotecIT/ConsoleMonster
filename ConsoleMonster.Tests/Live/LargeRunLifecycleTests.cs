@@ -404,6 +404,24 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Fact]
+        public void ProgressLines_NewOutcomes_AreCountedOnceTheyHappen() {
+            var profile = TerminalProfile.Fixed(60, 24, ColorDepth.None, GlyphTier.Ascii);
+            var writer = new System.IO.StringWriter();
+            using (var run = new LiveRun(new[] { new RunItem("threw"), new RunItem("look") }, new LiveRunOptions {
+                Live = false, ProgressEvery = 1, ProgressInterval = TimeSpan.Zero,
+                Session = new LiveSessionOptions { Profile = profile, Target = new WriterTarget(writer, profile), CaptureConsole = false, HandleCancelKey = false, PrintFinalState = false }
+            })) {
+                run.Finished(0, StatusKind.Error, "timed out");
+                run.Finished(1, StatusKind.Investigate, "report-only");
+                run.Complete();
+            }
+            string text = writer.ToString();
+            Assert.Contains("ERROR 1", text);
+            Assert.Contains("REVIEW 1", text);
+            Assert.DoesNotContain("NOTRUN", text);
+        }
+
+        [Fact]
         public void AnInteractiveProfileWithoutVirtualTerminalUsesProgressLinesAndNoKeys() {
             var profile = new TerminalProfile(ColorDepth.None, GlyphTier.Ascii, OutputMode.Interactive, 60, 24, supportsVirtualTerminal: false);
             var writer = new System.IO.StringWriter();

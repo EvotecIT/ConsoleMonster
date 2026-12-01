@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading;
 using ConsoleMonster.Capabilities;
 using ConsoleMonster.Live;
@@ -159,6 +160,53 @@ namespace ConsoleMonster.Tests.Capabilities {
                 Assert.True(session.YieldScreen());
                 session.ReclaimScreen();
                 Assert.False(session.IsPaused);
+                session.Stop();
+            }
+        }
+
+        // A callback that moved the session out of the way before an owner took the screen does not bring it back when it
+        // returns; the session draws again only when the owner releases the screen.
+        [Fact]
+        public void WriteOutside_OwnerTakesTheScreenDuringTheCallback_DrawingWaitsForTheRelease() {
+            var output = new global::ConsoleMonster.Tests.Live.FakeOutput(live: true);
+            using (LiveSession session = new LiveSession(new ProgressBar("Build", "build") { Total = 4 }, global::ConsoleMonster.Tests.Live.LiveSessionTests.Options(output))) {
+                session.Start();
+                Assert.True(SpinWait.SpinUntil(() => output.Frames > 0, 3000));
+                session.WriteOutside(() => {
+                    Thread owner = new Thread(() => session.YieldScreen());
+                    owner.Start();
+                    Assert.True(owner.Join(TimeSpan.FromSeconds(10)));
+                });
+                int begins = output.Calls.Count(call => call == "begin");
+                int frames = output.Frames;
+                Thread.Sleep(200);
+                Assert.Equal(frames, output.Frames);
+                Assert.Equal(begins, output.Calls.Count(call => call == "begin"));
+                session.ReclaimScreen();
+                Assert.True(SpinWait.SpinUntil(() => output.Frames > frames, 3000));
+                session.Stop();
+            }
+        }
+
+        [Fact]
+        public void WriteOutside_WhileYielded_RunsOneCallbackAtATime() {
+            var output = new global::ConsoleMonster.Tests.Live.FakeOutput(live: true);
+            using (LiveSession session = new LiveSession(new ProgressBar("Build", "build") { Total = 4 }, global::ConsoleMonster.Tests.Live.LiveSessionTests.Options(output))) {
+                session.Start();
+                Assert.True(session.YieldScreen());
+                int inside = 0;
+                int most = 0;
+                Thread[] writers = Enumerable.Range(0, 4).Select(_ => new Thread(() => session.WriteOutside(() => {
+                    int now = Interlocked.Increment(ref inside);
+                    int seen;
+                    do { seen = Volatile.Read(ref most); } while (now > seen && Interlocked.CompareExchange(ref most, now, seen) != seen);
+                    Thread.Sleep(50);
+                    Interlocked.Decrement(ref inside);
+                }))).ToArray();
+                foreach (Thread writer in writers) { writer.Start(); }
+                foreach (Thread writer in writers) { Assert.True(writer.Join(TimeSpan.FromSeconds(10))); }
+                Assert.Equal(1, most);
+                session.ReclaimScreen();
                 session.Stop();
             }
         }

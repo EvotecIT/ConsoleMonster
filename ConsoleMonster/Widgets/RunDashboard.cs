@@ -53,8 +53,10 @@ namespace ConsoleMonster.Widgets {
                 ViewFacts totals = new ViewFacts();
                 if (region.Height > 1) { totals.Add(Title); }
                 totals.Add(snapshot.Done.ToString("N0", context.Culture) + "/" + snapshot.Total.ToString("N0", context.Culture), label: string.Empty);
-                if (snapshot.Failed > 0) { totals.Add(CountFact(StatusKind.Fail, snapshot.Failed, null, ThemeToken.Fail, context)); }
-                if (snapshot.Warned > 0) { totals.Add(CountFact(StatusKind.Warn, snapshot.Warned, null, ThemeToken.Warn, context)); }
+                // The outcomes that need attention, each once it happens.
+                foreach (var pair in new[] { (StatusKind.Fail, snapshot.Failed), (StatusKind.Error, snapshot.Errors), (StatusKind.Investigate, snapshot.Investigate), (StatusKind.Warn, snapshot.Warned) }) {
+                    if (pair.Item2 > 0) { totals.Add(CountFact(pair.Item1, pair.Item2, null, pair.Item1.ToToken(), context)); }
+                }
                 totals.Render(region.Sub(0, 0, region.Width, 1), context);
                 if (region.Height == 1) { return; }
                 if (region.Height == 3) { Line(running.Length + " running · " + next.Length + " queued", ThemeToken.Muted).Render(region.Sub(0, 1, region.Width, 1), context); }
@@ -78,7 +80,9 @@ namespace ConsoleMonster.Widgets {
             }
             int problemRows = Math.Min(Math.Max(1, region.Height - 5 - (ShowKeys ? 1 : 0)), problems.Length == 0 ? 1 : Math.Min(3, problems.Length + 1));
             // Reserve totals and pinned problems first; the parts between them share the rest by priority.
-            int spare = Math.Max(0, region.Height - rows.Count - problemRows - (ShowKeys ? 1 : 0));
+            // A row widget takes the lines it needs: the counts wrap onto a second line when their words do not fit.
+            int RowHeight(IWidget row) => row is StackedRows stacked ? stacked.Height : Math.Max(1, row.Measure(new Constraints(region.Width), context).Height);
+            int spare = Math.Max(0, region.Height - rows.Sum(RowHeight) - problemRows - (ShowKeys ? 1 : 0));
             rows.AddRange(Blocks(snapshot, running, next, spare, region.Width, context));
             // The title counts every problem, as "Up next" counts every queued item, so the rows show problems only.
             List<IWidget> pinned = new List<IWidget> { SectionTitle("Problems so far · " + problems.Length) };
@@ -89,7 +93,7 @@ namespace ConsoleMonster.Widgets {
             int y = 0;
             int beforePinned = Math.Max(0, region.Height - pinned.Count - (ShowKeys && region.Height > 7 ? 1 : 0));
             foreach (IWidget row in rows) {
-                int height = Math.Min(row is StackedRows stacked ? stacked.Height : 1, beforePinned - y);
+                int height = Math.Min(RowHeight(row), beforePinned - y);
                 if (height <= 0) { break; }
                 row.Render(region.Sub(0, y, region.Width, height), context);
                 y += height;
