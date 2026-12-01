@@ -1,11 +1,14 @@
 using System;
+using System.Globalization;
 using System.IO;
 using ChartForgeX.Raster;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Export;
 using ConsoleMonster.Graphics;
+using ConsoleMonster.Layout;
 using ConsoleMonster.Sessions;
 using ConsoleMonster.Styling;
+using ConsoleMonster.Widgets;
 using Xunit;
 
 namespace ConsoleMonster.Extensions.Tests.Graphics {
@@ -130,6 +133,33 @@ namespace ConsoleMonster.Extensions.Tests.Graphics {
             int terminalWidth = frame.ToRaster(settings).Width;
             settings.Fit = GraphicsFit.Content;
             Assert.Equal(terminalWidth, frame.ToRaster(settings).Width);
+        }
+
+        [Fact]
+        public void TitledCodeSlideFitsTheSourceWidthAndHonorsTheFontCap() {
+            var code = new CodeView("function Test-Example {\n    param($Name)\n    if (!$Name) { return }\n    Write-Output $Name\n}") {
+                Title = "Short example", LineNumbers = true
+            };
+            IWidget widget = new CultureScope(code, CultureInfo.GetCultureInfo("en-US"));
+            GraphicsExportOptions settings = Settings(GraphicsPreset.Slide16x9);
+            settings.Frame.Width = 104;
+            var content = WindowBounds(ExportCode());
+            settings.Fit = GraphicsFit.Terminal;
+            var terminal = WindowBounds(ExportCode());
+            settings.Fit = GraphicsFit.Content;
+            settings.MaxFontSize = 48;
+            var capped = WindowBounds(ExportCode());
+
+            Assert.True(content.Bottom - content.Top > (terminal.Bottom - terminal.Top) * 1.65);
+            Assert.True(capped.Bottom - capped.Top < (content.Bottom - content.Top) * 0.8);
+            Assert.True(capped.Bottom - capped.Top > terminal.Bottom - terminal.Top);
+            Assert.InRange(Math.Abs(content.Top - (1079 - content.Bottom)), 0, 2);
+
+            RgbaImage ExportCode() {
+                using var png = new MemoryStream(widget.ToPng(settings));
+                Assert.True(RasterImageDecoder.TryRead(png, out RgbaImage image));
+                return image;
+            }
         }
 
         [Fact]

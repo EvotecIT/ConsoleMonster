@@ -22,6 +22,7 @@ namespace ConsoleMonster.Widgets {
         private List<StyledLine>? _cache;
         private RenderContext? _cacheContext;
         private int _cachedMaxLines;
+        private bool _fitContentWidth;
         private CodeView? _highlightSource;
         private int _sourceOffset;
         private int _sourceLimit;
@@ -120,8 +121,13 @@ namespace ConsoleMonster.Widgets {
             if (Title != null) {
                 return Framed().Measure(constraints, context);
             }
-            int rows = Rows(constraints.MaxWidth, context).Count;
-            return new Size(constraints.MaxWidth, constraints.IsHeightUnbounded ? rows : Math.Min(rows, constraints.MaxHeight));
+            List<StyledLine> rows = Rows(constraints.MaxWidth, context);
+            int width = constraints.MaxWidth;
+            if (_fitContentWidth) {
+                width = 0;
+                foreach (StyledLine row in rows) { width = Math.Max(width, row.Width); }
+            }
+            return new Size(width, constraints.IsHeightUnbounded ? rows.Count : Math.Min(rows.Count, constraints.MaxHeight));
         }
 
         /// <inheritdoc />
@@ -240,12 +246,21 @@ namespace ConsoleMonster.Widgets {
             return false;
         }
 
-        private Panel Framed() => new Panel(Copy(IndentationGuides, title: null), Markup.Escape(Title!)) { PaddingTop = 0 };
+        private Panel Framed() => new Panel(Copy(IndentationGuides, title: null), Markup.Escape(Title!)) {
+            PaddingTop = 0, Expand = !_fitContentWidth
+        };
+
+        internal CodeView FitContentWidth() {
+            CodeView code = Copy(IndentationGuides, Title);
+            code._fitContentWidth = true;
+            return code;
+        }
 
         internal CodeView Copy(bool indentationGuides, string? title) => new CodeView(Text, Highlighter) {
             LineNumbers = LineNumbers, FirstLine = FirstLine, Wrap = Wrap, MaxLines = MaxLines, Title = title,
             IndentationGuides = indentationGuides, _structure = _structure, _indentationScopes = _indentationScopes, _originalText = _originalText,
-            _highlightSource = _highlightSource, _sourceOffset = _sourceOffset, _sourceLimit = _sourceLimit, _omittedLines = _omittedLines
+            _highlightSource = _highlightSource, _sourceOffset = _sourceOffset, _sourceLimit = _sourceLimit, _omittedLines = _omittedLines,
+            _fitContentWidth = _fitContentWidth
         }.CopyRanges(_ranges);
 
         private CodeView CopyRanges(List<int[]> ranges) {

@@ -92,7 +92,7 @@ $code = Show-Console -View Code -Path ./Checks.ps1 -LineNumbers -AsWidget
 $code | Export-ConsoleFrame -Preset Slide16x9 -LinesPerPage 20 -IndentationGuides -Path ./checks.png
 ```
 
-Pagination keeps PowerShell functions and top-level statements together when they fit on a page and the earlier page stays at least half full. Other languages look for blank lines and changes in indentation. A short excerpt fits on one canvas. Use `-SourceLines` for an exact range, or use `-FunctionName` with `-IncludeHelp` to show a function with its comment-based help.
+Pagination keeps PowerShell functions and top-level statements together when they fit on a page and the earlier page stays at least half full. Other languages look for blank lines and changes in indentation. A short excerpt fits on one canvas, and `-Fit Content` lets its text grow within the slide margins and `-MaxFontSize`. Use `-SourceLines` for an exact range, or use `-FunctionName` with `-IncludeHelp` to show a function with its comment-based help.
 
 Use an SVG when you want to share a frame that carries its source. `Import-ConsoleCodeFrame -Path ./checks.svg` returns the original text, language and physical line range of that frame. Use `-NoCodeSource` on the export to omit the embedded source.
 
