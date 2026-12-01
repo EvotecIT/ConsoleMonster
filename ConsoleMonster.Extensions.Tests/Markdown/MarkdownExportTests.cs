@@ -161,6 +161,15 @@ namespace ConsoleMonster.Extensions.Tests.Markdown {
         }
 
         [Fact]
+        public void TestRunSummaryMarkdownEncodesParenthesesInTheReportLink() {
+            var run = new TestRuns.TestRun(() => System.TimeSpan.Zero);
+            run.Finished();
+            var summary = new TestRuns.TestRunSummary(run.Snapshot()) { ReportPath = "https://example.org/report(1).html" };
+            string markdown = MarkdownExporter.ToMarkdown(summary, new ExportOptions { Width = 60 });
+            Assert.Contains("](https://example.org/report%281%29.html)", markdown);
+        }
+
+        [Fact]
         public void UnsupportedWidgetFallbackKeepsTheEffectiveScopedCulture() {
             IWidget widget = new CultureScope(new KeyValueList().Value("Amount", 12.5), CultureInfo.GetCultureInfo("pl-PL"));
             string markdown = MarkdownExporter.ToMarkdown(widget, new ExportOptions { Culture = CultureInfo.GetCultureInfo("en-US") });

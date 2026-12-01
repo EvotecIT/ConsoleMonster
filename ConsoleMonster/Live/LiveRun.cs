@@ -90,7 +90,7 @@ namespace ConsoleMonster.Live {
 
         /// <summary>Completes an item once. Repeated completion notifications are ignored.</summary>
         /// <param name="index">Zero-based input position.</param>
-        /// <param name="outcome">Pass, Fail, Warn or Skip.</param>
+        /// <param name="outcome">Pass, Fail, Warn, Skip, Error, Investigate or NotRun.</param>
         /// <param name="message">Full literal result detail.</param>
         /// <param name="duration">Explicit elapsed time, or null to use the item's running clock.</param>
         public void Finished(int index, StatusKind outcome, string? message = null, TimeSpan? duration = null) {

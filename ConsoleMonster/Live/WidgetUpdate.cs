@@ -183,7 +183,7 @@ namespace ConsoleMonster.Live {
     public sealed class RunUpdate {
         /// <summary>The zero-based item position.</summary>
         public int Index { get; set; }
-        /// <summary>Running, Pass, Fail, Warn or Skip.</summary>
+        /// <summary>Running, Pass, Fail, Warn, Skip, Error, Investigate or NotRun.</summary>
         public StatusKind Status { get; set; }
         /// <summary>The current phase label.</summary>
         public string? Label { get; set; }

@@ -261,6 +261,45 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Fact]
+        public void LaneUpdates_TypedNewStatuses_KeepTheirMeaningThroughTheEvents() {
+            var lanes = new Lanes();
+            lanes.Add("dc1", "DC1");
+            Apply(lanes, new WidgetUpdate { Key = "dc1", Result = StatusKind.Error, Increment = 1 });
+            Apply(lanes, new WidgetUpdate { Key = "dc1", Result = StatusKind.Investigate, Increment = 1 });
+            Assert.Equal(new[] { 0, 1, 1 }, new[] { lanes.Items[0].Failed, lanes.Items[0].Errors, lanes.Items[0].Investigate });
+            Apply(lanes, new WidgetUpdate { Key = "dc1", Status = StatusKind.Error, Complete = true });
+            Assert.Equal(StatusKind.Error, lanes.Items[0].Status);
+        }
+
+        [Theory]
+        [InlineData(StatusKind.Error, StatusKind.Error)]
+        [InlineData(StatusKind.Investigate, StatusKind.Investigate)]
+        [InlineData(StatusKind.NotRun, StatusKind.NotRun)]
+        [InlineData(StatusKind.Warn, StatusKind.Warn)]
+        public void LaneComplete_WithoutStatus_TakesTheWorstCountedOutcome(StatusKind counted, StatusKind expected) {
+            var lanes = new Lanes();
+            lanes.Add("dc1", "DC1");
+            Apply(lanes, new WidgetUpdate { Key = "dc1", Result = counted, Increment = 1 });
+            Apply(lanes, new WidgetUpdate { Key = "dc1", Complete = true });
+            Assert.Equal(expected, lanes.Items[0].Status);
+        }
+
+        [Theory]
+        [InlineData(StatusKind.Error)]
+        [InlineData(StatusKind.Investigate)]
+        [InlineData(StatusKind.NotRun)]
+        public void RunUpdate_NewOutcomes_FinishTheItem(StatusKind outcome) {
+            var output = new FakeOutput(false);
+            using (var run = new LiveRun(new[] { new RunItem("Check") }, new LiveRunOptions {
+                Live = false, ProgressInterval = TimeSpan.Zero, Session = LiveSessionTests.Options(output)
+            })) {
+                ConsoleUpdate.Apply(run, new RunUpdate { Index = 0, Status = outcome, Detail = "detail" });
+                Assert.Equal(outcome, run.Snapshot().Items[0].Status);
+                Assert.Throws<ArgumentException>(() => ConsoleUpdate.Apply(run, new RunUpdate { Index = 0, Status = StatusKind.Info }));
+            }
+        }
+
+        [Fact]
         public void RunWaitTimeoutLeavesWorkOpenAndCompletedWorkCanBeFinalized() {
             var output = new FakeOutput(false);
             using (var run = new LiveRun(new[] { new RunItem("Build") }, new LiveRunOptions {

@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ConsoleMonster.Canvas;
 using ConsoleMonster.Capabilities;
 using ConsoleMonster.Glyphs;
+using ConsoleMonster.Layout;
 using ConsoleMonster.Output;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Testing;
+using ConsoleMonster.Text;
 using ConsoleMonster.Tests.Rendering;
 using ConsoleMonster.TestRuns;
 using Xunit;
@@ -72,10 +75,12 @@ namespace ConsoleMonster.Tests.TestRuns {
         public void ParseStatus_AssessmentWords_MapToTheNewStatuses(string word, StatusKind expected) => Assert.Equal(expected, TestRecord.ParseStatus(word));
 
         [Fact]
-        public void TryParse_ErrorStaysAFailureWord_ErroredIsTheErrorStatus() {
-            // Everyday output (event levels, job states) uses "error" for failures; only "errored" is the new status.
-            Assert.True(StatusKinds.TryParse("error", out StatusKind error));
-            Assert.Equal(StatusKind.Fail, error);
+        public void TryParse_EveryStatusName_RoundTripsInAnyCase() {
+            // Live updates send a status by its name, so each name must read back as the same status.
+            foreach (StatusKind status in (StatusKind[])Enum.GetValues(typeof(StatusKind))) {
+                Assert.True(StatusKinds.TryParse(status.ToString().ToUpperInvariant(), out StatusKind parsed), status.ToString());
+                Assert.Equal(status, parsed);
+            }
             Assert.True(StatusKinds.TryParse("errored", out StatusKind errored));
             Assert.Equal(StatusKind.Error, errored);
             Assert.True(StatusKinds.TryParse("not run", out StatusKind notRun));
@@ -134,6 +139,30 @@ namespace ConsoleMonster.Tests.TestRuns {
             run.TestFinished(new TestRecord("a", "threw", StatusKind.Error));
             Assert.Equal(StatusKind.Error, run.Snapshot().Status);
             Assert.Empty(run.Snapshot().Groups);
+        }
+
+        [Fact]
+        public void Snapshot_GroupedBlockFailure_FailsItsGroupAndCarriesItsSeverity() {
+            TestRun run = new TestRun(() => TimeSpan.Zero);
+            run.TestFinished(new TestRecord("c1", "passes", StatusKind.Pass).Group("Product"));
+            run.TestFinished(new TestRecord("c1", "AfterAll", StatusKind.Fail) { IsBlockFailure = true, Message = "teardown broke", Severity = Severity.Critical }.Group("Product"));
+            TestRunSnapshot snapshot = run.Snapshot();
+            TestGroupState product = Assert.Single(snapshot.Groups);
+            Assert.Equal(StatusKind.Fail, product.Status);
+            Assert.Equal(1, product.Done);
+            Assert.Equal(1, product.BlockFailures);
+            Assert.Equal(Severity.Critical, product.WorstSeverity);
+            Assert.True(snapshot.HasSeverity);
+            Assert.Equal(Severity.Critical, snapshot.WorstSeverity);
+            Assert.Equal(1, snapshot.BlockFailures);
+        }
+
+        [Fact]
+        public void SummaryLines_TallerThanTheConstraint_MeasureNoTallerThanIt() {
+            var lines = new TestRunSummary.LinesWidget(new List<StyledLine> { StyledLine.From("a"), StyledLine.From("b"), StyledLine.From("c") });
+            RenderContext context = Terminal.CreateContext(TestTerminal.Profile(40));
+            Assert.Equal(1, lines.Measure(new Constraints(40, 1), context).Height);
+            Assert.Equal(3, lines.Measure(new Constraints(40), context).Height);
         }
 
         [Fact]

@@ -21,6 +21,9 @@ namespace ConsoleMonster.TestRuns {
         internal static Severity? Worst(Severity? current, Severity candidate) =>
             current.HasValue && Rank(current.Value) <= Rank(candidate) ? current : candidate;
 
+        // Lower is worse; no severity ranks after every severity.
+        internal static int Rank(Severity? severity) => severity.HasValue ? Rank(severity.Value) : 9;
+
         // Lower is worse. Evidence gaps sit between the finding levels and plain information.
         private static int Rank(Severity severity) {
             switch (severity) {

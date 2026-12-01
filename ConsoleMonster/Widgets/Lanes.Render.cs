@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Capabilities;
 using ConsoleMonster.Glyphs;
@@ -213,11 +214,17 @@ namespace ConsoleMonster.Widgets {
         private void DrawCollapsed(Region region, RenderContext context) {
             Localization.WidgetLabels labels = context.Labels;
             int failed = 0;
+            int errors = 0;
+            int investigate = 0;
             TimeSpan? first = null;
             TimeSpan? last = null;
             foreach (Lane lane in _lanes) {
                 if (lane.Status == StatusKind.Fail) {
                     failed++;
+                } else if (lane.Status == StatusKind.Error) {
+                    errors++;
+                } else if (lane.Status == StatusKind.Investigate) {
+                    investigate++;
                 }
                 if (lane.Started.HasValue && (!first.HasValue || lane.Started.Value < first.Value)) {
                     first = lane.Started;
@@ -226,7 +233,7 @@ namespace ConsoleMonster.Widgets {
                     last = lane.Finished;
                 }
             }
-            StatusKind overall = failed > 0 ? StatusKind.Fail : StatusKind.Pass;
+            StatusKind overall = StatusKinds.Worst(_lanes.Select(lane => lane.Status));
             string marker = context.Glyphs.StatusSymbol(overall);
             region.Write(0, 0, marker, context.Style(overall));
             string count = _lanes.Count.ToString(CultureInfo.InvariantCulture);
@@ -235,6 +242,12 @@ namespace ConsoleMonster.Widgets {
                 : Localization.WidgetLabels.Format(labels.DoneCount, count);
             if (failed > 0) {
                 text += " " + context.Glyphs.Get(Glyph.Dot) + " " + Localization.WidgetLabels.Format(labels.FailedCount, failed.ToString(CultureInfo.InvariantCulture));
+            }
+            if (errors > 0) {
+                text += " " + context.Glyphs.Get(Glyph.Dot) + " " + Localization.WidgetLabels.Format(labels.ErrorCount, errors.ToString(CultureInfo.InvariantCulture));
+            }
+            if (investigate > 0) {
+                text += " " + context.Glyphs.Get(Glyph.Dot) + " " + Localization.WidgetLabels.Format(labels.InvestigateCount, investigate.ToString(CultureInfo.InvariantCulture));
             }
             region.Write(2, 0, TextWrapper.Truncate(text, Math.Max(1, region.Width - 2), context.Ellipsis), context.Style(ThemeToken.Muted));
         }

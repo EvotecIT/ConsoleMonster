@@ -127,6 +127,24 @@ namespace ConsoleMonster.Tests.Widgets {
             }
         }
 
+        [Theory]
+        [InlineData(120)]
+        [InlineData(30)]
+        public void Render_DenseOverflow_CountsAndRanksErrorAndInvestigate(int width) {
+            MatrixLabel[] dcs = new MatrixLabel[40];
+            for (int i = 0; i < dcs.Length; i++) dcs[i] = new MatrixLabel("DC" + i, "site-" + (char)('A' + i / 10));
+            Matrix matrix = new Matrix(new[] { new MatrixLabel("Replication") }, dcs) { Overflow = MatrixOverflow.Dense, ShowLegend = false };
+            for (int c = 0; c < dcs.Length; c++) matrix.Cell(0, c, c == 25 ? StatusKind.Error : c == 5 ? StatusKind.Investigate : StatusKind.Pass);
+            string text = TestTerminal.RenderText(matrix, width, glyphs: GlyphTier.Ascii);
+            string row = (Array.Find(text.Split('\n'), line => line.StartsWith("Repli", StringComparison.Ordinal)) ?? string.Empty).Replace(" ", string.Empty);
+            if (width == 30) {
+                // Each band shows its worst cell: the error and the result to investigate outrank the passes around them.
+                Assert.Contains("?+E+", row);
+            } else {
+                Assert.EndsWith("E1?1", row);
+            }
+        }
+
         [Fact]
         public void Render_DenseOverflow_KeepsItsFormWhenFailuresArrive() {
             // A live check map: all passing at first, then failures land. The dense form chosen for a width must not flip.

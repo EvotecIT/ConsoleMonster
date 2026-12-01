@@ -141,7 +141,7 @@ public sealed partial class Matrix {
         for (int c = 0; c < _columns.Count; c++) {
             MatrixCell? cell = GetCell(row, c);
             if (cell == null || cell.Diagonal || !cell.Status.HasValue) continue;
-            bool healthy = IsHealthy?.Invoke(cell.Status) ?? (cell.Status != StatusKind.Fail && cell.Status != StatusKind.Warn);
+            bool healthy = IsHealthy?.Invoke(cell.Status) ?? (cell.Status != StatusKind.Fail && cell.Status != StatusKind.Warn && cell.Status != StatusKind.Error && cell.Status != StatusKind.Investigate);
             if (!healthy) counts[cell.Status.Value] = counts.TryGetValue(cell.Status.Value, out int n) ? n + 1 : 1;
         }
         List<TextSpan> spans = new List<TextSpan>();
@@ -210,7 +210,7 @@ public sealed partial class Matrix {
     }
 
     private static int Severity(StatusKind? status) => status switch {
-        StatusKind.Fail => 6, StatusKind.Warn => 5, StatusKind.Running => 4, StatusKind.Pending => 3,
+        StatusKind.Fail => 8, StatusKind.Error => 7, StatusKind.Investigate => 6, StatusKind.Warn => 5, StatusKind.Running => 4, StatusKind.Pending => 3,
         StatusKind.Info => 2, StatusKind.Pass => 1, _ => 0 };
 
     private static string Fit(string text, int width, string ellipsis) {

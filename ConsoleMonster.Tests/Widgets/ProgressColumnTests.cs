@@ -109,6 +109,17 @@ namespace ConsoleMonster.Tests.Progress {
             Assert.Equal(0, lanes.Measure(new Constraints(60), Terminal.CreateContext(TestTerminal.Profile(60))).Height);
         }
 
+        [Theory]
+        [InlineData("error", "E 3 done in 12s - 1 errored")]
+        [InlineData("investigate", "? 3 done in 12s - 1 to investigate")]
+        public void Lanes_CollapseWhenFinished_KeepsAnAssessmentOutcome(string state, string expected) {
+            Lanes lanes = Sample();
+            lanes.Apply(Event("complete", "srv01", ms: 12000));
+            lanes.Apply(Event("complete", "srv03", ms: 12000, state: state));
+            lanes.CollapseWhenFinished = true;
+            Assert.Equal(expected, Render(lanes, 60, GlyphTier.Ascii).TrimEnd());
+        }
+
         [Fact]
         public void Lanes_StreamSummary_UsesTheColumns() {
             Lanes lanes = Sample();

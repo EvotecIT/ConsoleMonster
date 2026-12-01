@@ -162,14 +162,14 @@ namespace ConsoleMonster.TestRuns {
         private static TableCell Count(int value, StatusKind status) => new TableCell(Number(value)).WithTone(value == 0 ? Tone.Muted : status.ToTone());
 
         // Ready-made lines, cut to the width.
-        private sealed class LinesWidget : IWidget {
+        internal sealed class LinesWidget : IWidget {
             private readonly List<StyledLine> _lines;
 
             public LinesWidget(List<StyledLine> lines) {
                 _lines = lines;
             }
 
-            public Size Measure(Constraints constraints, RenderContext context) => new Size(constraints.MaxWidth, _lines.Count);
+            public Size Measure(Constraints constraints, RenderContext context) => new Size(constraints.MaxWidth, Math.Min(constraints.MaxHeight, _lines.Count));
 
             public void Render(Region region, RenderContext context) {
                 for (int y = 0; y < _lines.Count && y < region.Height; y++) {

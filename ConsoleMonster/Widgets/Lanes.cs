@@ -264,7 +264,7 @@ namespace ConsoleMonster.Widgets {
                     break;
                 case "complete":
                     Lane lane = Add(liveEvent.Key);
-                    string state = liveEvent.Status ?? (lane.Failed > 0 ? "fail" : lane.Warned > 0 ? "warn" : "pass");
+                    string state = liveEvent.Status ?? CompletedStatus(lane).ToString();
                     ApplyState(lane, state, liveEvent.Text, now);
                     break;
                 case "detail":
@@ -298,6 +298,15 @@ namespace ConsoleMonster.Widgets {
             }
             return null;
         }
+
+        // A lane completed without a status takes its worst counted outcome; one whose items were all not run is not run.
+        private static StatusKind CompletedStatus(Lane lane) =>
+            lane.Failed > 0 ? StatusKind.Fail
+            : lane.Errors > 0 ? StatusKind.Error
+            : lane.Investigate > 0 ? StatusKind.Investigate
+            : lane.Warned > 0 ? StatusKind.Warn
+            : lane.NotRun > 0 && lane.Passed == 0 && lane.Skipped == 0 ? StatusKind.NotRun
+            : StatusKind.Pass;
 
         private static void ApplyAdvance(Lane lane, LiveEvent liveEvent, TimeSpan now) {
             double amount = liveEvent.Value == 0 ? 1 : liveEvent.Value;

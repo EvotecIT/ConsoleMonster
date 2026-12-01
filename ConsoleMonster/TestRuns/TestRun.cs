@@ -122,14 +122,17 @@ namespace ConsoleMonster.TestRuns {
             }
             lock (_gate) {
                 TestContainerState container = Container(record.Container, null);
-                if (record.IsBlockFailure) {
-                    container.BlockFailures++;
-                    _failures.Add(record);
-                    return;
-                }
                 // Once one record names a group, the others count under their container's name.
                 _grouped |= !string.IsNullOrEmpty(record.Group);
                 TestGroupState group = Group(string.IsNullOrEmpty(record.Group) ? container.Name : record.Group!);
+                if (record.IsBlockFailure) {
+                    // A failed setup or teardown fails its file and its group without counting as a test.
+                    container.BlockFailures++;
+                    group.BlockFailures++;
+                    _failures.Add(record);
+                    TrackSeverity(record, container, group);
+                    return;
+                }
                 switch (record.Status) {
                     case StatusKind.Pass:
                         _passed++;
@@ -182,20 +185,26 @@ namespace ConsoleMonster.TestRuns {
                     _durations.Add(record.Duration.TotalMilliseconds);
                     AddSlowest(record);
                 }
-                if (record.Severity.HasValue) {
-                    _hasSeverity = true;
-                    if (TestOutcomes.CarriesFinding(record.Status)) {
-                        Severity severity = record.Severity.Value;
-                        _worstSeverity = TestOutcomes.Worst(_worstSeverity, severity);
-                        container.WorstSeverity = TestOutcomes.Worst(container.WorstSeverity, severity);
-                        group.WorstSeverity = TestOutcomes.Worst(group.WorstSeverity, severity);
-                    }
-                }
+                TrackSeverity(record, container, group);
                 if (string.Equals(container.Current, record.Name, StringComparison.Ordinal)) {
                     container.Current = null;
                 }
                 // Pending (a result word the run does not know) shows as skipped in the outcome grid.
                 _outcomes.Add(record.Status == StatusKind.Pending ? StatusKind.Skip : record.Status);
+            }
+        }
+
+        private void TrackSeverity(TestRecord record, TestContainerState container, TestGroupState group) {
+            if (!record.Severity.HasValue) {
+                return;
+            }
+            _hasSeverity = true;
+            // A block failure is a failure whatever status its record carries.
+            if (record.IsBlockFailure || TestOutcomes.CarriesFinding(record.Status)) {
+                Severity severity = record.Severity.Value;
+                _worstSeverity = TestOutcomes.Worst(_worstSeverity, severity);
+                container.WorstSeverity = TestOutcomes.Worst(container.WorstSeverity, severity);
+                group.WorstSeverity = TestOutcomes.Worst(group.WorstSeverity, severity);
             }
         }
 

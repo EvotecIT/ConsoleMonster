@@ -48,7 +48,7 @@ namespace ConsoleMonster.Markdown {
                 if (!string.IsNullOrEmpty(summary.ReportPath)) {
                     string? link = TestRuns.TestRunSummary.ReportLink(summary.ReportPath!);
                     string label = Prose(context.Labels.TestsReport) + ": ";
-                    output.Append(link == null ? label + Prose(summary.ReportPath!) : label + "[" + Prose(summary.ReportPath!) + "](" + link.Replace(" ", "%20").Replace(")", "%29") + ")").Append("\n\n");
+                    output.Append(link == null ? label + Prose(summary.ReportPath!) : label + "[" + Prose(summary.ReportPath!) + "](" + link.Replace(" ", "%20").Replace("(", "%28").Replace(")", "%29") + ")").Append("\n\n");
                 }
             } else if (widget is TextBlock text) {
                 output.Append(Prose(text.IsMarkup ? Plain(text.Content, context) : text.Content)).Append("\n\n");

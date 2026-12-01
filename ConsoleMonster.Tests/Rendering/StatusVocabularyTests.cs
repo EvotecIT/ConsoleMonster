@@ -17,7 +17,6 @@ namespace ConsoleMonster.Tests.Rendering {
         [InlineData("Debug", StatusKind.Info)]
         [InlineData("Warning", StatusKind.Warn)]
         [InlineData("Warn", StatusKind.Warn)]
-        [InlineData("Error", StatusKind.Fail)]
         [InlineData("Failed", StatusKind.Fail)]
         [InlineData("Failure", StatusKind.Fail)]
         [InlineData("Skipped", StatusKind.Skip)]

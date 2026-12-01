@@ -35,6 +35,9 @@ namespace ConsoleMonster.TestRuns {
         /// <summary>Tests not run.</summary>
         public int NotRun { get; internal set; }
 
+        /// <summary>Setup or teardown failures outside a test (not counted as tests).</summary>
+        public int BlockFailures { get; internal set; }
+
         /// <summary>Tests that ended.</summary>
         public int Done => Passed + Failed + Errors + Investigate + Inconclusive + Skipped + NotRun;
 
@@ -45,7 +48,7 @@ namespace ConsoleMonster.TestRuns {
         public Severity? WorstSeverity { get; internal set; }
 
         /// <summary>The outcome: fail, error, investigate, warn (inconclusive), skip or not run (nothing ran), or pass.</summary>
-        public StatusKind Status => TestOutcomes.Of(Failed, 0, Errors, Investigate, Inconclusive, Passed, Skipped, NotRun);
+        public StatusKind Status => TestOutcomes.Of(Failed, BlockFailures, Errors, Investigate, Inconclusive, Passed, Skipped, NotRun);
 
         internal TestGroupState Clone() => (TestGroupState)MemberwiseClone();
     }

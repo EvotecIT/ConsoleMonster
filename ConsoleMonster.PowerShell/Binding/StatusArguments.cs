@@ -9,7 +9,7 @@ using ConsoleMonster.Styling;
 namespace ConsoleMonster.PowerShell.Binding {
     /// <summary>
     /// Accepts PowerShell's own status words for a <see cref="StatusKind"/> parameter (Success, Ok, Passed, Information,
-    /// Warning, Error, Failed, Failure, Verbose, Debug, Skipped) as well as the enum names, through the core's one
+    /// Warning, Failed, Failure, Verbose, Debug, Skipped) as well as the enum names, through the core's one
     /// vocabulary (<see cref="StatusKinds.TryParse"/>).
     /// </summary>
     [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field)]
@@ -43,7 +43,7 @@ namespace ConsoleMonster.PowerShell.Binding {
                 return true;
             }
             string text = Convert.ToString(unwrapped, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
-            // The words come first: PowerShell's "Error" is a failure, as it always was; Errored or [StatusKind]::Error is the error status.
+            // Every enum name reads back as itself ("Error" is the error status); the other words are PowerShell's own.
             if (StatusKinds.TryParse(text, out status)) {
                 return true;
             }
