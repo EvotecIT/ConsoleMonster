@@ -118,7 +118,7 @@ namespace ConsoleMonster.Tests.Text {
         [InlineData("failed", StatusKind.Fail)]
         [InlineData("Skipped", StatusKind.Skip)]
         [InlineData("Inconclusive", StatusKind.Warn)]
-        [InlineData("NotRun", StatusKind.Pending)]
+        [InlineData("NotRun", StatusKind.NotRun)]
         [InlineData(null, StatusKind.Pending)]
         public void TestRecord_ParseStatus_ReadsResultWords(string? word, StatusKind expected) {
             Assert.Equal(expected, TestRecord.ParseStatus(word));

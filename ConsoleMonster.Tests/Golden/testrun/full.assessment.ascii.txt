@@ -1,0 +1,34 @@
+ Maester                                                                          [BUSY] running  |  00:00:00
+
+ ###############-----   11/14 | 78% | ~12s left | x 2 failed | E 1 errored | + 3 passed | ? 1 to investigate
++- Files -------------------------------------------------------------------------------------- 2 of 3 done -+
+|                                                                                                            |
+| x Entra.Tests.ps1     ############################# 100%  P 2 F 2 S 1  done in 4.0s                        |
+| | Teams.Tests.ps1     ###########------------------  40%  P 1 F 1 S 0  TMS.1003 Anonymous join             |
+| - 1 skipped: Exchange.Tests.ps1 (3)                                                                        |
++------------------------------------------------------------------------------------------------------------+
+ + x x ? - + / / / + E * . .
+ / Teams > TMS.1003 Anonymous join                                                                        36s
++- Failures ------------------------------------------------ 3 -+ +- Slowest --------------------------------+
+|                                                               | |                                          |
+| x Entra ID > MT.1003 Break-glass accounts are excluded        | |    30s  TMS.1002 Meeting lobby           |
+|   expected 2                                                  | |  210ms  MT.1001 Conditional Access bl... |
+|   actual   0                                                  | |  120ms  TMS.1001 External access limited |
+|   Entra.Tests.ps1:12                                          | |   95ms  MT.1003 Break-glass accounts ... |
+|                                                               | |   40ms  MT.1005 Guest invitations are... |
+| x Entra ID > MT.1005 Guest invitations are restricted         | +------------------------------------------+
+|   expected adminsAndGuestInviters                             | +- Durations ------------------------------+
+|   actual   everyone                                           | |                                          |
+|   Entra.Tests.ps1:12                                          | | 3|     ####                              |
+|                                                               | |  |     ####                              |
+| E Teams > TMS.1002 Meeting lobby                              | |  |     ####                              |
+|   System.TimeoutException: The Teams admin API did not ans... | |  |     ####       ....                   |
+|   Teams.Tests.ps1:21                                          | |  |     ####       ####                   |
+|                                                               | |  |     ####       ####                   |
+|                                                               | |  |     ####       ####                   |
+|                                                               | |  |     #### ##### ####            #####  |
+|                                                               | |  |     #### ##### ####            #####  |
+|                                                               | | 0|     #### ##### ####            #####  |
+|                                                               | |   0ms       50ms       250ms      1s  5s |
++---------------------------------------------------------------+ +------------------------------------------+
+ ctrl+c stop

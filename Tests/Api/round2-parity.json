@@ -26882,10 +26882,26 @@
     },
     {
       "CSharpType": "ConsoleMonster.TestRuns.TestRunSummary",
+      "Member": "GroupLabel",
+      "CSharpTypeName": "System.String",
+      "Reason": "Names the group column of a C# assessment summary whose records carry groups; Pester records are grouped by file.",
+      "Alternative": "Invoke-ConsolePester owns its consistent final summary; custom C# test hosts can compose a summary widget.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.TestRuns.TestRunSummary",
       "Member": "MaxFailures",
       "CSharpTypeName": "System.Int32",
       "Reason": "Controls failure density in a custom embedded test summary; the PowerShell adapter selects its supported summary layout.",
       "Alternative": "Invoke-ConsolePester owns its consistent final summary; custom C# test hosts can compose a summary widget.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.TestRuns.TestRunSummary",
+      "Member": "ReportPath",
+      "CSharpTypeName": "System.String",
+      "Reason": "Links a report written by a C# test host; Invoke-ConsolePester sets it from -ExportHtml.",
+      "Alternative": "Use Invoke-ConsolePester -ExportHtml; custom C# test hosts can compose a summary widget.",
       "Disposition": "CSharpOnly"
     },
     {

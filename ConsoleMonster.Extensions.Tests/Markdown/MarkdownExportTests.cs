@@ -141,6 +141,23 @@ namespace ConsoleMonster.Extensions.Tests.Markdown {
         }
 
         [Fact]
+        public void TestRunSummaryMarkdownKeepsGroupsSeverityReasonsAndTheReportLink() {
+            TestRuns.TestRun run = new TestRuns.TestRun(() => TimeSpan.FromSeconds(3));
+            run.TestFinished(new TestRuns.TestRecord("a", "MT.1 Legacy auth blocked", StatusKind.Fail) { Group = "Entra ID", Severity = Severity.High, Message = "Expected 1, but got 0." });
+            run.TestFinished(new TestRuns.TestRecord("a", "MT.2 Lobby", StatusKind.Error) { Group = "Teams", Severity = Severity.Medium, Message = "Timed out." });
+            run.TestFinished(new TestRuns.TestRecord("b", "EXO.1 Auditing", StatusKind.NotRun) { Group = "Exchange Online", ReasonCode = "ServiceNotConnected" });
+            run.Finished();
+            var summary = new TestRuns.TestRunSummary(run.Snapshot()) { GroupLabel = "Product", ReportPath = "https://example.org/report.html" };
+            string markdown = MarkdownExporter.ToMarkdown(summary, new ExportOptions { Width = 60 });
+            Assert.Contains("| Product | Tests | Passed | Failed | Error | Skipped | Not run | Severity | Time |", markdown);
+            Assert.Contains("| ✗ Entra ID | 1 | 0 | 1 | 0 | 0 | 0 | ▲ high | 0ms |", markdown);
+            Assert.Contains("| **Total** | **3** | **0** | **1** | **1** | **0** | **1** | **▲ high** |", markdown);
+            Assert.Contains("Not run: ServiceNotConnected 1", markdown);
+            Assert.Contains("MT.2 Lobby", markdown);
+            Assert.Contains("Report: [https://example.org/report.html](https://example.org/report.html)", markdown);
+        }
+
+        [Fact]
         public void UnsupportedWidgetFallbackKeepsTheEffectiveScopedCulture() {
             IWidget widget = new CultureScope(new KeyValueList().Value("Amount", 12.5), CultureInfo.GetCultureInfo("pl-PL"));
             string markdown = MarkdownExporter.ToMarkdown(widget, new ExportOptions { Culture = CultureInfo.GetCultureInfo("en-US") });

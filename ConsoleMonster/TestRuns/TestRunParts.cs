@@ -28,7 +28,7 @@ namespace ConsoleMonster.TestRuns {
             if (_snapshot.IsFinished) {
                 StatusKind status = _snapshot.Status;
                 spans.Add(new TextSpan(context.Glyphs.StatusSymbol(status) + " ", context.Style(status)));
-                spans.Add(new TextSpan(status == StatusKind.Fail ? context.Labels.TestsFinishedWithFailures : context.Labels.TestsFinished, context.Style(ThemeToken.Text)));
+                spans.Add(new TextSpan(status == StatusKind.Fail || status == StatusKind.Error ? context.Labels.TestsFinishedWithFailures : context.Labels.TestsFinished, context.Style(ThemeToken.Text)));
             } else if (_snapshot.CurrentName == null) {
                 spans.Add(new TextSpan(context.Spinner() + " ", context.Style(StatusKind.Running)));
                 spans.Add(new TextSpan((_snapshot.Containers.Count == 0 ? context.Labels.TestsDiscovering : context.Labels.TestsStarting) + context.Ellipsis, muted));

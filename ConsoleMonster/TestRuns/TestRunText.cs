@@ -113,7 +113,8 @@ namespace ConsoleMonster.TestRuns {
             Style muted = context.Style(ThemeToken.Muted);
             Style text = context.Style(ThemeToken.Text);
             List<StyledLine> lines = new List<StyledLine>();
-            List<TextSpan> head = new List<TextSpan> { new TextSpan(context.Glyphs.StatusSymbol(StatusKind.Fail) + " ", context.Style(StatusKind.Fail)) };
+            StatusKind status = Problem(record);
+            List<TextSpan> head = new List<TextSpan> { new TextSpan(context.Glyphs.StatusSymbol(status) + " ", context.Style(status)) };
             string chevron = " " + Interactive.InteractiveGlyphs.For(context).Breadcrumb + " ";
             foreach (string block in record.Blocks) {
                 head.Add(new TextSpan(block + chevron, muted));
@@ -155,7 +156,7 @@ namespace ConsoleMonster.TestRuns {
         /// <returns>The line (plain text).</returns>
         public static string FailureLine(TestRecord record, IGlyphSet glyphs) {
             StringBuilder sb = new StringBuilder();
-            sb.Append(glyphs.StatusSymbol(StatusKind.Fail)).Append(' ').Append(Path(record.Blocks, record.Name, glyphs));
+            sb.Append(glyphs.StatusSymbol(Problem(record))).Append(' ').Append(Path(record.Blocks, record.Name, glyphs));
             if (TryParseExpectation(record.Message, out string expected, out string actual)) {
                 sb.Append(": ").Append(Localization.WidgetLabels.Current.TestsExpected).Append(' ').Append(expected).Append(", ").Append(Localization.WidgetLabels.Current.TestsActual).Append(' ').Append(actual);
             } else if (!string.IsNullOrEmpty(record.Message)) {
@@ -180,7 +181,13 @@ namespace ConsoleMonster.TestRuns {
             if (snapshot.Failed > 0 || snapshot.BlockFailures > 0) {
                 facts.Add(Localization.WidgetLabels.Format(labels.FailedCount, Count(snapshot.Failed)));
             }
+            if (snapshot.Errors > 0) {
+                facts.Add(Localization.WidgetLabels.Format(labels.ErrorCount, Count(snapshot.Errors)));
+            }
             facts.Add(Localization.WidgetLabels.Format(labels.TestsPassedCount, Count(snapshot.Passed)));
+            if (snapshot.Investigate > 0) {
+                facts.Add(Localization.WidgetLabels.Format(labels.InvestigateCount, Count(snapshot.Investigate)));
+            }
             if (snapshot.Skipped > 0) {
                 facts.Add(Localization.WidgetLabels.Format(labels.SkippedCount, Count(snapshot.Skipped)));
             }
@@ -212,13 +219,52 @@ namespace ConsoleMonster.TestRuns {
             return glyphs.StatusSymbol(status) + " " + outcome + ": " + Totals(snapshot, glyphs);
         }
 
-        /// <summary>The outcome words for a run status (Tests failed, Tests inconclusive, Tests passed), translated.</summary>
+        /// <summary>
+        /// The outcome words for a run status (Tests failed, Tests with errors, Tests to investigate, Tests inconclusive,
+        /// Tests passed), translated.
+        /// </summary>
         /// <param name="status">The run status.</param>
         /// <returns>The words.</returns>
         public static string Outcome(StatusKind status) {
             Localization.WidgetLabels labels = Localization.WidgetLabels.Current;
-            return status == StatusKind.Fail ? labels.TestsFailed : status == StatusKind.Warn ? labels.TestsInconclusive : labels.TestsPassed;
+            switch (status) {
+                case StatusKind.Fail: return labels.TestsFailed;
+                case StatusKind.Error: return labels.TestsErrored;
+                case StatusKind.Investigate: return labels.TestsInvestigate;
+                case StatusKind.Warn: return labels.TestsInconclusive;
+                default: return labels.TestsPassed;
+            }
         }
+
+        /// <summary>
+        /// Writes a heartbeat line for a run in append-only output when one is due: the tests done of the total and the
+        /// problems so far (<c>Tests: 120/450 (26%) · 3 failed · 1 errored · 01:12</c>).
+        /// </summary>
+        /// <param name="heartbeat">The heartbeat (it decides when a line is due).</param>
+        /// <param name="snapshot">The run now.</param>
+        /// <param name="glyphs">The glyph set of the separators.</param>
+        /// <returns>Whether a line was written.</returns>
+        public static bool Heartbeat(ProgressHeartbeat heartbeat, TestRunSnapshot snapshot, IGlyphSet glyphs) {
+            if (heartbeat == null) { throw new ArgumentNullException(nameof(heartbeat)); }
+            if (snapshot == null) { throw new ArgumentNullException(nameof(snapshot)); }
+            string dot = " " + Interactive.InteractiveGlyphs.For(glyphs.Tier).Separator + " ";
+            Localization.WidgetLabels labels = Localization.WidgetLabels.Current;
+            List<string> problems = new List<string>();
+            if (snapshot.Failed > 0) {
+                problems.Add(Localization.WidgetLabels.Format(labels.FailedCount, Count(snapshot.Failed)));
+            }
+            if (snapshot.Errors > 0) {
+                problems.Add(Localization.WidgetLabels.Format(labels.ErrorCount, Count(snapshot.Errors)));
+            }
+            if (snapshot.BlockFailures > 0) {
+                problems.Add(Localization.WidgetLabels.Format(snapshot.BlockFailures == 1 ? labels.TestsOneBlockFailed : labels.TestsManyBlocksFailed, Count(snapshot.BlockFailures)));
+            }
+            heartbeat.Glyphs ??= glyphs.Tier;
+            return heartbeat.Update(snapshot.Done, snapshot.Total, problems.Count == 0 ? null : string.Join(dot, problems));
+        }
+
+        // A listed record is a failure, a block failure or an error (a check that could not run to a verdict).
+        private static StatusKind Problem(TestRecord record) => record.Status == StatusKind.Error && !record.IsBlockFailure ? StatusKind.Error : StatusKind.Fail;
 
         // "expected" and "actual" padded to the same width, so the two values line up.
         private static string Pad(string word, string other) => word.PadRight(Math.Max(word.Length, other.Length));

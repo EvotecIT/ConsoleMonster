@@ -1,0 +1,32 @@
+ Results
++--------------------------+-------+--------+--------+-------+-------------+---------+---------+----------+-------+
+| Product                  | Tests | Passed | Failed | Error | Investigate | Skipped | Not run | Severity |  Time |
++--------------------------+-------+--------+--------+-------+-------------+---------+---------+----------+-------+
+| [FAIL] Entra ID          |     6 |      2 |      2 |     0 |           1 |       1 |       0 | x high   | 390ms |
+| [NOTRUN] Exchange Online |     3 |      0 |      0 |     0 |           0 |       0 |       3 |          |   0ms |
+| [ERROR] Teams            |     3 |      2 |      0 |     1 |           0 |       0 |       0 | x high   |   30s |
++--------------------------+-------+--------+--------+-------+-------------+---------+---------+----------+-------+
+| Total                    |    12 |      4 |      2 |     1 |           1 |       1 |       3 | x high   |   31s |
++--------------------------+-------+--------+--------+-------+-------------+---------+---------+----------+-------+
+
+ - Skipped: NotApplicable 1
+ / Not run: ServiceNotConnected 3
+
+ Failures
+
+ x Entra ID > MT.1003 Break-glass accounts are excluded
+   expected 2
+   actual   0
+   Entra.Tests.ps1:12
+
+ x Entra ID > MT.1005 Guest invitations are restricted
+   expected adminsAndGuestInviters
+   actual   everyone
+   Entra.Tests.ps1:12
+
+ E Teams > TMS.1002 Meeting lobby
+   System.TimeoutException: The Teams admin API did not answer within 30 seconds.
+   Teams.Tests.ps1:21
+
+ x Tests failed  2 failed | 1 errored | 4 passed | 1 to investigate | 1 skipped | 3 not run | 12 tests | 00:00:42
+ Report: C:\checks\out\maester-report.html

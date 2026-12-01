@@ -22,6 +22,9 @@ namespace ConsoleMonster.PowerShell.Pester {
         /// <summary>Called for each failure with a message, as it happens (stream output).</summary>
         internal Action<TestRecord>? OnFailure { get; set; }
 
+        /// <summary>Called after each test ended, with the record (stream output keeps its heartbeat with it).</summary>
+        internal Action<TestRecord>? OnTest { get; set; }
+
         /// <summary>Called for each error, warning, verbose, debug or information record the tests wrote while the live view ran.</summary>
         internal Action<string, string>? OnRecord { get; set; }
 
@@ -102,6 +105,7 @@ namespace ConsoleMonster.PowerShell.Pester {
             if (record.Status == StatusKind.Fail && record.Message != null) {
                 OnFailure?.Invoke(record);
             }
+            OnTest?.Invoke(record);
         }
 
         /// <summary>A block (or a whole container) failed outside a test: in setup, teardown or discovery.</summary>

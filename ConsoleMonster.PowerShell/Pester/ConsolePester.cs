@@ -53,6 +53,15 @@ namespace ConsoleMonster.PowerShell.Pester {
                 }
             };
             bridge.OnContainer = () => _session?.Invalidate();
+            // Append-only output shows a run is alive: a progress line every 30 seconds (and Azure Pipelines task progress).
+            ProgressHeartbeat heartbeat = new ProgressHeartbeat(Localization.WidgetLabels.Current.TestsTitle, text => HostOutput.WriteHostLine(_source, text)) { Glyphs = glyphs.Tier };
+            int finished = 0;
+            bridge.OnTest = record => {
+                finished++;
+                if (stream && bridge.UsedAdapter && !quiet && heartbeat.IsDue(finished)) {
+                    TestRunText.Heartbeat(heartbeat, run.Snapshot(), glyphs);
+                }
+            };
             bridge.OnFailure = record => {
                 annotations.Error(record.Message ?? "Test failed", record.Name, record.File, record.Line);
                 if (stream && bridge.UsedAdapter && !quiet) {
@@ -90,15 +99,17 @@ namespace ConsoleMonster.PowerShell.Pester {
                     _source.WriteWarning("The CI job summary could not be written: " + ex.Message);
                 }
             }
+            // The report is saved first, so the summary can end with its path.
+            string? report = string.IsNullOrEmpty(_options.ExportHtml) ? null : Export(run, snapshot, profile);
             if (!quiet) {
                 if (stream) {
                     HostOutput.WriteHostLine(_source, TestRunText.SummaryLine(snapshot, glyphs));
+                    if (report != null) {
+                        HostOutput.WriteHostLine(_source, Localization.WidgetLabels.Current.TestsReport + ": " + report);
+                    }
                 } else {
-                    HostOutput.Write(_source, new TestRunSummary(snapshot) { ShowFailures = bridge.UsedAdapter }, profile);
+                    HostOutput.Write(_source, new TestRunSummary(snapshot) { ShowFailures = bridge.UsedAdapter, ReportPath = report }, profile);
                 }
-            }
-            if (!string.IsNullOrEmpty(_options.ExportHtml)) {
-                Export(run, snapshot, profile);
             }
 
             bool shouldThrow = outcome?.Properties["Throw"]?.Value is true;
@@ -204,7 +215,7 @@ namespace ConsoleMonster.PowerShell.Pester {
             _hostLines.Clear();
         }
 
-        private void Export(TestRun run, TestRunSnapshot snapshot, TerminalProfile profile) {
+        private string Export(TestRun run, TestRunSnapshot snapshot, TerminalProfile profile) {
             string path = _source.SessionState.Path.GetUnresolvedProviderPathFromPSPath(_options.ExportHtml);
             ExportOptions options = new ExportOptions {
                 Width = Math.Max(100, Math.Min(160, profile.Width)),
@@ -219,6 +230,7 @@ namespace ConsoleMonster.PowerShell.Pester {
             }
             File.WriteAllText(path, html, new System.Text.UTF8Encoding(false));
             _source.WriteVerbose("Saved the final dashboard to " + path + ".");
+            return path;
         }
 
         private static int Count(object result, string property) {

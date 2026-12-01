@@ -34,7 +34,12 @@ namespace ConsoleMonster.Markdown {
                 else { foreach (TreeNode node in tree.Root.Children) { Node(output, node, 0, presenter); } }
                 output.Append('\n');
             } else if (widget is TestRuns.TestRunSummary summary) {
-                Table(output, summary.FileTable(), context);
+                if (summary.Snapshot.Containers.Count > 0 || summary.Snapshot.Groups.Count > 0) {
+                    Table(output, summary.ResultTable(), context);
+                }
+                foreach (StyledLine reason in summary.ReasonLines(context)) {
+                    if (reason.PlainText.Trim().Length > 0) { output.Append(Prose(reason.PlainText.Trim())).Append("\n\n"); }
+                }
                 if (summary.ShowFailures && summary.Snapshot.Failures.Count > 0) {
                     Heading(output, context.Labels.TestsFailures);
                     output.Append("| Test | Message | File | Line |\n| :--- | :--- | :--- | ---: |\n");
@@ -44,6 +49,11 @@ namespace ConsoleMonster.Markdown {
                     output.Append('\n');
                 }
                 output.Append(Prose(TestRuns.TestRunText.SummaryLine(summary.Snapshot, context.Glyphs))).Append("\n\n");
+                if (!string.IsNullOrEmpty(summary.ReportPath)) {
+                    string? link = TestRuns.TestRunSummary.ReportLink(summary.ReportPath!);
+                    string label = Prose(context.Labels.TestsReport) + ": ";
+                    output.Append(link == null ? label + Prose(summary.ReportPath!) : label + "[" + Prose(summary.ReportPath!) + "](" + link.Replace(" ", "%20").Replace(")", "%29") + ")").Append("\n\n");
+                }
             } else if (widget is TextBlock text) {
                 output.Append(Prose(text.IsMarkup ? Plain(text.Content, context) : text.Content)).Append("\n\n");
             } else if (widget is IContainer container && Transparent(widget)) {

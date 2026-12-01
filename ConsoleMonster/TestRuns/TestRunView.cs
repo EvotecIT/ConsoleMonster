@@ -33,7 +33,7 @@ namespace ConsoleMonster.TestRuns {
         /// <returns>False once the run passed.</returns>
         public bool TryGetTaskbarProgress(out Output.TaskbarState state, out double fraction) {
             TestRunSnapshot snapshot = _run.Snapshot();
-            bool failed = snapshot.IncompleteReason != null || snapshot.Failed > 0 || snapshot.BlockFailures > 0;
+            bool failed = snapshot.IncompleteReason != null || snapshot.Failed > 0 || snapshot.BlockFailures > 0 || snapshot.Errors > 0;
             fraction = snapshot.Total.HasValue && snapshot.Total.Value > 0 ? Math.Min(1, snapshot.Done / (double)snapshot.Total.Value) : (snapshot.IsFinished ? 1 : double.NaN);
             if (snapshot.IsFinished && !failed) {
                 state = Output.TaskbarState.Clear;
@@ -117,6 +117,8 @@ namespace ConsoleMonster.TestRuns {
             return new Dashboard(Title ?? Text.Markup.Escape(context.Labels.TestsTitle), body) {
                 Detail = snapshot.IncompleteReason ?? (status == StatusKind.Running ? context.Labels.TestsStatusRunning
                     : status == StatusKind.Fail ? context.Labels.TestsStatusFailed
+                    : status == StatusKind.Error ? context.Labels.TestsStatusErrored
+                    : status == StatusKind.Investigate ? context.Labels.TestsStatusInvestigate
                     : status == StatusKind.Warn ? context.Labels.TestsStatusInconclusive : context.Labels.TestsStatusPassed),
                 Status = status,
                 ShowElapsed = true
@@ -130,7 +132,7 @@ namespace ConsoleMonster.TestRuns {
             int rows = 0;
             bool skipped = false;
             foreach (TestContainerState container in snapshot.Containers) {
-                if (container.Status == StatusKind.Skip) {
+                if (container.Status == StatusKind.Skip || container.Status == StatusKind.NotRun) {
                     skipped = true;
                 } else {
                     rows++;
@@ -166,13 +168,19 @@ namespace ConsoleMonster.TestRuns {
             bar.Progress(snapshot.Done, snapshot.Total ?? 0);
             Localization.WidgetLabels labels = context.Labels;
             bar.Counter(labels.FailedCount, snapshot.Failed, StatusKind.Fail);
+            if (snapshot.Errors > 0) {
+                bar.Counter(labels.ErrorCount, snapshot.Errors, StatusKind.Error);
+            }
             bar.Counter(labels.TestsPassedCount, snapshot.Passed, StatusKind.Pass);
+            if (snapshot.Investigate > 0) {
+                bar.Counter(labels.InvestigateCount, snapshot.Investigate, StatusKind.Investigate);
+            }
             bar.Counter(labels.SkippedCount, snapshot.Skipped, StatusKind.Skip);
             if (snapshot.Inconclusive > 0) {
                 bar.Counter(labels.TestsInconclusiveCount, snapshot.Inconclusive, StatusKind.Warn);
             }
             if (snapshot.NotRun > 0) {
-                bar.Counter(labels.TestsNotRunCount, snapshot.NotRun, StatusKind.Skip);
+                bar.Counter(labels.TestsNotRunCount, snapshot.NotRun, StatusKind.NotRun);
             }
             if (snapshot.BlockFailures > 0) {
                 bar.Counter(snapshot.BlockFailures == 1 ? labels.TestsOneBlockFailed : labels.TestsManyBlocksFailed, snapshot.BlockFailures, StatusKind.Fail);
@@ -222,10 +230,12 @@ namespace ConsoleMonster.TestRuns {
                 Lane lane = lanes.Add(container.Key, container.Name, container.Tests);
                 lane.Value = container.Done;
                 lane.Passed = container.Passed;
-                lane.Failed = container.Failed;
+                // Lanes count three problem kinds: errors join failures, and results to investigate join warnings.
+                lane.Failed = container.Failed + container.Errors;
                 lane.Skipped = container.Skipped + container.NotRun;
-                lane.Warned = container.Inconclusive;
-                lane.Status = container.Status;
+                lane.Warned = container.Inconclusive + container.Investigate;
+                // Files that did not run fold with the skipped ones.
+                lane.Status = container.Status == StatusKind.NotRun ? StatusKind.Skip : container.Status;
                 lane.Started = container.Started;
                 lane.Finished = container.Finished;
                 lane.Detail = container.Current;
