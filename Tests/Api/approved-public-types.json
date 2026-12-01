@@ -795,8 +795,6 @@
     "ConsoleMonster.Widgets.ScrollViewFluent",
     "ConsoleMonster.Widgets.ShellPrompt",
     "ConsoleMonster.Widgets.ShellPromptFluent",
-    "ConsoleMonster.Widgets.ShellPromptLayout",
-    "ConsoleMonster.Widgets.ShellPromptSegments",
     "ConsoleMonster.Widgets.Sparkline",
     "ConsoleMonster.Widgets.SparklineFluent",
     "ConsoleMonster.Widgets.SparklineHandle",
@@ -844,7 +842,17 @@
     "ConsoleMonster.Widgets.ViewHint",
     "ConsoleMonster.Widgets.ViewHintFluent",
     "ConsoleMonster.Widgets.WatchView",
-    "ConsoleMonster.Widgets.WatchViewFluent"
+    "ConsoleMonster.Widgets.WatchViewFluent",
+    "ConsoleMonster.Prompts.IPromptSegment",
+    "ConsoleMonster.Prompts.PromptConfiguration",
+    "ConsoleMonster.Prompts.PromptContext",
+    "ConsoleMonster.Prompts.PromptEngine",
+    "ConsoleMonster.Prompts.PromptLayout",
+    "ConsoleMonster.Prompts.PromptSegmentKind",
+    "ConsoleMonster.Prompts.PromptSegmentOptions",
+    "ConsoleMonster.Prompts.PromptSegmentReading",
+    "ConsoleMonster.Prompts.PromptSegmentValue",
+    "ConsoleMonster.Prompts.PromptStyle"
   ],
   "ConsoleMonster.PowerShell": [
     "ConsoleMonster.PowerShell.AppChoiceCmdlet",
@@ -1010,7 +1018,10 @@
     "ConsoleMonster.PowerShell.PromptCmdlet",
     "ConsoleMonster.PowerShell.SelectionCmdlet",
     "ConsoleMonster.PowerShell.TableConfigurationCmdlet",
-    "OnModuleImportAndRemove"
+    "OnModuleImportAndRemove",
+    "ConsoleMonster.PowerShell.CmdletGetConsolePrompt",
+    "ConsoleMonster.PowerShell.CmdletSetConsolePrompt",
+    "ConsoleMonster.PowerShell.CmdletShowConsolePrompt"
   ],
   "ConsoleMonster.PowerShell.Display": [
     "ConsoleMonster.PowerShell.Display.ConsoleViewDocument",

@@ -13,7 +13,7 @@ namespace SiteFrames.Capture {
             IDictionary<string, string?> environment, string workingDirectory, TimeSpan timeout, TimeSpan? interrupt = null,
             string? inputText = null, string? readyMarker = null, string? capturePath = null, string? completionText = null,
             string? readyText = null, string? inputKeys = null, Action<string>? recording = null, TimeSpan? inputDelay = null,
-            bool hostedOutput = false) {
+            bool hostedOutput = false, TimeSpan? completionDelay = null) {
             string folder = Path.Combine(Path.GetTempPath(), "cmsite-session-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
             var options = new SessionRecordingOptions {
@@ -37,7 +37,7 @@ namespace SiteFrames.Capture {
                         if (readyMarker != null) { recorder.WaitForOutput(readyMarker, timeout); }
                         recorder.SendInputAfter(TimeSpan.Zero, inputText);
                         if (completionText != null) {
-                            recorder.SendInputAfter(TimeSpan.FromMilliseconds(250), completionText);
+                            recorder.SendInputAfter(completionDelay ?? TimeSpan.FromMilliseconds(250), completionText);
                         }
                     }
                     if (interrupt.HasValue) { recorder.WaitForExitWithInterrupt(interrupt.Value); }

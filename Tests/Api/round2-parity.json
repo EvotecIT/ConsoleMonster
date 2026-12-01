@@ -1064,46 +1064,6 @@
           "MemberKind": "HostPolicy",
           "Conversion": "SettingsFile",
           "Reason": "Writes the Include, Exclude, ErrorLayout and BuiltIn choices to the Formatting section of the settings file; a later call without them reads that section."
-        },
-        {
-          "Parameter": "PromptLayout",
-          "ParameterType": "ConsoleMonster.Widgets.ShellPromptLayout",
-          "Default": "Compact",
-          "Sets": [
-            {
-              "Name": "__AllParameterSets",
-              "Position": -2147483648,
-              "Mandatory": false
-            }
-          ],
-          "CSharpType": "ConsoleMonster.PowerShell.ConsoleFormattingOptions",
-          "Member": "PromptLayout",
-          "MemberKind": "Property",
-          "Conversion": "Identity",
-          "CSharpTypeName": "ConsoleMonster.Widgets.ShellPromptLayout",
-          "Nullable": "NotNull",
-          "Writable": true,
-          "Static": false
-        },
-        {
-          "Parameter": "PromptSegments",
-          "ParameterType": "ConsoleMonster.Widgets.ShellPromptSegments",
-          "Default": "All",
-          "Sets": [
-            {
-              "Name": "__AllParameterSets",
-              "Position": -2147483648,
-              "Mandatory": false
-            }
-          ],
-          "CSharpType": "ConsoleMonster.PowerShell.ConsoleFormattingOptions",
-          "Member": "PromptSegments",
-          "MemberKind": "Property",
-          "Conversion": "Identity",
-          "CSharpTypeName": "ConsoleMonster.Widgets.ShellPromptSegments",
-          "Nullable": "NotNull",
-          "Writable": true,
-          "Static": false
         }
       ]
     },
@@ -25630,6 +25590,315 @@
           "Reason": "Collects PowerShell pipeline records before calling the owner; C# supplies a typed sequence directly."
         }
       ]
+    },
+    {
+      "Command": "Set-ConsolePrompt",
+      "Job": "Set-ConsolePrompt",
+      "CSharpType": "ConsoleMonster.Prompts.PromptConfiguration",
+      "Bindings": [
+        {
+          "Parameter": "PipelineInput",
+          "ParameterType": "System.Management.Automation.PSObject",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "PipelineInputPolicy",
+          "Reason": "Rejects unsupported pipeline objects once at the PowerShell boundary."
+        },
+        {
+          "Parameter": "Hints",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Prompts.PromptConfiguration",
+          "Member": ".ctor",
+          "MemberKind": "Constructor",
+          "Argument": "hints",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Boolean"
+        },
+        {
+          "Parameter": "Layout",
+          "ParameterType": "System.Nullable`1[ConsoleMonster.Prompts.PromptLayout]",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Prompts.PromptConfiguration",
+          "Member": ".ctor",
+          "MemberKind": "Constructor",
+          "Argument": "layout",
+          "Conversion": "Identity",
+          "CSharpTypeName": "ConsoleMonster.Prompts.PromptLayout"
+        },
+        {
+          "Parameter": "Left",
+          "ParameterType": "System.String[]",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Prompts.PromptConfiguration",
+          "Member": ".ctor",
+          "MemberKind": "Constructor",
+          "Argument": "left",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Collections.Generic.IEnumerable`1[System.String]"
+        },
+        {
+          "Parameter": "Preset",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Prompts.PromptConfiguration",
+          "Member": "FromPreset",
+          "MemberKind": "Method",
+          "Argument": "name",
+          "Conversion": "TypedOptions",
+          "CSharpTypeName": "System.String",
+          "Reason": "Selects a built-in configuration by name."
+        },
+        {
+          "Parameter": "Right",
+          "ParameterType": "System.String[]",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Prompts.PromptConfiguration",
+          "Member": ".ctor",
+          "MemberKind": "Constructor",
+          "Argument": "right",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Collections.Generic.IEnumerable`1[System.String]"
+        },
+        {
+          "Parameter": "Save",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "ShellOutputPolicy",
+          "Reason": "Writes the runspace's prompt configuration to the Prompt settings section."
+        },
+        {
+          "Parameter": "Segments",
+          "ParameterType": "System.Collections.Hashtable",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Prompts.PromptConfiguration",
+          "Member": ".ctor",
+          "MemberKind": "Constructor",
+          "Argument": "segments",
+          "Conversion": "TypedOptions",
+          "CSharpTypeName": "System.Collections.Generic.IReadOnlyDictionary`2[System.String,ConsoleMonster.Prompts.PromptSegmentOptions]",
+          "Reason": "PowerShell converts named option hashtables to typed segment options."
+        },
+        {
+          "Parameter": "ShellIntegration",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Prompts.PromptConfiguration",
+          "Member": ".ctor",
+          "MemberKind": "Constructor",
+          "Argument": "shellIntegration",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Boolean"
+        },
+        {
+          "Parameter": "Style",
+          "ParameterType": "System.Nullable`1[ConsoleMonster.Prompts.PromptStyle]",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Prompts.PromptConfiguration",
+          "Member": ".ctor",
+          "MemberKind": "Constructor",
+          "Argument": "style",
+          "Conversion": "Identity",
+          "CSharpTypeName": "ConsoleMonster.Prompts.PromptStyle"
+        },
+        {
+          "Parameter": "Transient",
+          "ParameterType": "System.String[]",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Prompts.PromptConfiguration",
+          "Member": ".ctor",
+          "MemberKind": "Constructor",
+          "Argument": "transient",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Collections.Generic.IEnumerable`1[System.String]"
+        }
+      ]
+    },
+    {
+      "Command": "Get-ConsolePrompt",
+      "Job": "Get-ConsolePrompt",
+      "CSharpType": "ConsoleMonster.Prompts.PromptEngine",
+      "Bindings": [
+        {
+          "Parameter": "PipelineInput",
+          "ParameterType": "System.Management.Automation.PSObject",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "PipelineInputPolicy",
+          "Reason": "Rejects unsupported pipeline objects once at the PowerShell boundary."
+        },
+        {
+          "Parameter": "Segment",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "ShellOutputPolicy",
+          "Reason": "Selects PromptEngine.Readings from the installed runspace engine."
+        }
+      ]
+    },
+    {
+      "Command": "Show-ConsolePrompt",
+      "Job": "Show-ConsolePrompt",
+      "CSharpType": "ConsoleMonster.Widgets.ShellPrompt",
+      "Bindings": [
+        {
+          "Parameter": "PipelineInput",
+          "ParameterType": "System.Management.Automation.PSObject",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "PipelineInputPolicy",
+          "Reason": "Rejects unsupported pipeline objects once at the PowerShell boundary."
+        },
+        {
+          "Parameter": "AsWidget",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "ShellOutputPolicy",
+          "Reason": "Returns the constructed ShellPrompt widget as a pipeline value."
+        },
+        {
+          "Parameter": "Preset",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Prompts.PromptConfiguration",
+          "Member": "FromPreset",
+          "MemberKind": "Method",
+          "Argument": "name",
+          "Conversion": "TypedOptions",
+          "CSharpTypeName": "System.String",
+          "Reason": "Selects one preset by name, or all presets for the PowerShell wildcard preview."
+        },
+        {
+          "Parameter": "Width",
+          "ParameterType": "System.Int32",
+          "Default": 0,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "ShellOutputPolicy",
+          "Reason": "Supplies the display width to the same ShellPrompt preview renderer."
+        }
+      ]
     }
   ],
   "CSharpOnly": [
@@ -29978,11 +30247,35 @@
       "Reason": "Native callers can provide source ranges and scopes from their parser.",
       "Alternative": "Show-Console -View Code derives PowerShell syntax structure automatically for pagination and scope guides.",
       "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.ShellPrompt",
+      "Member": "Context",
+      "CSharpTypeName": "ConsoleMonster.Prompts.PromptContext",
+      "Reason": "A native host supplies its immutable shell context.",
+      "Alternative": "Set-ConsolePrompt configures the session and Show-ConsolePrompt previews it.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.ShellPrompt",
+      "Member": "Configuration",
+      "CSharpTypeName": "ConsoleMonster.Prompts.PromptConfiguration",
+      "Reason": "A native host can supply an independent prompt configuration for this widget.",
+      "Alternative": "Set-ConsolePrompt configures the session and Show-ConsolePrompt previews it.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.ShellPrompt",
+      "Member": "Engine",
+      "CSharpTypeName": "ConsoleMonster.Prompts.PromptEngine",
+      "Reason": "A native host controls the lifetime and providers of its cache.",
+      "Alternative": "Set-ConsolePrompt configures the session and Show-ConsolePrompt previews it.",
+      "Disposition": "CSharpOnly"
     }
   ],
   "SchemaVersion": 2,
   "BaselineCount": 144,
-  "ExpectedCount": 119,
+  "ExpectedCount": 122,
   "ConfigurableRoots": [
     "ConsoleMonster.Interactive.BrowserGridOptions",
     "ConsoleMonster.Capabilities.CapabilityDetector",
@@ -30201,7 +30494,10 @@
     "ConsoleMonster.Styling.ThemeCheckOptions",
     "ConsoleMonster.ContinuousIntegration",
     "ConsoleMonster.Styling.TerminalScheme",
-    "ConsoleMonster.Widgets.ViewFacts"
+    "ConsoleMonster.Widgets.ViewFacts",
+    "ConsoleMonster.Prompts.PromptConfiguration",
+    "ConsoleMonster.Prompts.PromptEngine",
+    "ConsoleMonster.Prompts.PromptSegmentOptions"
   ],
   "ConfigurableTypes": [
     "ConsoleMonster.Interactive.BrowserGridOptions",
@@ -30595,8 +30891,14 @@
     "ConsoleMonster.Icon",
     "ConsoleMonster.ThemeMode",
     "ConsoleMonster.Tone",
-    "ConsoleMonster.Widgets.ShellPromptLayout",
-    "ConsoleMonster.Widgets.ShellPromptSegments"
+    "ConsoleMonster.Prompts.PromptConfiguration",
+    "ConsoleMonster.Prompts.PromptContext",
+    "ConsoleMonster.Prompts.PromptEngine",
+    "ConsoleMonster.Prompts.PromptLayout",
+    "ConsoleMonster.Prompts.PromptSegmentOptions",
+    "ConsoleMonster.Prompts.PromptSegmentReading",
+    "ConsoleMonster.Prompts.PromptSegmentValue",
+    "ConsoleMonster.Prompts.PromptStyle"
   ],
   "RelatedBindings": [
     {
@@ -33213,24 +33515,6 @@
       "Command": "New-ConsoleFacts",
       "Parameter": "InputObject",
       "Reason": "Fact records supply values, labels, captions, presenters, roles and line breaks to the shared widget."
-    },
-    {
-      "CSharpType": "ConsoleMonster.Widgets.ShellPrompt",
-      "Member": "Layout",
-      "MemberId": "ConsoleMonster.Widgets.ShellPrompt.Layout",
-      "CSharpTypeName": "ConsoleMonster.Widgets.ShellPromptLayout",
-      "Command": "Enable-ConsoleFormatting",
-      "Parameter": "PromptLayout",
-      "Reason": "The PowerShell prompt installer applies the same setting to ShellPrompt."
-    },
-    {
-      "CSharpType": "ConsoleMonster.Widgets.ShellPrompt",
-      "Member": "Segments",
-      "MemberId": "ConsoleMonster.Widgets.ShellPrompt.Segments",
-      "CSharpTypeName": "ConsoleMonster.Widgets.ShellPromptSegments",
-      "Command": "Enable-ConsoleFormatting",
-      "Parameter": "PromptSegments",
-      "Reason": "The PowerShell prompt installer applies the same setting to ShellPrompt."
     }
   ],
   "Endings": [

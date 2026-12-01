@@ -87,21 +87,58 @@ Set-ConsoleSetting Theme Dark
 
     It 'loads the saved prompt layout and segments in a fresh session' {
         $null = Invoke-SettingsChild -File $script:File -Script @'
-Enable-ConsoleFormatting -Include Prompt -PromptLayout TwoLine -PromptSegments 'Path, Duration' -Save
+Set-ConsolePrompt -Preset Diamond -Layout TwoLine -Left path,duration -Right status,time -Segments @{ time = @{ Format = '0000' } } -Save
+Enable-ConsoleFormatting -Include Prompt -Save
 '@
-        $next = Invoke-SettingsChild -File $script:File -Script 'Enable-ConsoleFormatting -ProfileSnippet'
+        $next = Invoke-SettingsChild -File $script:File -Script @'
+Enable-ConsoleFormatting -ProfileSnippet
+$prompt = Get-ConsolePrompt
+"$($prompt.Style):$($prompt.Layout):$($prompt.Left -join ','):$($prompt.Right -join ','):$($prompt.Segments['time'].Values['Format'])"
+'@
         $next | Should -Match '-Include Prompt'
-        $next | Should -Match '-PromptLayout TwoLine'
-        $next | Should -Match "-PromptSegments 'Path, Duration'"
+        $next | Should -Match 'Diamond:TwoLine:path,duration:status,time:0000'
+    }
+
+    It 'reports the legacy Formatting prompt keys and explains how to migrate' {
+        '{"Formatting":{"PromptLayout":"TwoLine","PromptSegments":"Path"}}' |
+            Set-Content -LiteralPath $script:File -Encoding Utf8
+        $result = Invoke-SettingsChild -File $script:File -Script 'Get-ConsolePrompt 3>&1 | ForEach-Object { if ($_ -is [Management.Automation.WarningRecord]) { "$_" } else { $_.Layout } }'
+        $result | Should -Match 'Set-ConsolePrompt -Save'
+        $result | Should -Match 'Compact'
     }
 
     It 'reports invalid saved prompt settings and falls back to the defaults' {
-        '{"Formatting":{"PromptLayout":"ThreeLine","PromptSegments":"UnknownSegment"}}' |
-            Set-Content -LiteralPath $script:File -Encoding Utf8
-        $next = Invoke-SettingsChild -File $script:File -Script 'Enable-ConsoleFormatting -ProfileSnippet 3>&1 | ForEach-Object { "$_" }'
-        $next | Should -Match "Formatting\.PromptLayout: ignored invalid value 'ThreeLine'"
-        $next | Should -Match "Formatting\.PromptSegments: ignored invalid value 'UnknownSegment'"
-        $next | Should -Not -Match '-PromptLayout|-PromptSegments'
+        '{"Prompt":{"Layout":"ThreeLine"}}' | Set-Content -LiteralPath $script:File -Encoding Utf8
+        $next = Invoke-SettingsChild -File $script:File -Script 'Get-ConsolePrompt 3>&1 | ForEach-Object { if ($_ -is [Management.Automation.WarningRecord]) { "$_" } else { $_.Layout } }'
+        $next | Should -Match 'Settings file: Prompt: Layout has an invalid value'
+        $next | Should -Match 'Compact'
+    }
+
+    It 'validates command hint patterns before saving or reloading prompt choices for <InvalidPattern>' -ForEach @(
+        @{ InvalidPattern = '[' }
+        @{ InvalidPattern = '[0-[z]' }
+    ) {
+        $scenario = @'
+Set-ConsolePrompt -Preset Diamond -Hints -Segments @{ aws = @{ Commands = 'aws*, [aA]z' } } -Save
+try {
+    Set-ConsolePrompt -Preset Plain -Hints -Segments @{ aws = @{ Commands = '__INVALID_PATTERN__' } } -Save -ErrorAction Stop
+    'accepted-invalid'
+} catch { $_.Exception.Message }
+$prompt = Get-ConsolePrompt
+"$($prompt.Style):$($prompt.Segments['aws'].Values['Commands'])"
+'@
+        $result = Invoke-SettingsChild -File $script:File -Script $scenario.Replace('__INVALID_PATTERN__', $InvalidPattern)
+        $result | Should -Match 'invalid command pattern'
+        $result | Should -Not -Match 'accepted-invalid'
+        $result | Should -Match ([regex]::Escape('Diamond:aws*, [aA]z'))
+        $saved = Get-Content -LiteralPath $script:File -Raw | ConvertFrom-Json
+        $saved.Prompt.Segments.aws.Commands | Should -BeExactly 'aws*, [aA]z'
+
+        @{ Prompt = @{ Style = 'Diamond'; Hints = $true; Segments = @{ aws = @{ Commands = $InvalidPattern } } } } |
+            ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $script:File -Encoding Utf8
+        $next = Invoke-SettingsChild -File $script:File -Script 'Get-ConsolePrompt 3>&1 | ForEach-Object { if ($_ -is [Management.Automation.WarningRecord]) { "$_" } else { $_.Style } }'
+        $next | Should -Match 'Settings file: Prompt:.*invalid command pattern'
+        $next | Should -Match 'Plain'
     }
 
     It 'exports in the chosen theme unless -Theme says otherwise' {

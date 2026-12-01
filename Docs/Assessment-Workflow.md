@@ -78,12 +78,13 @@ Code frame improvements were [inspired by PSCodeFrame](https://github.com/HCRitt
 ## Use the same theme in the shell
 
 ```powershell
-Enable-ConsoleFormatting -Include Prompt -PromptLayout TwoLine -PromptSegments 'Path, Git, Status'
+Set-ConsolePrompt -Layout TwoLine -Left path,git,status
+Enable-ConsoleFormatting -Include Prompt
 (Get-ConsoleCapability).Decisions
 Disable-ConsoleFormatting -Feature Prompt
 ```
 
-The compact prompt is the default. The two-line layout gives the input marker its own line and uses a muted continuation marker in supported, already loaded PSReadLine versions. Choose only the segments you need. Omitting Git and Duration also skips their lookups. `-ProfileSnippet` prints reusable settings and `-Save` saves your chosen layout and segments. The C# model exposes the same layout through `new ShellPrompt { Layout = ShellPromptLayout.TwoLine }` and `Ui.ShellPrompt().Layout(ShellPromptLayout.TwoLine)`.
+The compact prompt is the default. Choose a preset with `Set-ConsolePrompt -Preset Powerline`, then tailor the segment lists. Add `-Save` to persist your prompt under `Prompt` in the settings file. `Show-ConsolePrompt -Preset *` previews each preset, and `Get-ConsolePrompt -Segment` reports cached values and timing. C# hosts supply a `PromptContext` and `PromptConfiguration` to `ShellPrompt`.
 
 PowerShell continues to own input editing. A standalone Bash or Zsh installer and transient redraw would need their own host integration and latency review.
 

@@ -177,8 +177,6 @@ namespace ConsoleMonster.PowerShell {
             ConsoleFormattingFeature excluded = ConsoleHostFormatting.Combine(configuration.Exclude);
             string options = (included != ConsoleFormattingFeature.None ? " -Include " + FeatureList(included) : string.Empty) + (excluded != ConsoleFormattingFeature.None ? " -Exclude " + FeatureList(excluded) : string.Empty)
                 + (!string.Equals(configuration.ErrorLayout, "Standard", StringComparison.OrdinalIgnoreCase) ? " -ErrorLayout " + configuration.ErrorLayout : string.Empty)
-                + (configuration.PromptLayout != ShellPromptLayout.Compact ? " -PromptLayout " + configuration.PromptLayout : string.Empty)
-                + (configuration.PromptSegments != ShellPromptSegments.All ? " -PromptSegments '" + configuration.PromptSegments + "'" : string.Empty)
                 + (!configuration.BuiltIn ? " -NoBuiltIn" : string.Empty) + (configuration.Force ? " -Force" : string.Empty);
             List<string> lines = new List<string> {
                 "# ConsoleMonster: nicer default output in every session." + (string.IsNullOrEmpty(profilePath) ? string.Empty : " Add these lines to " + profilePath),
