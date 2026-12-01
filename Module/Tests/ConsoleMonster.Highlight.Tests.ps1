@@ -32,15 +32,59 @@ Describe 'Show-ConsoleCode, Show-Console -View Json and smart highlighting' {
         { 'x' | Show-Console -Language Klingon -View Code } | Should -Throw '*Unknown language*'
     }
 
-    It 'selects the exact function without evaluating it and exports numbered pages' {
-        $scriptText = "# header`nfunction Test-Selected {`n throw 'Do not invoke'`n}; function Test-Other { 2 }`n"
+    It 'preserves indentation and the complete function boundary lines without evaluating the script' {
+        $scriptText = "# header`n    if (1) { function Test-Selected {`n        throw 'Do not invoke'`n    } }`nfunction Test-Other { 2 }`n"
         $code = $scriptText | Show-Console -View Code -FunctionName Test-Selected -AsWidget -Culture en-US
         $code.Child.FirstLine | Should -Be 2
+        $code.Child.Text | Should -Match '(?m)^    if \(1\) \{ function Test-Selected \{$'
         $code.Child.Text | Should -Not -Match 'Test-Other'
         $target = Join-Path $TestDrive 'slide.svg'
         $pages = @($code | Export-ConsoleFrame -Format Svg -LinesPerPage 2 -Path $target -PassThru)
         $pages.Name | Should -Be @('slide-001.svg', 'slide-002.svg')
         (Get-Content -LiteralPath $pages[0].FullName -Raw) | Should -Match 'Donotinvoke'
+    }
+
+    It 'rejects a selected source range outside the input' {
+        { "one`ntwo" | Show-Console -View Code -SourceLines 2,3 -AsWidget -ErrorAction Stop } |
+            Should -Throw '*range must be within the source*'
+    }
+
+    It 'retires unedited pages when a shorter code export replaces them' {
+        $target = Join-Path $TestDrive 'code.txt'
+        $code = "one`ntwo`nthree" | Show-Console -View Code -AsWidget
+        $second = Join-Path $TestDrive 'code-002.txt'
+        $edited = Join-Path $TestDrive 'code-003.txt'
+        $unrelated = Join-Path $TestDrive 'code-007.txt'
+        $code | Export-ConsoleFrame -LinesPerPage 1 -Path $target -PassThru |
+            ForEach-Object { if ($_.FullName -eq $edited) { Set-Content -LiteralPath $_.FullName -Value 'edited after export' } }
+        Test-Path -LiteralPath $second | Should -BeTrue
+        Set-Content -LiteralPath $unrelated -Value 'independent file'
+        $code | Export-ConsoleFrame -LinesPerPage 3 -Path $target
+        Get-Content -LiteralPath $target -Raw | Should -Match '(?s)one.*two.*three'
+        Test-Path -LiteralPath (Join-Path $TestDrive 'code-001.txt') | Should -BeFalse
+        Test-Path -LiteralPath $second | Should -BeFalse
+        Get-Content -LiteralPath $edited | Should -Be 'edited after export'
+        Get-Content -LiteralPath $unrelated | Should -Be 'independent file'
+    }
+
+    It 'retires pages written before a paged export failed' {
+        $folder = (New-Item -ItemType Directory -Path (Join-Path $TestDrive 'partial-export')).FullName
+        $target = Join-Path $folder 'partial.txt'
+        $first = Join-Path $folder 'partial-001.txt'
+        $blocked = Join-Path $folder 'partial-002.txt'
+        $null = New-Item -ItemType Directory -Path $blocked
+        $code = "one`ntwo`nthree" | Show-Console -View Code -AsWidget
+        { $code | Export-ConsoleFrame -LinesPerPage 1 -Path $target -ErrorAction Stop } | Should -Throw
+        Test-Path -LiteralPath $first | Should -BeTrue
+        $code | Export-ConsoleFrame -Path $target
+        Test-Path -LiteralPath $first | Should -BeFalse
+        Test-Path -LiteralPath $blocked -PathType Container | Should -BeTrue
+
+        $receipt = Get-ChildItem -LiteralPath $folder -Force -Filter '.consolemonster-pages-*' | Select-Object -First 1
+        Move-Item -LiteralPath $receipt.FullName -Destination (Join-Path $folder 'previous-receipt')
+        $null = New-Item -ItemType Directory -Path $receipt.FullName
+        { $code | Export-ConsoleFrame -LinesPerPage 1 -Path $target -ErrorAction Stop } | Should -Throw
+        Test-Path -LiteralPath $first | Should -BeFalse
     }
 
     It 'converts objects to JSON with Show-ConsoleJson' {

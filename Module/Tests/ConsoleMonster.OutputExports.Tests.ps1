@@ -47,7 +47,6 @@
         $row = [pscustomobject] @{ Name = 'source-marker'; Count = 12 }
         ($row | New-ConsoleTable ) | Should -BeOfType ([ConsoleMonster.Terminal].Assembly.GetType('ConsoleMonster.Widgets.Table'))
         ($row | New-ConsoleTable  | Export-ConsoleFrame -Format Text) | Should -BeOfType string
-        ($row | Show-ConsoleTable -Property Name -AsWidget | Export-ConsoleFrame -Format Text) | Should -Match 'source-marker'
         $pass = @($row | Show-ConsoleTable -PassThru)
         $pass.Count | Should -Be 1
         [object]::ReferenceEquals($row, $pass[0]) | Should -BeTrue

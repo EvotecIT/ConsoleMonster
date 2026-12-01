@@ -35,7 +35,7 @@ finally {
 if ($cancelled) { return }
 
 $statusColumn = @{ Name = 'Status'; Expression = 'Status'; Presenter = 'StatusWord' }
-$table = $checks | Show-ConsoleTable -Property Check, Target, $statusColumn, Detail -Title 'Assessment results' -AsWidget
+$table = $checks | New-ConsoleTable -Property Check, Target, $statusColumn, Detail -Title 'Assessment results'
 $table | Show-Console
 
 if ($Interactive) {
@@ -52,7 +52,7 @@ if ($Interactive) {
     $answer = Read-ConsoleForm -Form $form
     if (!$answer) { return }
     $rows = if ($scope -eq 'Needs attention') { $checks | Where-Object Status -In 'Fail', 'Warn' } else { $checks }
-    $selected = $rows | Show-ConsoleGrid -Property Check, Target, Status, Detail -Filter $answer.Filter -OutputMode Single
+    $selected = $rows | Show-ConsoleGrid -Property Check, Target, $statusColumn, Detail -Filter $answer.Filter -OutputMode Single
     if (!$selected) { return }
     $selected | Show-Console -View List -Property Check, Target, Status, Detail -Title 'Selected check'
     if ($ReportPath -and !(Read-ConsoleConfirm 'Export the assessment report?' -Default $false)) { return }

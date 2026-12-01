@@ -223,7 +223,7 @@ Accept wildcard characters: False
 ```
 
 ### -LinesPerPage
-Split a single code view into pages of this many source lines. Multiple files get numbered suffixes; without Path each page goes to the pipeline.
+Split a single code view into pages of this many source lines. Multiple files get numbered suffixes. A receipt beside the export lets a later export of the same view to this path remove obsolete, unedited pages. Without Path each page goes to the pipeline.
 
 ```yaml
 Type: Int32

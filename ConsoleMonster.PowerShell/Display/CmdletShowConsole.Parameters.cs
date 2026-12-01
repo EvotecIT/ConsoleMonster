@@ -149,7 +149,7 @@ namespace ConsoleMonster.PowerShell {
         [Parameter, ValidateCount(2, 2)]
         public override int[]? SourceLines { get; set; }
 
-        /// <summary><para type="description">Code view: select one PowerShell function by name without running the script.</para></summary>
+        /// <summary><para type="description">Code view: select the full source lines of one PowerShell function by name without running the script.</para></summary>
         [Parameter]
         public override string? FunctionName { get; set; }
 

@@ -316,7 +316,7 @@ Accept wildcard characters: False
 ```
 
 ### -FunctionName
-Code view: select one PowerShell function by name without running the script.
+Code view: select the full source lines of one PowerShell function by name without running the script.
 
 ```yaml
 Type: String

@@ -34,7 +34,8 @@ namespace ConsoleMonster.Widgets {
             }
         }
 
-        /// <summary>Splits the displayed source into slides, keeping the original line numbers and highlights.</summary>
+        /// <summary>Splits the displayed source into slides, keeping the original line numbers and marked lines.</summary>
+        /// <remarks>The returned pages share highlighting through the last displayed line of the source range.</remarks>
         /// <param name="linesPerPage">Maximum source lines per page. A wrapped line may occupy several display rows.</param>
         public IReadOnlyList<CodeView> Paginate(int linesPerPage) {
             if (linesPerPage < 1) { throw new ArgumentOutOfRangeException(nameof(linesPerPage)); }
@@ -42,7 +43,8 @@ namespace ConsoleMonster.Widgets {
             int seen = 0;
             string sourceText = NormalizeSource(Text);
             CodeView source = _highlightSource ?? (ReferenceEquals(sourceText, Text) ? this : new CodeView(sourceText, Highlighter));
-            int limit = Math.Min(Math.Max(1, MaxLines), TotalLines(sourceText));
+            int total = TotalLines(sourceText);
+            int limit = Math.Min(Math.Max(1, MaxLines), total);
             using (StringReader reader = new StringReader(sourceText)) {
                 while (seen < limit) {
                     StringBuilder text = new StringBuilder();
@@ -56,7 +58,8 @@ namespace ConsoleMonster.Widgets {
                     if (count == 0) { break; }
                     pages.Add(new CodeView(text.ToString(), Highlighter) {
                         FirstLine = FirstLine + seen, LineNumbers = LineNumbers, Wrap = Wrap, MaxLines = count, Title = Title,
-                        _highlightSource = source, _sourceOffset = _sourceOffset + seen, _sourceLimit = _sourceOffset + limit
+                        _highlightSource = source, _sourceOffset = _sourceOffset + seen, _sourceLimit = _sourceOffset + limit,
+                        _omittedLines = seen + count == limit ? total - limit + _omittedLines : 0
                     }.CopyRanges(_ranges));
                     seen += count;
                 }

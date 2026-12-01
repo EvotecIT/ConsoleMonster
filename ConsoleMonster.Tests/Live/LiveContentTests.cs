@@ -147,6 +147,8 @@ namespace ConsoleMonster.Tests.Live {
             using (LiveSession session = Session(target, jobs)) {
                 session.Start();
                 var handle = jobs.Handle(session);
+                Assert.Throws<ArgumentException>(() => ConsoleUpdate.Apply(session, jobs.WidgetId,
+                    new WidgetUpdate { Key = "1", Filter = "backup" }));
                 handle.SetFilter("backup fail");
                 handle.AddRow("1", "backup", "Fail", 12);
                 handle.AddRow("2", "sync", "Warn", 18);

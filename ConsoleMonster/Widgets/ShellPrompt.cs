@@ -95,7 +95,9 @@ namespace ConsoleMonster.Widgets {
             width = Math.Max(1, width);
             StatusKind status = Succeeded ? StatusKind.Pass : StatusKind.Fail;
             bool twoLine = Layout == ShellPromptLayout.TwoLine;
-            string tail = (Has(ShellPromptSegments.Status) ? (twoLine ? "" : " ") + context.Glyphs.StatusMarker(status) : string.Empty) + " > ";
+            string tail = Has(ShellPromptSegments.Status)
+                ? (twoLine ? "" : " ") + context.Glyphs.StatusMarker(status) + " > "
+                : (twoLine ? "> " : " > ");
             if (width <= 2) {
                 return new[] { StyledLine.From(width == 1 ? ">" : "> ", context.Style(status)) };
             }

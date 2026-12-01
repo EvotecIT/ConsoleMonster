@@ -154,10 +154,16 @@ namespace ConsoleMonster.PowerShell {
                 else { WriteWarning("Settings file: Formatting.ErrorLayout: ignored invalid value '" + text + "'"); }
             }
             if (saved.TryGetValue("BuiltIn", out object? builtIn) && builtIn is bool flag) { NoBuiltIn = !flag; }
-            if (saved.TryGetValue(nameof(PromptLayout), out object? promptLayout) && promptLayout is string layoutName
-                && Enum.TryParse(layoutName, true, out ShellPromptLayout chosenLayout) && Enum.IsDefined(typeof(ShellPromptLayout), chosenLayout)) { PromptLayout = chosenLayout; }
-            if (saved.TryGetValue(nameof(PromptSegments), out object? promptSegments) && promptSegments is string segmentNames
-                && Enum.TryParse(segmentNames, true, out ShellPromptSegments chosenSegments) && (chosenSegments & ~ShellPromptSegments.All) == 0) { PromptSegments = chosenSegments; }
+            if (saved.TryGetValue(nameof(PromptLayout), out object? promptLayout)) {
+                if (promptLayout is string layoutName && Enum.TryParse(layoutName, true, out ShellPromptLayout chosenLayout)
+                    && Enum.IsDefined(typeof(ShellPromptLayout), chosenLayout)) { PromptLayout = chosenLayout; }
+                else { WriteWarning("Settings file: Formatting.PromptLayout: ignored invalid value '" + promptLayout + "'"); }
+            }
+            if (saved.TryGetValue(nameof(PromptSegments), out object? promptSegments)) {
+                if (promptSegments is string segmentNames && Enum.TryParse(segmentNames, true, out ShellPromptSegments chosenSegments)
+                    && (chosenSegments & ~ShellPromptSegments.All) == 0) { PromptSegments = chosenSegments; }
+                else { WriteWarning("Settings file: Formatting.PromptSegments: ignored invalid value '" + promptSegments + "'"); }
+            }
             WriteVerbose("Using the formatting saved in " + ConsoleSettings.FilePath + ".");
         }
 

@@ -46,6 +46,38 @@ if ((prompt) -cne 'ORIGINAL_CLOSURE') { throw 'Closure scope not restored' }
         Invoke-PromptChild $source.Replace('__ENDING__', $Ending) | Should -Match 'RESTORE_OK'
     }
 
+    It 'leases both PSReadLine prompt options through install, reconfiguration and module removal' {
+        Invoke-PromptChild @'
+$env:NO_COLOR = $null
+$env:CONSOLEMONSTER_MODE = 'interactive'
+$env:CONSOLEMONSTER_COLOR = 'truecolor'
+if (Get-Variable PSStyle -ErrorAction Ignore) { $PSStyle.OutputRendering = 'Host' }
+$null = Get-ConsoleCapability -Refresh
+Import-Module PSReadLine
+Set-PSReadLineOption -ContinuationPrompt 'Prior> ' -ExtraPromptLineCount 2
+function Assert-Editor([int] $Extra, [bool] $Styled) {
+    $editor = Get-PSReadLineOption
+    if ($editor.ExtraPromptLineCount -ne $Extra) {
+        throw "Expected $Extra extra prompt lines, got $($editor.ExtraPromptLineCount)"
+    }
+    if ($Styled -and $editor.ContinuationPrompt -notlike '*>> *') { throw 'Continuation marker missing' }
+    if (!$Styled -and $editor.ContinuationPrompt -cne 'Prior> ') { throw 'Original continuation was not restored' }
+}
+$options = @{ Include = 'Prompt'; Exclude = 'Output', 'FormatCommands', 'Errors', 'Streams', 'ReadLine' }
+Enable-ConsoleFormatting @options -PromptLayout TwoLine -PromptSegments Path
+Assert-Editor 1 $true
+Enable-ConsoleFormatting @options -PromptLayout TwoLine -PromptSegments Status
+Assert-Editor 0 $true
+Enable-ConsoleFormatting @options -PromptLayout Compact
+Assert-Editor 2 $false
+Enable-ConsoleFormatting @options -PromptLayout TwoLine -PromptSegments Path
+Assert-Editor 1 $true
+Remove-Module ConsoleMonster -Force
+Assert-Editor 2 $false
+'EDITOR_RESTORED'
+'@ | Should -Match 'EDITOR_RESTORED'
+    }
+
     It 'keeps a protected <Engine> prompt unless Force is explicit' -ForEach @(
         @{ Engine = 'oh-my-posh' }
         @{ Engine = 'starship' }

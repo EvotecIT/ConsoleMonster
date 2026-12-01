@@ -11,7 +11,7 @@ Import-Module ConsoleMonster
 
 Remove `-NoLive` to see running work in a terminal. A short pane keeps failures ahead of warnings in the attention area. Each completion still appears in the output, and the final summary includes the counts. Add `-Interactive` for the scope picker, filter form, original-object grid, detail view and export confirmation. In the grid, Enter opens details and Escape closes them. Use Ctrl+Enter or F10 to return the focused check. From the grid itself, Escape clears the filter first and then exits. Use the default run for scripts and redirected output.
 
-Use `Show-ConsoleTable -AsWidget` to retain the same column choices for further composition. Use `-PassThru` when the pipeline needs the original objects. For a live table, use `New-ConsoleTable -Live -Filter 'west fail'` and change its filter from the owning session with `Update-Console -WidgetId checks -Filter 'west fail'`. Give the table the same `-WidgetId checks` on creation. Filtering uses cell values before presentation, so enter `1024` for a byte count displayed as `1 KiB`. An empty filter restores the latest value of each retained row.
+Use `New-ConsoleTable` to build a table for composition or export. Use `Show-ConsoleTable -PassThru` to display a table and keep the original objects in the pipeline. For a live table, use `New-ConsoleTable -Live -Filter 'west fail'` and change its filter from the owning session with `Update-Console -WidgetId checks -Filter 'west fail'`. Give the table the same `-WidgetId checks` on creation. Filtering uses cell values before presentation, so enter `1024` for a byte count displayed as `1 KiB`. An empty filter restores the latest value of each retained row.
 
 The [assessment review gallery example](../Website/examples/gallery/assessment-review) shows the report and the exact code excerpt in PowerShell, C# initializers, and C# fluent code.
 
@@ -52,16 +52,18 @@ Open the HTML report for a static result or the recording for a timeline. From a
 
 ```powershell
 $code = Show-Console -View Code -Path ./Checks.ps1 -FunctionName Test-NameResolution -AsWidget
-$code | Export-ConsoleFrame -Format Png -Preset Slide16x9 -LinesPerPage 12 -Path ./dns.png
+$code | Export-ConsoleFrame -Format Png -Preset Slide16x9 -Path ./dns.png
 ```
 
-Use `-SourceLines 20,35` to select an inclusive range instead of a PowerShell function. C# can use `CodeView.FromLines(source, 20, 35)` or the fluent `Ui.Code(excerpt).LineNumbers().FirstLine(20)` for already selected text. `CodeView.Paginate(12)` returns views ready for the existing HTML, SVG and graphics exporters. A wrapped source line can consume several display rows, so use a wider slide or fewer source lines for dense code. Numbered files have suffixes such as `dns-001.png`.
+`-FunctionName` includes the whole first and last lines of the function, preserving indentation. Use `-SourceLines 20,35` to select an inclusive range. C# can use `CodeView.FromLines(source, 20, 35)` or the fluent `Ui.Code(excerpt).LineNumbers().FirstLine(20)` for already selected text.
+
+The slide preset fits a short excerpt on one canvas. For longer excerpts, add `-LinesPerPage 12` or use `CodeView.Paginate(12)` from C#. Wrapped source lines can use several display rows, so adjust it for dense code. Multiple output files get suffixes such as `dns-001.png`. Keep the `.consolemonster-pages-…` receipt beside the outputs if you plan to export again to the same path. It lets ConsoleMonster retire its obsolete pages and keep edited or unrelated files.
 
 ## Use the same theme in the shell
 
 ```powershell
 Enable-ConsoleFormatting -Include Prompt -PromptLayout TwoLine -PromptSegments 'Path, Git, Status'
-Get-ConsoleCapability -Explain
+(Get-ConsoleCapability).Decisions
 Disable-ConsoleFormatting -Feature Prompt
 ```
 

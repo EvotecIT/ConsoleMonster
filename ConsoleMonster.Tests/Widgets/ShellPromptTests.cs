@@ -75,6 +75,8 @@ namespace ConsoleMonster.Tests.Widgets {
             };
             Assert.Equal("/work/project\n[FAIL] > ", prompt.ToAnsi(Context(), 20));
             Assert.Equal(">", prompt.ToAnsi(Context(), 1));
+            prompt.Segments = ShellPromptSegments.Path;
+            Assert.Equal("/work/project\n> ", prompt.ToAnsi(Context(), 20));
         }
 
         [Fact]

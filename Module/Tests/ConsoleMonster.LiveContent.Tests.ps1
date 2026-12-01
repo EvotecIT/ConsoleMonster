@@ -50,6 +50,33 @@ Invoke-ConsoleDashboard $d {
         $text | Should -Match 'sync  running'
     }
 
+    It 'filters a live table at creation and through Update-Console without losing hidden rows' {
+        $text = Invoke-ContentChild -Script @'
+$rows = @(
+    [pscustomobject] @{ Job = 'backup'; State = 'Fail' }
+    [pscustomobject] @{ Job = 'sync'; State = 'Warn' }
+)
+$table = $rows | New-ConsoleTable -Live -WidgetId jobs -KeyProperty Job -Property Job, State -Filter fail
+"initial=$($table.VisibleKeys -join ',')"
+$dashboard = New-ConsoleDashboard -Title Jobs -Content { $table }
+Invoke-ConsoleDashboard $dashboard {
+    Update-Console jobs -Row @{ Job = 'sync'; State = 'Pass' }
+    Update-Console jobs -Filter 'sync pass'
+}
+"filtered=$($table.VisibleKeys -join ',')"
+try {
+    Update-Console jobs -Filter fail -Key backup -ErrorAction Stop
+    'accepted-key'
+} catch { "binding=$($_.FullyQualifiedErrorId)" }
+Invoke-ConsoleDashboard $dashboard { Update-Console jobs -Filter '' }
+"restored=$($table.VisibleKeys -join ',')"
+'@
+        $text | Should -Match 'initial=backup'
+        $text | Should -Match 'filtered=sync'
+        $text | Should -Match 'binding=AmbiguousParameterSet'
+        $text | Should -Match 'restored=backup,sync'
+    }
+
     It 'reads caller variables with $using: and caller functions with -ImportFunction' {
         $text = Invoke-ContentChild -Script @'
 $frames = @(1, 2, 3)

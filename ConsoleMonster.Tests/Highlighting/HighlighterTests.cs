@@ -42,6 +42,29 @@ namespace ConsoleMonster.Tests.Highlighting {
             Assert.Contains(pages[1].Rows(60, context)[0], span => span.Text.Contains("var notCode") && span.Style.Equals(style));
         }
 
+        [Fact]
+        public void PagesShareOnlyTheVisibleSourcePrefixAndLastPageReportsTheLineLimit() {
+            var highlighter = new InputRecordingHighlighter();
+            var code = new CodeView("one\ntwo\nthree\nfour\nfive", highlighter) { MaxLines = 3 };
+            var pages = code.Paginate(2);
+            Assert.Equal(2, pages.Count);
+
+            var context = Terminal.CreateContext(TerminalProfile.Fixed(50, 10));
+            Assert.Equal(new[] { "one", "two" }, pages[0].Rows(50, context).Select(row => row.PlainText));
+            var last = pages[1].Rows(50, context);
+            Assert.Equal(new[] { "three", "+ 2 more lines" }, last.Select(row => row.PlainText));
+            Assert.Equal("one\ntwo\nthree\n", Assert.Single(highlighter.Inputs));
+        }
+
+        private sealed class InputRecordingHighlighter : ITextHighlighter {
+            public string Name => "recording";
+            public List<string> Inputs { get; } = new List<string>();
+            public IReadOnlyList<HighlightToken> Tokenize(string text) {
+                Inputs.Add(text);
+                return Array.Empty<HighlightToken>();
+            }
+        }
+
         private static readonly Dictionary<string, string> Samples = new Dictionary<string, string> {
             ["json"] = "{\n  \"name\": \"ConsoleMonster\",\n  \"version\": 2.0,\n  \"tags\": [\"console\", \"tui\"],\n  \"stable\": false,\n  \"license\": null,\n  oops\n}",
             ["powershell"] = "# Deploy the agent\nfunction Publish-Agent {\n    param([string] $Path = 'C:\\Agent', [int] $Retries = 3)\n    <# block #>\n    if ($Retries -gt 0 -and $env:CI) {\n        Get-ChildItem -Path $Path | Where-Object { $_.Length -gt 10MB }\n        Write-Host \"Copied $Path to `\"$Target`\"\" -ForegroundColor Green\n    }\n    return $true\n}",

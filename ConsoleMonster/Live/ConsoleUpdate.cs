@@ -122,6 +122,7 @@ namespace ConsoleMonster.Live {
             }
             if (target is LiveTable) {
                 if ((u.Has(nameof(u.Row)) ? 1 : 0) + (u.RemoveRow ? 1 : 0) + (u.ClearRows ? 1 : 0) + (u.Has(nameof(u.Filter)) ? 1 : 0) != 1) { throw new ArgumentException("Choose Row, RemoveRow, ClearRows or Filter."); }
+                if (u.Has(nameof(u.Filter)) && u.Has(nameof(u.Key))) { throw new ArgumentException("Filter applies to the whole table and cannot be used with Key."); }
                 if (u.RemoveRow) { RequireKey(u.Key); }
                 if (u.Has(nameof(u.Row))) {
                     if (u.Row == null || u.Row.Values == null) { throw new ArgumentException("Row requires Key and Values."); }

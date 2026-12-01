@@ -10,7 +10,7 @@ $checks = @(
 )
 $statusColumn = @{ Name = 'Status'; Expression = 'Status'; Presenter = 'StatusWord' }
 $table = $checks |
-    Show-ConsoleTable -Property Check, Target, $statusColumn, Detail -Expand -AsWidget
+    New-ConsoleTable -Property Check, Target, $statusColumn, Detail -Expand
 $source = @'
 # Check fixture
 function Test-NameResolution {

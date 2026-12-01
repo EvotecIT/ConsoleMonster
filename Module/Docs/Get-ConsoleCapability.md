@@ -11,7 +11,7 @@ Shows what ConsoleMonster detected about the current terminal.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Get-ConsoleCapability [-Refresh] [-Explain] [<CommonParameters>]
+Get-ConsoleCapability [-Refresh] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -44,22 +44,6 @@ Read any of these gallery scripts to see Get-ConsoleCapability in a complete exa
 
 ## PARAMETERS
 
-### -Explain
-Returns the decision lines directly, including any PowerShell host width override.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: __AllParameterSets
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: $false
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Refresh
 Detect again instead of returning the cached profile.
 
@@ -86,7 +70,6 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 - `ConsoleMonster.Capabilities.TerminalProfile`
-- `System.String`
 
 ## RELATED LINKS
 

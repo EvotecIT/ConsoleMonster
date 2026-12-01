@@ -2258,21 +2258,6 @@
           "MemberKind": "HostPolicy",
           "Conversion": "HostPolicy",
           "Reason": "Requests fresh detection instead of the host-cached terminal profile."
-        },
-        {
-          "Parameter": "Explain",
-          "ParameterType": "System.Management.Automation.SwitchParameter",
-          "Default": false,
-          "Sets": [
-            {
-              "Name": "__AllParameterSets",
-              "Position": -2147483648,
-              "Mandatory": false
-            }
-          ],
-          "MemberKind": "HostPolicy",
-          "Conversion": "ShellOutputPolicy",
-          "Reason": "Emits the decision lines from TerminalProfile.Decisions directly to the PowerShell pipeline."
         }
       ]
     },
@@ -17531,7 +17516,7 @@
           ],
           "MemberKind": "HostPolicy",
           "Conversion": "ShellOutputPolicy",
-          "Reason": "PowerShell resolves the exact source extent with its native AST. C# can use CodeView.FromLines or pass an already-selected extent."
+          "Reason": "PowerShell resolves the function's boundary lines with its native AST and passes them to CodeView.FromLines."
         },
         {
           "Parameter": "SourceLines",
@@ -20487,21 +20472,6 @@
           "Nullable": "NotNull",
           "Writable": true,
           "Static": false
-        },
-        {
-          "Parameter": "AsWidget",
-          "ParameterType": "System.Management.Automation.SwitchParameter",
-          "Default": false,
-          "Sets": [
-            {
-              "Name": "__AllParameterSets",
-              "Position": -2147483648,
-              "Mandatory": false
-            }
-          ],
-          "MemberKind": "HostPolicy",
-          "Conversion": "ShellOutputPolicy",
-          "Reason": "Returns the configured table. C# construction already returns a reusable table."
         }
       ],
       "ShortcutOf": "Show-Console",

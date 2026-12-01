@@ -85,6 +85,25 @@ Set-ConsoleSetting Theme Dark
         $overridden | Should -Match 'session=Session/Dark'
     }
 
+    It 'loads the saved prompt layout and segments in a fresh session' {
+        $null = Invoke-SettingsChild -File $script:File -Script @'
+Enable-ConsoleFormatting -Include Prompt -PromptLayout TwoLine -PromptSegments 'Path, Duration' -Save
+'@
+        $next = Invoke-SettingsChild -File $script:File -Script 'Enable-ConsoleFormatting -ProfileSnippet'
+        $next | Should -Match '-Include Prompt'
+        $next | Should -Match '-PromptLayout TwoLine'
+        $next | Should -Match "-PromptSegments 'Path, Duration'"
+    }
+
+    It 'reports invalid saved prompt settings and falls back to the defaults' {
+        '{"Formatting":{"PromptLayout":"ThreeLine","PromptSegments":"UnknownSegment"}}' |
+            Set-Content -LiteralPath $script:File -Encoding Utf8
+        $next = Invoke-SettingsChild -File $script:File -Script 'Enable-ConsoleFormatting -ProfileSnippet 3>&1 | ForEach-Object { "$_" }'
+        $next | Should -Match "Formatting\.PromptLayout: ignored invalid value 'ThreeLine'"
+        $next | Should -Match "Formatting\.PromptSegments: ignored invalid value 'UnknownSegment'"
+        $next | Should -Not -Match '-PromptLayout|-PromptSegments'
+    }
+
     It 'exports in the chosen theme unless -Theme says otherwise' {
         $text = Invoke-SettingsChild -File $script:File -Script @'
 $chosen = New-ConsoleText 'ok' -Role Pass | Export-ConsoleFrame -Format Html -Width 20
