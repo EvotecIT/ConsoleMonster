@@ -16,7 +16,7 @@ namespace ConsoleMonster.Widgets {
     /// <para>Live operations: <c>set</c> (Key = item index, State = status word), <c>add</c> (State, optional), <c>count</c>
     /// (Value = the number of items, new ones pending).</para>
     /// </summary>
-    public sealed class CellMap : LiveWidget {
+    public sealed partial class CellMap : LiveWidget {
         /// <summary>Which rows a map shows when it has more than <see cref="MaxRows"/>.</summary>
         public enum CellWindow {
             /// <summary>The first rows, then "+N more" (default).</summary>

@@ -33,7 +33,7 @@ namespace ConsoleMonster.Widgets {
         /// <summary>Captured output and completion events. Entries stream to scrollback while its retained history stays bounded.</summary>
         public LogRegion Log { get; } = new LogRegion("run-log") { ShowElapsed = false, Scrollback = true, Capacity = 1000 };
         /// <inheritdoc />
-        public IReadOnlyList<IWidget> Children => new IWidget[] { Log };
+        public IReadOnlyList<IWidget> Children => new IWidget[] { Log }.Concat(_sections.Where(s => s.Content != null).Select(s => s.Content!)).ToArray();
         /// <inheritdoc />
         public Size Measure(Constraints constraints, RenderContext context) => new Size(constraints.MaxWidth, Math.Min(constraints.MaxHeight, 20));
         /// <inheritdoc />
@@ -45,8 +45,8 @@ namespace ConsoleMonster.Widgets {
             }
             RunSnapshot snapshot = _tracker.Snapshot();
             List<IWidget> rows = Header(snapshot, context, region.Width);
-            RunItemSnapshot[] problems = snapshot.Items.Where(i => i.Status == StatusKind.Fail || i.Status == StatusKind.Warn)
-                .OrderBy(i => i.Status == StatusKind.Fail ? 0 : 1).ThenByDescending(i => i.CompletionOrder).ToArray();
+            RunItemSnapshot[] problems = snapshot.Items.Where(i => IsProblem(i.Status))
+                .OrderBy(i => ProblemRank(i.Status)).ThenByDescending(i => i.CompletionOrder).ToArray();
             RunItemSnapshot[] running = snapshot.Items.Where(i => i.Status == StatusKind.Running).ToArray();
             RunItemSnapshot[] next = snapshot.Items.Where(i => i.Status == StatusKind.Pending).ToArray();
             if (region.Height <= 3) {
@@ -77,30 +77,9 @@ namespace ConsoleMonster.Widgets {
                 return;
             }
             int problemRows = Math.Min(Math.Max(1, region.Height - 5 - (ShowKeys ? 1 : 0)), problems.Length == 0 ? 1 : Math.Min(3, problems.Length + 1));
-            // Reserve totals and pinned problems first. Group details can trade queued preview rows for available height.
-            int spare = Math.Max(0, region.Height - rows.Count - problemRows - 2 - (ShowKeys ? 1 : 0));
-            int columns = region.Width >= 100 ? 2 : 1;
-            int needed = (running.Length + columns - 1) / columns;
-            int activeRows = Math.Min(spare, needed);
-            spare -= activeRows;
-            IGrouping<string, RunItemSnapshot>[] groups = snapshot.Items.Where(i => i.Item.Group.Length > 0).GroupBy(i => i.Item.Group).ToArray();
-            int groupRows = ShowGroups && groups.Length > 0 && spare > 0 ? (spare >= groups.Length + 1 ? groups.Length + 1 : 1) : 0;
-            int nextRows = Math.Min(3, Math.Min(next.Length, Math.Max(0, spare - groupRows)));
-            spare -= nextRows;
-            rows.Add(Label("Running now · " + running.Length + " workers"));
-            for (int i = 0; i < activeRows; i++) {
-                string spin = context.Glyphs.SpinnerFrames[(int)(context.Tick % context.Glyphs.SpinnerFrames.Count)];
-                rows.Add(new ActiveRow(running.Skip(i * columns).Take(columns).ToArray(), spin));
-            }
-            rows.Add(Label("Up next · " + next.Length + " queued"));
-            foreach (RunItemSnapshot item in next.Take(nextRows)) { rows.Add(Line("  " + ItemName(item), ThemeToken.Muted)); }
-            if (nextRows > 0 && next.Length > nextRows) { rows[rows.Count - 1] = Line("  " + ItemName(next[nextRows - 1]) + " · + " + (next.Length - nextRows) + " queued", ThemeToken.Muted); }
-            if (groupRows > 0) {
-                if (groupRows > 1) {
-                    rows.Add(Label("Groups"));
-                    foreach (IGrouping<string, RunItemSnapshot> group in groups) { rows.Add(new GroupRow(group.Key, group.ToArray())); }
-                } else { rows.Add(Label("Groups · " + groups.Length + " categories")); }
-            }
+            // Reserve totals and pinned problems first; the parts between them share the rest by priority.
+            int spare = Math.Max(0, region.Height - rows.Count - problemRows - (ShowKeys ? 1 : 0));
+            rows.AddRange(Blocks(snapshot, running, next, spare, region.Width, context));
             int hidden = Math.Max(0, problems.Length - (problemRows - 1));
             List<IWidget> pinned = new List<IWidget> { Label("Problems so far · " + problems.Length + (hidden > 0 ? " · + " + hidden + " more" : "")) };
             int visible = Math.Max(0, problemRows - 1);
@@ -109,7 +88,12 @@ namespace ConsoleMonster.Widgets {
             }
             int y = 0;
             int beforePinned = Math.Max(0, region.Height - pinned.Count - (ShowKeys && region.Height > 7 ? 1 : 0));
-            foreach (IWidget row in rows.Take(beforePinned)) { row.Render(region.Sub(0, y++, region.Width, 1), context); }
+            foreach (IWidget row in rows) {
+                int height = Math.Min(row is StackedRows stacked ? stacked.Height : 1, beforePinned - y);
+                if (height <= 0) { break; }
+                row.Render(region.Sub(0, y, region.Width, height), context);
+                y += height;
+            }
             foreach (IWidget row in pinned) { if (y < region.Height) { row.Render(region.Sub(0, y++, region.Width, 1), context); } }
             if (ShowKeys && y < region.Height) {
                 string keys = ShowHelp ? "p pause/resume log · f problems only · g groups · ? help" : "p log" + (LogPaused ? " paused" : "") + " · f " + (ProblemsOnly ? "problems" : "all") + " · g groups · ? help";
@@ -129,7 +113,9 @@ namespace ConsoleMonster.Widgets {
 
         internal static IWidget Counts(RunSnapshot snapshot, RenderContext context, bool compact = false, bool includeGlyphs = true) {
             ViewFacts facts = new ViewFacts();
-            foreach (var pair in new[] { (StatusKind.Pass, snapshot.Passed, "passed"), (StatusKind.Fail, snapshot.Failed, "failed"), (StatusKind.Warn, snapshot.Warned, "warnings"), (StatusKind.Skip, snapshot.Skipped, "skipped") }) {
+            foreach (var pair in new[] { (StatusKind.Pass, snapshot.Passed, "passed"), (StatusKind.Fail, snapshot.Failed, "failed"), (StatusKind.Error, snapshot.Errors, "errored"), (StatusKind.Warn, snapshot.Warned, "warnings"), (StatusKind.Investigate, snapshot.Investigate, "to investigate"), (StatusKind.Skip, snapshot.Skipped, "skipped"), (StatusKind.NotRun, snapshot.NotRun, "not run") }) {
+                // The outcomes most runs never have show only once they happen.
+                if (pair.Item2 == 0 && (pair.Item1 == StatusKind.Error || pair.Item1 == StatusKind.Investigate || pair.Item1 == StatusKind.NotRun)) { continue; }
                 string label = compact ? (pair.Item1 == StatusKind.Warn ? "warn" : pair.Item1.ToString().ToLowerInvariant()) : pair.Item3;
                 facts.Add(new ViewFact(pair.Item2.ToString("N0", context.Culture), label, caption: includeGlyphs ? context.Glyphs.StatusSymbol(pair.Item1) : null, role: pair.Item2 == 0 ? ThemeToken.Muted : pair.Item1.ToToken()));
             }
@@ -139,6 +125,9 @@ namespace ConsoleMonster.Widgets {
         internal static IWidget Label(string text) => new TextBlock("[bold]" + Markup.Escape(text) + "[/]") { IsMarkup = true, Role = ThemeToken.Muted, Overflow = TextOverflow.Ellipsis };
         internal static IWidget Line(string text, ThemeToken role = ThemeToken.Text) => new TextBlock(Markup.Escape(text)) { IsMarkup = true, Role = role, Overflow = TextOverflow.Ellipsis };
         internal static string ItemName(RunItemSnapshot item) => item.Item.DisplayName;
-        internal static IWidget Problem(RunItemSnapshot item, RenderContext context) => Line(context.Glyphs.StatusSymbol(item.Status) + " " + ItemName(item) + (item.Detail.Length > 0 ? ": " + item.Detail : ""), item.Status == StatusKind.Fail ? ThemeToken.Fail : ThemeToken.Warn);
+        internal static IWidget Problem(RunItemSnapshot item, RenderContext context) => Line(context.Glyphs.StatusSymbol(item.Status) + " " + ItemName(item) + (item.Detail.Length > 0 ? ": " + item.Detail : ""), item.Status.ToToken());
+        internal static bool IsProblem(StatusKind status) => status == StatusKind.Fail || status == StatusKind.Warn || status == StatusKind.Error || status == StatusKind.Investigate;
+        // Failures first, then checks that could not run, results to investigate and warnings; the newest first within each.
+        internal static int ProblemRank(StatusKind status) => status == StatusKind.Fail ? 0 : status == StatusKind.Error ? 1 : status == StatusKind.Investigate ? 2 : 3;
     }
 }

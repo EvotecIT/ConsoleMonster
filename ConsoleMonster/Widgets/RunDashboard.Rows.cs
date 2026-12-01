@@ -44,23 +44,30 @@ namespace ConsoleMonster.Widgets {
                 int barWidth = Math.Min(24, Math.Max(0, region.Width - labelWidth - 40));
                 Bar(region.Sub(labelWidth + 1, 0, barWidth, 1), context, done, _items.Length);
                 ViewFacts facts = new ViewFacts().Add(done.ToString("N0", context.Culture) + "/" + _items.Length.ToString("N0", context.Culture), label: string.Empty);
-                foreach (StatusKind state in new[] { StatusKind.Pass, StatusKind.Fail, StatusKind.Warn }) {
+                foreach (StatusKind state in new[] { StatusKind.Pass, StatusKind.Fail, StatusKind.Error, StatusKind.Warn, StatusKind.Investigate }) {
                     int count = _items.Count(i => i.Status == state);
+                    if (count == 0 && (state == StatusKind.Error || state == StatusKind.Investigate)) { continue; }
                     facts.Add(new ViewFact(count.ToString("N0", context.Culture), label: string.Empty, caption: context.Glyphs.StatusSymbol(state), role: count == 0 ? ThemeToken.Muted : state.ToToken()));
                 }
                 facts.Render(region.Sub(labelWidth + barWidth + 2, 0, Math.Max(0, region.Width - labelWidth - barWidth - 2), 1), context);
             }
         }
         private sealed class ActiveRow : IWidget {
-            private readonly RunItemSnapshot[] _items;
+            private readonly RunItemSnapshot?[] _items;
             private readonly string _spin;
-            internal ActiveRow(RunItemSnapshot[] items, string spin) { _items = items; _spin = spin; }
+            private readonly int _columns;
+            // A null item is an idle worker slot.
+            internal ActiveRow(RunItemSnapshot?[] items, string spin, int columns) { _items = items; _spin = spin; _columns = Math.Max(1, columns); }
             public Size Measure(Constraints c, RenderContext context) => new Size(c.MaxWidth, Math.Min(1, c.MaxHeight));
             public void Render(Region region, RenderContext context) {
-                int width = region.Width / Math.Max(1, _items.Length);
+                int width = region.Width / _columns;
                 for (int i = 0; i < _items.Length; i++) {
-                    RunItemSnapshot item = _items[i];
+                    RunItemSnapshot? item = _items[i];
                     int left = i * width;
+                    if (item == null) {
+                        region.Write(left, 0, TextWrapper.Truncate("  " + context.Glyphs.StatusSymbol(StatusKind.Pending) + " idle", width, context.Ellipsis), context.Style(ThemeToken.Muted));
+                        continue;
+                    }
                     string duration = NumberFormat.Duration(item.Duration);
                     int detailWidth = Math.Max(0, width - DisplayWidth.Measure(duration) - 2);
                     string detail = "  " + _spin + " " + ItemName(item) + (item.Label.Length > 0 ? " · " + item.Label : "");
