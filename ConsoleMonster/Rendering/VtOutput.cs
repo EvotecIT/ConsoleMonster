@@ -131,7 +131,7 @@ namespace ConsoleMonster.Rendering {
                 throw new ArgumentNullException(nameof(frame));
             }
             _sb.Clear();
-            _sb.Append(Esc).Append("?2026h");
+            _sb.Append(SynchronizedUpdate.Begin);
             bool full = _invalidated || _previous == null || _previous.Width != frame.Width || _previous.Height != frame.Height;
             Style? current = null;
             ColorDepth depth = Depth;
@@ -157,7 +157,7 @@ namespace ConsoleMonster.Rendering {
             if (depth != ColorDepth.None) {
                 SgrEncoder.AppendReset(_sb, Profile);
             }
-            _sb.Append(Esc).Append("?2026l");
+            _sb.Append(SynchronizedUpdate.End);
             if (_previous == null) {
                 _previous = new CellBuffer(frame.Width, frame.Height);
             }
@@ -193,7 +193,7 @@ namespace ConsoleMonster.Rendering {
                 string reset = SgrEncoder.TerminalResetFor(Profile);
                 // DEC 1049 restores the main screen's cursor and attributes. Reset after that switch,
                 // then finish any caller's partial line before the shell redraws its prompt.
-                _writer.Write(Esc + "?2026l" + Esc + "?1049l" + reset + Esc + "?25h\r\n");
+                _writer.Write(SynchronizedUpdate.End + Esc + "?1049l" + reset + Esc + "?25h\r\n");
                 _writer.Flush();
                 _live = false;
             } finally {

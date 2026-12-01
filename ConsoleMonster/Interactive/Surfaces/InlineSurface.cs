@@ -118,6 +118,8 @@ namespace ConsoleMonster.Interactive {
                 widths.Add(width);
             }
             _sb.Clear();
+            // One synchronized update per frame, so a prompt redrawn on each key never flickers.
+            _sb.Append(Rendering.SynchronizedUpdate.Begin);
             _sb.Append(Csi).Append("?25l");
             if (_full || !_drawn) {
                 if (_drawn) {
@@ -173,6 +175,7 @@ namespace ConsoleMonster.Interactive {
                 _sb.Append('\r');
                 _cursorColumn = 0;
             }
+            _sb.Append(Rendering.SynchronizedUpdate.End);
             Emit();
         }
 
@@ -193,7 +196,7 @@ namespace ConsoleMonster.Interactive {
                     _sb.Append("\r\n");
                 }
             }
-            _sb.Append(Csi).Append("?2026l");
+            _sb.Append(Rendering.SynchronizedUpdate.End);
             _sb.Append(SgrEncoder.TerminalResetFor(_profile));
             _sb.Append(Csi).Append("?25h\r");
             try { _writer.Write(_sb.ToString()); }

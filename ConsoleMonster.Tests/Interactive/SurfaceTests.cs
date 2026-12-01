@@ -42,6 +42,20 @@ namespace ConsoleMonster.Tests.Interactive {
         }
 
         [Fact]
+        public void Present_EachFrame_IsOneSynchronizedUpdate() {
+            StringTerminalWriter writer = new StringTerminalWriter();
+            InlineSurface surface = new InlineSurface(TerminalProfile.Fixed(40, 20, ColorDepth.None), writer, sizeSource: () => new[] { 40, 20 });
+            surface.Present(Frame("first", "second"), null);
+            int before = writer.ToString().Length;
+            surface.Present(Frame("first", "CHANGED"), new Caret(1, 0));
+            foreach (string frame in new[] { writer.ToString().Substring(0, before), writer.ToString().Substring(before) }) {
+                // The terminal holds the screen from the first byte of the frame to the last, cursor moves included.
+                Assert.StartsWith("\u001b[?2026h", frame);
+                Assert.EndsWith("\u001b[?2026l", frame);
+            }
+        }
+
+        [Fact]
         public void Complete_ReplacesTheRegionWithTheSummary() {
             StringTerminalWriter writer = new StringTerminalWriter();
             InlineSurface surface = new InlineSurface(TerminalProfile.Fixed(40, 20, ColorDepth.None), writer, sizeSource: () => new[] { 40, 20 });
