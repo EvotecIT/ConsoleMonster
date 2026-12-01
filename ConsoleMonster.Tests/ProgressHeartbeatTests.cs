@@ -81,5 +81,22 @@ namespace ConsoleMonster.Tests {
             Assert.True(TestRunText.Heartbeat(heartbeat, run.Snapshot(), GlyphSet.Ascii));
             Assert.Equal("Tests: 3/8 (37%) | 1 failed | 1 errored | 00:00:00", lines[0]);
         }
+
+        // A long test writes nothing, so the timer has to: it writes while nothing finishes and stops when disposed.
+        [Fact]
+        public void HeartbeatTimer_NothingFinishes_StillWritesAndStopsWhenDisposed() {
+            using IDisposable provider = ContinuousIntegration.UseProvider(ContinuousIntegrationProvider.None);
+            List<string> lines = new List<string>();
+            ProgressHeartbeat heartbeat = new ProgressHeartbeat("Tests", lines.Add) { Glyphs = GlyphTier.Ascii, Interval = TimeSpan.FromMilliseconds(20) };
+            HeartbeatTimer timer = new HeartbeatTimer(TimeSpan.FromMilliseconds(10), () => heartbeat.Update(0, 5));
+            Assert.True(System.Threading.SpinWait.SpinUntil(() => { int count = 0; timer.Run(() => count = lines.Count); return count >= 2; }, 5000));
+            timer.Dispose();
+            int written = lines.Count;
+            System.Threading.Thread.Sleep(100);
+            Assert.Equal(written, lines.Count);
+            Assert.StartsWith("Tests: 0/5 (0%)", lines[0]);
+            timer.Run(() => lines.Add("after"));
+            Assert.DoesNotContain("after", lines);
+        }
     }
 }

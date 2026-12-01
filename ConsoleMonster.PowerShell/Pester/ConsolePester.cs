@@ -41,6 +41,30 @@ namespace ConsoleMonster.PowerShell.Pester {
             PesterBridge bridge = new PesterBridge(run);
             bool quiet = false;
             Glyphs.IGlyphSet glyphs = Glyphs.GlyphSet.For(stream ? HostOutput.HostProfile(_source, profile, false).Glyphs : profile.Glyphs);
+            // Append-only output shows a run is alive: a progress line every 30 seconds (and Azure Pipelines task progress).
+            // Host records are written on the pipeline thread, so the timer that keeps the line coming while one test or
+            // setup runs long writes to standard output itself. That is only done in the console host, where host records
+            // go to the same output; other hosts (jobs, remoting) check the heartbeat as each test ends.
+            int pipelineThread = System.Threading.Thread.CurrentThread.ManagedThreadId;
+            ProgressHeartbeat heartbeat = new ProgressHeartbeat(Localization.WidgetLabels.Current.TestsTitle, text => {
+                if (System.Threading.Thread.CurrentThread.ManagedThreadId == pipelineThread) {
+                    HostOutput.WriteHostLine(_source, text);
+                } else {
+                    Console.Out.WriteLine(text);
+                    Console.Out.Flush();
+                }
+            }) { Glyphs = glyphs.Tier };
+            bool beating = false;
+            int finished = 0;
+            Action beat = () => {
+                if (beating && heartbeat.IsDue(finished)) {
+                    TestRunText.Heartbeat(heartbeat, run.Snapshot(), glyphs);
+                }
+            };
+            bool consoleHost = string.Equals(_source.Host.Name, "ConsoleHost", StringComparison.Ordinal) && Terminal.IsConsole(Terminal.Target);
+            using HeartbeatTimer? timer = stream && consoleHost ? new HeartbeatTimer(TimeSpan.FromSeconds(1), beat) : null;
+            // Without a timer every check runs on the pipeline thread; with one they share its lock.
+            Action<Action> locked = timer == null ? (Action<Action>)(action => action()) : timer.Run;
             bridge.OnBegin = (version, adapter, reason, isQuiet) => {
                 quiet = isQuiet;
                 if (!adapter && reason != null && reason.StartsWith("Pester internals changed", StringComparison.Ordinal)) {
@@ -51,17 +75,13 @@ namespace ConsoleMonster.PowerShell.Pester {
                 if (adapter && !isQuiet && !stream) {
                     StartSession(run, profile);
                 }
+                locked(() => beating = stream && adapter && !isQuiet);
             };
             bridge.OnContainer = () => _session?.Invalidate();
-            // Append-only output shows a run is alive: a progress line every 30 seconds (and Azure Pipelines task progress).
-            ProgressHeartbeat heartbeat = new ProgressHeartbeat(Localization.WidgetLabels.Current.TestsTitle, text => HostOutput.WriteHostLine(_source, text)) { Glyphs = glyphs.Tier };
-            int finished = 0;
-            bridge.OnTest = record => {
+            bridge.OnTest = record => locked(() => {
                 finished++;
-                if (stream && bridge.UsedAdapter && !quiet && heartbeat.IsDue(finished)) {
-                    TestRunText.Heartbeat(heartbeat, run.Snapshot(), glyphs);
-                }
-            };
+                beat();
+            });
             bridge.OnFailure = record => {
                 annotations.Error(record.Message ?? "Test failed", record.Name, record.File, record.Line);
                 if (stream && bridge.UsedAdapter && !quiet) {
@@ -81,6 +101,7 @@ namespace ConsoleMonster.PowerShell.Pester {
                 _source.ThrowTerminatingError(new ErrorRecord(ex, ex is ItemNotFoundException ? "ConsoleMonsterPesterNotFound" : "ConsoleMonsterPesterFailed", ex is ItemNotFoundException ? ErrorCategory.ObjectNotFound : ErrorCategory.NotSpecified, null));
                 return;
             } finally {
+                timer?.Dispose();
                 StopSession();
             }
             FlushHostLines();
@@ -90,17 +111,17 @@ namespace ConsoleMonster.PowerShell.Pester {
 
             TestRunSnapshot snapshot = run.Snapshot();
             annotations.Dispose();
+            // The report is saved first, so the CI job summary and the console summary can end with its path.
+            string? report = string.IsNullOrEmpty(_options.ExportHtml) ? null : TryExport(run, snapshot, profile);
             if (!_options.NoJobSummary && ContinuousIntegration.Provider != ContinuousIntegrationProvider.None) {
                 try {
-                    string markdown = MarkdownExportBridge.Widget(new TestRunSummary(snapshot) { MaxFailures = int.MaxValue }, new ExportOptions(), false);
+                    string markdown = MarkdownExportBridge.Widget(new TestRunSummary(snapshot) { MaxFailures = int.MaxValue, ReportPath = report }, new ExportOptions(), false);
                     ContinuousIntegration.AddSummary(markdown, text => HostOutput.WriteHostLine(_source, text));
                 } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
                     // Reporting cannot replace Pester's result, throw or exit policy.
                     _source.WriteWarning("The CI job summary could not be written: " + ex.Message);
                 }
             }
-            // The report is saved first, so the summary can end with its path.
-            string? report = string.IsNullOrEmpty(_options.ExportHtml) ? null : Export(run, snapshot, profile);
             if (!quiet) {
                 if (stream) {
                     HostOutput.WriteHostLine(_source, TestRunText.SummaryLine(snapshot, glyphs));
@@ -213,6 +234,16 @@ namespace ConsoleMonster.PowerShell.Pester {
                 HostOutput.WriteMarkup(_source, line);
             }
             _hostLines.Clear();
+        }
+
+        // A report that cannot be saved is a warning: the results summary and Pester's own result still follow.
+        private string? TryExport(TestRun run, TestRunSnapshot snapshot, TerminalProfile profile) {
+            try {
+                return Export(run, snapshot, profile);
+            } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
+                _source.WriteWarning("The HTML report could not be saved: " + ex.Message);
+                return null;
+            }
         }
 
         private string Export(TestRun run, TestRunSnapshot snapshot, TerminalProfile profile) {
