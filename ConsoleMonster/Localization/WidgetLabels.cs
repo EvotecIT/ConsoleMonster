@@ -461,6 +461,12 @@ namespace ConsoleMonster.Localization {
                     return "unknown";
                 case StatusKind.None:
                     return "none";
+                case StatusKind.Error:
+                    return StatusError;
+                case StatusKind.Investigate:
+                    return StatusInvestigate;
+                case StatusKind.NotRun:
+                    return StatusNotRun;
                 default:
                     return StatusWait;
             }

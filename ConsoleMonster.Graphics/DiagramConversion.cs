@@ -13,9 +13,11 @@ namespace ConsoleMonster.Graphics {
         internal static TopologyHealthStatus Health(StatusKind status) {
             switch (status) {
                 case StatusKind.Pass: return TopologyHealthStatus.Healthy;
-                case StatusKind.Warn: return TopologyHealthStatus.Warning;
+                case StatusKind.Warn:
+                case StatusKind.Investigate: return TopologyHealthStatus.Warning;
                 case StatusKind.Fail: return TopologyHealthStatus.Critical;
-                case StatusKind.Skip: return TopologyHealthStatus.Disabled;
+                case StatusKind.Skip:
+                case StatusKind.NotRun: return TopologyHealthStatus.Disabled;
                 default: return TopologyHealthStatus.Unknown;
             }
         }

@@ -259,7 +259,7 @@ The initial state; default Running.
 Type: StatusKind
 Parameter Sets: Bar, Indeterminate
 Aliases: None
-Possible values: Pending, Running, Pass, Fail, Warn, Skip, Info, Unknown, None
+Possible values: Pending, Running, Pass, Fail, Warn, Skip, Info, Unknown, None, Error, Investigate, NotRun
 
 Required: False
 Position: named

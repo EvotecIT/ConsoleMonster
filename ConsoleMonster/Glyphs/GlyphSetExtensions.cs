@@ -5,8 +5,8 @@ namespace ConsoleMonster.Glyphs {
     /// <summary>Status symbols and the running spinner, shared by every widget (see Docs/Design-System.md).</summary>
     public static class GlyphSetExtensions {
         /// <summary>
-        /// The one-cell symbol of a status in the glyph set's tier: ✓ ✗ ▲ – ● ○ ◆ (Full), the same in Basic, + x ! - * . i
-        /// (ASCII). <see cref="IGlyphSet.StatusMarker"/> is the wider marker for status columns (bracketed words in ASCII).
+        /// The one-cell symbol of a status in the glyph set's tier: ✓ ✗ ▲ – ● ○ ◆ ‼ ? Ø (Full), the same in Basic,
+        /// + x ! - * . i E ? / (ASCII). <see cref="IGlyphSet.StatusMarker"/> is the wider marker for status columns (bracketed words in ASCII).
         /// </summary>
         /// <param name="glyphs">The glyph set.</param>
         /// <param name="status">The status.</param>
@@ -28,6 +28,12 @@ namespace ConsoleMonster.Glyphs {
                 case StatusKind.Unknown:
                 case StatusKind.None:
                     return glyphs.StatusMarker(status);
+                case StatusKind.Error:
+                case StatusKind.Investigate:
+                case StatusKind.NotRun:
+                    // The set's own marker when it is one cell; the bracketed ASCII words fall back to a letter or sign.
+                    string marker = StyledGlyphSet.Unwrap(glyphs).StatusMarker(status);
+                    return Text.DisplayWidth.Measure(marker) == 1 ? marker : status == StatusKind.Error ? "E" : status == StatusKind.Investigate ? "?" : "/";
                 default:
                     return glyphs.Get(Glyph.Pending);
             }

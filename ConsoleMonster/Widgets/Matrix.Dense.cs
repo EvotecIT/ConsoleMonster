@@ -145,7 +145,7 @@ public sealed partial class Matrix {
             if (!healthy) counts[cell.Status.Value] = counts.TryGetValue(cell.Status.Value, out int n) ? n + 1 : 1;
         }
         List<TextSpan> spans = new List<TextSpan>();
-        foreach (StatusKind status in new[] { StatusKind.Fail, StatusKind.Warn, StatusKind.Unknown, StatusKind.Info, StatusKind.Running, StatusKind.Pending, StatusKind.Skip, StatusKind.Pass, StatusKind.None }) {
+        foreach (StatusKind status in new[] { StatusKind.Fail, StatusKind.Error, StatusKind.Warn, StatusKind.Investigate, StatusKind.Unknown, StatusKind.Info, StatusKind.Running, StatusKind.Pending, StatusKind.Skip, StatusKind.NotRun, StatusKind.Pass, StatusKind.None }) {
             if (!counts.TryGetValue(status, out int count)) continue;
             spans.Add(new TextSpan((spans.Count > 0 ? " " : string.Empty) + context.Glyphs.StatusSymbol(status) + count.ToString(context.Culture), context.Style(status)));
         }

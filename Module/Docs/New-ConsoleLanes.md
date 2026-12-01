@@ -70,7 +70,7 @@ Collapses lanes with this status into a summary.
 Type: StatusKind
 Parameter Sets: __AllParameterSets
 Aliases: None
-Possible values: Pending, Running, Pass, Fail, Warn, Skip, Info, Unknown, None
+Possible values: Pending, Running, Pass, Fail, Warn, Skip, Info, Unknown, None, Error, Investigate, NotRun
 
 Required: False
 Position: named

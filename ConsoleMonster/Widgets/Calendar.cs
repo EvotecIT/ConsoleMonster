@@ -21,8 +21,8 @@ namespace ConsoleMonster.Widgets {
     public sealed class Calendar : IWidget {
         private const int MonthWidth = 36;
         private const int MonthHeight = 10;
-        private static readonly StatusKind[] Statuses = { StatusKind.Fail, StatusKind.Warn, StatusKind.Running, StatusKind.Pending, StatusKind.Pass, StatusKind.Info, StatusKind.Skip };
-        private static readonly string[] Symbols = { "x", "!", ">", "?", "+", "i", "-" };
+        private static readonly StatusKind[] Statuses = { StatusKind.Fail, StatusKind.Error, StatusKind.Warn, StatusKind.Investigate, StatusKind.Running, StatusKind.Pending, StatusKind.Pass, StatusKind.Info, StatusKind.Skip, StatusKind.NotRun };
+        private static readonly string[] Symbols = { "x", "E", "!", "~", ">", "?", "+", "i", "-", "/" };
         private int _year;
         private int _month;
         private DayOfWeek? _firstDayOfWeek;
@@ -181,7 +181,10 @@ namespace ConsoleMonster.Widgets {
             return false;
         }
 
-        private static string Symbol(StatusKind status, RenderContext context) => context.Glyphs.Tier == GlyphTier.Ascii ? Symbols[Array.IndexOf(Statuses, status)] : context.Glyphs.StatusSymbol(status);
+        private static string Symbol(StatusKind status, RenderContext context) {
+            int index = Array.IndexOf(Statuses, status);
+            return context.Glyphs.Tier == GlyphTier.Ascii && index >= 0 ? Symbols[index] : context.Glyphs.StatusSymbol(status);
+        }
 
         // The grid and Today legend stay Gregorian even when the culture's default calendar is not.
         private static DateTimeFormatInfo GregorianDateFormat(CultureInfo culture) {

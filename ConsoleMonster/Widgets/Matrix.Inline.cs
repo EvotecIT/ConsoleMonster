@@ -150,7 +150,7 @@ public sealed partial class Matrix {
             else if (cell.Status.HasValue) counts[cell.Status.Value] = counts.TryGetValue(cell.Status.Value, out int count) ? count + 1 : 1;
         }
         List<string> entries = new List<string>();
-        foreach (StatusKind status in new[] { StatusKind.Pass, StatusKind.Warn, StatusKind.Fail, StatusKind.Info, StatusKind.Unknown, StatusKind.Pending, StatusKind.Running, StatusKind.Skip }) {
+        foreach (StatusKind status in new[] { StatusKind.Pass, StatusKind.Warn, StatusKind.Investigate, StatusKind.Fail, StatusKind.Error, StatusKind.Info, StatusKind.Unknown, StatusKind.Pending, StatusKind.Running, StatusKind.Skip, StatusKind.NotRun }) {
             if (!counts.TryGetValue(status, out int count)) continue;
             string marker = LegendMarkers.TryGetValue(status, out string? custom) ? custom : markers != null && markers.TryGetValue(status, out string? mode) ? mode : context.Glyphs.StatusSymbol(status);
             string label = LegendLabels.TryGetValue(status, out string? supplied) ? supplied : status.ToWord(context).ToLowerInvariant();

@@ -26,7 +26,7 @@ namespace ConsoleMonster.Widgets {
             Active
         }
 
-        private static readonly StatusKind[] LegendOrder = { StatusKind.Pass, StatusKind.Fail, StatusKind.Warn, StatusKind.Skip, StatusKind.Info, StatusKind.Running, StatusKind.Pending };
+        private static readonly StatusKind[] LegendOrder = { StatusKind.Pass, StatusKind.Fail, StatusKind.Error, StatusKind.Warn, StatusKind.Investigate, StatusKind.Skip, StatusKind.NotRun, StatusKind.Info, StatusKind.Running, StatusKind.Pending };
         private readonly List<StatusKind> _cells = new List<StatusKind>();
 
         /// <summary>Creates a cell map.</summary>
@@ -146,6 +146,12 @@ namespace ConsoleMonster.Widgets {
                     return Localization.WidgetLabels.Format(labels.QueuedCount, number);
                 case StatusKind.Warn:
                     return Localization.WidgetLabels.Format(labels.Warnings(count), number);
+                case StatusKind.Error:
+                    return Localization.WidgetLabels.Format(labels.ErrorCount, number);
+                case StatusKind.Investigate:
+                    return Localization.WidgetLabels.Format(labels.InvestigateCount, number);
+                case StatusKind.NotRun:
+                    return Localization.WidgetLabels.Format(labels.TestsNotRunCount, number);
                 default:
                     return number + " " + labels.StatusWord(state).ToLower(context.Culture);
             }

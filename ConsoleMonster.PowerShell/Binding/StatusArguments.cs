@@ -43,10 +43,11 @@ namespace ConsoleMonster.PowerShell.Binding {
                 return true;
             }
             string text = Convert.ToString(unwrapped, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
-            if (Enum.TryParse(text, true, out status) && Enum.IsDefined(typeof(StatusKind), status) && !int.TryParse(text, out _)) {
+            // The words come first: PowerShell's "Error" is a failure, as it always was; Errored or [StatusKind]::Error is the error status.
+            if (StatusKinds.TryParse(text, out status)) {
                 return true;
             }
-            return StatusKinds.TryParse(text, out status);
+            return Enum.TryParse(text, true, out status) && Enum.IsDefined(typeof(StatusKind), status) && !int.TryParse(text, out _);
         }
     }
 

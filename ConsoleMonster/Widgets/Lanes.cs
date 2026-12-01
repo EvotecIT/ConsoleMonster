@@ -310,12 +310,15 @@ namespace ConsoleMonster.Widgets {
                         lane.Passed += steps;
                         break;
                     case StatusKind.Fail:
+                    case StatusKind.Error:
                         lane.Failed += steps;
                         break;
                     case StatusKind.Warn:
+                    case StatusKind.Investigate:
                         lane.Warned += steps;
                         break;
                     case StatusKind.Skip:
+                    case StatusKind.NotRun:
                         lane.Skipped += steps;
                         break;
                 }

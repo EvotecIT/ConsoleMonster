@@ -287,7 +287,7 @@ namespace ConsoleMonster.Widgets {
                 }
             }
             List<TextSpan> spans = new List<TextSpan>();
-            foreach (StatusKind status in new[] { StatusKind.Pending, StatusKind.Running, StatusKind.Pass, StatusKind.Fail, StatusKind.Warn, StatusKind.Skip, StatusKind.Info }) {
+            foreach (StatusKind status in new[] { StatusKind.Pending, StatusKind.Running, StatusKind.Pass, StatusKind.Fail, StatusKind.Error, StatusKind.Warn, StatusKind.Investigate, StatusKind.Skip, StatusKind.NotRun, StatusKind.Info }) {
                 if (!counts.TryGetValue(status, out int count)) continue;
                 spans.Add(new TextSpan((LegendMarkers.TryGetValue(status, out string? marker) ? marker : context.Glyphs.StatusSymbol(status)) + " " + (LegendLabels.TryGetValue(status, out string? label) ? label : status.ToWord()) + " " + count.ToString(CultureInfo.InvariantCulture) + "  ", context.Style(status)));
             }
