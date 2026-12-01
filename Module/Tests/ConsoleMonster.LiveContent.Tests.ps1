@@ -209,7 +209,8 @@ Invoke-ConsoleDashboard $d {
 "bar=$($bar.Value)/$($bar.Total)"
 "activities=$($list.Count)"
 '@
-        $text | Should -Match 'map=Pass,Pass,Pending,Fail,Warn'
+        # -Status Error is the error outcome (a check that could not reach a verdict), not a failure.
+        $text | Should -Match 'map=Pass,Pass,Pending,Error,Warn'
         $text | Should -Match 'bar=3/4'
         $text | Should -Match 'activities=1'
         $text | Should -Match 'SRV02 check'
