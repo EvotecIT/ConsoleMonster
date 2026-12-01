@@ -69,7 +69,8 @@ namespace ConsoleMonster.Live {
         /// one prepared block, written above an inline area on the next frame or after the full screen ends.
         /// </summary>
         internal bool TryWriteAbove(ConsoleWriteBlock item) {
-            return IsRunning && TryPost(new LiveEvent("$console", "write-block") { Payload = item });
+            // While another component owns the screen the write goes straight to the console as append-only output.
+            return IsRunning && !_screenYielded && TryPost(new LiveEvent("$console", "write-block") { Payload = item });
         }
 
         internal bool CanOverlay => IsRunning && _output != null && SupportsLiveFrames && !_restored;

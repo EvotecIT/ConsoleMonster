@@ -30,6 +30,15 @@ namespace ConsoleMonster.Tests.Widgets {
         }
 
         [Fact]
+        public void CommandLineHelp_UsageAlreadyNamingTheProgramAfterATab_IsNotPrefixedTwice() {
+            HelpTopic topic = new HelpTopic("tool") { CommandLine = new CommandLineHelp { Program = "tool", Usage = "tool\t--help\ntoolbox --help" } };
+            string text = TestTerminal.RenderText(new HelpView(topic), 60);
+            Assert.Contains("  tool --help", text);
+            Assert.DoesNotContain("tool tool --help", text);
+            Assert.Contains("  tool toolbox --help", text);
+        }
+
+        [Fact]
         public void CommandLineHelp_GroupsOptionalValuesSyntaxAndProgram_MatchGolden() {
             string text = TestTerminal.RenderText(CliHelp(), 90);
             Golden.Match("help/cli-groups.txt", text);

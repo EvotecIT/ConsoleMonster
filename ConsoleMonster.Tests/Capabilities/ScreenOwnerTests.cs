@@ -120,6 +120,49 @@ namespace ConsoleMonster.Tests.Capabilities {
             } finally { Console.SetOut(original); }
         }
 
+        [Fact]
+        public void YieldScreen_OneShotWrites_GoStraightToTheConsoleAndQueuedLinesWait() {
+            StringTerminalWriter writer = new StringTerminalWriter();
+            TerminalProfile profile = TerminalProfile.Fixed(40, 10, ColorDepth.None);
+            LiveSessionOptions options = new LiveSessionOptions {
+                Mode = LiveMode.Inline, Output = new InlineOutput(writer, profile, false), Profile = profile,
+                HandleCancelKey = false, CaptureConsole = false, FramesPerSecond = 60, WindowSource = () => new[] { 0, 0, 40, 10 }
+            };
+            using (LiveSession session = new LiveSession(new ProgressBar("Build", "build") { Total = 4 }, options)) {
+                session.Start();
+                Assert.True(SpinWait.SpinUntil(() => writer.ToString().Contains("0/4"), 3000));
+                Assert.True(session.YieldScreen());
+                var block = new ConsoleWriteBlock(new[] { new global::ConsoleMonster.Canvas.CellBuffer(5, 1) });
+                // Terminal.Write falls back to writing the block itself when both routes decline it.
+                Assert.False(session.TryWriteAbove(block));
+                Assert.False(session.TryWriteFallback(block));
+                string during = writer.ToString();
+                session.Post(new LiveEvent("$log", "write", text: "queued while yielded", status: "info"));
+                Assert.True(session.Flush(TimeSpan.FromSeconds(5)));
+                Assert.Equal(during, writer.ToString());
+                session.ReclaimScreen();
+                Assert.True(SpinWait.SpinUntil(() => writer.ToString().Contains("queued while yielded"), 3000));
+                session.Stop();
+            }
+        }
+
+        [Fact]
+        public void YieldScreen_OutputFailsPartWay_LeavesTheSessionDrawing() {
+            int calls = 0;
+            var output = new global::ConsoleMonster.Tests.Live.FakeOutput(live: true) { Ending = () => { if (Interlocked.Increment(ref calls) == 1) { throw new System.IO.IOException("console gone"); } } };
+            using (LiveSession session = new LiveSession(new ProgressBar("Build", "build") { Total = 4 }, global::ConsoleMonster.Tests.Live.LiveSessionTests.Options(output))) {
+                session.Start();
+                Assert.Throws<System.IO.IOException>(() => session.YieldScreen());
+                Assert.False(session.ScreenYielded);
+                Assert.False(session.IsPaused);
+                // The failed attempt left nothing behind, so a later owner can still take the screen.
+                Assert.True(session.YieldScreen());
+                session.ReclaimScreen();
+                Assert.False(session.IsPaused);
+                session.Stop();
+            }
+        }
+
         [Theory]
         [InlineData(null)]
         [InlineData(" ")]

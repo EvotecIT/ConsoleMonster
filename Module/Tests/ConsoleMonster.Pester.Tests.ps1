@@ -211,6 +211,20 @@ $r = Invoke-ConsolePester -Configuration $c -ExportHtml $path
         $text | Should -Match 'HTML=True'
     }
 
+    It 'warns about a report on a missing drive and still writes the summary and the result' {
+        $text = Invoke-PesterChild @'
+$c = New-PesterConfiguration
+$c.Run.Path = $fixtures
+$c.Run.PassThru = $true
+$c.Filter.FullName = '*adds*'
+$r = Invoke-ConsolePester -Configuration $c -ExportHtml 'NoSuchDriveCm:\run.html' -WarningVariable reportWarnings 3>$null
+"COUNTS=$($r.Result);$($r.PassedCount)"
+"WARNED=$(@($reportWarnings | Where-Object { $_ -match 'HTML report could not be saved' }).Count)"
+'@
+        $text | Should -Match 'COUNTS=Passed;1'
+        $text | Should -Match 'WARNED=1'
+    }
+
     It 'stops with a clear error when Pester 5 or later is not installed' {
         $text = Invoke-PesterChild -WithoutPester @'
 $preview = Join-Path $fixtures 'preview/never.html'

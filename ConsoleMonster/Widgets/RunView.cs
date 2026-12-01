@@ -101,7 +101,7 @@ namespace ConsoleMonster.Widgets {
                 rows.Add(new Clocked(activities, snapshot.Elapsed, MaxListWidth));
             }
             if (snapshot.Failures.Count > 0) {
-                rows.Add(new FailureLines(snapshot.Failures, snapshot.IsFinished ? Math.Max(MaxFailures, MaxFailuresWhenDone) : MaxFailures));
+                rows.Add(new FailureLines(snapshot.Failures, snapshot.States, snapshot.IsFinished ? Math.Max(MaxFailures, MaxFailuresWhenDone) : MaxFailures));
             }
             return new Rows(rows.ToArray());
         }
@@ -127,10 +127,12 @@ namespace ConsoleMonster.Widgets {
         // "✗ item: message" per failure, then "+N more".
         private sealed class FailureLines : IWidget {
             private readonly IReadOnlyList<RunFailure> _failures;
+            private readonly IReadOnlyList<StatusKind> _states;
             private readonly int _limit;
 
-            public FailureLines(IReadOnlyList<RunFailure> failures, int limit) {
+            public FailureLines(IReadOnlyList<RunFailure> failures, IReadOnlyList<StatusKind> states, int limit) {
                 _failures = failures;
+                _states = states;
                 _limit = Math.Max(1, limit);
             }
 
@@ -139,14 +141,16 @@ namespace ConsoleMonster.Widgets {
             public Size Measure(Constraints constraints, RenderContext context) => new Size(constraints.MaxWidth, Math.Min(constraints.MaxHeight, Rows));
 
             public void Render(Region region, RenderContext context) {
-                Style fail = context.Style(StatusKind.Fail);
                 Style muted = context.Style(ThemeToken.Muted);
                 int y = 0;
                 for (int i = 0; i < _failures.Count && i < _limit && y < region.Height; i++, y++) {
                     RunFailure failure = _failures[i];
+                    // An item that errored keeps its own symbol and colour in the list it shares with failures.
+                    StatusKind outcome = failure.Index >= 0 && failure.Index < _states.Count && _states[failure.Index] == StatusKind.Error ? StatusKind.Error : StatusKind.Fail;
+                    Style fail = context.Style(outcome);
                     string message = failure.Message.Replace("\r\n", " ").Replace('\n', ' ');
                     StyledLine line = new StyledLine(new[] {
-                        new TextSpan(context.Glyphs.StatusSymbol(StatusKind.Fail) + " ", fail),
+                        new TextSpan(context.Glyphs.StatusSymbol(outcome) + " ", fail),
                         new TextSpan(failure.Label, context.Style(ThemeToken.Text)),
                         new TextSpan(message.Length > 0 ? ": " + message : string.Empty, muted)
                     });

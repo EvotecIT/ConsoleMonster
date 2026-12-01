@@ -117,6 +117,8 @@ namespace ConsoleMonster.Live {
                 if (cleanup) { FinishStop(); }
                 throw;
             }
+            // An owner may have taken the screen after this session resolved its profile and before it claimed the console.
+            Terminal.GiveScreenToOwner(this);
         }
 
         // Measures emoji, ZWJ, flag and ambiguous widths once per process on the alternate screen (samples are erased and

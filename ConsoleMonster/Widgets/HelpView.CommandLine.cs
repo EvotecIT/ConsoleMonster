@@ -85,7 +85,10 @@ namespace ConsoleMonster.Widgets {
             foreach (string raw in help.Usage.Replace("\r\n", "\n").Split('\n')) {
                 string line = raw.Trim();
                 if (program == null) { lines.Add(StyledLine.From(line, context.Style(ThemeToken.Text))); continue; }
-                string rest = line == program ? string.Empty : line.StartsWith(program + " ", StringComparison.Ordinal) ? line.Substring(program.Length + 1) : line;
+                // The program token ends at whitespace of any kind ("tool	--help"); "toolbox --help" is another word.
+                string rest = line == program ? string.Empty
+                    : line.Length > program.Length && line.StartsWith(program, StringComparison.Ordinal) && char.IsWhiteSpace(line[program.Length]) ? line.Substring(program.Length).TrimStart()
+                    : line;
                 lines.Add(new StyledLine(new[] { new TextSpan(program, context.Style(ThemeToken.Title)), new TextSpan(rest.Length == 0 ? string.Empty : " " + rest, context.Style(ThemeToken.Text)) }));
             }
             return new LineBlock(lines, 2, 2);

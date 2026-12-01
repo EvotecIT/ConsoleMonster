@@ -48,9 +48,14 @@ namespace ConsoleMonster.Widgets {
 
         // A titled part of the tall layout: its body takes the rows the height budget gives it.
         private sealed class Block {
-            internal Block(int priority, int order, int desired, int minimum, Func<int, IWidget> render, bool whole = false, bool pinned = false) {
+            internal Block(int priority, int order, int desired, int minimum, Func<int, IWidget> render, bool whole = false, bool pinned = false, bool titled = true) {
                 Priority = priority; Order = order; Desired = desired; Minimum = minimum; Render = render; Whole = whole; Pinned = pinned;
+                TitleRows = pinned || !titled ? 0 : 1;
             }
+            // The rows its title takes: none for a pinned part (reserved first) or an untitled section.
+            internal int TitleRows { get; }
+            // A part shown only when this other part is not (the group rows stand in for a map that does not fit).
+            internal Block? Instead { get; set; }
             // Whether the title row is reserved before any other part is placed.
             internal bool Pinned { get; }
             // Whether the body shows in full or not at all (the title stays).
@@ -71,26 +76,29 @@ namespace ConsoleMonster.Widgets {
             int slots = Math.Max(running.Length, Workers);
             blocks.Add(new Block(90, 0, (slots + columns - 1) / columns, 0, body => RunningRows(running, slots, columns, body, context), pinned: true));
             CellMap? map = ShowMap ? Map(snapshot) : null;
+            Block? mapBlock = null;
             if (map != null) {
                 int mapRows = map.Measure(new Constraints(width), context).Height;
                 // Without room for at least one row of cells the map is left out, title and all, rather than showing a header.
                 int mapMinimum = Math.Min(mapRows, map.MinimumHeight(width, context));
                 string suffix = map.ColumnLabelSuffix;
                 string mapTitle = "Checks by category · " + map.RowLabels.Count + " categories, " + map.ColumnLabels.Count + " targets" + (suffix.Length > 0 ? " · " + suffix : string.Empty);
-                blocks.Add(new Block(70, 1, mapRows, mapMinimum, body => Titled(mapTitle, map, body)));
+                mapBlock = new Block(70, 1, mapRows, mapMinimum, body => Titled(mapTitle, map, body));
+                blocks.Add(mapBlock);
             }
             for (int i = 0; i < _sections.Count; i++) {
                 RunDashboardSection section = _sections[i];
                 IWidget content = section.Resolve(snapshot);
                 int desired = content.Measure(new Constraints(width), context).Height;
                 if (section.MaxHeight > 0) { desired = Math.Min(desired, section.MaxHeight); }
-                blocks.Add(new Block(section.Priority, 2 + i, desired, Math.Min(1, desired), body => Titled(section.Title, content, body)));
+                blocks.Add(new Block(section.Priority, 2 + i, desired, Math.Min(1, desired), body => Titled(section.Title, content, body), titled: section.Title.Length > 0));
             }
             blocks.Add(new Block(20, 100, Math.Min(3, next.Length), 0, body => NextRows(next, body), pinned: true));
             IGrouping<string, RunItemSnapshot>[] groups = snapshot.Items.Where(i => i.Item.Group.Length > 0).GroupBy(i => i.Item.Group).ToArray();
-            // The map's row labels carry each category's progress, so the group rows would repeat it.
-            if (ShowGroups && groups.Length > 0 && map == null) {
-                blocks.Add(new Block(30, 101, groups.Length, 0, body => GroupRows(groups, body), whole: true));
+            // The map's row labels carry each category's progress, so the group rows would repeat it; they show only when
+            // the map is left out for lack of room.
+            if (ShowGroups && groups.Length > 0) {
+                blocks.Add(new Block(30, 101, groups.Length, 0, body => GroupRows(groups, body), whole: true) { Instead = mapBlock });
             }
             // The running and queued titles always keep their rows; then each part, by priority, takes its title and body.
             int remaining = spare;
@@ -98,8 +106,9 @@ namespace ConsoleMonster.Widgets {
                 if (remaining >= 1) { block.Body = 0; remaining--; }
             }
             foreach (Block block in blocks.OrderByDescending(b => b.Priority).ThenBy(b => b.Order)) {
-                int title = block.Pinned ? 0 : 1;
+                int title = block.TitleRows;
                 if (block.Pinned && block.Body < 0) { continue; }
+                if (block.Instead != null && block.Instead.Body >= 0) { continue; }
                 if (remaining < title + block.Minimum) { continue; }
                 int body = block.Whole && remaining - title < block.Desired ? 0 : Math.Min(block.Desired, remaining - title);
                 block.Body = body;
@@ -124,7 +133,8 @@ namespace ConsoleMonster.Widgets {
                 map.Cell(cell.Key.Group, cell.Key.Target, Worst(cell.Select(i => i.Status)));
             }
             // Each row label ends with the category's progress ("Kerberos  4/6"), in place of the group rows.
-            Dictionary<string, string> progress = mapped.GroupBy(i => i.Item.Group).ToDictionary(g => g.Key, g => g.Count(i => RunTracker.IsTerminal(i.Status)) + "/" + g.Count());
+            // Progress counts every item of the category, with or without a target, as the group rows would.
+            Dictionary<string, string> progress = snapshot.Items.Where(i => i.Item.Group.Length > 0).GroupBy(i => i.Item.Group).ToDictionary(g => g.Key, g => g.Count(i => RunTracker.IsTerminal(i.Status)) + "/" + g.Count());
             int nameWidth = map.RowLabels.Max(name => Text.DisplayWidth.Measure(name));
             int progressWidth = progress.Values.Max(value => value.Length);
             for (int row = 0; row < map.RowLabels.Count; row++) {

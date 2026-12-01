@@ -47,17 +47,42 @@ namespace ConsoleMonster {
             if (string.IsNullOrWhiteSpace(owner)) { throw new ArgumentException("Name the component that owns the screen.", nameof(owner)); }
             ScreenOwnerScope scope = new ScreenOwnerScope(owner);
             lock (ScreenHandover) {
-                bool first;
                 lock (ScreenGate) {
                     ScreenOwners.Add(scope);
-                    first = ScreenOwners.Count == 1;
                 }
-                Live.LiveSession? drawing = ConsoleOwner;
-                if (first && drawing != null && drawing.FollowsScreenOwner && drawing.YieldScreen()) {
-                    _yielded = drawing;
+                try {
+                    YieldDrawingSession(ConsoleOwner);
+                } catch {
+                    // A handover that failed leaves no owner behind; the session has already undone its part.
+                    lock (ScreenGate) {
+                        ScreenOwners.Remove(scope);
+                    }
+                    throw;
                 }
             }
             return scope;
+        }
+
+        // A session that started drawing on the console while an owner held the screen gives way as soon as it starts.
+        internal static void GiveScreenToOwner(Live.LiveSession session) {
+            lock (ScreenHandover) {
+                bool owned;
+                lock (ScreenGate) {
+                    owned = ScreenOwners.Count > 0;
+                }
+                if (owned && ReferenceEquals(ConsoleOwner, session)) {
+                    YieldDrawingSession(session);
+                }
+            }
+        }
+
+        // Called under ScreenHandover: the session drawing on the console gives way unless one already has.
+        private static void YieldDrawingSession(Live.LiveSession? drawing) {
+            // A session that stopped while it had given way no longer holds the place.
+            if (_yielded != null && !_yielded.IsRunning) { _yielded = null; }
+            if (_yielded == null && drawing != null && drawing.FollowsScreenOwner && drawing.YieldScreen()) {
+                _yielded = drawing;
+            }
         }
 
         // The console profile while another component owns the screen: interactive output becomes append-only.

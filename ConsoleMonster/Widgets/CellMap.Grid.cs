@@ -72,7 +72,7 @@ namespace ConsoleMonster.Widgets {
         // the key; a host that cannot give the map this many rows should leave it out rather than show only its header.
         internal int MinimumHeight(int width, Canvas.RenderContext context) {
             int rows = Math.Max(1, CellRows(Math.Max(1, width - LabelWidth())));
-            return HeaderRows(width) + 1 + (rows > 1 ? 1 : 0) + (ShowLegend && _cells.Count > 0 ? LegendRows(context, width).Count : 0);
+            return HeaderRows(width, context.Labels) + 1 + (rows > 1 ? 1 : 0) + (ShowLegend && _cells.Count > 0 ? LegendRows(context, width).Count : 0);
         }
 
         // The column header for a width: named columns when the names fit, numbered ones with a key line otherwise, and
@@ -110,8 +110,8 @@ namespace ConsoleMonster.Widgets {
         }
 
         // The rows the header and the key lines add.
-        private int HeaderRows(int width) {
-            ColumnHeader header = Header(width);
+        private int HeaderRows(int width, Localization.WidgetLabels labels) {
+            ColumnHeader header = Header(width, labels);
             return (header.Labels != null ? 1 : 0) + (header.Key != null ? KeyLineCount(header.Key, width) : 0);
         }
 

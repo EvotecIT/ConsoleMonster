@@ -216,7 +216,7 @@ namespace ConsoleMonster.Widgets {
         public override Size Measure(Constraints constraints, RenderContext context) {
             int width = Math.Max(1, constraints.MaxWidth);
             int rows = CellRows(Math.Max(1, width - LabelWidth())) + (ShowLegend && _cells.Count > 0 ? LegendRows(context, width).Count : 0)
-                + HeaderRows(width);
+                + HeaderRows(width, context.Labels);
             return new Size(width, Math.Min(rows, constraints.MaxHeight));
         }
 

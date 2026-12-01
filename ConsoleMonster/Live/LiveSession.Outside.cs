@@ -24,7 +24,7 @@ namespace ConsoleMonster.Live {
         /// <param name="write">The output to write.</param>
         public void WriteOutside(Action write) {
             if (write == null) { throw new ArgumentNullException(nameof(write)); }
-            if (!IsRunning || Thread.CurrentThread == _thread || Monitor.IsEntered(_outsideGate)) {
+            if (!IsRunning || _screenYielded || Thread.CurrentThread == _thread || Monitor.IsEntered(_outsideGate)) {
                 write();
                 return;
             }

@@ -240,7 +240,8 @@ namespace ConsoleMonster.PowerShell.Pester {
         private string? TryExport(TestRun run, TestRunSnapshot snapshot, TerminalProfile profile) {
             try {
                 return Export(run, snapshot, profile);
-            } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
+            } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is SessionStateException || ex is NotSupportedException || ex is ArgumentException) {
+                // A missing drive or provider, or a path the file system rejects, fails the report only.
                 _source.WriteWarning("The HTML report could not be saved: " + ex.Message);
                 return null;
             }

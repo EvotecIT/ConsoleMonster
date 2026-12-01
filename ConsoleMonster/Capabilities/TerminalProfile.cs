@@ -198,8 +198,9 @@ namespace ConsoleMonster.Capabilities {
         /// <summary>Whether <see cref="Width"/> came from <c>COLUMNS</c> for redirected output, so a host keeps it instead of its own width.</summary>
         internal bool WidthFromColumns { get; set; }
 
-        // Whether a caller chose the width (WithSize), so redirected output keeps it as a real width.
-        internal bool ExplicitWidth { get; set; }
+        // Whether Width is only the layout default because detection found redirected output without COLUMNS (or a host
+        // asked for WithRedirectedOutput). A width given to the constructor or to WithSize is a real width.
+        internal bool WidthIsDefault { get; set; }
 
         /// <summary>
         /// Whether <see cref="Width"/> is the destination's real width: a terminal window, <c>COLUMNS</c> or a size the caller
@@ -207,7 +208,7 @@ namespace ConsoleMonster.Capabilities {
         /// (<see cref="DefaultWidth"/>): line output (status lists, text, facts) is then not wrapped or cut at that width,
         /// while tables, panels and charts still lay out at it.
         /// </summary>
-        public bool IsWidthKnown => !IsOutputRedirected || WidthFromColumns || ExplicitWidth;
+        public bool IsWidthKnown => !IsOutputRedirected || !WidthIsDefault;
 
         /// <summary>Whether output goes to a real Windows console handle (UTF-16 through WriteConsoleW).</summary>
         public bool IsConsoleHandle { get; }
@@ -384,7 +385,7 @@ namespace ConsoleMonster.Capabilities {
         public TerminalProfile WithCulture(CultureInfo? culture) {
             return new TerminalProfile(ColorDepth, Glyphs, Mode, Width, Height, Kind, SupportsVirtualTerminal, IsOutputRedirected,
                 IsConsoleHandle, IsContinuousIntegration, FontFace, _decisions, WidthProfile, ProbeWidths, ThemeMode, culture, _supportsHyperlinks) {
-                Language = Language, DefaultForeground = DefaultForeground, DefaultBackground = DefaultBackground, WidthFromColumns = WidthFromColumns, ExplicitWidth = ExplicitWidth,
+                Language = Language, DefaultForeground = DefaultForeground, DefaultBackground = DefaultBackground, WidthFromColumns = WidthFromColumns, WidthIsDefault = WidthIsDefault,
                 ImageSupport = ImageSupport, ImageSource = ImageSource, IsAccessible = IsAccessible, ReducedMotion = ReducedMotion, MotionOverride = MotionOverride, Border = Border, StatusMarkers = StatusMarkers, Density = Density, Palette = Palette,
                 TextCodePage = TextCodePage
             };
@@ -482,7 +483,7 @@ namespace ConsoleMonster.Capabilities {
                 Culture, supportsHyperlinks ?? _supportsHyperlinks) {
                 Language = Language, DefaultForeground = DefaultForeground, DefaultBackground = DefaultBackground,
                 WidthFromColumns = WidthFromColumns && (width ?? Width) == Width && redirected == null,
-                ExplicitWidth = (ExplicitWidth || width.HasValue) && redirected == null, ImageSupport = ImageSupport, ImageSource = ImageSource, IsAccessible = IsAccessible, ReducedMotion = ReducedMotion, MotionOverride = MotionOverride, Border = Border, StatusMarkers = StatusMarkers, Density = Density, Palette = Palette,
+                WidthIsDefault = redirected == true || (!width.HasValue && WidthIsDefault), ImageSupport = ImageSupport, ImageSource = ImageSource, IsAccessible = IsAccessible, ReducedMotion = ReducedMotion, MotionOverride = MotionOverride, Border = Border, StatusMarkers = StatusMarkers, Density = Density, Palette = Palette,
                 // A chosen glyph tier, plain mode or double-width ambiguous characters transliterate caller text again.
                 TextCodePage = glyphs.HasValue || (mode ?? Mode) == OutputMode.Plain || (widthProfile ?? WidthProfile).AmbiguousWidth == 2 ? 0 : TextCodePage
             };

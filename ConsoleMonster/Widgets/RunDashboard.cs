@@ -53,8 +53,8 @@ namespace ConsoleMonster.Widgets {
                 ViewFacts totals = new ViewFacts();
                 if (region.Height > 1) { totals.Add(Title); }
                 totals.Add(snapshot.Done.ToString("N0", context.Culture) + "/" + snapshot.Total.ToString("N0", context.Culture), label: string.Empty);
-                if (snapshot.Failed > 0) { totals.Add(new ViewFact(snapshot.Failed.ToString("N0", context.Culture), "fail", role: ThemeToken.Fail)); }
-                if (snapshot.Warned > 0) { totals.Add(new ViewFact(snapshot.Warned.ToString("N0", context.Culture), "warn", role: ThemeToken.Warn)); }
+                if (snapshot.Failed > 0) { totals.Add(CountFact(StatusKind.Fail, snapshot.Failed, null, ThemeToken.Fail, context)); }
+                if (snapshot.Warned > 0) { totals.Add(CountFact(StatusKind.Warn, snapshot.Warned, null, ThemeToken.Warn, context)); }
                 totals.Render(region.Sub(0, 0, region.Width, 1), context);
                 if (region.Height == 1) { return; }
                 if (region.Height == 3) { Line(running.Length + " running · " + next.Length + " queued", ThemeToken.Muted).Render(region.Sub(0, 1, region.Width, 1), context); }
@@ -65,7 +65,7 @@ namespace ConsoleMonster.Widgets {
             if (region.Height < 7) {
                 List<IWidget> compact = new List<IWidget> {
                     Label(Title + " · " + snapshot.Done + "/" + snapshot.Total + " · " + (snapshot.Total > 0 ? 100 * snapshot.Done / snapshot.Total : 100) + "%"),
-                    Counts(snapshot, context, compact: true, includeGlyphs: false),
+                    Counts(snapshot, context, includeGlyphs: false),
                     Line(running.Length + " running · " + next.Length + " queued · ETA " + (snapshot.Remaining.HasValue ? NumberFormat.Duration(snapshot.Remaining.Value) : "--"), ThemeToken.Muted),
                     Label("Problems · " + problems.Length)
                 };
@@ -106,22 +106,19 @@ namespace ConsoleMonster.Widgets {
             List<IWidget> rows = new List<IWidget> {
                 new HeaderRow(Title, snapshot),
                 new RateRow(snapshot, "Elapsed " + NumberFormat.Duration(snapshot.Elapsed) + " · ETA " + eta + " · " + (snapshot.Rate * 60).ToString("0.0", CultureInfo.InvariantCulture) + "/min", ShowTrend),
-                Counts(snapshot, context, width < 80)
+                Counts(snapshot, context)
             };
             return rows;
         }
 
-        internal static IWidget Counts(RunSnapshot snapshot, RenderContext context, bool compact = false, bool includeGlyphs = true) {
+        // Every layout words its counts in the render language ("3 failed", "1 errored").
+        internal static IWidget Counts(RunSnapshot snapshot, RenderContext context, bool includeGlyphs = true) {
             ViewFacts facts = new ViewFacts();
             foreach (var pair in new[] { (StatusKind.Pass, snapshot.Passed), (StatusKind.Fail, snapshot.Failed), (StatusKind.Error, snapshot.Errors), (StatusKind.Warn, snapshot.Warned), (StatusKind.Investigate, snapshot.Investigate), (StatusKind.Skip, snapshot.Skipped), (StatusKind.NotRun, snapshot.NotRun) }) {
                 // Passed always shows; every other outcome only once it happens.
                 if (pair.Item2 == 0 && pair.Item1 != StatusKind.Pass) { continue; }
                 string? caption = includeGlyphs ? context.Glyphs.StatusSymbol(pair.Item1) : null;
                 ThemeToken role = pair.Item2 == 0 ? ThemeToken.Muted : pair.Item1.ToToken();
-                if (compact) {
-                    facts.Add(new ViewFact(pair.Item2.ToString("N0", context.Culture), pair.Item1 == StatusKind.Warn ? "warn" : pair.Item1.ToString().ToLowerInvariant(), caption: caption, role: role));
-                    continue;
-                }
                 facts.Add(CountFact(pair.Item1, pair.Item2, caption, role, context));
             }
             return facts;
@@ -158,6 +155,6 @@ namespace ConsoleMonster.Widgets {
         // Failures first, then checks that could not run, results to investigate and warnings; the newest first within each.
         internal static int ProblemRank(StatusKind status) => status == StatusKind.Fail ? 0 : status == StatusKind.Error ? 1 : status == StatusKind.Investigate ? 2 : 3;
         // Within one outcome, the most severe item first (RunItem.Severity); items without a severity come last.
-        internal static int SeverityRank(RunItemSnapshot item) => TestRuns.TestOutcomes.Rank(item.Item.Severity);
+        internal static int SeverityRank(RunItemSnapshot item) => TestRuns.TestOutcomes.Rank(item.Severity);
     }
 }

@@ -53,6 +53,25 @@ namespace ConsoleMonster.Tests.Capabilities {
             }
         }
 
+        [Fact]
+        public void IsWidthKnown_RedirectedProfileWithAConstructorWidth_KeepsThatWidth() {
+            TerminalProfile chosen = new TerminalProfile(ColorDepth.None, GlyphTier.Ascii, OutputMode.Stream, width: 60, isOutputRedirected: true);
+            Assert.True(chosen.IsWidthKnown);
+            string text = Write(new TextBlock(new string('x', 120)), chosen);
+            Assert.All(text.Split('\n'), line => Assert.True(line.TrimEnd('\r').Length <= 60, line));
+            Assert.False(chosen.WithRedirectedOutput().IsWidthKnown);
+        }
+
+        [Fact]
+        public void LineWidth_LongLogWithOneVeryLongLine_StaysWithinTheCellBudget() {
+            TerminalProfile profile = Redirected();
+            string log = string.Join("\n", System.Linq.Enumerable.Repeat("short line", 10000)) + "\n" + new string('y', 16000);
+            TextBlock block = new TextBlock(log);
+            int width = Terminal.LineWidth(block, profile, Terminal.CreateContext(profile));
+            Assert.True((long)width * 10001 <= Terminal.MaxLineCells, width.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            Assert.True(width >= profile.Width);
+        }
+
         [Theory]
         [InlineData(Layout.HorizontalAlignment.Center)]
         [InlineData(Layout.HorizontalAlignment.Right)]

@@ -26242,9 +26242,9 @@
       "CSharpType": "ConsoleMonster.Help.CommandLineHelp",
       "Member": "Program",
       "CSharpTypeName": "System.String",
-      "Reason": "PowerShell reads Program from native Get-Help/command metadata; C# application hosts construct their own help model.",
-      "Alternative": "Show-ConsoleHelp reads the actual native command/help topic.",
-      "Disposition": "RuntimeModel"
+      "Reason": "Command-line help for a C# application sets the program name that leads each usage line; PowerShell help comes from native Get-Help, which has no such field.",
+      "Alternative": "Show-ConsoleHelp renders the native command help as PowerShell defines it.",
+      "Disposition": "CSharpOnly"
     },
     {
       "CSharpType": "ConsoleMonster.Help.CommandLineHelp",
@@ -26306,9 +26306,9 @@
       "CSharpType": "ConsoleMonster.Help.HelpParameter",
       "Member": "Group",
       "CSharpTypeName": "System.String",
-      "Reason": "PowerShell reads Group from native Get-Help/command metadata; C# application hosts construct their own help model.",
-      "Alternative": "Show-ConsoleHelp reads the actual native command/help topic.",
-      "Disposition": "RuntimeModel"
+      "Reason": "Command-line help for a C# application sets option group headings; PowerShell help comes from native Get-Help, which has no such field.",
+      "Alternative": "Show-ConsoleHelp renders the native command help as PowerShell defines it.",
+      "Disposition": "CSharpOnly"
     },
     {
       "CSharpType": "ConsoleMonster.Help.HelpParameter",
@@ -26346,9 +26346,9 @@
       "CSharpType": "ConsoleMonster.Help.HelpParameter",
       "Member": "Syntax",
       "CSharpTypeName": "System.String",
-      "Reason": "PowerShell reads Syntax from native Get-Help/command metadata; C# application hosts construct their own help model.",
-      "Alternative": "Show-ConsoleHelp reads the actual native command/help topic.",
-      "Disposition": "RuntimeModel"
+      "Reason": "Command-line help for a C# application sets a literal option syntax; PowerShell help comes from native Get-Help, which has no such field.",
+      "Alternative": "Show-ConsoleHelp renders the native command help as PowerShell defines it.",
+      "Disposition": "CSharpOnly"
     },
     {
       "CSharpType": "ConsoleMonster.Help.HelpParameter",
@@ -26362,9 +26362,9 @@
       "CSharpType": "ConsoleMonster.Help.HelpParameter",
       "Member": "ValueOptional",
       "CSharpTypeName": "System.Boolean",
-      "Reason": "PowerShell reads ValueOptional from native Get-Help/command metadata; C# application hosts construct their own help model.",
-      "Alternative": "Show-ConsoleHelp reads the actual native command/help topic.",
-      "Disposition": "RuntimeModel"
+      "Reason": "Command-line help for a C# application sets optional option values; PowerShell help comes from native Get-Help, which has no such field.",
+      "Alternative": "Show-ConsoleHelp renders the native command help as PowerShell defines it.",
+      "Disposition": "CSharpOnly"
     },
     {
       "CSharpType": "ConsoleMonster.Help.HelpSyntax",

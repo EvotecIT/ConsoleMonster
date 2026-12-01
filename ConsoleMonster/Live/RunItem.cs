@@ -36,7 +36,7 @@ namespace ConsoleMonster.Live {
     public sealed class RunItemSnapshot {
         internal RunItemSnapshot(int index, RunItem item, StatusKind status, string label, string detail, TimeSpan duration, int completionOrder) {
             Index = index; Item = item; Status = status; Label = label; Detail = detail; Duration = duration;
-            CompletionOrder = completionOrder;
+            CompletionOrder = completionOrder; Severity = item.Severity;
         }
         /// <summary>The zero-based input position, also used for updates.</summary>
         public int Index { get; }
@@ -52,6 +52,8 @@ namespace ConsoleMonster.Live {
         public TimeSpan Duration { get; }
         /// <summary>One-based completion order, or zero while pending or running.</summary>
         public int CompletionOrder { get; }
+        /// <summary>The item's <see cref="RunItem.Severity"/> when the observation was taken; later changes to the item do not alter it.</summary>
+        public Severity? Severity { get; }
         /// <summary>Formats the literal fallback text for a completion event; the event state carries its outcome.</summary>
         /// <returns>Name, target, duration and a one-line message.</returns>
         public override string ToString() => Item.Label + (Item.Target.Length > 0 ? "   " + Item.Target : "") + "   " + NumberFormat.Duration(Duration)

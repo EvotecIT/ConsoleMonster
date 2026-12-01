@@ -184,6 +184,26 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Fact]
+        public void Snapshot_SeverityChangedLater_KeepsTheValueItWasTakenWith() {
+            var item = new RunItem("check") { Severity = Severity.Low };
+            var tracker = new RunTracker(new[] { item }, () => TimeSpan.Zero);
+            RunItemSnapshot before = tracker.Snapshot().Items[0];
+            item.Severity = Severity.Critical;
+            Assert.Equal(Severity.Low, before.Severity);
+            Assert.Equal(Severity.Critical, tracker.Snapshot().Items[0].Severity);
+        }
+
+        [Fact]
+        public void RunView_ErroredItemInTheFailureList_UsesTheErrorMarker() {
+            var tracker = new RunTracker(2, () => TimeSpan.Zero);
+            tracker.Finished(0, StatusKind.Error, "threw", "timed out");
+            tracker.Finished(1, StatusKind.Fail, "broke", "wrong answer");
+            string text = FrameComposer.RenderBlock(new RunView(tracker), 80, new RenderContext(TerminalProfile.Fixed(80, 30, ColorDepth.None, GlyphTier.Ascii), Theme.Dark)).ToPlainText();
+            Assert.Contains("E threw: timed out", text);
+            Assert.Contains("x broke: wrong answer", text);
+        }
+
+        [Fact]
         public void Summary_ErrorAndInvestigateItems_AreListedAsProblems() {
             var tracker = new RunTracker(new[] { new RunItem("threw"), new RunItem("needs a look"), new RunItem("fine") });
             tracker.FinishItem(0, StatusKind.Error, "Timed out");

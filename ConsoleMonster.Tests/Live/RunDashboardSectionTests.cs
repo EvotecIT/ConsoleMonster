@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ConsoleMonster.Capabilities;
 using ConsoleMonster.Frames;
 using ConsoleMonster.Live;
 using ConsoleMonster.Styling;
@@ -165,6 +166,55 @@ namespace ConsoleMonster.Tests.Live {
             }
             Assert.InRange(shown, 1, 7);
             Assert.DoesNotContain("Checks by category", TestTerminal.RenderText(dashboard, 120, 9));
+        }
+
+        [Fact]
+        public void Map_CategoryProgress_CountsItemsWithoutATarget() {
+            var items = new List<RunItem> { new RunItem("Kerberos check", "DC01", "Kerberos"), new RunItem("Kerberos policy", null, "Kerberos"), new RunItem("DNS check", "DC01", "DNS") };
+            var tracker = new RunTracker(items, () => TimeSpan.Zero);
+            tracker.FinishItem(0, StatusKind.Pass);
+            string text = TestTerminal.RenderText(new RunDashboard(tracker) { ShowMap = true, ShowGroups = false }, 100, 40);
+            Assert.Matches(@"Kerberos\s+1/2", text);
+        }
+
+        [Fact]
+        public void Groups_MapWithoutRoom_ShowInItsPlace() {
+            List<RunItem> items = new List<RunItem>();
+            foreach (string category in new[] { "Security", "Configuration", "Audit", "Health", "Availability", "Identity" }) {
+                foreach (string target in new[] { "DC01", "DC02" }) { items.Add(new RunItem(category + " check", target, category)); }
+            }
+            var dashboard = new RunDashboard(new RunTracker(items, () => TimeSpan.Zero)) { ShowMap = true, ShowGroups = true };
+            bool groupsInsteadOfMap = false;
+            for (int height = 7; height <= 30; height++) {
+                string text = TestTerminal.RenderText(dashboard, 100, height);
+                bool map = text.Contains("Checks by category");
+                bool groups = text.Contains("Groups");
+                Assert.False(map && groups, "both at height " + height);
+                groupsInsteadOfMap |= groups && !map;
+            }
+            Assert.True(groupsInsteadOfMap);
+        }
+
+        [Fact]
+        public void Section_WithoutATitle_NeedsNoTitleRow() {
+            int Smallest(string title) {
+                for (int height = 4; height <= 30; height++) {
+                    var dashboard = new RunDashboard(Tracker()) { ShowGroups = false }.Section(title, new TextBlock("SECTION-LINE"));
+                    if (TestTerminal.RenderText(dashboard, 100, height).Contains("SECTION-LINE")) { return height; }
+                }
+                return int.MaxValue;
+            }
+            Assert.True(Smallest(string.Empty) < Smallest("Score"));
+        }
+
+        [Fact]
+        public void Counts_NarrowLayout_UseTheRenderLanguage() {
+            var tracker = Tracker();
+            tracker.FinishItem(0, StatusKind.Fail, "broken");
+            var profile = TerminalProfile.Fixed(60, 6, ColorDepth.None).WithLanguage(new System.Globalization.CultureInfo("pl-PL"));
+            string text = global::ConsoleMonster.Rendering.FrameComposer.RenderBlock(new RunDashboard(tracker) { ShowGroups = false }, 60, Terminal.CreateContext(profile)).ToPlainText();
+            Assert.Contains("nieudane", text);
+            Assert.DoesNotContain(" fail", text);
         }
 
         [Fact]

@@ -23,6 +23,7 @@ namespace ConsoleMonster.Live {
         // finished output keeps late blocks for the final flush. Never invoke Terminal's normal writer under this lock:
         // it serializes writer callbacks, which can themselves request a session snapshot.
         internal bool TryWriteFallback(ConsoleWriteBlock write) {
+            if (_screenYielded) { return false; }
             lock (_lifecycle) {
                 if (!_renderExited && (_cleanupDeferred || SupportsLiveFrames)) {
                     // Live writes already wait for scrollback; user rendering can still hold _outputGate even before

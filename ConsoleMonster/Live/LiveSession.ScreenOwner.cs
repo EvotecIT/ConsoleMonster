@@ -8,59 +8,81 @@ namespace ConsoleMonster.Live {
         private LivePause? _screenOwnerPause;
         private bool _screenOwnerParked;
         private ConsoleCapture? _screenOwnerCapture;
+        // While set, the session writes nothing to the console: one-shot writes go straight to it instead, and queued lines
+        // wait for ReclaimScreen.
+        private volatile bool _screenYielded;
 
         // A session drawing on the console with the console's own profile gives way to a screen owner
         // (Terminal.UseScreenOwner); one given its own profile or output keeps drawing, as documented there.
         internal bool FollowsScreenOwner => IsRunning && _onConsole && _options.Profile == null && _options.Output == null && SupportsLiveFrames;
 
+        // Whether the session has given the screen to an owner.
+        internal bool ScreenYielded => _screenYielded;
+
         /// <summary>
         /// Stops drawing while another component owns the screen: pending captured lines are written, an inline area is
-        /// cleared and a full-screen session leaves the alternate screen. Updates keep being applied. Console output the
-        /// session captures goes straight to the console meanwhile, so the owner's own writes reach the screen; lines
-        /// captured before are written first.
+        /// cleared and a full-screen session leaves the alternate screen. Updates keep being applied. Meanwhile console
+        /// output the session captures and one-shot writes (<c>Terminal.Write</c>) go straight to
+        /// the console as append-only lines, so the owner's own output reaches the screen; lines captured before are
+        /// written first. If anything fails part-way, the session is left drawing as before and the error is rethrown.
         /// </summary>
         /// <returns>Whether the session gave way (false when it is not running or already gave way).</returns>
         internal bool YieldScreen() {
             lock (_screenOwnerGate) {
                 if (_screenOwnerPause != null || !IsRunning) { return false; }
                 _screenOwnerPause = Pause();
-                ConsoleCapture? capture;
-                lock (CurrentGate) { capture = _capture; }
-                if (capture != null) {
-                    // Unfinished captured lines go to the log, and the log reaches the output, before anything else is written.
-                    capture.Bypass(true);
-                    _screenOwnerCapture = capture;
-                    if (Thread.CurrentThread != _thread) { QueueFlush().Wait(TimeSpan.FromSeconds(2)); }
-                }
-                lock (_outputGate) {
-                    if (CanOverlay && _output != null) {
-                        if (_output is InlineOutput inline) {
-                            FlushUnrouted();
-                            inline.Park();
-                        } else {
-                            _output.EndLive();
-                        }
-                        _screenOwnerParked = true;
+                try {
+                    ConsoleCapture? capture;
+                    lock (CurrentGate) { capture = _capture; }
+                    if (capture != null) {
+                        // Unfinished captured lines go to the log, and the log reaches the output, before anything else is
+                        // written. A barrier that does not finish in time leaves its lines queued until the screen returns.
+                        capture.Bypass(true);
+                        _screenOwnerCapture = capture;
+                        if (Thread.CurrentThread != _thread) { QueueFlush().Wait(TimeSpan.FromSeconds(2)); }
                     }
+                    lock (_outputGate) {
+                        if (CanOverlay && _output != null) {
+                            if (_output is InlineOutput inline) {
+                                FlushUnrouted();
+                                inline.Park();
+                            } else {
+                                _output.EndLive();
+                            }
+                            _screenOwnerParked = true;
+                        }
+                        _screenYielded = true;
+                    }
+                    return true;
+                } catch {
+                    Restore();
+                    throw;
                 }
-                return true;
             }
         }
 
         /// <summary>Draws again after <see cref="YieldScreen"/>; the next frame shows the current state below anything written meanwhile.</summary>
         internal void ReclaimScreen() {
             lock (_screenOwnerGate) {
-                LivePause? pause = _screenOwnerPause;
-                if (pause == null) { return; }
-                _screenOwnerPause = null;
-                try {
+                Restore();
+            }
+        }
+
+        // Undoes a yield, complete or part-way: capture first, then the area, then drawing.
+        private void Restore() {
+            LivePause? pause = _screenOwnerPause;
+            if (pause == null) { return; }
+            _screenOwnerPause = null;
+            try {
+                _screenOwnerCapture?.Bypass(false);
+                _screenOwnerCapture = null;
+                lock (_outputGate) {
+                    _screenYielded = false;
                     if (_screenOwnerParked && IsRunning) { Unpark(); }
-                } finally {
-                    _screenOwnerParked = false;
-                    _screenOwnerCapture?.Bypass(false);
-                    _screenOwnerCapture = null;
-                    pause.Dispose();
                 }
+            } finally {
+                _screenOwnerParked = false;
+                pause.Dispose();
             }
         }
     }

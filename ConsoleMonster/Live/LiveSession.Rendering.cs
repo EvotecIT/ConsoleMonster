@@ -82,7 +82,8 @@ namespace ConsoleMonster.Live {
             }
             if (liveEvent.WidgetId == "$flush" && liveEvent.Payload is System.Threading.Tasks.TaskCompletionSource<bool> flush) {
                 try {
-                    lock (_outputGate) { FlushUnrouted(); }
+                    // While another component owns the screen nothing is written; the lines go out when it is released.
+                    lock (_outputGate) { if (!_screenYielded) { FlushUnrouted(); } }
                     Interlocked.Increment(ref _eventsApplied);
                     flush.TrySetResult(Failure == null);
                 } catch (Exception ex) {
