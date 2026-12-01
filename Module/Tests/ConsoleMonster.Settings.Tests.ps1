@@ -106,6 +106,33 @@ $prompt = Get-ConsolePrompt
         $next | Should -Match 'Compact'
     }
 
+    It 'validates command hint patterns before saving or reloading prompt choices for <InvalidPattern>' -ForEach @(
+        @{ InvalidPattern = '[' }
+        @{ InvalidPattern = '[0-[z]' }
+    ) {
+        $scenario = @'
+Set-ConsolePrompt -Preset Diamond -Hints -Segments @{ aws = @{ Commands = 'aws*, [aA]z' } } -Save
+try {
+    Set-ConsolePrompt -Preset Plain -Hints -Segments @{ aws = @{ Commands = '__INVALID_PATTERN__' } } -Save -ErrorAction Stop
+    'accepted-invalid'
+} catch { $_.Exception.Message }
+$prompt = Get-ConsolePrompt
+"$($prompt.Style):$($prompt.Segments['aws'].Values['Commands'])"
+'@
+        $result = Invoke-SettingsChild -File $script:File -Script $scenario.Replace('__INVALID_PATTERN__', $InvalidPattern)
+        $result | Should -Match 'invalid command pattern'
+        $result | Should -Not -Match 'accepted-invalid'
+        $result | Should -Match ([regex]::Escape('Diamond:aws*, [aA]z'))
+        $saved = Get-Content -LiteralPath $script:File -Raw | ConvertFrom-Json
+        $saved.Prompt.Segments.aws.Commands | Should -BeExactly 'aws*, [aA]z'
+
+        @{ Prompt = @{ Style = 'Diamond'; Hints = $true; Segments = @{ aws = @{ Commands = $InvalidPattern } } } } |
+            ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $script:File -Encoding Utf8
+        $next = Invoke-SettingsChild -File $script:File -Script 'Get-ConsolePrompt 3>&1 | ForEach-Object { if ($_ -is [Management.Automation.WarningRecord]) { "$_" } else { $_.Style } }'
+        $next | Should -Match 'Settings file: Prompt:.*invalid command pattern'
+        $next | Should -Match 'Plain'
+    }
+
     It 'exports in the chosen theme unless -Theme says otherwise' {
         $text = Invoke-SettingsChild -File $script:File -Script @'
 $chosen = New-ConsoleText 'ok' -Role Pass | Export-ConsoleFrame -Format Html -Width 20

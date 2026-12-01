@@ -22,6 +22,7 @@ namespace ConsoleMonster.PowerShell {
         private string? _requestedHint;
         private int _redraw;
         private volatile string? _hint;
+        private (string Segment, WildcardPattern Pattern)[] _hintPatterns = Array.Empty<(string, WildcardPattern)>();
         private int _rightStart;
         private int _leftEnd;
         private int _paintedWidth;
@@ -33,12 +34,20 @@ namespace ConsoleMonster.PowerShell {
             if (_editor == null) { return; }
             _editor.EnableDispatch(ApplyRepaint);
             _editor.Bind("Enter", "AcceptLine", Accept);
-            if (_configuration.Hints && _editor.CanRewrite) { _editor.Bind("Spacebar", "SelfInsert", Hint); }
+            if (_configuration.Hints && _editor.CanRewrite) {
+                _hintPatterns = PromptEngine.SegmentNames
+                    .Where(segment => !_configuration.Left.Contains(segment) && !_configuration.Right.Contains(segment))
+                    .SelectMany(segment => PromptSettings.CommandPatterns(segment, _configuration.Options(segment).Get("Commands", DefaultCommands(segment)))
+                        .Select(pattern => (segment, pattern)))
+                    .ToArray();
+                _editor.Bind("Spacebar", "SelfInsert", Hint);
+            }
         }
 
         private void ReleaseInput() {
             _awaitingInput = false;
             _lastSnapshot = null;
+            _hintPatterns = Array.Empty<(string, WildcardPattern)>();
             Interlocked.Exchange(ref _requested, null);
             Interlocked.Exchange(ref _requestedHint, null);
             _editor?.Dispose();
@@ -133,13 +142,8 @@ namespace ConsoleMonster.PowerShell {
 
         private string? HintFor(string? word) {
             if (string.IsNullOrWhiteSpace(word)) { return null; }
-            foreach (string segment in PromptEngine.SegmentNames) {
-                if (_configuration.Left.Contains(segment) || _configuration.Right.Contains(segment)) { continue; }
-                string patterns = _configuration.Options(segment).Get("Commands", DefaultCommands(segment));
-                foreach (string pattern in patterns.Split(',')) {
-                    string value = pattern.Trim();
-                    if (value.Length > 0 && new WildcardPattern(value, WildcardOptions.IgnoreCase).IsMatch(word)) { return segment; }
-                }
+            foreach (var hint in _hintPatterns) {
+                if (hint.Pattern.IsMatch(word)) { return hint.Segment; }
             }
             return null;
         }

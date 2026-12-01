@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using ConsoleMonster.Serialization;
 
@@ -34,8 +35,10 @@ namespace ConsoleMonster.Prompts {
                     text.Append(buffer, 0, count);
                 }
                 return text.ToString();
-            } catch (IOException) { return null; }
-              catch (UnauthorizedAccessException) { return null; }
+            } catch (Exception error) when (error is IOException || error is UnauthorizedAccessException
+                || error is ArgumentException || error is NotSupportedException || error is System.Security.SecurityException) {
+                return null;
+            }
         }
 
         private static object? Json(string? value) {
@@ -60,13 +63,25 @@ namespace ConsoleMonster.Prompts {
             string? current = null;
             foreach (string line in Lines(text)) {
                 string trimmed = line.Trim();
-                if (trimmed.StartsWith("[", StringComparison.Ordinal) && trimmed.EndsWith("]", StringComparison.Ordinal)) {
-                    current = trimmed.Substring(1, trimmed.Length - 2).Trim();
-                    continue;
+                if (trimmed.StartsWith("[", StringComparison.Ordinal)) {
+                    string closing = trimmed.StartsWith("[[", StringComparison.Ordinal) ? "]]" : "]";
+                    int close = trimmed.IndexOf(closing, StringComparison.Ordinal);
+                    if (close > 0) {
+                        int end = close + closing.Length;
+                        string remainder = trimmed.Substring(end).TrimStart();
+                        if (remainder.Length == 0 || remainder[0] == '#') {
+                            current = trimmed.Substring(1, end - 2).Trim().Trim('"', '\'');
+                            continue;
+                        }
+                    }
                 }
                 if (!string.Equals(current, section, StringComparison.OrdinalIgnoreCase)) { continue; }
                 int equals = trimmed.IndexOf('=');
-                if (equals > 0 && string.Equals(trimmed.Substring(0, equals).Trim(), key, StringComparison.OrdinalIgnoreCase)) {
+                if (equals <= 0) { continue; }
+                string name = trimmed.Substring(0, equals).Trim();
+                if (key.IndexOf('.') >= 0) { name = string.Join(".", name.Split('.').Select(part => part.Trim().Trim('"', '\''))); }
+                else { name = name.Trim('"', '\''); }
+                if (string.Equals(name, key, StringComparison.OrdinalIgnoreCase)) {
                     return Nonempty(trimmed.Substring(equals + 1));
                 }
             }

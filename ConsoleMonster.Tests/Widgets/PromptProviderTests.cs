@@ -33,6 +33,18 @@ namespace ConsoleMonster.Tests.Widgets {
         }
 
         [Theory]
+        [InlineData("[toolchain] # project pin\nchannel = 'nightly-2026-03-15' # comment", "nightly-2026-03-15")]
+        [InlineData("toolchain . channel = 'nightly-2026-03-15'", "nightly-2026-03-15")]
+        [InlineData("stable\n", "stable")]
+        public void RustHonoursTheExtensionlessPinInEitherFormat(string pin, string channel) {
+            using var files = new Fixture();
+            files.Write("Cargo.toml", "[package]\nname = 'fixture'");
+            files.Write("rust-toolchain.toml", "[toolchain]\nchannel = 'beta'");
+            files.Write("rust-toolchain", pin);
+            Assert.Equal("Rust " + channel, Probe("rust", files.Context(""))?.Text);
+        }
+
+        [Theory]
         [InlineData("dotnet", "global.json", """{"sdk":{"version":"99.0.1"}}""")]
         [InlineData("node", "package.json", "{}")]
         [InlineData("go", "go.mod", "module fixture.test\n\ngo 1.24.4")]
@@ -59,7 +71,7 @@ namespace ConsoleMonster.Tests.Widgets {
                 {"current-context":"infra # staging","contexts":[{"name":"infra # staging","context":{"namespace":"incorrect"}}]}
                 """);
             var snapshot = files.Context("", new Dictionary<string, string> {
-                ["KUBECONFIG"] = string.Join(Path.PathSeparator.ToString(), "missing.yaml", "one.yaml", "two.json")
+                ["KUBECONFIG"] = string.Join(Path.PathSeparator.ToString(), "missing.yaml", "invalid|name.yaml", "\u0000invalid.yaml", "one.yaml", "two.json")
             });
             Assert.Equal("K8s infra # staging/ops-staging", Probe("kubectl", snapshot)?.Text);
         }

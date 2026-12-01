@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Management.Automation;
 using ConsoleMonster.Prompts;
 
 namespace ConsoleMonster.PowerShell {
@@ -33,11 +34,31 @@ namespace ConsoleMonster.PowerShell {
             foreach (string name in configuration.Left.Concat(configuration.Right).Concat(configuration.Transient ?? Array.Empty<string>()).Concat(configuration.Segments.Keys)) {
                 if (!PromptEngine.SegmentNames.Contains(name, StringComparer.OrdinalIgnoreCase)) { throw new ArgumentException("Unknown prompt segment '" + name + "'."); }
             }
+            foreach (KeyValuePair<string, PromptSegmentOptions> segment in configuration.Segments) {
+                _ = CommandPatterns(segment.Key, segment.Value.Get("Commands"));
+            }
             if (configuration.Segments.TryGetValue("time", out PromptSegmentOptions? time)) {
                 try { new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero).ToString(time.Get("Format", "t"), CultureInfo.InvariantCulture); }
                 catch (FormatException error) { throw new ArgumentException("The time segment has an invalid .NET format.", error); }
             }
             return configuration;
+        }
+
+        internal static IEnumerable<WildcardPattern> CommandPatterns(string segment, string commands) {
+            if (string.IsNullOrWhiteSpace(commands)) { return Array.Empty<WildcardPattern>(); }
+            var patterns = new List<WildcardPattern>();
+            foreach (string entry in commands.Split(',')) {
+                string text = entry.Trim();
+                if (text.Length == 0) { continue; }
+                try {
+                    var pattern = new WildcardPattern(text, WildcardOptions.IgnoreCase);
+                    _ = pattern.IsMatch(string.Empty);
+                    patterns.Add(pattern);
+                } catch (Exception error) when (error is WildcardPatternException || error is ArgumentException) {
+                    throw new ArgumentException("The " + segment + " segment has an invalid command pattern '" + text + "'.", error);
+                }
+            }
+            return patterns;
         }
 
         internal static IReadOnlyDictionary<string, PromptSegmentOptions> Options(IDictionary input) {

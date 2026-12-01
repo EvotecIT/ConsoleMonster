@@ -79,10 +79,14 @@ namespace ConsoleMonster.Prompts {
 
         private static PromptSegmentValue? Rust(PromptContext context, PromptSegmentOptions options) {
             if (ProjectFile(context, "rust", options.Cancellation, "Cargo.toml") == null) { return null; }
-            string? pin = ProjectFile(context, "rust:pin", options.Cancellation, "rust-toolchain.toml", "rust-toolchain");
+            string? pin = ProjectFile(context, "rust:pin", options.Cancellation, "rust-toolchain", "rust-toolchain.toml");
             string? content = ReadSmall(pin, options.Cancellation);
-            string? fromFile = pin?.EndsWith(".toml", StringComparison.OrdinalIgnoreCase) == true
-                ? Nonempty(ConfigValue(content, "toolchain", "channel")?.Split('#')[0].Trim().Trim('"', '\'')) : FirstLine(content);
+            string? first = FirstLine(content);
+            bool toml = pin?.EndsWith(".toml", StringComparison.OrdinalIgnoreCase) == true
+                || first?.StartsWith("[", StringComparison.Ordinal) == true || first?.StartsWith("#", StringComparison.Ordinal) == true
+                || first?.IndexOf('=') >= 0;
+            string? channel = toml ? ConfigValue(content, "toolchain", "channel") ?? ConfigValue(content, null, "toolchain.channel") : null;
+            string? fromFile = toml ? Nonempty(channel?.Split('#')[0].Trim().Trim('"', '\'')) : first;
             string? version = EnvironmentValue(context, "RUSTUP_TOOLCHAIN") ?? fromFile;
             if (version == null) { version = After(VersionLine("rustc", "--version", context, options), "rustc ")?.Split(' ')[0]; }
             return Tool("Rust", version, 38);

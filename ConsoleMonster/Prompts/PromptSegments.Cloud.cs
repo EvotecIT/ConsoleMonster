@@ -213,11 +213,13 @@ namespace ConsoleMonster.Prompts {
         }
 
         private static string? ResolveFile(PromptContext context, string path) {
-            if (System.IO.Path.IsPathRooted(path)) { return path; }
-            if (path.Length > 2 && path[0] == '~' && (path[1] == '/' || path[1] == '\\')) {
-                return HomePath(context, path.Substring(2));
-            }
-            return context.IsFileSystem ? System.IO.Path.Combine(context.ProviderPath, path) : null;
+            try {
+                if (System.IO.Path.IsPathRooted(path)) { return path; }
+                if (path.Length > 2 && path[0] == '~' && (path[1] == '/' || path[1] == '\\')) {
+                    return HomePath(context, path.Substring(2));
+                }
+                return context.IsFileSystem ? System.IO.Path.Combine(context.ProviderPath, path) : null;
+            } catch (ArgumentException) { return null; }
         }
     }
 }
