@@ -47,7 +47,7 @@ namespace ConsoleMonster.PowerShell {
         }
 
         /// <summary>Releases this installation; the latest survivor wins, or the first exact baseline if none remain.</summary>
-        internal void Restore() {
+        internal void Restore(bool preserveExternalChanges = false) {
             lock (Gate) {
                 foreach (Lease lease in _leases) {
                     PropertyOwnership ownership = lease.Ownership;
@@ -61,6 +61,7 @@ namespace ConsoleMonster.PowerShell {
                     }
                     Lease? survivor = ownership.Order.Count == 0 ? null : ownership.Order[ownership.Order.Count - 1];
                     try {
+                        if (preserveExternalChanges && !Equals(lease.Property.Value, lease.Value)) { continue; }
                         (survivor?.Property ?? ownership.Property).Value = survivor == null ? ownership.Original : survivor.Value;
                     } catch (Exception error) when (Unavailable(error)) {
                         // A removed module or disconnected host can make a saved property unavailable.

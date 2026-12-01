@@ -96,6 +96,30 @@ if (${function:global:prompt}.ToString() -cne $original.ToString()) { throw 'For
         Invoke-PromptChild $source.Replace('__ENGINE__', $Engine) | Should -Match 'PROTECTED_OK'
     }
 
+    It 'leaves PSReadLine options and a replacement prompt alone when re-enabled' {
+        Invoke-PromptChild @'
+Import-Module PSReadLine
+Set-PSReadLineOption -ContinuationPrompt 'User> ' -ExtraPromptLineCount 0
+$options = @{ Include = 'Prompt'; Exclude = 'Output', 'FormatCommands', 'Errors', 'Streams', 'ReadLine' }
+Enable-ConsoleFormatting @options -PromptLayout Compact
+function global:prompt { 'USER_PROMPT' }
+Enable-ConsoleFormatting @options -PromptLayout TwoLine -PromptSegments Path
+$editor = Get-PSReadLineOption
+if ($editor.ExtraPromptLineCount -ne 0 -or $editor.ContinuationPrompt -cne 'User> ') { throw 'Editor settings changed after ownership was lost' }
+Disable-ConsoleFormatting -Feature Prompt
+if ((prompt) -cne 'USER_PROMPT') { throw 'Replacement prompt lost' }
+Enable-ConsoleFormatting @options -PromptLayout TwoLine -PromptSegments Path
+function global:prompt { 'NEWER_USER_PROMPT' }
+Set-PSReadLineOption -ContinuationPrompt 'Newer> ' -ExtraPromptLineCount 3
+Enable-ConsoleFormatting @options -PromptLayout TwoLine -PromptSegments Path
+Disable-ConsoleFormatting -Feature Prompt
+$editor = Get-PSReadLineOption
+if ($editor.ExtraPromptLineCount -ne 3 -or $editor.ContinuationPrompt -cne 'Newer> ') { throw 'New user editor settings lost' }
+if ((prompt) -cne 'NEWER_USER_PROMPT') { throw 'Newer replacement prompt lost' }
+'OWNED_EDITOR_OK'
+'@ | Should -Match 'OWNED_EDITOR_OK'
+    }
+
     It 'preserves later user replacement and does not install core or stream proxies' {
         Invoke-PromptChild @'
 $names = 'Out-Default','Write-Error','Write-Warning','Write-Verbose','Write-Debug','Write-Information','Write-Progress','Get-History'

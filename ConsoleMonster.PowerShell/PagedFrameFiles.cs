@@ -12,7 +12,7 @@ namespace ConsoleMonster.PowerShell {
         private const string ReceiptHeader = "ConsoleMonster paged frames v1";
         private readonly string _target;
         private readonly string _receipt;
-        private readonly Dictionary<int, string> _owned = new Dictionary<int, string>();
+        private readonly Dictionary<int, HashSet<string>> _owned = new Dictionary<int, HashSet<string>>();
         private readonly int _count;
         private readonly Mutex _gate;
         private bool _dirty;
@@ -23,6 +23,7 @@ namespace ConsoleMonster.PowerShell {
             _count = count;
             _gate = AcquireGate(_receipt);
             try {
+                Directory.CreateDirectory(Path.GetDirectoryName(_receipt)!);
                 LoadReceipt();
                 // Establish the receipt before publishing any page, including on the first export.
                 SaveReceipt();
@@ -43,7 +44,11 @@ namespace ConsoleMonster.PowerShell {
                     || entry.Length - separator != 45) {
                     throw new IOException("The frame export receipt contains an invalid entry: " + _receipt);
                 }
-                _owned[page] = entry.Substring(separator + 1);
+                if (!_owned.TryGetValue(page, out HashSet<string>? digests)) {
+                    digests = new HashSet<string>(StringComparer.Ordinal);
+                    _owned.Add(page, digests);
+                }
+                digests.Add(entry.Substring(separator + 1));
             }
         }
 
@@ -56,8 +61,10 @@ namespace ConsoleMonster.PowerShell {
             try {
                 write(temporary);
                 string digest = Digest(temporary);
+                // A failed receipt update must never leave a newly published page untracked.
+                RecordPublicationIntent(page, digest);
                 PlaceFile(temporary, output);
-                _owned[page] = digest;
+                _owned[page] = new HashSet<string>(StringComparer.Ordinal) { digest };
                 _dirty = true;
                 return output;
             } finally { File.Delete(temporary); }
@@ -65,32 +72,76 @@ namespace ConsoleMonster.PowerShell {
 
         internal void Complete() {
             var inactive = new List<int>();
-            foreach (KeyValuePair<int, string> entry in _owned) {
+            foreach (KeyValuePair<int, HashSet<string>> entry in _owned) {
                 bool active = _count == 1 ? entry.Key == 0 : entry.Key > 0 && entry.Key <= _count;
                 if (active) { continue; }
-                string stale = Page(entry.Key);
-                if (File.Exists(stale) && string.Equals(Digest(stale), entry.Value, StringComparison.Ordinal)) {
-                    File.Delete(stale);
-                }
-                inactive.Add(entry.Key);
+                if (RetirePage(Page(entry.Key), entry.Value)) { inactive.Add(entry.Key); }
             }
-            if (inactive.Count == 0) { return; }
             foreach (int page in inactive) { _owned.Remove(page); }
-            _dirty = true;
+            if (_dirty || inactive.Count > 0) { SaveReceipt(); }
         }
 
         public void Dispose() {
-            try { if (_dirty) { SaveReceipt(); } }
-            finally {
-                _gate.ReleaseMutex();
-                _gate.Dispose();
+            _gate.ReleaseMutex();
+            _gate.Dispose();
+        }
+
+        private void RecordPublicationIntent(int page, string digest) {
+            _owned.TryGetValue(page, out HashSet<string>? previous);
+            if (previous?.Contains(digest) == true) { return; }
+            var pending = previous == null ? new HashSet<string>(StringComparer.Ordinal) : new HashSet<string>(previous, StringComparer.Ordinal);
+            pending.Add(digest);
+            _owned[page] = pending;
+            try { SaveReceipt(); }
+            catch {
+                if (previous == null) { _owned.Remove(page); }
+                else { _owned[page] = previous; }
+                throw;
             }
+        }
+
+        private static bool RetirePage(string stale, HashSet<string> expected) {
+            if (!File.Exists(stale)) { return true; }
+            try {
+                if ((File.GetAttributes(stale) & FileAttributes.ReparsePoint) != 0) { return true; }
+                if (!expected.Contains(Digest(stale))) { return true; }
+                string recovery = Path.Combine(Path.GetDirectoryName(stale)!, ".consolemonster-retired", Guid.NewGuid().ToString("N"));
+                string archived = Path.Combine(recovery, Path.GetFileName(stale));
+                Directory.CreateDirectory(recovery);
+                // Editors can replace a path during cleanup or still write through an open handle.
+                // Retain the moved file, and put it back if it changed or could not be verified.
+                try {
+                    File.Move(stale, archived);
+                    if (!Matches(archived, expected) && !File.Exists(stale)) { File.Move(archived, stale); }
+                    return true;
+                } finally {
+                    if (!File.Exists(archived)) {
+                        try { Directory.Delete(recovery); }
+                        catch (IOException) { }
+                        catch (UnauthorizedAccessException) { }
+                    }
+                }
+            } catch (FileNotFoundException) {
+                return !File.Exists(stale);
+            } catch (IOException) {
+                return false;
+            } catch (UnauthorizedAccessException) {
+                return false;
+            }
+        }
+
+        private static bool Matches(string path, HashSet<string> expected) {
+            try { return expected.Contains(Digest(path)); }
+            catch (IOException) { return false; }
+            catch (UnauthorizedAccessException) { return false; }
         }
 
         private void SaveReceipt() {
             var receipt = new List<string>(_owned.Count + 1) { ReceiptHeader };
-            foreach (KeyValuePair<int, string> entry in _owned) {
-                receipt.Add(entry.Key.ToString(CultureInfo.InvariantCulture) + " " + entry.Value);
+            foreach (KeyValuePair<int, HashSet<string>> entry in _owned) {
+                foreach (string digest in entry.Value) {
+                    receipt.Add(entry.Key.ToString(CultureInfo.InvariantCulture) + " " + digest);
+                }
             }
             string temporary = TemporaryPath(_receipt);
             try {
@@ -100,10 +151,11 @@ namespace ConsoleMonster.PowerShell {
         }
 
         private static string Receipt(string target) => Path.Combine(Path.GetDirectoryName(target)!,
-            ".consolemonster-pages-" + PathDigest(Path.GetFileName(target)));
+            ".consolemonster-pages", Path.GetFileName(target));
 
         private static Mutex AcquireGate(string receipt) {
-            var gate = new Mutex(false, "ConsoleMonster.PagedFrames." + PathDigest(receipt));
+            // Case aliases must share a gate even on a case-insensitive Unix volume.
+            var gate = new Mutex(false, "ConsoleMonster.PagedFrames." + PathDigest(receipt.ToUpperInvariant()));
             try {
                 try {
                     if (gate.WaitOne(TimeSpan.FromSeconds(15))) { return gate; }
@@ -113,9 +165,8 @@ namespace ConsoleMonster.PowerShell {
         }
 
         private static string PathDigest(string path) {
-            string key = Path.DirectorySeparatorChar == '\\' ? path.ToUpperInvariant() : path;
             using var sha = SHA256.Create();
-            return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(key))).Replace("-", "");
+            return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(path))).Replace("-", "");
         }
 
         private string Page(int index) => index == 0 ? _target :

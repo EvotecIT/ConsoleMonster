@@ -100,11 +100,12 @@ namespace ConsoleMonster.PowerShell {
         }
 
         private void Configure(PSCmdlet cmdlet, ConsoleFormattingOptions options) {
-            _layout = options.PromptLayout;
-            _segments = options.PromptSegments;
             RestoreEditor();
             _editors.Clear();
             _continuation = null;
+            if (!OwnsPrompt()) { return; }
+            _layout = options.PromptLayout;
+            _segments = options.PromptSegments;
             if (_layout != ShellPromptLayout.TwoLine) { return; }
             try {
                 var profile = Terminal.GetCurrentProfile();
@@ -129,8 +130,13 @@ namespace ConsoleMonster.PowerShell {
         }
 
         private void RestoreEditor() {
-            _editorProperties.Restore();
+            _editorProperties.Restore(preserveExternalChanges: true);
             _extraPromptLines = null;
+        }
+
+        private bool OwnsPrompt() {
+            ScriptBlock? current = FormatCommandInstallation.GlobalFunction(_session, "prompt");
+            return current != null && current.ToString() == _installed?.ToString();
         }
 
         private static string Message(string key) => Messages.GetString(key, LabelLanguage.Default) ?? key;
@@ -241,8 +247,7 @@ namespace ConsoleMonster.PowerShell {
             installation._removed = true;
             installation._git.Dispose();
             installation.RestoreEditor();
-            ScriptBlock? current = FormatCommandInstallation.GlobalFunction(installation._session, "prompt");
-            if (current != null && current.ToString() == installation._installed?.ToString()) {
+            if (installation.OwnsPrompt()) {
                 if (installation._saved == null) { FormatCommandInstallation.RemoveGlobalFunction(installation._module, "prompt"); }
                 else { FormatCommandInstallation.SetGlobalFunction(installation._session, "prompt", installation._saved); }
             }

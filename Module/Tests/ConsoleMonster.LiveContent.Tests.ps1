@@ -71,10 +71,10 @@ try {
 Invoke-ConsoleDashboard $dashboard { Update-Console jobs -Filter '' }
 "restored=$($table.VisibleKeys -join ',')"
 '@
-        $text | Should -Match 'initial=backup'
-        $text | Should -Match 'filtered=sync'
+        $text | Should -Match '(?m)^initial=backup\r?$'
+        $text | Should -Match '(?m)^filtered=sync\r?$'
         $text | Should -Match 'binding=AmbiguousParameterSet'
-        $text | Should -Match 'restored=backup,sync'
+        $text | Should -Match '(?m)^restored=backup,sync\r?$'
     }
 
     It 'reads caller variables with $using: and caller functions with -ImportFunction' {

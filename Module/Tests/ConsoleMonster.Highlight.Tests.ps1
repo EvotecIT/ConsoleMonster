@@ -65,6 +65,9 @@ Describe 'Show-ConsoleCode, Show-Console -View Json and smart highlighting' {
         Test-Path -LiteralPath $second | Should -BeFalse
         Get-Content -LiteralPath $edited | Should -Be 'edited after export'
         Get-Content -LiteralPath $unrelated | Should -Be 'independent file'
+        $retired = @(Get-ChildItem -LiteralPath (Join-Path $TestDrive '.consolemonster-retired') -Recurse -Force -Filter 'code-002.txt')
+        $retired.Count | Should -Be 1
+        Get-Content -LiteralPath $retired[0].FullName -Raw | Should -Match 'two'
     }
 
     It 'retires pages written before a paged export failed' {
@@ -80,11 +83,43 @@ Describe 'Show-ConsoleCode, Show-Console -View Json and smart highlighting' {
         Test-Path -LiteralPath $first | Should -BeFalse
         Test-Path -LiteralPath $blocked -PathType Container | Should -BeTrue
 
-        $receipt = Get-ChildItem -LiteralPath $folder -Force -Filter '.consolemonster-pages-*' | Select-Object -First 1
-        Move-Item -LiteralPath $receipt.FullName -Destination (Join-Path $folder 'previous-receipt')
-        $null = New-Item -ItemType Directory -Path $receipt.FullName
+        $receipt = Join-Path (Join-Path $folder '.consolemonster-pages') 'partial.txt'
+        Move-Item -LiteralPath $receipt -Destination (Join-Path $folder 'previous-receipt')
+        $null = New-Item -ItemType Directory -Path $receipt
         { $code | Export-ConsoleFrame -LinesPerPage 1 -Path $target -ErrorAction Stop } | Should -Throw
         Test-Path -LiteralPath $first | Should -BeFalse
+    }
+
+    It 'records page ownership before publishing and keeps the last receipt through a write failure' {
+        $folder = (New-Item -ItemType Directory -Path (Join-Path $TestDrive 'receipt-failure')).FullName
+        $target = Join-Path $folder 'owned.txt'
+        $assembly = (Get-Command Export-ConsoleFrame).ImplementingType.Assembly
+        $writer = $assembly.GetType('ConsoleMonster.PowerShell.PagedFrameFiles', $true)
+        $flags = [Reflection.BindingFlags]'Instance,NonPublic'
+        $ctor = $writer.GetConstructor($flags, $null, [type[]] @([string], [int]), $null)
+        $files = $ctor.Invoke([object[]] @($target.PSObject.BaseObject, 2))
+        $writePage = $writer.GetMethod('WritePage', $flags)
+        $receipt = Join-Path (Join-Path $folder '.consolemonster-pages') 'owned.txt'
+        $saved = Join-Path $folder 'saved-receipt'
+        try {
+            $writeFirst = [Action[string]] { param($path) [IO.File]::WriteAllText($path, 'first') }
+            $firstPage = $writePage.Invoke($files, [object[]] @(0, $writeFirst.PSObject.BaseObject))
+            [IO.File]::Move($receipt, $saved)
+            $null = [IO.Directory]::CreateDirectory($receipt)
+            try {
+                $writeSecond = [Action[string]] { param($path) [IO.File]::WriteAllText($path, 'second') }
+                { $writePage.Invoke($files, [object[]] @(1, $writeSecond.PSObject.BaseObject)) } | Should -Throw
+                Test-Path -LiteralPath (Join-Path $folder 'owned-002.txt') | Should -BeFalse
+            } finally {
+                [IO.Directory]::Delete($receipt)
+                [IO.File]::Move($saved, $receipt)
+            }
+        } finally {
+            $files.Dispose()
+        }
+        'replacement' | Show-Console -View Code -AsWidget | Export-ConsoleFrame -Path $target
+        Test-Path -LiteralPath $firstPage | Should -BeFalse
+        Get-Content -LiteralPath $target -Raw | Should -Match 'replacement'
     }
 
     It 'converts objects to JSON with Show-ConsoleJson' {

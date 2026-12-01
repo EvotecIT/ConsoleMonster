@@ -57,7 +57,7 @@ $code | Export-ConsoleFrame -Format Png -Preset Slide16x9 -Path ./dns.png
 
 `-FunctionName` includes the whole first and last lines of the function, preserving indentation. Use `-SourceLines 20,35` to select an inclusive range. C# can use `CodeView.FromLines(source, 20, 35)` or the fluent `Ui.Code(excerpt).LineNumbers().FirstLine(20)` for already selected text.
 
-The slide preset fits a short excerpt on one canvas. For longer excerpts, add `-LinesPerPage 12` or use `CodeView.Paginate(12)` from C#. Wrapped source lines can use several display rows, so adjust it for dense code. Multiple output files get suffixes such as `dns-001.png`. Keep the `.consolemonster-pages-…` receipt beside the outputs if you plan to export again to the same path. It lets ConsoleMonster retire its obsolete pages and keep edited or unrelated files.
+The slide preset fits a short excerpt on one canvas. For longer excerpts, add `-LinesPerPage 12` or use `CodeView.Paginate(12)` from C#. Wrapped source lines can use several display rows, so adjust it for dense code. Multiple output files get suffixes such as `dns-001.png`. Keep the adjacent `.consolemonster-pages` folder if you plan to export again to the same path. Its receipts let ConsoleMonster move obsolete pages to `.consolemonster-retired` for recovery while keeping edited or unrelated files in place.
 
 ## Use the same theme in the shell
 
