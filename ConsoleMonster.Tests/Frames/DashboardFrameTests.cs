@@ -13,9 +13,12 @@ using Xunit;
 namespace ConsoleMonster.Tests.Frames;
 
 public sealed class DashboardFrameTests {
+    // These frames stand for the PowerShell module's views, so they render as a PowerShell host does.
     private static string Render(DashboardFrame frame, int width, int height = 40, GlyphTier glyphs = GlyphTier.Full, ConsoleViewLength length = ConsoleViewLength.Standard) {
         frame.Scale = FrameScale.Of(width, height, length);
-        return TestTerminal.RenderText(frame, width, 0, glyphs, CultureInfo.InvariantCulture);
+        using (global::ConsoleMonster.Output.HostHints.Use(powerShell: true)) {
+            return TestTerminal.RenderText(frame, width, 0, glyphs, CultureInfo.InvariantCulture);
+        }
     }
 
     private static string[] Lines(string text) => text.Replace("\r\n", "\n").TrimEnd('\n').Split('\n');
@@ -246,10 +249,31 @@ public sealed class DashboardFrameTests {
         string[] names = Enumerable.Range(1, 260).Select(i => "HOST" + i.ToString("000")).ToArray();
         GroupedRows<string> rows = new GroupedRows<string>(names, name => "Site " + (name.GetHashCode() % 1 + 1), FrameScale.Of(100, 30));
         rows.Columns.Add(new GroupedColumn<string>("Host", (name, _) => name));
-        string text = TestTerminal.RenderText(rows, 100, 0, GlyphTier.Full, CultureInfo.InvariantCulture);
+        string text;
+        using (global::ConsoleMonster.Output.HostHints.Use(powerShell: true)) {
+            text = TestTerminal.RenderText(rows, 100, 0, GlyphTier.Full, CultureInfo.InvariantCulture);
+        }
         Assert.Contains("+60 more · pipe to Format-Table for every row", text);
         Assert.DoesNotContain("HOST201", text);
         Assert.True(Lines(text).Count(line => line.TrimStart().StartsWith("Host")) >= 8);
+    }
+
+    // Another host's user has no pipeline: the footers count what was left out and give no PowerShell advice.
+    [Fact]
+    public void OverflowHints_OtherHost_CountWithoutPowerShellAdvice() {
+        string[] names = Enumerable.Range(1, 260).Select(i => "HOST" + i.ToString("000")).ToArray();
+        GroupedRows<string> rows = new GroupedRows<string>(names, name => "Site 1", FrameScale.Of(100, 30));
+        rows.Columns.Add(new GroupedColumn<string>("Host", (name, _) => name));
+        DashboardFrame frame = new DashboardFrame("Health") { Scale = FrameScale.Of(100, 40, ConsoleViewLength.Standard) };
+        frame.Footer.Counts.Add("6 DCs");
+        using (global::ConsoleMonster.Output.HostHints.Use(powerShell: false)) {
+            string grouped = TestTerminal.RenderText(rows, 100, 0, GlyphTier.Full, CultureInfo.InvariantCulture);
+            Assert.Contains("+60 more", grouped);
+            Assert.EndsWith("6 DCs", Lines(TestTerminal.RenderText(frame, 100, 0, GlyphTier.Full, CultureInfo.InvariantCulture)).Last().TrimEnd());
+            string listed = TestTerminal.RenderText(new ViewHint { MoreRows = 169 }, 100, 0, GlyphTier.Full, CultureInfo.InvariantCulture);
+            Assert.Equal("+169 more", listed.TrimEnd());
+            Assert.DoesNotContain("Format-", grouped + listed);
+        }
     }
 
     [Theory]
