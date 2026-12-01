@@ -9,7 +9,7 @@ using ConsoleMonster.Text;
 namespace ConsoleMonster.Widgets {
     public sealed partial class CodeView {
         private static readonly ThemeToken[] GuideTones = {
-            ThemeToken.Series1, ThemeToken.Series2, ThemeToken.Series3, ThemeToken.Series4
+            ThemeToken.Series1, ThemeToken.Series5, ThemeToken.Series6
         };
         private Lazy<IReadOnlyList<CodeScope>> _indentationScopes;
 

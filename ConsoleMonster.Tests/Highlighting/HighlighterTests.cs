@@ -161,7 +161,7 @@ namespace ConsoleMonster.Tests.Highlighting {
             var inner = view.Rows(32, context)[2];
             Assert.Equal(" 3 | |   | nested", inner.PlainText);
             Assert.Equal(context.Style(Styling.ThemeToken.Series1), inner[3].Style);
-            Assert.Contains(inner, span => span.Text == "|" && span.Style.Equals(context.Style(Styling.ThemeToken.Series2)));
+            Assert.Contains(inner, span => span.Text == "|" && span.Style.Equals(context.Style(Styling.ThemeToken.Series5)));
             Golden.Match("highlight/codeview.guides.txt", TestTerminal.RenderText(view, 32, glyphs: GlyphTier.Full));
         }
 
