@@ -8,6 +8,10 @@ namespace ConsoleMonster {
     public static partial class Terminal {
         private static readonly object ScreenGate = new object();
         private static readonly List<ScreenOwnerScope> ScreenOwners = new List<ScreenOwnerScope>();
+        // Serializes giving the screen to the first owner and back after the last one. It is never taken while drawing,
+        // so a session's output lock can be taken under it.
+        private static readonly object ScreenHandover = new object();
+        private static Live.LiveSession? _yielded;
 
         /// <summary>
         /// The component that declared it owns the console screen (<see cref="UseScreenOwner"/>), or null when the screen is
@@ -25,9 +29,12 @@ namespace ConsoleMonster {
         /// Declares that another component draws the console screen (a full-screen dashboard, a host's own progress display)
         /// until the scope is disposed. Meanwhile console output from every thread uses <see cref="OutputMode.Stream"/>
         /// instead of <see cref="OutputMode.Interactive"/>: live views, progress and dashboards write append-only lines and
-        /// prompts that need to redraw do not start, so nothing draws over the owner's frames. Plain output stays plain;
-        /// output sent to another target (<see cref="Use"/>, a recording, a writer) and sessions given their own profile or
-        /// output are not affected. For a child process, <c>CONSOLEMONSTER_MODE=stream</c> does the same.
+        /// prompts that need to redraw do not start, so nothing draws over the owner's frames. A live session already drawing
+        /// on the console stops drawing: its inline area is cleared (a full-screen session leaves the alternate screen),
+        /// updates keep being applied, and it draws again, with the current state, when the last owner releases the
+        /// screen. Plain output stays plain; output sent to another target (<see cref="Use"/>, a recording, a writer) and
+        /// sessions given their own profile or output are not affected. For a child process,
+        /// <c>CONSOLEMONSTER_MODE=stream</c> does the same.
         /// </summary>
         /// <param name="owner">Who owns the screen, for diagnostics (for example <c>Maester dashboard</c>).</param>
         /// <returns>A scope that releases the screen; disposing it twice is harmless.</returns>
@@ -39,8 +46,16 @@ namespace ConsoleMonster {
         public static IDisposable UseScreenOwner(string owner) {
             if (string.IsNullOrWhiteSpace(owner)) { throw new ArgumentException("Name the component that owns the screen.", nameof(owner)); }
             ScreenOwnerScope scope = new ScreenOwnerScope(owner);
-            lock (ScreenGate) {
-                ScreenOwners.Add(scope);
+            lock (ScreenHandover) {
+                bool first;
+                lock (ScreenGate) {
+                    ScreenOwners.Add(scope);
+                    first = ScreenOwners.Count == 1;
+                }
+                Live.LiveSession? drawing = ConsoleOwner;
+                if (first && drawing != null && drawing.FollowsScreenOwner && drawing.YieldScreen()) {
+                    _yielded = drawing;
+                }
             }
             return scope;
         }
@@ -64,8 +79,17 @@ namespace ConsoleMonster {
 
             public void Dispose() {
                 if (Interlocked.Exchange(ref _disposed, 1) == 0) {
-                    lock (ScreenGate) {
-                        ScreenOwners.Remove(this);
+                    lock (ScreenHandover) {
+                        bool last;
+                        lock (ScreenGate) {
+                            ScreenOwners.Remove(this);
+                            last = ScreenOwners.Count == 0;
+                        }
+                        if (last) {
+                            Live.LiveSession? yielded = _yielded;
+                            _yielded = null;
+                            yielded?.ReclaimScreen();
+                        }
                     }
                 }
             }

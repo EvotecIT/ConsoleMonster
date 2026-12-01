@@ -293,9 +293,11 @@ namespace ConsoleMonster {
 
         // Redirected output without COLUMNS has no real width (TerminalProfile.IsWidthKnown): line widgets (status lists,
         // text, facts) take the width their lines need, so a log line is never wrapped or cut at the layout default.
-        // Tables, panels and charts still lay out at the profile's width.
+        // Tables, panels and charts still lay out at the profile's width, and so does centred or right-aligned text, which
+        // measures as wide as it may be and would otherwise be pushed thousands of columns to the right.
         internal static int LineWidth(IWidget widget, TerminalProfile profile, RenderContext context) {
-            if (profile.IsWidthKnown || profile.Mode == OutputMode.Interactive || !(widget is Widgets.ILineFlow)) {
+            if (profile.IsWidthKnown || profile.Mode == OutputMode.Interactive || !(widget is Widgets.ILineFlow)
+                || (widget is Widgets.TextBlock text && text.Alignment != HorizontalAlignment.Left)) {
                 return profile.Width;
             }
             int natural = widget.Measure(new Constraints(MaxLineWidth), context).Width;

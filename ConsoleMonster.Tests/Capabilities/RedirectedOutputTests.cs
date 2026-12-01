@@ -54,6 +54,16 @@ namespace ConsoleMonster.Tests.Capabilities {
         }
 
         [Theory]
+        [InlineData(Layout.HorizontalAlignment.Center)]
+        [InlineData(Layout.HorizontalAlignment.Right)]
+        public void Write_UnknownWidth_AlignsTextWithinTheDefaultWidth(Layout.HorizontalAlignment alignment) {
+            string text = Write(new TextBlock("Heading") { Alignment = alignment }, Redirected()).TrimEnd('\r', '\n');
+            Assert.EndsWith("Heading", text);
+            Assert.True(text.Length <= TerminalProfile.DefaultWidth, text.Length.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            Assert.True(text.Length > "Heading".Length);
+        }
+
+        [Theory]
         [InlineData(GlyphTier.Basic, "▲")]
         [InlineData(GlyphTier.Ascii, "[WARN]")]
         public void StatusMarkers_OneProfile_StatusListTableAndHelperProfilesAgree(GlyphTier tier, string marker) {
