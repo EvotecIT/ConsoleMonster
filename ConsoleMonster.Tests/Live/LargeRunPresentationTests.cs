@@ -204,6 +204,21 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Fact]
+        public void Summary_Groups_CountTheNewOutcomesOnlyWhenTheyHappen() {
+            var tracker = new RunTracker(new[] { new RunItem("threw", group: "Identity"), new RunItem("skipped by design", group: "Identity"), new RunItem("fine", group: "Network") });
+            tracker.FinishItem(0, StatusKind.Error, "timed out");
+            tracker.FinishItem(1, StatusKind.NotRun);
+            tracker.FinishItem(2, StatusKind.Pass);
+            string text = FrameComposer.RenderBlock(new RunSummary(tracker), 120, new RenderContext(TerminalProfile.Fixed(120, 50), Theme.Dark)).ToPlainText();
+            string header = text.Split('\n').First(line => line.Contains("Group") && line.Contains("Done"));
+            Assert.Contains("Errors", header);
+            Assert.Contains("Not run", header);
+            Assert.DoesNotContain("Investigate", header);
+            string identity = text.Split('\n').First(line => line.Contains("Identity"));
+            Assert.Matches(@"Identity\W+2/2\W+0\W+0\W+1\W+0\W+0\W+1", identity);
+        }
+
+        [Fact]
         public void Summary_ErrorAndInvestigateItems_AreListedAsProblems() {
             var tracker = new RunTracker(new[] { new RunItem("threw"), new RunItem("needs a look"), new RunItem("fine") });
             tracker.FinishItem(0, StatusKind.Error, "Timed out");
