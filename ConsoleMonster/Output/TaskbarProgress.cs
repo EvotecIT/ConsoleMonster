@@ -151,7 +151,7 @@ namespace ConsoleMonster.Output {
 
         /// <summary>Rings the terminal bell (BEL) on the console, for a finished run; not in CI or redirected output.</summary>
         public static void Bell() {
-            TerminalProfile profile = Terminal.GetConsoleProfile();
+            TerminalProfile profile = Terminal.ApplyScreenOwner(Terminal.GetConsoleProfile());
             if (Terminal.IsConsole(Terminal.Target) && profile.Mode == OutputMode.Interactive && !profile.IsOutputRedirected && !profile.IsContinuousIntegration) {
                 Terminal.WriteControl(profile, "\u0007");
             }
