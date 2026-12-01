@@ -82,9 +82,11 @@ namespace SiteFrames.Tests {
         }
 
         [NativeEditorTheory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void ContextHintAppearsWithoutReplacingTheTypedCommand(bool compact) {
+        [InlineData(false, "Write-Output")]
+        [InlineData(true, "Write-Output")]
+        [InlineData(false, "Write-Host")]
+        public void ContextHintFollowsTheCommandWordWithoutReplacingTheTypedCommand(bool compact, string word) {
+            bool shown = word == "Write-Output";
             string root = Repository();
             string script = Path.Combine(root, "Website", "tools", "SiteFrames", "Capture", "PromptEditorProbe.ps1");
             string module = Path.Combine(root, "Module", "ConsoleMonster.psd1");
@@ -97,11 +99,12 @@ namespace SiteFrames.Tests {
             if (compact) { args.Add("-Compact"); }
             string raw = string.Empty;
             var chunks = TerminalCapture.Run(PowerShellHost.Core.Executable, args, 120, 25, environment, root,
-                TimeSpan.FromSeconds(15), readyText: "CM_PROMPT_READY", inputKeys: "Write-Output ",
-                readyMarker: "AWS CM_HINT_PROFILE", inputText: "('CM_'+'BUFFER_OK'); exit", completionText: "\r",
-                recording: capture => raw = capture);
+                TimeSpan.FromSeconds(15), readyText: "CM_PROMPT_READY", inputKeys: word + " ",
+                readyMarker: shown ? "AWS CM_HINT_PROFILE" : null, inputText: "('CM_'+'BUFFER_OK'); exit", completionText: "\r",
+                completionDelay: TimeSpan.FromSeconds(1), recording: capture => raw = capture);
             string output = Encoding.UTF8.GetString(PowerShellRunner.Bytes(chunks));
-            Assert.Contains("AWS CM_HINT_PROFILE", raw);
+            // The hint segment is configured for Write-Output only; any other command word leaves the right area alone.
+            Assert.Equal(shown, raw.Contains("AWS CM_HINT_PROFILE", StringComparison.Ordinal));
             Assert.Contains("CM_BUFFER_OK", output);
         }
 
@@ -129,7 +132,7 @@ namespace SiteFrames.Tests {
         [InlineData("idle")]
         [InlineData("typed")]
         [InlineData("erased")]
-        public void OrdinaryAsyncRepaintCoalescesResultsAndLeavesTypedInputAlone(string input) {
+        public void OrdinaryAsyncRepaintShowsEveryResultAndLeavesTypedInputAlone(string input) {
             string root = Repository();
             string scratch = Path.Combine(Path.GetTempPath(), "cm-prompt-async-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(scratch);
@@ -150,15 +153,18 @@ namespace SiteFrames.Tests {
                 }, 120, 25, environment, scratch, TimeSpan.FromSeconds(15),
                     readyText: idle ? null : "CM_PROMPT_READY", inputKeys: idle ? null : erased ? "x\u007f" : "Write-Output ",
                     inputText: idle ? "exit" : erased ? string.Empty : command,
-                    readyMarker: idle ? "Node v82.0.987" : null, completionText: erased ? command + "\r" : "\r",
+                    readyMarker: idle ? ".NET 81.0.987 Node v82.0.987" : null, completionText: erased ? command + "\r" : "\r",
                     completionDelay: TimeSpan.FromSeconds(1), recording: value => cast = value);
                 if (!idle) {
                     Assert.Contains("CM_TYPED_OK", Encoding.UTF8.GetString(PowerShellRunner.Bytes(chunks)));
-                    Assert.DoesNotContain("81.0.987", cast);
-                    Assert.DoesNotContain("82.0.987", cast);
+                    // Fast probes can finish before the first render. The keys are queued before the prompt appears, so any
+                    // value drawn after the input marker would be a repaint over typed input.
+                    string afterInput = cast.Substring(cast.IndexOf("> ", cast.IndexOf("CM_PROMPT_READY", StringComparison.Ordinal), StringComparison.Ordinal));
+                    Assert.DoesNotContain("81.0.987", afterInput);
+                    Assert.DoesNotContain("82.0.987", afterInput);
                 } else {
-                    Assert.Contains(".NET 81.0.987 Node v82.0.987", cast);
-                    Assert.Single(Regex.Matches(cast, @"\.NET 81\.0\.987"));
+                    // Two results take one or two repaints depending on probe timing; PromptEngineTests proves the coalescing.
+                    Assert.InRange(Regex.Matches(cast, @"\.NET 81\.0\.987").Count, 1, 2);
                 }
             } finally { Directory.Delete(scratch, true); }
         }

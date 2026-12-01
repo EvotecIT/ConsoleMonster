@@ -82,6 +82,59 @@ Assert-Editor 2 $false
 '@ | Should -Match 'EDITOR_RESTORED'
     }
 
+    It 'chains and restores <Binding> PSReadLine 2.0 Enter and Space bindings keyed by ConsoleKeyInfo' -ForEach @(
+        @{ Binding = 'user'; Custom = '$true' }
+        @{ Binding = 'default'; Custom = '$false' }
+    ) {
+        # PSReadLine 2.0 ships with Windows PowerShell 5.1; its dispatch table is keyed by ConsoleKeyInfo, not PSKeyInfo.
+        $source = @'
+Add-Type -Path '__FIXTURE__'
+$custom = __CUSTOM__
+$fake = [PromptFixture.PSConsoleReadLine]
+$table = $fake::Table
+$calls = @{ User = 0 }
+$originals = @{}
+foreach ($chord in 'Enter', 'Spacebar') {
+    if ($custom) {
+        $handler = New-Object PromptFixture.KeyHandler
+        $handler.Action = [Action[Nullable[ConsoleKeyInfo], object]] { param($key, $argument) $calls.User++ }
+        $handler.BriefDescription = 'User' + $chord
+        $table[$fake::Key($chord)] = $handler
+        $originals[$chord] = $handler
+    }
+}
+$leaseType = (Get-Command Show-Console).ImplementingType.Assembly.GetType('ConsoleMonster.PowerShell.PromptEditorLease')
+$create = $leaseType.GetMethod('TryCreate', [Reflection.BindingFlags] 'NonPublic, Static', $null, [type[]] @([type], [version]), $null)
+$lease = $create.Invoke($null, @($fake, [version] '2.0.0'))
+if ($null -eq $lease) { throw 'The PSReadLine 2.0 dispatch table was not recognized.' }
+$seen = New-Object System.Collections.ArrayList
+$callback = [Action[string, Action]] { param($buffer, $original) $null = $seen.Add($buffer); $original.Invoke() }
+$bind = $leaseType.GetMethod('Bind', [Reflection.BindingFlags] 'NonPublic, Instance')
+$null = $bind.Invoke($lease, @('Enter', 'AcceptLine', $callback))
+$null = $bind.Invoke($lease, @('Spacebar', 'SelfInsert', $callback))
+$leases = $leaseType.GetField('_leases', [Reflection.BindingFlags] 'NonPublic, Instance').GetValue($lease)
+if ($leases.Count -ne 2) { throw "Expected two recorded leases, got $($leases.Count)" }
+$fake::Buffer = 'git status'
+foreach ($chord in 'Enter', 'Spacebar') {
+    $installed = $table[$fake::Key($chord)]
+    if ($installed.BriefDescription -cne "ConsoleMonster:$chord") { throw "$chord was not bound: $($installed.BriefDescription)" }
+    $installed.Action.Invoke($fake::Key($chord), $null)
+}
+$expectedUser = if ($custom) { 2 } else { 0 }
+if ($calls.User -ne $expectedUser -or $fake::NativeCalls -ne 2 - $expectedUser) { throw "Chained $($calls.User) user and $($fake::NativeCalls) native calls" }
+if (($seen -join '|') -cne 'git status|git status') { throw "Callback saw '$($seen -join '|')'" }
+([IDisposable] $lease).Dispose()
+foreach ($chord in 'Enter', 'Spacebar') {
+    $present = $table.ContainsKey($fake::Key($chord))
+    if ($custom -and -not [object]::ReferenceEquals($table[$fake::Key($chord)], $originals[$chord])) { throw "$chord user binding was not restored" }
+    if (-not $custom -and $present) { throw "$chord lease binding was left behind" }
+}
+'LEGACY_KEYS_OK'
+'@
+        $fixture = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'Support/PromptReadLine20.cs'))
+        Invoke-PromptChild $source.Replace('__FIXTURE__', $fixture.Replace("'", "''")).Replace('__CUSTOM__', $Custom) | Should -Match 'LEGACY_KEYS_OK'
+    }
+
     It 'keeps a protected <Engine> prompt unless Force is explicit' -ForEach @(
         @{ Engine = 'oh-my-posh' }
         @{ Engine = 'starship' }

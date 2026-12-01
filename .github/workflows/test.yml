@@ -252,6 +252,20 @@ jobs:
       - name: Build native editor contracts before the module is loaded
         run: dotnet build Website/tools/SiteFrames.Tests/SiteFrames.Tests.csproj --configuration Debug -warnaserror
 
+      # Each case drives PowerShell 7 and Windows PowerShell 5.1 itself, so one shard runs them.
+      - name: Run prompt editor contracts on an attached console
+        if: matrix.target.shell == 'pwsh' && matrix.shard == 1
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $results = Join-Path $env:RUNNER_TEMP 'prompt-editor'
+          dotnet test Website/tools/SiteFrames.Tests/SiteFrames.Tests.csproj --configuration Debug --no-build --no-restore --filter 'FullyQualifiedName~PromptEditorContracts' --logger 'trx;LogFileName=prompt-editor.trx' --results-directory $results
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          [xml] $report = Get-Content -LiteralPath (Join-Path $results 'prompt-editor.trx') -Raw
+          $counts = $report.SelectSingleNode('//*[local-name()="Counters"]')
+          Write-Host "Prompt editor contracts: $($counts.total) total, $($counts.passed) passed, $($counts.notExecuted) not executed"
+          if ([int] $counts.total -eq 0 -or $counts.passed -ne $counts.total) { throw 'Prompt editor contracts did not all run and pass.' }
+
       - name: Install Pester
         # Download with the hosted PowerShell 7 client; Run Pester still uses matrix.target.shell, including 5.1.
         shell: pwsh

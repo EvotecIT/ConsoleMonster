@@ -28,7 +28,11 @@ namespace ConsoleMonster.PowerShell {
         internal static PromptEditorLease? TryCreate(CmdletInfo? editor) {
             if (editor?.Module == null) { return null; }
             Type? type = editor.ImplementingType.Assembly.GetType("Microsoft.PowerShell.PSConsoleReadLine");
-            if (type == null) { return null; }
+            return type == null ? null : TryCreate(type, editor.Module.Version);
+        }
+
+        /// <summary>Reads the editor's dispatch table through the members PSReadLine 2.0 and later share.</summary>
+        internal static PromptEditorLease? TryCreate(Type type, Version version) {
             object? instance = type.GetField("_singleton", Fields)?.GetValue(null);
             if (instance == null || !(type.GetField("_dispatchTable", Fields)?.GetValue(instance) is IDictionary keys)) { return null; }
             MethodInfo? bind = type.GetMethod("SetKeyHandler", Fields, null, new[] { typeof(string[]), HandlerType, typeof(string), typeof(string) }, null);
@@ -36,7 +40,7 @@ namespace ConsoleMonster.PowerShell {
             MethodInfo? buffer = type.GetMethod("GetBufferState", Fields, null, new[] { typeof(string).MakeByRefType(), typeof(int).MakeByRefType() }, null);
             if (bind == null || draw == null || buffer == null) { return null; }
             return new PromptEditorLease(type, instance, keys, bind, draw, buffer, Runspace.DefaultRunspace) {
-                CanRewrite = editor.Module.Version >= new Version(2, 1)
+                CanRewrite = version >= new Version(2, 1)
             };
         }
 
