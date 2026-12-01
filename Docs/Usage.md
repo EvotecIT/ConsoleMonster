@@ -741,9 +741,11 @@ Invoke-ConsolePester -Configuration $config -FullScreen -Path .\pester.html -Pas
   running test is shown under them. On the full screen there are also the failures (expected against actual, with the
   differing characters underlined, and the file and line as a link), the slowest tests and a histogram of durations.
 - When the run ends, a table of results by file, the failures and the totals go to the scrollback. `-ExportHtml` saves
-  the final dashboard, and the summary ends with its path (a link where the terminal supports links). In CI, jobs and
-  redirected output there is one line per failure, a progress line every 30 seconds and a summary line; Azure Pipelines
-  also shows the task's progress.
+  the final dashboard, and the summary (and the CI job summary) ends with its path (a link where the terminal supports
+  links); a report that cannot be saved is a warning and the summary still follows. In CI, jobs and redirected output
+  there is one line per failure, a progress line every 30 seconds and a summary line; Azure Pipelines also shows the
+  task's progress. In the console host the progress line keeps coming while one test or setup runs long; in jobs and
+  remoting it is checked as each test ends.
 - Write-Host, warnings, errors and other records the tests write appear above the inline area, and one-shot
   ConsoleMonster output (tables, panels, markup) is printed there too instead of over the frame.
 - Pester has no public reporter API, so the live view uses Pester's internal plugin steps through a guarded adapter.
@@ -1103,11 +1105,14 @@ the queued work, groups and the problems so far. Assessment runs add a few parts
   running item changes its phase in place.
 - **Category × target map.** `ShowMap = true` draws one row per category and one cell per target, coloured by the worst
   outcome there. The targets head their columns (numbered, with a key below, when the names do not fit) and each row
-  label ends with the category's progress, so the group rows are left out. `CellMap.Cell(row, column, state)` with
-  `ShowColumnLabels` builds the same grid for any widget.
+  label ends with the category's progress, so the group rows are left out. A suffix every target shares
+  (`.corp.example`) is left out of the column names and shown once in the title, a shared prefix is left out too when the
+  names stay unique, and a map without room for at least one row of cells is left out entirely. Categories that do not
+  fit are counted as "+N more rows". `CellMap.Cell(row, column, state)` with `ShowColumnLabels` builds the same grid for
+  any widget.
 - **Counts.** Passed and the totals always show; failed, errored, warning, to investigate, skipped and not run appear
-  once they happen, in the singular for one. Queued work beyond its rows ends with "+ N more" on its own line, and a
-  blank row separates the parts when the height allows (the gaps go first when it does not).
+  once they happen, in the singular for one. "Up next" and "Problems so far" count every item in their titles, so the
+  rows list items only, and a blank row separates the parts when the height allows (the gaps go first when it does not).
 - **Host sections.** `Section(title, widget, priority)` or `Section(title, snapshot => widget, priority)` adds the host's
   own part, such as a score so far. The dashboard fits every part into its height by priority: the running work (90),
   the map (70), host sections (50 by default), groups (30) and queued work (20). When the height runs out, lower
