@@ -52,6 +52,7 @@ namespace ConsoleMonster.PowerShell {
             string? hint = _hint;
             if (hint == segment && Interlocked.Exchange(ref _hintRepaints, 1) == 0) {
                 Interlocked.Exchange(ref _requestedHint, hint);
+            // A prompt gets one ordinary repaint. Later results remain cached for its next invocation.
             } else if (Interlocked.Exchange(ref _repaints, 1) != 0) { return; }
             Interlocked.Exchange(ref _requested, observed);
             editor.Schedule();
@@ -72,9 +73,10 @@ namespace ConsoleMonster.PowerShell {
             PromptEditorLease? editor = _editor;
             PromptContext? context = _lastSnapshot;
             _awaitingInput = false;
-            if (editor == null || context == null || !OwnsPrompt() || string.IsNullOrWhiteSpace(buffer)) { original(); return; }
+            if (editor == null || context == null || !OwnsPrompt()) { original(); return; }
+            bool hasCommand = !string.IsNullOrWhiteSpace(buffer);
             bool rewritten = false;
-            if (editor.CanRewrite && _configuration.Transient != null) {
+            if (hasCommand && editor.CanRewrite && _configuration.Transient != null) {
                 Parser.ParseInput(buffer, out _, out ParseError[] errors);
                 if (!errors.Any(error => error.IncompleteInput)) {
                     Draw(editor, transient: true);
@@ -84,8 +86,10 @@ namespace ConsoleMonster.PowerShell {
             try { original(); }
             finally {
                 if (editor.Accepted) {
-                    if (UsesShellIntegration(context)) { Console.Write(PromptShellIntegration.Output); }
-                    _finishedCommand = true;
+                    if (hasCommand) {
+                        if (UsesShellIntegration(context)) { Console.Write(PromptShellIntegration.Output); }
+                        _finishedCommand = true;
+                    }
                 } else {
                     if (rewritten) { Draw(editor, transient: false); }
                     _awaitingInput = true;

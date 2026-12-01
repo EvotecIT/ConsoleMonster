@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string] $ModulePath, [switch] $Custom, [switch] $Async, [switch] $HintDemo, [switch] $Compact)
+param([Parameter(Mandatory)][string] $ModulePath, [switch] $Custom, [switch] $Async, [switch] $HintDemo, [switch] $Compact, [switch] $TransientData)
 
 $ErrorActionPreference = 'Stop'
 Import-Module $ModulePath -Force
@@ -26,6 +26,10 @@ if ($Async) { Set-ConsolePrompt -Left path,git -Hints:$false -Transient $null -S
 if ($HintDemo) {
     $layout = if ($Compact) { 'Compact' } else { 'TwoLine' }
     Set-ConsolePrompt -Layout $layout -Hints -Transient $null -Segments @{ path = @{ Style = 'Folder' }; aws = @{ Commands = 'Write-Output' } }
+}
+if ($TransientData) {
+    Set-ConsolePrompt -Left path -Right @() -Hints:$false -Transient jobs,duration -Segments @{ duration = @{ Threshold = 0 } }
+    $null = Start-ThreadJob { Start-Sleep -Seconds 45 }
 }
 Enable-ConsoleFormatting -Include Prompt -Exclude Output,FormatCommands,Errors,Streams,ReadLine
 if ($Custom) {

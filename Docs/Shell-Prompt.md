@@ -25,7 +25,7 @@ $segments = @{
 Set-ConsolePrompt -Segments $segments -Transient time -Hints
 ```
 
-Path styles include Full, Folder, Agnoster, and Unique. Unique uses cached directory information to distinguish sibling names. Duration reports only times above the threshold. Git refreshes asynchronously and can show tracking, working tree changes, stash count, and in-progress operations.
+Path styles include Full, Folder, Agnoster, and Unique. Unique uses cached directory information to distinguish sibling names. Duration reports only times above the threshold. Give the threshold in whole seconds or as a time span such as `00:00:02`. Git refreshes asynchronously and can show tracking, working tree changes, stash count, and in-progress operations. An idle prompt can repaint once when background results arrive. Later results are available on the next prompt.
 
 ## Optional segments
 

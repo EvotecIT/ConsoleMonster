@@ -33,7 +33,7 @@ namespace ConsoleMonster.Prompts {
                 right.AddRange(Resolve(new[] { hint }));
             }
             bool twoLine = !transient && configuration.Layout == PromptLayout.TwoLine;
-            int inputWidth = twoLine ? 0 : width / 2;
+            int inputWidth = twoLine ? 0 : Math.Max(width / 2, marker.Length + 1);
             int limit = width - inputWidth;
             while (right.Count > 0 && Width(left, style) + Width(right, style) + 1 > limit) { Drop(right, false); }
             while (left.Count > 1 && Width(left, style) + Width(right, style) > limit) { Drop(left, true); }
@@ -134,7 +134,7 @@ namespace ConsoleMonster.Prompts {
                     if (style == PromptStyle.Diamond && i > 0) { spans.Add(new TextSpan(" ")); }
                     spans.Add(new TextSpan(context.Glyphs.Icon(Icon.Named(style == PromptStyle.Diamond ? "prompt-diamond-start" : "prompt-powerline-start")), new Style(background)));
                 }
-                spans.Add(new TextSpan(" " + part.Text + " ", new Style(ink, background, link: part.Style.Link)));
+                spans.Add(new TextSpan(" " + part.Text + " ", new Style(ink, background, part.Style.Decoration, part.Style.Link)));
                 Color next = style == PromptStyle.Powerline && i + 1 < parts.Count ? parts[i + 1].Style.Color : Color.Default;
                 spans.Add(new TextSpan(context.Glyphs.Icon(Icon.Named(style == PromptStyle.Diamond ? "prompt-diamond-end" : "prompt-powerline-end")), new Style(background, next)));
             }

@@ -88,6 +88,26 @@ namespace SiteFrames.Tests {
             Assert.Contains("CM_BUFFER_OK", output);
         }
 
+        [NativeEditorTheory]
+        [InlineData("CM_TRANSIENT_DONE")]
+        public void TransientOnlySegmentsReadJobAndHistoryState(string completed) {
+            string root = Repository();
+            string script = Path.Combine(root, "Website", "tools", "SiteFrames", "Capture", "PromptEditorProbe.ps1");
+            string module = Path.Combine(root, "Module", "ConsoleMonster.psd1");
+            var environment = PowerShellRunner.Environment("Dark", color: "none", mode: "interactive");
+            environment["CONSOLEMONSTER_DEVELOPMENT_CONFIGURATION"] = NativeEditorTheoryAttribute.Configuration;
+            string raw = string.Empty;
+            var chunks = TerminalCapture.Run(PowerShellHost.Core.Executable, new[] {
+                "-NoLogo", "-NoProfile", "-NoExit", "-File", script, "-ModulePath", module, "-TransientData"
+            }, 120, 25, environment, root, TimeSpan.FromSeconds(25), readyText: "CM_PROMPT_READY",
+                inputKeys: "Start-Sleep -Milliseconds 250; [Console]::WriteLine(('CM_'+'FIRST_DONE'))\r",
+                readyMarker: "CM_FIRST_DONE", inputText: "('CM_'+'TRANSIENT_DONE'); Get-Job | Remove-Job -Force; exit", completionText: "\r",
+                recording: capture => raw = capture);
+            string output = Encoding.UTF8.GetString(PowerShellRunner.Bytes(chunks));
+            Assert.Contains(completed, output);
+            Assert.Matches(@"1 jobs [0-9]+\.[0-9]s", raw);
+        }
+
         private static string Repository([CallerFilePath] string source = "") =>
             Path.GetFullPath(Path.Combine(Path.GetDirectoryName(source)!, "..", "..", ".."));
     }

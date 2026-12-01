@@ -60,6 +60,35 @@ namespace ConsoleMonster.Tests.Widgets {
             Assert.EndsWith("\n> ", raw);
         }
 
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        [InlineData(4)]
+        [InlineData(5)]
+        public void CompactPromptReservesTheInputMarkerAtNarrowWidths(int width) {
+            var terminal = TerminalProfile.Fixed(width, 24, ColorDepth.None, GlyphTier.Ascii);
+            var prompt = new ShellPrompt {
+                Context = new PromptContext("/", terminal, Theme.Dark, Now),
+                Configuration = new PromptConfiguration(left: new[] { "path" })
+            };
+            string text = prompt.ToAnsi(new RenderContext(terminal, Theme.Dark), width);
+            Assert.InRange(DisplayWidth.Measure(text), 1, width);
+            Assert.EndsWith(width == 1 ? ">" : "> ", text);
+        }
+
+        [Theory]
+        [InlineData("5", true)]
+        [InlineData("00:00:05", true)]
+        [InlineData("7", false)]
+        public void DurationThresholdAcceptsSecondsAndTimeSpans(string threshold, bool visible) {
+            var terminal = TerminalProfile.Fixed(80, 24, ColorDepth.None, GlyphTier.Ascii);
+            var snapshot = new PromptContext("/", terminal, Theme.Dark, Now, duration: TimeSpan.FromSeconds(6));
+            var segment = PromptSegments.All.Single(provider => provider.Name == "duration");
+            var options = new PromptSegmentOptions(new Dictionary<string, string> { ["Threshold"] = threshold });
+            Assert.Equal(visible, segment.Evaluate(snapshot, options) != null);
+        }
+
         [Fact]
         public void StreamPromptKeepsRightContentWithoutCursorMovement() {
             TerminalProfile terminal = TerminalProfile.Fixed(80, 24, ColorDepth.TrueColor, GlyphTier.Basic).WithMode(OutputMode.Stream);

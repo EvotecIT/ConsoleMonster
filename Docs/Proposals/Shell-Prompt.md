@@ -192,7 +192,7 @@ Commands:
 
 - `Set-ConsolePrompt` sets any of these for the session, with `-Save` to persist them, and `-Preset` to start from a
   built-in prompt theme. It replaces the prompt-specific parameters of `Enable-ConsoleFormatting`
-  (`-PromptLayout`, `-PromptSegments`). `Enable-ConsoleFormatting -Feature Prompt` keeps the job of installing the
+  (`-PromptLayout`, `-PromptSegments`). `Enable-ConsoleFormatting -Include Prompt` keeps the job of installing the
   prompt; there is one route for each job.
 - `Get-ConsolePrompt` returns the effective configuration and, with `-Segment`, each segment's last value, timing
   and cache age, for diagnosing a slow or missing segment.

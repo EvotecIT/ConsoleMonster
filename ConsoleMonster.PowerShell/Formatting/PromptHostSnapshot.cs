@@ -31,11 +31,12 @@ namespace ConsoleMonster.PowerShell {
             TerminalProfile profile = Terminal.GetCurrentProfile();
             PSObject? history = null;
             int jobs = 0;
+            var active = configuration.Left.Concat(configuration.Right).Concat(configuration.Transient ?? Array.Empty<string>());
+            bool wantJobs = active.Contains("jobs");
             if ((configuration.ShellIntegration && PromptShellIntegration.Supports(profile))
-                || configuration.Left.Concat(configuration.Right).Any(name => name == "status" || name == "duration" || name == "jobs")) {
+                || wantJobs || active.Any(name => name == "status" || name == "duration")) {
                 using var query = System.Management.Automation.PowerShell.Create(RunspaceMode.CurrentRunspace);
                 query.AddCommand("Microsoft.PowerShell.Core\\Get-History").AddParameter("Count", 1);
-                bool wantJobs = configuration.Left.Contains("jobs") || configuration.Right.Contains("jobs");
                 if (wantJobs) { query.AddStatement().AddCommand("Microsoft.PowerShell.Core\\Get-Job").AddParameter("State", JobState.Running); }
                 foreach (PSObject item in query.Invoke()) {
                     if (item.BaseObject is Job) { jobs++; }
@@ -59,8 +60,7 @@ namespace ConsoleMonster.PowerShell {
             foreach (string variable in Variables) {
                 if (Environment.GetEnvironmentVariable(variable) is string value) { environment[variable] = value; }
             }
-            if (configuration.Hints || configuration.Left.Contains("azure") || configuration.Right.Contains("azure")
-                || configuration.Transient?.Contains("azure") == true) {
+            if (configuration.Hints || active.Contains("azure")) {
                 string? activeSubscription = ActiveAzureSubscription();
                 if (activeSubscription != null) { environment["AZURE_POWERSHELL_SUBSCRIPTION"] = activeSubscription; }
             }

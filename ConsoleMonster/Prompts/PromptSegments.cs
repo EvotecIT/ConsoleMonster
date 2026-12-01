@@ -34,8 +34,10 @@ namespace ConsoleMonster.Prompts {
         };
 
         private static PromptSegmentValue? Duration(PromptContext context, PromptSegmentOptions options) {
-            TimeSpan threshold = TimeSpan.TryParse(options.Get("Threshold"), CultureInfo.InvariantCulture, out TimeSpan time) && time >= TimeSpan.Zero
-                ? time : TimeSpan.FromSeconds(2);
+            string thresholdText = options.Get("Threshold");
+            TimeSpan threshold = int.TryParse(thresholdText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int seconds) && seconds >= 0
+                ? TimeSpan.FromSeconds(seconds)
+                : TimeSpan.TryParse(thresholdText, CultureInfo.InvariantCulture, out TimeSpan time) && time >= TimeSpan.Zero ? time : TimeSpan.FromSeconds(2);
             return context.Duration > threshold ? Value(context.Duration.TotalSeconds.ToString("0.0", context.Terminal.Culture) + "s", ThemeToken.Muted, 30) : null;
         }
 
