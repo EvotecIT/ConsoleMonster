@@ -163,6 +163,14 @@ namespace ConsoleMonster.Extensions.Tests.Graphics {
         }
 
         [Fact]
+        public void EmptyNumberedCodeKeepsItsGutterWhenFitted() {
+            var code = new CodeView(string.Empty) { LineNumbers = true };
+            CellBuffer frame = ConsoleExporter.Render(code, new ExportOptions { Width = 104 }, Theme.Dark, fitCode: true);
+            Assert.StartsWith(" 1 │", frame.ToPlainText());
+            Assert.Equal(6, frame.Width);
+        }
+
+        [Fact]
         public void TinyChaptersKeepTheFontCapInsteadOfFillingTheWholeSlide() {
             CellBuffer frame = new CellBuffer(100, 40);
             frame.Write(0, 0, "Hi", Style.Plain.WithColor(Color.FromRgb(255, 0, 255)));

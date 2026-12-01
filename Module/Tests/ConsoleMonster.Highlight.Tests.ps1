@@ -121,6 +121,10 @@ function Get-Second {
 .SYNOPSIS
 Attached block help.
 #>
+<#
+.DESCRIPTION
+A second adjacent help section.
+#>
 function Get-Third { 3 }
 '@
         $regular = $source | Show-Console -View Code -FunctionName Get-First -AsWidget
@@ -136,6 +140,7 @@ function Get-Third { 3 }
         $block = $source | Show-Console -View Code -FunctionName Get-Third -IncludeHelp -AsWidget
         $block.FirstLine | Should -Be 18
         $block.Text | Should -Match 'Attached block help'
+        $block.Text | Should -Match 'A second adjacent help section'
         { $source | Show-Console -View Code -SourceLines 1,2 -IncludeHelp -AsWidget -ErrorAction Stop } |
             Should -Throw '*IncludeHelp requires FunctionName*'
     }

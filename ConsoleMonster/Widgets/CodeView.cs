@@ -121,10 +121,10 @@ namespace ConsoleMonster.Widgets {
             if (Title != null) {
                 return Framed().Measure(constraints, context);
             }
-            List<StyledLine> rows = Rows(constraints.MaxWidth, context);
+            List<StyledLine> rows = Rows(constraints.MaxWidth, context, out int gutter);
             int width = constraints.MaxWidth;
             if (_fitContentWidth) {
-                width = 0;
+                width = Math.Min(constraints.MaxWidth, gutter + 1);
                 foreach (StyledLine row in rows) { width = Math.Max(width, row.Width); }
             }
             return new Size(width, constraints.IsHeightUnbounded ? rows.Count : Math.Min(rows.Count, constraints.MaxHeight));
@@ -146,14 +146,16 @@ namespace ConsoleMonster.Widgets {
         /// <param name="width">The width.</param>
         /// <param name="context">The render context.</param>
         /// <returns>The rows.</returns>
-        public List<StyledLine> Rows(int width, RenderContext context) {
+        public List<StyledLine> Rows(int width, RenderContext context) => Rows(width, context, out _);
+
+        private List<StyledLine> Rows(int width, RenderContext context, out int gutter) {
             List<StyledLine> lines = Lines(context);
             int shown = lines.Count;
             int last = FirstLine + shown - 1;
             int digits = LineNumbers ? last.ToString(CultureInfo.InvariantCulture).Length : 0;
             string marker = context.Glyphs.Tier == Capabilities.GlyphTier.Ascii ? ">" : "▌";
             string separator = context.Glyphs.Get(Glyph.Separator);
-            int gutter = LineNumbers ? 1 + digits + 3 : (_ranges.Count > 0 ? 2 : 0);
+            gutter = LineNumbers ? 1 + digits + 3 : (_ranges.Count > 0 ? 2 : 0);
             if (gutter >= width) { gutter = 0; }
             int codeWidth = Math.Max(1, width - gutter);
             Style muted = context.Style(ThemeToken.Muted);

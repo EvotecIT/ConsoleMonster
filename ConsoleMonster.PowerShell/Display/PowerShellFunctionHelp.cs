@@ -16,15 +16,12 @@ namespace ConsoleMonster.PowerShell {
 
             Token last = tokens[before];
             Token first = last;
-            if (last.Text.StartsWith("#", StringComparison.Ordinal)) {
-                for (int i = before - 1; i >= 0; i--) {
-                    Token earlier = tokens[i];
-                    if (earlier.Kind == TokenKind.NewLine) { continue; }
-                    if (earlier.Extent.EndLineNumber + 1 != first.Extent.StartLineNumber
-                        || !IsStandaloneComment(earlier, starts, source)
-                        || !earlier.Text.StartsWith("#", StringComparison.Ordinal)) { break; }
-                    first = earlier;
-                }
+            for (int i = before - 1; i >= 0; i--) {
+                Token earlier = tokens[i];
+                if (earlier.Kind == TokenKind.NewLine) { continue; }
+                if (earlier.Extent.EndLineNumber + 1 != first.Extent.StartLineNumber
+                    || !IsStandaloneComment(earlier, starts, source)) { break; }
+                first = earlier;
             }
 
             // Ask PowerShell whether the original comment group is help. The stub isolates it from any in-body help.
