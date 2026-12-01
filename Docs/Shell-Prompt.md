@@ -11,7 +11,7 @@ Use `Show-ConsolePrompt -Preset *` to preview Plain, Powerline, and Diamond, or 
 
 Add `-Save` to `Set-ConsolePrompt` to store the configuration in the settings file's `Prompt` section. `Enable-ConsoleFormatting -Save` still remembers which formatting features to install. `Disable-ConsoleFormatting -Feature Prompt` restores the previous PowerShell prompt and editor settings.
 
-The compact layout keeps the input on the prompt line. TwoLine reserves a separate input line. As the terminal narrows, right segments give way first, followed by lower-priority left segments and path shortening. Select Full glyphs only when your font includes Powerline symbols. The Basic and ASCII tiers provide fallback shapes and spacing.
+The compact layout keeps the input on the prompt line. Terminals without VT cursor control place both segment lists before the input marker. TwoLine reserves a separate input line. As the terminal narrows, right segments give way first, followed by lower-priority left segments and path shortening. Select Full glyphs only when your font includes Powerline symbols. The Basic and ASCII tiers provide fallback shapes and spacing.
 
 Individual segment settings live in the `Segments` hashtable.
 

@@ -90,6 +90,19 @@ namespace ConsoleMonster.Tests.Widgets {
         }
 
         [Fact]
+        public void CompactPromptWithoutVtLeavesInputAfterAllSegments() {
+            var terminal = new TerminalProfile(ColorDepth.None, GlyphTier.Ascii, OutputMode.Interactive, width: 80, isConsoleHandle: true);
+            var prompt = new ShellPrompt {
+                Context = new PromptContext("project", terminal, Theme.Dark, Now),
+                Configuration = new PromptConfiguration(left: new[] { "path" }, right: new[] { "time" },
+                    segments: new Dictionary<string, PromptSegmentOptions> {
+                        ["time"] = new PromptSegmentOptions(new Dictionary<string, string> { ["Format"] = "'RIGHT CLOCK'" })
+                    })
+            };
+            Assert.Equal("project RIGHT CLOCK > ", prompt.ToAnsi(new RenderContext(terminal, Theme.Dark), terminal.Width));
+        }
+
+        [Fact]
         public void StreamPromptKeepsRightContentWithoutCursorMovement() {
             TerminalProfile terminal = TerminalProfile.Fixed(80, 24, ColorDepth.TrueColor, GlyphTier.Basic).WithMode(OutputMode.Stream);
             var prompt = new ShellPrompt {

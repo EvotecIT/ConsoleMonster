@@ -59,7 +59,8 @@ namespace ConsoleMonster.Prompts {
                 return spans.Count == 0 ? new[] { new StyledLine(new[] { input }) }
                     : new[] { new StyledLine(spans), new StyledLine(new[] { input }) };
             }
-            if (right.Count > 0) {
+            bool inlineRight = snapshot.Terminal.Mode == OutputMode.Interactive && !snapshot.Terminal.SupportsVirtualTerminal;
+            if (right.Count > 0 && !inlineRight) {
                 // Compact input needs a contiguous writing area. Save the input cursor while drawing the far edge.
                 // Keep the marker contiguous in the data frame. ANSI moves back to it after painting the right side.
                 if (spans.Count != 0) { spans.Add(new TextSpan(" ")); }
@@ -70,6 +71,10 @@ namespace ConsoleMonster.Prompts {
                 rightStart = width - Width(right, style);
                 Append(spans, right, style, context);
             } else {
+                if (right.Count > 0) {
+                    if (spans.Count != 0) { spans.Add(new TextSpan(" ")); }
+                    Append(spans, right, style, context);
+                }
                 if (spans.Count != 0) { spans.Add(new TextSpan(" ")); }
                 spans.Add(input);
             }
