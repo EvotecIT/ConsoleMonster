@@ -226,7 +226,7 @@ namespace ConsoleMonster.Widgets {
                 return;
             }
             int labelWidth = LabelWidth();
-            ColumnHeader header = Header(region.Width);
+            ColumnHeader header = Header(region.Width, context.Labels);
             int perRow = PerRow(Math.Max(1, region.Width - labelWidth));
             int totalRows = (_cells.Count + perRow - 1) / perRow;
             int rows = MaxRows > 0 && totalRows > MaxRows ? MaxRows : totalRows;
@@ -270,7 +270,7 @@ namespace ConsoleMonster.Widgets {
                 for (int column = 0; column < perRow; column++) {
                     int index = row * perRow + column;
                     int x = labelWidth + column * header.Step + header.Offset;
-                    if (index >= _cells.Count || x >= region.Width) {
+                    if (index >= _cells.Count || x >= region.Width || column >= header.Shown) {
                         break;
                     }
                     StatusKind state = _cells[index];
@@ -281,7 +281,11 @@ namespace ConsoleMonster.Widgets {
             }
             int hidden = _cells.Count - Math.Min(_cells.Count, (first + rows) * perRow);
             if (hidden > 0 && y < region.Height - legendRows) {
-                region.Write(0, y++, Localization.WidgetLabels.Format(context.Labels.MoreCount, hidden.ToString("N0", context.Culture)), context.Style(ThemeToken.Muted));
+                // A named grid counts the rows (categories) it leaves out; a plain map counts cells.
+                string more = _gridColumns > 0
+                    ? Localization.WidgetLabels.Format(context.Labels.MoreRowsCount, (totalRows - first - rows).ToString("N0", context.Culture))
+                    : Localization.WidgetLabels.Format(context.Labels.MoreCount, hidden.ToString("N0", context.Culture));
+                region.Write(0, y++, more, context.Style(ThemeToken.Muted));
             }
             foreach (StyledLine line in legend) {
                 if (y >= region.Height) {

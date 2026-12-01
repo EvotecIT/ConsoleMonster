@@ -44,7 +44,7 @@ Identity           ━━━━━━━━━━━━━━━━────�
 Network            ━━━━━━━━━━━━━━━─────────  34/54 · ✓ 31 · ▲ 2 · – 1
 Storage            ━━━━━━━━━━━━━━━─────────  34/53 · ✓ 32 · ✗ 1 · – 1
 Services           ━━━━━━━━━━━━━━━─────────  34/53 · ✓ 30 · ✗ 2 · ▲ 1 · – 1
-Problems so far · 7 · + 5 more
+Problems so far · 7
 ✗ Directory replication 137 · node-09: Endpoint did not answer within the configured deadline. Check the connection and…
 ✗ Volume permissions 103 · node-07: Endpoint did not answer within the configured deadline. Check the connection and re…
 p log · f all · g groups · ? help

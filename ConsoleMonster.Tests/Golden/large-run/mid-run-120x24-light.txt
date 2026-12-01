@@ -19,6 +19,6 @@ Elapsed 1m 40s · ETA 1m 37s · 47.2/min  ▂▂▂▂▂▃▃▅▆▇▇▁
  ✓ 125 passed · ✗ 4 failed · ▲ 3 warnings · – 5 skipped
 Running now · 8 workers
 Up next · 69 queued
-Problems so far · 7 · + 6 more
+Problems so far · 7
 ✗ Directory replication 137 · node-09: Endpoint did not answer within the configured deadline. Check the connection and…
 p log · f all · g groups · ? help

@@ -8,6 +8,7 @@ using ConsoleMonster.Styling;
 using ConsoleMonster.Testing;
 using ConsoleMonster.Tests.Interactive;
 using ConsoleMonster.Tests.Rendering;
+using ConsoleMonster.Text;
 using ConsoleMonster.Widgets;
 using Xunit;
 
@@ -76,6 +77,28 @@ namespace ConsoleMonster.Tests.Widgets {
             foreach (string target in new[] { "DC01", "DC02", "DC03" }) { map.Cell("Kerberos", target, StatusKind.Pass); }
             Assert.Equal("         DC01 DC02 DC03\nKerberos  ✓    ✓    ✓", TestTerminal.RenderText(map, 40));
             Assert.Equal("         1 2 3\nKerberos ✓ ✓ ✓\n1 DC01 · 2 DC02\n3 DC03", TestTerminal.RenderText(map, 20));
+        }
+
+        [Fact]
+        public void CellMap_NumberedColumnsWiderThanTheMap_ShowWhatFitsAndCountTheRest() {
+            CellMap map = new CellMap { ShowLegend = false, ShowColumnLabels = true };
+            for (int i = 1; i <= 30; i++) { map.Cell("Kerberos", "DC" + i.ToString("00", System.Globalization.CultureInfo.InvariantCulture), StatusKind.Pass); }
+            string[] lines = TestTerminal.RenderText(map, 80).Split('\n');
+            Assert.All(lines, line => Assert.True(line.Length <= 80, line));
+            // 71 cells after the row label hold 24 numbered columns; the key names those and counts the other six.
+            Assert.EndsWith("24", lines[0].TrimEnd());
+            Assert.EndsWith("24 DC24 · +6 more", lines[lines.Length - 1]);
+        }
+
+        [Fact]
+        public void LabelAffixes_SharedDomainAndPrefix_AreLeftOutWhileLabelsStayUnique() {
+            Assert.Equal(new[] { "corp.example", "corp-dc001", "corp-dc002" },
+                LabelAffixes.Shorten(new[] { "corp.example", "corp-dc001.corp.example", "corp-dc002.corp.example" }, out string suffix).ToArray());
+            Assert.Equal(".corp.example", suffix);
+            Assert.Equal(new[] { "001", "002" }, LabelAffixes.Shorten(new[] { "dc-eu-001", "dc-eu-002" }, out string none).ToArray());
+            Assert.Equal(string.Empty, none);
+            // Labels without a shared separated part stay whole.
+            Assert.Equal(new[] { "dc01", "dc02" }, LabelAffixes.Shorten(new[] { "dc01", "dc02" }, out _).ToArray());
         }
 
         [Fact]

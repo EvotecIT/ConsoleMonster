@@ -131,10 +131,40 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Fact]
-        public void Render_QueueLongerThanItsRows_PutsTheRestOnItsOwnLine() {
+        public void Render_QueueAndProblems_CountInTheTitleOnly() {
+            // The titles count every queued item and every problem, so no "+ N more" line repeats the count.
             string text = TestTerminal.RenderText(new RunDashboard(Tracker()) { ShowGroups = false }, 80, 30);
             Assert.Contains("  Kerberos check · DC01\n", text);
-            Assert.Contains("\n  + 3 more\n", text);
+            Assert.Contains("Up next · ", text);
+            Assert.DoesNotContain("more", text);
+        }
+
+        // A map that cannot show a row of cells is left out, title and all; with room for one row it counts the rest in rows.
+        [Fact]
+        public void Render_MapWithoutRoomForARow_IsLeftOutAndCountsHiddenRows() {
+            List<RunItem> items = new List<RunItem>();
+            foreach (string category in new[] { "Security", "Configuration", "Audit", "Health", "Availability", "Identity" }) {
+                foreach (string target in new[] { "corp.example", "corp-dc001.corp.example", "corp-dc002.corp.example", "corp-dc003.corp.example" }) {
+                    items.Add(new RunItem(category + " check", target, category));
+                }
+            }
+            RunDashboard dashboard = new RunDashboard(new RunTracker(items, () => TimeSpan.Zero)) { ShowMap = true, ShowGroups = false };
+            string tall = TestTerminal.RenderText(dashboard, 120, 40);
+            Assert.Contains("Checks by category · 6 categories, 4 targets · .corp.example", tall);
+            Assert.Contains("corp.example corp-dc001", tall);
+            int shown = 0;
+            foreach (int height in new[] { 9, 10, 11, 12, 13, 14, 15, 16 }) {
+                string text = TestTerminal.RenderText(dashboard, 120, height);
+                string[] lines = text.Split('\n');
+                int title = Array.FindIndex(lines, line => line.StartsWith("Checks by category", StringComparison.Ordinal));
+                if (title < 0) { continue; }
+                shown++;
+                // The header is followed by at least one category row, and hidden categories are counted as rows.
+                Assert.StartsWith("Security", lines[title + 2]);
+                Assert.DoesNotContain(lines, line => line.StartsWith("+", StringComparison.Ordinal) && !line.EndsWith("rows", StringComparison.Ordinal) && !line.EndsWith("row", StringComparison.Ordinal));
+            }
+            Assert.InRange(shown, 1, 7);
+            Assert.DoesNotContain("Checks by category", TestTerminal.RenderText(dashboard, 120, 9));
         }
 
         [Fact]

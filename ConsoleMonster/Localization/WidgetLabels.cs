@@ -93,6 +93,9 @@ namespace ConsoleMonster.Localization {
         /// <summary>Rows that did not fit: <c>+{0} more</c>.</summary>
         public string MoreCount { get; set; } = "+{0} more";
 
+        /// <summary>Rows of a grid that did not fit, where the cells per row vary: <c>+{0} more rows</c>.</summary>
+        public string MoreRowsCount { get; set; } = "+{0} more rows";
+
         /// <summary>Finished rows in a summary: <c>{0} done</c>.</summary>
         public string DoneCount { get; set; } = "{0} done";
 

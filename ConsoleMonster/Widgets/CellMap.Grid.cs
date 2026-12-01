@@ -18,7 +18,10 @@ namespace ConsoleMonster.Widgets {
         /// <summary>
         /// Whether a grid built with <see cref="Cell(string, string, StatusKind)"/> shows its <see cref="ColumnLabels"/> in a
         /// header row (default false). When the names fit, each column is as wide as its name and the cell sits under it;
-        /// when they do not, the columns are numbered and a key line below the map names them ("1 DC01 · 2 DC02").
+        /// when they do not, the columns are numbered and a key line below the map names them ("1 DC01 · 2 DC02"). When
+        /// even numbered columns do not fit, the map shows the columns that do and the key ends with "+N more". A suffix all
+        /// the names share (<c>.corp.example</c>) and a shared prefix are left out first, so the column shows what tells the
+        /// names apart.
         /// </summary>
         public bool ShowColumnLabels { get; set; }
 
@@ -56,29 +59,54 @@ namespace ConsoleMonster.Widgets {
             return this;
         }
 
-        // The column header for a width: named columns when the names fit, numbered ones with a key line otherwise.
-        private ColumnHeader Header(int width) {
+        /// <summary>The suffix the column names share and the header leaves out (<c>.corp.example</c>), or an empty string.</summary>
+        internal string ColumnLabelSuffix {
+            get {
+                if (!ShowColumnLabels) { return string.Empty; }
+                Text.LabelAffixes.Shorten(_columnLabels, out string suffix);
+                return suffix;
+            }
+        }
+
+        // The fewest rows that still show the header, one row of cells, the "+N more rows" line when rows are left out, and
+        // the key; a host that cannot give the map this many rows should leave it out rather than show only its header.
+        internal int MinimumHeight(int width, Canvas.RenderContext context) {
+            int rows = Math.Max(1, CellRows(Math.Max(1, width - LabelWidth())));
+            return HeaderRows(width) + 1 + (rows > 1 ? 1 : 0) + (ShowLegend && _cells.Count > 0 ? LegendRows(context, width).Count : 0);
+        }
+
+        // The column header for a width: named columns when the names fit, numbered ones with a key line otherwise, and
+        // only the numbered columns that fit, with "+N more" closing the key, when even those do not.
+        private ColumnHeader Header(int width, Localization.WidgetLabels? labels = null) {
             if (!ShowColumnLabels || _columnLabels.Count == 0) {
                 return new ColumnHeader(1 + Gap, 0, null, null);
             }
             int available = Math.Max(1, width - LabelWidth());
+            IReadOnlyList<string> names = Text.LabelAffixes.Shorten(_columnLabels, out _);
             int named = 1;
-            foreach (string label in _columnLabels) {
+            foreach (string label in names) {
                 named = Math.Max(named, Text.DisplayWidth.Measure(label));
             }
             named = Math.Min(named, 12);
             if (_columnLabels.Count * (named + 1) - 1 <= available) {
-                return new ColumnHeader(named + 1, (named - 1) / 2, _columnLabels, null);
+                return new ColumnHeader(named + 1, (named - 1) / 2, names, null);
             }
             List<string> numbers = new List<string>();
             List<string> key = new List<string>();
             int digits = _columnLabels.Count.ToString(System.Globalization.CultureInfo.InvariantCulture).Length;
-            for (int i = 0; i < _columnLabels.Count; i++) {
+            int step = Math.Max(1 + Gap, digits + 1);
+            // A number is `digits` wide and the next one starts a step later, so n columns need (n - 1) * step + digits.
+            int shown = Math.Max(1, Math.Min(_columnLabels.Count, (available - digits) / step + 1));
+            for (int i = 0; i < shown; i++) {
                 string number = (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
                 numbers.Add(number.PadLeft(digits));
-                key.Add(number + " " + _columnLabels[i]);
+                key.Add(number + " " + names[i]);
             }
-            return new ColumnHeader(Math.Max(1 + Gap, digits + 1), digits - 1, numbers, key);
+            if (shown < _columnLabels.Count) {
+                string more = (labels ?? Localization.WidgetLabels.Current).MoreCount;
+                key.Add(Localization.WidgetLabels.Format(more, (_columnLabels.Count - shown).ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            }
+            return new ColumnHeader(step, digits - 1, numbers, key);
         }
 
         // The rows the header and the key lines add.
@@ -117,6 +145,8 @@ namespace ConsoleMonster.Widgets {
             // The cells from one column to the next, and the cell's place inside its column.
             internal int Step { get; }
             internal int Offset { get; }
+            // The columns drawn: every one, unless numbered columns had to stop at the width.
+            internal int Shown => Labels?.Count ?? int.MaxValue;
             internal IReadOnlyList<string>? Labels { get; }
             internal IReadOnlyList<string>? Key { get; }
         }

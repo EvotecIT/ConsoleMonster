@@ -171,6 +171,31 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Fact]
+        public void PinnedProblems_SameOutcome_RankBySeverityBeforeRecency() {
+            var items = new[] { new RunItem("critical check") { Severity = Severity.Critical }, new RunItem("low one") { Severity = Severity.Low }, new RunItem("low two") { Severity = Severity.Low } };
+            var tracker = new RunTracker(items, () => TimeSpan.Zero);
+            tracker.FinishItem(0, StatusKind.Fail, "Broken");
+            tracker.FinishItem(1, StatusKind.Fail, "Minor");
+            tracker.FinishItem(2, StatusKind.Fail, "Minor");
+            var context = new RenderContext(TerminalProfile.Fixed(62, 6, ColorDepth.None), Theme.Dark);
+            string text = FrameComposer.Compose(new RunDashboard(tracker), 62, 3, context).ToPlainText();
+            Assert.Contains("critical check", text);
+            Assert.DoesNotContain("low two", text);
+        }
+
+        [Fact]
+        public void Summary_ErrorAndInvestigateItems_AreListedAsProblems() {
+            var tracker = new RunTracker(new[] { new RunItem("threw"), new RunItem("needs a look"), new RunItem("fine") });
+            tracker.FinishItem(0, StatusKind.Error, "Timed out");
+            tracker.FinishItem(1, StatusKind.Investigate, "Report-only policy");
+            tracker.FinishItem(2, StatusKind.Pass);
+            string text = FrameComposer.RenderBlock(new RunSummary(tracker), 120, new RenderContext(TerminalProfile.Fixed(120, 50), Theme.Dark)).ToPlainText();
+            Assert.Contains("\nProblems\n", text);
+            Assert.True(text.IndexOf("Timed out", StringComparison.Ordinal) < text.IndexOf("Report-only policy", StringComparison.Ordinal));
+            Assert.DoesNotContain("fine", text.Substring(text.IndexOf("\nProblems\n", StringComparison.Ordinal)));
+        }
+
+        [Fact]
         public void CiProgressStartsAtColumnZero() {
             string[] rows = LargeRunScene.Frame(60, 24, Theme.Dark, "ci").ToPlainText().Split('\n');
             Assert.StartsWith("progress 137/214", rows[23]);

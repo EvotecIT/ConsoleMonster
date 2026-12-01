@@ -165,6 +165,7 @@ Widget.StatusInfo = INFO
 Widget.StatusWait = ESPERA
 Widget.WaitingForWork = esperando trabajo
 Widget.MoreCount = +{0} más
+Widget.MoreRowsCount = +{0} filas más
 Widget.DoneCount = {0} listos
 Widget.QueuedCount = {0} en cola
 Widget.RunningCount = {0} en curso

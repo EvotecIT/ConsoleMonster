@@ -165,6 +165,7 @@ Widget.StatusInfo = INFO
 Widget.StatusWait = WARTET
 Widget.WaitingForWork = warte auf Aufgaben
 Widget.MoreCount = +{0} weitere
+Widget.MoreRowsCount = +{0} weitere Zeilen
 Widget.DoneCount = {0} fertig
 Widget.QueuedCount = {0} in Warteschlange
 Widget.RunningCount = {0} laufen

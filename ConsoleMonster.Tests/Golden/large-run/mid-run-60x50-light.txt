@@ -44,7 +44,7 @@ Running now · 8 workers
 Up next · 69 queued
   DNS records 146 · node-02
 Groups · 4 categories
-Problems so far · 7 · + 5 more
+Problems so far · 7
 ✗ Directory replication 137 · node-09: Endpoint did not ans…
 ✗ Volume permissions 103 · node-07: Endpoint did not answer…
 p log · f all · g groups · ? help

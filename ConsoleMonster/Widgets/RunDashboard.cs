@@ -46,7 +46,7 @@ namespace ConsoleMonster.Widgets {
             RunSnapshot snapshot = _tracker.Snapshot();
             List<IWidget> rows = Header(snapshot, context, region.Width);
             RunItemSnapshot[] problems = snapshot.Items.Where(i => IsProblem(i.Status))
-                .OrderBy(i => ProblemRank(i.Status)).ThenByDescending(i => i.CompletionOrder).ToArray();
+                .OrderBy(i => ProblemRank(i.Status)).ThenBy(i => SeverityRank(i)).ThenByDescending(i => i.CompletionOrder).ToArray();
             RunItemSnapshot[] running = snapshot.Items.Where(i => i.Status == StatusKind.Running).ToArray();
             RunItemSnapshot[] next = snapshot.Items.Where(i => i.Status == StatusKind.Pending).ToArray();
             if (region.Height <= 3) {
@@ -80,8 +80,8 @@ namespace ConsoleMonster.Widgets {
             // Reserve totals and pinned problems first; the parts between them share the rest by priority.
             int spare = Math.Max(0, region.Height - rows.Count - problemRows - (ShowKeys ? 1 : 0));
             rows.AddRange(Blocks(snapshot, running, next, spare, region.Width, context));
-            int hidden = Math.Max(0, problems.Length - (problemRows - 1));
-            List<IWidget> pinned = new List<IWidget> { SectionTitle("Problems so far · " + problems.Length + (hidden > 0 ? " · + " + hidden + " more" : "")) };
+            // The title counts every problem, as "Up next" counts every queued item, so the rows show problems only.
+            List<IWidget> pinned = new List<IWidget> { SectionTitle("Problems so far · " + problems.Length) };
             int visible = Math.Max(0, problemRows - 1);
             foreach (RunItemSnapshot item in problems.Take(visible)) {
                 pinned.Add(Problem(item, context));
@@ -157,5 +157,7 @@ namespace ConsoleMonster.Widgets {
         internal static bool IsProblem(StatusKind status) => status == StatusKind.Fail || status == StatusKind.Warn || status == StatusKind.Error || status == StatusKind.Investigate;
         // Failures first, then checks that could not run, results to investigate and warnings; the newest first within each.
         internal static int ProblemRank(StatusKind status) => status == StatusKind.Fail ? 0 : status == StatusKind.Error ? 1 : status == StatusKind.Investigate ? 2 : 3;
+        // Within one outcome, the most severe item first (RunItem.Severity); items without a severity come last.
+        internal static int SeverityRank(RunItemSnapshot item) => TestRuns.TestOutcomes.Rank(item.Item.Severity);
     }
 }

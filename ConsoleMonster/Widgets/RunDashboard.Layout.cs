@@ -73,7 +73,11 @@ namespace ConsoleMonster.Widgets {
             CellMap? map = ShowMap ? Map(snapshot) : null;
             if (map != null) {
                 int mapRows = map.Measure(new Constraints(width), context).Height;
-                blocks.Add(new Block(70, 1, mapRows, Math.Min(2, mapRows), body => Titled("Checks by category · " + map.RowLabels.Count + " categories, " + map.ColumnLabels.Count + " targets", map, body)));
+                // Without room for at least one row of cells the map is left out, title and all, rather than showing a header.
+                int mapMinimum = Math.Min(mapRows, map.MinimumHeight(width, context));
+                string suffix = map.ColumnLabelSuffix;
+                string mapTitle = "Checks by category · " + map.RowLabels.Count + " categories, " + map.ColumnLabels.Count + " targets" + (suffix.Length > 0 ? " · " + suffix : string.Empty);
+                blocks.Add(new Block(70, 1, mapRows, mapMinimum, body => Titled(mapTitle, map, body)));
             }
             for (int i = 0; i < _sections.Count; i++) {
                 RunDashboardSection section = _sections[i];
@@ -82,7 +86,7 @@ namespace ConsoleMonster.Widgets {
                 if (section.MaxHeight > 0) { desired = Math.Min(desired, section.MaxHeight); }
                 blocks.Add(new Block(section.Priority, 2 + i, desired, Math.Min(1, desired), body => Titled(section.Title, content, body)));
             }
-            blocks.Add(new Block(20, 100, Math.Min(3, next.Length) + (next.Length > 3 ? 1 : 0), 0, body => NextRows(next, body), pinned: true));
+            blocks.Add(new Block(20, 100, Math.Min(3, next.Length), 0, body => NextRows(next, body), pinned: true));
             IGrouping<string, RunItemSnapshot>[] groups = snapshot.Items.Where(i => i.Item.Group.Length > 0).GroupBy(i => i.Item.Group).ToArray();
             // The map's row labels carry each category's progress, so the group rows would repeat it.
             if (ShowGroups && groups.Length > 0 && map == null) {
@@ -131,19 +135,7 @@ namespace ConsoleMonster.Widgets {
         }
 
         // A cell shows its worst finished outcome; until something is wrong it shows that work is still going.
-        private static readonly StatusKind[] CellOrder = {
-            StatusKind.Fail, StatusKind.Error, StatusKind.Investigate, StatusKind.Warn, StatusKind.Running, StatusKind.Pending,
-            StatusKind.Pass, StatusKind.Skip, StatusKind.NotRun
-        };
-
-        internal static StatusKind Worst(IEnumerable<StatusKind> states) {
-            int best = int.MaxValue;
-            foreach (StatusKind state in states) {
-                int rank = Array.IndexOf(CellOrder, state);
-                best = Math.Min(best, rank < 0 ? CellOrder.Length : rank);
-            }
-            return best < CellOrder.Length ? CellOrder[best] : StatusKind.None;
-        }
+        internal static StatusKind Worst(IEnumerable<StatusKind> states) => StatusKinds.Worst(states);
 
         private IWidget RunningRows(RunItemSnapshot[] running, int slots, int columns, int body, RenderContext context) {
             string title = Workers > 0
@@ -158,13 +150,10 @@ namespace ConsoleMonster.Widgets {
             return new StackedRows(rows);
         }
 
-        // The next items, and "+ N more" on its own row when they do not all fit in two rows or more.
+        // The next items. The title counts every queued item, so the rows show items and no "+ N more" line repeats it.
         private static IWidget NextRows(RunItemSnapshot[] next, int body) {
             List<IWidget> rows = new List<IWidget> { SectionTitle("Up next · " + next.Length + " queued") };
-            // With one row the title's count says how many wait, so the row shows the next item rather than a count.
-            int shown = next.Length > body && body > 1 ? body - 1 : Math.Min(body, next.Length);
-            foreach (RunItemSnapshot item in next.Take(shown)) { rows.Add(Line("  " + ItemName(item), ThemeToken.Muted)); }
-            if (body > 1 && next.Length > shown) { rows.Add(Line("  + " + (next.Length - shown) + " more", ThemeToken.Muted)); }
+            foreach (RunItemSnapshot item in next.Take(Math.Min(body, next.Length))) { rows.Add(Line("  " + ItemName(item), ThemeToken.Muted)); }
             return new StackedRows(rows);
         }
 

@@ -37,8 +37,8 @@ namespace ConsoleMonster.Widgets {
                 rows.Add(RunDashboard.Label("Groups"));
                 rows.Add(table);
             }
-            var problems = snapshot.Items.Where(i => i.Status == Styling.StatusKind.Fail || i.Status == Styling.StatusKind.Warn)
-                .OrderBy(i => i.Status == Styling.StatusKind.Fail ? 0 : 1).ThenBy(i => i.CompletionOrder).ToArray();
+            var problems = snapshot.Items.Where(i => RunDashboard.IsProblem(i.Status))
+                .OrderBy(i => RunDashboard.ProblemRank(i.Status)).ThenBy(RunDashboard.SeverityRank).ThenBy(i => i.CompletionOrder).ToArray();
             if (problems.Length > 0) {
                 // Each problem keeps its entire message. Table's narrow cards wrap rather than hiding detail columns.
                 Table table = new Table { CardsBelow = 160, ShowKeyField = true };
