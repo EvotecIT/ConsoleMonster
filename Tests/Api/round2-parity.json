@@ -27121,6 +27121,14 @@
       "Disposition": "CSharpOnly"
     },
     {
+      "CSharpType": "ConsoleMonster.Widgets.CellMap",
+      "Member": "ShowColumnLabels",
+      "CSharpTypeName": "System.Boolean",
+      "Reason": "Column names exist only on a grid built from C# with CellMap.Cell(row, column, state); New-ConsoleCellMap builds positional maps.",
+      "Alternative": "Build the named grid in C#, or use RowLabels and Columns with New-ConsoleCellMap.",
+      "Disposition": "CSharpOnly"
+    },
+    {
       "CSharpType": "ConsoleMonster.Widgets.Dashboard",
       "Member": "CompactSummary",
       "CSharpTypeName": "System.Func`1[System.String]",

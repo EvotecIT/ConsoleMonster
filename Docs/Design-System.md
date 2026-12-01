@@ -96,7 +96,8 @@ symbol; only skipped files fold into the skipped line.
 `IGlyphSet.StatusSymbol` gives the one-cell symbol (lane markers, activity rows). `IGlyphSet.StatusMarker` gives the
 marker for status columns (status lists, phases, the dashboard header). Every status column of one profile uses the same marker, so
 redirected output shows `▲` and plain output `[WARN]` for a warning; hosts derive other destinations with
-`TerminalProfile.WithRedirectedOutput()` or `WithPlainOutput()` so their markers match. A status list row can have child rows (`StatusList.Child`), indented under its
+`TerminalProfile.WithRedirectedOutput()` or `WithPlainOutput()` so their markers match. Run dashboards title each part in the Title role over muted rows, separate parts with one blank row when the height allows,
+leave out zero counts except passed and the totals, and put "+ N more" on its own muted row. A status list row can have child rows (`StatusList.Child`), indented under its
 label with their own marker; a plain detail row uses the neutral marker. `RenderContext.Spinner()` is the running
 symbol for live widgets, so lanes, phases, status lists, activities and spinners turn together. Destructive questions
 use the warn symbol in the Warn colour.

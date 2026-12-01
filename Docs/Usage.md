@@ -1102,7 +1102,12 @@ the queued work, groups and the problems so far. Assessment runs add a few parts
 - **Workers.** `Workers = 4` reads "3 of 4 workers busy" and shows idle worker slots. `StartItem(index, phase)` on a
   running item changes its phase in place.
 - **Category × target map.** `ShowMap = true` draws one row per category and one cell per target, coloured by the worst
-  outcome there. `CellMap.Cell(row, column, state)` builds the same grid for any widget.
+  outcome there. The targets head their columns (numbered, with a key below, when the names do not fit) and each row
+  label ends with the category's progress, so the group rows are left out. `CellMap.Cell(row, column, state)` with
+  `ShowColumnLabels` builds the same grid for any widget.
+- **Counts.** Passed and the totals always show; failed, errored, warning, to investigate, skipped and not run appear
+  once they happen, in the singular for one. Queued work beyond its rows ends with "+ N more" on its own line, and a
+  blank row separates the parts when the height allows (the gaps go first when it does not).
 - **Host sections.** `Section(title, widget, priority)` or `Section(title, snapshot => widget, priority)` adds the host's
   own part, such as a score so far. The dashboard fits every part into its height by priority: the running work (90),
   the map (70), host sections (50 by default), groups (30) and queued work (20). When the height runs out, lower
@@ -1112,7 +1117,7 @@ the queued work, groups and the problems so far. Assessment runs add a few parts
 
 ```csharp
 RunDashboard dashboard = new RunDashboard(tracker) { Title = "Assessment", Workers = 4, ShowMap = true }
-    .Section("Score so far", snapshot => new TextBlock(Score(snapshot) + " of 100 so far"), 60)
+    .Section("Score so far", snapshot => new TextBlock(Score(snapshot) + " / 100 · " + snapshot.Done + " of " + snapshot.Total + " checks scored"), 60)
     .Section("Where it hurts", snapshot => WorstGroups(snapshot), 40);
 ```
 
