@@ -18,7 +18,7 @@ namespace ConsoleMonster.Prompts {
 
         internal static string Start(PromptContext context, bool previousCommand) {
             string marks = previousCommand
-                ? Osc + "133;D;" + (context.ExitCode ?? (context.Succeeded ? 0 : 1)).ToString(CultureInfo.InvariantCulture) + End
+                ? Osc + "133;D;" + (context.Succeeded ? 0 : context.ExitCode ?? 1).ToString(CultureInfo.InvariantCulture) + End
                 : string.Empty;
             string? directory = context.IsFileSystem ? FileUrl(context.ProviderPath, context.Host) : null;
             if (directory != null) {

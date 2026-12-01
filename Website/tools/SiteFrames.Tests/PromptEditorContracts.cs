@@ -108,6 +108,66 @@ namespace SiteFrames.Tests {
             Assert.Matches(@"1 jobs [0-9]+\.[0-9]s", raw);
         }
 
+        [NativeEditorTheory]
+        [InlineData("idle")]
+        [InlineData("typed")]
+        [InlineData("erased")]
+        public void OrdinaryAsyncRepaintCoalescesResultsAndLeavesTypedInputAlone(string input) {
+            string root = Repository();
+            string scratch = Path.Combine(Path.GetTempPath(), "cm-prompt-async-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(scratch);
+            try {
+                File.WriteAllText(Path.Combine(scratch, "global.json"), """{"sdk":{"version":"81.0.987"}}""");
+                File.WriteAllText(Path.Combine(scratch, "package.json"), "{}");
+                File.WriteAllText(Path.Combine(scratch, ".node-version"), "v82.0.987");
+                string script = Path.Combine(root, "Website", "tools", "SiteFrames", "Capture", "PromptEditorProbe.ps1");
+                string module = Path.Combine(root, "Module", "ConsoleMonster.psd1");
+                var environment = PowerShellRunner.Environment("Dark", color: "none", mode: "interactive");
+                environment["CONSOLEMONSTER_DEVELOPMENT_CONFIGURATION"] = NativeEditorTheoryAttribute.Configuration;
+                bool idle = input == "idle";
+                bool erased = input == "erased";
+                const string command = "('CM_'+'TYPED_OK'); exit";
+                string cast = string.Empty;
+                var chunks = TerminalCapture.Run(PowerShellHost.Core.Executable, new[] {
+                    "-NoLogo", "-NoProfile", "-NoExit", "-File", script, "-ModulePath", module, "-Repaint"
+                }, 120, 25, environment, scratch, TimeSpan.FromSeconds(15),
+                    readyText: idle ? null : "CM_PROMPT_READY", inputKeys: idle ? null : erased ? "x\u007f" : "Write-Output ",
+                    inputText: idle ? "exit" : erased ? string.Empty : command,
+                    readyMarker: idle ? "Node v82.0.987" : null, completionText: erased ? command + "\r" : "\r",
+                    completionDelay: TimeSpan.FromSeconds(1), recording: value => cast = value);
+                if (!idle) {
+                    Assert.Contains("CM_TYPED_OK", Encoding.UTF8.GetString(PowerShellRunner.Bytes(chunks)));
+                    Assert.DoesNotContain("81.0.987", cast);
+                    Assert.DoesNotContain("82.0.987", cast);
+                } else {
+                    Assert.Contains(".NET 81.0.987 Node v82.0.987", cast);
+                    Assert.Single(Regex.Matches(cast, @"\.NET 81\.0\.987"));
+                }
+            } finally { Directory.Delete(scratch, true); }
+        }
+
+        [NativeEditorTheory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void TheHostPromptIdentifiesNestedAndDebuggerSessions(bool debugger) {
+            string root = Repository();
+            string script = Path.Combine(root, "Website", "tools", "SiteFrames", "Capture", "PromptEditorProbe.ps1");
+            string module = Path.Combine(root, "Module", "ConsoleMonster.psd1");
+            var environment = PowerShellRunner.Environment("Dark", color: "none", mode: "interactive");
+            environment["CONSOLEMONSTER_DEVELOPMENT_CONFIGURATION"] = NativeEditorTheoryAttribute.Configuration;
+            string cast = string.Empty;
+            string start = debugger ? "$null = Set-PSBreakpoint -Command Write-Output; Write-Output 'finished'; exit"
+                : "$Host.EnterNestedPrompt(); exit";
+            const string nested = "function Get-CapturedPrompt { Invoke-Expression 'prompt' }; [Console]::WriteLine(('CM_NESTED_CALL_NATIVE={0}' -f ((Get-CapturedPrompt) -like 'PS *'))); exit";
+            TerminalCapture.Run(PowerShellHost.Core.Executable, new[] {
+                "-NoLogo", "-NoProfile", "-NoExit", "-File", script, "-ModulePath", module, "-DebugPrompt"
+            }, 120, 25, environment, root, TimeSpan.FromSeconds(20), readyText: "CM_PROMPT_READY", inputKeys: start + "\r",
+                readyMarker: debugger ? "debug > " : "nested 1 > ", inputText: debugger ? "c" : nested, completionText: "\r",
+                recording: value => cast = value);
+            Assert.Contains(debugger ? "debug >" : "nested 1 >", cast);
+            if (!debugger) { Assert.Contains("CM_NESTED_CALL_NATIVE=True", cast); }
+        }
+
         private static string Repository([CallerFilePath] string source = "") =>
             Path.GetFullPath(Path.Combine(Path.GetDirectoryName(source)!, "..", "..", ".."));
     }

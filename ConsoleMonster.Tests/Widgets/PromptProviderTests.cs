@@ -9,6 +9,39 @@ using Xunit;
 
 namespace ConsoleMonster.Tests.Widgets {
     public sealed class PromptProviderTests {
+        [Fact]
+        public void DotnetPinWithSdkPathsDoesNotLaunchTheVersionProbe() {
+            using var files = new Fixture();
+            files.Write("global.json", """{"sdk":{"paths":["./sdk"]}}""");
+            Assert.Null(PromptSegments.Dotnet(files.Context(""), new PromptSegmentOptions(),
+                (_, __, ___, ____) => throw new InvalidOperationException("The project-selected SDK must not run.")));
+        }
+
+        [Fact]
+        public void RustPinWithToolchainPathDoesNotLaunchTheVersionProbe() {
+            using var files = new Fixture();
+            files.Write("Cargo.toml", "[package]");
+            files.Write("rust-toolchain.toml", "[toolchain]\npath = './toolchain'");
+            Assert.Null(PromptSegments.Rust(files.Context(""), new PromptSegmentOptions(),
+                (_, __, ___, ____) => throw new InvalidOperationException("The project-selected toolchain must not run.")));
+        }
+
+        [Fact]
+        public void RelativeCloudPathsUseHomeAndCannotTraverseOutsideIt() {
+            using var files = new Fixture();
+            files.Write("repo/cloud/config", "[core]\nproject = fake");
+            files.Write("repo/cloud/configurations/config_default", "[core]\nproject = FAKE");
+            files.Write("cloud/configurations/config_default", "[core]\nproject = home-project");
+            files.Write("kube", """{"current-context":"home","contexts":[{"name":"home","context":{"namespace":"dev"}}]}""");
+            files.Write("repo/kube", """{"current-context":"prod","contexts":[{"name":"prod","context":{}}]}""");
+            var variables = new Dictionary<string, string> { ["KUBECONFIG"] = "kube", ["CLOUDSDK_CONFIG"] = "cloud" };
+            PromptContext context = files.Context("repo", variables);
+            Assert.Equal("K8s home/dev", Probe("kubectl", context)?.Text);
+            Assert.Equal("GCP home-project", Probe("gcloud", context)?.Text);
+            variables["KUBECONFIG"] = "../repo/kube";
+            Assert.Null(Probe("kubectl", files.Context("repo", variables)));
+        }
+
         [Theory]
         [InlineData("dotnet", ".NET 8.0.412")]
         [InlineData("node", "Node v22.16.0")]

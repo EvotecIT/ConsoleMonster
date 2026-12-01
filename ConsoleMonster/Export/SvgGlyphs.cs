@@ -75,7 +75,9 @@ namespace ConsoleMonster.Export {
         private static void PromptSeparator(SvgShapes shapes, char glyph, double x, double y, double w, double h, string fill) {
             bool left = glyph == '\uE0B2' || glyph == '\uE0B6';
             bool rounded = glyph == '\uE0B4' || glyph == '\uE0B6';
-            string edge = ExportText.Num(left ? x + w : x);
+            // Overlap the adjoining background so rasterization cannot expose a fractional-pixel seam.
+            double overlap = Math.Min(1, w / 8);
+            string edge = ExportText.Num(left ? x + w + overlap : x - overlap);
             string tip = ExportText.Num(left ? x : x + w);
             string top = ExportText.Num(y);
             string bottom = ExportText.Num(y + h);

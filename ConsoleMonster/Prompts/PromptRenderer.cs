@@ -35,11 +35,11 @@ namespace ConsoleMonster.Prompts {
             bool twoLine = !transient && configuration.Layout == PromptLayout.TwoLine;
             int inputWidth = twoLine ? 0 : Math.Max(width / 2, marker.Length + 1);
             int limit = width - inputWidth;
-            while (right.Count > 0 && Width(left, style) + Width(right, style) + 1 > limit) { Drop(right, false); }
+            while (right.Count > 0 && Width(left, style) + Width(right, style) + (left.Count == 0 ? 0 : 1) > limit) { Drop(right, false); }
             while (left.Count > 1 && Width(left, style) + Width(right, style) > limit) { Drop(left, true); }
             if (left.Count > 0 && Width(left, style) > limit) {
                 Part part = left[0];
-                int overhead = style == PromptStyle.Plain ? 0 : 4;
+                int overhead = style == PromptStyle.Plain ? 0 : style == PromptStyle.Powerline ? 3 : 4;
                 string shortened = DisplayPath.Fit(part.Text, Math.Max(0, limit - overhead), context.Profile.WidthProfile, context.Ellipsis);
                 if (shortened.Length == 0) { left.Clear(); }
                 else { left[0] = new Part(part.Name, shortened, part.Style, part.Priority, Cells(shortened, context)); }
@@ -54,7 +54,7 @@ namespace ConsoleMonster.Prompts {
                     spans.Add(new TextSpan(new string(' ', Math.Max(0, remaining))));
                     rightIndex = spans.Count;
                     rightStart = width - Width(right, style);
-                    Append(spans, right, style, context);
+                    Append(spans, right, style, context, right: true);
                 }
                 return spans.Count == 0 ? new[] { new StyledLine(new[] { input }) }
                     : new[] { new StyledLine(spans), new StyledLine(new[] { input }) };
@@ -69,11 +69,11 @@ namespace ConsoleMonster.Prompts {
                 if (tail > 0) { spans.Add(new TextSpan(new string(' ', tail))); }
                 rightIndex = spans.Count;
                 rightStart = width - Width(right, style);
-                Append(spans, right, style, context);
+                Append(spans, right, style, context, right: true);
             } else {
                 if (right.Count > 0) {
                     if (spans.Count != 0) { spans.Add(new TextSpan(" ")); }
-                    Append(spans, right, style, context);
+                    Append(spans, right, style, context, right: true);
                 }
                 if (spans.Count != 0) { spans.Add(new TextSpan(" ")); }
                 spans.Add(input);
@@ -93,7 +93,8 @@ namespace ConsoleMonster.Prompts {
                         value = provider?.Evaluate(snapshot, options);
                     }
                     if (value == null || string.IsNullOrEmpty(value.Text)) { continue; }
-                    string text = new string(value.Text.Where(character => !char.IsControl(character) && character != '\u2028' && character != '\u2029').ToArray());
+                    string text = new string(value.Text.Where(character => !char.IsControl(character) && character != '\u2028' && character != '\u2029'
+                        && (character < '\u202a' || character > '\u202e') && (character < '\u2066' || character > '\u2069')).ToArray());
                     if (text.Length == 0) { continue; }
                     if (!plain && value.Icon != null) { text = context.Glyphs.Icon(Icon.Named(value.Icon)) + " " + text; }
                     Style tone = context.Style(observed?.IsStale == true ? ThemeToken.Muted : value.Role);
@@ -110,19 +111,20 @@ namespace ConsoleMonster.Prompts {
             if (parts.Count == 0) { return 0; }
             int width = parts.Sum(part => part.Cells);
             return style == PromptStyle.Plain ? width + parts.Count - 1
-                : style == PromptStyle.Powerline ? width + 3 * parts.Count + 1
+                : style == PromptStyle.Powerline ? width + 3 * parts.Count
                 : width + 5 * parts.Count - 1;
         }
 
         private static void Drop(List<Part> parts, bool keepPath) {
             int chosen = 0;
             for (int i = 1; i < parts.Count; i++) {
+                if (keepPath && parts[i].Name == "path") { continue; }
                 if ((keepPath && parts[chosen].Name == "path") || parts[i].Priority <= parts[chosen].Priority) { chosen = i; }
             }
             parts.RemoveAt(chosen);
         }
 
-        private static void Append(List<TextSpan> spans, List<Part> parts, PromptStyle style, RenderContext context) {
+        private static void Append(List<TextSpan> spans, List<Part> parts, PromptStyle style, RenderContext context, bool right = false) {
             for (int i = 0; i < parts.Count; i++) {
                 Part part = parts[i];
                 if (style == PromptStyle.Plain) {
@@ -135,13 +137,18 @@ namespace ConsoleMonster.Prompts {
                 Color ink = context.Style(ThemeToken.Surface).BackgroundColor;
                 if (ink.IsDefault) { ink = context.Profile.DefaultBackground; }
                 if (ink.IsDefault) { ink = Color.FromRgb(16, 16, 16); }
-                if (style == PromptStyle.Diamond || i == 0) {
-                    if (style == PromptStyle.Diamond && i > 0) { spans.Add(new TextSpan(" ")); }
-                    spans.Add(new TextSpan(context.Glyphs.Icon(Icon.Named(style == PromptStyle.Diamond ? "prompt-diamond-start" : "prompt-powerline-start")), new Style(background)));
+                bool diamond = style == PromptStyle.Diamond;
+                Color outside = diamond && context.Glyphs.Tier == GlyphTier.Basic ? background : Color.Default;
+                if (diamond && i > 0) { spans.Add(new TextSpan(" ")); }
+                if (diamond || right) {
+                    Color previous = !diamond && i > 0 ? parts[i - 1].Style.Color : outside;
+                    spans.Add(new TextSpan(context.Glyphs.Icon(Icon.Named(diamond ? "prompt-diamond-start" : "prompt-powerline-start")), new Style(background, previous)));
                 }
                 spans.Add(new TextSpan(" " + part.Text + " ", new Style(ink, background, part.Style.Decoration, part.Style.Link)));
-                Color next = style == PromptStyle.Powerline && i + 1 < parts.Count ? parts[i + 1].Style.Color : Color.Default;
-                spans.Add(new TextSpan(context.Glyphs.Icon(Icon.Named(style == PromptStyle.Diamond ? "prompt-diamond-end" : "prompt-powerline-end")), new Style(background, next)));
+                if (diamond || !right) {
+                    Color next = !diamond && i + 1 < parts.Count ? parts[i + 1].Style.Color : outside;
+                    spans.Add(new TextSpan(context.Glyphs.Icon(Icon.Named(diamond ? "prompt-diamond-end" : "prompt-powerline-end")), new Style(background, next)));
+                }
             }
         }
 

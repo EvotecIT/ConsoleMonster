@@ -86,6 +86,11 @@ namespace ConsoleMonster.Prompts {
                 if (!_states.TryGetValue(name, out State? existing) || !existing.Matches(context, options, TracksEnvironment(name))) {
                     CancelLater(existing?.Probe);
                     state = _states[name] = new State(context, options);
+                } else if (existing.HistoryId != context.HistoryId) {
+                    CancelLater(existing.Probe);
+                    state = _states[name] = new State(context, options) {
+                        Value = existing.Value, Observed = existing.Observed, Duration = existing.Duration, Invalidated = existing.Observed.HasValue
+                    };
                 } else { state = existing; }
                 if (!_disposed && state.Probe == null && state.Next <= now) {
                     probe = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
@@ -118,12 +123,15 @@ namespace ConsoleMonster.Prompts {
             bool changed = false;
             lock (_gate) {
                 if (!_disposed && _states.TryGetValue(name, out State? current) && ReferenceEquals(state, current)) {
-                    changed = failed ? state.Value != null && !state.Failed : state.Failed || !Same(state.Value, value);
+                    DateTimeOffset now = _clock();
+                    bool wasStale = IsStale(state, now);
+                    changed = failed ? state.Value != null && !wasStale : !Same(state.Value, value) || value != null && wasStale;
                     state.Failed = failed;
                     state.Duration = watch.Elapsed;
                     if (!failed) {
                         state.Value = value;
-                        state.Observed = _clock();
+                        state.Invalidated = false;
+                        state.Observed = now;
                         state.Next = state.Observed.Value + state.Lifetime;
                     }
                     state.Probe = null;
@@ -154,8 +162,11 @@ namespace ConsoleMonster.Prompts {
 
         private static PromptSegmentReading Read(string name, State state, DateTimeOffset now) {
             TimeSpan? age = state.Observed.HasValue ? now - state.Observed.Value : (TimeSpan?)null;
-            return new PromptSegmentReading(name, state.Value, state.Duration, age, state.Failed || age >= state.Lifetime);
+            return new PromptSegmentReading(name, state.Value, state.Duration, age, IsStale(state, now));
         }
+
+        private static bool IsStale(State state, DateTimeOffset now) =>
+            state.Failed || state.Invalidated || state.Observed.HasValue && now - state.Observed.Value >= state.Lifetime;
 
         /// <summary>Cancels pending probes and releases this session's cache.</summary>
         public void Dispose() {
@@ -190,6 +201,7 @@ namespace ConsoleMonster.Prompts {
 
             internal State(PromptContext context, PromptSegmentOptions options) {
                 Path = context.ProviderPath;
+                HistoryId = context.HistoryId;
                 _provider = context.Provider;
                 _options = options;
                 _environment = context.Environment;
@@ -207,6 +219,8 @@ namespace ConsoleMonster.Prompts {
                 }
                 return true;
             }
+            internal long HistoryId { get; }
+            internal bool Invalidated { get; set; }
             internal TimeSpan Lifetime { get; }
             internal PromptSegmentValue? Value { get; set; }
             internal CancellationTokenSource? Probe { get; set; }

@@ -41,7 +41,7 @@ namespace ConsoleMonster.PowerShell {
             _engine = engine;
             _success = success;
             _position = position;
-            _snapshot = new PromptHostSnapshot(_session, Runspace.DefaultRunspace);
+            _snapshot = new PromptHostSnapshot(_session, Runspace.DefaultRunspace, engine);
             _segmentsEngine.Changed += OnSegmentChanged;
         }
 
@@ -180,15 +180,19 @@ namespace ConsoleMonster.PowerShell {
                     if (_original == null) { frame.Text = NativePrompt(); }
                     return frame;
                 }
-                PromptContext context = _snapshot.Capture(_configuration, _segmentsEngine, succeeded);
-                _hint = null;
-                _lastSnapshot = context;
-                _awaitingInput = true;
-                System.Threading.Interlocked.Exchange(ref _repaints, 0);
-                System.Threading.Interlocked.Exchange(ref _hintRepaints, 0);
-                frame.Text = RenderPrompt(context, reprint: false, transient: false);
+                frame.Text = EvaluatePrompt(succeeded);
                 return frame;
             } catch { frame.Restore(); throw; }
+        }
+
+        private string EvaluatePrompt(bool succeeded) {
+            PromptContext context = _snapshot.Capture(_configuration, _segmentsEngine, succeeded);
+            _hint = null;
+            _lastSnapshot = context;
+            _awaitingInput = true;
+            System.Threading.Interlocked.Exchange(ref _repaints, 0);
+            System.Threading.Interlocked.Exchange(ref _hintRepaints, 0);
+            return RenderPrompt(context, reprint: false, transient: false);
         }
 
         // One frame per call also protects recursive/nested native prompt evaluation. Its public members
@@ -234,11 +238,19 @@ namespace ConsoleMonster.PowerShell {
 
         private string NativePrompt() => "PS " + _session.Path.CurrentLocation + new string('>', Convert.ToInt32(_session.PSVariable.GetValue("nestedPromptLevel")) + 1) + " ";
 
-        private static bool IsHostPromptCall(InvocationInfo invocation, PSHost host, object[] stack) {
-            // The console engine evaluates the literal top-level prompt pipeline. Captures and scripts retain the original.
-            return host.Name == "ConsoleHost" && !Console.IsOutputRedirected && !Console.IsInputRedirected
-                && invocation.Line.Trim() == "prompt" && invocation.InvocationName == "prompt" && string.IsNullOrEmpty(invocation.ScriptName)
-                && invocation.PipelineLength == 1 && stack.Length <= 2;
+        private bool IsHostPromptCall(InvocationInfo invocation, PSHost host, object[] stack) {
+            if (host.Name != "ConsoleHost" || Console.IsOutputRedirected || Console.IsInputRedirected
+                || invocation.InvocationName != "prompt" || !string.IsNullOrEmpty(invocation.ScriptName) || invocation.PipelineLength != 1) {
+                return false;
+            }
+            // A debugger stop invokes the command by name without a source line or caller script.
+            string line = (invocation.Line ?? string.Empty).Trim();
+            if (line.Length == 0) { return _snapshot.Debugging && stack.Length <= 1; }
+            if (line != "prompt") { return false; }
+            if (stack.Length <= 2) { return true; }
+            object parent = stack[1] is PSObject wrapped ? wrapped.BaseObject : stack[1];
+            return _snapshot.IsNested && parent is CallStackFrame caller && caller.FunctionName == "<ScriptBlock>"
+                && string.IsNullOrEmpty(caller.InvocationInfo?.InvocationName);
         }
 
         private bool DirectHost(PSHost host) =>

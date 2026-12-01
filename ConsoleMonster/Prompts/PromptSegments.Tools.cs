@@ -11,13 +11,14 @@ namespace ConsoleMonster.Prompts {
         private static readonly Dictionary<string, ProjectMatch> Projects = new Dictionary<string, ProjectMatch>(StringComparer.Ordinal);
         private const int ProjectCacheLimit = 128;
 
-        private static PromptSegmentValue? Dotnet(PromptContext context, PromptSegmentOptions options) {
+        internal static PromptSegmentValue? Dotnet(PromptContext context, PromptSegmentOptions options,
+            Func<string, string, PromptContext, PromptSegmentOptions, string?> probe) {
             ProjectMatch project = Project(context, "dotnet", directory =>
                 File.Exists(System.IO.Path.Combine(directory, "global.json")) || HasDotnetProject(directory, options.Cancellation), options.Cancellation);
             if (!project.Found) { return null; }
             string? pin = ProjectFile(context, "dotnet:pin", options.Cancellation, "global.json");
             string? sdk = TextField(Field(Json(ReadSmall(pin, options.Cancellation)), "sdk"), "version");
-            return Tool(".NET", sdk ?? VersionLine("dotnet", "--version", context, options), 42);
+            return Tool(".NET", pin == null ? probe("dotnet", "--version", context, options) : sdk, 42);
         }
 
         private static bool HasDotnetProject(string directory, CancellationToken cancellation) {
@@ -77,7 +78,8 @@ namespace ConsoleMonster.Prompts {
             return Tool("Go", After(version, "go"), 38);
         }
 
-        private static PromptSegmentValue? Rust(PromptContext context, PromptSegmentOptions options) {
+        internal static PromptSegmentValue? Rust(PromptContext context, PromptSegmentOptions options,
+            Func<string, string, PromptContext, PromptSegmentOptions, string?> probe) {
             if (ProjectFile(context, "rust", options.Cancellation, "Cargo.toml") == null) { return null; }
             string? pin = ProjectFile(context, "rust:pin", options.Cancellation, "rust-toolchain", "rust-toolchain.toml");
             string? content = ReadSmall(pin, options.Cancellation);
@@ -88,7 +90,7 @@ namespace ConsoleMonster.Prompts {
             string? channel = toml ? ConfigValue(content, "toolchain", "channel") ?? ConfigValue(content, null, "toolchain.channel") : null;
             string? fromFile = toml ? Nonempty(channel?.Split('#')[0].Trim().Trim('"', '\'')) : first;
             string? version = EnvironmentValue(context, "RUSTUP_TOOLCHAIN") ?? fromFile;
-            if (version == null) { version = After(VersionLine("rustc", "--version", context, options), "rustc ")?.Split(' ')[0]; }
+            if (version == null && pin == null) { version = After(probe("rustc", "--version", context, options), "rustc ")?.Split(' ')[0]; }
             return Tool("Rust", version, 38);
         }
 
@@ -96,7 +98,8 @@ namespace ConsoleMonster.Prompts {
             Nonempty(value) is string text ? Value(name + " " + text, ThemeToken.Info, priority) : null;
 
         private static string? VersionLine(string executable, string args, PromptContext context, PromptSegmentOptions options) {
-            string directory = context.IsFileSystem ? context.ProviderPath : context.Home ?? Directory.GetCurrentDirectory();
+            string directory = context.Home ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (!PromptProcess.IsFullyQualified(directory) || !Directory.Exists(directory)) { return null; }
             try { return PromptProcess.Read(executable, args, directory, options.Cancellation)?.FirstOrDefault(); }
             catch (System.ComponentModel.Win32Exception) { return null; }
         }

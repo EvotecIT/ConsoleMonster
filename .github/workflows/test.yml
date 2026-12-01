@@ -151,9 +151,15 @@ jobs:
         run: dotnet test ConsoleMonster.CLI.Tests/ConsoleMonster.CLI.Tests.csproj --configuration Release --no-build --framework net8.0 --verbosity ${{ env.TEST_VERBOSITY }} --logger trx
         timeout-minutes: 10
 
+      - name: Prepare the PowerForge development loader
+        if: matrix.framework == 'net8.0'
+        shell: pwsh
+        run: ./.github/scripts/Initialize-PowerForgeLoader.ps1
+
       - name: Check the warm prompt latency budget
         if: matrix.framework == 'net8.0'
-        run: dotnet run --project ConsoleMonster.Benchmarks.Prompt --configuration Release
+        shell: pwsh
+        run: ./ConsoleMonster.Benchmarks.Prompt/Measure-Prompt.ps1
         timeout-minutes: 2
 
       - name: Upload test results

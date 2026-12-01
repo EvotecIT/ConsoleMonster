@@ -214,11 +214,18 @@ namespace ConsoleMonster.Prompts {
 
         private static string? ResolveFile(PromptContext context, string path) {
             try {
-                if (System.IO.Path.IsPathRooted(path)) { return path; }
+                if (PromptProcess.IsFullyQualified(path)) { return path; }
+                if (string.IsNullOrEmpty(context.Home) || !PromptProcess.IsFullyQualified(context.Home!)
+                    || System.IO.Path.IsPathRooted(path)) { return null; }
                 if (path.Length > 2 && path[0] == '~' && (path[1] == '/' || path[1] == '\\')) {
-                    return HomePath(context, path.Substring(2));
+                    path = path.Substring(2);
                 }
-                return context.IsFileSystem ? System.IO.Path.Combine(context.ProviderPath, path) : null;
+                string home = System.IO.Path.GetFullPath(context.Home!).TrimEnd(System.IO.Path.DirectorySeparatorChar)
+                    + System.IO.Path.DirectorySeparatorChar;
+                string file = System.IO.Path.GetFullPath(System.IO.Path.Combine(home, path));
+                var comparison = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+                    ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+                return file.StartsWith(home, comparison) ? file : null;
             } catch (ArgumentException) { return null; }
         }
     }

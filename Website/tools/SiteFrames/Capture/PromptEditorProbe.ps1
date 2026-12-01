@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string] $ModulePath, [switch] $Custom, [switch] $Async, [switch] $HintDemo, [switch] $Compact, [switch] $TransientData)
+param([Parameter(Mandatory)][string] $ModulePath, [switch] $Custom, [switch] $Async, [switch] $HintDemo, [switch] $Compact, [switch] $TransientData, [switch] $Repaint, [switch] $DebugPrompt)
 
 $ErrorActionPreference = 'Stop'
 Import-Module $ModulePath -Force
@@ -30,6 +30,12 @@ if ($HintDemo) {
 if ($TransientData) {
     Set-ConsolePrompt -Left path -Right @() -Hints:$false -Transient jobs,duration -Segments @{ duration = @{ Threshold = 0 } }
     $null = Start-ThreadJob { Start-Sleep -Seconds 45 }
+}
+if ($Repaint) {
+    Set-ConsolePrompt -Left path,dotnet,node -Right @() -Hints:$false -Transient $null
+}
+if ($DebugPrompt) {
+    Set-ConsolePrompt -Layout Compact -Left debug -Right @() -Hints:$false -Transient $null
 }
 Enable-ConsoleFormatting -Include Prompt -Exclude Output,FormatCommands,Errors,Streams,ReadLine
 if ($Custom) {

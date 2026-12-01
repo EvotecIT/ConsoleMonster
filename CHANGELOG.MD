@@ -15,7 +15,7 @@ ConsoleMonster now follows the authoring convention shared with ChartForgeX, Can
 | --- | --- |
 | `Enable-ConsoleFormatting -Include Prompt -PromptLayout TwoLine` | `Set-ConsolePrompt -Layout TwoLine`, then `Enable-ConsoleFormatting -Include Prompt` |
 | `Enable-ConsoleFormatting -Include Prompt -PromptSegments 'Path, Git, Status'` | `Set-ConsolePrompt -Left path,git,status`, then `Enable-ConsoleFormatting -Include Prompt` |
-| Saved prompt settings in `Formatting` | Use `Set-ConsolePrompt -Save` to write the `Prompt` section. |
+| Saved prompt settings in `Formatting` | Pass the layout and segment lists you want to keep to `Set-ConsolePrompt -Layout … -Left … -Right … -Save`. A bare `Set-ConsolePrompt -Save` saves the current Phase 1 defaults if you have yet to configure them. |
 
 #### What's new
 - Code frames keep PowerShell functions and top-level blocks together when paging, with blank-line and indentation breaks for other languages. Short excerpts scale to their content on slides. Use `-IndentationGuides` for themed guides and `-FunctionName -IncludeHelp` to include attached comment-based help. SVG exports preserve the selected source and its line range for `Import-ConsoleCodeFrame`. Use `-NoCodeSource` to omit it.

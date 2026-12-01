@@ -99,6 +99,14 @@ $prompt = Get-ConsolePrompt
         $next | Should -Match 'Diamond:TwoLine:path,duration:status,time:0000'
     }
 
+    It 'reports the legacy Formatting prompt keys and explains how to migrate' {
+        '{"Formatting":{"PromptLayout":"TwoLine","PromptSegments":"Path"}}' |
+            Set-Content -LiteralPath $script:File -Encoding Utf8
+        $result = Invoke-SettingsChild -File $script:File -Script 'Get-ConsolePrompt 3>&1 | ForEach-Object { if ($_ -is [Management.Automation.WarningRecord]) { "$_" } else { $_.Layout } }'
+        $result | Should -Match 'Set-ConsolePrompt -Save'
+        $result | Should -Match 'Compact'
+    }
+
     It 'reports invalid saved prompt settings and falls back to the defaults' {
         '{"Prompt":{"Layout":"ThreeLine"}}' | Set-Content -LiteralPath $script:File -Encoding Utf8
         $next = Invoke-SettingsChild -File $script:File -Script 'Get-ConsolePrompt 3>&1 | ForEach-Object { if ($_ -is [Management.Automation.WarningRecord]) { "$_" } else { $_.Layout } }'

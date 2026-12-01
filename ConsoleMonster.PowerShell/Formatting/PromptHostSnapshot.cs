@@ -3,12 +3,12 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Management.Automation;
-using System.Management.Automation.Language;
 using System.Management.Automation.Runspaces;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using ConsoleMonster.Prompts;
 using ConsoleMonster.Capabilities;
+using Microsoft.PowerShell.Commands;
 
 namespace ConsoleMonster.PowerShell {
     internal sealed class PromptHostSnapshot {
@@ -18,41 +18,38 @@ namespace ConsoleMonster.PowerShell {
         private static readonly bool Elevated = IsElevated();
         private readonly SessionState _session;
         private readonly Runspace? _runspace;
-        private string? _lastApplication;
-        private bool _native;
+        private readonly PromptRunspaceState _state;
+        private object? _lastExitValue;
+        private long _lastHistoryId;
+        private int? _nativeExit;
 
-        internal PromptHostSnapshot(SessionState session, Runspace? runspace) {
+        internal PromptHostSnapshot(SessionState session, Runspace? runspace, object engine) {
             _session = session;
             _runspace = runspace;
+            _state = new PromptRunspaceState(runspace, engine);
+            _lastExitValue = _session.PSVariable.GetValue("global:LASTEXITCODE");
         }
+
+        internal bool IsNested => Nesting > 0 || Debugging;
+        private int Nesting => Convert.ToInt32(_session.PSVariable.GetValue("nestedPromptLevel"));
+        internal bool Debugging => _runspace?.Debugger?.InBreakpoint == true;
 
         internal PromptContext Capture(PromptConfiguration configuration, PromptEngine segments, bool succeeded) {
             PathInfo location = _session.Path.CurrentLocation;
             TerminalProfile profile = Terminal.GetCurrentProfile();
-            PSObject? history = null;
-            int jobs = 0;
             var active = configuration.Left.Concat(configuration.Right).Concat(configuration.Transient ?? Array.Empty<string>());
-            bool wantJobs = active.Contains("jobs");
-            if ((configuration.ShellIntegration && PromptShellIntegration.Supports(profile))
-                || wantJobs || active.Any(name => name == "status" || name == "duration")) {
-                using var query = System.Management.Automation.PowerShell.Create(RunspaceMode.CurrentRunspace);
-                query.AddCommand("Microsoft.PowerShell.Core\\Get-History").AddParameter("Count", 1);
-                if (wantJobs) { query.AddStatement().AddCommand("Microsoft.PowerShell.Core\\Get-Job").AddParameter("State", JobState.Running); }
-                foreach (PSObject item in query.Invoke()) {
-                    if (item.BaseObject is Job) { jobs++; }
-                    else { history = item; }
-                }
+            int jobs = active.Contains("jobs") ? _state.RunningJobs() : 0;
+            HistoryInfo? history = _state.History();
+            long historyId = history?.Id ?? 0;
+            TimeSpan duration = history != null && history.EndExecutionTime >= history.StartExecutionTime
+                ? history.EndExecutionTime - history.StartExecutionTime : TimeSpan.Zero;
+            object? exitValue = _session.PSVariable.GetValue("global:LASTEXITCODE");
+            if (historyId != _lastHistoryId) {
+                // The native processor writes a new boxed exit value even when the numeric code repeats.
+                _nativeExit = !ReferenceEquals(exitValue, _lastExitValue) && exitValue is int code ? code : (int?)null;
+                _lastHistoryId = historyId;
             }
-            TimeSpan duration = TimeSpan.Zero;
-            long historyId = 0;
-            int? exitCode = null;
-            if (history != null) {
-                historyId = Convert.ToInt64(history.Properties["Id"]?.Value);
-                if (history.Properties["StartExecutionTime"]?.Value is DateTime start
-                    && history.Properties["EndExecutionTime"]?.Value is DateTime finish && finish >= start) { duration = finish - start; }
-                if (history.Properties["CommandLine"]?.Value is string line && WasNative(line)
-                    && _session.PSVariable.GetValue("global:LASTEXITCODE") is int code) { exitCode = code; }
-            }
+            _lastExitValue = exitValue;
             ErrorRecord? error = !succeeded && _session.PSVariable.GetValue("global:Error") is IList errors && errors.Count > 0
                 ? errors[0] as ErrorRecord : null;
             if (error?.InvocationInfo?.HistoryId != historyId) { error = null; }
@@ -61,44 +58,19 @@ namespace ConsoleMonster.PowerShell {
                 if (Environment.GetEnvironmentVariable(variable) is string value) { environment[variable] = value; }
             }
             if (configuration.Hints || active.Contains("azure")) {
-                string? activeSubscription = ActiveAzureSubscription();
+                string? activeSubscription = _state.AzureSubscription();
                 if (activeSubscription != null) { environment["AZURE_POWERSHELL_SUBSCRIPTION"] = activeSubscription; }
             }
             var version = _session.PSVariable.GetValue("PSVersionTable") as IDictionary;
             if (profile.Glyphs == GlyphTier.Full && ConsoleSettings.Get("Glyphs").Value == "Auto") { profile = profile.WithGlyphs(GlyphTier.Basic); }
             return new PromptContext(location.Path, profile, Terminal.Theme, DateTimeOffset.Now,
                 location.ProviderPath, location.Provider.Name, Convert.ToString(_session.PSVariable.GetValue("HOME")), succeeded,
-                exitCode, error?.CategoryInfo.Category.ToString(), error?.Exception.GetType().FullName,
+                _nativeExit, error?.CategoryInfo.Category.ToString(), error?.Exception.GetType().FullName,
                 error?.CategoryInfo.TargetName, duration, historyId, Environment.UserName, Environment.MachineName, Elevated,
                 environment.ContainsKey("SSH_CONNECTION") || environment.ContainsKey("SSH_CLIENT") || environment.ContainsKey("SSH_TTY"),
-                Convert.ToInt32(_session.PSVariable.GetValue("nestedPromptLevel")), _runspace?.Debugger?.InBreakpoint == true, jobs,
+                Nesting, Debugging, jobs,
                 Convert.ToString(version?["PSEdition"]), Version.TryParse(Convert.ToString(version?["PSVersion"]), out Version? shellVersion) ? shellVersion : null,
                 environment, environment.TryGetValue("LOGNAME", out string? user) ? user : null, segments.IsGitWorkTree(location.ProviderPath));
-        }
-
-        private string? ActiveAzureSubscription() {
-            CommandInfo? command = _session.InvokeCommand.GetCommands("Get-AzContext", CommandTypes.Cmdlet, nameIsPattern: true)
-                .FirstOrDefault(candidate => candidate.ModuleName == "Az.Accounts");
-            if (command == null) { return null; }
-            using var query = System.Management.Automation.PowerShell.Create(RunspaceMode.CurrentRunspace);
-            try {
-                // The default Get-AzContext reads the loaded session's local context and needs no sign-in.
-                PSObject? context = query.AddCommand("Az.Accounts\\Get-AzContext").AddParameter("ErrorAction", ActionPreference.Ignore).Invoke().FirstOrDefault();
-                object? subscription = context?.Properties["Subscription"]?.Value;
-                return subscription == null ? null : PSObject.AsPSObject(subscription).Properties["Name"]?.Value as string;
-            } catch (RuntimeException) { return null; }
-        }
-
-        private bool WasNative(string commandLine) {
-            if (!string.Equals(_lastApplication, commandLine, StringComparison.Ordinal)) {
-                ScriptBlockAst syntax = Parser.ParseInput(commandLine, out _, out _);
-                _native = syntax.EndBlock?.Statements.LastOrDefault() is PipelineAst pipeline
-                    && pipeline.PipelineElements.LastOrDefault() is CommandAst command
-                    && command.GetCommandName() is string name
-                    && _session.InvokeCommand.GetCommand(name, CommandTypes.All)?.CommandType == CommandTypes.Application;
-                _lastApplication = commandLine;
-            }
-            return _native;
         }
 
         private static bool IsElevated() {

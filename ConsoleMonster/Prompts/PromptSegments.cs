@@ -21,11 +21,11 @@ namespace ConsoleMonster.Prompts {
             new Segment("debug", (c, _) => c.Debugging || c.Nesting > 0 ? Value(
                 c.Debugging ? "debug" : "nested " + c.Nesting.ToString(c.Terminal.Culture), ThemeToken.Warn, 80) : null),
             new Segment("shell", (c, _) => c.Version == null ? null : Value((c.Edition ?? "PowerShell") + " " + c.Version, ThemeToken.Muted, 15)),
-            new Segment("dotnet", Dotnet, PromptSegmentKind.Async),
+            new Segment("dotnet", (context, options) => Dotnet(context, options, VersionLine), PromptSegmentKind.Async),
             new Segment("node", Node, PromptSegmentKind.Async),
             new Segment("python", Python, PromptSegmentKind.Async),
             new Segment("go", Go, PromptSegmentKind.Async),
-            new Segment("rust", Rust, PromptSegmentKind.Async),
+            new Segment("rust", (context, options) => Rust(context, options, VersionLine), PromptSegmentKind.Async),
             new Segment("kubectl", Kubernetes, PromptSegmentKind.Async),
             new Segment("azure", Azure, PromptSegmentKind.Async),
             new Segment("aws", Aws, PromptSegmentKind.Async),

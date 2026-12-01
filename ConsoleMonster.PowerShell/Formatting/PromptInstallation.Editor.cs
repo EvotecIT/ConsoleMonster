@@ -4,6 +4,7 @@ using System.Management.Automation;
 using System.Management.Automation.Language;
 using System.Reflection;
 using System.Threading;
+using System.Threading.Tasks;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Capabilities;
 using ConsoleMonster.Prompts;
@@ -61,8 +62,17 @@ namespace ConsoleMonster.PowerShell {
             string? hint = _hint;
             if (hint == segment && Interlocked.Exchange(ref _hintRepaints, 1) == 0) {
                 Interlocked.Exchange(ref _requestedHint, hint);
-            // A prompt gets one ordinary repaint. Later results remain cached for its next invocation.
-            } else if (Interlocked.Exchange(ref _repaints, 1) != 0) { return; }
+                Interlocked.Exchange(ref _requested, observed);
+                editor.Schedule();
+                return;
+            }
+            // Give concurrent probes a short window before requesting the one ordinary repaint.
+            if (Interlocked.Exchange(ref _repaints, 1) == 0) { _ = ScheduleRepaint(editor, observed); }
+        }
+
+        private async Task ScheduleRepaint(PromptEditorLease editor, PromptContext observed) {
+            await Task.Delay(75).ConfigureAwait(false);
+            if (!_awaitingInput || !ReferenceEquals(observed, _lastSnapshot) || !ReferenceEquals(editor, _editor)) { return; }
             Interlocked.Exchange(ref _requested, observed);
             editor.Schedule();
         }
@@ -74,7 +84,7 @@ namespace ConsoleMonster.PowerShell {
             if (editor == null || observed == null || !ReferenceEquals(observed, _lastSnapshot) || !_awaitingInput
                 || editor.Accepted || !OwnsPrompt()) { return; }
             string buffer = editor.Buffer();
-            if (buffer.Length == 0) { Draw(editor, transient: false); }
+            if (buffer.Length == 0 && editor.HasUneditedBuffer) { Draw(editor, transient: false); }
             else if (hint != null && hint == _hint && HintFor(CommandWord(buffer)) == hint) { DrawHint(editor, observed, buffer); }
         }
 

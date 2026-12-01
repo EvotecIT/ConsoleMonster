@@ -12,9 +12,31 @@ namespace ConsoleMonster.Prompts {
             if (!context.IsFileSystem) { return null; }
             string? root = FindGitDirectory(context.ProviderPath, options.Cancellation);
             if (root == null) { return null; }
-            IReadOnlyList<string>? lines = PromptProcess.Read("git",
-                "--no-optional-locks -c core.fsmonitor=false status --porcelain=v2 --branch --untracked-files=normal --ignore-submodules=all"
-                + (options.Flag("Stash", false) ? " --show-stash" : string.Empty), context.ProviderPath, options.Cancellation);
+            string disabledHooks = System.IO.Path.DirectorySeparatorChar == '\\' ? "NUL" : "/dev/null";
+            string safety = "--no-optional-locks -c core.fsmonitor=false -c core.hooksPath=" + disabledHooks;
+            IReadOnlyList<string>? keys = PromptProcess.Read("git",
+                safety + " config --includes --null --name-only --get-regexp \"^filter\\..*\\.(clean|process|required)$\"",
+                context.ProviderPath, options.Cancellation, acceptNoMatches: true);
+            if (keys == null) { return null; }
+            var arguments = new StringBuilder(safety);
+            var drivers = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string key in string.Join("\0", keys).Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries)) {
+                int end = key.LastIndexOf('.');
+                if (end <= 7 || !key.StartsWith("filter.", StringComparison.Ordinal)) { return null; }
+                string driver = key.Substring(7, end - 7);
+                foreach (char character in driver) {
+                    if (!(character >= 'A' && character <= 'Z' || character >= 'a' && character <= 'z'
+                        || character >= '0' && character <= '9' || character == '.' || character == '_' || character == '-')) { return null; }
+                }
+                if (!drivers.Add(driver)) { continue; }
+                if (drivers.Count > 64) { return null; }
+                arguments.Append(" -c filter.").Append(driver).Append(".clean=")
+                    .Append(" -c filter.").Append(driver).Append(".process=")
+                    .Append(" -c filter.").Append(driver).Append(".required=false");
+            }
+            arguments.Append(" status --porcelain=v2 --branch --untracked-files=normal --ignore-submodules=all");
+            if (options.Flag("Stash", false)) { arguments.Append(" --show-stash"); }
+            IReadOnlyList<string>? lines = PromptProcess.Read("git", arguments.ToString(), context.ProviderPath, options.Cancellation);
             if (lines == null) { return null; }
             return GitValue(lines, GitOperation(root), options.Flag("Counts", true));
         }

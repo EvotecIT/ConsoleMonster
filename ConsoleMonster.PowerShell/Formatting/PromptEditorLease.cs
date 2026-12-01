@@ -69,6 +69,8 @@ namespace ConsoleMonster.PowerShell {
             return (string?)values[0] ?? string.Empty;
         }
 
+        internal bool HasUneditedBuffer => _type.GetField("_edits", Fields)?.GetValue(_instance) is ICollection edits && edits.Count == 0;
+
         internal bool Accepted => _type.GetField("_inputAccepted", Fields)?.GetValue(_instance) is bool result && result;
 
         internal bool PaintRight(int first, int padding, string text, int promptLines, int bufferCells, int width, int paintedWidth) {
@@ -113,6 +115,10 @@ namespace ConsoleMonster.PowerShell {
 
         private object? FindKey(string chord) {
             foreach (object key in _keys.Keys) {
+                if (key is ConsoleKeyInfo legacy) {
+                    if (legacy.Modifiers == 0 && string.Equals(legacy.Key.ToString(), chord, StringComparison.OrdinalIgnoreCase)) { return key; }
+                    continue;
+                }
                 string? name = key.ToString();
                 if (string.Equals(name, chord, StringComparison.OrdinalIgnoreCase)
                     || chord == "Spacebar" && (name == " " || string.Equals(name, "Space", StringComparison.OrdinalIgnoreCase))) { return key; }

@@ -9,7 +9,7 @@ using System.Threading;
 
 namespace ConsoleMonster.Prompts {
     internal static class PromptProcess {
-        internal static IReadOnlyList<string>? Read(string executable, string arguments, string directory, CancellationToken cancellation) {
+        internal static IReadOnlyList<string>? Read(string executable, string arguments, string directory, CancellationToken cancellation, bool acceptNoMatches = false) {
             cancellation.ThrowIfCancellationRequested();
             string? path = FindExecutable(executable);
             if (path == null) { return null; }
@@ -20,9 +20,11 @@ namespace ConsoleMonster.Prompts {
             var lines = new List<string>();
             var ended = new TaskSignal();
             int size = 0;
+            bool overflow = false;
             process.OutputDataReceived += (_, args) => {
                 if (args.Data == null) { ended.Signal(); }
-                else if (size < 1024 * 1024) { lines.Add(args.Data); size += args.Data.Length + 1; }
+                else if (args.Data.Length < 1024 * 1024 - size) { lines.Add(args.Data); size += args.Data.Length + 1; }
+                else { overflow = true; }
             };
             process.ErrorDataReceived += (_, __) => { };
             try {
@@ -31,7 +33,7 @@ namespace ConsoleMonster.Prompts {
                 process.BeginErrorReadLine();
                 while (!process.WaitForExit(10)) { cancellation.ThrowIfCancellationRequested(); }
                 ended.Wait(cancellation);
-                return process.ExitCode == 0 ? lines : null;
+                return !overflow && (process.ExitCode == 0 || acceptNoMatches && process.ExitCode == 1) ? lines : null;
             } finally {
                 try { if (!process.HasExited) { process.Kill(); } }
                 catch (InvalidOperationException) { }
@@ -53,7 +55,7 @@ namespace ConsoleMonster.Prompts {
             return null;
         }
 
-        private static bool IsFullyQualified(string path) {
+        internal static bool IsFullyQualified(string path) {
             if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) { return path.StartsWith("/", StringComparison.Ordinal); }
             string normalized = path.Replace('/', '\\');
             if (normalized.StartsWith("\\\\", StringComparison.Ordinal)) { return normalized.Length > 2; }

@@ -11,7 +11,13 @@ namespace ConsoleMonster.PowerShell {
         internal static PromptConfiguration Effective(FormattingSessionState session, Action<string> warning) {
             if (session.PromptConfiguration != null) { return session.PromptConfiguration; }
             object? stored = ConsoleSettings.Section("Prompt");
-            if (stored == null) { return new PromptConfiguration(); }
+            if (stored == null) {
+                if (ConsoleSettings.Section("Formatting") is IDictionary legacy
+                    && (legacy.Contains("PromptLayout") || legacy.Contains("PromptSegments"))) {
+                    warning("Settings file: the prompt has moved out of Formatting. Use Set-ConsolePrompt -Save to save the prompt choices.");
+                }
+                return new PromptConfiguration();
+            }
             try {
                 if (!(stored is IDictionary section)) { throw new ArgumentException("Expected a JSON object."); }
                 return Parse(section);

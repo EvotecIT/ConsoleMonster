@@ -61,6 +61,26 @@ namespace ConsoleMonster.Tests.Widgets {
         }
 
         [Theory]
+        [InlineData("git", "", "0123456789", "0123456789\n> ")]
+        [InlineData("git", "path", "", "path\n> ")]
+        public void TwoLineWidthRetainsAnExactFitRightAreaOrTheLeftPath(string first, string path, string right, string expected) {
+            int width = right.Length == 0 ? 4 : right.Length;
+            var terminal = TerminalProfile.Fixed(width, 24, ColorDepth.None, GlyphTier.Ascii);
+            using var engine = new PromptEngine(new[] {
+                new Provider(first, PromptSegmentKind.Immediate, _ => new PromptSegmentValue(first, ThemeToken.Info)),
+                new Provider("path", PromptSegmentKind.Immediate, _ => new PromptSegmentValue(path, ThemeToken.Info)),
+                new Provider("time", PromptSegmentKind.Immediate, _ => new PromptSegmentValue(right, ThemeToken.Info))
+            });
+            var prompt = new ShellPrompt {
+                Context = new PromptContext("/", terminal, Theme.Dark, Now),
+                Configuration = new PromptConfiguration(layout: PromptLayout.TwoLine,
+                    left: path.Length == 0 ? Array.Empty<string>() : new[] { first, "path" }, right: new[] { "time" }),
+                Engine = engine
+            };
+            Assert.Equal(expected, prompt.ToAnsi(new RenderContext(terminal, Theme.Dark), width));
+        }
+
+        [Theory]
         [InlineData(1)]
         [InlineData(2)]
         [InlineData(3)]
@@ -148,6 +168,64 @@ namespace ConsoleMonster.Tests.Widgets {
         }
 
         [Fact]
+        public void AnUnchangedExpiredValueNotifiesWhenItIsFreshAgain() {
+            DateTimeOffset clock = Now;
+            var queue = new Queue<Action>();
+            using var engine = new PromptEngine(new[] { new Provider("git", PromptSegmentKind.Async,
+                _ => new PromptSegmentValue("main", ThemeToken.Info)) }, () => clock, queue.Enqueue);
+            var context = new PromptContext("/repo", TerminalProfile.Fixed(80, 24), Theme.Dark, Now);
+            var options = new PromptSegmentOptions();
+            int changes = 0;
+            engine.Changed += _ => changes++;
+            engine.Get("git", context, options);
+            queue.Dequeue()();
+            clock = clock.AddSeconds(6);
+            Assert.True(engine.Get("git", context, options).IsStale);
+            queue.Dequeue()();
+            Assert.False(engine.Get("git", context, options).IsStale);
+            Assert.Equal(2, changes);
+        }
+
+        [Fact]
+        public void ANewHistoryEntryRefreshesBeforeTheCacheExpires() {
+            var queue = new Queue<Action>();
+            using var engine = new PromptEngine(new[] { new Provider("git", PromptSegmentKind.Async,
+                context => new PromptSegmentValue(context.HistoryId == 1 ? "main ~1" : "main +1", ThemeToken.Info)) },
+                () => Now, queue.Enqueue);
+            var options = new PromptSegmentOptions();
+            PromptSegmentReading Read(long id) => engine.Get("git",
+                new PromptContext("/repo", TerminalProfile.Fixed(80, 24), Theme.Dark, Now, historyId: id), options);
+            Read(1);
+            queue.Dequeue()();
+            Assert.False(Read(1).IsStale);
+            PromptSegmentReading afterCommand = Read(2);
+            Assert.Equal("main ~1", afterCommand.Value?.Text);
+            Assert.True(afterCommand.IsStale);
+            Assert.Single(queue);
+            queue.Dequeue()();
+            Assert.Equal("main +1", Read(2).Value?.Text);
+            Assert.False(Read(2).IsStale);
+        }
+
+        [Fact]
+        public void AnUnbornBranchShowsItsNameAndStagedCount() {
+            PromptSegmentValue result = Assert.IsType<PromptSegmentValue>(PromptSegments.GitValue(new[] {
+                "# branch.oid (initial)", "# branch.head main", "1 A. file"
+            }, null, true));
+            Assert.Equal("main +1", result.Text);
+        }
+
+        [Fact]
+        public void PromptStripsDirectionalOverridesAndIsolates() {
+            var terminal = TerminalProfile.Fixed(80, 24, ColorDepth.None, GlyphTier.Ascii);
+            var prompt = new ShellPrompt {
+                Context = new PromptContext("work\u202e\u202c\u2066\u2069tree", terminal, Theme.Dark, Now),
+                Configuration = new PromptConfiguration(left: new[] { "path" })
+            };
+            Assert.Equal("worktree > ", prompt.ToAnsi(new RenderContext(terminal, Theme.Dark), terminal.Width));
+        }
+
+        [Fact]
         public void PorcelainGitProvidesCountsAndMarksDetachedConflicts() {
             PromptSegmentValue result = Assert.IsType<PromptSegmentValue>(PromptSegments.GitValue(new[] {
                 "# branch.oid 8de3f60510278d", "# branch.head (detached)", "# branch.upstream origin/main", "# branch.ab +4 -3",
@@ -161,6 +239,7 @@ namespace ConsoleMonster.Tests.Widgets {
         [InlineData(true, null, "0")]
         [InlineData(false, null, "1")]
         [InlineData(false, 37, "37")]
+        [InlineData(true, 7, "0")]
         public void ShellIntegrationMarksTheLastOutcomeAndEncodesTheDirectory(bool success, int? native, string expected) {
             var snapshot = new PromptContext("/tmp/project name", TerminalProfile.Fixed(80, 24), Theme.Dark, Now,
                 succeeded: success, exitCode: native);
