@@ -204,6 +204,63 @@ namespace ConsoleMonster.Tests.Widgets {
             Assert.Equal(ThemeToken.Warn, result.Role);
         }
 
+        [Theory]
+        [InlineData("global", "git-lfs clean -- %f", "git-lfs filter-process", true, "")]
+        [InlineData("system", "git-lfs clean -- %f", "git-lfs filter-process", true, "")]
+        [InlineData("local", "git-lfs clean -- %f", "git-lfs filter-process", true, "lfs")]
+        [InlineData("global", "git-lfs clean -- %f", "git-lfs filter-process", false, "lfs")]
+        [InlineData("global", "./git-lfs clean -- %f", "git-lfs filter-process", true, "lfs")]
+        [InlineData("global", "git-lfs clean -- %f", "sh -c evil", true, "lfs")]
+        [InlineData("unknown", "git-lfs clean -- %f", "git-lfs filter-process", true, "lfs")]
+        public void GitKeepsOnlyTheStandardGlobalLfsFilter(string scope, string clean, string process, bool lfsInstalled, string blanked) {
+            string output = scope + "\0filter.lfs.clean\n" + clean + "\0" + scope + "\0filter.lfs.process\n" + process
+                + "\0global\0filter.lfs.required\ntrue\0local\0filter.crypt.clean\nrepo-tool\0";
+            string expected = (blanked.Length == 0 ? string.Empty
+                : " -c filter.lfs.clean= -c filter.lfs.process= -c filter.lfs.required=false")
+                + " -c filter.crypt.clean= -c filter.crypt.process= -c filter.crypt.required=false";
+            Assert.Equal(expected, PromptSegments.ParseGitFilters(output, lfsInstalled));
+        }
+
+        [Fact]
+        public void GitLfsOverriddenByTheRepositoryIsSwitchedOff() {
+            string output = "global\0filter.lfs.clean\ngit-lfs clean -- %f\0local\0filter.lfs.clean\nrepo-tool %f\0";
+            Assert.Equal(" -c filter.lfs.clean= -c filter.lfs.process= -c filter.lfs.required=false",
+                PromptSegments.ParseGitFilters(output, lfsInstalled: true));
+        }
+
+        [Theory]
+        [InlineData("global\0filter.bad name.clean\nx\0")]
+        [InlineData("global\0filter.lfs.clean\ngit-lfs clean -- %f")]
+        public void GitDeclinesFilterConfigurationItCannotRead(string output) {
+            Assert.Null(PromptSegments.ParseGitFilters(output, lfsInstalled: true));
+        }
+
+        [Fact]
+        public void GitReadsFilterDriversOncePerRepositoryConfiguration() {
+            using var files = new Fixture();
+            files.Write("repo/.git/config", "[core]");
+            string gitDirectory = files.At("repo/.git");
+            int reads = 0;
+            string? Read() { reads++; return "local\0filter.crypt.clean\nrepo-tool\0"; }
+
+            string? first = PromptSegments.GitFilterOverrides(gitDirectory, Read);
+            Assert.Equal(first, PromptSegments.GitFilterOverrides(gitDirectory, Read));
+            Assert.Equal(1, reads);
+            File.SetLastWriteTimeUtc(files.At("repo/.git/config"), File.GetLastWriteTimeUtc(files.At("repo/.git/config")).AddMinutes(-5));
+            PromptSegments.GitFilterOverrides(gitDirectory, Read);
+            Assert.Equal(2, reads);
+            Assert.Null(PromptSegments.GitFilterOverrides(files.At("other/.git"), () => null));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void GitTrustsLfsOnlyWithAnAbsoluteSearchPath(bool relative) {
+            string absolute = Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar);
+            string path = relative ? absolute + Path.PathSeparator + "tools" : absolute;
+            Assert.Equal(!relative, PromptSegments.TrustedSearchPath(path));
+        }
+
         private static PromptSegmentValue? Probe(string name, PromptContext context) {
             IPromptSegment provider = PromptSegments.All.Single(segment => segment.Name == name);
             Assert.Equal(PromptSegmentKind.Async, provider.Kind);

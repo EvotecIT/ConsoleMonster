@@ -222,7 +222,8 @@ trying the ConsoleMonster prompt is one command and undoing it is `Disable-Conso
 - Each async segment has a budget (default 100 ms for processes, 20 ms for file reads) and a cache lifetime; a probe
   that exceeds its budget is stopped, the last value is kept and shown as stale.
 - No segment starts a process when a file can answer. `git` uses one `git status --porcelain=v2 --branch` call
-  (plus `git stash list` only when stash counts are on).
+  per refresh. The filter drivers it switches off are read once per repository and read again only when a Git
+  configuration file changes.
 - A published comparison against oh-my-posh and Starship on the same machine and repository comes after phase 1,
   once the numbers are measured, not before.
 

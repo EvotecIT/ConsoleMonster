@@ -41,7 +41,7 @@ namespace ConsoleMonster.Prompts {
             }
         }
 
-        private static string? FindExecutable(string executable) {
+        internal static string? FindExecutable(string executable) {
             if (IsFullyQualified(executable)) { return File.Exists(executable) ? executable : null; }
             string name = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? executable + ".exe" : executable;
             string[] directories = (Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator);
