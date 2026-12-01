@@ -30,6 +30,8 @@ namespace ConsoleMonster.PowerShell {
             _lastExitValue = _session.PSVariable.GetValue("global:LASTEXITCODE");
         }
 
+        internal CmdletInfo? ReadLine => _state.LoadedCmdlet("PSReadLine", "Get-PSReadLineOption");
+
         internal bool IsNested => Nesting > 0 || Debugging;
         private int Nesting => Convert.ToInt32(_session.PSVariable.GetValue("nestedPromptLevel"));
         internal bool Debugging => _runspace?.Debugger?.InBreakpoint == true;

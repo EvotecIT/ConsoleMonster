@@ -64,6 +64,46 @@ namespace ConsoleMonster.Prompts {
             }
         }
 
+        /// <summary>Evaluates the configured segments and queues any asynchronous refreshes that are due.</summary>
+        /// <param name="context">The current shell and terminal snapshot.</param>
+        /// <param name="configuration">The segment lists and options for this prompt.</param>
+        public void Refresh(PromptContext context, PromptConfiguration configuration) {
+            IEnumerable<string> names = configuration.Left;
+            if (!context.Terminal.IsAccessible && context.Terminal.Mode != Capabilities.OutputMode.Plain) {
+                names = names.Concat(configuration.Right);
+            }
+            if (configuration.Transient != null) { names = names.Concat(configuration.Transient); }
+            foreach (string name in names.Distinct(StringComparer.OrdinalIgnoreCase)) {
+                RefreshSegment(name, context, configuration.Options(name));
+            }
+        }
+
+        internal void RefreshSegment(string name, PromptContext context, PromptSegmentOptions options) {
+            if (name == "path" && options.Get("Style").Equals("Unique", StringComparison.OrdinalIgnoreCase)) {
+                Get("_unique-path", context, options);
+            }
+            Get(name, context, options);
+        }
+
+        internal PromptSegmentReading Observe(string name, PromptContext context, PromptSegmentOptions options) {
+            DateTimeOffset now = _clock();
+            if (_providers.TryGetValue(name, out IPromptSegment? provider)) {
+                lock (_gate) {
+                    if (_states.TryGetValue(name, out State? state)) {
+                        if (provider.Kind == PromptSegmentKind.Immediate && ReferenceEquals(state.ImmediateContext, context)
+                            && state.Matches(context, options, trackEnvironment: false)) { return Read(name, state, now); }
+                        if (provider.Kind == PromptSegmentKind.Async && state.Matches(context, options, TracksEnvironment(name))) {
+                            return Read(name, state, now, state.HistoryId != context.HistoryId);
+                        }
+                    }
+                }
+                if (provider.Kind == PromptSegmentKind.Immediate) {
+                    return new PromptSegmentReading(name, provider.Evaluate(context, options), TimeSpan.Zero, null, false);
+                }
+            }
+            return new PromptSegmentReading(name, null, TimeSpan.Zero, null, false);
+        }
+
         internal PromptSegmentReading Get(string name, PromptContext context, PromptSegmentOptions options) {
             if (!_providers.TryGetValue(name, out IPromptSegment? provider)) {
                 return new PromptSegmentReading(name, null, TimeSpan.Zero, null, false);
@@ -73,7 +113,7 @@ namespace ConsoleMonster.Prompts {
                 var watch = Stopwatch.StartNew();
                 PromptSegmentValue? value = provider.Evaluate(context, options);
                 lock (_gate) {
-                    var instant = new State(context, options) { Value = value, Observed = now, Duration = watch.Elapsed };
+                    var instant = new State(context, options) { ImmediateContext = context, Value = value, Observed = now, Duration = watch.Elapsed };
                     if (!_disposed) { _states[name] = instant; }
                     return Read(name, instant, now);
                 }
@@ -160,9 +200,9 @@ namespace ConsoleMonster.Prompts {
             || first != null && second != null && first.Text == second.Text && first.Role == second.Role
             && first.Icon == second.Icon && first.Link == second.Link && first.Priority == second.Priority;
 
-        private static PromptSegmentReading Read(string name, State state, DateTimeOffset now) {
+        private static PromptSegmentReading Read(string name, State state, DateTimeOffset now, bool historyChanged = false) {
             TimeSpan? age = state.Observed.HasValue ? now - state.Observed.Value : (TimeSpan?)null;
-            return new PromptSegmentReading(name, state.Value, state.Duration, age, IsStale(state, now));
+            return new PromptSegmentReading(name, state.Value, state.Duration, age, IsStale(state, now) || historyChanged);
         }
 
         private static bool IsStale(State state, DateTimeOffset now) =>
@@ -220,6 +260,7 @@ namespace ConsoleMonster.Prompts {
                 return true;
             }
             internal long HistoryId { get; }
+            internal PromptContext? ImmediateContext { get; set; }
             internal bool Invalidated { get; set; }
             internal TimeSpan Lifetime { get; }
             internal PromptSegmentValue? Value { get; set; }

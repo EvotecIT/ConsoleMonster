@@ -192,6 +192,7 @@ namespace ConsoleMonster.PowerShell {
             _awaitingInput = true;
             System.Threading.Interlocked.Exchange(ref _repaints, 0);
             System.Threading.Interlocked.Exchange(ref _hintRepaints, 0);
+            _segmentsEngine.Refresh(context, _configuration);
             return RenderPrompt(context, reprint: false, transient: false);
         }
 

@@ -85,8 +85,8 @@ namespace ConsoleMonster.Prompts {
                 foreach (string name in names) {
                     PromptSegmentOptions options = configuration.Options(name);
                     PromptSegmentReading? observed = name == "path" && options.Get("Style").Equals("Unique", StringComparison.OrdinalIgnoreCase)
-                        ? engine?.Get("_unique-path", snapshot, options) : null;
-                    if (observed?.Value == null) { observed = engine?.Get(name, snapshot, options); }
+                        ? engine?.Observe("_unique-path", snapshot, options) : null;
+                    if (observed?.Value == null) { observed = engine?.Observe(name, snapshot, options); }
                     PromptSegmentValue? value = observed?.Value;
                     if (engine == null) {
                         IPromptSegment? provider = PromptSegments.All.FirstOrDefault(candidate => candidate.Kind == PromptSegmentKind.Immediate && candidate.Name == name);

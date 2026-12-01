@@ -4,6 +4,8 @@ using System.Linq;
 using System.Text;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Capabilities;
+using ConsoleMonster.Export;
+using ConsoleMonster.Layout;
 using ConsoleMonster.Prompts;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Tests.Rendering;
@@ -134,6 +136,32 @@ namespace ConsoleMonster.Tests.Widgets {
             Assert.Contains(Now.ToString("t", terminal.Culture), text);
             Assert.DoesNotContain("\u001b[s", text);
             Assert.DoesNotContain("\u001b[u", text);
+        }
+
+        [Fact]
+        public void StaticPromptReadsAsyncValuesOnlyAfterTheHostRefreshes() {
+            var queue = new Queue<Action>();
+            using var engine = new PromptEngine(new[] { new Provider("git", PromptSegmentKind.Async,
+                _ => new PromptSegmentValue("observed-branch", ThemeToken.Info)) }, () => Now, queue.Enqueue);
+            var terminal = TerminalProfile.Fixed(80, 24, ColorDepth.None, GlyphTier.Ascii);
+            var snapshot = new PromptContext("/project", terminal, Theme.Dark, Now);
+            var configuration = new PromptConfiguration(left: new[] { "git" });
+            var prompt = new ShellPrompt { Context = snapshot, Configuration = configuration, Engine = engine };
+            var render = new RenderContext(terminal, Theme.Dark);
+            var export = new ExportOptions { Width = 80 };
+
+            prompt.Measure(new Constraints(80), render);
+            Assert.Equal("> ", prompt.ToAnsi(render, 80));
+            Assert.DoesNotContain("observed-branch", ConsoleExporter.ToSvg(prompt, export));
+            Assert.Empty(queue);
+            Assert.Empty(engine.Readings);
+
+            engine.Refresh(snapshot, configuration);
+            Assert.Single(queue);
+            queue.Dequeue()();
+            Assert.Contains("observed-branch", prompt.ToAnsi(render, 80));
+            Assert.Contains("observed-branch", ConsoleExporter.ToSvg(prompt, export));
+            Assert.Empty(queue);
         }
 
         [Fact]

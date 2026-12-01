@@ -53,4 +53,4 @@ Use `BudgetMilliseconds` or `CacheMilliseconds` in a segment's option hashtable 
 
 An empty transient list keeps only the input marker after Enter. Pass `-Transient $null` to disable transient prompts. Supported PSReadLine versions chain the existing key handlers. Older editors keep the full prompt and omit contextual hints. Plain and accessible modes keep editing undisturbed. Use `-ShellIntegration:$false` to disable terminal prompt marks and directory notifications.
 
-For a C# host, create a `PromptContext` snapshot, pass it with a `PromptConfiguration` to `ShellPrompt`, and keep one `PromptEngine` for the session if you use asynchronous segments. The engine can also receive a collection of `IPromptSegment` implementations.
+For a C# host, create a `PromptContext` snapshot, pass it with a `PromptConfiguration` to `ShellPrompt`, and keep one `PromptEngine` for the session if you use asynchronous segments. Call `engine.Refresh(snapshot, configuration)` when the host needs updated values. Measurement, rendering, and exports read available values without scheduling probes. The engine can also receive a collection of `IPromptSegment` implementations.

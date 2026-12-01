@@ -1,8 +1,17 @@
-param([Parameter(Mandatory)][string] $ModulePath, [switch] $Custom, [switch] $Async, [switch] $HintDemo, [switch] $Compact, [switch] $TransientData, [switch] $Repaint, [switch] $DebugPrompt)
+param([Parameter(Mandatory)][string] $ModulePath, [switch] $Custom, [switch] $Async, [switch] $HintDemo, [switch] $Compact, [switch] $TransientData, [switch] $Repaint, [switch] $DebugPrompt, [switch] $WithoutEditor)
 
 $ErrorActionPreference = 'Stop'
 Import-Module $ModulePath -Force
 Import-Module PSReadLine
+if ($WithoutEditor) {
+    Remove-Module PSReadLine
+    $before = [bool](Get-Module PSReadLine)
+    Enable-ConsoleFormatting -Include Prompt -Exclude Output,FormatCommands,Errors,Streams,ReadLine
+    $after = [bool](Get-Module PSReadLine)
+    Disable-ConsoleFormatting -Feature Prompt
+    [Console]::WriteLine(('EDITOR_LOADED_BEFORE={0}|AFTER={1}' -f $before,$after))
+    return
+}
 $global:CMPSReadLineVersion = (Get-Module PSReadLine).Version
 Set-PSReadLineOption -HistorySaveStyle SaveNothing
 if ($global:CMPSReadLineVersion -ge [version]'2.1') { Set-PSReadLineOption -PredictionSource None }

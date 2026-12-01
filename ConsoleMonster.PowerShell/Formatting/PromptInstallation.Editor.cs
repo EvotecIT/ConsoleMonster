@@ -31,7 +31,7 @@ namespace ConsoleMonster.PowerShell {
         private void ConfigureInput(PSCmdlet cmdlet, TerminalProfile profile) {
             if (Console.IsInputRedirected || Console.IsOutputRedirected || profile.Mode != OutputMode.Interactive
                 || profile.IsAccessible || !DirectHost(cmdlet.Host)) { return; }
-            _editor = PromptEditorLease.Loaded(cmdlet);
+            _editor = PromptEditorLease.TryCreate(_snapshot.ReadLine);
             if (_editor == null) { return; }
             _editor.EnableDispatch(ApplyRepaint);
             _editor.Bind("Enter", "AcceptLine", Accept);
@@ -125,6 +125,7 @@ namespace ConsoleMonster.PowerShell {
             if (hint == _hint) { return; }
             _hint = hint;
             Interlocked.Exchange(ref _hintRepaints, 0);
+            if (hint != null) { _segmentsEngine.RefreshSegment(hint, _lastSnapshot, _configuration.Options(hint)); }
             DrawHint(editor, _lastSnapshot, current);
         }
 

@@ -19,7 +19,7 @@ namespace ConsoleMonster.Widgets {
         public PromptContext? Context { get; set; }
         /// <summary>Presentation, segment order and options for a snapshot-backed prompt.</summary>
         public PromptConfiguration Configuration { get; set; } = new PromptConfiguration();
-        /// <summary>A shared engine when asynchronous values should be available.</summary>
+        /// <summary>A shared engine whose cached values are read without starting a refresh.</summary>
         public PromptEngine? Engine { get; set; }
         /// <summary>The current provider path.</summary>
         public string Path { get; set; } = string.Empty;

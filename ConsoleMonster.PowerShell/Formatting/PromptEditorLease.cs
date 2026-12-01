@@ -25,9 +25,8 @@ namespace ConsoleMonster.PowerShell {
             _type = type; _instance = instance; _keys = keys; _bind = bind; _draw = draw; _buffer = buffer; _runspace = runspace;
         }
 
-        internal static PromptEditorLease? Loaded(PSCmdlet cmdlet) {
-            CommandInfo? command = cmdlet.InvokeCommand.GetCommand("PSReadLine\\Get-PSReadLineOption", CommandTypes.Cmdlet);
-            if (!(command is CmdletInfo editor) || editor.Module == null) { return null; }
+        internal static PromptEditorLease? TryCreate(CmdletInfo? editor) {
+            if (editor?.Module == null) { return null; }
             Type? type = editor.ImplementingType.Assembly.GetType("Microsoft.PowerShell.PSConsoleReadLine");
             if (type == null) { return null; }
             object? instance = type.GetField("_singleton", Fields)?.GetValue(null);

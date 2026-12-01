@@ -11,7 +11,6 @@ namespace ConsoleMonster.PowerShell {
     internal sealed class PromptRunspaceState {
         private const BindingFlags Members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         private static readonly object[] LastEntry = { 0L, 1L, new SwitchParameter(true) };
-        private static readonly object[] AzModule = { new[] { "Az.Accounts" }, false };
         private static readonly object?[] Running = { JobState.Running, null, false, false, false, null };
         private readonly object? _history;
         private readonly MethodInfo? _getHistory;
@@ -40,10 +39,14 @@ namespace ConsoleMonster.PowerShell {
             return ordinary + ((Invoke(_getAdapterJobs, _jobManager, Running) as ICollection<Job2>)?.Count ?? 0);
         }
 
-        internal string? AzureSubscription() {
-            var loaded = Invoke(_getModules, _modules, AzModule) as IEnumerable<PSModuleInfo>;
-            CmdletInfo? command = loaded?.Select(module => module.ExportedCmdlets.TryGetValue("Get-AzContext", out CmdletInfo? cmdlet) ? cmdlet : null)
+        internal CmdletInfo? LoadedCmdlet(string moduleName, string commandName) {
+            var loaded = Invoke(_getModules, _modules, new object[] { new[] { moduleName }, false }) as IEnumerable<PSModuleInfo>;
+            return loaded?.Select(module => module.ExportedCmdlets.TryGetValue(commandName, out CmdletInfo? cmdlet) ? cmdlet : null)
                 .FirstOrDefault(cmdlet => cmdlet != null);
+        }
+
+        internal string? AzureSubscription() {
+            CmdletInfo? command = LoadedCmdlet("Az.Accounts", "Get-AzContext");
             if (command == null) { return null; }
             using var query = System.Management.Automation.PowerShell.Create(RunspaceMode.CurrentRunspace);
             try {

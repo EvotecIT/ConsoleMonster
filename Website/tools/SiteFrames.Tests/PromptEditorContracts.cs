@@ -40,6 +40,23 @@ namespace SiteFrames.Tests {
         }
 
         [NativeEditorTheory]
+        [InlineData("EDITOR_LOADED_BEFORE=False|AFTER=False")]
+        public void InstallingThePromptLeavesAnUnloadedEditorAlone(string expected) {
+            string root = Repository();
+            string script = Path.Combine(root, "Website", "tools", "SiteFrames", "Capture", "PromptEditorProbe.ps1");
+            string module = Path.Combine(root, "Module", "ConsoleMonster.psd1");
+            foreach (PowerShellHost host in PowerShellHost.Available) {
+                var environment = PowerShellRunner.Environment("Dark", color: "none", mode: "interactive");
+                environment["CONSOLEMONSTER_DEVELOPMENT_CONFIGURATION"] = NativeEditorTheoryAttribute.Configuration;
+                string cast = string.Empty;
+                TerminalCapture.Run(host.Executable, new[] {
+                    "-NoLogo", "-NoProfile", "-File", script, "-ModulePath", module, "-WithoutEditor"
+                }, 120, 25, environment, root, TimeSpan.FromSeconds(15), recording: value => cast = value);
+                Assert.Contains(expected, cast);
+            }
+        }
+
+        [NativeEditorTheory]
         [InlineData("CM_ASYNC_BRANCH")]
         public void GitRefreshesOnTheEditorThreadBeforeTheFirstKey(string name) {
             string root = Repository();
