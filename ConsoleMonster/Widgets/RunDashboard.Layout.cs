@@ -72,7 +72,8 @@ namespace ConsoleMonster.Widgets {
             blocks.Add(new Block(90, 0, (slots + columns - 1) / columns, 0, body => RunningRows(running, slots, columns, body, context), pinned: true));
             CellMap? map = ShowMap ? Map(snapshot) : null;
             if (map != null) {
-                blocks.Add(new Block(70, 1, map.RowLabels.Count, 1, body => Titled("Checks by category · " + map.RowLabels.Count + " categories, " + map.ColumnLabels.Count + " targets", map, body)));
+                int mapRows = map.Measure(new Constraints(width), context).Height;
+                blocks.Add(new Block(70, 1, mapRows, Math.Min(2, mapRows), body => Titled("Checks by category · " + map.RowLabels.Count + " categories, " + map.ColumnLabels.Count + " targets", map, body)));
             }
             for (int i = 0; i < _sections.Count; i++) {
                 RunDashboardSection section = _sections[i];
@@ -81,9 +82,10 @@ namespace ConsoleMonster.Widgets {
                 if (section.MaxHeight > 0) { desired = Math.Min(desired, section.MaxHeight); }
                 blocks.Add(new Block(section.Priority, 2 + i, desired, Math.Min(1, desired), body => Titled(section.Title, content, body)));
             }
-            blocks.Add(new Block(20, 100, Math.Min(3, next.Length), 0, body => NextRows(next, body), pinned: true));
+            blocks.Add(new Block(20, 100, Math.Min(3, next.Length) + (next.Length > 3 ? 1 : 0), 0, body => NextRows(next, body), pinned: true));
             IGrouping<string, RunItemSnapshot>[] groups = snapshot.Items.Where(i => i.Item.Group.Length > 0).GroupBy(i => i.Item.Group).ToArray();
-            if (ShowGroups && groups.Length > 0) {
+            // The map's row labels carry each category's progress, so the group rows would repeat it.
+            if (ShowGroups && groups.Length > 0 && map == null) {
                 blocks.Add(new Block(30, 101, groups.Length, 0, body => GroupRows(groups, body), whole: true));
             }
             // The running and queued titles always keep their rows; then each part, by priority, takes its title and body.
@@ -99,15 +101,31 @@ namespace ConsoleMonster.Widgets {
                 block.Body = body;
                 remaining -= title + body;
             }
-            return blocks.Where(b => b.Body >= 0).OrderBy(b => b.Order).Select(b => b.Render(b.Body)).ToList();
+            List<IWidget> parts = blocks.Where(b => b.Body >= 0).OrderBy(b => b.Order).Select(b => b.Render(b.Body)).ToList();
+            // A blank row before each part and before the pinned problems when the height allows all of them; gaps go first
+            // when it is short, so the parts keep their rows.
+            if (parts.Count == 0 || remaining < parts.Count + 1) { return parts; }
+            List<IWidget> spaced = new List<IWidget>();
+            foreach (IWidget part in parts) { spaced.Add(Line(string.Empty)); spaced.Add(part); }
+            spaced.Add(Line(string.Empty));
+            return spaced;
         }
 
         // One row per category, one cell per target: the worst outcome of the items there.
         private static CellMap? Map(RunSnapshot snapshot) {
             if (!snapshot.Items.Any(i => i.Item.Group.Length > 0 && i.Item.Target.Length > 0)) { return null; }
-            CellMap map = new CellMap("run-map") { ShowLegend = false, SpinRunning = false };
-            foreach (IGrouping<(string Group, string Target), RunItemSnapshot> cell in snapshot.Items.Where(i => i.Item.Group.Length > 0 && i.Item.Target.Length > 0).GroupBy(i => (i.Item.Group, i.Item.Target))) {
+            CellMap map = new CellMap("run-map") { ShowLegend = false, SpinRunning = false, ShowColumnLabels = true };
+            RunItemSnapshot[] mapped = snapshot.Items.Where(i => i.Item.Group.Length > 0 && i.Item.Target.Length > 0).ToArray();
+            foreach (IGrouping<(string Group, string Target), RunItemSnapshot> cell in mapped.GroupBy(i => (i.Item.Group, i.Item.Target))) {
                 map.Cell(cell.Key.Group, cell.Key.Target, Worst(cell.Select(i => i.Status)));
+            }
+            // Each row label ends with the category's progress ("Kerberos  4/6"), in place of the group rows.
+            Dictionary<string, string> progress = mapped.GroupBy(i => i.Item.Group).ToDictionary(g => g.Key, g => g.Count(i => RunTracker.IsTerminal(i.Status)) + "/" + g.Count());
+            int nameWidth = map.RowLabels.Max(name => Text.DisplayWidth.Measure(name));
+            int progressWidth = progress.Values.Max(value => value.Length);
+            for (int row = 0; row < map.RowLabels.Count; row++) {
+                string name = map.RowLabels[row];
+                map.RowLabels[row] = name + new string(' ', nameWidth - Text.DisplayWidth.Measure(name)) + "  " + progress[name].PadLeft(progressWidth);
             }
             return map;
         }
@@ -131,7 +149,7 @@ namespace ConsoleMonster.Widgets {
             string title = Workers > 0
                 ? "Running now · " + running.Length + " of " + Workers + " workers busy"
                 : "Running now · " + running.Length + " workers";
-            List<IWidget> rows = new List<IWidget> { Label(title) };
+            List<IWidget> rows = new List<IWidget> { SectionTitle(title) };
             string spin = context.Glyphs.SpinnerFrames.Count == 0 ? context.Glyphs.StatusSymbol(StatusKind.Running) : context.Glyphs.SpinnerFrames[(int)(context.Tick % context.Glyphs.SpinnerFrames.Count)];
             RunItemSnapshot?[] cells = running.Cast<RunItemSnapshot?>().Concat(Enumerable.Repeat<RunItemSnapshot?>(null, Math.Max(0, slots - running.Length))).ToArray();
             for (int i = 0; i < body; i++) {
@@ -140,22 +158,25 @@ namespace ConsoleMonster.Widgets {
             return new StackedRows(rows);
         }
 
+        // The next items, and "+ N more" on its own row when they do not all fit in two rows or more.
         private static IWidget NextRows(RunItemSnapshot[] next, int body) {
-            List<IWidget> rows = new List<IWidget> { Label("Up next · " + next.Length + " queued") };
-            foreach (RunItemSnapshot item in next.Take(body)) { rows.Add(Line("  " + ItemName(item), ThemeToken.Muted)); }
-            if (body > 0 && next.Length > body) { rows[rows.Count - 1] = Line("  " + ItemName(next[body - 1]) + " · + " + (next.Length - body) + " queued", ThemeToken.Muted); }
+            List<IWidget> rows = new List<IWidget> { SectionTitle("Up next · " + next.Length + " queued") };
+            // With one row the title's count says how many wait, so the row shows the next item rather than a count.
+            int shown = next.Length > body && body > 1 ? body - 1 : Math.Min(body, next.Length);
+            foreach (RunItemSnapshot item in next.Take(shown)) { rows.Add(Line("  " + ItemName(item), ThemeToken.Muted)); }
+            if (body > 1 && next.Length > shown) { rows.Add(Line("  + " + (next.Length - shown) + " more", ThemeToken.Muted)); }
             return new StackedRows(rows);
         }
 
         private static IWidget GroupRows(IGrouping<string, RunItemSnapshot>[] groups, int body) {
-            List<IWidget> rows = new List<IWidget> { Label(body > 0 ? "Groups" : "Groups · " + groups.Length + " categories") };
+            List<IWidget> rows = new List<IWidget> { SectionTitle(body > 0 ? "Groups" : "Groups · " + groups.Length + " categories") };
             foreach (IGrouping<string, RunItemSnapshot> group in groups.Take(body)) { rows.Add(new GroupRow(group.Key, group.ToArray())); }
             return new StackedRows(rows);
         }
 
         private static IWidget Titled(string title, IWidget content, int body) {
             List<IWidget> rows = new List<IWidget>();
-            if (title.Length > 0) { rows.Add(Label(title)); }
+            if (title.Length > 0) { rows.Add(SectionTitle(title)); }
             return new StackedRows(rows, content, body);
         }
 

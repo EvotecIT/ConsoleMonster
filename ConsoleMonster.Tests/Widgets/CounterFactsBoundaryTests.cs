@@ -69,20 +69,22 @@ namespace ConsoleMonster.Tests.Widgets {
         [Theory]
         [InlineData(3)]
         [InlineData(20)]
-        public void RunDashboard_HeaderAndGroupCountersMuteZeroAndSeparateSymbols(int height) {
+        public void RunDashboard_HeaderAndGroupCountersOmitZeroOutcomesAndSeparateSymbols(int height) {
             var tracker = new RunTracker(new[] { new RunItem("Backup", group: "Storage") }, () => TimeSpan.Zero);
             tracker.FinishItem(0, StatusKind.Pass);
             var context = Context(120);
             CellBuffer frame = FrameComposer.Compose(new RunDashboard(tracker), 120, height, context);
             string text = frame.ToPlainText();
+            // Passed and the total always show; outcomes that have not happened are left out.
+            Assert.DoesNotContain("0 fail", text);
+            Assert.DoesNotContain("✗ 0", text);
+            Assert.DoesNotContain("▲ 0", text);
             if (height == 3) {
-                Assert.Contains("1/1 · 0 fail · 0 warn", text);
-                HasTone(frame, "0 fail", context.Style(ThemeToken.Muted));
+                Assert.Contains("1/1", text);
             } else {
-                Assert.Contains("✓ 1 passed · ✗ 0 failed", text);
-                Assert.Contains("1/1 · ✓ 1 · ✗ 0 · ▲ 0", text);
-                HasTone(frame, "✗ 0", context.Style(ThemeToken.Muted));
-                HasTone(frame, "▲ 0", context.Style(ThemeToken.Muted));
+                Assert.Contains("✓ 1 passed", text);
+                Assert.Contains("1/1 · ✓ 1", text);
+                HasTone(frame, "✓ 1", context.Style(ThemeToken.Pass), skip: 2, bold: true);
             }
         }
 

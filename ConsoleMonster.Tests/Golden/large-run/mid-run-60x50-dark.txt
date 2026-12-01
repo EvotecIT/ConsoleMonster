@@ -42,7 +42,7 @@ Running now · 8 workers
   ⠼ Time synchronisation 144 · node-16 · collecting    2.8s
   ⠼ Directory replication 145 · node-01 · evaluating   2.6s
 Up next · 69 queued
-  DNS records 146 · node-02 · + 68 queued
+  DNS records 146 · node-02
 Groups · 4 categories
 Problems so far · 7 · + 5 more
 ✗ Directory replication 137 · node-09: Endpoint did not ans…

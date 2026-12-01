@@ -215,7 +215,8 @@ namespace ConsoleMonster.Widgets {
         /// <inheritdoc />
         public override Size Measure(Constraints constraints, RenderContext context) {
             int width = Math.Max(1, constraints.MaxWidth);
-            int rows = CellRows(Math.Max(1, width - LabelWidth())) + (ShowLegend && _cells.Count > 0 ? LegendRows(context, width).Count : 0);
+            int rows = CellRows(Math.Max(1, width - LabelWidth())) + (ShowLegend && _cells.Count > 0 ? LegendRows(context, width).Count : 0)
+                + HeaderRows(width);
             return new Size(width, Math.Min(rows, constraints.MaxHeight));
         }
 
@@ -225,13 +226,17 @@ namespace ConsoleMonster.Widgets {
                 return;
             }
             int labelWidth = LabelWidth();
+            ColumnHeader header = Header(region.Width);
             int perRow = PerRow(Math.Max(1, region.Width - labelWidth));
             int totalRows = (_cells.Count + perRow - 1) / perRow;
             int rows = MaxRows > 0 && totalRows > MaxRows ? MaxRows : totalRows;
             List<StyledLine> legend = ShowLegend ? LegendRows(context, region.Width) : new List<StyledLine>();
+            if (header.Key != null) {
+                legend.InsertRange(0, KeyLines(header.Key, region.Width, context));
+            }
             int legendRows = legend.Count;
             // The legend keeps its row; the "+N more" line takes one more only when cells are left out.
-            int room = Math.Max(0, region.Height - legendRows);
+            int room = Math.Max(0, region.Height - legendRows - (header.Labels != null ? 1 : 0));
             if (rows > room || rows < totalRows) {
                 rows = Math.Max(0, Math.Min(rows, room - 1));
             }
@@ -246,13 +251,25 @@ namespace ConsoleMonster.Widgets {
                     region.Write(0, y++, Localization.WidgetLabels.Format(context.Labels.EarlierCount, (first * perRow).ToString("N0", context.Culture)), context.Style(ThemeToken.Muted));
                 }
             }
+            if (header.Labels != null && y < region.Height) {
+                // The column names above the cells, each centred over its column.
+                Style muted = context.Style(ThemeToken.Muted);
+                for (int column = 0; column < header.Labels.Count; column++) {
+                    int x = labelWidth + column * header.Step;
+                    if (x >= region.Width) {
+                        break;
+                    }
+                    region.Write(x, y, TextWrapper.Truncate(StyledLine.From(header.Labels[column], muted), Math.Min(header.Step - 1, region.Width - x), context.Ellipsis));
+                }
+                y++;
+            }
             for (int row = first; row < first + rows; row++, y++) {
                 if (labelWidth > 0 && row < RowLabels.Count) {
                     region.Write(0, y, TextWrapper.Truncate(RowLabels[row] ?? string.Empty, labelWidth - 1, context.Ellipsis), context.Style(ThemeToken.Muted));
                 }
                 for (int column = 0; column < perRow; column++) {
                     int index = row * perRow + column;
-                    int x = labelWidth + column * (1 + Gap);
+                    int x = labelWidth + column * header.Step + header.Offset;
                     if (index >= _cells.Count || x >= region.Width) {
                         break;
                     }

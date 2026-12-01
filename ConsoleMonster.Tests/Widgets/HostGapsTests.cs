@@ -71,6 +71,14 @@ namespace ConsoleMonster.Tests.Widgets {
         }
 
         [Fact]
+        public void CellMap_ColumnLabels_NameTheColumnsOrNumberThemWithAKeyWhenNarrow() {
+            CellMap map = new CellMap { ShowLegend = false, ShowColumnLabels = true };
+            foreach (string target in new[] { "DC01", "DC02", "DC03" }) { map.Cell("Kerberos", target, StatusKind.Pass); }
+            Assert.Equal("         DC01 DC02 DC03\nKerberos  ✓    ✓    ✓", TestTerminal.RenderText(map, 40));
+            Assert.Equal("         1 2 3\nKerberos ✓ ✓ ✓\n1 DC01 · 2 DC02\n3 DC03", TestTerminal.RenderText(map, 20));
+        }
+
+        [Fact]
         public void SecretPrompt_ShowSecure_ReturnsAReadOnlySecureString() {
             RecordingSurface surface = new RecordingSurface(60, 10, true);
             SecureString secret = new SecretPrompt("Password").ShowSecure(PromptHarness.Options("\"hunter2\" Enter", surface));

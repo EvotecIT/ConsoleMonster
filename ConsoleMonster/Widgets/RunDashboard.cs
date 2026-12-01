@@ -53,8 +53,8 @@ namespace ConsoleMonster.Widgets {
                 ViewFacts totals = new ViewFacts();
                 if (region.Height > 1) { totals.Add(Title); }
                 totals.Add(snapshot.Done.ToString("N0", context.Culture) + "/" + snapshot.Total.ToString("N0", context.Culture), label: string.Empty);
-                totals.Add(new ViewFact(snapshot.Failed.ToString("N0", context.Culture), "fail", role: snapshot.Failed == 0 ? ThemeToken.Muted : ThemeToken.Fail));
-                totals.Add(new ViewFact(snapshot.Warned.ToString("N0", context.Culture), "warn", role: snapshot.Warned == 0 ? ThemeToken.Muted : ThemeToken.Warn));
+                if (snapshot.Failed > 0) { totals.Add(new ViewFact(snapshot.Failed.ToString("N0", context.Culture), "fail", role: ThemeToken.Fail)); }
+                if (snapshot.Warned > 0) { totals.Add(new ViewFact(snapshot.Warned.ToString("N0", context.Culture), "warn", role: ThemeToken.Warn)); }
                 totals.Render(region.Sub(0, 0, region.Width, 1), context);
                 if (region.Height == 1) { return; }
                 if (region.Height == 3) { Line(running.Length + " running · " + next.Length + " queued", ThemeToken.Muted).Render(region.Sub(0, 1, region.Width, 1), context); }
@@ -81,7 +81,7 @@ namespace ConsoleMonster.Widgets {
             int spare = Math.Max(0, region.Height - rows.Count - problemRows - (ShowKeys ? 1 : 0));
             rows.AddRange(Blocks(snapshot, running, next, spare, region.Width, context));
             int hidden = Math.Max(0, problems.Length - (problemRows - 1));
-            List<IWidget> pinned = new List<IWidget> { Label("Problems so far · " + problems.Length + (hidden > 0 ? " · + " + hidden + " more" : "")) };
+            List<IWidget> pinned = new List<IWidget> { SectionTitle("Problems so far · " + problems.Length + (hidden > 0 ? " · + " + hidden + " more" : "")) };
             int visible = Math.Max(0, problemRows - 1);
             foreach (RunItemSnapshot item in problems.Take(visible)) {
                 pinned.Add(Problem(item, context));
@@ -113,15 +113,43 @@ namespace ConsoleMonster.Widgets {
 
         internal static IWidget Counts(RunSnapshot snapshot, RenderContext context, bool compact = false, bool includeGlyphs = true) {
             ViewFacts facts = new ViewFacts();
-            foreach (var pair in new[] { (StatusKind.Pass, snapshot.Passed, "passed"), (StatusKind.Fail, snapshot.Failed, "failed"), (StatusKind.Error, snapshot.Errors, "errored"), (StatusKind.Warn, snapshot.Warned, "warnings"), (StatusKind.Investigate, snapshot.Investigate, "to investigate"), (StatusKind.Skip, snapshot.Skipped, "skipped"), (StatusKind.NotRun, snapshot.NotRun, "not run") }) {
-                // The outcomes most runs never have show only once they happen.
-                if (pair.Item2 == 0 && (pair.Item1 == StatusKind.Error || pair.Item1 == StatusKind.Investigate || pair.Item1 == StatusKind.NotRun)) { continue; }
-                string label = compact ? (pair.Item1 == StatusKind.Warn ? "warn" : pair.Item1.ToString().ToLowerInvariant()) : pair.Item3;
-                facts.Add(new ViewFact(pair.Item2.ToString("N0", context.Culture), label, caption: includeGlyphs ? context.Glyphs.StatusSymbol(pair.Item1) : null, role: pair.Item2 == 0 ? ThemeToken.Muted : pair.Item1.ToToken()));
+            foreach (var pair in new[] { (StatusKind.Pass, snapshot.Passed), (StatusKind.Fail, snapshot.Failed), (StatusKind.Error, snapshot.Errors), (StatusKind.Warn, snapshot.Warned), (StatusKind.Investigate, snapshot.Investigate), (StatusKind.Skip, snapshot.Skipped), (StatusKind.NotRun, snapshot.NotRun) }) {
+                // Passed always shows; every other outcome only once it happens.
+                if (pair.Item2 == 0 && pair.Item1 != StatusKind.Pass) { continue; }
+                string? caption = includeGlyphs ? context.Glyphs.StatusSymbol(pair.Item1) : null;
+                ThemeToken role = pair.Item2 == 0 ? ThemeToken.Muted : pair.Item1.ToToken();
+                if (compact) {
+                    facts.Add(new ViewFact(pair.Item2.ToString("N0", context.Culture), pair.Item1 == StatusKind.Warn ? "warn" : pair.Item1.ToString().ToLowerInvariant(), caption: caption, role: role));
+                    continue;
+                }
+                facts.Add(CountFact(pair.Item1, pair.Item2, caption, role, context));
             }
             return facts;
         }
 
+        // A count with its word in the render language, singular or plural ("1 warning", "3 warnings").
+        internal static ViewFact CountFact(StatusKind status, int count, string? caption, ThemeToken role, RenderContext context) {
+            Localization.WidgetLabels labels = context.Labels;
+            string format;
+            switch (status) {
+                case StatusKind.Pass: format = labels.TestsPassedCount; break;
+                case StatusKind.Fail: format = labels.FailedCount; break;
+                case StatusKind.Error: format = labels.ErrorCount; break;
+                case StatusKind.Warn: format = labels.Warnings(count); break;
+                case StatusKind.Investigate: format = labels.InvestigateCount; break;
+                case StatusKind.Skip: format = labels.SkippedCount; break;
+                case StatusKind.NotRun: format = labels.TestsNotRunCount; break;
+                default: format = "{0}"; break;
+            }
+            string number = count.ToString("N0", context.Culture);
+            // A label that puts the number first keeps the bold count and its word; another word order stays whole.
+            return format.StartsWith("{0} ", StringComparison.Ordinal)
+                ? new ViewFact(number, format.Substring(4), caption: caption, role: role)
+                : new ViewFact(Localization.WidgetLabels.Format(format, number), string.Empty, caption: caption, role: role);
+        }
+
+        // A section title in the Title role (bold, the text colour), so it stands apart from the muted rows below it.
+        internal static IWidget SectionTitle(string text) => new TextBlock(Markup.Escape(text)) { IsMarkup = true, Role = ThemeToken.Title, Overflow = TextOverflow.Ellipsis };
         internal static IWidget Label(string text) => new TextBlock("[bold]" + Markup.Escape(text) + "[/]") { IsMarkup = true, Role = ThemeToken.Muted, Overflow = TextOverflow.Ellipsis };
         internal static IWidget Line(string text, ThemeToken role = ThemeToken.Text) => new TextBlock(Markup.Escape(text)) { IsMarkup = true, Role = role, Overflow = TextOverflow.Ellipsis };
         internal static string ItemName(RunItemSnapshot item) => item.Item.DisplayName;

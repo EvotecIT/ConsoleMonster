@@ -76,9 +76,12 @@ namespace ConsoleMonster.Tests.Live {
             tracker.FinishItem(2, StatusKind.Pass);
             string text = TestTerminal.RenderText(new RunDashboard(tracker) { ShowMap = true, ShowGroups = false }, 80, 24);
             Assert.Contains("Checks by category · 2 categories, 2 targets", text);
-            // Kerberos: DC01 has a pass and an error (the error shows), DC02 passed. DNS has no DC02 check.
-            Assert.Contains("Kerberos ‼ ✓", text);
-            Assert.Contains("DNS      ○ ·", text);
+            // The targets head their columns, each row label ends with the category's progress, and the group rows are
+            // left out. Kerberos: DC01 has a pass and an error (the error shows), DC02 passed. DNS has no DC02 check.
+            Assert.Contains("              DC01 DC02", text);
+            Assert.Contains("Kerberos  3/3  ‼    ✓", text);
+            Assert.Contains("DNS       0/1  ○    ·", text);
+            Assert.DoesNotContain("Groups", text);
         }
 
         [Fact]
@@ -107,6 +110,31 @@ namespace ConsoleMonster.Tests.Live {
             Assert.Contains("1 passed so far", TestTerminal.RenderText(dashboard, 80, 24));
             tracker.FinishItem(1, StatusKind.Pass);
             Assert.Contains("2 passed so far", TestTerminal.RenderText(dashboard, 80, 24));
+        }
+
+        [Fact]
+        public void Render_SpareHeight_SeparatesPartsWithBlankRowsThatGoFirstWhenShort() {
+            RunTracker tracker = Tracker();
+            tracker.FinishItem(0, StatusKind.Warn, "slow");
+            RunDashboard dashboard = new RunDashboard(tracker) { ShowGroups = false }.Section("Score so far", new TextBlock("score line"));
+            string[] tall = TestTerminal.RenderText(dashboard, 80, 30).Split('\n');
+            foreach (string title in new[] { "Running now", "Score so far", "Up next", "Problems so far" }) {
+                int row = System.Array.FindIndex(tall, line => line.StartsWith(title, StringComparison.Ordinal));
+                Assert.True(row > 0 && tall[row - 1].Trim().Length == 0, title);
+            }
+            string[] tight = TestTerminal.RenderText(dashboard, 80, 12).Split('\n');
+            int score = System.Array.FindIndex(tight, line => line.StartsWith("Score so far", StringComparison.Ordinal));
+            Assert.True(score > 0 && tight[score - 1].Trim().Length > 0);
+            // One warning reads in the singular, and outcomes that have not happened are left out.
+            Assert.Contains("▲ 1 warning", string.Join("\n", tall));
+            Assert.DoesNotContain("✗ 0", string.Join("\n", tall));
+        }
+
+        [Fact]
+        public void Render_QueueLongerThanItsRows_PutsTheRestOnItsOwnLine() {
+            string text = TestTerminal.RenderText(new RunDashboard(Tracker()) { ShowGroups = false }, 80, 30);
+            Assert.Contains("  Kerberos check · DC01\n", text);
+            Assert.Contains("\n  + 3 more\n", text);
         }
 
         [Fact]

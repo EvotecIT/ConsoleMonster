@@ -97,7 +97,7 @@ namespace ConsoleMonster.Tests.Live {
         [InlineData(120, false, 20)]
         [InlineData(60, true, 20)]
         [InlineData(120, true, 20)]
-        public void DashboardCountersDimZeroAndColourPositiveValues(int width, bool light, int height) {
+        public void DashboardCountersOmitZeroOutcomesAndColourPositiveValues(int width, bool light, int height) {
             var states = new[] { StatusKind.Pass, StatusKind.Fail, StatusKind.Warn, StatusKind.Skip };
             var tokens = new[] { ThemeToken.Pass, ThemeToken.Fail, ThemeToken.Warn, ThemeToken.Skip };
             var tracker = new RunTracker(states.Select(state => new RunItem(state.ToString(), group: "Checks")));
@@ -107,12 +107,19 @@ namespace ConsoleMonster.Tests.Live {
                 if (count > 0) { for (int i = 0; i < states.Length; i++) { tracker.FinishItem(i, states[i]); } }
                 CellBuffer frame = FrameComposer.Compose(dashboard, width, height, context);
                 string[] rows = frame.ToPlainText().Split('\n');
-                int header = Array.FindIndex(rows, row => row.Contains(" fail"));
+                int header = Array.FindIndex(rows, row => height <= 3 ? row.Contains("/4") : row.Contains(" pass"));
                 int group = Array.FindIndex(rows, row => row.StartsWith("Checks ", StringComparison.Ordinal));
                 Assert.True(header >= 0);
                 if (height >= 7) { Assert.True(group >= 0); }
                 for (int i = 0; i < states.Length; i++) {
                     if (height <= 3 && states[i] != StatusKind.Fail && states[i] != StatusKind.Warn) { continue; }
+                    // Passed always shows (muted at zero); every other outcome only once it happens.
+                    if (count == 0 && states[i] != StatusKind.Pass) {
+                        string zero = height >= 7 ? context.Glyphs.StatusSymbol(states[i]) + " 0" : "0 " + (states[i] == StatusKind.Warn ? "warn" : states[i].ToString().ToLowerInvariant());
+                        Assert.DoesNotContain(zero, rows[header]);
+                        if (group >= 0) { Assert.DoesNotContain(context.Glyphs.StatusSymbol(states[i]) + " 0", rows[group]); }
+                        continue;
+                    }
                     var style = context.Style(count == 0 ? ThemeToken.Muted : tokens[i]);
                     string glyph = context.Glyphs.StatusSymbol(states[i]);
                     string headerCount = height >= 7 ? glyph + " " + count : count + " " + (states[i] == StatusKind.Warn ? "warn" : states[i].ToString().ToLowerInvariant());
@@ -124,7 +131,7 @@ namespace ConsoleMonster.Tests.Live {
                         Assert.Equal(height >= 7 && cell == x ? context.Style(ThemeToken.Muted).Color : style.Color, frame[cell, header].Style.Color);
                         if (char.IsDigit(character)) Assert.True((frame[cell, header].Style.Decoration & TextDecoration.Bold) != 0);
                     }
-                    if (height < 7 || states[i] == StatusKind.Skip) { continue; }
+                    if (height < 7) { continue; }
                     string groupCount = glyph + " " + count;
                     x = rows[group].IndexOf(groupCount, StringComparison.Ordinal);
                     Assert.True(x >= 0);

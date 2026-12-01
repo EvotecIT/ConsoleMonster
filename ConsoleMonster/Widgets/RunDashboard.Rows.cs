@@ -44,9 +44,10 @@ namespace ConsoleMonster.Widgets {
                 int barWidth = Math.Min(24, Math.Max(0, region.Width - labelWidth - 40));
                 Bar(region.Sub(labelWidth + 1, 0, barWidth, 1), context, done, _items.Length);
                 ViewFacts facts = new ViewFacts().Add(done.ToString("N0", context.Culture) + "/" + _items.Length.ToString("N0", context.Culture), label: string.Empty);
-                foreach (StatusKind state in new[] { StatusKind.Pass, StatusKind.Fail, StatusKind.Error, StatusKind.Warn, StatusKind.Investigate }) {
+                foreach (StatusKind state in new[] { StatusKind.Pass, StatusKind.Fail, StatusKind.Error, StatusKind.Warn, StatusKind.Investigate, StatusKind.Skip, StatusKind.NotRun }) {
                     int count = _items.Count(i => i.Status == state);
-                    if (count == 0 && (state == StatusKind.Error || state == StatusKind.Investigate)) { continue; }
+                    // Passed always shows; every other outcome only once it happens, as on the counts line.
+                    if (count == 0 && state != StatusKind.Pass) { continue; }
                     facts.Add(new ViewFact(count.ToString("N0", context.Culture), label: string.Empty, caption: context.Glyphs.StatusSymbol(state), role: count == 0 ? ThemeToken.Muted : state.ToToken()));
                 }
                 facts.Render(region.Sub(labelWidth + barWidth + 2, 0, Math.Max(0, region.Width - labelWidth - barWidth - 2), 1), context);
