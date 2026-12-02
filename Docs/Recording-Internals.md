@@ -4,6 +4,17 @@ How session recording redacts output and how export pacing computes reading time
 [Recording and replay](https://consolemonster.dev/docs/recording/) page covers what to run; this file keeps the mechanics
 behind it.
 
+## The recorded child session
+
+`Invoke-ConsoleRecording` runs its script in a PowerShell child on a pseudo-terminal, so the child has a real console.
+The script runs the way lines typed at the prompt do: each top-level statement is a separate submission whose output
+goes through the `Out-Default` in effect when the statement starts, marked as the host's own output. A module imported
+on one line therefore has its default views on the next, exactly as in the console. (Run as one pipeline, the whole
+script's output went through the `Out-Default` resolved before the script imported anything, so registered default views
+never engaged.) A script that needs one scope (a `param()` block, `begin` or `process` blocks, a top-level `trap` or
+`return`) runs as a single submission in its own child scope. Default views still follow the console rules inside the
+recording: clear `CI` and similar variables in the script when recording on a build agent.
+
 ## Redaction
 
 Redaction runs before writing the cast or chapter metadata, including secrets split across reads or colour codes. Long

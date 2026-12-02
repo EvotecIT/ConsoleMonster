@@ -89,6 +89,28 @@
         (($exported -split "`n")[0] | ConvertFrom-Json).version | Should -Be 2
     }
 
+    It 'records product default views as the console shows them and explains output that stays native' {
+        $text = Join-Path $TestDrive 'product-views.txt'
+        $product = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'Fixtures/GenericViews/SampleProduct.psm1'))
+        # Each line runs as its own submission, so the module imported on the first line has its views on the next.
+        $source = [scriptblock]::Create(@"
+foreach (`$name in 'CI', 'TF_BUILD', 'GITHUB_ACTIONS', 'GITLAB_CI', 'CODEX_CI', 'CONSOLEMONSTER_DEFAULT_VIEWS') { [Environment]::SetEnvironmentVariable(`$name, `$null) }
+Import-Module '$($product.Replace("'", "''"))'
+Get-SampleComputer
+Get-SampleProcess -Count 300
+`$VerbosePreference = 'Continue'
+& { Get-SampleIdentity | Out-Default }
+"@)
+        Invoke-ConsoleRecording $source -Path $text -Width 120 -Height 40 | Out-Null
+        $recorded = Get-Content -LiteralPath $text -Raw
+        $recorded | Should -Match 'Name\s+SamAccountName\s+DomainName'
+        $recorded | Should -Match 'KIOSK-07\$.*never'
+        $recorded | Should -Not -Match 'SamAccountName\s*:'
+        # Three hundred rows draw the first fifty as soon as they arrive and count the rest.
+        $recorded | Should -Match '\+250 more'
+        $recorded | Should -Match "view 'SampleProduct.Generic' used native formatting because the output is not the host"
+    }
+
     It 'labels the limited fallback and records PowerShell streams and chapters' {
         $destination = Join-Path $TestDrive 'fallback.html'
         Invoke-ConsoleRecording {
