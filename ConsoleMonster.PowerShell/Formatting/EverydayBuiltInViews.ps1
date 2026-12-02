@@ -480,12 +480,13 @@ if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
             'Microsoft.Management.Infrastructure.CimInstance#MSFT_NetAdapter'
         )
         Group = 'NetAdapter'
+        # The link speed outlasts the MAC address at narrow widths; an adapter that is not present is muted.
         Property = @(
             @{ Label = 'Name'; Expression = 'Name'; Priority = 10 }
-            @{ Label = 'Status'; Expression = { [string] $_.Status }; Presenter = 'StatusWord'; Priority = 8 }
-            'MacAddress'
-            'LinkSpeed'
-            @{ Label = 'Description'; Expression = 'InterfaceDescription'; Overflow = 'Truncate' }
+            @{ Label = 'Status'; Expression = { [string] $_.Status }; Presenter = 'StatusWord'; Priority = 9; Role = @{ Equals = 'Not Present'; Role = 'Muted' } }
+            @{ Label = 'LinkSpeed'; Expression = { if ([string] $_.Status -eq 'Up') { $_.LinkSpeed } }; Alignment = 'Right'; Priority = 8 }
+            @{ Label = 'MacAddress'; Expression = 'MacAddress'; Priority = 6 }
+            @{ Label = 'Description'; Expression = 'InterfaceDescription'; Overflow = 'Truncate'; Priority = 5 }
         )
     }
     @{
@@ -522,41 +523,53 @@ if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
             }; Priority = 9; MaxLines = 2 }
         )
     }
+    # Test-NetConnection: only the checks that ran. A port test skips the ping when the port answers, so neither a
+    # skipped ping nor a TCP result without -Port is reported as a failure.
     @{
-        TypeName = 'NetConnectionResults'
+        TypeName = 'TestNetConnectionResult'
         Group = 'NetConnection'
+        SingleRecord = $true
+        HideEmptyColumns = $true
         Property = @(
-            @{ Label = 'ComputerName'; Expression = 'ComputerName'; Priority = 10 }
-            @{ Label = 'RemoteAddress'; Expression = { [string] $_.RemoteAddress } }
-            'RemotePort'
-            @{ Label = 'Interface'; Expression = 'InterfaceAlias' }
-            @{
-                Label = 'Ping'
-                Expression = {
-                    $result = $_.PSObject.Properties['PingSucceeded']
-                    if ($result -and $null -ne $result.Value) {
-                        if ($result.Value) { 'Success' } else { 'Failed' }
-                    }
-                }
-                Presenter = 'StatusWord'
-            }
-            @{
-                Label = 'TCP'
-                Expression = {
-                    $result = $_.PSObject.Properties['TcpTestSucceeded']
-                    if ($result -and $null -ne $result.Value) {
-                        if ($result.Value) { 'Success' } else { 'Failed' }
-                    }
-                }
-                Presenter = 'StatusWord'
-            }
+            @{ Label = 'Computer'; Expression = 'ComputerName'; Priority = 10 }
+            @{ Label = 'Address'; Expression = { $address = $_.PSObject.Properties['RemoteAddress']; if ($address -and $address.Value) { [string] $address.Value } }; Priority = 9 }
+            @{ Label = 'Port'; Expression = { $port = $_.PSObject.Properties['RemotePort']; if ($port -and $port.Value -gt 0) { $port.Value } }; Alignment = 'Right'; Priority = 8 }
+            @{ Label = 'Name lookup'; Expression = {
+                $lookup = $_.PSObject.Properties['NameResolutionSucceeded']
+                if ($lookup -and $lookup.Value -eq $false) { 'Failed' }
+            }; Presenter = 'StatusWord'; Priority = 9 }
+            @{ Label = 'Ping'; Expression = {
+                $result = $_.PSObject.Properties['PingSucceeded']
+                $reply = $_.PSObject.Properties['PingReplyDetails']
+                # A ping is skipped only when a port was given and it answered; any other ping that did not succeed failed.
+                $port = $_.PSObject.Properties['RemotePort']
+                $tcp = $_.PSObject.Properties['TcpTestSucceeded']
+                $skipped = $port -and $port.Value -gt 0 -and $tcp -and $tcp.Value -eq $true -and -not ($reply -and $null -ne $reply.Value)
+                if ($result -and $result.Value) { 'Success' } elseif ($result -and -not $skipped) { 'Failed' }
+            }; Presenter = 'StatusWord'; Priority = 8 }
+            @{ Label = 'Latency (ms)'; Expression = {
+                $result = $_.PSObject.Properties['PingSucceeded']
+                $reply = $_.PSObject.Properties['PingReplyDetails']
+                if ($result -and $result.Value -and $reply -and $null -ne $reply.Value) { $reply.Value.RoundtripTime }
+            }; Alignment = 'Right'; Priority = 6 }
+            @{ Label = 'TCP'; Expression = {
+                $port = $_.PSObject.Properties['RemotePort']
+                $result = $_.PSObject.Properties['TcpTestSucceeded']
+                if ($port -and $port.Value -gt 0 -and $result -and $null -ne $result.Value) { if ($result.Value) { 'Success' } else { 'Failed' } }
+            }; Presenter = 'StatusWord'; Priority = 9 }
+            @{ Label = 'Interface'; Expression = 'InterfaceAlias'; Priority = 5 }
+            @{ Label = 'Source'; Expression = {
+                $source = $_.PSObject.Properties['SourceAddress']
+                if ($source -and $source.Value) { $ip = $source.Value.PSObject.Properties['IPAddress']; if ($ip) { [string] $ip.Value } else { [string] $source.Value } }
+            }; Priority = 4 }
         )
     }
 }
 
 # The views below match only the objects their commands return, so they register everywhere; synthetic objects test them on any platform.
 
-# Hashtable entries and Get-ChildItem Env:. Path lists (PATH, PSModulePath, ...DIRS) show one folder per line, missing folders muted.
+# Hashtable entries and Get-ChildItem Env:. Path lists (PATH, PSModulePath, ...DIRS) show one folder per line, missing folders
+# muted, and secrets (by name or shape) are masked.
 @{
     TypeName = 'System.Collections.DictionaryEntry'
     Group = 'DictionaryEntry'
@@ -565,6 +578,9 @@ if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
         @{ Label = 'Value'; Expression = {
             $value = $_.Value
             $name = [string] $_.Key
+            # Passwords, tokens and keys by name or shape are masked on the screen; the entry keeps its value.
+            $shown = ([ConsoleMonster.Terminal].Assembly.GetType('ConsoleMonster.Values.SecretValues'))::Display($name, $value)
+            if ($value -is [string] -and $shown -isnot [string]) { return $shown }
             if ($value -isnot [string] -or [string] $_.PSDrive -ne 'Env' -or $name -notmatch '(?i)path$|dirs$' -or $value.IndexOf([IO.Path]::PathSeparator) -lt 0) { return $value }
             $lines = foreach ($folder in $value.Split([IO.Path]::PathSeparator)) {
                 if (-not $folder) { continue }
@@ -704,33 +720,26 @@ if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
     HideEmptyColumns = $true
 }
 
-# Get-ChildItem HKLM:\... : each key with its subkey count and its first values as name = data, under the parent key.
+# Get-ChildItem HKLM:\... and Get-Item: each key with its subkey and value counts and its values as name, type and data
+# (default value first, secrets masked), under the parent key. RegistryValues reads them through the key's own methods.
 @{
     TypeName = 'Microsoft.Win32.RegistryKey'
     Group = 'RegistryKey'
-    Title = { 'Hive: ' + (([string] $_.PSParentPath) -replace '^Microsoft\.PowerShell\.Core\\Registry::', '') }
+    Title = {
+        # The parent as the drive names it (HKLM:\SOFTWARE), so it can be typed back.
+        $parent = ([string] $_.PSParentPath) -replace '^Microsoft\.PowerShell\.Core\\Registry::', ''
+        $drive = $_.PSDrive
+        $root = if ($drive -is [System.Management.Automation.PSDriveInfo] -and $drive.Root) { $drive.Root.TrimEnd('\') }
+        if ($root -and ($parent -eq $root -or $parent.StartsWith($root + '\', [StringComparison]::OrdinalIgnoreCase))) {
+            $parent = $drive.Name + ':\' + $parent.Substring($root.Length).TrimStart('\')
+        }
+        $parent
+    }
     Property = @(
         @{ Label = 'Name'; Expression = { if ($_.PSChildName) { $_.PSChildName } else { ([string] $_.Name).Split('\')[-1] } }; Priority = 10 }
         @{ Label = 'Subkeys'; Expression = 'SubKeyCount'; Alignment = 'Right'; Priority = 7 }
-        @{ Label = 'Values'; Expression = {
-            $key = $_
-            $tidy = { param($text) ([string] $text).Replace('[', '[[').Replace(']', ']]') }
-            $names = @(try { $key.GetValueNames() } catch { })
-            $shown = [Math]::Min(5, $names.Count)
-            $lines = [Collections.Generic.List[string]]::new()
-            for ($i = 0; $i -lt $shown; $i++) {
-                $name = $names[$i]
-                # Assigned inside try: a byte[] emitted from it would be enumerated into separate values.
-                $data = $null
-                try { $data = $key.GetValue($name, $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames) } catch { }
-                $text = if ($data -is [byte[]]) { (($data | Select-Object -First 16 | ForEach-Object { $_.ToString('x2') }) -join ' ') + $(if ($data.Length -gt 16) { ' …' }) }
-                    elseif ($data -is [array]) { $data -join ', ' } else { [string] $data }
-                if ($text.Length -gt 80) { $text = $text.Substring(0, 79) + '…' }
-                $lines.Add('[muted]' + (& $tidy $(if ($name) { $name } else { '(default)' })) + ' =[/] ' + (& $tidy $text))
-            }
-            if ($names.Count -gt $shown) { $lines.Add('[muted]+' + ($names.Count - $shown) + ' more[/]') }
-            if ($lines.Count) { ([ConsoleMonster.Terminal].Assembly.GetType('ConsoleMonster.Widgets.TableCell'))::new(($lines -join "`n")) }
-        }; MaxLines = 0; Priority = 8 }
+        @{ Label = 'Values'; Expression = { ([ConsoleMonster.PowerShell.ConsoleViewRegistration].Assembly.GetType('ConsoleMonster.PowerShell.RegistryValues'))::ValueCount($_) }; Alignment = 'Right'; Priority = 6 }
+        @{ Label = 'Data'; Expression = { ([ConsoleMonster.PowerShell.ConsoleViewRegistration].Assembly.GetType('ConsoleMonster.PowerShell.RegistryValues'))::KeyLines($_) }; MaxLines = 0; Overflow = 'Truncate'; Priority = 8 }
     )
 }
 
@@ -786,5 +795,205 @@ if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
             }
             $path
         }; Overflow = 'TruncateMiddle'; Priority = 8 }
+    )
+}
+
+# Get-CimInstance / Get-WmiObject Win32_Service: the Get-Service columns plus the process id, the account and the exit code
+# of a service that stopped with an error. 1077 (not started since boot) is not an error.
+@{
+    TypeName = @(
+        'Microsoft.Management.Infrastructure.CimInstance#root/cimv2/Win32_Service'
+        'Microsoft.Management.Infrastructure.CimInstance#Win32_Service'
+        'System.Management.ManagementObject#root\cimv2\Win32_Service'
+    )
+    Group = 'Win32Service'
+    HideEmptyColumns = $true
+    Property = @(
+        @{ Label = 'Status'; Expression = { [string] $_.State }; Presenter = 'StatusWord'; Priority = 9 }
+        @{ Label = 'Name'; Expression = 'Name'; Priority = 10 }
+        @{ Label = 'DisplayName'; Expression = 'DisplayName'; MaxLines = 1; Overflow = 'Truncate'; Priority = 6 }
+        @{ Label = 'StartType'; Expression = {
+            $start = switch ([string] $_.StartMode) { 'Auto' { 'Automatic' } default { $_ } }
+            $delayed = $_.PSObject.Properties['DelayedAutoStart']
+            if ($start -eq 'Automatic' -and $delayed -and $delayed.Value) { $start = 'Automatic (delayed)' }
+            if ($start -like 'Automatic*' -and [string] $_.State -ne 'Running') { '[warn]' + $start + '[/]' } else { $start }
+        }; Presenter = 'Markup'; Priority = 7 }
+        @{ Label = 'PID'; Expression = { if ($_.ProcessId -gt 0) { $_.ProcessId } }; Presenter = 'Identifier'; Priority = 5 }
+        @{ Label = 'Exit code'; Expression = {
+            # Both codes are UInt32. 1077 (never started) is a Windows code; 1066 points to the service's own code.
+            $code = [long] $_.ExitCode
+            if ([string] $_.State -eq 'Stopped' -and $code -ne 0 -and $code -ne 1077) {
+                if ($code -eq 1066) { [long] $_.ServiceSpecificExitCode } else { $code }
+            }
+        }; Alignment = 'Right'; Role = @{ Above = 0; Role = 'Fail' }; Priority = 8 }
+        @{ Label = 'Account'; Expression = 'StartName'; Overflow = 'Truncate'; Priority = 4 }
+    )
+}
+
+# Get-CimInstance / Get-WmiObject Win32_Process: the Get-Process columns plus when each started and its command line.
+@{
+    TypeName = @(
+        'Microsoft.Management.Infrastructure.CimInstance#root/cimv2/Win32_Process'
+        'Microsoft.Management.Infrastructure.CimInstance#Win32_Process'
+        'System.Management.ManagementObject#root\cimv2\Win32_Process'
+    )
+    Group = 'Win32Process'
+    HideEmptyColumns = $true
+    Property = @(
+        @{ Label = 'Id'; Expression = 'ProcessId'; Alignment = 'Right'; Priority = 9 }
+        @{ Label = 'Name'; Expression = 'Name'; Priority = 10 }
+        @{ Label = 'Memory'; Expression = { if ($null -ne $_.WorkingSetSize) { [uint64] $_.WorkingSetSize } }; Presenter = 'BytesBar'; Priority = 8 }
+        @{ Label = 'Handles'; Expression = 'HandleCount'; Alignment = 'Right'; Priority = 5 }
+        @{ Label = 'Started'; Expression = {
+            $date = $_.CreationDate
+            # Get-WmiObject returns DMTF text; Get-CimInstance returns dates.
+            if ($date -is [string]) { if ($date) { try { [Management.ManagementDateTimeConverter]::ToDateTime($date) } catch { } } } else { $date }
+        }; Presenter = 'DateRelative'; Priority = 6 }
+        @{ Label = 'CommandLine'; Expression = { (([string] $_.CommandLine) -replace '\s+', ' ').Trim() }; MaxLines = 1; Overflow = 'Truncate'; Priority = 4 }
+    )
+}
+
+# Get-ScheduledTaskInfo: when each task last ran and how that went, read from the scheduler's result code, and when it
+# runs next. Codes that are not errors (still running, never run) are named instead of shown as numbers.
+@{
+    TypeName = @(
+        'Microsoft.Management.Infrastructure.CimInstance#Root/Microsoft/Windows/TaskScheduler/MSFT_TaskDynamicInfo'
+        'Microsoft.Management.Infrastructure.CimInstance#MSFT_TaskDynamicInfo'
+    )
+    Group = 'ScheduledTaskInfo'
+    HideEmptyColumns = $true
+    Property = @(
+        @{ Label = 'Task'; Expression = {
+            $path = [string] $_.TaskPath
+            $name = ([string] $_.TaskName).Replace('[', '[[').Replace(']', ']]')
+            if ($path -and $path -ne '\') { '[muted]' + $path.Replace('[', '[[').Replace(']', ']]') + '[/]' + $name } else { $name }
+        }; Presenter = 'Markup'; Overflow = 'TruncateMiddle'; Priority = 10 }
+        @{ Label = 'Last run'; Expression = {
+            $time = $_.LastRunTime
+            # The scheduler reports 1999-11-30 for a task that has never run.
+            if ($time -is [datetime] -and $time.Year -ge 2000) { $time } else { 'never' }
+        }; Presenter = 'DateRelative'; Priority = 8 }
+        @{ Label = 'Result'; Expression = {
+            $time = $_.LastRunTime
+            if (-not ($time -is [datetime] -and $time.Year -ge 2000)) { return }
+            switch ([uint32] $_.LastTaskResult) {
+                0 { 'Success' } 267008 { 'Ready' } 267009 { 'Running' } 267010 { 'Disabled' } 267011 { 'Not yet run' }
+                267012 { 'No more runs' } 267014 { 'Terminated' } 267045 { 'Queued' } 2147750687 { 'Already running' }
+                2147946720 { 'Refused' } 3221225786 { 'Interrupted' } default { 'Failed' }
+            }
+        }; Presenter = 'StatusWord'; Priority = 9; Role = @(
+            foreach ($word in 'Terminated', 'Already running', 'Refused', 'Interrupted') { @{ Equals = $word; Role = 'Warn' } }
+            foreach ($word in 'Not yet run', 'No more runs', 'Queued') { @{ Equals = $word; Role = 'Muted' } }
+        ) }
+        @{ Label = 'Code'; Expression = {
+            $code = [uint32] $_.LastTaskResult
+            $known = 0, 267008, 267009, 267010, 267011, 267012, 267014, 267045, 2147750687, 2147946720, 3221225786
+            $time = $_.LastRunTime
+            if ($time -is [datetime] -and $time.Year -ge 2000 -and $known -notcontains $code) { if ($code -lt 65536) { [string] $code } else { '0x' + $code.ToString('X8') } }
+        }; Alignment = 'Right'; Priority = 6 }
+        @{ Label = 'Next run'; Expression = { if ($_.NextRunTime -is [datetime]) { $_.NextRunTime } }; Presenter = 'DateRelative'; Priority = 7 }
+        @{ Label = 'Missed'; Expression = { if ($_.NumberOfMissedRuns -gt 0) { $_.NumberOfMissedRuns } }; Alignment = 'Right'; Role = @{ Above = 0; Role = 'Warn' }; Priority = 5 }
+    )
+}
+
+# Get-LocalGroupMember: who is in the group, what kind of account it is and where it comes from. A member Windows cannot
+# resolve (a deleted or cloud account shown as its SID) is marked.
+@{
+    TypeName = 'Microsoft.PowerShell.Commands.LocalPrincipal'
+    Group = 'LocalPrincipal'
+    Property = @(
+        @{ Label = 'Name'; Expression = {
+            $name = ([string] $_.Name).Replace('[', '[[').Replace(']', ']]')
+            if ($name -match '^S-1-\d+(-\d+)+$') { '[warn]Unresolved[/] [muted]' + $name + '[/]' } else { $name }
+        }; Presenter = 'Markup'; Overflow = 'Truncate'; MaxWidth = 44; Priority = 10 }
+        @{ Label = 'Class'; Expression = { [string] $_.ObjectClass }; Presenter = 'Chip'; Priority = 8 }
+        @{ Label = 'Source'; Expression = {
+            switch ([string] $_.PrincipalSource) { 'ActiveDirectory' { 'Active Directory' } 'AzureAD' { 'Azure AD' } 'MicrosoftAccount' { 'Microsoft account' } default { $_ } }
+        }; Priority = 9 }
+    )
+}
+
+# Get-NetIPConfiguration: one row per interface with its IPv4 addresses, gateway and DNS servers, one per line. IPv6
+# gateways and DNS servers are listed for an interface without IPv4 ones. A disconnected interface is muted and shows no
+# gateway or DNS servers (Windows reports placeholder servers for it); a 169.254 address (none was assigned) is muted.
+@{
+    TypeName = 'NetIPConfiguration'
+    Group = 'NetIPConfiguration'
+    SingleRecord = $true
+    HideEmptyColumns = $true
+    Property = @(
+        @{ Label = 'Interface'; Expression = {
+            $name = ([string] $_.InterfaceAlias).Replace('[', '[[').Replace(']', ']]')
+            $status = if ($_.NetAdapter) { [string] $_.NetAdapter.Status }
+            if ($status -and $status -ne 'Up') { '[muted]' + $name + ' (' + $status.ToLowerInvariant() + ')[/]' } else { $name }
+        }; Presenter = 'Markup'; Priority = 10 }
+        @{ Label = 'IPv4'; Expression = {
+            $lines = @(foreach ($address in @($_.IPv4Address)) {
+                if ($address) {
+                    $text = [string] $address.IPAddress + '/' + $address.PrefixLength
+                    if ($text.StartsWith('169.254.')) { '[muted]' + $text + '[/]' } else { $text }
+                }
+            })
+            if ($lines) { $lines -join "`n" }
+        }; Presenter = 'Markup'; MaxLines = 0; MinWidth = 18; Priority = 9 }
+        @{ Label = 'Gateway'; Expression = {
+            if ($_.NetAdapter -and [string] $_.NetAdapter.Status -ne 'Up') { return }
+            $hops = @(foreach ($route in @($_.IPv4DefaultGateway)) { if ($route) { [string] $route.NextHop } })
+            if (-not $hops) { $hops = @(foreach ($route in @($_.IPv6DefaultGateway)) { if ($route) { [string] $route.NextHop } }) }
+            if ($hops) { @($hops | Select-Object -Unique) -join "`n" }
+        }; MaxLines = 0; Priority = 7 }
+        @{ Label = 'DNS servers'; Expression = {
+            if ($_.NetAdapter -and [string] $_.NetAdapter.Status -ne 'Up') { return }
+            $entries = @(foreach ($entry in @($_.DNSServer)) { if ($entry) { $entry } })
+            $servers = @(foreach ($entry in $entries) { if ([int] $entry.AddressFamily -eq 2) { $entry.ServerAddresses } })
+            if (-not $servers) { $servers = @(foreach ($entry in $entries) { if ([int] $entry.AddressFamily -eq 23) { $entry.ServerAddresses } }) }
+            $servers = @($servers | Where-Object { $_ } | Select-Object -Unique)
+            if ($servers) { $servers -join "`n" }
+        }; MaxLines = 0; Priority = 6 }
+        @{ Label = 'IPv6'; Expression = {
+            $lines = @(foreach ($address in @($_.IPv6Address)) { if ($address) { [string] $address.IPAddress } })
+            if ($lines) { $lines -join "`n" }
+        }; MaxLines = 0; Priority = 4 }
+        @{ Label = 'Network'; Expression = { if ($_.NetProfile) { $_.NetProfile.Name } }; Priority = 5 }
+    )
+}
+
+# Get-NetRoute: destination, next hop (on-link when there is none), interface and the metric Windows compares
+# (route plus interface). Default routes are marked; routes kept across restarts say so.
+@{
+    TypeName = @(
+        'Microsoft.Management.Infrastructure.CimInstance#ROOT/StandardCimv2/MSFT_NetRoute'
+        'Microsoft.Management.Infrastructure.CimInstance#MSFT_NetRoute'
+    )
+    Group = 'NetRoute'
+    HideEmptyColumns = $true
+    Property = @(
+        @{ Label = 'Destination'; Expression = {
+            $prefix = [string] $_.DestinationPrefix
+            if ($prefix -eq '0.0.0.0/0' -or $prefix -eq '::/0') { $prefix + ' [info]default[/]' } else { $prefix }
+        }; Presenter = 'Markup'; Priority = 10 }
+        @{ Label = 'Next hop'; Expression = {
+            $hop = [string] $_.NextHop
+            if (-not $hop -or $hop -eq '0.0.0.0' -or $hop -eq '::') { '[muted]on-link[/]' } else { $hop }
+        }; Presenter = 'Markup'; Priority = 9 }
+        @{ Label = 'Interface'; Expression = 'InterfaceAlias'; Overflow = 'Truncate'; Priority = 8 }
+        @{ Label = 'Metric'; Expression = { [long] $_.RouteMetric + [long] $_.InterfaceMetric }; Alignment = 'Right'; Priority = 7 }
+        @{ Label = 'Store'; Expression = { if ([string] $_.Store -eq 'PersistentStore') { 'Persistent' } }; Priority = 4 }
+    )
+}
+
+# Get-DnsClientServerAddress: the DNS servers of each interface and address family on one line.
+@{
+    TypeName = @(
+        'Microsoft.Management.Infrastructure.CimInstance#ROOT/StandardCimv2/MSFT_DNSClientServerAddress'
+        'Microsoft.Management.Infrastructure.CimInstance#MSFT_DNSClientServerAddress'
+    )
+    Group = 'DnsClientServerAddress'
+    Property = @(
+        @{ Label = 'Interface'; Expression = 'InterfaceAlias'; Priority = 10 }
+        @{ Label = 'Family'; Expression = {
+            switch ([string] $_.AddressFamily) { { $_ -in 'InterNetwork', '2', 'IPv4' } { 'IPv4' } { $_ -in 'InterNetworkV6', '23', 'IPv6' } { 'IPv6' } default { $_ } }
+        }; Priority = 8 }
+        @{ Label = 'DNS servers'; Expression = { $servers = @($_.ServerAddresses) -join ', '; if ($servers) { $servers } }; Priority = 9 }
     )
 }

@@ -1,8 +1,7 @@
 # Proposal: a shell prompt people don't need a second tool for
 
-Status: proposal. Phase 1 (PowerShell) is specified in detail below; phases 2 to 4 are outlined so the phase 1
-design does not block them. Implementation starts after the assessment workflow change (#183) lands, because it
-owns the current prompt files.
+Status: phase 1 (PowerShell) has shipped; [Shell prompt](../Shell-Prompt.md) documents it. Phases 2 to 4 have not
+started. They are outlined so the phase 1 design does not block them.
 
 ## Why
 
@@ -118,9 +117,9 @@ shell integration and the immediate segments plus `git`; step B adds the languag
 - Three areas: left, right (aligned to the terminal edge) and the input line. `TwoLine` puts the input marker on its
   own line; the right area aligns on the first line.
 - Styles: `Plain` (spaced segments, today's look), `Powerline` (solid separators) and `Diamond` (rounded caps).
-  Separators come from `Icons` keys with per-tier fallbacks: Nerd Font glyphs on the Full tier, Unicode box and
-  triangle characters on Basic, and plain spacing on ASCII. A user without a Nerd Font gets a clean Basic prompt
-  without any configuration.
+  Separators come from `Icons` keys with per-tier fallbacks: Nerd Font glyphs on the Full tier, Unicode half-block
+  characters on Basic (Powerline separators and Diamond caps), and plain spacing on ASCII. A user without a Nerd Font
+  gets a clean Basic prompt without any configuration.
 - Width: when the prompt does not fit, segments are dropped by priority (right area first, then low-priority left
   segments), then the path shortens. The input line always keeps at least half the width.
 - Colour: background and foreground of each segment are theme roles. `NO_COLOR` and the no-colour mode render text
@@ -218,7 +217,19 @@ trying the ConsoleMonster prompt is one command and undoing it is `Disable-Conso
 ### 1.10 Performance
 
 - Budget: synchronous evaluation and rendering at the 95th percentile under 10 ms on a warm session in a large
-  repository, measured in `ConsoleMonster.Benchmarks`. Async segments add nothing to the prompt's critical path.
+  repository. Async segments add nothing to the prompt's critical path. Two measurements cover it:
+  - `ConsoleMonster.Benchmarks.Prompt/Measure-Prompt.ps1` evaluates the whole installed PowerShell prompt in a
+    repository with 8,192 tracked files and fails above 10 ms at the 95th percentile. CI runs it.
+  - `dotnet run --project ConsoleMonster.Benchmarks.Prompt -c Release` renders a typical prompt (path, git,
+    status and duration, two lines, 120 columns, true colour, warm git value) in each style. On a Windows 11
+    workstation with .NET 8 (December 2026, with other work running) five runs averaged 12 to 37 µs per render,
+    with the 95th percentile under 45 µs. Allocations are the same on the Full and Basic tiers:
+
+    | Style | Mean per run | Allocated per render |
+    | --- | --- | --- |
+    | Plain | 12 to 26 µs | 8,080 bytes |
+    | Powerline | 13 to 37 µs | 10,328 bytes |
+    | Diamond | 14 to 33 µs | 10,624 bytes |
 - Each async segment has a budget (default 100 ms for processes, 20 ms for file reads) and a cache lifetime; a probe
   that exceeds its budget is stopped, the last value is kept and shown as stale.
 - No segment starts a process when a file can answer. `git` uses one `git status --porcelain=v2 --branch` call

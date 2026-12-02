@@ -14,16 +14,18 @@ namespace ConsoleMonster.Values {
         internal const string Missing = "﷐";
         internal const string Ellipsis = "﷑";
         internal const string Warning = "﷒";
+        internal const string Secret = "﷓";
 
-        private static readonly char[] All = { '﷐', '﷑', '﷒' };
+        private static readonly char[] All = { '﷐', '﷑', '﷒', '﷓' };
 
         internal static bool In(string? text) => text != null && text.IndexOfAny(All) >= 0;
 
-        /// <summary>The text with each placeholder drawn for the tier: <c>— … ⚠</c> on Full, <c>!</c> for the warning on Basic, <c>- ... !</c> on ASCII.</summary>
+        /// <summary>The text with each placeholder drawn for the tier: <c>— … ⚠ ••••••</c> on Full, <c>!</c> for the warning on Basic, <c>- ... ! ******</c> on ASCII.</summary>
         internal static string Resolve(string text, GlyphTier tier) => !In(text) ? text
             : text.Replace(Missing, tier == GlyphTier.Ascii ? "-" : "—")
                 .Replace(Ellipsis, tier == GlyphTier.Ascii ? "..." : "…")
-                .Replace(Warning, tier == GlyphTier.Full ? "⚠" : "!");
+                .Replace(Warning, tier == GlyphTier.Full ? "⚠" : "!")
+                .Replace(Secret, tier == GlyphTier.Ascii ? "******" : "••••••");
 
         /// <summary>A cell for shaped text: the text when it has no placeholder, otherwise a markup cell drawn for its tier.</summary>
         /// <param name="text">Shaped text that may hold placeholders.</param>

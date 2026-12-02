@@ -291,6 +291,32 @@ members.Values("Substring", "string Substring(int startIndex)");
 Terminal.Write(members);
 ```
 
+## Registry
+
+`Get-ChildItem` and `Get-Item` on a registry drive list each key under its parent (`HKLM:\SOFTWARE`) with its subkey and value counts and its values as name, type and data, the default value first. `REG_DWORD` and `REG_QWORD` show hex and decimal (`0x000000ff (255)`), `REG_BINARY` its first bytes and length, `REG_MULTI_SZ` its items. A key shows 12 values and `+N more · Get-ItemProperty lists every value`. Several keys end with `4 keys · 3 values · 7 subkeys`.
+
+`Get-ItemProperty` shows the key's values without `PSPath`, `PSParentPath`, `PSChildName`, `PSDrive` and `PSProvider`, titled with the key path. Types come from the key itself. A `REG_EXPAND_SZ` value shows its stored text with the expanded text muted below it, and `REG_MULTI_SZ` items and `;`-separated lists (`Path`, `PSModulePath`, `PATHEXT`) take one line each, with missing folders muted. More than three keys (`Get-ItemProperty HKLM:\...\Uninstall\*`) become one table with a row per key and the most common values as columns. `Get-ItemPropertyValue` returns the value itself and stays native.
+
+```powershell
+Get-ChildItem HKCU:\Software
+Get-Item HKLM:\SYSTEM\CurrentControlSet\Services\wuauserv
+Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Services\wuauserv
+```
+
+## Secrets stay masked
+
+Views that print values (registry keys and `Get-ItemProperty`, `Get-ChildItem Env:`, JSON, REST and CSV records) mask values that look like secrets: `•••••• (masked, 24 chars)`, muted (`******` with ASCII glyphs). Masking is display-only; the objects in the pipeline, variables, `Select-Object`, exports and redirected output keep their values.
+
+A value is masked when its name contains `PASSWORD`, `PASSWD`, `PASSPHRASE`, `SECRET`, `TOKEN`, `APIKEY`/`API_KEY`, `ACCESSKEY`, `PRIVATEKEY`, `CONNECTIONSTRING`/`CONNSTR`, `CREDENTIAL` or `AUTH_CONFIG` (`DOCKER_AUTH_CONFIG`), or ends in `PWD` (`DB_PWD`; not `PWD` or `OLDPWD`, which are folders). Switches (`true`, `off`) and file paths under such names stay visible. A name ending in `KEY` (`STRIPE_KEY`) is masked when the value is shaped like a key. Whatever the name, a value is masked when it is a JWT, a PEM private key, a well-known token (`ghp_`, `github_pat_`, `glpat-`, `xox?-`, `sk-`, `npm_`, `AKIA`, `AIza`), a connection string with `Password=`, `Pwd=` or `AccountKey=`, a URL with a password, an app password in groups of four (`abcd efgh ijkl mnop`), 48 or more hex digits, or 40 or more base64 characters mixing upper case, lower case and digits. GUID-based identifiers and certificate thumbprints are not masked.
+
+Turn masking off for the session with `$ConsoleMaskSecrets = $false`, or everywhere with the `Secrets` setting:
+
+```powershell
+$ConsoleMaskSecrets = $false                  # this session
+Set-ConsoleSetting -Name Secrets -Value Shown -Save   # every session ($env:CONSOLEMONSTER_SECRETS = 'shown' also works)
+Get-ItemProperty HKCU:\Environment | Format-List      # an explicit Format-* command always shows the values
+```
+
 ## Export a selected view
 
 Use a constructor for a customized table, or pipe objects directly to the exporter

@@ -142,6 +142,9 @@ namespace ConsoleMonster {
                 new[] { "Auto", "On", "Off" },
                 fromVariable: value => IsTrue(value) || string.Equals(value, "on", StringComparison.OrdinalIgnoreCase) ? "On"
                     : value == "0" || string.Equals(value, "false", StringComparison.OrdinalIgnoreCase) || string.Equals(value, "off", StringComparison.OrdinalIgnoreCase) ? "Off" : "Auto"),
+            new Definition("Secrets", "CONSOLEMONSTER_SECRETS", "Masked",
+                "Masked hides values that look like passwords, tokens or keys in everyday views (display only; the objects are unchanged). Shown prints them.",
+                new[] { "Masked", "Shown" }),
             new Definition("Language", "CONSOLEMONSTER_LANGUAGE", "Auto",
                 "The language of built-in labels: a culture name such as en, pl or de. Auto follows the UI culture.",
                 new[] { "Auto", "en", "de", "es", "fr", "it", "pl" },

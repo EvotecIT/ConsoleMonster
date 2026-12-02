@@ -3,6 +3,7 @@ using System.Collections;
 using System.Globalization;
 using System.Linq;
 using System.Management.Automation;
+using ConsoleMonster.Layout;
 using ConsoleMonster.PowerShell.Display;
 using ConsoleMonster.Prompts;
 using ConsoleMonster.Styling;
@@ -98,7 +99,7 @@ namespace ConsoleMonster.PowerShell {
             public PromptSegmentValue Evaluate(PromptContext context, PromptSegmentOptions options) => _sample;
         }
 
-        /// <summary><para type="description">A built-in preset. Use * for all presets, or omit it to preview the current configuration.</para></summary>
+        /// <summary><para type="description">A built-in preset. Use * to preview all presets, each under its name, or omit it to preview the current configuration.</para></summary>
         [Parameter, ValidateSet("Plain", "Powerline", "Diamond", "*")] public string? Preset { get; set; }
         /// <summary><para type="description">The preview width in terminal columns. Zero uses the current output width.</para></summary>
         [Parameter, ValidateRange(0, 1000)] public int Width { get; set; }
@@ -113,12 +114,24 @@ namespace ConsoleMonster.PowerShell {
                 new DateTimeOffset(2026, 6, 15, 14, 25, 0, TimeSpan.Zero), home: "/home/sam", succeeded: false,
                 exitCode: 7, duration: TimeSpan.FromSeconds(3.2), user: "sam", host: "devbox", ssh: true,
                 elevated: true, jobs: 2, edition: "Core", version: new Version(7, 5));
-            var configurations = Preset == null ? new[] { PromptSettings.Effective(FormattingSessionState.Current, WriteWarning) }
-                : (Preset == "*" ? PromptConfiguration.Presets : new[] { Preset }).Select(PromptConfiguration.FromPreset);
-            foreach (PromptConfiguration configuration in configurations) {
+            bool first = true;
+            if (Preset == null) {
+                Write(PromptSettings.Effective(FormattingSessionState.Current, WriteWarning), null);
+                return;
+            }
+            bool all = Preset == "*";
+            foreach (string name in all ? PromptConfiguration.Presets : new[] { Preset }) {
+                // Several previews look alike on limited terminals, so each one is named above its sample.
+                Write(PromptConfiguration.FromPreset(name), all ? name : null);
+            }
+
+            void Write(PromptConfiguration configuration, string? label) {
                 var preview = new ShellPrompt { Context = context, Configuration = configuration, Engine = PreviewEngine };
-                if (AsWidget.IsPresent) { WriteObject(preview); }
-                else { HostOutput.Write(this, preview, width); }
+                if (AsWidget.IsPresent) { WriteObject(preview); return; }
+                if (label == null) { HostOutput.Write(this, preview, width); return; }
+                TextBlock heading = TextBlock.Plain(label, ThemeToken.Muted);
+                HostOutput.Write(this, first ? new Rows(heading, preview) : new Rows(TextBlock.Plain(string.Empty), heading, preview), width);
+                first = false;
             }
         }
     }

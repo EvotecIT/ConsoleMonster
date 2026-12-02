@@ -26,21 +26,24 @@
     }
 }
 
-# Get-Process: how many, their memory together and the one using the most.
+# Get-Process: how many, their memory together and the ones using the most memory and processor time.
 @{
     TypeName = 'System.Diagnostics.Process'
     Summary = {
         param($items)
         if ($items.Count -lt 5) { return }
-        [long] $memory = 0; $top = $null
+        [long] $memory = 0; $top = $null; $busiest = $null; [double] $cpu = 0
         # Through the wrapper, so deserialized processes (remoting, jobs) sum up the same way.
         foreach ($item in $items) {
             $memory += $item.WorkingSet64
             if ($null -eq $top -or $item.WorkingSet64 -gt $top.WorkingSet64) { $top = $item }
+            # CPU is empty for processes this session may not read.
+            if ($null -ne $item.CPU -and $item.CPU -gt $cpu) { $cpu = $item.CPU; $busiest = $item }
         }
         @{ Value = $items.Count; Label = 'processes' }
         @{ Value = $memory; Presenter = 'Bytes'; Label = 'memory' }
         if ($top) { @{ Caption = 'most memory'; Value = $top.ProcessName } }
+        if ($busiest) { @{ Caption = 'most CPU'; Value = $busiest.ProcessName } }
     }
 }
 
@@ -50,16 +53,18 @@
     Summary = {
         param($items)
         if ($items.Count -lt 5) { return }
-        $running = 0; $stopped = 0; $other = 0; $automatic = 0
+        $running = 0; $stopped = 0; $other = 0; $automatic = [Collections.Generic.List[string]]::new()
         foreach ($item in $items) {
             $status = [string] $item.Status
             if ($status -eq 'Running') { $running++ } elseif ($status -eq 'Stopped') { $stopped++ } else { $other++ }
-            if ($status -ne 'Running' -and [string] $item.StartType -eq 'Automatic') { $automatic++ }
+            if ($status -ne 'Running' -and [string] $item.StartType -eq 'Automatic') { $automatic.Add([string] $item.Name) }
         }
         if ($running) { @{ Value = $running; Label = 'running'; Role = 'Pass' } }
         if ($stopped) { @{ Value = $stopped; Label = 'stopped' } }
         if ($other) { @{ Value = $other; Label = 'starting or stopping' } }
-        if ($automatic) { @{ Value = $automatic; Label = 'automatic not running'; Role = 'Warn' } }
+        if ($automatic.Count) { @{ Value = $automatic.Count; Label = 'automatic not running'; Role = 'Warn' } }
+        # A few are named, so the one to look at needs no second search.
+        if ($automatic.Count -and $automatic.Count -le 3) { @{ Value = $automatic -join ', ' } }
     }
 }
 
@@ -426,5 +431,138 @@
         @{ Value = $inbound; Label = 'inbound' }
         @{ Value = ($items.Count - $inbound); Label = 'outbound' }
         if ($block) { @{ Value = $block; Label = 'block' } }
+    }
+}
+# Get-CimInstance Win32_Service: running and stopped, automatic services not running and services stopped with an error.
+@{
+    TypeName = @(
+        'Microsoft.Management.Infrastructure.CimInstance#root/cimv2/Win32_Service'
+        'Microsoft.Management.Infrastructure.CimInstance#Win32_Service'
+        'System.Management.ManagementObject#root\cimv2\Win32_Service'
+    )
+    Summary = {
+        param($items)
+        if ($items.Count -lt 5) { return }
+        $running = 0; $stopped = 0; $other = 0; $automatic = 0; $failed = 0
+        foreach ($item in $items) {
+            $state = [string] $item.State
+            if ($state -eq 'Running') { $running++ } elseif ($state -eq 'Stopped') { $stopped++ } else { $other++ }
+            if ($state -ne 'Running' -and [string] $item.StartMode -eq 'Auto') { $automatic++ }
+            $code = [long] $item.ExitCode
+            if ($state -eq 'Stopped' -and $code -ne 0 -and $code -ne 1077) { $failed++ }
+        }
+        if ($running) { @{ Value = $running; Label = 'running'; Role = 'Pass' } }
+        if ($stopped) { @{ Value = $stopped; Label = 'stopped' } }
+        if ($other) { @{ Value = $other; Label = 'starting or stopping' } }
+        if ($automatic) { @{ Value = $automatic; Label = 'automatic not running'; Role = 'Warn' } }
+        if ($failed) { @{ Value = $failed; Label = 'stopped with an error'; Role = 'Fail' } }
+    }
+}
+# Get-CimInstance Win32_Process: how many, their memory together and the one using the most.
+@{
+    TypeName = @(
+        'Microsoft.Management.Infrastructure.CimInstance#root/cimv2/Win32_Process'
+        'Microsoft.Management.Infrastructure.CimInstance#Win32_Process'
+        'System.Management.ManagementObject#root\cimv2\Win32_Process'
+    )
+    Summary = {
+        param($items)
+        if ($items.Count -lt 5) { return }
+        [decimal] $memory = 0; $top = $null
+        foreach ($item in $items) {
+            $memory += $item.WorkingSetSize
+            if ($null -eq $top -or $item.WorkingSetSize -gt $top.WorkingSetSize) { $top = $item }
+        }
+        @{ Value = $items.Count; Label = 'processes' }
+        @{ Value = $memory; Presenter = 'Bytes'; Label = 'memory' }
+        if ($top) { @{ Caption = 'most memory'; Value = $top.Name } }
+    }
+}
+# Get-ScheduledTaskInfo: tasks whose last run failed, missed runs, tasks that never ran and the next task to run.
+@{
+    TypeName = @(
+        'Microsoft.Management.Infrastructure.CimInstance#Root/Microsoft/Windows/TaskScheduler/MSFT_TaskDynamicInfo'
+        'Microsoft.Management.Infrastructure.CimInstance#MSFT_TaskDynamicInfo'
+    )
+    Summary = {
+        param($items)
+        if ($items.Count -lt 3) { return }
+        $failed = 0; $never = 0; $missed = 0; $next = $null
+        # The codes the Result column names; any other code is a failure.
+        $known = 0, 267008, 267009, 267010, 267011, 267012, 267014, 267045, 2147750687, 2147946720, 3221225786
+        foreach ($item in $items) {
+            $time = $item.LastRunTime
+            if (-not ($time -is [datetime] -and $time.Year -ge 2000)) { $never++ } elseif ($known -notcontains [uint32] $item.LastTaskResult) { $failed++ }
+            if ($item.NumberOfMissedRuns -gt 0) { $missed++ }
+            if ($item.NextRunTime -is [datetime] -and ($null -eq $next -or $item.NextRunTime -lt $next.NextRunTime)) { $next = $item }
+        }
+        @{ Value = $items.Count; Label = 'tasks' }
+        if ($failed) { @{ Value = $failed; Label = 'failed last run'; Role = 'Fail' } }
+        if ($missed) { @{ Value = $missed; Label = 'missed runs'; Role = 'Warn' } }
+        if ($never) { @{ Value = $never; Label = 'never run' } }
+        if ($next) {
+            # Long generated names (a user's SID, a product GUID) are cut in the middle so the line stays short.
+            $name = [string] $next.TaskName
+            if ($name.Length -gt 40) { $name = $name.Substring(0, 19) + '…' + $name.Substring($name.Length - 20) }
+            @{ Caption = 'next'; Value = $name }
+            @{ Value = $next.NextRunTime; Presenter = 'DateRelative' }
+        }
+    }
+}
+# Get-LocalGroupMember: members by where they come from, and how many Windows cannot resolve.
+@{
+    TypeName = 'Microsoft.PowerShell.Commands.LocalPrincipal'
+    Summary = {
+        param($items)
+        if ($items.Count -lt 3) { return }
+        $sources = [ordered] @{}
+        $unresolved = 0
+        foreach ($item in $items) {
+            $source = switch ([string] $item.PrincipalSource) { 'ActiveDirectory' { 'Active Directory' } 'AzureAD' { 'Azure AD' } 'MicrosoftAccount' { 'Microsoft account' } 'Local' { 'local' } '' { 'unknown' } default { $_ } }
+            $sources[$source]++
+            if ([string] $item.Name -match '^S-1-\d+(-\d+)+$') { $unresolved++ }
+        }
+        @{ Value = $items.Count; Label = 'members' }
+        foreach ($source in $sources.Keys) { @{ Value = $sources[$source]; Label = $source } }
+        if ($unresolved) { @{ Value = $unresolved; Label = 'unresolved'; Role = 'Warn' } }
+    }
+}
+# Get-NetRoute: how many routes and where the default routes go.
+@{
+    TypeName = @(
+        'Microsoft.Management.Infrastructure.CimInstance#ROOT/StandardCimv2/MSFT_NetRoute'
+        'Microsoft.Management.Infrastructure.CimInstance#MSFT_NetRoute'
+    )
+    Summary = {
+        param($items)
+        if ($items.Count -lt 3) { return }
+        $defaults = [Collections.Generic.List[string]]::new()
+        foreach ($item in $items) {
+            $prefix = [string] $item.DestinationPrefix
+            $hop = [string] $item.NextHop
+            if (($prefix -eq '0.0.0.0/0' -or $prefix -eq '::/0') -and $hop -and $hop -ne '0.0.0.0' -and $hop -ne '::') {
+                $text = $hop + ' (' + $item.InterfaceAlias + ')'
+                if (-not $defaults.Contains($text)) { $defaults.Add($text) }
+            }
+        }
+        @{ Value = $items.Count; Label = 'routes' }
+        if ($defaults.Count) { @{ Caption = 'default via'; Value = $defaults -join ', ' } }
+    }
+}
+
+# Get-ChildItem on the registry: the keys, their values and subkeys together.
+@{
+    TypeName = 'Microsoft.Win32.RegistryKey'
+    Summary = {
+        param($items)
+        if ($items.Count -lt 2) { return }
+        [long] $values = 0; [long] $subkeys = 0
+        foreach ($item in $items) {
+            $values += $item.ValueCount
+            $subkeys += $item.SubKeyCount
+        }
+        @{ Value = $items.Count; Label = 'keys' }
+        @{ Value = $values; Label = $(if ($values -eq 1) { 'value' } else { 'values' }) }
+        @{ Value = $subkeys; Label = $(if ($subkeys -eq 1) { 'subkey' } else { 'subkeys' }) }
     }
 }

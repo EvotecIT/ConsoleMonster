@@ -49,7 +49,7 @@ namespace ConsoleMonster.PowerShell {
     }
 
     /// <summary>Changes a ConsoleMonster setting for this session, and with -Save for every session.</summary>
-    /// <remarks><para>Sets Theme, Color, Glyphs, Border, Density, StatusMarkers, Motion, Mouse, Accessible, Hyperlinks, Language or Culture. Border, Density and StatusMarkers override the theme's own style: the frame around panels, tables and inputs, Comfortable or Compact spacing, and Symbols or Words ([OK] [FAIL] [WARN]) for statuses. Compact reduces default padding and gaps; explicit spacing stays as authored. The value applies at once to everything ConsoleMonster draws in this session, above any CONSOLEMONSTER_* environment variable. -Save also writes it to the settings file, so new sessions and other tools built on ConsoleMonster use it too; nothing needs to be added to your profile. Theme takes a built-in theme, a catalogue scheme or paired family, or the path of a .json or .psd1 theme file (see Export-ConsoleTheme). Store an accessible catalogue choice with its suffix, for example Dracula · accessible. Show-ConsoleSetting chooses settings with a live preview.</para></remarks>
+    /// <remarks><para>Sets Theme, Color, Glyphs, Border, Density, StatusMarkers, Motion, Mouse, Accessible, Hyperlinks, Secrets, Language or Culture. Border, Density and StatusMarkers override the theme's own style: the frame around panels, tables and inputs, Comfortable or Compact spacing, and Symbols or Words ([OK] [FAIL] [WARN]) for statuses. Secrets Shown turns off the masking of passwords, tokens and keys in everyday views. Compact reduces default padding and gaps; explicit spacing stays as authored. The value applies at once to everything ConsoleMonster draws in this session, above any CONSOLEMONSTER_* environment variable. -Save also writes it to the settings file, so new sessions and other tools built on ConsoleMonster use it too; nothing needs to be added to your profile. Theme takes a built-in theme, a catalogue scheme or paired family, or the path of a .json or .psd1 theme file (see Export-ConsoleTheme). Store an accessible catalogue choice with its suffix, for example Dracula · accessible. Show-ConsoleSetting chooses settings with a live preview.</para></remarks>
     /// <example>
     ///   <para>Use the colour-blind-safe theme from now on</para>
     ///   <code>
@@ -103,7 +103,7 @@ namespace ConsoleMonster.PowerShell {
     /// </example>
     [Cmdlet(VerbsCommon.Set, "ConsoleSetting", SupportsShouldProcess = true, HelpUri = "https://consolemonster.dev/powershell/commands/set-consolesetting/")]
     public sealed class CmdletSetConsoleSetting : NoPipelineInputCmdlet {
-        /// <summary><para type="description">The setting: Theme, Color, Glyphs, Border, Density, StatusMarkers, Motion, Mouse, Accessible, Hyperlinks, Language or Culture.</para></summary>
+        /// <summary><para type="description">The setting: Theme, Color, Glyphs, Border, Density, StatusMarkers, Motion, Mouse, Accessible, Hyperlinks, Secrets, Language or Culture.</para></summary>
         [Parameter(Position = 0, Mandatory = true)]
         [ArgumentCompleter(typeof(ConsoleSettingNameCompleter))]
         public string Name { get; set; } = string.Empty;

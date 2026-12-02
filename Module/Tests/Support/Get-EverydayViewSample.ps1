@@ -154,8 +154,9 @@
         }
         'net-connection' {
             foreach ($success in $true, $false) {
-                $item = [pscustomobject]@{ ComputerName = 'api.example.test'; RemoteAddress = [Net.IPAddress]::Parse('192.0.2.10'); RemotePort = 443; InterfaceAlias = 'Ethernet'; PingSucceeded = $success; TcpTestSucceeded = $success }
-                $item.PSObject.TypeNames.Insert(0, 'NetConnectionResults')
+                # Both checks reported, so the view shows each of them.
+                $item = [pscustomobject]@{ ComputerName = 'api.example.test'; RemoteAddress = [Net.IPAddress]::Parse('192.0.2.10'); RemotePort = 443; InterfaceAlias = 'Ethernet'; PingSucceeded = $success; PingReplyDetails = [pscustomobject]@{ RoundtripTime = [long] 12 }; TcpTestSucceeded = $success }
+                $item.PSObject.TypeNames.Insert(0, 'TestNetConnectionResult')
                 $item
             }
         }

@@ -243,7 +243,12 @@ namespace ConsoleMonster.PowerShell {
                 string? title = SharedTitle(items, view.Title);
                 if (title != null) {
                     // An empty shared title (Select-String over piped text) means no heading.
-                    if (title.Length > 0) { table.Title = Text.Markup.Escape(title); }
+                    if (title.Length > 0) {
+                        table.Title = Text.Markup.Escape(title);
+                        // Built-in headings (Directory:, a registry key, a certificate store) start at the table's edge,
+                        // as their record layout and PowerShell's own headings do.
+                        if (view.IsBuiltIn) { table.TitleIndent = 0; }
+                    }
                 } else {
                     grouping = view.Title;
                 }

@@ -27,6 +27,20 @@ Describe 'Everyday administration command output' {
         $plain | Should -Match 'Retries\s+│\s+3'
     }
 
+    It 'masks environment values that look like secrets and shows them when masking is off' {
+        Set-Item Env:CONSOLEMONSTER_TEST_API_TOKEN 'not-a-real-token-value'
+        Set-Item Env:CONSOLEMONSTER_TEST_GREETING 'hello'
+        try {
+            $text = Get-ChildItem Env:CONSOLEMONSTER_TEST_* | ConvertTo-TestEverydayText
+            $ConsoleMaskSecrets = $false
+            $shown = Get-ChildItem Env:CONSOLEMONSTER_TEST_API_TOKEN | ConvertTo-TestEverydayText
+        } finally { Remove-Item Env:CONSOLEMONSTER_TEST_API_TOKEN, Env:CONSOLEMONSTER_TEST_GREETING }
+        $text | Should -Match 'CONSOLEMONSTER_TEST_API_TOKEN\s+│\s+\S+ \(masked, 22 chars\)'
+        $text | Should -Not -Match 'not-a-real-token-value'
+        $text | Should -Match 'CONSOLEMONSTER_TEST_GREETING\s+│\s+hello'
+        $shown | Should -Match 'not-a-real-token-value'
+    }
+
     It 'shows Get-EventLog entries with the Get-WinEvent columns and summary' {
         $start = [datetime] '2026-11-16 08:00'
         $rows = 0..3 | ForEach-Object {
@@ -103,20 +117,32 @@ Describe 'Everyday administration command output' {
         $text | Should -Match '5 rules · 3 enabled · 3 inbound · 2 outbound · 1 block'
     }
 
-    It 'shows registry keys under their parent with the first values as name = data' {
-        $values = [ordered] @{ '' = 'default text'; Path = 'C:\[Tools]'; Data = [byte[]] (0xde, 0xad); A = 1; B = 2; C = 3; D = 4 }
+    It 'shows registry keys with value types, the default value first, a value limit and secrets masked' {
+        $values = [ordered] @{ Path = 'C:\[Tools]'; '' = 'default text'; Data = [byte[]] (0xde, 0xad); Flags = 3; ApiToken = 'not-a-real-value' }
+        foreach ($i in 1..9) { $values["Extra$i"] = "value $i" }
+        $kinds = @{ Path = 'ExpandString'; Data = 'Binary'; Flags = 'DWord' }
         $key = New-ViewRow 'Microsoft.Win32.RegistryKey' @{
-            PSChildName = 'Example'; PSParentPath = 'Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE'; SubKeyCount = 2
+            PSChildName = 'Example'; PSParentPath = 'Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE'; SubKeyCount = 2; ValueCount = $values.Count
         }
         $key | Add-Member ScriptMethod GetValueNames { [string[]] $values.Keys }.GetNewClosure()
         # The leading comma returns a byte[] whole, as RegistryKey.GetValue does.
         $key | Add-Member ScriptMethod GetValue { param($name, $default, $options) , $values[$name] }.GetNewClosure()
-        $text = $key | ConvertTo-TestEverydayText
-        $text | Should -Match 'Hive: HKEY_LOCAL_MACHINE\\SOFTWARE'
-        $text | Should -Match 'Example\s+│\s+2\s+│\s+\(default\) = default text'
-        $text | Should -Match '│\s+Path = C:\\\[Tools\]\s+│'
-        $text | Should -Match '│\s+Data = de ad\s+│'
-        $text | Should -Match '\+2 more'
+        $key | Add-Member ScriptMethod GetValueKind { param($name) if ($kinds.Contains($name)) { $kinds[$name] } else { 'String' } }.GetNewClosure()
+        $empty = New-ViewRow 'Microsoft.Win32.RegistryKey' @{
+            PSChildName = 'Empty'; PSParentPath = 'Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE'; SubKeyCount = 1; ValueCount = 0
+        }
+        $empty | Add-Member ScriptMethod GetValueNames { [string[]] @() }
+        $text = $key, $empty | ConvertTo-TestEverydayText -Width 120
+        # The heading starts at the edge, without the table's inner indent.
+        ($text -split '\r?\n')[0] | Should -Be 'HKEY_LOCAL_MACHINE\SOFTWARE'
+        $text | Should -Match 'Example\s+│\s+2\s+│\s+14\s+│\s+\(default\)\s+REG_SZ\s+default text'
+        $text | Should -Match '│\s+Path\s+REG_EXPAND_SZ\s+C:\\\[Tools\]\s+│'
+        $text | Should -Match '│\s+Data\s+REG_BINARY\s+de ad \(2 bytes\)\s+│'
+        $text | Should -Match '│\s+Flags\s+REG_DWORD\s+0x00000003 \(3\)\s+│'
+        $text | Should -Match 'ApiToken\s+REG_SZ\s+\S+ \(masked, 16 chars\)'
+        $text | Should -Not -Match 'not-a-real-value'
+        $text | Should -Match '\+2 more · Get-ItemProperty lists every value'
+        $text | Should -Match '2 keys · 14 values · 3 subkeys'
     }
 
     It 'shows a web response as one record with its status and the start of the content' {

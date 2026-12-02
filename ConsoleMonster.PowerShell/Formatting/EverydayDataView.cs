@@ -47,7 +47,8 @@ namespace ConsoleMonster.PowerShell {
             foreach (DataRecord item in items) {
                 object?[] row = new object?[names.Count];
                 for (int c = 0; c < names.Count; c++) {
-                    row[c] = item.Count == 0 && c == key ? "(none)" : FormatValue(item.GetValue(names[c]), depth + 1, budget);
+                    object? value = item.Count == 0 && c == key ? null : item.GetValue(names[c]);
+                    row[c] = item.Count == 0 && c == key ? "(none)" : MaskedOr(names[c], value) ?? FormatValue(value, depth + 1, budget);
                 }
                 rows.Add(row);
             }

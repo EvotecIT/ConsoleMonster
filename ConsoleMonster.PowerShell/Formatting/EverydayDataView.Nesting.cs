@@ -109,7 +109,7 @@ namespace ConsoleMonster.PowerShell {
                 if (depth < ExpansionDepth && budget.Rows > 0 && (array || nestedBranch)) {
                     branches.Add(field);
                 } else {
-                    view.FieldAt(0, BoundedText(field.Key, 48), ToCell(FormatValue(field.Value, depth + 1, budget)));
+                    view.FieldAt(0, BoundedText(field.Key, 48), ToCell(MaskedOr(field.Key, field.Value) ?? FormatValue(field.Value, depth + 1, budget)));
                 }
             }
             foreach (KeyValuePair<string, object?> branch in branches) {
@@ -138,10 +138,18 @@ namespace ConsoleMonster.PowerShell {
 
         private static TableCell ToCell(object? value) => value as TableCell ?? TableCell.FromValue(value);
 
+        // A text value to mask (a password, token or key by its name or shape), or null; masking is display-only.
+        private static string? Secret(string name, object? value) =>
+            Unwrap(value) is string text && SecretValues.Enabled && SecretValues.ShouldMask(name, text) ? text : null;
+
+        private static object? MaskedOr(string name, object? value) => Secret(name, value) is string secret ? SecretValues.Cell(secret) : null;
+
         private static object? ShapeValue(object? value, int depth, ExpansionBudget budget) {
             object? raw = Unwrap(value);
             if (raw == null) { return Placeholders.Missing; }
-            if (raw is string scalar) { return BoundedText(scalar, 160, Placeholders.Ellipsis); }
+            if (raw is TableCell cell) { return cell; }
+            // A secret-shaped string inside a list or nested record is masked as well; named fields are checked by their caller.
+            if (raw is string scalar) { return SecretValues.Enabled && SecretValues.LooksSecret(scalar) ? SecretValues.Masked(scalar) : BoundedText(scalar, 160, Placeholders.Ellipsis); }
             if (ValueShaper.IsScalar(raw)) { return raw; }
             if (IsRecord(value)) {
                 DataRecord record = ReadRecord(value!);
@@ -149,7 +157,8 @@ namespace ConsoleMonster.PowerShell {
                 if (depth > ExpansionDepth || record.Count > InlineItemLimit || budget.Containers-- <= 0) {
                     return "{" + Placeholders.Ellipsis + "} " + record.Count.ToString("N0", CultureInfo.CurrentCulture) + (record.Count == 1 ? " key" : " keys");
                 }
-                string text = string.Join(", ", record.Fields.Select(field => BoundedText(field.Key, 48, Placeholders.Ellipsis) + "=" + InlineText(ShapeValue(field.Value, depth + 1, budget))));
+                string text = string.Join(", ", record.Fields.Select(field => BoundedText(field.Key, 48, Placeholders.Ellipsis) + "="
+                    + (Secret(field.Key, field.Value) is string secret ? SecretValues.Masked(secret) : InlineText(ShapeValue(field.Value, depth + 1, budget)))));
                 return BoundedText(depth > 1 ? "{" + text + "}" : text, 160, Placeholders.Ellipsis);
             }
             if (raw is IList list) {

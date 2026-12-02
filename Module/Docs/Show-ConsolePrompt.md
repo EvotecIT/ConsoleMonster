@@ -45,7 +45,7 @@ Accept wildcard characters: False
 ```
 
 ### -Preset
-A built-in preset. Use * for all presets, or omit it to preview the current configuration.
+A built-in preset. Use * to preview all presets, each under its name, or omit it to preview the current configuration.
 
 ```yaml
 Type: String
