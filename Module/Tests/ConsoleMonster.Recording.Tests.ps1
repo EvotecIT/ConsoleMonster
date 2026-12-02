@@ -94,11 +94,14 @@
         $product = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'Fixtures/GenericViews/SampleProduct.psm1'))
         # Each line runs as its own submission, so the module imported on the first line has its views on the next.
         $source = [scriptblock]::Create(@"
-foreach (`$name in 'CI', 'TF_BUILD', 'GITHUB_ACTIONS', 'GITLAB_CI', 'CODEX_CI', 'CONSOLEMONSTER_DEFAULT_VIEWS') { [Environment]::SetEnvironmentVariable(`$name, `$null) }
+foreach (`$name in 'CI', 'TF_BUILD', 'GITHUB_ACTIONS', 'GITLAB_CI', 'CODEX_CI', 'BUILD_BUILDID', 'TEAMCITY_VERSION', 'CONSOLEMONSTER_CI', 'CONSOLEMONSTER_DEFAULT_VIEWS') { [Environment]::SetEnvironmentVariable(`$name, `$null) }
+# The profile was detected when the module loaded, while the build agent's variables were still set.
+[ConsoleMonster.Terminal]::Refresh()
 Import-Module '$($product.Replace("'", "''"))'
+# Verbose output is on from here, so a view that stays native says why in the recording.
+`$VerbosePreference = 'Continue'
 Get-SampleComputer
 Get-SampleProcess -Count 300
-`$VerbosePreference = 'Continue'
 & { Get-SampleIdentity | Out-Default }
 `$ErrorActionPreference = 'Continue'
 Write-Error 'expected-failure'

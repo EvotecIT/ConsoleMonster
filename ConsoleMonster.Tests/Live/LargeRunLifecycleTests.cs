@@ -348,6 +348,8 @@ namespace ConsoleMonster.Tests.Live {
             var writer = new StringTerminalWriter();
             var profile = TerminalProfile.Fixed(120, rows, ColorDepth.TrueColor);
             var items = Enumerable.Range(0, 40).Select(i => new RunItem("check " + i.ToString("D2"), "node-" + (i % 8), "Group " + (i % 4))).ToArray();
+            // A CI runner would make the run append-only; this checks the live area.
+            using (ContinuousIntegration.UseProvider(ContinuousIntegrationProvider.None))
             using (var run = new LiveRun(items, new LiveRunOptions {
                 Title = "Tall run", HeightPercent = 60, ProgressInterval = TimeSpan.Zero,
                 Session = new LiveSessionOptions { Profile = profile, Output = new InlineOutput(writer, profile), CaptureConsole = false, HandleCancelKey = false,
