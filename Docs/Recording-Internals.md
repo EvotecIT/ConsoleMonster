@@ -11,8 +11,9 @@ The script runs the way lines typed at the prompt do: each top-level statement i
 goes through the `Out-Default` in effect when the statement starts, marked as the host's own output. A module imported
 on one line therefore has its default views on the next, exactly as in the console. (Run as one pipeline, the whole
 script's output went through the `Out-Default` resolved before the script imported anything, so registered default views
-never engaged.) A script that needs one scope (a `param()` block, `begin` or `process` blocks, a top-level `trap` or
-`return`) runs as a single submission in its own child scope. Default views still follow the console rules inside the
+never engaged.) Each statement sees the previous statement's status in `$?`, and the last statement's status becomes the
+child's exit status. A script that needs one scope (a `param()` block, `begin`, `process` or `clean` blocks, a top-level
+`trap` or `return`) runs as a single submission in its own child scope. Default views still follow the console rules inside the
 recording: clear `CI` and similar variables in the script when recording on a build agent.
 
 ## Redaction

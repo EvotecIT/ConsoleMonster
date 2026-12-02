@@ -256,6 +256,11 @@ if (-not `$?) { 'status-kept' }
         Export-ConsoleRecording -RecordingPath $cast -Format Text | Should -Match 'Failure recorded'
     }
 
+    It 'surfaces a failing last statement as a child failure' {
+        $cast = Join-Path $TestDrive 'last-failed.cast'
+        { Invoke-ConsoleRecording { Write-Host 'Before the failure'; Get-Item (Join-Path $PWD 'missing-recorded-file') -ErrorAction Continue } -Path $cast -ErrorAction Stop } | Should -Throw '*code 1*'
+    }
+
     It 'surfaces a fallback script failure and retains its recording' {
         $cast = Join-Path $TestDrive 'fallback-failed.cast'
         { Invoke-ConsoleRecording { throw 'Fallback failure recorded' } -Path $cast -InProcess -WarningAction SilentlyContinue -ErrorAction Stop } | Should -Throw '*Fallback failure recorded*'
