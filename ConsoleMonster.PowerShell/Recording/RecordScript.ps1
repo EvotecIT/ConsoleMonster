@@ -23,10 +23,16 @@ $__cmRecordedStatements = if ($__cmRecordedWhole) { , [scriptblock]::Create($__c
     @($__cmRecordedAst.EndBlock.Statements | ForEach-Object { [scriptblock]::Create($__cmRecordedHandoff + [Environment]::NewLine + $_.Extent.Text + [Environment]::NewLine + '$__cmRecordedSucceeded = $?') })
 }
 $__cmRecordedSucceeded = $true
-foreach ($__cmRecordedStatement in $__cmRecordedStatements) {
+$__cmRecordedSubmit = {
+    param($__cmRecordedStatement)
     $__cmRecordedSubmission = [ConsoleMonster.PowerShell.ConsoleRecordingCommand]::BeginHostSubmission()
     try { . $__cmRecordedStatement 2>&1 | Out-Default }
     finally { $__cmRecordedSubmission.Dispose() }
 }
+# One call per statement and no loop around them: an unlabelled break or continue in the source has no driver loop to
+# target, so it stops the script as it would when the source runs intact.
+. ([scriptblock]::Create((@(for ($__cmRecordedIndex = 0; $__cmRecordedIndex -lt $__cmRecordedStatements.Count; $__cmRecordedIndex++) {
+    '. $__cmRecordedSubmit $__cmRecordedStatements[' + $__cmRecordedIndex + ']'
+}) -join [Environment]::NewLine)))
 # The last statement's status becomes the child's exit status, as for any -EncodedCommand script.
 if (-not $__cmRecordedSucceeded) { Microsoft.PowerShell.Utility\Write-Error -Message 'The last recorded statement failed.' -ErrorAction Ignore }
