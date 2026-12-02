@@ -68,7 +68,15 @@ public sealed class Distribution : IWidget {
             if (bucket.Note == null) maximum = Math.Max(maximum, bucket.Count);
         }
         if (!context.HasColor) count += 2;
-        int bar = Math.Max(6, Math.Min(BarWidth, width - label - count - 4));
+        // The count always shows whole. When the row is narrow the label shortens first (to 8 cells), then the bar
+        // (to one cell), and only then the label again; a detail after the count takes what is left.
+        int fixedWidth = count + 4;
+        int bar = Math.Min(BarWidth, width - label - fixedWidth);
+        if (bar < 6) {
+            label = Math.Max(Math.Min(label, 8), width - fixedWidth - 6);
+            bar = Math.Max(1, Math.Min(BarWidth, width - label - fixedWidth));
+            if (label + bar + fixedWidth > width) label = Math.Max(1, width - fixedWidth - bar);
+        }
         List<StyledLine> lines = new List<StyledLine>();
         foreach (Bucket bucket in Ordered()) {
             string role = bucket.State.HasValue && bucket.State.Value != HealthState.Healthy ? FrameText.Tag(bucket.State.Value) : string.Empty;
@@ -84,8 +92,13 @@ public sealed class Distribution : IWidget {
             // Without colour a marked bucket keeps its state as a glyph before the count.
             if (role.Length > 0 && bucket.Count > 0 && !context.HasColor) number = FrameText.Glyph(bucket.State!.Value, context) + " " + number;
             spans.AddRange(FrameText.Fit(FrameText.Line(role.Length == 0 || bucket.Count == 0 ? number : "[" + role + "]" + number + "[/]", context), count, true, context));
-            if (bucket.Detail != null) spans.AddRange(FrameText.Line("  [muted]" + FrameText.Escape(bucket.Detail) + "[/]", context));
             StyledLine line = new StyledLine(spans);
+            if (bucket.Detail != null && width - line.Width > 3) {
+                StyledLine detail = FrameText.Line("[muted]" + FrameText.Escape(bucket.Detail) + "[/]", context);
+                List<TextSpan> withDetail = new List<TextSpan>(spans) { new TextSpan("  ") };
+                withDetail.AddRange((detail.Width > width - line.Width - 2 ? TextWrapper.Truncate(detail, width - line.Width - 2, context.Ellipsis) : detail));
+                line = new StyledLine(withDetail);
+            }
             lines.Add(line.Width > width ? TextWrapper.Truncate(line, width, context.Ellipsis) : line);
         }
         return lines;
