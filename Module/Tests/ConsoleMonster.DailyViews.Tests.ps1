@@ -88,6 +88,11 @@ Describe 'Everyday output for daily commands' {
         $text | Should -Match 'Report\s+│\s+never\s+│\s+—\s+│'
         $text | Should -Not -Match '1999|267009|267011'
         $text | Should -Match '4 tasks · 1 failed last run · 1 missed runs · 1 never run · next Cleanup · in (29|30) m'
+
+        # A generated name is shortened in the summary, keeping both ends.
+        $rows[1].TaskName = 'OneDrive Reporting Task-S-1-5-21-1111111111-2222222222-3333333333-1001'
+        $long = $rows | ConvertTo-TestEverydayText -Width 120
+        $long | Should -Match 'next OneDrive Reporting …2222-3333333333-1001 · in'
     }
 
     It 'marks group members Windows cannot resolve and counts members by source' {

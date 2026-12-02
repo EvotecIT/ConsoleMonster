@@ -502,7 +502,10 @@
         if ($missed) { @{ Value = $missed; Label = 'missed runs'; Role = 'Warn' } }
         if ($never) { @{ Value = $never; Label = 'never run' } }
         if ($next) {
-            @{ Caption = 'next'; Value = $next.TaskName }
+            # Long generated names (a user's SID, a product GUID) are cut in the middle so the line stays short.
+            $name = [string] $next.TaskName
+            if ($name.Length -gt 40) { $name = $name.Substring(0, 19) + '…' + $name.Substring($name.Length - 20) }
+            @{ Caption = 'next'; Value = $name }
             @{ Value = $next.NextRunTime; Presenter = 'DateRelative' }
         }
     }
