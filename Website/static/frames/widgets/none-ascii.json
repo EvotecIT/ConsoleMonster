@@ -50,8 +50,8 @@
   "statuslist": {
     "w": 60,
     "h": 6,
-    "dark": "[OK]   Restore NuGet packages                          1.6 s\n[OK]   Compile ConsoleMonster                          4.7 s\n[WARN] Run Pester on PowerShell 7                  1 skipped\n[SKIP] Sign module files                             skipped\n[BUSY] Pack ConsoleMonster.2.0.0.nupkg\n[WAIT] Publish to PowerShell Gallery",
-    "light": "[OK]   Restore NuGet packages                          1.6 s\n[OK]   Compile ConsoleMonster                          4.7 s\n[WARN] Run Pester on PowerShell 7                  1 skipped\n[SKIP] Sign module files                             skipped\n[BUSY] Pack ConsoleMonster.2.0.0.nupkg\n[WAIT] Publish to PowerShell Gallery"
+    "dark": "[OK]   Restore NuGet packages                          1.6 s\n[OK]   Compile Orion                                   4.7 s\n[WARN] Run Pester on PowerShell 7                  1 skipped\n[SKIP] Sign module files                             skipped\n[BUSY] Pack Orion.2.0.0.nupkg\n[WAIT] Publish to PowerShell Gallery",
+    "light": "[OK]   Restore NuGet packages                          1.6 s\n[OK]   Compile Orion                                   4.7 s\n[WARN] Run Pester on PowerShell 7                  1 skipped\n[SKIP] Sign module files                             skipped\n[BUSY] Pack Orion.2.0.0.nupkg\n[WAIT] Publish to PowerShell Gallery"
   },
   "tree": {
     "w": 60,

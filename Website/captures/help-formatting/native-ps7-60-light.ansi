@@ -1,42 +1,5 @@
-[?1h=
-NAME
-    Get-ConsoleCapability
-    
-SYNOPSIS
-    Shows what ConsoleMonster detected about the current 
-    terminal.
-    
-    Returns the terminal profile: kind, mode (Interactive, 
-    Stream, Plain), colour depth, glyph tier, size, VT 
-    support, console font and the reasons behind each 
-    decision. -Refresh detects again (after a resize or 
-    font change).
-    
-    
-SYNTAX
-    Get-ConsoleCapability [-Refresh <SwitchParameter>] 
-    [<CommonParameters>]
-    
-    
-DESCRIPTION
-    Shows what ConsoleMonster detected about the current 
-    terminal.
-    
-    Returns the terminal profile: kind, mode (Interactive, 
-    Stream, Plain), colour depth, glyph tier, size, VT 
-    support, console font and the reasons behind each 
-    decision. -Refresh detects again (after a resize or 
-    font change).
-    
-
-RELATED LINKS
-
-REMARKS
-    To see the examples, type: "Get-Help 
-    Get-ConsoleCapability -Examples"
-    For more information, type: "Get-Help 
-    Get-ConsoleCapability -Detailed"
-    For technical information, type: "Get-Help 
-    Get-ConsoleCapability -Full"
-
+[2;1HNAME[3;5HGet-ConsoleCapability[5;1HSYNOPSIS[6;5HShows[11Gwhat[16GConsoleMonster[31Gdetected[40Gabout[46Gthe[50Gcurrent[7;5Hterminal.[10;1HSYNTAX[11;5HGet-ConsoleCapability[27G[-Refresh[37G<SwitchParameter>][12;5H[<CommonParameters>][15;1HDESCRIPTION[16;5HReturns[13Gthe[17Gterminal[26Gprofile:[35Gkind,[41Gmode[46G(Interactive,[17;5HStream,[13GPlain),[21Gcolour[28Gdepth,[35Gglyph[41Gtier,[47Gsize,[53GVT[18;5Hsupport,[14Gconsole[22Gfont[27Gand[31Gthe[35Greasons[43Gbehind[50Geach[19;5Hdecision.[15G-Refresh[24Gdetects[32Gagain[38G(after[45Ga[47Gresize[54Gor[20;5Hfont[10Gchange).[23;1HRELATED[9GLINKS[24;5Hhttps://consolemonster.dev/powershell/commands/get-cons[25;5Holecapability/[27;1HREMARKS[28;5HTo[8Gsee[12Gthe[16Gexamples,[26Gtype:[32G"Get-Help[29;5HGet-ConsoleCapability[27G-Examples"[30;5HFor[9Gmore[14Ginformation,[27Gtype:[33G"Get-Help[31;5HGet-ConsoleCapability[27G-Detailed"[32;5HFor[9Gtechnical[19Ginformation,[32Gtype:[38G"Get-Help[1G
+[5GGet-ConsoleCapability[27G-Full"[1G
+[5GFor[9Gonline[16Ghelp,[22Gtype:[28G"Get-Help[38GGet-ConsoleCapability[1G
+-Online"[1G
 

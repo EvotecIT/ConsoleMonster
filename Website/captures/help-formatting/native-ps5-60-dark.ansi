@@ -1,12 +1,6 @@
-[2;1HNAME[3;5HGet-ConsoleCapability[5;1HSYNOPSIS[6;5HShows[11Gwhat[16GConsoleMonster[31Gdetected[40Gabout[46Gthe[50Gcurrent[7;5Hterminal.[9;5HReturns[13Gthe[17Gterminal[26Gprofile:[35Gkind,[41Gmode[46G(Interactive,[10;5HStream,[13GPlain),[21Gcolour[28Gdepth,[35Gglyph[41Gtier,[47Gsize,[53GVT[11;5Hsupport,[14Gconsole[22Gfont[27Gand[31Gthe[35Greasons[43Gbehind[50Geach[12;5Hdecision.[15G-Refresh[24Gdetects[32Gagain[38G(after[45Ga[47Gresize[54Gor[13;5Hfont[10Gchange).[16;1HSYNTAX[17;5HGet-ConsoleCapability[27G[-Refresh[37G<SwitchParameter>][18;5H[<CommonParameters>][21;1HDESCRIPTION[22;5HShows[11Gwhat[16GConsoleMonster[31Gdetected[40Gabout[46Gthe[50Gcurrent[23;5Hterminal.[25;5HReturns[13Gthe[17Gterminal[26Gprofile:[35Gkind,[41Gmode[46G(Interactive,[26;5HStream,[13GPlain),[21Gcolour[28Gdepth,[35Gglyph[41Gtier,[47Gsize,[53GVT[27;5Hsupport,[14Gconsole[22Gfont[27Gand[31Gthe[35Greasons[43Gbehind[50Geach[28;5Hdecision.[15G-Refresh[24Gdetects[32Gagain[38G(after[45Ga[47Gresize[54Gor[29;5Hfont[10Gchange).[32;1HRELATED[9GLINKS[1G
-
-REMARKS[1G
-[5GTo[8Gsee[12Gthe[16Gexamples,[26Gtype:[32G"get-help[1G
-[5GGet-ConsoleCapability[27G-examples".[1G
-[5GFor[9Gmore[14Ginformation,[27Gtype:[33G"get-help[1G
-[5GGet-ConsoleCapability[27G-detailed".[1G
-[5GFor[9Gtechnical[19Ginformation,[32Gtype:[38G"get-help[1G
+[2;1HNAME[3;5HGet-ConsoleCapability[5;1HSYNOPSIS[6;5HShows[11Gwhat[16GConsoleMonster[31Gdetected[40Gabout[46Gthe[50Gcurrent[7;5Hterminal.[10;1HSYNTAX[11;5HGet-ConsoleCapability[27G[-Refresh[37G<SwitchParameter>][12;5H[<CommonParameters>][15;1HDESCRIPTION[16;5HReturns[13Gthe[17Gterminal[26Gprofile:[35Gkind,[41Gmode[46G(Interactive,[17;5HStream,[13GPlain),[21Gcolour[28Gdepth,[35Gglyph[41Gtier,[47Gsize,[53GVT[18;5Hsupport,[14Gconsole[22Gfont[27Gand[31Gthe[35Greasons[43Gbehind[50Geach[19;5Hdecision.[15G-Refresh[24Gdetects[32Gagain[38G(after[45Ga[47Gresize[54Gor[20;5Hfont[10Gchange).[23;1HRELATED[9GLINKS[24;5Hhttps://consolemonster.dev/powershell/commands/get-cons[25;5Holecapability/[27;1HREMARKS[28;5HTo[8Gsee[12Gthe[16Gexamples,[26Gtype:[32G"get-help[29;5HGet-ConsoleCapability[27G-examples".[30;5HFor[9Gmore[14Ginformation,[27Gtype:[33G"get-help[31;5HGet-ConsoleCapability[27G-detailed".[32;5HFor[9Gtechnical[19Ginformation,[32Gtype:[38G"get-help[1G
 [5GGet-ConsoleCapability[27G-full".[1G
-
+[5GFor[9Gonline[16Ghelp,[22Gtype:[28G"get-help[38GGet-ConsoleCapability[1G
+-online"[1G
 
 

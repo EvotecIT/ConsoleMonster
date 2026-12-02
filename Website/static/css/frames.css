@@ -33,6 +33,7 @@
 .cm-screen .f1b63f2{color:#1b63f2}
 .cm-screen .f1d4ed8{color:#1d4ed8}
 .cm-screen .f1e66f5{color:#1e66f5}
+.cm-screen .f1f2a3c{color:#1f2a3c}
 .cm-screen .f243b5e{color:#243b5e}
 .cm-screen .f2563eb{color:#2563eb}
 .cm-screen .f268bd2{color:#268bd2}
@@ -74,6 +75,7 @@
 .cm-screen .f52629e{color:#52629e}
 .cm-screen .f53b2f9{color:#53b2f9}
 .cm-screen .f55b1f9{color:#55b1f9}
+.cm-screen .f55c98c{color:#55c98c}
 .cm-screen .f565d6b{color:#565d6b}
 .cm-screen .f56b4e9{color:#56b4e9}
 .cm-screen .f57b0f9{color:#57b0f9}
@@ -125,6 +127,7 @@
 .cm-screen .f71a5fa{color:#71a5fa}
 .cm-screen .f72a5fa{color:#72a5fa}
 .cm-screen .f72c7bb{color:#72c7bb}
+.cm-screen .f7339bd{color:#7339bd}
 .cm-screen .f74c8bd{color:#74c8bd}
 .cm-screen .f75a3fa{color:#75a3fa}
 .cm-screen .f75c5c0{color:#75c5c0}
@@ -333,6 +336,7 @@
 .cm-screen .fb5b5bd{color:#b5b5bd}
 .cm-screen .fb688fc{color:#b688fc}
 .cm-screen .fb7b9bc{color:#b7b9bc}
+.cm-screen .fb893f5{color:#b893f5}
 .cm-screen .fb91c1c{color:#b91c1c}
 .cm-screen .fb987fc{color:#b987fc}
 .cm-screen .fbac2de{color:#bac2de}
@@ -431,7 +435,6 @@
 .cm-screen .k008700{background-color:#008700}
 .cm-screen .k00afff{background-color:#00afff}
 .cm-screen .k0369a1{background-color:#0369a1}
-.cm-screen .k0c0c0c{background-color:#0c0c0c}
 .cm-screen .k13a10e{background-color:#13a10e}
 .cm-screen .k15803d{background-color:#15803d}
 .cm-screen .k16c60c{background-color:#16c60c}
@@ -524,6 +527,7 @@
 .cm-screen .k89b4e8{background-color:#89b4e8}
 .cm-screen .k8ab5e9{background-color:#8ab5e9}
 .cm-screen .k8b8d8f{background-color:#8b8d8f}
+.cm-screen .k8b8f9a{background-color:#8b8f9a}
 .cm-screen .k8cb6e8{background-color:#8cb6e8}
 .cm-screen .k8cb6e9{background-color:#8cb6e9}
 .cm-screen .k8db6e8{background-color:#8db6e8}
@@ -805,6 +809,7 @@
 .cm-screen .g2587{background-image:linear-gradient(to top,currentColor 87.5%,transparent 0)}
 .cm-screen .g2588{background-color:currentColor}
 .cm-screen .g258c{background-image:linear-gradient(to right,currentColor 50%,transparent 0)}
+.cm-screen .g2590{background-image:linear-gradient(to left,currentColor 50%,transparent 0)}
 .cm-screen .g2591{background-color:color-mix(in srgb,currentColor 25%,transparent)}
 .cm-screen .g2592{background-color:color-mix(in srgb,currentColor 50%,transparent)}
 .cm-screen .g2593{background-color:color-mix(in srgb,currentColor 75%,transparent)}

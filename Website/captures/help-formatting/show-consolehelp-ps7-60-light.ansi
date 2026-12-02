@@ -1,42 +1,23 @@
-[?1h=[0;1;38;2;17;24;39mGet-ConsoleCapability[0m
-[0mShows what ConsoleMonster detected about the current[0m
-[0mterminal.[0m
-
-[0;1;38;2;37;99;235mSyntax[0m
-[0m  [0;1;38;2;17;24;39mGet-ConsoleCapability[0m [0;38;2;212;212;216m[[0;38;2;124;58;237m-Refresh[0;38;2;212;212;216m][0m [0;38;2;212;212;216m[<CommonParameters>][0m
-
-[0;1;38;2;37;99;235mDescription[0m
-[0m  Shows what ConsoleMonster detected about the current[0m
-[0m  terminal.[0m
-
-[0m  Returns the terminal profile: kind, mode (Interactive,[0m
-[0m  Stream, Plain), colour depth, glyph tier, size, VT[0m
-[0m  support, console font and the reasons behind each[0m
-[0m  decision. -Refresh detects again (after a resize or font[0m
-[0m  change).[0m
-
-[0;1;38;2;37;99;235mParameters[0m
-[0m  [0;38;2;107;114;128m1 record[0m
-
-[0m  [0;1;38;2;17;24;39m-Refresh[0m
-[0m    [0;38;2;107;114;128mType[0m         [0;38;2;107;114;128mswitch[0m
-[0m    [0;38;2;107;114;128mRequired[0m     [0;38;2;107;114;128mno[0m
-[0m    [0;38;2;107;114;128mPosition[0m     [0;38;2;107;114;128mnamed[0m
-[0m    [0;38;2;107;114;128mPipeline[0m     [0;38;2;107;114;128mno[0m
-[0m    [0;38;2;107;114;128mDescription[0m  Detect again instead of returning the[0m
-[0m                 cached profile.[0m
-[0m  [0;38;2;107;114;128mCommon parameters: -Debug, -ErrorAction, -ErrorVariable,[0m
-[0m  [0;38;2;107;114;128m-InformationAction, -OutVariable, -Verbose,[0m
-[0m  [0;38;2;107;114;128m-WarningAction and the others (about_CommonParameters).[0m
-
-[0;1;38;2;37;99;235mExamples[0m
-[0m  [0;1mExample 1[0m
-[0m     [0;38;2;13;148;136mGet-ConsoleCapability[0m | [0;38;2;13;148;136mSelect-Object[0m [0;38;2;37;99;235m-ExpandProperty…[0m
-[0m     Show the profile and the decisions[0m
-
-[0;1;38;2;37;99;235mInputs[0m
-[0m  [0;38;2;124;58;237mSystem.Management.Automation.PSObject[0m
-
-[0;1;38;2;37;99;235mOutputs[0m
-[0m  [0;38;2;124;58;237mConsoleMonster.Capabilities.TerminalProfile[0m
-
+[0;1;38;2;17;24;39mGet-ConsoleCapability[2;1H[0mShows[7Gwhat[12GConsoleMonster[27Gdetected[36Gabout[42Gthe[46Gcurrent[3;1Hterminal.[5;1H[0;1;38;2;37;99;235mSyntax[6;3H[0;1;38;2;17;24;39mGet-ConsoleCapability[25G[0;38;2;212;212;216m[[0;38;2;124;58;237m-Refresh[0;38;2;212;212;216m][36G[<CommonParameters>][8;1H[0;1;38;2;37;99;235mDescription[9;3H[0mReturns[11Gthe[15Gterminal[24Gprofile:[33Gkind,[39Gmode[44G(Interactive,[10;3HStream,[11GPlain),[19Gcolour[26Gdepth,[33Gglyph[39Gtier,[45Gsize,[51GVT[11;3Hsupport,[12Gconsole[20Gfont[25Gand[29Gthe[33Greasons[41Gbehind[48Geach[12;3Hdecision.[13G-Refresh[22Gdetects[30Gagain[36G(after[43Ga[45Gresize[52Gor[55Gfont[13;3Hchange).[15;1H[0;1;38;2;37;99;235mParameters[16;3H[0;38;2;107;114;128m1[5Grecord[18;3H[0;1;38;2;17;24;39m-Refresh[19;5H[0;38;2;107;114;128mType[18Gswitch[20;5HRequired[18Gno[21;5HPosition[18Gnamed[22;5HPipeline[18Gno[23;5HDescription[18G[0mDetect[25Gagain[31Ginstead[39Gof[42Greturning[52Gthe[24;18Hcached[25Gprofile.[25;3H[0;38;2;107;114;128mCommon[10Gparameters:[22G-Debug,[30G-ErrorAction,[44G-ErrorVariable,[26;3H-InformationAction,[23G-OutVariable,[37G-Verbose,[27;3H-WarningAction[18Gand[22Gthe[26Gothers[33G(about_CommonParameters).[29;1H[0;1;38;2;37;99;235mExamples[30;3H[0;1mExample 1[31;6H[0;38;2;13;148;136mGet-ConsoleCapability[28G[0m|[30G[0;38;2;13;148;136mSelect-Object[44G[0;38;2;37;99;235m-ExpandProperty…[32;6H[0mShow[11Gthe[15Gprofile[23Gand[27Gthe[31Gdecisions[1G
+
+[3G[0;1mExample 2[1G
+[6G[0;38;2;13;148;136mGet-ConsoleCapability[28G[0m|[30G[0;38;2;13;148;136mSelect-Object[44G[0mWidth[0;38;2;107;114;128m,[51G[0mHeight[0;38;2;107;114;128m,[59G[0m…[1G
+[6GInspect[14Gthe[18Gcurrent[26Gterminal[35Gdimensions[46Gand[50Goutput[1G
+[6Gtiers[1G
+
+[3G[0;1mExample 3[1G
+[6G[0;38;2;13;148;136mGet-ConsoleDemo[22G[0;38;2;37;99;235m-Slug[28G[0;38;2;22;163;74m'everyday-formatting'[50G[0m|[52G[0;38;2;13;148;136mSelect-…[1G
+[6GGet-ConsoleDemo[22G[0;38;2;37;99;235m-Slug[28G[0;38;2;22;163;74m'readiness-report'[47G[0m|[49G[0;38;2;13;148;136mSelect-Obj…[1G
+[6GGet-ConsoleDemo[22G[0;38;2;37;99;235m-Slug[28G[0;38;2;22;163;74m'welcome-rich'[43G[0m|[45G[0;38;2;13;148;136mSelect-Object[59G[0m…[1G
+[6GRead[11Gany[15Gof[18Gthese[24Ggallery[32Gscripts[40Gto[43Gsee[1G
+[6GGet-ConsoleCapability[28Gin[31Ga[33Gcomplete[42Gexample.[51GEach[1G
+[6Glookup[13Greturns[21Gthe[25Gscript's[34Gsource.[42GUse[46Gthe[50Gsame[55Gslug[1G
+[6Gwith[11GShow-ConsoleDemo[28Gto[31Grun[35Git.[1G
+
+[0;1;38;2;37;99;235mOutputs[1G
+[3G[0;38;2;124;58;237mConsoleMonster.Capabilities.TerminalProfile[1G
+
+[0;1;38;2;37;99;235mRelated links[1G
+[3G[0;38;2;37;99;235mhttps://consolemonster.dev/powershell/commands/[1G
+[5Gget-consolecapability/[1G
+

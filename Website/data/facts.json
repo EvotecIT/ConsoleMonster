@@ -1,0 +1,45 @@
+{
+  "generated": "SiteFrames render reads these from the repository; never edit them.",
+  "version": "3.0.3",
+  "line": "3.0",
+  "template": "3.0.3",
+  "pending": true,
+  "powershell": {
+    "minimum": "5.1",
+    "editions": "Desktop, Core",
+    "text": "Windows PowerShell 5.1 and PowerShell 7",
+    "short": "PowerShell 5.1 and 7"
+  },
+  "targets": {
+    "ConsoleMonster": ".NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10",
+    "ConsoleMonster.CLI": ".NET 8",
+    "ConsoleMonster.Extensions.Logging": ".NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10",
+    "ConsoleMonster.Extensions.NLog": ".NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10",
+    "ConsoleMonster.Extensions.Serilog": ".NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10",
+    "ConsoleMonster.Graphics": ".NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10",
+    "ConsoleMonster.Hosting": ".NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10",
+    "ConsoleMonster.Markdown": ".NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10",
+    "ConsoleMonster.PowerShell": ".NET Framework 4.7.2 and .NET 8",
+    "ConsoleMonster.PowerShell.Display": ".NET Framework 4.7.2, .NET 8 and .NET 10",
+    "ConsoleMonster.Templates": ".NET Standard 2.0",
+    "ConsoleMonster.TestHost": ".NET Framework 4.7.2, .NET 8 and .NET 10"
+  },
+  "monikers": {
+    "ConsoleMonster": "netstandard2.0, net472, net8.0, net10.0",
+    "ConsoleMonster.CLI": "net8.0",
+    "ConsoleMonster.Extensions.Logging": "netstandard2.0, net472, net8.0, net10.0",
+    "ConsoleMonster.Extensions.NLog": "netstandard2.0, net472, net8.0, net10.0",
+    "ConsoleMonster.Extensions.Serilog": "netstandard2.0, net472, net8.0, net10.0",
+    "ConsoleMonster.Graphics": "netstandard2.0, net472, net8.0, net10.0",
+    "ConsoleMonster.Hosting": "netstandard2.0, net472, net8.0, net10.0",
+    "ConsoleMonster.Markdown": "netstandard2.0, net472, net8.0, net10.0",
+    "ConsoleMonster.PowerShell": "net472, net8.0",
+    "ConsoleMonster.PowerShell.Display": "net472, net8.0, net10.0",
+    "ConsoleMonster.Templates": "netstandard2.0",
+    "ConsoleMonster.TestHost": "net472, net8.0, net10.0"
+  },
+  "commands": 122,
+  "demos": 42,
+  "showcases": 14,
+  "starters": 28
+}
