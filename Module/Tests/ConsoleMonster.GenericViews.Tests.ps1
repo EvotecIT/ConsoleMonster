@@ -48,22 +48,31 @@ Get-SampleFinding -Count 70 | Export-ConsoleFrame -Format Text -Width 100
         $full | Should -Not -Match 'more'
     }
 
-    It 'applies an explicit view''s own row limit and severity member ahead of the generic view' {
-        $text = Invoke-SampleProduct 'Get-SampleAlert -Count 12 | Export-ConsoleFrame -Format Text -Width 80'
+    It 'applies an explicit view''s own row limit and severity member ahead of the generic view, unless the view length is Full' {
+        $text = Invoke-SampleProduct @'
+Get-SampleAlert -Count 12 | Export-ConsoleFrame -Format Text -Width 80
+'===FULL==='
+$env:CONSOLEMONSTER_VIEW_LENGTH = 'Full'
+Get-SampleAlert -Count 12 | Export-ConsoleFrame -Format Text -Width 80
+'@
+        $text, $full = $text -split '===FULL==='
+        @($full -split "`n" | Where-Object { $_ -match 'alert-\d{2}' }).Count | Should -Be 12
         $rows = @($text -split "`n" | Where-Object { $_ -match 'alert-\d{2}' })
         ($rows | ForEach-Object { ($_ -split '\s+')[0] }) -join ',' | Should -Be 'Critical,Critical,Error,Error,Warning'
         $text | Should -Match '\+7 more'
     }
 
-    It 'keeps types with PowerShell format data and refuses system namespaces' {
+    It 'gives way to PowerShell format data loaded later and refuses system namespaces' {
         $text = Invoke-SampleProduct @'
 $display = (& (Get-Module SampleProduct) { $script:Lease }).GetType().Assembly.GetType('ConsoleMonster.PowerShell.Display.DefaultDisplay')
-'generic=' + ($null -ne $display::Resolve([psobject](Get-SampleProcess -Count 1)))
+'generic=' + ($null -ne $display::Resolve([psobject](Get-SampleIdentity)))
 $format = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N') + '.format.ps1xml')
 $view = '<Configuration><ViewDefinitions><View><Name>Identity</Name><ViewSelectedBy><TypeName>SampleProduct.Directory.IdentityInfo</TypeName></ViewSelectedBy><TableControl><TableRowEntries><TableRowEntry><TableColumnItems><TableColumnItem><PropertyName>Name</PropertyName></TableColumnItem></TableColumnItems></TableRowEntry></TableRowEntries></TableControl></View></ViewDefinitions></Configuration>'
 Set-Content -LiteralPath $format -Value $view
 try {
     Update-FormatData -PrependPath $format
+    # The next command's output looks format data up again.
+    @() | Out-Default
     'formatted=' + ($null -ne $display::Resolve([psobject](Get-SampleIdentity)))
 } finally { Remove-Item -LiteralPath $format }
 try { & (Get-Module SampleProduct) { $script:Lease.RegisterGenericView('Bad.View', [version]'1.0', [string[]]@('System.IO')) } | Out-Null; 'system=accepted' }

@@ -42,19 +42,20 @@ public sealed class DefaultDisplayGenericView {
     /// <summary>
     /// Whether properties with their own getter code are read too (default false). The view reads fields and
     /// auto-properties through their storage, so it never runs application code; enable this only when every computed
-    /// property of the covered types is cheap and has no side effects (no directory or network lookups).
+    /// property of the covered types is cheap and has no side effects (no directory or network lookups). Configure before output starts.
     /// </summary>
     public bool ReadComputedProperties { get; set; }
     /// <summary>
     /// Whether types that already have PowerShell format data (a <c>.format.ps1xml</c> view) use the generic view anyway
-    /// (default false: their format data keeps them).
+    /// (default false: their format data keeps them). Format data is looked up again for each command's output.
     /// </summary>
     public bool OverrideFormatData { get; set; }
-    /// <summary>Most records shown before a "+N more" line; null for the defaults (50 table rows, 10 cards), 0 for every record.</summary>
+    /// <summary>Most records shown before a "+N more" line; null for the defaults (50 table rows, 10 cards), 0 for every record. Configure before output starts.</summary>
     public int? RowLimit { get; set; }
     /// <summary>
     /// Member names that rank records worst first when the row limit applies (Critical, Error and Fail before Warning
-    /// before the rest). The first listed member a type has is used; types without one keep their arrival order.
+    /// before the rest). The first listed member a type has is used; types without one keep their arrival order. Configure
+    /// before output starts: each type keeps the settings in effect when it is first seen.
     /// </summary>
     public IList<string> SeverityMembers { get; } = new List<string>();
 
@@ -67,10 +68,7 @@ public sealed class DefaultDisplayGenericView {
     internal DefaultDisplayRegistration? Registration(Type type, Func<string, bool>? formatData) {
         Holder holder = _types.GetValue(type, key => new Holder(Create(key)));
         if (holder.Registration == null) { return null; }
-        if (!OverrideFormatData && formatData != null) {
-            if (!holder.FormatChecked) { holder.HasFormatData = formatData(type.FullName!); holder.FormatChecked = true; }
-            if (holder.HasFormatData) { return null; }
-        }
+        if (!OverrideFormatData && formatData != null && formatData(type.FullName!)) { return null; }
         return holder.Registration;
     }
 
@@ -81,10 +79,13 @@ public sealed class DefaultDisplayGenericView {
         if (filter != null && !filter(type)) { return null; }
         GenericViewShape shape = GenericViewShape.For(type, ReadComputedProperties);
         if (shape.Members.Count == 0) { return null; }
-        string? severity = SeverityMembers.FirstOrDefault(member => shape.Members.Any(item => string.Equals(item.Name, member, StringComparison.OrdinalIgnoreCase)));
+        // The member's own spelling: severity reads are exact.
+        string? severity = SeverityMembers.Select(member => shape.Members.FirstOrDefault(item => string.Equals(item.Name, member, StringComparison.OrdinalIgnoreCase))?.Name)
+            .FirstOrDefault(member => member != null);
+        int? rowLimit = RowLimit;
         DefaultDisplayRegistration registration = new DefaultDisplayRegistration(Lease, name, ViewId, Version, DefaultDisplayBatch.Collect, null,
-            (objects, context) => GenericRecordView.Build(objects, context, shape, RowLimit), new DefaultDisplayBudget(), null, type) {
-            RowLimit = RowLimit, SeverityMember = severity, Generic = this
+            (objects, context) => GenericRecordView.Build(objects, context, shape, rowLimit), new DefaultDisplayBudget(), null, type) {
+            RowLimit = rowLimit, SeverityMember = severity, Generic = this
         };
         return registration;
     }
@@ -116,7 +117,5 @@ public sealed class DefaultDisplayGenericView {
     private sealed class Holder {
         internal Holder(DefaultDisplayRegistration? registration) { Registration = registration; }
         internal DefaultDisplayRegistration? Registration { get; }
-        internal bool FormatChecked { get; set; }
-        internal bool HasFormatData { get; set; }
     }
 }

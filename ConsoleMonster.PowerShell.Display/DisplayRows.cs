@@ -72,7 +72,7 @@ internal static class DisplayRows {
         IReadOnlyList<object> ordered = severity == null ? objects : DisplayRows.WorstFirst(objects, severity);
         context.MoreRecords = more;
         IWidget widget = view.Builder(ordered, context);
-        int limit = DisplayRows.Limit(view.RowLimit, length);
+        int limit = DisplayRows.Limit(view.RowLimit, length ?? Frames.FrameScale.For(context.Profile).Length);
         if (view.Generic == null && limit > 0 && widget is Table table && table.MaxRows == 0 && table.TotalRowCount == null && table.Rows.Count > limit) {
             table.MaxRows = limit;
         }

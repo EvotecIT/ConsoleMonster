@@ -65,6 +65,8 @@ public sealed partial class DefaultDisplaySession : IDisposable {
     private readonly List<double> _ranks = new List<double>();
     private long _overflow;
     private bool _cappedOpen;
+    // The first rows of a row-limited batch went native, so the rest of the batch does too instead of being counted.
+    private bool _boundedFailed;
 
     internal DefaultDisplaySession(DisplayRunspaceState state, PSCmdlet sink, bool topLevel, bool transcript, bool replayed = false) {
         _state = state; _sink = sink; _topLevel = topLevel; _transcript = transcript; _replayed = replayed;
@@ -98,10 +100,12 @@ public sealed partial class DefaultDisplaySession : IDisposable {
             _streamFailed = false;
             _singleBuilder = view?.Batch == DefaultDisplayBatch.Stream ? view.SingleRecordBuilder : null;
             _streamStarted = false;
-            _limit = view?.Batch == DefaultDisplayBatch.Collect ? Math.Min(DisplayRows.Limit(view.RowLimit, ViewLength()), view.Budget.Records) : 0;
+            _limit = view?.Batch == DefaultDisplayBatch.Collect ? Math.Min(DisplayRows.Limit(view.RowLimit, ViewLength() ?? FrameScale.For(profile).Length), view.Budget.Records) : 0;
+            _boundedFailed = false;
             _bounded = view?.Generic != null && _limit > 0;
             _severity = view == null ? null : DisplayRows.Reader(view);
         }
+        if (view != null && _boundedFailed) { output.Add(new DefaultDisplayOperation(null, new[] { value }, scope)); return output; }
         if (view == null || _nativeBatch) {
             if (_replayed) { _state.ReplayEndedRich = false; }
             if (_nativeBatch) { _nativeCount++; }
@@ -207,6 +211,14 @@ public sealed partial class DefaultDisplaySession : IDisposable {
     }
     /// <summary>Builds and renders, returning false for native fallback. Diagnostics are verbose once per view/runspace.</summary>
     public bool Render(DefaultDisplayOperation operation) {
+        bool rendered = RenderOperation(operation);
+        // A row-limited batch whose first rows could not draw sends its later rows native too, instead of counting them.
+        if (!rendered && _cappedOpen && !operation.Hint && operation.Objects.Count > 0 && ReferenceEquals(operation.Registration, _current)) {
+            _cappedOpen = false; _overflow = 0; _boundedFailed = true;
+        }
+        return rendered;
+    }
+    private bool RenderOperation(DefaultDisplayOperation operation) {
         DefaultDisplayRegistration? view = operation.Registration;
         if (view == null) { return false; }
         TerminalProfile profile = Terminal.GetCurrentProfile();

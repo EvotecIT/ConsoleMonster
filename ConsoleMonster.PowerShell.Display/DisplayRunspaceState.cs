@@ -47,6 +47,7 @@ internal sealed class DisplayRunspaceState {
         && ReferenceEquals(function.ScriptBlock, _installed);
     internal void Acquire(ModuleLease lease) {
         _leases.Add(lease);
+        _formatData.Clear();
         // Bind only the actual Type in a private module. GetNewClosure also captures the invoking
         // pipeline's preference variables, which would freeze verbose/error behavior at registration.
         if (_modeFunction == null) {
@@ -75,6 +76,7 @@ internal sealed class DisplayRunspaceState {
     internal void Release(ModuleLease lease) {
         _views.RemoveAll(item => ReferenceEquals(item.Lease, lease));
         _generic.RemoveAll(item => ReferenceEquals(item.Lease, lease));
+        _formatData.Clear();
         _builders.Remove(lease);
         _leases.Remove(lease);
         if (Runspace.DefaultRunspace != _owner) { return; } // Never execute another runspace's cleanup in this one.
@@ -147,7 +149,7 @@ internal sealed class DisplayRunspaceState {
         DefaultDisplayRegistration? best = null;
         foreach (DefaultDisplayGenericView view in _generic) {
             if (!view.Lease.IsCompatible || Mode(view.Lease) == DefaultDisplayMode.Off) { continue; }
-            DefaultDisplayRegistration? candidate = view.Registration(runtimeType, HasFormatData);
+            DefaultDisplayRegistration? candidate = view.Registration(runtimeType, FormatData);
             if (candidate == null) { continue; }
             if (best == null || view.Lease.Source > best.Lease.Source
                 || (view.Lease.Source == best.Lease.Source && view.ViewId == best.ViewId && view.Version.Major == best.Version.Major && view.Version > best.Version)) {
@@ -157,12 +159,15 @@ internal sealed class DisplayRunspaceState {
         return best;
     }
     // A product may insert its own type name (PSTypeNames) with format data for it; that view keeps the object.
-    private bool CustomFormatted(PSObject value, string typeName) {
-        if (value.TypeNames.Count == 0 || string.Equals(value.TypeNames[0], typeName, StringComparison.Ordinal)) { return false; }
-        string name = value.TypeNames[0];
+    private bool CustomFormatted(PSObject value, string typeName) =>
+        value.TypeNames.Count > 0 && !string.Equals(value.TypeNames[0], typeName, StringComparison.Ordinal) && FormatData(value.TypeNames[0]);
+    // Format data can change with any module import or Update-FormatData, so an answer lasts for one command's output.
+    private bool FormatData(string name) {
         if (!_formatData.TryGetValue(name, out bool formatted)) { formatted = HasFormatData(name); _formatData[name] = formatted; }
         return formatted;
     }
+    /// <summary>Starts a new command's output: format data is looked up afresh.</summary>
+    internal void BeginOutput() => _formatData.Clear();
     // PowerShell format data (a .format.ps1xml view) for a type keeps it out of the generic view. Checked once per type.
     private bool HasFormatData(string typeName) {
         if (Runspace.DefaultRunspace != _owner) { return false; }

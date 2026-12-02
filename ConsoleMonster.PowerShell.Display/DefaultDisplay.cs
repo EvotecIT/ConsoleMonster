@@ -37,6 +37,7 @@ public static class DefaultDisplay {
     /// <summary>Creates a broker sink. Automatic host provenance is supplied only by the embedded proxy.</summary>
     public static DefaultDisplaySession Begin(PSCmdlet sink, bool topLevel, bool transcript) {
         bool replayed = Current.ClaimSubmission();
+        Current.BeginOutput();
         return new DefaultDisplaySession(Current, sink, topLevel || replayed, transcript, replayed);
     }
     /// <summary>True when the effective Out-Default is still this runspace's installed broker.</summary>

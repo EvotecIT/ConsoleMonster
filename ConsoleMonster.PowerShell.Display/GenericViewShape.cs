@@ -59,7 +59,7 @@ internal sealed class GenericViewShape {
             case string text: return string.IsNullOrWhiteSpace(text);
             case Guid guid: return guid == Guid.Empty;
             case ICollection collection: return collection.Count == 0;
-            case Enum flag: return Convert.ToInt64(flag, CultureInfo.InvariantCulture) == 0 && string.Equals(flag.ToString(), "None", StringComparison.OrdinalIgnoreCase);
+            case Enum flag: return string.Equals(flag.ToString(), "None", StringComparison.OrdinalIgnoreCase) && flag.Equals(Enum.ToObject(flag.GetType(), 0));
             default: return false;
         }
     }
