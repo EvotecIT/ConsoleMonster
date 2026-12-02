@@ -14,10 +14,12 @@ namespace ConsoleMonster.PowerShell.Display;
 /// <summary>A broker operation containing original objects; it never substitutes pipeline data.</summary>
 public sealed class DefaultDisplayOperation {
     internal DefaultDisplayOperation(DefaultDisplayRegistration? registration, IReadOnlyList<PSObject> objects, string scope, bool streamEnd = false, long nativeCount = 0,
-        Func<object, DefaultDisplayContext, IWidget>? singleBuilder = null, bool collected = false, long more = 0, bool hint = false) {
+        Func<object, DefaultDisplayContext, IWidget>? singleBuilder = null, bool collected = false, long more = 0, bool hint = false, bool fallbackHint = false) {
         Registration = registration; Objects = objects; Scope = scope; StreamEnd = streamEnd; NativeCount = nativeCount; SingleBuilder = singleBuilder; Collected = collected;
-        More = more; Hint = hint;
+        More = more; Hint = hint; FallbackHint = fallbackHint;
     }
+    /// <summary>A "+N more" line drawn only when the batch before it fell back to native output, whose rows lose the table's own line.</summary>
+    internal bool FallbackHint { get; }
     /// <summary>Records after the row limit that the builder does not receive.</summary>
     internal long More { get; }
     /// <summary>Only the "+N more" line of a batch whose rows were already drawn.</summary>
@@ -69,6 +71,7 @@ public sealed partial class DefaultDisplaySession : IDisposable {
     private int _drawn;
     // The first rows of a row-limited batch went native, so the rest of the batch does too instead of being counted.
     private bool _boundedFailed;
+    private bool _lastBatchRendered;
 
     internal DefaultDisplaySession(DisplayRunspaceState state, PSCmdlet sink, bool topLevel, bool transcript, bool replayed = false) {
         _state = state; _sink = sink; _topLevel = topLevel; _transcript = transcript; _replayed = replayed;
@@ -219,12 +222,16 @@ public sealed partial class DefaultDisplaySession : IDisposable {
         if (_pending.Count > 0) {
             bool stream = _current?.Batch == DefaultDisplayBatch.Stream && !_nativeBatch;
             bool collected = stream && _clock.ElapsedMilliseconds < 250;
+            long more = _cappedOpen ? 0 : _overflow;
             output.Add(new DefaultDisplayOperation(_nativeBatch ? null : _current, _pending.ToArray(), _scope,
-                singleBuilder: collected && _pending.Count == 1 ? _singleBuilder : null, collected: collected, more: _cappedOpen ? 0 : _overflow));
+                singleBuilder: collected && _pending.Count == 1 ? _singleBuilder : null, collected: collected, more: more));
+            // The table counts the omitted records itself; if it falls back to native rows, this line still says so.
+            if (more > 0 && !_nativeBatch) { output.Add(new DefaultDisplayOperation(_current, Array.Empty<PSObject>(), _scope, more: more, hint: true, fallbackHint: true)); }
             if (stream && !collected) { _streamStarted = true; }
             _pending.Clear();
         }
-        if (_cappedOpen && _overflow > 0) { output.Add(new DefaultDisplayOperation(_current, Array.Empty<PSObject>(), _scope, more: _overflow, hint: true)); }
+        // Records counted after the first rows drew, or before they failed and the batch went native, are reported once.
+        if ((_cappedOpen || _boundedFailed) && _overflow > 0) { output.Add(new DefaultDisplayOperation(_current, Array.Empty<PSObject>(), _scope, more: _overflow, hint: true)); }
         _overflow = 0; _cappedOpen = false; _ranks.Clear(); _sizes.Clear();
         if (_nativeCount > 0) { output.Add(new DefaultDisplayOperation(_current, Array.Empty<PSObject>(), _scope, nativeCount: _nativeCount)); _nativeCount = 0; }
         if (_current?.Batch == DefaultDisplayBatch.Stream && _streamStarted && !_nativeBatch) { output.Add(new DefaultDisplayOperation(_current, Array.Empty<PSObject>(), _scope, true)); }
@@ -232,10 +239,13 @@ public sealed partial class DefaultDisplaySession : IDisposable {
     }
     /// <summary>Builds and renders, returning false for native fallback. Diagnostics are verbose once per view/runspace.</summary>
     public bool Render(DefaultDisplayOperation operation) {
+        if (operation.FallbackHint && _lastBatchRendered) { return true; }
         bool rendered = RenderOperation(operation);
-        // A row-limited batch whose first rows could not draw sends its later rows native too, instead of counting them.
+        if (!operation.Hint) { _lastBatchRendered = rendered; }
+        // A row-limited batch whose first rows could not draw sends its later rows native too, instead of counting them;
+        // the records it had already counted are still reported when the batch ends.
         if (!rendered && _cappedOpen && !operation.Hint && operation.Objects.Count > 0 && ReferenceEquals(operation.Registration, _current)) {
-            _cappedOpen = false; _overflow = 0; _boundedFailed = true;
+            _cappedOpen = false; _boundedFailed = true;
         }
         return rendered;
     }
