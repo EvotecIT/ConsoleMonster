@@ -115,7 +115,7 @@ Omitted items show a `+N more` hint. CSV keeps its header order and original str
 | `Get-HotFix` | Update id, kind, when and by whom it was installed; security updates and the latest install. |
 | `Get-WindowsOptionalFeature` | Feature and state in words, enabled in green and disabled muted; features pending a restart. |
 | `Get-NetFirewallRule` | Rule, enabled, direction, allow or block, profile and group; counts by state, direction and blocking rules. |
-| Registry keys (`Get-ChildItem HKLM:\…`) | Under the parent key: each key with its subkey count and first five values as `name = data`. |
+| Registry keys (`Get-ChildItem`, `Get-Item`, `Get-ItemProperty` on `HKLM:\…`) | Under the parent key: each key with its subkey and value counts and up to 12 values as name, type and data; `Get-ItemProperty` lists every value without the `PS*` properties. See [Registry and secrets](#registry-and-secrets). |
 | `Test-Connection` (PowerShell 7) | Destination, reply, address, latency and readable failures such as `Timed out`. All platforms. |
 | .NET `IPAddress`, `Dns.GetHostEntry` | Address and family; host name, addresses and aliases. All platforms. |
 | `Resolve-DnsName` | Name, type, TTL and the answer for A, AAAA, CNAME, MX, NS, PTR, TXT, SRV and SOA. |
@@ -124,6 +124,14 @@ Omitted items show a `+N more` hint. CSV keeps its header order and original str
 Unless marked, these are Windows commands. No view sends network requests or loads a module: the command you run supplies the objects.
 
 {{< cm-frame ids="everyday-admin" script="true" >}}
+
+## Registry and secrets
+
+Registry output reads like regedit: each key under its parent with its subkey and value counts, then its values as name, type and data, the default value first. `REG_DWORD` and `REG_QWORD` show hex and decimal, `REG_MULTI_SZ` items and `;`-separated lists take one line each with missing folders muted, and `Get-ItemProperty` titles the values with the key path.
+
+Values that look like secrets are masked as `•••••• (masked, 24 chars)` in registry views, `Get-ChildItem Env:` and JSON, REST and CSV records: by name (`PASSWORD`, `SECRET`, `TOKEN`, `API_KEY`, `CONNECTIONSTRING`, `CREDENTIAL` and more) or by shape (JWTs, PEM private keys, well-known token prefixes, passwords in connection strings and URLs, long hex and base64 blobs). Masking is display-only: the objects, variables, exports and redirected output keep their values. `$ConsoleMaskSecrets = $false` turns it off for the session, `Set-ConsoleSetting -Name Secrets -Value Shown -Save` everywhere, and an explicit `Format-*` command always shows the values.
+
+{{< cm-frame ids="everyday-registry" script="true" >}}
 
 ## Compare-Object
 

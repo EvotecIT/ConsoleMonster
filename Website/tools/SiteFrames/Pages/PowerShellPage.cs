@@ -80,6 +80,8 @@ namespace SiteFrames.Pages {
             if (CapturePlatforms.Capturing && OperatingSystem.IsWindows()) { Directory.CreateDirectory(@"C:\Temp"); }
             yield return new Run("everyday-summaries", "rich", summaries, new[] { PowerShellHost.Core }) { InteractiveSession = true };
             // Administration commands (path lists, drives, the OS, updates, features, firewall rules, a web response and a hash).
+            // Registry views and secret masking, on an invented key under HKCU that the script removes again.
+            yield return new Run("everyday-registry", "rich", PowerShellRunner.Environment("dark"), new[] { PowerShellHost.Core }) { InteractiveSession = true, WindowsOnly = true };
             yield return new Run("everyday-admin", "rich", PowerShellRunner.Environment("dark"), new[] { PowerShellHost.Core }) { InteractiveSession = true, SetupFile = "EverydayAdmin.ps1" };
             // Another module's command before and after registering a view with a summary.
             yield return new Run("restyle-commands", "rich", PowerShellRunner.Environment("dark"), new[] { PowerShellHost.Core }) { InteractiveSession = true };
