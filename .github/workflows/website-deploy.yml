@@ -9,6 +9,9 @@ on:
       - 'ConsoleMonster.Examples/**'
       - 'Module/en-US/**'
       - 'Directory.Build.props'
+      - 'CHANGELOG.MD'
+      - 'Docs/**'
+      - 'Module/ConsoleMonster.psd1'
       - '.github/workflows/website-deploy.yml'
   workflow_dispatch:
 

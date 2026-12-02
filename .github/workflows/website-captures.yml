@@ -1,0 +1,104 @@
+name: Website captures
+
+# Every frame and recording on consolemonster.dev comes from a committed script. When a release is published (and once a
+# week, or on demand), this job runs those scripts again with the released code, renders the site from the new captures
+# and opens a pull request with the result, so the site never keeps showing what an older release drew. Windows produces
+# the Windows PowerShell 5.1 captures as well; the macOS-tagged measurements keep their committed files.
+
+on:
+  release:
+    types: [published]
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      area:
+        description: 'SiteFrames capture areas to refresh, comma separated (empty: all)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: website-captures
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # The Pester demo records Invoke-ConsolePester; the hosted runner's built-in Pester is 3.4.
+  PESTER_VERSION: '5.7.1'
+
+jobs:
+  refresh:
+    name: Refresh site captures
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Use the runner temp drive for NuGet and capture scratch
+        shell: pwsh
+        run: |
+          "NUGET_PACKAGES=$env:RUNNER_TEMP\nuget\packages" >> $env:GITHUB_ENV
+          "NUGET_HTTP_CACHE_PATH=$env:RUNNER_TEMP\nuget\http-cache" >> $env:GITHUB_ENV
+          $scratch = Join-Path $env:RUNNER_TEMP 'site-captures'
+          $null = New-Item -ItemType Directory -Path $scratch -Force
+          "TEMP=$scratch" >> $env:GITHUB_ENV
+          "TMP=$scratch" >> $env:GITHUB_ENV
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.x
+            10.x
+
+      - name: Install Pester for the Pester demo
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $moduleRoot = Join-Path $env:RUNNER_TEMP 'site-modules'
+          $null = New-Item -ItemType Directory -Path $moduleRoot -Force
+          Save-PSResource -Name Pester -Version $env:PESTER_VERSION -Repository PSGallery -Path $moduleRoot -TrustRepository
+          "PSModulePath=$moduleRoot$([IO.Path]::PathSeparator)$env:PSModulePath" >> $env:GITHUB_ENV
+
+      - name: Capture and render
+        shell: pwsh
+        env:
+          AREA: ${{ github.event.inputs.area }}
+        run: |
+          $parameters = @{ RequireCurrent = [string]::IsNullOrWhiteSpace($env:AREA) }
+          if (-not [string]::IsNullOrWhiteSpace($env:AREA)) { $parameters.Area = @($env:AREA -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+          ./Website/build/Update-SiteCaptures.ps1 @parameters
+
+      - name: Open a pull request with the refreshed captures
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          RELEASE: ${{ github.event.release.tag_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git add -A -- Website README.md ConsoleMonster/README.nuget.md Docs/Api-Parity.md
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Host 'The captures are current; nothing to propose.'; exit 0 }
+          $version = (Import-PowerShellDataFile -LiteralPath Module/ConsoleMonster.psd1).ModuleVersion
+          $branch = "website/captures-$version-$env:GITHUB_RUN_ID"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c $branch
+          git commit -m "Refresh the site's captures with ConsoleMonster $version"
+          git push origin $branch
+          $reason = if ($env:EVENT -eq 'release') { "the $env:RELEASE release" } else { 'the current master' }
+          $body = @(
+            "Every capture and recording on the site was made again from its committed script with $reason, and the site was rendered from the new captures."
+            ''
+            'Review the changed frames before merging: Website/captures/versions.json records the release each capture was made with.'
+          ) -join "`n"
+          gh pr create --base master --head $branch --title "Refresh the site's captures with ConsoleMonster $version" --body $body

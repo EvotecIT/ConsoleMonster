@@ -11,6 +11,11 @@ on:
       - "Tests/Api/**"
       - "Module/en-US/**"
       - "Directory.Build.props"
+      # The site's versions, release notes and published documents come from these (Website/tools/SiteFrames/SiteFacts.cs).
+      - "CHANGELOG.MD"
+      - "Docs/**"
+      - "Module/ConsoleMonster.psd1"
+      - "Templates/ConsoleMonster.Templates/content/**/template.json"
       - ".github/workflows/website-ci.yml"
       - ".github/workflows/website-deploy.yml"
   push:
@@ -24,6 +29,11 @@ on:
       - "Tests/Api/**"
       - "Module/en-US/**"
       - "Directory.Build.props"
+      # The site's versions, release notes and published documents come from these (Website/tools/SiteFrames/SiteFacts.cs).
+      - "CHANGELOG.MD"
+      - "Docs/**"
+      - "Module/ConsoleMonster.psd1"
+      - "Templates/ConsoleMonster.Templates/content/**/template.json"
       - ".github/workflows/website-ci.yml"
       - ".github/workflows/website-deploy.yml"
   workflow_dispatch:
