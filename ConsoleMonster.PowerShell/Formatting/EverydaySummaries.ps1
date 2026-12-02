@@ -525,3 +525,25 @@
         if ($unresolved) { @{ Value = $unresolved; Label = 'unresolved'; Role = 'Warn' } }
     }
 }
+# Get-NetRoute: how many routes and where the default routes go.
+@{
+    TypeName = @(
+        'Microsoft.Management.Infrastructure.CimInstance#ROOT/StandardCimv2/MSFT_NetRoute'
+        'Microsoft.Management.Infrastructure.CimInstance#MSFT_NetRoute'
+    )
+    Summary = {
+        param($items)
+        if ($items.Count -lt 3) { return }
+        $defaults = [Collections.Generic.List[string]]::new()
+        foreach ($item in $items) {
+            $prefix = [string] $item.DestinationPrefix
+            $hop = [string] $item.NextHop
+            if (($prefix -eq '0.0.0.0/0' -or $prefix -eq '::/0') -and $hop -and $hop -ne '0.0.0.0' -and $hop -ne '::') {
+                $text = $hop + ' (' + $item.InterfaceAlias + ')'
+                if (-not $defaults.Contains($text)) { $defaults.Add($text) }
+            }
+        }
+        @{ Value = $items.Count; Label = 'routes' }
+        if ($defaults.Count) { @{ Caption = 'default via'; Value = $defaults -join ', ' } }
+    }
+}

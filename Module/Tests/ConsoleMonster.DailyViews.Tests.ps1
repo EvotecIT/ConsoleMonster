@@ -103,6 +103,56 @@ Describe 'Everyday output for daily commands' {
         $text | Should -Match '3 members · 1 local · 1 Active Directory · 1 Azure AD · 1 unresolved'
     }
 
+    It 'shows an IP configuration with prefixes, the IPv4 gateway and DNS servers, and no placeholders for a disconnected interface' {
+        $connected = New-ViewRow 'NetIPConfiguration' @{
+            InterfaceAlias = 'Ethernet'; NetAdapter = [pscustomobject] @{ Status = 'Up' }; NetProfile = [pscustomobject] @{ Name = 'example.test' }
+            IPv4Address = @([pscustomobject] @{ IPAddress = '192.0.2.10'; PrefixLength = 24 })
+            IPv6Address = @([pscustomobject] @{ IPAddress = '2001:db8::10' })
+            IPv4DefaultGateway = @([pscustomobject] @{ NextHop = '192.0.2.1' }); IPv6DefaultGateway = @([pscustomobject] @{ NextHop = 'fe80::1' })
+            DNSServer = @([pscustomobject] @{ AddressFamily = 23; ServerAddresses = @('2001:db8::53') }, [pscustomobject] @{ AddressFamily = 2; ServerAddresses = @('192.0.2.53', '198.51.100.53') })
+        }
+        $single = $connected | ConvertTo-TestEverydayText -Width 100
+        $single | Should -Match 'IPv4\s+192\.0\.2\.10/24'
+        $single | Should -Match 'Gateway\s+192\.0\.2\.1\s'
+        $single | Should -Not -Match 'fe80::1'
+        $single | Should -Match 'DNS servers\s+192\.0\.2\.53\s+198\.51\.100\.53'
+        $single | Should -Not -Match '2001:db8::53'
+        $single | Should -Match 'Network\s+example\.test'
+
+        $disconnected = New-ViewRow 'NetIPConfiguration' @{
+            InterfaceAlias = 'Wi-Fi'; NetAdapter = [pscustomobject] @{ Status = 'Disconnected' }; NetProfile = $null
+            IPv4Address = @([pscustomobject] @{ IPAddress = '169.254.10.20'; PrefixLength = 16 }); IPv6Address = @()
+            IPv4DefaultGateway = @(); IPv6DefaultGateway = @()
+            DNSServer = @([pscustomobject] @{ AddressFamily = 23; ServerAddresses = @('fec0:0:0:ffff::1') })
+        }
+        $both = $connected, $disconnected | ConvertTo-TestEverydayText -Width 120
+        $both | Should -Match 'Wi-Fi \(disconnected\)\s+│\s+169\.254\.10\.20/16'
+        $both | Should -Not -Match 'fec0'
+    }
+
+    It 'shows routes with on-link next hops, the metric Windows compares and the default route' {
+        $rows = @(
+            New-ViewRow 'Microsoft.Management.Infrastructure.CimInstance#ROOT/StandardCimv2/MSFT_NetRoute' @{ DestinationPrefix = '0.0.0.0/0'; NextHop = '192.0.2.1'; InterfaceAlias = 'Ethernet'; RouteMetric = [uint16] 0; InterfaceMetric = [uint32] 25; Store = 'ActiveStore' }
+            New-ViewRow 'Microsoft.Management.Infrastructure.CimInstance#MSFT_NetRoute' @{ DestinationPrefix = '192.0.2.0/24'; NextHop = '0.0.0.0'; InterfaceAlias = 'Ethernet'; RouteMetric = [uint16] 256; InterfaceMetric = [uint32] 25; Store = 'ActiveStore' }
+            New-ViewRow 'Microsoft.Management.Infrastructure.CimInstance#MSFT_NetRoute' @{ DestinationPrefix = '::/0'; NextHop = 'fe80::1'; InterfaceAlias = 'Ethernet'; RouteMetric = [uint16] 0; InterfaceMetric = [uint32] 25; Store = 'PersistentStore' }
+        )
+        $text = $rows | ConvertTo-TestEverydayText -Width 100
+        $text | Should -Match '0\.0\.0\.0/0 default\s+│\s+192\.0\.2\.1\s+│\s+Ethernet\s+│\s+25\s+│'
+        $text | Should -Match '192\.0\.2\.0/24\s+│\s+on-link\s+│\s+Ethernet\s+│\s+281\s+│'
+        $text | Should -Match 'Persistent'
+        $text | Should -Match '3 routes · default via 192\.0\.2\.1 \(Ethernet\), fe80::1 \(Ethernet\)'
+    }
+
+    It 'lists the DNS servers of each interface on one line' {
+        $rows = @(
+            New-ViewRow 'Microsoft.Management.Infrastructure.CimInstance#ROOT/StandardCimv2/MSFT_DNSClientServerAddress' @{ InterfaceAlias = 'Ethernet'; AddressFamily = [uint16] 2; ServerAddresses = @('192.0.2.53', '198.51.100.53') }
+            New-ViewRow 'Microsoft.Management.Infrastructure.CimInstance#MSFT_DNSClientServerAddress' @{ InterfaceAlias = 'Ethernet'; AddressFamily = [uint16] 23; ServerAddresses = @() }
+        )
+        $text = $rows | ConvertTo-TestEverydayText -Width 100
+        $text | Should -Match 'Ethernet\s+│\s+IPv4\s+│\s+192\.0\.2\.53, 198\.51\.100\.53'
+        $text | Should -Match 'Ethernet\s+│\s+IPv6\s+│\s+—\s+│'
+        $text | Should -Not -Match '\{\}'
+    }
 }
 
 Describe 'Everyday output for Windows network commands' -Skip:([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {

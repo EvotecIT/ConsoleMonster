@@ -910,3 +910,87 @@ if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
     )
 }
 
+# Get-NetIPConfiguration: one row per interface with its IPv4 addresses, gateway and DNS servers, one per line. IPv6
+# gateways and DNS servers are listed for an interface without IPv4 ones. A disconnected interface is muted and shows no
+# gateway or DNS servers (Windows reports placeholder servers for it); a 169.254 address (none was assigned) is muted.
+@{
+    TypeName = 'NetIPConfiguration'
+    Group = 'NetIPConfiguration'
+    SingleRecord = $true
+    HideEmptyColumns = $true
+    Property = @(
+        @{ Label = 'Interface'; Expression = {
+            $name = ([string] $_.InterfaceAlias).Replace('[', '[[').Replace(']', ']]')
+            $status = if ($_.NetAdapter) { [string] $_.NetAdapter.Status }
+            if ($status -and $status -ne 'Up') { '[muted]' + $name + ' (' + $status.ToLowerInvariant() + ')[/]' } else { $name }
+        }; Presenter = 'Markup'; Priority = 10 }
+        @{ Label = 'IPv4'; Expression = {
+            $lines = @(foreach ($address in @($_.IPv4Address)) {
+                if ($address) {
+                    $text = [string] $address.IPAddress + '/' + $address.PrefixLength
+                    if ($text.StartsWith('169.254.')) { '[muted]' + $text + '[/]' } else { $text }
+                }
+            })
+            if ($lines) { $lines -join "`n" }
+        }; Presenter = 'Markup'; MaxLines = 0; MinWidth = 18; Priority = 9 }
+        @{ Label = 'Gateway'; Expression = {
+            if ($_.NetAdapter -and [string] $_.NetAdapter.Status -ne 'Up') { return }
+            $hops = @(foreach ($route in @($_.IPv4DefaultGateway)) { if ($route) { [string] $route.NextHop } })
+            if (-not $hops) { $hops = @(foreach ($route in @($_.IPv6DefaultGateway)) { if ($route) { [string] $route.NextHop } }) }
+            if ($hops) { @($hops | Select-Object -Unique) -join "`n" }
+        }; MaxLines = 0; Priority = 7 }
+        @{ Label = 'DNS servers'; Expression = {
+            if ($_.NetAdapter -and [string] $_.NetAdapter.Status -ne 'Up') { return }
+            $entries = @(foreach ($entry in @($_.DNSServer)) { if ($entry) { $entry } })
+            $servers = @(foreach ($entry in $entries) { if ([int] $entry.AddressFamily -eq 2) { $entry.ServerAddresses } })
+            if (-not $servers) { $servers = @(foreach ($entry in $entries) { if ([int] $entry.AddressFamily -eq 23) { $entry.ServerAddresses } }) }
+            $servers = @($servers | Where-Object { $_ } | Select-Object -Unique)
+            if ($servers) { $servers -join "`n" }
+        }; MaxLines = 0; Priority = 6 }
+        @{ Label = 'IPv6'; Expression = {
+            $lines = @(foreach ($address in @($_.IPv6Address)) { if ($address) { [string] $address.IPAddress } })
+            if ($lines) { $lines -join "`n" }
+        }; MaxLines = 0; Priority = 4 }
+        @{ Label = 'Network'; Expression = { if ($_.NetProfile) { $_.NetProfile.Name } }; Priority = 5 }
+    )
+}
+
+# Get-NetRoute: destination, next hop (on-link when there is none), interface and the metric Windows compares
+# (route plus interface). Default routes are marked; routes kept across restarts say so.
+@{
+    TypeName = @(
+        'Microsoft.Management.Infrastructure.CimInstance#ROOT/StandardCimv2/MSFT_NetRoute'
+        'Microsoft.Management.Infrastructure.CimInstance#MSFT_NetRoute'
+    )
+    Group = 'NetRoute'
+    HideEmptyColumns = $true
+    Property = @(
+        @{ Label = 'Destination'; Expression = {
+            $prefix = [string] $_.DestinationPrefix
+            if ($prefix -eq '0.0.0.0/0' -or $prefix -eq '::/0') { $prefix + ' [info]default[/]' } else { $prefix }
+        }; Presenter = 'Markup'; Priority = 10 }
+        @{ Label = 'Next hop'; Expression = {
+            $hop = [string] $_.NextHop
+            if (-not $hop -or $hop -eq '0.0.0.0' -or $hop -eq '::') { '[muted]on-link[/]' } else { $hop }
+        }; Presenter = 'Markup'; Priority = 9 }
+        @{ Label = 'Interface'; Expression = 'InterfaceAlias'; Overflow = 'Truncate'; Priority = 8 }
+        @{ Label = 'Metric'; Expression = { [long] $_.RouteMetric + [long] $_.InterfaceMetric }; Alignment = 'Right'; Priority = 7 }
+        @{ Label = 'Store'; Expression = { if ([string] $_.Store -eq 'PersistentStore') { 'Persistent' } }; Priority = 4 }
+    )
+}
+
+# Get-DnsClientServerAddress: the DNS servers of each interface and address family on one line.
+@{
+    TypeName = @(
+        'Microsoft.Management.Infrastructure.CimInstance#ROOT/StandardCimv2/MSFT_DNSClientServerAddress'
+        'Microsoft.Management.Infrastructure.CimInstance#MSFT_DNSClientServerAddress'
+    )
+    Group = 'DnsClientServerAddress'
+    Property = @(
+        @{ Label = 'Interface'; Expression = 'InterfaceAlias'; Priority = 10 }
+        @{ Label = 'Family'; Expression = {
+            switch ([string] $_.AddressFamily) { { $_ -in 'InterNetwork', '2', 'IPv4' } { 'IPv4' } { $_ -in 'InterNetworkV6', '23', 'IPv6' } { 'IPv6' } default { $_ } }
+        }; Priority = 8 }
+        @{ Label = 'DNS servers'; Expression = { $servers = @($_.ServerAddresses) -join ', '; if ($servers) { $servers } }; Priority = 9 }
+    )
+}
