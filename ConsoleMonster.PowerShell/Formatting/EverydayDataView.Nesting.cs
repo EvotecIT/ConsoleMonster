@@ -148,7 +148,8 @@ namespace ConsoleMonster.PowerShell {
             object? raw = Unwrap(value);
             if (raw == null) { return Placeholders.Missing; }
             if (raw is TableCell cell) { return cell; }
-            if (raw is string scalar) { return BoundedText(scalar, 160, Placeholders.Ellipsis); }
+            // A secret-shaped string inside a list or nested record is masked as well; named fields are checked by their caller.
+            if (raw is string scalar) { return SecretValues.Enabled && SecretValues.LooksSecret(scalar) ? SecretValues.Masked(scalar) : BoundedText(scalar, 160, Placeholders.Ellipsis); }
             if (ValueShaper.IsScalar(raw)) { return raw; }
             if (IsRecord(value)) {
                 DataRecord record = ReadRecord(value!);

@@ -9,6 +9,7 @@ namespace ConsoleMonster.Tests.Values {
         [InlineData("SqlPwd", "s3cret!")]
         [InlineData("GITHUB_TOKEN", "abc123")]
         [InlineData("client_secret", "x")]
+        [InlineData("DOCKER_AUTH_CONFIG", "{\"auths\":{\"registry.example\":{\"auth\":\"dXNlcjpwYXNz\"}}}")]
         [InlineData("AZURE_STORAGE_CONNECTIONSTRING", "UseDevelopmentStorage=true")]
         [InlineData("OPENAI_API_KEY", "sk-proj-abcdefghijklmnopqrstuvwxyz012345")]
         [InlineData("STRIPE_KEY", "rk_live_51HAbCdEfGhIjKlMn0123")]

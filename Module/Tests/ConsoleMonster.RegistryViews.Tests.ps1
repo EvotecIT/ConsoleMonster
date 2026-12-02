@@ -9,7 +9,7 @@ Describe 'Registry value views' -Skip:([Environment]::OSVersion.Platform -ne [Pl
         $script:KeyName = 'ConsoleMonsterTest-' + [guid]::NewGuid().ToString('N')
         $script:KeyPath = 'HKCU:\Software\' + $script:KeyName
         $key = New-Item -Path $script:KeyPath -Force
-        $key.SetValue('', 'default text')
+        $key.SetValue('', '%SystemRoot%\Default', [Microsoft.Win32.RegistryValueKind]::ExpandString)
         $key.SetValue('Tools', '%SystemRoot%\Tools', [Microsoft.Win32.RegistryValueKind]::ExpandString)
         $key.SetValue('Path', ([Environment]::SystemDirectory + ';C:\missing-folder-example'))
         $key.SetValue('List', [string[]] ('first item', 'second item'), [Microsoft.Win32.RegistryValueKind]::MultiString)
@@ -22,6 +22,8 @@ Describe 'Registry value views' -Skip:([Environment]::OSVersion.Platform -ne [Pl
             $child = New-Item -Path (Join-Path $script:KeyPath $name)
             $child.SetValue('DisplayName', "Product $name")
             $child.SetValue('Version', '1.0')
+            # A value named like the key column gets its own column.
+            $child.SetValue('key', 'k-' + $name)
             $child.Dispose()
         }
     }
@@ -34,7 +36,7 @@ Describe 'Registry value views' -Skip:([Environment]::OSVersion.Platform -ne [Pl
         ($text -split '\r?\n')[0] | Should -Be ('HKCU:\Software\' + $script:KeyName)
         $text | Should -Not -Match 'PSPath|PSParentPath|PSProvider|PSDrive'
         # The default value comes first.
-        ($text -split '\r?\n')[4] | Should -Match '│ \(default\)\s+│ REG_SZ\s+│ default text'
+        ($text -split '\r?\n')[4] | Should -Match '│ \(default\)\s+│ REG_EXPAND_SZ\s+│ %SystemRoot%\\Default'
         $text | Should -Match 'Tools\s+│ REG_EXPAND_SZ\s+│ %SystemRoot%\\Tools'
         $text | Should -Match ('→.' + [regex]::Escape([Environment]::ExpandEnvironmentVariables('%SystemRoot%\Tools')))
         $text | Should -Match 'Flags\s+│ REG_DWORD\s+│ 0x000000ff \(255\)'
@@ -64,9 +66,9 @@ Describe 'Registry value views' -Skip:([Environment]::OSVersion.Platform -ne [Pl
     It 'shows many keys as one table with a row per key under their parent' {
         $text = Get-ItemProperty -Path (Join-Path $script:KeyPath '*') | ConvertTo-TestEverydayText -Width 120
         ($text -split '\r?\n')[0] | Should -Be ('HKCU:\Software\' + $script:KeyName)
-        $text | Should -Match 'Key\s+│ DisplayName\s+│ Version'
-        $text | Should -Match 'Four\s+│ Product Four\s+│\s+1\.0'
-        $text | Should -Match '4 keys · 2 value names'
+        $text | Should -Match 'Four\s+│ Product Four\s+│\s+1\.0\s+│ k-Four'
+        $text | Should -Match 'Key\s+│ DisplayName\s+│ Version\s+│ key \(value\)'
+        $text | Should -Match '4 keys · 3 value names'
     }
 
     It 'leaves the displayed Get-ItemProperty object and its secret values unchanged' {

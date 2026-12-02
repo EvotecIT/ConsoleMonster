@@ -9,7 +9,7 @@ namespace ConsoleMonster.Values {
     /// </summary>
     /// <remarks>
     /// A value is masked when its name says it is a secret (PASSWORD, PASSWD, PWD, PASSPHRASE, SECRET, TOKEN, APIKEY,
-    /// API_KEY, ACCESSKEY, PRIVATEKEY, CONNECTIONSTRING, CREDENTIAL, and names ending in KEY when the value is shaped like
+    /// API_KEY, ACCESSKEY, PRIVATEKEY, CONNECTIONSTRING, CREDENTIAL, AUTH_CONFIG, and names ending in KEY when the value is shaped like
     /// a key) or when the value itself looks like one (a JWT, a PEM private key, a well-known token prefix, a connection
     /// string or URL with a password, an app password in groups of four, or a long base64 or hex blob). The <c>Secrets</c> setting (<c>CONSOLEMONSTER_SECRETS</c>)
     /// turns it off with <c>Shown</c>; PowerShell also reads <c>$ConsoleMaskSecrets = $false</c> for the session.
@@ -18,7 +18,7 @@ namespace ConsoleMonster.Values {
         // Matched against the name with separators removed and upper-cased: OPENAI_API_KEY → OPENAIAPIKEY.
         private static readonly string[] SecretNames = {
             "PASSWORD", "PASSWD", "PASSPHRASE", "SECRET", "TOKEN", "APIKEY", "ACCESSKEY", "PRIVATEKEY",
-            "CONNECTIONSTRING", "CONNSTR", "CREDENTIAL"
+            "CONNECTIONSTRING", "CONNSTR", "CREDENTIAL", "AUTHCONFIG"
         };
 
         private const RegexOptions Options = RegexOptions.CultureInvariant;

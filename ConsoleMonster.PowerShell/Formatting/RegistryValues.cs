@@ -31,6 +31,7 @@ namespace ConsoleMonster.PowerShell {
         // Value columns in that table: the names most keys have.
         private const int ColumnLimit = 12;
         private const int NameWidthLimit = 28;
+        private const string DefaultName = "(default)";
         private const int TypeWidth = 13;
 
         private static readonly HashSet<string> ProviderProperties = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
@@ -94,7 +95,8 @@ namespace ConsoleMonster.PowerShell {
             List<Value> values = new List<Value>();
             foreach (PSPropertyInfo property in item.Properties) {
                 if (ProviderProperties.Contains(property.Name) || !(property is PSNoteProperty)) { continue; }
-                values.Add(new Value { Name = property.Name, Data = Unwrap(property.Value) });
+                // The provider names the unnamed default value (default); the registry API knows it as "".
+                values.Add(new Value { Name = property.Name == DefaultName ? string.Empty : property.Name, Data = Unwrap(property.Value) });
             }
             int? subkeys = Describe(path, values);
             values = DefaultFirst(values.Select(value => value.Name).ToArray()).Select(name => values.First(value => value.Name == name)).ToList();
@@ -139,6 +141,14 @@ namespace ConsoleMonster.PowerShell {
                 .ThenByDescending(name => counts[name])
                 .ThenBy(name => order.IndexOf(name)).ToList();
             List<string> names = all.Take(ColumnLimit).ToList();
+            // Column labels are unique: a value named Key (or key) is labelled "Key (value)" beside the key column.
+            HashSet<string> used = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Key" };
+            Dictionary<string, string> labels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string name in names) {
+                string label = name;
+                for (int n = 2; !used.Add(label); n++) { label = name + (n == 2 ? " (value)" : " (value " + n.ToString(CultureInfo.InvariantCulture) + ")"); }
+                labels[name] = label;
+            }
             List<PSObject> rows = new List<PSObject>(items.Count);
             foreach (PSObject item in items) {
                 PSObject row = new PSObject();
@@ -146,7 +156,7 @@ namespace ConsoleMonster.PowerShell {
                 foreach (string name in names) {
                     PSPropertyInfo? property = item.Properties[name];
                     object? data = property == null ? null : Unwrap(property.Value);
-                    row.Properties.Add(new PSNoteProperty(name.Length == 0 ? "(default)" : name, Cell(name, Infer(data), data)));
+                    row.Properties.Add(new PSNoteProperty(labels[name], Cell(name, Infer(data), data)));
                 }
                 rows.Add(row);
             }
