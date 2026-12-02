@@ -52,6 +52,15 @@ namespace ConsoleMonster.Export {
             return c == '\u2500' || c == '\u2501' || c == '\u2550' || (c >= '\u2580' && c <= '\u2588') || (c >= '\u2591' && c <= '\u2594');
         }
 
+        /// <summary>Whether a block character fills the full height of the cell's left or right edge.</summary>
+        public static bool FillsEdge(string glyph, bool right) {
+            if (glyph.Length != 1) {
+                return false;
+            }
+            char c = glyph[0];
+            return c == '█' || (right ? c == '▐' || c == '▕' : c >= '▉' && c <= '▏');
+        }
+
         /// <summary>Appends the shapes for a glyph in the cell at (x, y) of size w by h. Returns false when not handled.</summary>
         public static bool Append(SvgShapes sb, string glyph, double x, double y, double w, double h, string fill) {
             if (!Handles(glyph)) {

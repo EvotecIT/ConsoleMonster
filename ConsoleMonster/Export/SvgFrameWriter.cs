@@ -156,6 +156,8 @@ namespace ConsoleMonster.Export {
                             }
                         }
                         SvgGlyphs.Append(shapes, cell.Glyph, left, top, cw * span, ch, fg);
+                        JoinEdge(shapes, frame, palette, cell.Glyph, i - 1, y, left, top, cw, ch, fg, false);
+                        JoinEdge(shapes, frame, palette, cell.Glyph, i + span, y, left + (cw * span), top, cw, ch, fg, true);
                         drawn = true;
                         i += span - 1;
                         continue;
@@ -207,6 +209,22 @@ namespace ConsoleMonster.Export {
             shapes.AppendTo(sb);
             sb.Append(texts);
         }
+
+        // A block that meets a neighbouring background of its own colour covers the shared edge, so the antialiased
+        // fractional cell boundary cannot show a darker seam between them (half-block prompt separators and caps).
+        private static void JoinEdge(SvgShapes shapes, CellBuffer frame, ExportPalette palette, string glyph, int neighbour, int y,
+            double edge, double top, double cw, double ch, string fg, bool right) {
+            if (neighbour < 0 || neighbour >= frame.Width || !SvgGlyphs.FillsEdge(glyph, right)) {
+                return;
+            }
+            palette.Resolve(frame[neighbour, y].Style, out string _, out string bg, out bool defaultBackground);
+            if (defaultBackground || bg != fg) {
+                return;
+            }
+            double overlap = Math.Min(1, cw / 8);
+            shapes.Rect(edge - overlap, top, overlap * 2, ch, fg);
+        }
+
         private static void AppendText(StringBuilder sb, string xs, string escaped, double y, string? cls, string fg, ExportPalette palette) {
             sb.Append("<text class=\"cm-t");
             if (cls != null) {

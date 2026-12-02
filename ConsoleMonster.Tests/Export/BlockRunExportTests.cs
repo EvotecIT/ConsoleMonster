@@ -79,6 +79,27 @@ namespace ConsoleMonster.Tests.Export {
             }
         }
 
+        [Theory]
+        [InlineData('▌', 1, 0, true)]
+        [InlineData('▐', 0, 1, true)]
+        [InlineData('▌', 1, 0, false)]
+        public void SvgHalfBlocksCoverTheCellEdgeOnlyWhereTheNeighbourIsTheirColour(char glyph, int blockCell, int neighbourCell, bool sameColour) {
+            // Separate paints meeting on a fractional cell boundary otherwise leave an antialiased dark seam in raster output.
+            Color yellow = Color.FromRgb(251, 191, 36);
+            CellBuffer frame = new CellBuffer(2, 1);
+            frame.Write(neighbourCell, 0, " ", Style.Plain.WithBackgroundColor(sameColour ? yellow : Color.FromRgb(200, 0, 0)));
+            frame.Write(blockCell, 0, glyph.ToString(), new Style(yellow, Color.FromRgb(56, 189, 248)));
+            ExportOptions options = new ExportOptions { Theme = ExportTheme.Dark };
+            XElement svg = XElement.Parse(ConsoleExporter.ToSvg(frame, options));
+            XNamespace ns = svg.Name.Namespace;
+            double edge = options.CellWidth;
+            bool covered = svg.Descendants(ns + "path").Where(e => (string?)e.Attribute("fill") == "#fbbf24")
+                .SelectMany(e => Regex.Matches(e.Attribute("d")!.Value, @"M([0-9.]+) [0-9.]+h([0-9.]+)").Cast<Match>())
+                .Select(m => (Left: double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), Width: double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture)))
+                .Any(r => r.Left < edge - 0.25 && r.Left + r.Width > edge + 0.25);
+            Assert.Equal(sameColour, covered);
+        }
+
         private static XElement Screen(string html) => XElement.Parse(Regex.Match(html, @"<pre\b[^>]*>.*?</pre>", RegexOptions.Singleline).Value, LoadOptions.PreserveWhitespace);
     }
 }
