@@ -26,7 +26,7 @@
     "powershell/everyday-admin.rich.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "26d95a8e4437d5de9a52f342338e584a918188a886752030d4b1e4ea51614629",
+      "sha256": "447fdbf4ec4c56b85127e68c45bca9760b371d7254f518b16eb39b48497f6a68",
       "screen": "dark",
       "width": 100,
       "height": 120
@@ -66,7 +66,7 @@
     "powershell/everyday-registry.rich.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "79d4383a9fb96ef4da497e23690054497c4bf4741adac44638b092b27d9d1707",
+      "sha256": "048927b7391346bd0f18cdaeeee5f14bdd43816e3653b9dac619b67cd6d5ed48",
       "screen": "dark",
       "width": 100,
       "height": 120
@@ -74,7 +74,7 @@
     "powershell/everyday-summaries.rich.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "a2dc4f4ee48f4cf2550f61fdb2a7b07b9cfad0bd4a3cd3464a98b17cee3c1878",
+      "sha256": "e4ff753f53990cc57b0b0c11c0583c34349de1914cc4d7338ece6eaf1b4ddfbc",
       "screen": "dark",
       "width": 100,
       "height": 120
