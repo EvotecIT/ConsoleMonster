@@ -177,7 +177,12 @@ namespace ConsoleMonster.PowerShell {
             if (data == null) { return null; }
             switch (kind) {
                 case "REG_BINARY": case "REG_NONE": return data is byte[] bytes ? Bytes(bytes.Length) : data;
-                case "REG_MULTI_SZ": return SecretValues.Display(name, string.Join(", ", ((IEnumerable)data).Cast<object?>().Select(item => Convert.ToString(item, CultureInfo.CurrentCulture))));
+                case "REG_MULTI_SZ":
+                    string[] items = Strings(data);
+                    string joined = string.Join(", ", items);
+                    if (!SecretValues.Enabled || SecretValues.ShouldMask(name, joined) || !items.Any(SecretValues.LooksSecret)) { return SecretValues.Display(name, joined); }
+                    // A token among ordinary items: only that item is masked.
+                    return TableCell.WithPlaceholders("[muted]" + Text.Markup.Escape(string.Join(", ", items.Select(item => SecretValues.LooksSecret(item) ? SecretValues.Masked(item) : item))) + "[/]");
                 default: return SecretValues.Display(name, data);
             }
         }
@@ -269,7 +274,7 @@ namespace ConsoleMonster.PowerShell {
                     if (items.Length == 0) { return "[muted](empty)[/]"; }
                     string joined = string.Join(", ", items);
                     if (SecretValues.Enabled && SecretValues.ShouldMask(name, joined)) { return Masked(joined); }
-                    return string.Join("[muted] · [/]", items.Select(Text.Markup.Escape));
+                    return string.Join("[muted] · [/]", items.Select(ItemMarkup));
                 default:
                     string text = Convert.ToString(data, CultureInfo.CurrentCulture) ?? string.Empty;
                     if (text.Length == 0) { return "[muted](empty)[/]"; }
@@ -315,6 +320,7 @@ namespace ConsoleMonster.PowerShell {
         private static string List(IReadOnlyList<string> items, bool folders) {
             List<string> lines = new List<string>();
             foreach (string item in items.Take(ItemLimit)) {
+                if (SecretValues.Enabled && SecretValues.LooksSecret(item)) { lines.Add(Masked(item)); continue; }
                 string escaped = Text.Markup.Escape(item);
                 bool folder = folders && (item.IndexOf('\\') >= 0 || item.IndexOf('/') >= 0);
                 bool exists = true;
@@ -326,6 +332,9 @@ namespace ConsoleMonster.PowerShell {
             if (items.Count > ItemLimit) { lines.Add("[muted]+" + (items.Count - ItemLimit).ToString("N0", CultureInfo.CurrentCulture) + " more[/]"); }
             return string.Join("\n", lines);
         }
+
+        // One list item: a secret-shaped item is masked, any other item shown as written.
+        private static string ItemMarkup(string item) => SecretValues.Enabled && SecretValues.LooksSecret(item) ? Masked(item) : Text.Markup.Escape(item);
 
         private static string Masked(string text) => "[muted]" + Text.Markup.Escape(SecretValues.Masked(text)) + "[/]";
 

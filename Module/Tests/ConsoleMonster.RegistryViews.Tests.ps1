@@ -17,6 +17,9 @@ Describe 'Registry value views' -Skip:([Environment]::OSVersion.Platform -ne [Pl
         $key.SetValue('Large', [long] 4294967296, [Microsoft.Win32.RegistryValueKind]::QWord)
         $key.SetValue('Blob', [byte[]] (0xde, 0xad, 0xbe, 0xef), [Microsoft.Win32.RegistryValueKind]::Binary)
         $key.SetValue('ClientSecret', 'not-a-real-secret')
+        # A token-shaped item among ordinary items: only that item is masked.
+        $script:FakeToken = 'ghp_' + ('x' * 36)
+        $key.SetValue('Feeds', [string[]] ($script:FakeToken, 'plain feed'), [Microsoft.Win32.RegistryValueKind]::MultiString)
         $key.Dispose()
         foreach ($name in 'One', 'Two', 'Three', 'Four') {
             $child = New-Item -Path (Join-Path $script:KeyPath $name)
@@ -48,7 +51,12 @@ Describe 'Registry value views' -Skip:([Environment]::OSVersion.Platform -ne [Pl
         $text | Should -Match '│ C:\\missing-folder-example\s+│'
         $text | Should -Match 'ClientSecret\s+│ REG_SZ\s+│ \S+ \(masked, 17 chars\)'
         $text | Should -Not -Match 'not-a-real-secret'
-        $text | Should -Match '8 values · 4 subkeys'
+        $text | Should -Match 'Feeds\s+│ REG_MULTI_SZ\s+│ \S+ \(masked, 40 chars\)'
+        $text | Should -Match '│ plain feed\s+│'
+        $text | Should -Match '9 values · 4 subkeys'
+        $keyText = Get-Item -Path $script:KeyPath | ConvertTo-TestEverydayText -Width 160
+        $keyText | Should -Match 'Feeds\s+REG_MULTI_SZ\s+\S+ \(masked, 40 chars\) · plain feed'
+        ($text + $keyText) | Should -Not -Match $script:FakeToken
     }
 
     It 'shows masked values when masking is turned off for the session or by the setting' {
