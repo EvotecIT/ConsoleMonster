@@ -230,8 +230,8 @@ foreach (`$theme in 'Dark', 'ColorBlindSafeDark') {
         $text = Invoke-SettingsChild -File $script:File -Script @'
 $null = Invoke-ConsoleHeadless -Width 100 -Height 24 -InputScript 'Enter Down Escape' { Show-ConsoleSetting }
 "cancelled=$(Test-Path $env:CONSOLEMONSTER_SETTINGS)/$((Get-ConsoleSetting Theme).Value)"
-# Theme list: Auto, Dark, Light. Twelve settings, then Save.
-$screen = Invoke-ConsoleHeadless -Width 100 -Height 24 -InputScript 'Enter Down Down Enter Tab Tab Tab Tab Tab Tab Tab Tab Tab Tab Tab Tab Enter' { Show-ConsoleSetting }
+# Theme list: Auto, Dark, Light. Thirteen settings, then Save.
+$screen = Invoke-ConsoleHeadless -Width 100 -Height 24 -InputScript 'Enter Down Down Enter Tab Tab Tab Tab Tab Tab Tab Tab Tab Tab Tab Tab Tab Enter' { Show-ConsoleSetting }
 "saved=$((Get-ConsoleSetting Theme).Value)/$((Get-ConsoleSetting Theme).Source)"
 '@
         $text | Should -Match 'cancelled=False/Auto'

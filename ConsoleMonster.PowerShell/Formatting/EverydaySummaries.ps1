@@ -550,3 +550,20 @@
         if ($defaults.Count) { @{ Caption = 'default via'; Value = $defaults -join ', ' } }
     }
 }
+
+# Get-ChildItem on the registry: the keys, their values and subkeys together.
+@{
+    TypeName = 'Microsoft.Win32.RegistryKey'
+    Summary = {
+        param($items)
+        if ($items.Count -lt 2) { return }
+        [long] $values = 0; [long] $subkeys = 0
+        foreach ($item in $items) {
+            $values += $item.ValueCount
+            $subkeys += $item.SubKeyCount
+        }
+        @{ Value = $items.Count; Label = 'keys' }
+        @{ Value = $values; Label = $(if ($values -eq 1) { 'value' } else { 'values' }) }
+        @{ Value = $subkeys; Label = $(if ($subkeys -eq 1) { 'subkey' } else { 'subkeys' }) }
+    }
+}

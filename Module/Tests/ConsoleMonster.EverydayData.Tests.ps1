@@ -71,6 +71,20 @@ Describe 'Everyday structured data and discovery views' {
         $text.Replace("`r", '').TrimEnd() | Should -BeExactly $expected.Replace("`r", '').TrimEnd()
     }
 
+    It 'masks secret JSON fields in tables, records and inline objects while the objects keep their values' {
+        $token = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJleGFtcGxlIn0.c2lnbmF0dXJl'
+        $rows = '[{"name":"alpha","access_token":"' + $token + '","count":2},{"name":"beta","access_token":"' + $token + '","count":3}]' | ConvertFrom-Json
+        $record = '{"name":"gamma","password":"not-a-real-password","auth":{"client_secret":"not-a-real-secret","region":"eu"}}' | ConvertFrom-Json
+        $table = $rows | ConvertTo-TestEverydayText -Width 120
+        $single = $record | ConvertTo-TestEverydayText -Width 120
+        $table | Should -Match 'alpha\s+│\s+\S+ \(masked, 57 chars\)'
+        $single | Should -Match 'password\s+\S+ \(masked, 19 chars\)'
+        $single | Should -Match 'client_secret=\S+ \(masked, 17 chars\), region=eu'
+        ($table + $single) | Should -Not -Match 'eyJhbGci|not-a-real'
+        $rows[0].access_token | Should -BeExactly $token
+        $record.auth.client_secret | Should -BeExactly 'not-a-real-secret'
+    }
+
     It 'keeps CSV values strings, preserves header order and aligns numeric and date text without converting it' {
         $rows = @(Get-EverydayViewSample csv)
         $text = $rows | ConvertTo-TestEverydayText -Width 96

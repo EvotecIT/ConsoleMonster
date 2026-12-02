@@ -564,7 +564,8 @@ if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
 
 # The views below match only the objects their commands return, so they register everywhere; synthetic objects test them on any platform.
 
-# Hashtable entries and Get-ChildItem Env:. Path lists (PATH, PSModulePath, ...DIRS) show one folder per line, missing folders muted.
+# Hashtable entries and Get-ChildItem Env:. Path lists (PATH, PSModulePath, ...DIRS) show one folder per line, missing folders
+# muted, and secrets (by name or shape) are masked.
 @{
     TypeName = 'System.Collections.DictionaryEntry'
     Group = 'DictionaryEntry'
@@ -573,6 +574,9 @@ if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
         @{ Label = 'Value'; Expression = {
             $value = $_.Value
             $name = [string] $_.Key
+            # Passwords, tokens and keys by name or shape are masked on the screen; the entry keeps its value.
+            $shown = ([ConsoleMonster.Terminal].Assembly.GetType('ConsoleMonster.Values.SecretValues'))::Display($name, $value)
+            if ($value -is [string] -and $shown -isnot [string]) { return $shown }
             if ($value -isnot [string] -or [string] $_.PSDrive -ne 'Env' -or $name -notmatch '(?i)path$|dirs$' -or $value.IndexOf([IO.Path]::PathSeparator) -lt 0) { return $value }
             $lines = foreach ($folder in $value.Split([IO.Path]::PathSeparator)) {
                 if (-not $folder) { continue }
@@ -712,33 +716,26 @@ if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
     HideEmptyColumns = $true
 }
 
-# Get-ChildItem HKLM:\... : each key with its subkey count and its first values as name = data, under the parent key.
+# Get-ChildItem HKLM:\... and Get-Item: each key with its subkey and value counts and its values as name, type and data
+# (default value first, secrets masked), under the parent key. RegistryValues reads them through the key's own methods.
 @{
     TypeName = 'Microsoft.Win32.RegistryKey'
     Group = 'RegistryKey'
-    Title = { 'Hive: ' + (([string] $_.PSParentPath) -replace '^Microsoft\.PowerShell\.Core\\Registry::', '') }
+    Title = {
+        # The parent as the drive names it (HKLM:\SOFTWARE), so it can be typed back.
+        $parent = ([string] $_.PSParentPath) -replace '^Microsoft\.PowerShell\.Core\\Registry::', ''
+        $drive = $_.PSDrive
+        $root = if ($drive -is [System.Management.Automation.PSDriveInfo] -and $drive.Root) { $drive.Root.TrimEnd('\') }
+        if ($root -and ($parent -eq $root -or $parent.StartsWith($root + '\', [StringComparison]::OrdinalIgnoreCase))) {
+            $parent = $drive.Name + ':\' + $parent.Substring($root.Length).TrimStart('\')
+        }
+        $parent
+    }
     Property = @(
         @{ Label = 'Name'; Expression = { if ($_.PSChildName) { $_.PSChildName } else { ([string] $_.Name).Split('\')[-1] } }; Priority = 10 }
         @{ Label = 'Subkeys'; Expression = 'SubKeyCount'; Alignment = 'Right'; Priority = 7 }
-        @{ Label = 'Values'; Expression = {
-            $key = $_
-            $tidy = { param($text) ([string] $text).Replace('[', '[[').Replace(']', ']]') }
-            $names = @(try { $key.GetValueNames() } catch { })
-            $shown = [Math]::Min(5, $names.Count)
-            $lines = [Collections.Generic.List[string]]::new()
-            for ($i = 0; $i -lt $shown; $i++) {
-                $name = $names[$i]
-                # Assigned inside try: a byte[] emitted from it would be enumerated into separate values.
-                $data = $null
-                try { $data = $key.GetValue($name, $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames) } catch { }
-                $text = if ($data -is [byte[]]) { (($data | Select-Object -First 16 | ForEach-Object { $_.ToString('x2') }) -join ' ') + $(if ($data.Length -gt 16) { ' …' }) }
-                    elseif ($data -is [array]) { $data -join ', ' } else { [string] $data }
-                if ($text.Length -gt 80) { $text = $text.Substring(0, 79) + '…' }
-                $lines.Add('[muted]' + (& $tidy $(if ($name) { $name } else { '(default)' })) + ' =[/] ' + (& $tidy $text))
-            }
-            if ($names.Count -gt $shown) { $lines.Add('[muted]+' + ($names.Count - $shown) + ' more[/]') }
-            if ($lines.Count) { ([ConsoleMonster.Terminal].Assembly.GetType('ConsoleMonster.Widgets.TableCell'))::new(($lines -join "`n")) }
-        }; MaxLines = 0; Priority = 8 }
+        @{ Label = 'Values'; Expression = { ([ConsoleMonster.PowerShell.ConsoleViewRegistration].Assembly.GetType('ConsoleMonster.PowerShell.RegistryValues'))::ValueCount($_) }; Alignment = 'Right'; Priority = 6 }
+        @{ Label = 'Data'; Expression = { ([ConsoleMonster.PowerShell.ConsoleViewRegistration].Assembly.GetType('ConsoleMonster.PowerShell.RegistryValues'))::KeyLines($_) }; MaxLines = 0; Overflow = 'Truncate'; Priority = 8 }
     )
 }
 

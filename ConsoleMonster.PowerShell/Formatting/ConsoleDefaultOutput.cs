@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Management.Automation;
 using ConsoleMonster.PowerShell.Display;
 using ConsoleMonster.Layout;
+using ConsoleMonster.Values;
 using ConsoleMonster.Views;
 using ConsoleMonster.Widgets;
 using PowerForge.Fluent;
@@ -31,6 +32,8 @@ namespace ConsoleMonster.PowerShell {
         private ConsoleViewRegistration? _batchView;
         private readonly List<PSObject> _comparison = new List<PSObject>();
         private string? _comparisonShape;
+        private readonly List<PSObject> _registryValues = new List<PSObject>();
+        private int _omittedRegistryValues;
         private int _omittedRows;
         private SteppablePipeline? _inner;
         private bool _active;
@@ -137,6 +140,13 @@ namespace ConsoleMonster.PowerShell {
                 return;
             }
             FlushComparison();
+            // Get-ItemProperty on a registry key: the values with their types, ahead of generic structured data.
+            if (_active && _types && ConsoleFormatting.TakeOverBuiltIns && RegistryValues.IsItemProperty(item)) {
+                if (_registryValues.Count == 0) { Flush(); }
+                if (_registryValues.Count >= EverydayDataView.RowLimit) { _omittedRegistryValues++; } else { _registryValues.Add(item); }
+                return;
+            }
+            FlushRegistryValues();
             ConsoleViewRegistration? view = _active && _types ? ConsoleFormatting.Find(item, ConsoleFormatting.TakeOverBuiltIns) ?? DictionaryView(item) : null;
             // Generic structured data must not replace an explicit native type table view.
             if (view?.IsBuiltIn == true && view.IsStructuredData
@@ -235,6 +245,15 @@ namespace ConsoleMonster.PowerShell {
         private static ConsoleViewRegistration? DictionaryView(PSObject item) =>
             ConsoleFormatting.TakeOverBuiltIns && item.BaseObject is System.Collections.IDictionary ? Dictionaries : null;
 
+        private void FlushRegistryValues() {
+            if (_registryValues.Count == 0) { return; }
+            using (SecretValues.Scope(SecretMasking.Enabled(_host))) {
+                PSFormatting.Write(_host, RegistryValues.Build(_registryValues, _omittedRegistryValues), 0);
+            }
+            _registryValues.Clear();
+            _omittedRegistryValues = 0;
+        }
+
         private void FlushComparison() {
             if (_comparison.Count == 0) { return; }
             PSFormatting.Write(_host, CompareObjectView.Build(_comparison), 0);
@@ -244,10 +263,18 @@ namespace ConsoleMonster.PowerShell {
 
         private void Flush() {
             FlushComparison();
+            FlushRegistryValues();
             if (_batch.Count == 0 || _batchView == null) {
                 return;
             }
-            if (_batchView.IsStructuredData) {
+            // Values that look like secrets are masked while the batch is built (display only; the objects are unchanged).
+            using (SecretValues.Scope(SecretMasking.Enabled(_host))) {
+                FlushBatch(_batchView);
+            }
+        }
+
+        private void FlushBatch(ConsoleViewRegistration batchView) {
+            if (batchView.IsStructuredData) {
                 PSFormatting.Write(_host, EverydayDataView.Build(_batch, _omittedRows), 0);
                 _batch.Clear();
                 _omittedRows = 0;
@@ -256,18 +283,18 @@ namespace ConsoleMonster.PowerShell {
             }
             IWidget widget;
             // A recursive file listing is one tree; a single folder keeps its table.
-            IWidget? files = _batchView.IsBuiltIn && _batchView.View == ConsoleViewKind.Table && string.Equals(_batchView.Group, "FileSystem", StringComparison.Ordinal)
+            IWidget? files = batchView.IsBuiltIn && batchView.View == ConsoleViewKind.Table && string.Equals(batchView.Group, "FileSystem", StringComparison.Ordinal)
                 ? FileTreeView.Build(_batch) : null;
             if (files != null) {
                 widget = files;
-            } else switch (_batchView.View) {
+            } else switch (batchView.View) {
                 case ConsoleViewKind.Table:
                 case ConsoleViewKind.Cards:
-                    bool cards = _batchView.View == ConsoleViewKind.Cards;
+                    bool cards = batchView.View == ConsoleViewKind.Cards;
                     // The same columns, titles and cell values as Show-ConsoleTable: the registered view is found again
                     // by the column resolver, so its columns, its title ("Directory: ...") and its grouping apply.
                     List<IWidget> tables = PSFormatting.BuildTables(_batch, null, null, new TableBuildOptions { AutoPresenters = true, Cmdlet = _host }, table => {
-                        if (_batchView.NativePresentation && !_batchView.SingleRecord) { table.RecordViewRows = 0; }
+                        if (batchView.NativePresentation && !batchView.SingleRecord) { table.RecordViewRows = 0; }
                         if (cards) {
                             table.AlwaysCards = true;
                         }
@@ -275,13 +302,13 @@ namespace ConsoleMonster.PowerShell {
                     widget = PSFormatting.Combine(tables);
                     break;
                 default:
-                    ConsoleViewOptions options = new ConsoleViewOptions { View = _batchView.View };
+                    ConsoleViewOptions options = new ConsoleViewOptions { View = batchView.View };
                     options.Sources.Add(new Binding.DirectoryEntryMemberSource());
                     options.Sources.Add(new Binding.PSObjectMemberSource());
                     widget = ConsoleView.Auto(new List<object?>(_batch), options);
                     break;
             }
-            if (_batchView.Summary != null && ViewSummary.Build(_batchView.Summary, _batch) is ViewFacts facts) {
+            if (batchView.Summary != null && ViewSummary.Build(batchView.Summary, _batch) is ViewFacts facts) {
                 widget = new Rows(widget, facts);
             }
             PSFormatting.Write(_host, widget, 0);
