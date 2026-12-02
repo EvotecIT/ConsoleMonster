@@ -21,6 +21,17 @@ namespace ConsoleMonster.Live {
         public int ProgressEvery { get; set; } = 25;
         /// <summary>In append-only mode, emit progress at this interval even while items are slow. Zero disables the time trigger.</summary>
         public TimeSpan ProgressInterval { get; set; } = TimeSpan.FromSeconds(10);
+        /// <summary>
+        /// Whether the run prints a summary to scrollback when it completes (default true). False leaves the end of the run to
+        /// the host, which can print its own from <see cref="LiveRun.Snapshot"/> after <see cref="LiveRun.Complete"/>.
+        /// </summary>
+        public bool ShowSummary { get; set; } = true;
+        /// <summary>
+        /// Builds the summary printed when the run completes from its final snapshot, in place of the built-in
+        /// <see cref="Widgets.RunSummary"/>. Null (default) keeps the built-in summary. Ignored when <see cref="ShowSummary"/> is false.
+        /// </summary>
+        [NoFluent]
+        public Func<RunSnapshot, Layout.IWidget>? Summary { get; set; }
         /// <summary>Optional report location included in the final summary.</summary>
         public string? ReportPath { get; set; }
         /// <summary>Optional monotonic run clock for an embedding host or deterministic capture.</summary>
