@@ -67,10 +67,11 @@ internal static class DisplayRows {
     }
 
     /// <summary>Builds a collected batch, worst first when the view names a severity member; a table builder's rows stop at the row limit.</summary>
-    internal static IWidget Collected(DefaultDisplayRegistration view, object[] objects, DefaultDisplayContext context, long more, ConsoleViewLength? length) {
+    internal static IWidget Collected(DefaultDisplayRegistration view, object[] objects, DefaultDisplayContext context, long more, ConsoleViewLength? length, bool openEnded = false) {
         Func<object, object?>? severity = DisplayRows.Reader(view);
         IReadOnlyList<object> ordered = severity == null ? objects : DisplayRows.WorstFirst(objects, severity);
         context.MoreRecords = more;
+        context.OpenEnded = openEnded;
         IWidget widget = view.Builder(ordered, context);
         int limit = DisplayRows.Limit(view.RowLimit, length ?? Frames.FrameScale.For(context.Profile).Length);
         if (view.Generic == null && limit > 0 && widget is Table table && table.MaxRows == 0 && table.TotalRowCount == null && table.Rows.Count > limit) {

@@ -24,7 +24,7 @@ internal static class GenericRecordView {
         bool cards = objects.Count == 1 || (objects.Count <= DisplayRows.Cards && (limit == 0 || objects.Count <= limit) && !Fits(columns, context.Width));
         int shown = limit == 0 ? objects.Count : Math.Min(objects.Count, cards ? Math.Min(limit, DisplayRows.Cards) : limit);
         long more = context.MoreRecords + objects.Count - shown;
-        return cards ? Cards(objects, shown, more, shape, columns, culture) : BuildTable(objects, shown, more, columns, culture);
+        return cards ? Cards(objects, shown, more, shape, columns, culture) : BuildTable(objects, shown, more, columns, culture, context.OpenEnded);
     }
 
     private static List<Column> Columns(IReadOnlyList<object> objects, GenericViewShape shape, CultureInfo culture) {
@@ -34,14 +34,14 @@ internal static class GenericRecordView {
             HashSet<string> distinct = new HashSet<string>(StringComparer.Ordinal);
             long length = 0;
             for (int row = 0; row < objects.Count; row++) {
-                object? value = GenericViewShape.Read(member, objects[row]);
+                object? value = member.Convert(GenericViewShape.Read(member, objects[row]));
                 column.Values[row] = value;
                 if (GenericViewShape.IsEmpty(value)) { continue; }
                 column.Filled++;
                 column.Sample ??= value;
                 string text = value is string plain ? plain : DisplayData.IsScalar(value!) ? Convert.ToString(value, culture) ?? string.Empty : value!.GetType().Name;
                 if (distinct.Count < 2) { distinct.Add(text); }
-                int width = Width(member.Name, value!, text, culture);
+                int width = Width(member, value!, text, culture);
                 length += width;
                 column.Widest = Math.Max(column.Widest, Math.Min(width, ColumnCap));
             }
@@ -57,9 +57,10 @@ internal static class GenericRecordView {
     }
 
     // About how many cells a value takes once presented: dates and durations print short, nested values by their name.
-    private static int Width(string member, object value, string text, CultureInfo culture) {
-        if (GenericViewShape.Sentinel(member, value) is string sentinel) { return sentinel.Length; }
+    private static int Width(GenericViewMember member, object value, string text, CultureInfo culture) {
+        if (GenericViewShape.Sentinel(member.Name, value) is string sentinel) { return sentinel.Length; }
         switch (value) {
+            case long _ when Sized(member): return 9;
             case string plain: return Math.Min(plain.Length, 200);
             case DateTime _: case DateTimeOffset _: return 10;
             case TimeSpan _: return 9;
@@ -85,12 +86,21 @@ internal static class GenericRecordView {
         return column.Sample is string ? Math.Max(Math.Min(column.Widest, 16), Math.Min(header, column.Widest)) : Math.Max(column.Widest, header);
     }
 
-    private static IWidget BuildTable(IReadOnlyList<object> objects, int shown, long more, List<Column> all, CultureInfo culture) {
+    private static IWidget BuildTable(IReadOnlyList<object> objects, int shown, long more, List<Column> all, CultureInfo culture, bool openEnded) {
+        // Text that is the same on every shown row says something about the whole set: it moves to the header line.
+        List<Column> lifted = shown < 2 ? new List<Column>() : all.Where(column => !column.IsIdentity && Constant(column, shown, culture) != null).Take(MaximumLifted).ToList();
+        all = all.Where(column => !lifted.Contains(column)).ToList();
         // Keep the identity column and the best scoring others, in their declared order.
         HashSet<Column> chosen = new HashSet<Column>(all.Where(column => column.IsIdentity)
             .Concat(all.Where(column => !column.IsIdentity).OrderByDescending(column => column.Score).Take(MaximumColumns - (all.Any(column => column.IsIdentity) ? 1 : 0))));
         List<Column> columns = all.Where(chosen.Contains).OrderBy(column => column.IsIdentity ? 0 : 1).ToList();
         Table table = new Table { Border = TableBorder.Rule, RecordViewRows = 0, ShowCardCount = false };
+        if (lifted.Count > 0) {
+            long total = shown + more;
+            string noun = Noun(objects[0].GetType(), total);
+            string count = openEnded ? "first " + shown.ToString("N0", culture) + " " + noun : total.ToString("N0", culture) + " " + noun;
+            table.Title = Markup.Escape(string.Join(" · ", lifted.Select(column => Constant(column, shown, culture)!).Concat(new[] { count })));
+        }
         foreach (Column column in columns) {
             table.Column(new TableColumn(Markup.Escape(column.Member.Name)) {
                 IsKey = column.IsIdentity,
@@ -141,7 +151,38 @@ internal static class GenericRecordView {
         return cards.Count == 1 ? cards[0] : new Rows(cards.ToArray()) { Gap = 1 };
     }
 
+    // At most this many constant columns move to the header line; more would make it a sentence.
+    private const int MaximumLifted = 3;
+
+    // The text shared by every shown row, for text and status-like values only: a shared number or flag reads poorly alone.
+    private static string? Constant(Column column, int shown, CultureInfo culture) {
+        object? first = column.Values[0];
+        if (!(first is string || first is Enum) || GenericViewShape.IsEmpty(first)) { return null; }
+        string text = Convert.ToString(first, culture) ?? string.Empty;
+        for (int row = 1; row < shown; row++) {
+            if (!string.Equals(Convert.ToString(column.Values[row], culture), text, StringComparison.Ordinal)) { return null; }
+        }
+        return text.Length > ColumnCap ? null : text;
+    }
+
+    // "processes" for ProcessInfo, "certificate templates" for CertificateTemplate.
+    private static string Noun(Type type, long count) {
+        string name = type.Name;
+        foreach (string suffix in new[] { "Info", "Data", "Result", "Record", "Item", "Entry", "Object", "Model" }) {
+            if (name.Length > suffix.Length && name.EndsWith(suffix, StringComparison.Ordinal)) { name = name.Substring(0, name.Length - suffix.Length); break; }
+        }
+        string words = System.Text.RegularExpressions.Regex.Replace(name, "(?<=[a-z0-9])(?=[A-Z])", " ").ToLowerInvariant();
+        if (count == 1) { return words; }
+        if (words.EndsWith("s", StringComparison.Ordinal) || words.EndsWith("x", StringComparison.Ordinal) || words.EndsWith("sh", StringComparison.Ordinal) || words.EndsWith("ch", StringComparison.Ordinal)) { return words + "es"; }
+        if (words.Length > 1 && words.EndsWith("y", StringComparison.Ordinal) && "aeiou".IndexOf(words[words.Length - 2]) < 0) { return words.Substring(0, words.Length - 1) + "ies"; }
+        return words + "s";
+    }
+
+    private static bool Sized(GenericViewMember member) => member.Unit == DefaultDisplayUnit.Bytes || member.Unit == DefaultDisplayUnit.Kilobytes || member.Unit == DefaultDisplayUnit.Megabytes;
+
     private static ICellPresenter? Presenter(Column column, DateDisplay dates, Type source) {
+        if (Sized(column.Member)) { return CellPresenters.Bytes; }
+        if (column.Member.Unit == DefaultDisplayUnit.Milliseconds || column.Member.Unit == DefaultDisplayUnit.Seconds) { return CellPresenters.Duration; }
         object? sample = column.Sample;
         Type? type = sample?.GetType() ?? column.Member.Type;
         Type actual = Nullable.GetUnderlyingType(type) ?? type;

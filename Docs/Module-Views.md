@@ -100,8 +100,24 @@ The generic view chooses its shape from the records:
   are filled, whether their values differ and how long they are, so constant and sparse columns hide first when the
   window is narrow. A table keeps at most 12 columns and counts the rest below it.
 - Empty values are hidden: null, blank text, empty collections, an empty `Guid` and a `None` flag.
-- Booleans, dates (relative in tables, absolute and relative on cards), durations, byte counts (members named like
-  `SizeInBytes` or `WorkingSet64`), identifiers and status words use the same presenters as other ConsoleMonster tables.
+- Booleans, dates (relative in tables, absolute and relative on cards), durations, identifiers and status words use the
+  same presenters as other ConsoleMonster tables.
+- A table lifts text that is the same on every shown row (up to three columns, such as one computer name for every
+  process) into its header line with the record count: `WS-0142 · 300 processes`. Cards keep every field.
+- Sizes and durations come from declared units, never from a guess at a name (`MinimumKeySize` is bits). Declare them on
+  the view, by exact name or a `*` pattern, or on the member:
+
+  ```csharp
+  view.Units["MemoryUsage"] = DefaultDisplayUnit.Bytes;
+  view.Units["*Bytes"] = DefaultDisplayUnit.Bytes;
+  view.Units["TimeoutMs"] = DefaultDisplayUnit.Milliseconds;
+
+  [DefaultDisplayUnit(DefaultDisplayUnit.Kilobytes)] public long QuotaKb { get; set; }
+  ```
+
+  Bytes, kilobytes and megabytes show as KB, MB or GB; milliseconds and seconds as durations. A product can also use an
+  attribute of its own named `DisplayUnitAttribute` whose first argument names the unit, without referencing this
+  assembly.
 - Nested objects show their name member, or their own `ToString()` when the type overrides it, never the type name.
   Collections show their first three items and how many follow (`Client Authentication, Server Authentication,
   Smart Card Logon … +2`); byte arrays show as hex.

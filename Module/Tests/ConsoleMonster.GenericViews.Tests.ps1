@@ -26,9 +26,28 @@
 
     It 'shows many records as a table and sentinel values as never' {
         $text = Invoke-SampleProduct 'Get-SampleComputer | Export-ConsoleFrame -Format Text -Width 120'
-        $text | Should -Match 'Name\s+SamAccountName\s+DomainName\s+Enabled'
+        $text | Should -Match 'contoso.com · 5 computers'
+        $text | Should -Match 'Name\s+SamAccountName\s+Enabled'
         $text | Should -Match 'KIOSK-07\$.*never\s+never'
         $text | Should -Not -Match '2147483647|2,147,483,647|0001-01-01|SamAccountName\s*:'
+    }
+
+    It 'lifts text shared by every row into the header line and shows declared byte sizes' {
+        $text = Invoke-SampleProduct @'
+Get-SampleProcess -Count 12 | Export-ConsoleFrame -Format Text -Width 120
+'===ONE==='
+Get-SampleProcess -Count 1 | Export-ConsoleFrame -Format Text -Width 120
+'===TEMPLATE==='
+Get-SampleCertificateTemplate | Export-ConsoleFrame -Format Text -Width 120
+'@
+        $table, $one, $template = $text -split '===ONE===|===TEMPLATE==='
+        ($table.Trim() -split "`n")[0] | Should -Match '^WS-0142 · 12 processes$'
+        $table | Should -Not -Match 'ComputerName'
+        # MemoryUsage is declared as bytes; a number the module did not declare stays a number.
+        $table | Should -Match '\d MB'
+        $table | Should -Not -Match '7.348.224|7,348,224'
+        $one | Should -Match 'ComputerName\s+WS-0142'
+        $template | Should -Match '(?m)MinimumKeySize\s+2.048\s*$'
     }
 
     It 'limits a long table to 50 rows, worst first, unless the view length is Full' {

@@ -14,10 +14,12 @@ namespace ConsoleMonster.PowerShell.Display;
 /// <summary>A broker operation containing original objects; it never substitutes pipeline data.</summary>
 public sealed class DefaultDisplayOperation {
     internal DefaultDisplayOperation(DefaultDisplayRegistration? registration, IReadOnlyList<PSObject> objects, string scope, bool streamEnd = false, long nativeCount = 0,
-        Func<object, DefaultDisplayContext, IWidget>? singleBuilder = null, bool collected = false, long more = 0, bool hint = false, bool fallbackHint = false) {
+        Func<object, DefaultDisplayContext, IWidget>? singleBuilder = null, bool collected = false, long more = 0, bool hint = false, bool fallbackHint = false, bool openEnded = false) {
         Registration = registration; Objects = objects; Scope = scope; StreamEnd = streamEnd; NativeCount = nativeCount; SingleBuilder = singleBuilder; Collected = collected;
-        More = more; Hint = hint; FallbackHint = fallbackHint;
+        More = more; Hint = hint; FallbackHint = fallbackHint; OpenEnded = openEnded;
     }
+    /// <summary>Rows drawn before their batch ends; more records may follow them.</summary>
+    internal bool OpenEnded { get; }
     /// <summary>A "+N more" line drawn only when the batch before it fell back to native output, whose rows lose the table's own line.</summary>
     internal bool FallbackHint { get; }
     /// <summary>Records after the row limit that the builder does not receive.</summary>
@@ -160,14 +162,14 @@ public sealed partial class DefaultDisplaySession : IDisposable {
             // Held records stay within the byte budget: when the next one would not fit, the rows so far draw now.
             if (_pending.Count > 0 && size > view.Budget.Bytes - _bytes) {
                 _status?.Dispose(); _status = null;
-                output.Add(new DefaultDisplayOperation(view, _pending.ToArray(), _scope));
+                output.Add(new DefaultDisplayOperation(view, _pending.ToArray(), _scope, openEnded: true));
                 _drawn = _pending.Count; _pending.Clear(); _bytes = 0; _cappedOpen = true; _overflow++;
                 return;
             }
             _pending.Add(value); _bytes += size;
             if (_pending.Count >= _limit) {
                 _status?.Dispose(); _status = null;
-                output.Add(new DefaultDisplayOperation(view, _pending.ToArray(), _scope));
+                output.Add(new DefaultDisplayOperation(view, _pending.ToArray(), _scope, openEnded: true));
                 _drawn = _pending.Count; _pending.Clear(); _bytes = 0; _cappedOpen = true;
             }
             return;
@@ -300,7 +302,7 @@ public sealed partial class DefaultDisplaySession : IDisposable {
                     }
                     encoded = block.ToString();
                 } else if (view.Batch == DefaultDisplayBatch.Collect) {
-                    encoded = DefaultDisplayRenderer.Prepare(DisplayRows.Collected(view, objects, context, operation.More, preference), profile, view.Budget.Bytes);
+                    encoded = DefaultDisplayRenderer.Prepare(DisplayRows.Collected(view, objects, context, operation.More, preference, operation.OpenEnded), profile, view.Budget.Bytes);
                 } else { encoded = DefaultDisplayRenderer.Prepare(view.Builder(objects, context), profile, view.Budget.Bytes); }
             }
             if (encoded.Length > 0) {

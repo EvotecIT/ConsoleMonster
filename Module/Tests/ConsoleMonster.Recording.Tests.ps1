@@ -109,7 +109,7 @@ if (-not `$?) { 'status-kept' }
 "@)
         Invoke-ConsoleRecording $source -Path $text -Width 120 -Height 40 | Out-Null
         $recorded = Get-Content -LiteralPath $text -Raw
-        $recorded | Should -Match 'Name\s+SamAccountName\s+DomainName'
+        $recorded | Should -Match 'Name\s+SamAccountName\s+Enabled'
         $recorded | Should -Match 'KIOSK-07\$.*never'
         $recorded | Should -Not -Match 'SamAccountName\s*:'
         # Three hundred rows draw the first fifty as soon as they arrive and count the rest.
