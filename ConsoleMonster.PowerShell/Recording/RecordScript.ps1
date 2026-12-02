@@ -17,7 +17,7 @@ $__cmRecordedWhole = $null -ne $__cmRecordedAst.ParamBlock -or $null -ne $__cmRe
     [object]::ReferenceEquals($owner, $__cmRecordedAst)
 }, $true)
 # Each statement takes the previous statement's status into $? first and records its own status last, inside the same
-# block: the Out-Default function's own statements run between them and would reset $? in between.
+# block, so the Out-Default that starts before the statement cannot reset either.
 $__cmRecordedHandoff = 'if (-not $__cmRecordedSucceeded) { Microsoft.PowerShell.Utility\Write-Error -Message ''The previous statement failed.'' -ErrorAction Ignore }'
 $__cmRecordedStatements = if ($__cmRecordedWhole) { , [scriptblock]::Create($__cmRecordedHandoff + [Environment]::NewLine + '& $__cmRecordedSource' + [Environment]::NewLine + '$__cmRecordedSucceeded = $?') } else {
     @($__cmRecordedAst.EndBlock.Statements | ForEach-Object { [scriptblock]::Create($__cmRecordedHandoff + [Environment]::NewLine + $_.Extent.Text + [Environment]::NewLine + '$__cmRecordedSucceeded = $?') })
@@ -25,12 +25,8 @@ $__cmRecordedStatements = if ($__cmRecordedWhole) { , [scriptblock]::Create($__c
 $__cmRecordedSucceeded = $true
 foreach ($__cmRecordedStatement in $__cmRecordedStatements) {
     $__cmRecordedSubmission = [ConsoleMonster.PowerShell.ConsoleRecordingCommand]::BeginHostSubmission()
-    $__cmRecordedErrors = $false
-    try {
-        # Writing an error marks the statement failed: Out-Default running between its records can reset $? before it is read.
-        . $__cmRecordedStatement 2>&1 | Microsoft.PowerShell.Core\ForEach-Object { if ($_ -is [System.Management.Automation.ErrorRecord]) { $global:__cmRecordedErrors = $true }; $_ } | Out-Default
-        if ($__cmRecordedErrors) { $__cmRecordedSucceeded = $false }
-    } finally { $__cmRecordedSubmission.Dispose() }
+    try { . $__cmRecordedStatement 2>&1 | Out-Default }
+    finally { $__cmRecordedSubmission.Dispose() }
 }
 # The last statement's status becomes the child's exit status, as for any -EncodedCommand script.
 if (-not $__cmRecordedSucceeded) { Microsoft.PowerShell.Utility\Write-Error -Message 'The last recorded statement failed.' -ErrorAction Ignore }
