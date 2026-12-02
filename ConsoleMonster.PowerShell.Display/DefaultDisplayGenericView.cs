@@ -60,6 +60,13 @@ public sealed class DefaultDisplayGenericView {
     /// before output starts: each type keeps the settings in effect when it is first seen.
     /// </summary>
     public IList<string> SeverityMembers { get; } = new List<string>();
+    /// <summary>
+    /// What numeric members measure, by member name: an exact name (<c>MemoryUsage</c>) or a pattern with <c>*</c> at its
+    /// start or end (<c>*Bytes</c>, <c>Size*</c>), matched without regard to case. An exact name wins over a pattern. A
+    /// <see cref="DefaultDisplayUnitAttribute"/> on the member wins over both. Members without a unit stay plain numbers:
+    /// the view never guesses a size from a name. Configure before output starts.
+    /// </summary>
+    public IDictionary<string, DefaultDisplayUnit> Units { get; } = new Dictionary<string, DefaultDisplayUnit>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Whether this view covers a type: a class or struct in its namespaces that is not a collection, enum, delegate, exception or widget.</summary>
     public bool Covers(Type type) {
@@ -79,7 +86,7 @@ public sealed class DefaultDisplayGenericView {
         if (name == null || !InNamespaces(name) || !Eligible(type)) { return null; }
         Func<Type, bool>? filter = Filter;
         if (filter != null && !filter(type)) { return null; }
-        GenericViewShape shape = GenericViewShape.For(type, ReadComputedProperties);
+        GenericViewShape shape = GenericViewShape.For(type, ReadComputedProperties, UnitOf);
         if (shape.Members.Count == 0) { return null; }
         // The member's own spelling: severity reads are exact.
         string? severity = SeverityMembers.Select(member => shape.Members.FirstOrDefault(item => string.Equals(item.Name, member, StringComparison.OrdinalIgnoreCase))?.Name)
@@ -90,6 +97,30 @@ public sealed class DefaultDisplayGenericView {
             RowLimit = rowLimit, SeverityMember = severity, Generic = this
         };
         return registration;
+    }
+
+    private DefaultDisplayUnit UnitOf(System.Reflection.MemberInfo member) {
+        foreach (object attribute in member.GetCustomAttributes(true)) {
+            if (attribute is DefaultDisplayUnitAttribute declared) { return declared.Unit; }
+        }
+        // A product's own DisplayUnitAttribute("Bytes") works without a reference to this assembly.
+        foreach (System.Reflection.CustomAttributeData data in member.GetCustomAttributesData()) {
+            if (data.AttributeType.Name == "DisplayUnitAttribute" && data.ConstructorArguments.Count > 0
+                && Enum.TryParse(System.Convert.ToString(data.ConstructorArguments[0].Value, System.Globalization.CultureInfo.InvariantCulture), true, out DefaultDisplayUnit named)) {
+                return named;
+            }
+        }
+        if (Units.TryGetValue(member.Name, out DefaultDisplayUnit exact)) { return exact; }
+        foreach (KeyValuePair<string, DefaultDisplayUnit> pattern in Units) {
+            string key = pattern.Key;
+            bool start = key.StartsWith("*", StringComparison.Ordinal), end = key.EndsWith("*", StringComparison.Ordinal);
+            string core = key.Trim('*');
+            if (core.Length == 0 || !(start || end)) { continue; }
+            bool match = start && end ? member.Name.IndexOf(core, StringComparison.OrdinalIgnoreCase) >= 0
+                : start ? member.Name.EndsWith(core, StringComparison.OrdinalIgnoreCase) : member.Name.StartsWith(core, StringComparison.OrdinalIgnoreCase);
+            if (match) { return pattern.Value; }
+        }
+        return DefaultDisplayUnit.None;
     }
 
     private bool InNamespaces(string typeName) {

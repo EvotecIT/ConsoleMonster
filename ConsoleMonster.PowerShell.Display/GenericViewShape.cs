@@ -29,20 +29,20 @@ internal sealed class GenericViewShape {
     /// <summary>The member that names a record (Name, DisplayName, Id...), or null.</summary>
     internal GenericViewMember? Identity { get; }
 
-    internal static GenericViewShape For(Type type, bool computed) {
+    internal static GenericViewShape For(Type type, bool computed, Func<MemberInfo, DefaultDisplayUnit>? units = null) {
         List<GenericViewMember> members = new List<GenericViewMember>();
         HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (PropertyInfo property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public)) {
             if (property.GetIndexParameters().Length != 0 || property.GetGetMethod() == null || !seen.Add(property.Name)) { continue; }
             FieldInfo? backing = property.DeclaringType?.GetField("<" + property.Name + ">k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic);
             if (backing != null && backing.IsDefined(typeof(CompilerGeneratedAttribute), false)) {
-                members.Add(new GenericViewMember(property.Name, property.PropertyType, backing.GetValue));
+                members.Add(new GenericViewMember(property.Name, property.PropertyType, backing.GetValue) { Unit = units?.Invoke(property) ?? DefaultDisplayUnit.None });
             } else if (computed) {
-                members.Add(new GenericViewMember(property.Name, property.PropertyType, value => property.GetValue(value, null)));
+                members.Add(new GenericViewMember(property.Name, property.PropertyType, value => property.GetValue(value, null)) { Unit = units?.Invoke(property) ?? DefaultDisplayUnit.None });
             }
         }
         foreach (FieldInfo field in type.GetFields(BindingFlags.Instance | BindingFlags.Public)) {
-            if (seen.Add(field.Name)) { members.Add(new GenericViewMember(field.Name, field.FieldType, field.GetValue)); }
+            if (seen.Add(field.Name)) { members.Add(new GenericViewMember(field.Name, field.FieldType, field.GetValue) { Unit = units?.Invoke(field) ?? DefaultDisplayUnit.None }); }
         }
         return new GenericViewShape(type, members);
     }
@@ -165,4 +165,21 @@ internal sealed class GenericViewMember {
     internal string Name { get; }
     internal Type Type { get; }
     internal Func<object, object?> Read { get; }
+    /// <summary>What a numeric value measures, declared by the module or the type.</summary>
+    internal DefaultDisplayUnit Unit { get; set; }
+
+    /// <summary>The value in the form its presenter expects: a byte count for sizes, a TimeSpan for durations.</summary>
+    internal object? Convert(object? value) {
+        if (value == null || Unit == DefaultDisplayUnit.None || value is Enum || !(value is IConvertible) || value is string || value is bool || value is char || value is DateTime) { return value; }
+        double number;
+        try { number = System.Convert.ToDouble(value, CultureInfo.InvariantCulture); } catch (Exception) { return value; }
+        switch (Unit) {
+            case DefaultDisplayUnit.Bytes: return (long)number;
+            case DefaultDisplayUnit.Kilobytes: return (long)(number * 1024);
+            case DefaultDisplayUnit.Megabytes: return (long)(number * 1024 * 1024);
+            case DefaultDisplayUnit.Milliseconds: return TimeSpan.FromMilliseconds(number);
+            case DefaultDisplayUnit.Seconds: return TimeSpan.FromSeconds(number);
+            default: return value;
+        }
+    }
 }

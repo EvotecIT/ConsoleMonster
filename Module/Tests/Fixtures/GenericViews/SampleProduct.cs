@@ -124,6 +124,8 @@ namespace SampleProduct {
             ModuleLease lease = DefaultDisplay.RegisterModule("SampleProduct", new Version(1, 0), new[] { typeof(Alerts.Alert).FullName }, minimumFeatureLevel: 5);
             DefaultDisplayGenericView view = lease.RegisterGenericView("SampleProduct.Generic", new Version(1, 0), new[] { "SampleProduct" });
             view.SeverityMembers.Add("severity"); // matched without regard to case
+            view.Units["MemoryUsage"] = DefaultDisplayUnit.Bytes;
+            view.Units["*Bytes"] = DefaultDisplayUnit.Bytes;
             // An explicit view wins over the generic one; its table stops at its own row limit, worst first.
             DefaultDisplayRegistration table = lease.Register(typeof(Alerts.Alert).FullName, "SampleProduct.Alert", new Version(1, 0), DefaultDisplayBatch.Collect, null,
                 (rows, context) => {
