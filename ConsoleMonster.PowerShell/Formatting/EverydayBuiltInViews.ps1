@@ -480,12 +480,13 @@ if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
             'Microsoft.Management.Infrastructure.CimInstance#MSFT_NetAdapter'
         )
         Group = 'NetAdapter'
+        # The link speed outlasts the MAC address at narrow widths; an adapter that is not present is muted.
         Property = @(
             @{ Label = 'Name'; Expression = 'Name'; Priority = 10 }
-            @{ Label = 'Status'; Expression = { [string] $_.Status }; Presenter = 'StatusWord'; Priority = 8 }
-            'MacAddress'
-            'LinkSpeed'
-            @{ Label = 'Description'; Expression = 'InterfaceDescription'; Overflow = 'Truncate' }
+            @{ Label = 'Status'; Expression = { [string] $_.Status }; Presenter = 'StatusWord'; Priority = 9; Role = @{ Equals = 'Not Present'; Role = 'Muted' } }
+            @{ Label = 'LinkSpeed'; Expression = { if ([string] $_.Status -eq 'Up') { $_.LinkSpeed } }; Alignment = 'Right'; Priority = 8 }
+            @{ Label = 'MacAddress'; Expression = 'MacAddress'; Priority = 6 }
+            @{ Label = 'Description'; Expression = 'InterfaceDescription'; Overflow = 'Truncate'; Priority = 5 }
         )
     }
     @{
@@ -522,34 +523,41 @@ if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
             }; Priority = 9; MaxLines = 2 }
         )
     }
+    # Test-NetConnection: only the checks that ran. A port test skips the ping when the port answers, so neither a
+    # skipped ping nor a TCP result without -Port is reported as a failure.
     @{
-        TypeName = 'NetConnectionResults'
+        TypeName = 'TestNetConnectionResult'
         Group = 'NetConnection'
+        SingleRecord = $true
+        HideEmptyColumns = $true
         Property = @(
-            @{ Label = 'ComputerName'; Expression = 'ComputerName'; Priority = 10 }
-            @{ Label = 'RemoteAddress'; Expression = { [string] $_.RemoteAddress } }
-            'RemotePort'
-            @{ Label = 'Interface'; Expression = 'InterfaceAlias' }
-            @{
-                Label = 'Ping'
-                Expression = {
-                    $result = $_.PSObject.Properties['PingSucceeded']
-                    if ($result -and $null -ne $result.Value) {
-                        if ($result.Value) { 'Success' } else { 'Failed' }
-                    }
-                }
-                Presenter = 'StatusWord'
-            }
-            @{
-                Label = 'TCP'
-                Expression = {
-                    $result = $_.PSObject.Properties['TcpTestSucceeded']
-                    if ($result -and $null -ne $result.Value) {
-                        if ($result.Value) { 'Success' } else { 'Failed' }
-                    }
-                }
-                Presenter = 'StatusWord'
-            }
+            @{ Label = 'Computer'; Expression = 'ComputerName'; Priority = 10 }
+            @{ Label = 'Address'; Expression = { $address = $_.PSObject.Properties['RemoteAddress']; if ($address -and $address.Value) { [string] $address.Value } }; Priority = 9 }
+            @{ Label = 'Port'; Expression = { $port = $_.PSObject.Properties['RemotePort']; if ($port -and $port.Value -gt 0) { $port.Value } }; Alignment = 'Right'; Priority = 8 }
+            @{ Label = 'Name lookup'; Expression = {
+                $lookup = $_.PSObject.Properties['NameResolutionSucceeded']
+                if ($lookup -and $lookup.Value -eq $false) { 'Failed' }
+            }; Presenter = 'StatusWord'; Priority = 9 }
+            @{ Label = 'Ping'; Expression = {
+                $result = $_.PSObject.Properties['PingSucceeded']
+                $reply = $_.PSObject.Properties['PingReplyDetails']
+                if ($result -and $result.Value) { 'Success' } elseif ($reply -and $null -ne $reply.Value) { 'Failed' }
+            }; Presenter = 'StatusWord'; Priority = 8 }
+            @{ Label = 'Latency (ms)'; Expression = {
+                $result = $_.PSObject.Properties['PingSucceeded']
+                $reply = $_.PSObject.Properties['PingReplyDetails']
+                if ($result -and $result.Value -and $reply -and $null -ne $reply.Value) { $reply.Value.RoundtripTime }
+            }; Alignment = 'Right'; Priority = 6 }
+            @{ Label = 'TCP'; Expression = {
+                $port = $_.PSObject.Properties['RemotePort']
+                $result = $_.PSObject.Properties['TcpTestSucceeded']
+                if ($port -and $port.Value -gt 0 -and $result -and $null -ne $result.Value) { if ($result.Value) { 'Success' } else { 'Failed' } }
+            }; Presenter = 'StatusWord'; Priority = 9 }
+            @{ Label = 'Interface'; Expression = 'InterfaceAlias'; Priority = 5 }
+            @{ Label = 'Source'; Expression = {
+                $source = $_.PSObject.Properties['SourceAddress']
+                if ($source -and $source.Value) { $ip = $source.Value.PSObject.Properties['IPAddress']; if ($ip) { [string] $ip.Value } else { [string] $source.Value } }
+            }; Priority = 4 }
         )
     }
 }

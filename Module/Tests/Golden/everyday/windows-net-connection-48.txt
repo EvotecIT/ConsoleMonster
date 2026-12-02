@@ -1,15 +1,19 @@
 2 records
 
 api.example.test
-  RemoteAddress  192.0.2.10
-  RemotePort     443
-  Interface      Ethernet
-  Ping           ✓ Success
-  TCP            ✓ Success
+  Computer      api.example.test
+  Address       192.0.2.10
+  Port          443
+  Ping          ✓ Success
+  Latency (ms)  12
+  TCP           ✓ Success
+  Interface     Ethernet
 
 api.example.test
-  RemoteAddress  192.0.2.10
-  RemotePort     443
-  Interface      Ethernet
-  Ping           ✗ Failed
-  TCP            ✗ Failed
+  Computer      api.example.test
+  Address       192.0.2.10
+  Port          443
+  Ping          ✗ Failed
+  Latency (ms)  —
+  TCP           ✗ Failed
+  Interface     Ethernet

@@ -41,3 +41,48 @@ Describe 'Everyday output for daily commands' {
     }
 
 }
+
+Describe 'Everyday output for Windows network commands' -Skip:([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
+    It 'reports only the Test-NetConnection checks that ran' {
+        # A port that answers: Windows skips the ping, which is not a failed ping.
+        $open = New-ViewRow 'TestNetConnectionResult' @{
+            ComputerName = 'api.example.test'; RemoteAddress = '192.0.2.10'; RemotePort = 443; InterfaceAlias = 'Ethernet'
+            SourceAddress = [pscustomobject] @{ IPAddress = '192.0.2.20' }; PingSucceeded = $false; PingReplyDetails = $null; TcpTestSucceeded = $true; NameResolutionSucceeded = $true
+        }
+        $text = $open | ConvertTo-TestEverydayText -Width 100
+        $text | Should -Match 'Port\s+443'
+        $text | Should -Match 'TCP\s+\S+ Success'
+        $text | Should -Match 'Source\s+192\.0\.2\.20'
+        $text | Should -Not -Match 'Ping|Failed'
+
+        # A closed port: the ping that followed answered.
+        $closed = New-ViewRow 'TestNetConnectionResult' @{
+            ComputerName = 'api.example.test'; RemoteAddress = '192.0.2.10'; RemotePort = 8443; InterfaceAlias = 'Ethernet'
+            SourceAddress = [pscustomobject] @{ IPAddress = '192.0.2.20' }; PingSucceeded = $true; PingReplyDetails = [pscustomobject] @{ RoundtripTime = [long] 12 }; TcpTestSucceeded = $false; NameResolutionSucceeded = $true
+        }
+        $text = $closed | ConvertTo-TestEverydayText -Width 100
+        $text | Should -Match 'Ping\s+\S+ Success'
+        $text | Should -Match 'Latency \(ms\)\s+12'
+        $text | Should -Match 'TCP\s+\S+ Failed'
+
+        # No -Port: TcpTestSucceeded is false but no TCP test ran.
+        $ping = New-ViewRow 'TestNetConnectionResult' @{
+            ComputerName = 'api.example.test'; RemoteAddress = '192.0.2.10'; RemotePort = 0; InterfaceAlias = 'Ethernet'
+            SourceAddress = [pscustomobject] @{ IPAddress = '192.0.2.20' }; PingSucceeded = $true; PingReplyDetails = [pscustomobject] @{ RoundtripTime = [long] 3 }; TcpTestSucceeded = $false; NameResolutionSucceeded = $true
+        }
+        $text = $ping | ConvertTo-TestEverydayText -Width 100
+        $text | Should -Not -Match 'TCP|Port|Failed'
+    }
+
+    It 'keeps the link speed of connected adapters over MAC addresses in a narrow console' {
+        $rows = @(
+            New-ViewRow 'Microsoft.Management.Infrastructure.CimInstance#ROOT/StandardCimv2/MSFT_NetAdapter' @{ Name = 'Ethernet example adapter name'; Status = 'Up'; MacAddress = '00-11-22-33-44-55'; LinkSpeed = '1 Gbps'; InterfaceDescription = 'Example Family Controller with a long description' }
+            New-ViewRow 'Microsoft.Management.Infrastructure.CimInstance#MSFT_NetAdapter' @{ Name = 'Wi-Fi'; Status = 'Disconnected'; MacAddress = '00-11-22-33-44-66'; LinkSpeed = '0 bps'; InterfaceDescription = 'Example Wireless' }
+        )
+        $text = $rows | ConvertTo-TestEverydayText -Width 70
+        $text | Should -Match 'Ethernet example adapter name\s+│\s+\S+ Up\s+│\s+1 Gbps'
+        $text | Should -Not -Match '0 bps'
+        $text | Should -Match 'MacAddress'
+        $text | Should -Not -Match '00-11-22'
+    }
+}

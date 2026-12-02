@@ -282,7 +282,7 @@ Describe 'Everyday structured data and discovery views' {
         $dns = [pscustomobject]@{ Name = 'example.test'; Type = 'MX'; TTL = 300; Preference = 10; NameExchange = 'mail.example.test' }
         $dns.PSObject.TypeNames.Insert(0, 'Microsoft.DnsClient.Commands.DnsRecord_MX')
         $connection = [pscustomobject]@{ ComputerName = 'api.example.test'; RemoteAddress = '192.0.2.10'; InterfaceAlias = 'Ethernet'; PingSucceeded = $true }
-        $connection.PSObject.TypeNames.Insert(0, 'NetConnectionResults')
+        $connection.PSObject.TypeNames.Insert(0, 'TestNetConnectionResult')
         $text = & {
             Set-StrictMode -Version Latest
             $dns | ConvertTo-TestEverydayText -Width 96
