@@ -8,16 +8,21 @@ using ConsoleMonster.Prompts;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Widgets;
 
-namespace ConsoleMonster.Benchmarks {
+namespace ConsoleMonster.Benchmarks.Prompt {
     /// <summary>
     /// Measures rendering a typical shell prompt (path, git, status and duration) to terminal text in each style on two lines, at 120
     /// columns with true colour. Git is a warm cached reading, as in a session after the first prompt, so the numbers are
     /// the prompt's own synchronous cost. Measure-Prompt.ps1 covers the whole PowerShell prompt in a large repository.
     /// </summary>
-    internal static class PromptBenchmark {
+    public static class PromptBenchmark {
         private const int Width = 120;
 
-        internal static int Run(int iterations) {
+        /// <summary>Runs the benchmark.</summary>
+        /// <param name="args">Optional: the number of renders per prompt style (default 20000).</param>
+        /// <returns>Exit code.</returns>
+        public static int Main(string[] args) => Run(args.Length > 0 ? int.Parse(args[0], CultureInfo.InvariantCulture) : 20000);
+
+        private static int Run(int iterations) {
             var now = new DateTimeOffset(2026, 6, 15, 14, 25, 0, TimeSpan.Zero);
             PromptSegmentValue git = PromptSegments.GitValue(new[] {
                 "# branch.oid 8de3f60510278d1f0b8cbd7d09f3b8a3e1c0d5aa", "# branch.head feature/prompt",

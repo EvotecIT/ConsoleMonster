@@ -220,7 +220,7 @@ trying the ConsoleMonster prompt is one command and undoing it is `Disable-Conso
   repository. Async segments add nothing to the prompt's critical path. Two measurements cover it:
   - `ConsoleMonster.Benchmarks.Prompt/Measure-Prompt.ps1` evaluates the whole installed PowerShell prompt in a
     repository with 8,192 tracked files and fails above 10 ms at the 95th percentile. CI runs it.
-  - `dotnet run --project ConsoleMonster.Benchmarks -c Release -- prompt` renders a typical prompt (path, git,
+  - `dotnet run --project ConsoleMonster.Benchmarks.Prompt -c Release` renders a typical prompt (path, git,
     status and duration, two lines, 120 columns, true colour, warm git value) in each style. On a Windows 11
     workstation with .NET 8 (December 2026, with other work running) five runs averaged 12 to 37 µs per render,
     with the 95th percentile under 45 µs. Allocations are the same on the Full and Basic tiers:

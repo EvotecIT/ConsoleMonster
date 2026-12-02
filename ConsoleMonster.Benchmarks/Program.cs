@@ -18,12 +18,9 @@ namespace ConsoleMonster.Benchmarks {
     /// </summary>
     public static class Program {
         /// <summary>Runs the benchmarks.</summary>
-        /// <param name="args">Optional: number of frames (default 600), or <c>prompt</c> and an optional number of renders per prompt style (default 20000).</param>
+        /// <param name="args">Optional: number of frames (default 600).</param>
         /// <returns>Exit code.</returns>
         public static int Main(string[] args) {
-            if (args.Length > 0 && args[0] == "prompt") {
-                return PromptBenchmark.Run(args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 20000);
-            }
             int frames = args.Length > 0 ? int.Parse(args[0], CultureInfo.InvariantCulture) : 600;
             Lanes lanes = new Lanes("workers");
             for (int i = 0; i < 32; i++) {
