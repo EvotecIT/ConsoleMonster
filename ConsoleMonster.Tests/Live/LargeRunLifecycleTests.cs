@@ -319,6 +319,57 @@ namespace ConsoleMonster.Tests.Live {
             }
         }
 
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        [InlineData(false, false)]
+        public void Complete_HostSummaryOptions_ReplaceOrSuppressTheBuiltInSummary(bool show, bool custom) {
+            var writer = new StringTerminalWriter();
+            var profile = TerminalProfile.Fixed(80, 24, ColorDepth.None, mode: OutputMode.Plain);
+            using (var run = new LiveRun(new[] { new RunItem("only check") }, new LiveRunOptions {
+                Title = "Host summary", Live = false, ProgressInterval = TimeSpan.Zero, ShowSummary = show,
+                Summary = custom ? snapshot => TextBlock.Plain("host summary: " + snapshot.Passed + " passed") : null,
+                Session = new LiveSessionOptions { Profile = profile, Output = new LineOutput(writer, profile), CaptureConsole = false, HandleCancelKey = false }
+            })) {
+                run.Finished(0, StatusKind.Pass);
+                run.Complete();
+                Assert.True(run.Flush(TimeSpan.FromSeconds(5)));
+                string text = writer.ToString();
+                Assert.Equal(show && !custom, text.Contains("1 / 1 finished"));
+                Assert.Equal(custom, text.Contains("host summary: 1 passed"));
+                Assert.Contains("only check", text);
+            }
+        }
+
+        [Theory]
+        [InlineData(40)]
+        [InlineData(60)]
+        public void LiveDashboard_TallTerminal_UsesItsHeightPercentInsteadOfTwentyRows(int rows) {
+            var writer = new StringTerminalWriter();
+            var profile = TerminalProfile.Fixed(120, rows, ColorDepth.TrueColor);
+            var items = Enumerable.Range(0, 40).Select(i => new RunItem("check " + i.ToString("D2"), "node-" + (i % 8), "Group " + (i % 4))).ToArray();
+            // A CI runner would make the run append-only; this checks the live area.
+            using (ContinuousIntegration.UseProvider(ContinuousIntegrationProvider.None))
+            using (var run = new LiveRun(items, new LiveRunOptions {
+                Title = "Tall run", HeightPercent = 60, ProgressInterval = TimeSpan.Zero,
+                Session = new LiveSessionOptions { Profile = profile, Output = new InlineOutput(writer, profile), CaptureConsole = false, HandleCancelKey = false,
+                    WindowSource = () => new[] { 0, 0, 120, rows } }
+            })) {
+                for (int i = 0; i < 12; i++) { run.Started(i); }
+                for (int i = 12; i < 20; i++) { run.Finished(i, i % 2 == 0 ? StatusKind.Fail : StatusKind.Warn, "problem " + i); }
+                Assert.True(run.Flush(TimeSpan.FromSeconds(5)));
+                // Frames draw on the session's own clock; wait for one that shows every finished problem.
+                Assert.True(System.Threading.SpinWait.SpinUntil(() => run.Session.Snapshot()?.ToPlainText().Contains("Problems so far · 8") == true, TimeSpan.FromSeconds(10)));
+                CellBuffer frame = run.Session.Snapshot()!;
+                Assert.Equal(rows * 60 / 100, frame.Height);
+                string[] lines = frame.ToPlainText().Split('\n');
+                // The rows past the old twenty-row cap carry content, and the pinned problems still end the area.
+                Assert.Contains(lines.Skip(20), line => line.Trim().Length > 0);
+                Assert.Contains(lines, line => line.StartsWith("Problems so far · 8", StringComparison.Ordinal));
+                run.Complete();
+            }
+        }
+
         [Fact]
         public void CancellationLeavesOutputOpenUntilWorkersDrainAndCompletePrintsOneSummary() {
             var writer = new StringTerminalWriter();

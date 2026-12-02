@@ -59,6 +59,27 @@ public sealed class DefaultDisplayRegistration {
     public Func<IReadOnlyList<object>, DefaultDisplayContext, IWidget>? CollectedBuilder { get; set; }
     /// <summary>Optional header for an open Stream; its verdict must remain unknown until completion.</summary>
     public Func<object, DefaultDisplayContext, IWidget>? StreamingHeaderBuilder { get; set; }
+    /// <summary>
+    /// Most records a collected (<see cref="DefaultDisplayBatch.Collect"/>) view shows before a "+N more" line. Null uses the
+    /// defaults: a builder that returns a <see cref="Widgets.Table"/> shows 50 rows, and a generic view shows 50 table rows or
+    /// 10 cards. Zero shows every record. Builders that return other widgets receive every record and keep their own
+    /// limits. <c>$ConsoleViewLengthPreference = 'Full'</c> shows every record for the session.
+    /// </summary>
+    public int? RowLimit {
+        get => _rowLimit;
+        set {
+            if (value < 0) { throw new ArgumentOutOfRangeException(nameof(value), "A row limit cannot be negative."); }
+            _rowLimit = value;
+        }
+    }
+    private int? _rowLimit;
+    /// <summary>
+    /// Optional member whose value ranks a collected view's records worst first: Critical, Error and Fail before Warning
+    /// before the rest (numbers rank higher as worse). Records keep their arrival order otherwise.
+    /// </summary>
+    public string? SeverityMember { get; set; }
+    /// <summary>The module's generic view this registration was made for, or null for an explicit registration.</summary>
+    public DefaultDisplayGenericView? Generic { get; internal set; }
     /// <summary>Builds without host I/O, for explicit preview and presentation qualification.</summary>
     public IWidget Build(IReadOnlyList<object> objects, DefaultDisplayContext context) => Builder(objects, context);
 }

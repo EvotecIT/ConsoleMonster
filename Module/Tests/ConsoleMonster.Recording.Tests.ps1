@@ -89,6 +89,36 @@
         (($exported -split "`n")[0] | ConvertFrom-Json).version | Should -Be 2
     }
 
+    It 'records product default views as the console shows them, keeps the previous status in $? and explains native output' {
+        $text = Join-Path $TestDrive 'product-views.txt'
+        $product = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'Fixtures/GenericViews/SampleProduct.psm1'))
+        # Each line runs as its own submission, so the module imported on the first line has its views on the next.
+        $source = [scriptblock]::Create(@"
+foreach (`$name in 'CI', 'TF_BUILD', 'GITHUB_ACTIONS', 'GITLAB_CI', 'CODEX_CI', 'BUILD_BUILDID', 'TEAMCITY_VERSION', 'CONSOLEMONSTER_CI', 'CONSOLEMONSTER_DEFAULT_VIEWS') { [Environment]::SetEnvironmentVariable(`$name, `$null) }
+# The profile was detected when the module loaded, while the build agent's variables were still set.
+[ConsoleMonster.Terminal]::Refresh()
+Import-Module '$($product.Replace("'", "''"))'
+# Verbose output is on from here, so a view that stays native says why in the recording.
+`$VerbosePreference = 'Continue'
+Get-SampleComputer
+Get-SampleProcess -Count 300
+& { Get-SampleIdentity | Out-Default }
+`$ErrorActionPreference = 'Continue'
+Write-Error 'expected-failure'
+if (-not `$?) { 'status-kept' }
+"@)
+        Invoke-ConsoleRecording $source -Path $text -Width 120 -Height 40 | Out-Null
+        $recorded = Get-Content -LiteralPath $text -Raw
+        $recorded | Should -Match 'Name\s+SamAccountName\s+Enabled'
+        $recorded | Should -Match 'KIOSK-07\$.*never'
+        $recorded | Should -Not -Match 'SamAccountName\s*:'
+        # Three hundred rows draw the first fifty as soon as they arrive and count the rest.
+        $recorded | Should -Match '\+250 more'
+        $recorded | Should -Match "view 'SampleProduct.Generic' used native formatting because the output is not the host"
+        # A statement sees the previous statement's status in $?, as at the prompt.
+        $recorded | Should -Match 'status-kept'
+    }
+
     It 'labels the limited fallback and records PowerShell streams and chapters' {
         $destination = Join-Path $TestDrive 'fallback.html'
         Invoke-ConsoleRecording {
@@ -224,6 +254,18 @@
         $cast = Join-Path $TestDrive 'failed.cast'
         { Invoke-ConsoleRecording { Write-Host 'Failure recorded'; exit 7 } -Path $cast -ErrorAction Stop } | Should -Throw '*code 7*'
         Export-ConsoleRecording -RecordingPath $cast -Format Text | Should -Match 'Failure recorded'
+    }
+
+    It 'records related class definitions that resolve each other' {
+        $text = Join-Path $TestDrive 'classes.txt'
+        $source = [scriptblock]::Create("class RecordedBase { [string] `$Kind = 'base-kind' }`nclass RecordedDerived : RecordedBase { }`n'derived=' + [RecordedDerived]::new().Kind")
+        Invoke-ConsoleRecording $source -Path $text -Width 60 -Height 10 | Out-Null
+        Get-Content -LiteralPath $text -Raw | Should -Match 'derived=base-kind'
+    }
+
+    It 'surfaces a failing last statement as a child failure' {
+        $cast = Join-Path $TestDrive 'last-failed.cast'
+        { Invoke-ConsoleRecording { Write-Host 'Before the failure'; Get-Item (Join-Path $PWD 'missing-recorded-file') -ErrorAction Continue } -Path $cast -ErrorAction Stop } | Should -Throw '*code 1*'
     }
 
     It 'surfaces a fallback script failure and retains its recording' {

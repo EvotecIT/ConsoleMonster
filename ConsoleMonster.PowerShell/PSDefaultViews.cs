@@ -36,12 +36,15 @@ namespace ConsoleMonster.PowerShell {
         /// <summary>Builds one completed run, or returns null so the caller uses the automatic view.</summary>
         internal static IWidget? Build(Run run, IReadOnlyList<PSObject> rows, ExportOptions? export, PSCmdlet cmdlet, CultureInfo? culture = null) {
             DefaultDisplayRegistration view = run.View;
+            bool? generic = IsGeneric(view);
+            if (generic == null) { return null; }
             // The broker's record ceiling applies to collected batches; a stream view renders any number of rows.
-            if (view.Batch == DefaultDisplayBatch.Collect && rows.Count > view.Budget.Records) { return null; }
+            // A generic view shows its first rows and counts the rest, so any number of rows fits.
+            if (view.Batch == DefaultDisplayBatch.Collect && rows.Count > view.Budget.Records && generic == false) { return null; }
             object[] values = new object[rows.Count];
             for (int i = 0; i < rows.Count; i++) { values[i] = rows[i].BaseObject; }
             try {
-                if (view.Batch != DefaultDisplayBatch.Single) {
+                if (view.Batch != DefaultDisplayBatch.Single && generic == false) {
                     long bytes = 0;
                     foreach (object value in values) {
                         bytes += Estimate(value, view.Budget.Bytes);
@@ -60,7 +63,7 @@ namespace ConsoleMonster.PowerShell {
                         foreach (object value in values) { each.Add(Prepare(view.Build(new[] { value }, context), context, view.Budget.Bytes)); }
                         return PSFormatting.Combine(each);
                     default:
-                        return Prepare(view.Build(values, context), context, view.Budget.Bytes);
+                        return Prepare(Collected(view, values, context), context, view.Budget.Bytes);
                 }
             } catch (Exception error) when (!(error is PipelineStoppedException)) {
                 cmdlet.WriteVerbose("ConsoleMonster view '" + view.ViewId + "' used the automatic view: " + error.Message);
@@ -77,8 +80,23 @@ namespace ConsoleMonster.PowerShell {
             }
         }
 
+        // An older display copy loaded first has no generic views; this route then stays off and exports use the automatic view.
+        private static bool? IsGeneric(DefaultDisplayRegistration view) {
+            try { return ReadGeneric(view); }
+            catch (Exception error) when (error is MissingMemberException || error is MemberAccessException || error is TypeLoadException) {
+                _internalsUnavailable = true;
+                return null;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool ReadGeneric(DefaultDisplayRegistration view) => view.Generic != null;
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static string ReadScope(DefaultDisplayRegistration view, object value) => DisplayData.Scope(value, view.ScopeKey);
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static IWidget Collected(DefaultDisplayRegistration view, object[] values, DefaultDisplayContext context) => DisplayRows.Collected(view, values, context, 0, null);
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static long Estimate(object value, long ceiling) => DisplayData.Estimate(value, ceiling);

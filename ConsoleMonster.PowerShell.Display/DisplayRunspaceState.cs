@@ -12,6 +12,11 @@ internal sealed class DisplayRunspaceState {
     private readonly Runspace _owner;
     private readonly List<ModuleLease> _leases = new List<ModuleLease>();
     private readonly List<DefaultDisplayRegistration> _views = new List<DefaultDisplayRegistration>();
+    private readonly List<DefaultDisplayGenericView> _generic = new List<DefaultDisplayGenericView>();
+    private bool _submission;
+    private readonly Dictionary<string, bool> _formatData = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Whether the last replayed submission ended with a rich view, so the next one starts after a blank line.</summary>
+    internal bool ReplayEndedRich { get; set; }
     private readonly Dictionary<ModuleLease, Dictionary<string, Func<IReadOnlyList<object>, DefaultDisplayContext, IWidget>>> _builders = new Dictionary<ModuleLease, Dictionary<string, Func<IReadOnlyList<object>, DefaultDisplayContext, IWidget>>>();
     private readonly Dictionary<string, DefaultDisplayMode> _modes = new Dictionary<string, DefaultDisplayMode>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _diagnostics = new HashSet<string>(StringComparer.Ordinal);
@@ -25,7 +30,7 @@ internal sealed class DisplayRunspaceState {
     }
     private void OwnerStateChanged(object? sender, RunspaceStateEventArgs args) {
         if (args.RunspaceStateInfo.State != RunspaceState.Closed && args.RunspaceStateInfo.State != RunspaceState.Broken) { return; }
-        _views.Clear(); _leases.Clear(); _builders.Clear(); _installed = null;
+        _views.Clear(); _generic.Clear(); _leases.Clear(); _builders.Clear(); _installed = null;
         _owner.StateChanged -= OwnerStateChanged;
     }
     internal bool IsInstalled {
@@ -42,6 +47,7 @@ internal sealed class DisplayRunspaceState {
         && ReferenceEquals(function.ScriptBlock, _installed);
     internal void Acquire(ModuleLease lease) {
         _leases.Add(lease);
+        _formatData.Clear();
         // Bind only the actual Type in a private module. GetNewClosure also captures the invoking
         // pipeline's preference variables, which would freeze verbose/error behavior at registration.
         if (_modeFunction == null) {
@@ -69,6 +75,8 @@ internal sealed class DisplayRunspaceState {
     }
     internal void Release(ModuleLease lease) {
         _views.RemoveAll(item => ReferenceEquals(item.Lease, lease));
+        _generic.RemoveAll(item => ReferenceEquals(item.Lease, lease));
+        _formatData.Clear();
         _builders.Remove(lease);
         _leases.Remove(lease);
         if (Runspace.DefaultRunspace != _owner) { return; } // Never execute another runspace's cleanup in this one.
@@ -88,6 +96,23 @@ internal sealed class DisplayRunspaceState {
     internal void Add(DefaultDisplayRegistration registration) {
         // Retain equal/lower implementations as lease backups. They never replace an earlier equal/higher view.
         _views.Add(registration);
+    }
+    internal void AddGeneric(DefaultDisplayGenericView view) => _generic.Add(view);
+    internal IDisposable MarkSubmission() {
+        if (_installed == null || Runspace.DefaultRunspace != _owner) { return new Submission(this, false); }
+        _submission = true;
+        return new Submission(this, true);
+    }
+    /// <summary>Takes a pending host-submission mark; the first broker that starts after the mark owns it.</summary>
+    internal bool ClaimSubmission() {
+        bool claimed = _submission;
+        _submission = false;
+        return claimed;
+    }
+    private sealed class Submission : IDisposable {
+        private DisplayRunspaceState? _state;
+        internal Submission(DisplayRunspaceState state, bool marked) { _state = marked ? state : null; }
+        public void Dispose() { if (_state != null) { _state._submission = false; _state = null; } }
     }
     internal void Remove(ModuleLease lease, string typeName) => _views.RemoveAll(view => ReferenceEquals(view.Lease, lease) && view.TypeName == typeName);
     internal void AddBuilder(ModuleLease lease, string name, Func<IReadOnlyList<object>, DefaultDisplayContext, IWidget> builder) {
@@ -115,8 +140,51 @@ internal sealed class DisplayRunspaceState {
         for (Type? baseType = runtimeType!.BaseType; walk && best == null && baseType != null && baseType != typeof(object); baseType = baseType.BaseType) {
             if (baseType.FullName != null) { best = Best(baseType.FullName, baseType, derived: true); }
         }
+        // Last, a module's generic view for a type in its namespaces that has no view of its own.
+        if (best == null && _generic.Count > 0 && Generic(runtimeType!) is DefaultDisplayRegistration generic
+            && (generic.Generic!.OverrideFormatData || !CustomFormatted(value, typeName))) { best = generic; }
         if (best?.Lease.Source != DefaultDisplaySource.User && _leases.Any(lease => lease.IsCompatible && Mode(lease) != DefaultDisplayMode.Off && lease.NativeOverride?.Invoke(value) == true)) { return null; }
         return best;
+    }
+    private DefaultDisplayRegistration? Generic(Type runtimeType) {
+        DefaultDisplayRegistration? best = null;
+        foreach (DefaultDisplayGenericView view in _generic) {
+            if (!view.Lease.IsCompatible || Mode(view.Lease) == DefaultDisplayMode.Off) { continue; }
+            DefaultDisplayRegistration? candidate = view.Registration(runtimeType, FormatData);
+            if (candidate == null) { continue; }
+            if (best == null || view.Lease.Source > best.Lease.Source
+                || (view.Lease.Source == best.Lease.Source && view.ViewId == best.ViewId && view.Version.Major == best.Version.Major && view.Version > best.Version)) {
+                best = candidate;
+            }
+        }
+        return best;
+    }
+    // Format data for any of the object's type names (an inserted PSTypeName, a base class) keeps its native view, as
+    // PowerShell's own lookup does.
+    private bool CustomFormatted(PSObject value, string typeName) {
+        foreach (string name in value.TypeNames) {
+            if (string.Equals(name, typeName, StringComparison.Ordinal) || string.Equals(name, "System.Object", StringComparison.Ordinal)) { continue; }
+            if (FormatData(name)) { return true; }
+        }
+        return false;
+    }
+    // Format data can change with any module import or Update-FormatData, so an answer lasts for one command's output.
+    private bool FormatData(string name) {
+        if (!_formatData.TryGetValue(name, out bool formatted)) { formatted = HasFormatData(name); _formatData[name] = formatted; }
+        return formatted;
+    }
+    /// <summary>Starts a new command's output: format data is looked up afresh.</summary>
+    internal void BeginOutput() => _formatData.Clear();
+    // PowerShell format data (a .format.ps1xml view) for a type keeps it out of the generic view. Checked once per type.
+    private bool HasFormatData(string typeName) {
+        if (Runspace.DefaultRunspace != _owner) { return false; }
+        try {
+            using (System.Management.Automation.PowerShell ps = System.Management.Automation.PowerShell.Create(RunspaceMode.CurrentRunspace)) {
+                var output = ps.AddCommand("Microsoft.PowerShell.Utility\\Get-FormatData").AddParameter("TypeName", typeName).AddParameter("ErrorAction", ActionPreference.Ignore)
+                    .AddParameter("Verbose", false).AddParameter("Debug", false).Invoke();
+                return output.Count > 0;
+            }
+        } catch (Exception error) when (!(error is PipelineStoppedException)) { return false; }
     }
     private static bool IsUserNameView(DefaultDisplayRegistration view) => view.Lease.Source == DefaultDisplaySource.User && view.RuntimeType == null;
 
@@ -148,6 +216,7 @@ internal sealed class DisplayRunspaceState {
         return _modes.TryGetValue(lease.ModuleName, out DefaultDisplayMode mode) ? mode : _allMode ?? lease.Mode;
     }
     internal bool Diagnostic(string key) => _diagnostics.Add(key);
+    internal bool HasDiagnostic(string key) => _diagnostics.Contains(key);
     internal static void ValidateType(string name, DefaultDisplaySource source) {
         if (string.IsNullOrWhiteSpace(name) || name.IndexOfAny(new[] { '*', '?', '[', ']' }) >= 0 || name.IndexOf('.') < 1
             || name.StartsWith("Deserialized.", StringComparison.OrdinalIgnoreCase)

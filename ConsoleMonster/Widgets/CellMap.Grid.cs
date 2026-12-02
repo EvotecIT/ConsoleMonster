@@ -87,9 +87,12 @@ namespace ConsoleMonster.Widgets {
             foreach (string label in names) {
                 named = Math.Max(named, Text.DisplayWidth.Measure(label));
             }
-            named = Math.Min(named, 12);
-            if (_columnLabels.Count * (named + 1) - 1 <= available) {
-                return new ColumnHeader(named + 1, (named - 1) / 2, names, null);
+            // Whole names when every column fits at the widest name's width; names cut at 12 cells when only that fits;
+            // numbered columns with a key otherwise.
+            foreach (int cells in named > 12 ? new[] { named, 12 } : new[] { named }) {
+                if (_columnLabels.Count * (cells + 1) - 1 <= available) {
+                    return new ColumnHeader(cells + 1, (cells - 1) / 2, names, null);
+                }
             }
             List<string> numbers = new List<string>();
             List<string> key = new List<string>();

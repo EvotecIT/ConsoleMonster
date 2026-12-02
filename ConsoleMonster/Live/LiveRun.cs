@@ -41,7 +41,13 @@ namespace ConsoleMonster.Live {
             session.Mode = LiveMode.Inline; session.InlineHeightFraction = _options.HeightPercent / 100.0;
             session.StopOnCancellation = false;
             session.FramesPerSecond = 10; session.StreamHeartbeat = TimeSpan.Zero;
-            session.Summary = new RunSummary(_tracker) { Title = _options.Title, ReportPath = _options.ReportPath };
+            if (!_options.ShowSummary) {
+                // The host prints its own ending; the dashboard's final frame is not repeated either.
+                session.Summary = null; session.PrintFinalState = false;
+            } else {
+                session.Summary = _options.Summary != null ? new HostRunSummary(_tracker, _options.Summary)
+                    : new RunSummary(_tracker) { Title = _options.Title, ReportPath = _options.ReportPath };
+            }
             session.LogTarget = Dashboard.Log.WidgetId;
             if (!_options.Live && session.Output?.SupportsLiveFrames == true) { throw new ArgumentException("NoLive requires an append-only output.", nameof(options)); }
             session.AppendOnly = !_options.Live || ContinuousIntegration.Provider != ContinuousIntegrationProvider.None;

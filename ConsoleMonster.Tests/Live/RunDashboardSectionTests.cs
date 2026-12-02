@@ -240,6 +240,31 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Fact]
+        public void Distribution_ShortRequestedBar_KeepsTheLabelItsOwnWidthAndShowsTheDetail() {
+            Distribution distribution = new Distribution { BarWidth = 4 }.Add("DNS", 1, null, "detail");
+            string line = TestTerminal.RenderText(distribution, 40);
+            Assert.StartsWith("DNS  ", line);
+            Assert.EndsWith("detail", line.TrimEnd());
+        }
+
+        [Theory]
+        [InlineData(36)]
+        [InlineData(24)]
+        [InlineData(16)]
+        public void Distribution_NarrowPanel_KeepsTheWholeCountAndShortensTheLabelThenTheBar(int width) {
+            Distribution distribution = new Distribution()
+                .Add("ad.evotec.xyz", 26, HealthState.Failing, "20 failed · 6 warned")
+                .Add("ad.evotec.pl", 25, HealthState.Failing, "19 failed · 6 warned")
+                .Add("AD1", 1, HealthState.Warning, "1 warned");
+            string[] lines = TestTerminal.RenderText(distribution, width).Split('\n');
+            Assert.All(lines, line => Assert.True(line.Length <= width, line));
+            Assert.Matches(@"\s26(\s|$)", lines[0]);
+            Assert.Matches(@"\s25(\s|$)", lines[1]);
+            // The label gives way first, down to eight cells, before the bar does.
+            if (width >= 24) { Assert.StartsWith("ad.evot", lines[0]); }
+        }
+
+        [Fact]
         public void Distribution_WorstFirst_RanksByStateThenCountAndKeepsDetails() {
             Distribution distribution = new Distribution { WorstFirst = true }
                 .Add("DNS", 1, HealthState.Warning, "DC03: stale zone")

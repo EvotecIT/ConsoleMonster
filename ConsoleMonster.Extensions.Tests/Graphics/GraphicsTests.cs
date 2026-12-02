@@ -38,6 +38,24 @@ namespace ConsoleMonster.Extensions.Tests.Graphics {
         }
 
         [Fact]
+        public void PngOfContentTallerThanTheExportLimitKeepsTheFirstLinesAndEndsWithAMarker() {
+            // 1,200 table rows used to fail with "Height must be between 0 and 1000 cells".
+            var table = new Table { Border = TableBorder.Rule };
+            table.Column("Line");
+            for (int row = 1; row <= 1200; row++) { table.Values("line " + row.ToString("D4", System.Globalization.CultureInfo.InvariantCulture)); }
+            var options = new GraphicsExportOptions();
+            options.Frame.Width = 80; options.Frame.FontSize = 4; options.Frame.LineHeight = 1; options.Frame.Padding = 0;
+            RgbaImage image = RasterImageDecoder.Decode(table.ToPng(options));
+            Assert.True(image.Height <= 1000 * 5, "The image holds at most 1,000 lines.");
+
+            CellBuffer frame = ConsoleExporter.Render(table, new ExportOptions { Width = 80 }, ConsoleMonster.Styling.Theme.Dark);
+            CellBuffer bounded = GraphicsRenderer.Bounded(frame);
+            Assert.Equal(1000, bounded.Height);
+            Assert.Equal(frame.GetRowText(998), bounded.GetRowText(998));
+            Assert.Contains("+" + (frame.Height - 999).ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " more lines", bounded.GetRowText(999));
+        }
+
+        [Fact]
         public void DashboardRecordingKeepsLongVtRepaintsInEveryChapterAndAnimation() {
             string folder = Path.Combine(Path.GetTempPath(), "cm-dashboard-recording-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);

@@ -51,4 +51,8 @@ public sealed class DefaultDisplayContext {
     public string Scope { get; }
     /// <summary>Effective mode after user preferences.</summary>
     public DefaultDisplayMode Mode { get; }
+    /// <summary>Records of this batch that arrived after the row limit and are not in the builder's input.</summary>
+    internal long MoreRecords { get; set; }
+    /// <summary>Whether more records may follow these, which are drawn before the batch ends.</summary>
+    internal bool OpenEnded { get; set; }
 }

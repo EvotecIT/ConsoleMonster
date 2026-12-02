@@ -4,6 +4,7 @@ using System.Management.Automation;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
+using ConsoleMonster.PowerShell.Display;
 using ConsoleMonster.Sessions;
 
 namespace ConsoleMonster.PowerShell {
@@ -48,6 +49,14 @@ namespace ConsoleMonster.PowerShell {
         /// <summary><para type="description">Maximum child lifetime in seconds. Not used with -Headless, where the script runs in this session.</para></summary>
         [Parameter] [ValidateRange(0.01, 604800)] [PSDefaultValue(Help = "86400")]
         public double TimeoutSeconds { get; set; } = 86400;
+
+        /// <summary>
+        /// Treats the next default output in this session as the host's own output for a submitted command, as for a line
+        /// typed at the prompt. The recorded child session runs each top-level statement inside one of these scopes, so
+        /// registered default views render exactly as they do in the console. Dispose the scope after the statement.
+        /// </summary>
+        /// <returns>A scope that clears a mark no output claimed.</returns>
+        public static IDisposable BeginHostSubmission() => DefaultDisplay.MarkHostSubmission();
 
         /// <summary>Maps PowerShell paths and arguments into the shared recording API.</summary>
         protected SessionRecordingOptions Options() {

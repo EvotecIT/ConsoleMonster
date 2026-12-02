@@ -19,20 +19,30 @@ internal static class DefaultDisplayHostGate {
         } catch (Exception) { return false; }
     }
     /// <summary>Accepts only an automatic local ConsoleHost sink with known inactive recording.</summary>
-    public static bool CanRender(PSCmdlet sink, bool topLevel, bool transcript, TerminalProfile profile) {
-        if (!topLevel || transcript || sink == null || sink.Host?.Name != "ConsoleHost"
-            || !IsTranscriptInactive(sink.Host.UI) || Runspace.DefaultRunspace == null
-            || Runspace.DefaultRunspace.ConnectionInfo != null
-            || !SupportsPhysicalProfile(profile)
-            || Environment.GetEnvironmentVariable("CONSOLEMONSTER_DEFAULT_VIEWS") == "0") { return false; }
+    public static bool CanRender(PSCmdlet sink, bool topLevel, bool transcript, TerminalProfile profile) => Reason(sink, topLevel, transcript, profile) == null;
+    /// <summary>Why default views stay native for this sink, or null when they can render. Used for the verbose explanation.</summary>
+    public static string? Reason(PSCmdlet sink, bool topLevel, bool transcript, TerminalProfile profile) {
+        if (sink == null) { return "there is no output sink"; }
+        if (Environment.GetEnvironmentVariable("CONSOLEMONSTER_DEFAULT_VIEWS") == "0") { return "CONSOLEMONSTER_DEFAULT_VIEWS is 0"; }
+        if (!topLevel) { return "the output is not the host's own output for a submitted command (an explicit Out-Default in a script stays native)"; }
+        if (sink.Host?.Name != "ConsoleHost") { return "the host is '" + sink.Host?.Name + "', not the PowerShell console host"; }
+        if (transcript || !IsTranscriptInactive(sink.Host?.UI)) { return "a transcript is recording, or its state cannot be read"; }
+        if (Runspace.DefaultRunspace == null || Runspace.DefaultRunspace.ConnectionInfo != null) { return "the runspace is remote"; }
         foreach (string name in new[] { "CI", "TF_BUILD", "GITHUB_ACTIONS", "GITLAB_CI", "CODEX_CI" }) {
             string? value = Environment.GetEnvironmentVariable(name);
-            if (!string.IsNullOrEmpty(value) && value != "0" && !value.Equals("false", StringComparison.OrdinalIgnoreCase)) { return false; }
+            if (!string.IsNullOrEmpty(value) && value != "0" && !value.Equals("false", StringComparison.OrdinalIgnoreCase)) { return "the " + name + " environment variable marks a CI run"; }
         }
+        if (profile == null) { return "the terminal profile is unknown"; }
+        if (profile.IsOutputRedirected) { return "output is redirected"; }
+        if (profile.IsContinuousIntegration) { return "the terminal profile is a CI log"; }
+        if (profile.Kind == TerminalKind.VisualStudioCode) { return "the VS Code output pane is not a console"; }
+        if (!SupportsPhysicalProfile(profile)) { return "standard output is not a console"; }
         try {
-            return !Console.IsOutputRedirected && !Console.IsErrorRedirected && Terminal.IsConsole(Terminal.Target)
-                && sink.SessionState.PSVariable.GetValue("PSSenderInfo") == null;
-        } catch (Exception) { return false; }
+            if (Console.IsOutputRedirected || Console.IsErrorRedirected) { return "output or errors are redirected"; }
+            if (!Terminal.IsConsole(Terminal.Target)) { return "ConsoleMonster's output target is not the console"; }
+            if (sink.SessionState.PSVariable.GetValue("PSSenderInfo") != null) { return "the session is remote"; }
+        } catch (Exception) { return "the console state cannot be read"; }
+        return null;
     }
     /// <summary>Checks profile safety independently of colour mode; real runspace/host checks still apply.</summary>
     public static bool SupportsPhysicalProfile(TerminalProfile profile) => profile != null

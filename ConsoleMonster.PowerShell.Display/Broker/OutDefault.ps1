@@ -10,6 +10,8 @@ begin {
     # A copied definition has no captured owner and delegates straight to native formatting.
     $cmOwnerType = $ExecutionContext.SessionState.PSVariable.GetValue('cmDisplayType')
     $cmDisplaySession = if ($null -ne $cmOwnerType) { $cmOwnerType::Begin($PSCmdlet, $cmAutomaticTopLevel, $Transcript.IsPresent) } else { $null }
+    # A driver that replays commands as typed at the prompt (a recorded session) marks its output as a host submission.
+    if ($null -ne $cmDisplaySession) { $cmAutomaticTopLevel = $cmDisplaySession.IsHostSubmission }
     $cmNativePipeline = $null
     $cmDispatch = {
         param($cmOperations)
@@ -31,6 +33,8 @@ begin {
     }
 }
 process {
+    # The producer is still running: a record written right after its error must not reset $? for it.
+    $cmProducerSucceeded = $?
     try {
         if ($null -eq $cmDisplaySession) {
             if ($null -eq $cmNativePipeline) {
@@ -45,6 +49,7 @@ process {
         if ($null -ne $cmNativePipeline) { $cmNativePipeline.Dispose() }
         throw
     }
+    if (-not $cmProducerSucceeded) { Microsoft.PowerShell.Utility\Write-Error -Message 'The command before Out-Default failed.' -ErrorAction Ignore }
 }
 end {
     # The host appends Out-Default to each command it runs and then reads $? (pwsh -Command turns it into the
