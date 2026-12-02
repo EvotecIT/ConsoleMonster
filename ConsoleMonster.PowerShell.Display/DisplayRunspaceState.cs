@@ -158,9 +158,15 @@ internal sealed class DisplayRunspaceState {
         }
         return best;
     }
-    // A product may insert its own type name (PSTypeNames) with format data for it; that view keeps the object.
-    private bool CustomFormatted(PSObject value, string typeName) =>
-        value.TypeNames.Count > 0 && !string.Equals(value.TypeNames[0], typeName, StringComparison.Ordinal) && FormatData(value.TypeNames[0]);
+    // Format data for any of the object's type names (an inserted PSTypeName, a base class) keeps its native view, as
+    // PowerShell's own lookup does.
+    private bool CustomFormatted(PSObject value, string typeName) {
+        foreach (string name in value.TypeNames) {
+            if (string.Equals(name, typeName, StringComparison.Ordinal) || string.Equals(name, "System.Object", StringComparison.Ordinal)) { continue; }
+            if (FormatData(name)) { return true; }
+        }
+        return false;
+    }
     // Format data can change with any module import or Update-FormatData, so an answer lasts for one command's output.
     private bool FormatData(string name) {
         if (!_formatData.TryGetValue(name, out bool formatted)) { formatted = HasFormatData(name); _formatData[name] = formatted; }

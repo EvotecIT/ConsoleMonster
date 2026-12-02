@@ -74,12 +74,17 @@ try {
     # The next command's output looks format data up again.
     @() | Out-Default
     'formatted=' + ($null -ne $display::Resolve([psobject](Get-SampleIdentity)))
+    # Format data for an inserted type name keeps the object native too.
+    $tagged = [psobject](Get-SampleComputer)[0]
+    $tagged.PSObject.TypeNames.Insert(0, 'SampleProduct.Directory.IdentityInfo')
+    'tagged=' + ($null -ne $display::Resolve($tagged))
 } finally { Remove-Item -LiteralPath $format }
 try { & (Get-Module SampleProduct) { $script:Lease.RegisterGenericView('Bad.View', [version]'1.0', [string[]]@('System.IO')) } | Out-Null; 'system=accepted' }
 catch { 'system=refused' }
 '@
         $text | Should -Match 'generic=True'
         $text | Should -Match 'formatted=False'
+        $text | Should -Match 'tagged=False'
         $text | Should -Match 'system=refused'
     }
 }

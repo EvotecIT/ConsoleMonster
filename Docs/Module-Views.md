@@ -118,9 +118,10 @@ collections are counted and previewed through `ICollection`, so keep those free 
 
 Collected views stop at a row limit and end with a muted `+N more` line; in PowerShell it adds
 `pipe to Format-Table for every row`. A generic view shows 50 table rows or 10 cards. It holds at most that many
-records: without a severity member the first rows draw as soon as they arrive and later records are only counted, so
-thousands of results never wait in memory. With a severity member it keeps the worst records seen so far and draws them
-worst first (`Critical` and `Fatal`, then `Error`, `Fail` and `High`, then `Warning` and `Medium`, then the rest;
+records in the console, within the view's byte budget: without a severity member the first rows draw as soon as they
+arrive and later records are only counted, so thousands of results never wait in memory. Exports
+(`Export-ConsoleFrame`) collect their input first and show the same first rows. With a severity member it keeps the worst records seen so far and draws them
+worst first in the console (`Critical` and `Fatal`, then `Error`, `Fail` and `High`, then `Warning` and `Medium`, then the rest;
 numbers rank higher as worse).
 
 An explicit `Collect` registration whose builder returns a `Table` also stops at 50 rows, with every record still
@@ -132,8 +133,10 @@ to show every record, and `SeverityMember` on a registration to order its record
 
 `Invoke-ConsoleRecording` runs each top-level statement of its script as its own submission, as if typed at the prompt,
 so a recording shows the same views as the console. A script with a `param()`, `begin`, `process` or `dynamicparam`
-block, or a top-level `trap` or `return`, runs as one submission instead; it still gets default views, but only from
-modules imported before the recording starts its script. When a registered view stays native, set
+`clean` block, or a top-level `trap` or `return`, runs as one submission instead; it still gets default views, but only
+from modules the recorded child has imported before the script starts. The child is a new PowerShell process that
+imports only ConsoleMonster, so a product module imported in the calling session is not there: import it in the
+recorded script, as its own statement. When a registered view stays native, set
 `$VerbosePreference = 'Continue'` to see why, once per reason:
 `ConsoleMonster view 'Contoso.Inventory.Generic' used native formatting because output is redirected.`
 
