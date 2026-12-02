@@ -51,9 +51,9 @@ The larger previews below show 214 illustrative checks with eight active workers
 
 The header shows the progress bar, counts, elapsed time, smoothed ETA and throughput. Running rows show names, targets, phases and elapsed time. The next queued items and optional groups use spare height. Warnings and failures stay pinned. In a short terminal, groups disappear first, queued rows collapse to a count, and active rows collapse to the worker count.
 
-At completion, the dashboard is removed and the full summary prints into scrollback: totals, groups, every problem with wrapped detail, and the optional report path. Terminal scrollback retention is controlled by the terminal application.
+At completion, the dashboard is removed and the full summary prints into scrollback: totals, groups, every problem with wrapped detail, and the optional report path. Terminal scrollback retention is controlled by the terminal application. A C# host that prints its own ending sets `LiveRunOptions.ShowSummary = false`, or passes `LiveRunOptions.Summary` a callback that builds its own summary widget from the final `RunSnapshot`.
 
-CI and redirected output use append-only lines. `-NoLive` forces this mode. `-ProgressEvery` and `-ProgressIntervalSeconds` control compact progress updates. C# exposes the same settings through `LiveRunOptions`. `-HeightPercent` changes the dashboard limit.
+CI and redirected output use append-only lines. `-NoLive` forces this mode. `-ProgressEvery` and `-ProgressIntervalSeconds` control compact progress updates. C# exposes the same settings through `LiveRunOptions`. `-HeightPercent` sets the share of the terminal the dashboard takes (40% by default), so a tall terminal shows more running work, queued items and problems.
 
 Background workers can call `$run.Started($index, $phase)` and `$run.Finished($index, $state, $message)` directly. Use `Complete-ConsoleRun $run -Wait` on the calling pipeline to wait and finalize: its output pump keeps host progress moving. A timeout or cancellation leaves unfinished work open. For a non-finalizing checkpoint, wait on the actual PowerShell jobs or call the C# handle's `Wait` method, then join workers before finalization. In C#, observe `run.Cancellation`, let workers report their last outcomes, then call `Complete`.
 

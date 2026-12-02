@@ -34,8 +34,12 @@ namespace ConsoleMonster.Widgets {
         public LogRegion Log { get; } = new LogRegion("run-log") { ShowElapsed = false, Scrollback = true, Capacity = 1000 };
         /// <inheritdoc />
         public IReadOnlyList<IWidget> Children => new IWidget[] { Log }.Concat(_sections.Where(s => s.Content != null).Select(s => s.Content!)).ToArray();
-        /// <inheritdoc />
-        public Size Measure(Constraints constraints, RenderContext context) => new Size(constraints.MaxWidth, Math.Min(constraints.MaxHeight, 20));
+        /// <summary>
+        /// Takes the height it is given: a live run gives it <see cref="LiveRunOptions.HeightPercent"/> of the terminal, and
+        /// its parts shed by priority when that is short. Without a height limit (an export of the whole block) it uses 20 rows.
+        /// </summary>
+        public Size Measure(Constraints constraints, RenderContext context) => new Size(constraints.MaxWidth, constraints.IsHeightUnbounded ? UnboundedHeight : constraints.MaxHeight);
+        private const int UnboundedHeight = 20;
         /// <inheritdoc />
         public void Render(Region region, RenderContext context) {
             if (region.Height == 0 || region.Width == 0) { return; }
