@@ -26,21 +26,24 @@
     }
 }
 
-# Get-Process: how many, their memory together and the one using the most.
+# Get-Process: how many, their memory together and the ones using the most memory and processor time.
 @{
     TypeName = 'System.Diagnostics.Process'
     Summary = {
         param($items)
         if ($items.Count -lt 5) { return }
-        [long] $memory = 0; $top = $null
+        [long] $memory = 0; $top = $null; $busiest = $null; [double] $cpu = 0
         # Through the wrapper, so deserialized processes (remoting, jobs) sum up the same way.
         foreach ($item in $items) {
             $memory += $item.WorkingSet64
             if ($null -eq $top -or $item.WorkingSet64 -gt $top.WorkingSet64) { $top = $item }
+            # CPU is empty for processes this session may not read.
+            if ($null -ne $item.CPU -and $item.CPU -gt $cpu) { $cpu = $item.CPU; $busiest = $item }
         }
         @{ Value = $items.Count; Label = 'processes' }
         @{ Value = $memory; Presenter = 'Bytes'; Label = 'memory' }
         if ($top) { @{ Caption = 'most memory'; Value = $top.ProcessName } }
+        if ($busiest) { @{ Caption = 'most CPU'; Value = $busiest.ProcessName } }
     }
 }
 
@@ -50,16 +53,18 @@
     Summary = {
         param($items)
         if ($items.Count -lt 5) { return }
-        $running = 0; $stopped = 0; $other = 0; $automatic = 0
+        $running = 0; $stopped = 0; $other = 0; $automatic = [Collections.Generic.List[string]]::new()
         foreach ($item in $items) {
             $status = [string] $item.Status
             if ($status -eq 'Running') { $running++ } elseif ($status -eq 'Stopped') { $stopped++ } else { $other++ }
-            if ($status -ne 'Running' -and [string] $item.StartType -eq 'Automatic') { $automatic++ }
+            if ($status -ne 'Running' -and [string] $item.StartType -eq 'Automatic') { $automatic.Add([string] $item.Name) }
         }
         if ($running) { @{ Value = $running; Label = 'running'; Role = 'Pass' } }
         if ($stopped) { @{ Value = $stopped; Label = 'stopped' } }
         if ($other) { @{ Value = $other; Label = 'starting or stopping' } }
-        if ($automatic) { @{ Value = $automatic; Label = 'automatic not running'; Role = 'Warn' } }
+        if ($automatic.Count) { @{ Value = $automatic.Count; Label = 'automatic not running'; Role = 'Warn' } }
+        # A few are named, so the one to look at needs no second search.
+        if ($automatic.Count -and $automatic.Count -le 3) { @{ Value = $automatic -join ', ' } }
     }
 }
 

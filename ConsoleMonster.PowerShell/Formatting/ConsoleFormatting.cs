@@ -291,7 +291,11 @@ namespace ConsoleMonster.PowerShell {
             }
             AddBuiltIn(ConsoleViewRegistration.Define("System.ServiceProcess.ServiceController", ConsoleViewKind.Table, new object[] {
                 Hashtable("Status", ScriptBlock.Create("[string] $_.Status"), "StatusWord"),
-                "Name", "DisplayName",
+                "Name",
+                // One line per service: a long display name is cut at narrow widths instead of doubling the row.
+                new System.Collections.Hashtable(StringComparer.OrdinalIgnoreCase) {
+                    ["Name"] = "DisplayName", ["Expression"] = ScriptBlock.Create("$_.DisplayName"), ["MaxLines"] = 1, ["Overflow"] = "Truncate", ["Priority"] = 5
+                },
                 // An automatic service that is not running is the one to look at.
                 new System.Collections.Hashtable(StringComparer.OrdinalIgnoreCase) {
                     ["Name"] = "StartType", ["Markup"] = true, ["Priority"] = 6,
