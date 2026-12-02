@@ -67,7 +67,7 @@ namespace SiteFrames.Capture {
             }
         }
 
-        private static List<OutputChunk> Normalize(List<OutputChunk> source, int width, int height) {
+        internal static List<OutputChunk> Normalize(List<OutputChunk> source, int width, int height) {
             var result = new List<OutputChunk>();
             var normalizer = new VtOutputNormalizer(width, height);
             using var bytes = new MemoryStream();
@@ -83,7 +83,7 @@ namespace SiteFrames.Capture {
             Flush(); return result;
         }
 
-        private static List<OutputChunk> Read(string path) {
+        internal static List<OutputChunk> Read(string path) {
             var chunks = new List<OutputChunk>();
             foreach (string line in File.ReadLines(path)) {
                 if (!line.StartsWith("[", StringComparison.Ordinal)) { continue; }

@@ -94,7 +94,11 @@ $code | Export-ConsoleFrame -Preset Slide16x9 -LinesPerPage 20 -IndentationGuide
 
 Pagination keeps PowerShell functions and top-level statements together when they fit on a page and the earlier page stays at least half full. Other languages look for blank lines and changes in indentation. A short excerpt fits on one canvas, and `-Fit Content` lets its text grow within the slide margins and `-MaxFontSize`. Use `-SourceLines` for an exact range, or use `-FunctionName` with `-IncludeHelp` to show a function with its comment-based help.
 
+{{< cm-frame id="code-frame" caption="Show-Console -View Code with -FunctionName and -IncludeHelp: the function and the help above it, with line numbers and indentation guides, as a slide export draws it." >}}
+
 Use an SVG when you want to share a frame that carries its source. `Import-ConsoleCodeFrame -Path ./checks.svg` returns the original text, language and physical line range of that frame. Use `-NoCodeSource` on the export to omit the embedded source.
+
+{{< cm-frame id="code-frame-source" caption="A code frame exported as SVG and read back with Import-ConsoleCodeFrame." >}}
 
 ## Make it readable
 
