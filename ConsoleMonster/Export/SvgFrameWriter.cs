@@ -218,10 +218,12 @@ namespace ConsoleMonster.Export {
                 return;
             }
             Cell other = frame[neighbour, y];
-            palette.Resolve(other.Style, out string otherForeground, out string bg, out bool defaultBackground);
-            // A neighbour that draws a block over the shared edge shows its foreground there, not its background.
-            bool block = !string.IsNullOrEmpty(other.Glyph) && SvgGlyphs.FillsEdge(other.Glyph, !right);
-            if (block ? otherForeground != fg : (defaultBackground || bg != fg)) {
+            // A neighbour that draws a block over the shared edge hides its background there; its own shape sets that edge.
+            if (!string.IsNullOrEmpty(other.Glyph) && SvgGlyphs.FillsEdge(other.Glyph, !right)) {
+                return;
+            }
+            palette.Resolve(other.Style, out string _, out string bg, out bool defaultBackground);
+            if (defaultBackground || bg != fg) {
                 return;
             }
             double overlap = Math.Min(1, cw / 8);
