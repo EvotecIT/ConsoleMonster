@@ -256,6 +256,13 @@ if (-not `$?) { 'status-kept' }
         Export-ConsoleRecording -RecordingPath $cast -Format Text | Should -Match 'Failure recorded'
     }
 
+    It 'records related class definitions that resolve each other' {
+        $text = Join-Path $TestDrive 'classes.txt'
+        $source = [scriptblock]::Create("class RecordedBase { [string] `$Kind = 'base-kind' }`nclass RecordedDerived : RecordedBase { }`n'derived=' + [RecordedDerived]::new().Kind")
+        Invoke-ConsoleRecording $source -Path $text -Width 60 -Height 10 | Out-Null
+        Get-Content -LiteralPath $text -Raw | Should -Match 'derived=base-kind'
+    }
+
     It 'surfaces a failing last statement as a child failure' {
         $cast = Join-Path $TestDrive 'last-failed.cast'
         { Invoke-ConsoleRecording { Write-Host 'Before the failure'; Get-Item (Join-Path $PWD 'missing-recorded-file') -ErrorAction Continue } -Path $cast -ErrorAction Stop } | Should -Throw '*code 1*'

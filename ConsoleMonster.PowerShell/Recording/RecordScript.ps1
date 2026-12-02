@@ -4,13 +4,15 @@ Import-Module __CONSOLE_RECORDING_MODULE_PATH__
 # Like lines typed at the prompt, each top-level statement is its own submission. Its output goes through the
 # Out-Default in effect when it starts, so default views of a module imported by an earlier statement apply, and it is
 # marked as the host's own output. Source that needs one scope (param(), begin, process or clean blocks, a top-level
-# trap or return) runs as a single submission in its own child scope.
+# trap or return, or class and enum definitions, which resolve each other only when parsed together) runs as a single
+# submission in its own child scope.
 $__cmRecordedSource = {
 __CONSOLE_RECORDING_SOURCE__
 }
 $__cmRecordedAst = $__cmRecordedSource.Ast
 $__cmRecordedWhole = $null -ne $__cmRecordedAst.ParamBlock -or $null -ne $__cmRecordedAst.BeginBlock -or $null -ne $__cmRecordedAst.ProcessBlock -or $null -ne $__cmRecordedAst.DynamicParamBlock -or $null -ne $__cmRecordedAst.PSObject.Properties['CleanBlock'].Value -or $null -ne $__cmRecordedAst.Find({
     param($node)
+    if ($node -is [System.Management.Automation.Language.TypeDefinitionAst]) { return $true }
     if (-not ($node -is [System.Management.Automation.Language.TrapStatementAst] -or $node -is [System.Management.Automation.Language.ReturnStatementAst])) { return $false }
     $owner = $node.Parent
     while ($null -ne $owner -and $owner -isnot [System.Management.Automation.Language.ScriptBlockAst]) { $owner = $owner.Parent }

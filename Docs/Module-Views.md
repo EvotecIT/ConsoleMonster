@@ -149,7 +149,7 @@ to show every record, and `SeverityMember` on a registration to order its record
 
 `Invoke-ConsoleRecording` runs each top-level statement of its script as its own submission, as if typed at the prompt,
 so a recording shows the same views as the console. A script with a `param()`, `begin`, `process` or `dynamicparam`
-`clean` block, or a top-level `trap` or `return`, runs as one submission instead; it still gets default views, but only
+`clean` block, a top-level `trap` or `return`, or class or enum definitions, runs as one submission instead; it still gets default views, but only
 from modules the recorded child has imported before the script starts. The child is a new PowerShell process that
 imports only ConsoleMonster, so a product module imported in the calling session is not there: import it in the
 recorded script, as its own statement. When a registered view stays native, set

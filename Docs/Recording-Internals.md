@@ -13,7 +13,8 @@ on one line therefore has its default views on the next, exactly as in the conso
 script's output went through the `Out-Default` resolved before the script imported anything, so registered default views
 never engaged.) Each statement sees the previous statement's status in `$?`, and the last statement's status becomes the
 child's exit status. A script that needs one scope (a `param()` block, `begin`, `process` or `clean` blocks, a top-level
-`trap` or `return`) runs as a single submission in its own child scope. Default views still follow the console rules inside the
+`trap` or `return`, or class and enum definitions, which only resolve each other when parsed together) runs as a single
+submission in its own child scope. Default views still follow the console rules inside the
 recording: clear `CI` and similar variables in the script when recording on a build agent.
 
 ## Redaction
