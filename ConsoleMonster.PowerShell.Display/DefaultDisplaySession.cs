@@ -63,6 +63,7 @@ public sealed partial class DefaultDisplaySession : IDisposable {
     private bool _bounded;
     private Func<object, object?>? _severity;
     private readonly List<double> _ranks = new List<double>();
+    private readonly List<long> _sizes = new List<long>();
     private long _overflow;
     private bool _cappedOpen;
     // The first rows of a row-limited batch went native, so the rest of the batch does too instead of being counted.
@@ -151,23 +152,42 @@ public sealed partial class DefaultDisplaySession : IDisposable {
     private void Hold(PSObject value, DefaultDisplayRegistration view, List<DefaultDisplayOperation> output) {
         if (_severity == null) {
             if (_cappedOpen) { _overflow++; return; }
-            _pending.Add(value);
+            long size = Size(value, view);
+            // Held records stay within the byte budget: when the next one would not fit, the rows so far draw now.
+            if (_pending.Count > 0 && size > view.Budget.Bytes - _bytes) {
+                _status?.Dispose(); _status = null;
+                output.Add(new DefaultDisplayOperation(view, _pending.ToArray(), _scope));
+                _pending.Clear(); _bytes = 0; _cappedOpen = true; _overflow++;
+                return;
+            }
+            _pending.Add(value); _bytes += size;
             if (_pending.Count >= _limit) {
                 _status?.Dispose(); _status = null;
                 output.Add(new DefaultDisplayOperation(view, _pending.ToArray(), _scope));
-                _pending.Clear(); _cappedOpen = true;
+                _pending.Clear(); _bytes = 0; _cappedOpen = true;
             }
             return;
         }
         double rank = DisplayRows.Rank(DisplayRows.Read(_severity, value.BaseObject));
-        if (_pending.Count < _limit) { _pending.Add(value); _ranks.Add(rank); return; }
+        long estimate = Size(value, view);
+        if (_pending.Count < _limit && estimate <= view.Budget.Bytes - _bytes) {
+            _pending.Add(value); _ranks.Add(rank); _sizes.Add(estimate); _bytes += estimate;
+            return;
+        }
+        // Counted, and kept in place of the least severe held record only when it is worse and still fits the budget.
         _overflow++;
+        if (_ranks.Count == 0) { return; }
         int weakest = 0;
         for (int index = 1; index < _ranks.Count; index++) { if (_ranks[index] >= _ranks[weakest]) { weakest = index; } }
-        if (rank < _ranks[weakest]) {
-            _pending.RemoveAt(weakest); _ranks.RemoveAt(weakest);
-            _pending.Add(value); _ranks.Add(rank);
+        if (rank < _ranks[weakest] && estimate <= view.Budget.Bytes - _bytes + _sizes[weakest]) {
+            _bytes += estimate - _sizes[weakest];
+            _pending.RemoveAt(weakest); _ranks.RemoveAt(weakest); _sizes.RemoveAt(weakest);
+            _pending.Add(value); _ranks.Add(rank); _sizes.Add(estimate);
         }
+    }
+    private static long Size(PSObject value, DefaultDisplayRegistration view) {
+        try { return DisplayData.Estimate(value.BaseObject, view.Budget.Bytes); }
+        catch (Exception) { return view.Budget.Bytes + 1; }
     }
     // Explains once per reason, while verbose output is on, why a registered view stayed native.
     private void Explain(string reason, PSObject value) {
@@ -204,7 +224,7 @@ public sealed partial class DefaultDisplaySession : IDisposable {
             _pending.Clear();
         }
         if (_cappedOpen && _overflow > 0) { output.Add(new DefaultDisplayOperation(_current, Array.Empty<PSObject>(), _scope, more: _overflow, hint: true)); }
-        _overflow = 0; _cappedOpen = false; _ranks.Clear();
+        _overflow = 0; _cappedOpen = false; _ranks.Clear(); _sizes.Clear();
         if (_nativeCount > 0) { output.Add(new DefaultDisplayOperation(_current, Array.Empty<PSObject>(), _scope, nativeCount: _nativeCount)); _nativeCount = 0; }
         if (_current?.Batch == DefaultDisplayBatch.Stream && _streamStarted && !_nativeBatch) { output.Add(new DefaultDisplayOperation(_current, Array.Empty<PSObject>(), _scope, true)); }
         _bytes = 0;
@@ -305,6 +325,8 @@ public sealed partial class DefaultDisplaySession : IDisposable {
         System.Management.Automation.Host.PSHostRawUserInterface raw = _sink.Host.UI.RawUI;
         ConsoleColor foreground = raw.ForegroundColor;
         ConsoleColor background = raw.BackgroundColor;
+        // A Unix host reports the terminal's own default colours as -1: the encoded resets already restore those.
+        if (!Enum.IsDefined(typeof(ConsoleColor), foreground) || !Enum.IsDefined(typeof(ConsoleColor), background)) { return profile; }
         return profile.WithDefaultColors(Styling.Color.FromConsoleColor(foreground), Styling.Color.FromConsoleColor(background));
     }
     /// <summary>Reads <c>$ConsoleViewLengthPreference</c> as a string or enum only; other values never run application code.</summary>
