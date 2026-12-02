@@ -98,10 +98,9 @@ namespace SiteFrames.Capture {
                         recorder.AddMarker(TimeSpan.FromMilliseconds(1400));
                     }
                     recorder.AddMarker(TimeSpan.FromMilliseconds(1500));
-                    recorder.SendInputAfter(KeyDelay, "exit\r");
-                    recorder.WaitForExit();
+                    // The session ends on the last prompt: stopping the recorder ends the shell without an "exit" on screen.
+                    recorder.Stop();
                     List<OutputChunk> chunks = TerminalCapture.Normalize(TerminalCapture.Read(options.RecordingPath), width, height);
-                    // The final "exit" line is the end of the recording, not part of what the prompt shows.
                     CaptureRun.Observe(PowerShellRunner.Bytes(chunks), width, height);
                     return chunks;
                 }

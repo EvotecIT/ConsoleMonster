@@ -161,7 +161,7 @@ namespace SiteFrames.Pages {
             live["assessmentCompact"] = compact;
 
             // An assessment run hosted by RunDashboard: workers, the category x target map and every outcome.
-            JsonObject checks = FromCast(site, "checks", "C#", "dotnet run", 8, 0.62);
+            JsonObject checks = FromCast(site, "checks", "C#", "dotnet run", 8, 0.97);
             Source(checks, Site.ReadText(ProgramPath(site, "checks")), "csharp", "Program.cs");
             SourceStyles.Add(site, checks, ProgramPath(site, "checks"));
             live["checks"] = checks;

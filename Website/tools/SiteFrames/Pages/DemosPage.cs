@@ -216,7 +216,7 @@ namespace SiteFrames.Pages {
             };
             // A compiled product module with one generic view for all its types: a capped table with a lifted header, a card
             // and "never" sentinels, recorded at a real prompt so the views apply as they do for a reader.
-            yield return new Demo("generic-views", "Contoso.Inventory", 100, 40) {
+            yield return new Demo("generic-views", "Contoso.Inventory", 130, 40) {
                 Script = "generic-views.ps1",
                 Companions = new[] { "Contoso.Inventory/Contoso.Inventory.psm1", "Contoso.Inventory/Contoso.Inventory.cs" },
                 Session = true,

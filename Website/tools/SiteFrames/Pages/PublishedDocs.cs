@@ -27,6 +27,9 @@ namespace SiteFrames.Pages {
             /// <summary>The <c>##</c> section of the document to publish (its <c>###</c> parts become the page's sections), or null for all of it.</summary>
             public string? Section { get; set; }
 
+            /// <summary>Whether <see cref="Lead"/> opens the page instead of following the document's introduction.</summary>
+            public bool LeadFirst { get; set; }
+
             /// <summary>Markdown placed before the document's first paragraph.</summary>
             public string? Lead { get; set; }
 
@@ -93,7 +96,8 @@ namespace SiteFrames.Pages {
                 "- [Custom views](/docs/custom-views/): register a view for one type, or ship views as data beside a module.\n" +
                 "- [Everyday formatting](/docs/everyday-formatting/): the views PowerShell's own commands get.\n" +
                 "- [Recording](/docs/recording/): record a session that uses these views.\n") {
-                Section = "Product module integration"
+                Section = "Product module integration",
+                LeadFirst = true
             };
             views.Lead =
                 "{{< cm-since text=\"RegisterGenericView\" >}}\n\n" +
@@ -115,6 +119,7 @@ namespace SiteFrames.Pages {
                 while (start < lines.Length && lines[start].Trim().Length == 0) { start++; }
                 bool fenced = false;
                 bool leadWritten = page.Lead == null;
+                if (page.LeadFirst && page.Lead != null) { body.Append(page.Lead).Append(Environment.NewLine[^1]); leadWritten = true; }
                 string? pendingAfter = null;
                 for (int i = start; i < lines.Length; i++) {
                     string line = lines[i];
