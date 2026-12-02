@@ -89,6 +89,17 @@ namespace ConsoleMonster.Tests.Widgets {
         }
 
         [Fact]
+        public void CellMap_ColumnLabelsLongerThanTwelveCells_ShowWholeWhenTheRowHasRoom() {
+            CellMap map = new CellMap { ShowLegend = false, ShowColumnLabels = true };
+            foreach (string target in new[] { "ad.evotec.pl", "ad.evotec.xyz", "AD0" }) { map.Cell("Security", target, StatusKind.Fail); }
+            string header = TestTerminal.RenderText(map, 80).Split('\n')[0];
+            Assert.Contains("ad.evotec.pl", header);
+            Assert.Contains("ad.evotec.xyz", header);
+            // Without room for whole names the columns are numbered with a key, as before.
+            Assert.DoesNotContain("ad.evotec.x…", TestTerminal.RenderText(map, 30));
+        }
+
+        [Fact]
         public void CellMap_NumberedColumnsWiderThanTheMap_ShowWhatFitsAndCountTheRest() {
             CellMap map = new CellMap { ShowLegend = false, ShowColumnLabels = true };
             for (int i = 1; i <= 30; i++) { map.Cell("Kerberos", "DC" + i.ToString("00", System.Globalization.CultureInfo.InvariantCulture), StatusKind.Pass); }
