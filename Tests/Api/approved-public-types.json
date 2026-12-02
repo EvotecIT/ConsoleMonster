@@ -1036,6 +1036,7 @@
     "ConsoleMonster.PowerShell.Display.DefaultDisplayBatch",
     "ConsoleMonster.PowerShell.Display.DefaultDisplayBudget",
     "ConsoleMonster.PowerShell.Display.DefaultDisplayContext",
+    "ConsoleMonster.PowerShell.Display.DefaultDisplayGenericView",
     "ConsoleMonster.PowerShell.Display.DefaultDisplayMode",
     "ConsoleMonster.PowerShell.Display.DefaultDisplayOperation",
     "ConsoleMonster.PowerShell.Display.DefaultDisplayRegistration",

@@ -49,6 +49,20 @@ public sealed class ModuleLease : IDisposable {
         State.Add(registration);
         return registration;
     }
+    /// <summary>
+    /// Registers the module's generic default view for its namespaces (for example <c>Contoso.Inventory</c>, which covers
+    /// <c>Contoso.Inventory.Server</c> and <c>Contoso.Inventory.Reports.Summary</c>). Types without a view of their own then render
+    /// as compact cards or a table instead of native formatting. Requires feature level 5; pass <c>minimumFeatureLevel: 5</c>.
+    /// </summary>
+    public DefaultDisplayGenericView RegisterGenericView(string viewId, Version version, IEnumerable<string> namespaces) {
+        if (Released) { throw new ObjectDisposedException(nameof(ModuleLease)); }
+        if (string.IsNullOrWhiteSpace(viewId)) { throw new ArgumentException("A stable view identity is required.", nameof(viewId)); }
+        if (version == null) { throw new ArgumentNullException(nameof(version)); }
+        if (namespaces == null) { throw new ArgumentNullException(nameof(namespaces)); }
+        DefaultDisplayGenericView view = new DefaultDisplayGenericView(this, viewId, version, namespaces);
+        State.AddGeneric(view);
+        return view;
+    }
     /// <summary>Removes this lease's views for one exact type, preserving registrations owned by other imports.</summary>
     public void Unregister(string typeName) { ValidateOwnedType(typeName); State.Remove(this, typeName); }
     /// <summary>Registers a named compiled builder for declarative schema v2 views.</summary>

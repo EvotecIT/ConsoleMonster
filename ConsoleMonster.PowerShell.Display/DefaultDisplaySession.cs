@@ -14,9 +14,14 @@ namespace ConsoleMonster.PowerShell.Display;
 /// <summary>A broker operation containing original objects; it never substitutes pipeline data.</summary>
 public sealed class DefaultDisplayOperation {
     internal DefaultDisplayOperation(DefaultDisplayRegistration? registration, IReadOnlyList<PSObject> objects, string scope, bool streamEnd = false, long nativeCount = 0,
-        Func<object, DefaultDisplayContext, IWidget>? singleBuilder = null, bool collected = false) {
+        Func<object, DefaultDisplayContext, IWidget>? singleBuilder = null, bool collected = false, long more = 0, bool hint = false) {
         Registration = registration; Objects = objects; Scope = scope; StreamEnd = streamEnd; NativeCount = nativeCount; SingleBuilder = singleBuilder; Collected = collected;
+        More = more; Hint = hint;
     }
+    /// <summary>Records after the row limit that the builder does not receive.</summary>
+    internal long More { get; }
+    /// <summary>Only the "+N more" line of a batch whose rows were already drawn.</summary>
+    internal bool Hint { get; }
     internal DefaultDisplayRegistration? Registration { get; }
     internal string Scope { get; }
     internal bool StreamEnd { get; }
@@ -52,18 +57,32 @@ public sealed partial class DefaultDisplaySession : IDisposable {
     private Func<object, DefaultDisplayContext, IWidget>? _singleBuilder;
     private bool _streamStarted;
     private bool _separatorPending;
+    private readonly bool _replayed;
+    // Row-limited collection: a generic view holds at most the limit's records and counts the rest.
+    private int _limit;
+    private bool _bounded;
+    private Func<object, object?>? _severity;
+    private readonly List<double> _ranks = new List<double>();
+    private long _overflow;
+    private bool _cappedOpen;
 
-    internal DefaultDisplaySession(DisplayRunspaceState state, PSCmdlet sink, bool topLevel, bool transcript) {
-        _state = state; _sink = sink; _topLevel = topLevel; _transcript = transcript;
+    internal DefaultDisplaySession(DisplayRunspaceState state, PSCmdlet sink, bool topLevel, bool transcript, bool replayed = false) {
+        _state = state; _sink = sink; _topLevel = topLevel; _transcript = transcript; _replayed = replayed;
+        // Replayed submissions have no prompt between them: a view that follows another starts after a blank line.
+        _separatorPending = replayed && state.ReplayEndedRich;
         _lifetime = DisplayPipelineLifetime.Observe(Dispose);
     }
+    /// <summary>Whether this sink is the host's own output for a submitted command (typed at the prompt or replayed as such), where default views apply.</summary>
+    public bool IsHostSubmission => _topLevel;
     /// <summary>Accepts one sink record. Explicit format records and unregistered types are native boundaries.</summary>
     public IReadOnlyList<DefaultDisplayOperation> Receive(PSObject? value) {
         if (_disposed) { throw new ObjectDisposedException(nameof(DefaultDisplaySession)); }
         List<DefaultDisplayOperation> output = new List<DefaultDisplayOperation>();
         if (value == null) { return output; }
         TerminalProfile profile = Terminal.GetCurrentProfile();
-        DefaultDisplayRegistration? view = DefaultDisplayHostGate.CanRender(_sink, _topLevel, _transcript, profile) ? _state.Find(value) : null;
+        string? skipped = DefaultDisplayHostGate.Reason(_sink, _topLevel, _transcript, profile);
+        DefaultDisplayRegistration? view = skipped == null ? _state.Find(value) : null;
+        if (skipped != null) { Explain(skipped, value); }
         if (_lifetime == null && (view?.Batch == DefaultDisplayBatch.Collect || view?.Batch == DefaultDisplayBatch.Stream)) { view = null; }
         string scope = string.Empty;
         if (view != null) {
@@ -79,8 +98,12 @@ public sealed partial class DefaultDisplaySession : IDisposable {
             _streamFailed = false;
             _singleBuilder = view?.Batch == DefaultDisplayBatch.Stream ? view.SingleRecordBuilder : null;
             _streamStarted = false;
+            _limit = view?.Batch == DefaultDisplayBatch.Collect ? Math.Min(DisplayRows.Limit(view.RowLimit, ViewLength()), view.Budget.Records) : 0;
+            _bounded = view?.Generic != null && _limit > 0;
+            _severity = view == null ? null : DisplayRows.Reader(view);
         }
         if (view == null || _nativeBatch) {
+            if (_replayed) { _state.ReplayEndedRich = false; }
             if (_nativeBatch) { _nativeCount++; }
             output.Add(new DefaultDisplayOperation(null, new[] { value }, scope)); return output;
         }
@@ -90,6 +113,11 @@ public sealed partial class DefaultDisplaySession : IDisposable {
         }
         if (view.Batch != DefaultDisplayBatch.Collect) {
             output.Add(new DefaultDisplayOperation(view, new[] { value }, scope));
+            return output;
+        }
+        if (_bounded) {
+            Hold(value, view, output);
+            Status(view, profile);
             return output;
         }
         long estimate;
@@ -104,12 +132,56 @@ public sealed partial class DefaultDisplaySession : IDisposable {
             return output;
         }
         _pending.Add(value); _bytes += estimate;
-        if (_clock.ElapsedMilliseconds >= 1000) {
-            if (_status == null) { _status = new CollectingStatusLine(_sink); }
-            _status.Update(_pending.Count, profile.Width, _state.Mode(view.Lease) == DefaultDisplayMode.Plain
-                || profile.Mode == OutputMode.Plain || profile.ColorDepth == ColorDepth.None || Environment.GetEnvironmentVariable("NO_COLOR") != null || PlainStyle());
-        }
+        Status(view, profile);
         return output;
+    }
+    private void Status(DefaultDisplayRegistration view, TerminalProfile profile) {
+        if (_clock.ElapsedMilliseconds < 1000) { return; }
+        if (_status == null) { _status = new CollectingStatusLine(_sink); }
+        long count = _pending.Count + _overflow + (_cappedOpen ? _limit : 0);
+        _status.Update((int)Math.Min(int.MaxValue, count), profile.Width, _state.Mode(view.Lease) == DefaultDisplayMode.Plain
+            || profile.Mode == OutputMode.Plain || profile.ColorDepth == ColorDepth.None || Environment.GetEnvironmentVariable("NO_COLOR") != null || PlainStyle());
+    }
+    // Holds at most the row limit. Without a severity member the first records draw as soon as the limit is reached and
+    // later ones are only counted; with one, the worst records so far are kept and draw at the end, worst first.
+    private void Hold(PSObject value, DefaultDisplayRegistration view, List<DefaultDisplayOperation> output) {
+        if (_severity == null) {
+            if (_cappedOpen) { _overflow++; return; }
+            _pending.Add(value);
+            if (_pending.Count >= _limit) {
+                _status?.Dispose(); _status = null;
+                output.Add(new DefaultDisplayOperation(view, _pending.ToArray(), _scope));
+                _pending.Clear(); _cappedOpen = true;
+            }
+            return;
+        }
+        double rank = DisplayRows.Rank(DisplayRows.Read(_severity, value.BaseObject));
+        if (_pending.Count < _limit) { _pending.Add(value); _ranks.Add(rank); return; }
+        _overflow++;
+        int weakest = 0;
+        for (int index = 1; index < _ranks.Count; index++) { if (_ranks[index] >= _ranks[weakest]) { weakest = index; } }
+        if (rank < _ranks[weakest]) {
+            _pending.RemoveAt(weakest); _ranks.RemoveAt(weakest);
+            _pending.Add(value); _ranks.Add(rank);
+        }
+    }
+    // Explains once per reason, while verbose output is on, why a registered view stayed native.
+    private void Explain(string reason, PSObject value) {
+        string key = "native:" + reason;
+        if (_state.HasDiagnostic(key) || !VerboseEnabled()) { return; }
+        DefaultDisplayRegistration? view;
+        try { view = _state.Find(value); } catch (Exception error) when (!(error is PipelineStoppedException)) { return; }
+        if (view != null && _state.Diagnostic(key)) {
+            _sink.WriteVerbose("ConsoleMonster view '" + view.ViewId + "' used native formatting because " + reason + ".");
+        }
+    }
+    private bool VerboseEnabled() {
+        try {
+            object? preference = _sink.SessionState.PSVariable.GetValue("VerbosePreference");
+            if (preference is PSObject wrapped) { preference = wrapped.BaseObject; }
+            return preference is ActionPreference action ? action != ActionPreference.SilentlyContinue && action != ActionPreference.Ignore
+                : preference is string text && !text.Equals("SilentlyContinue", StringComparison.OrdinalIgnoreCase) && !text.Equals("Ignore", StringComparison.OrdinalIgnoreCase);
+        } catch (Exception) { return false; }
     }
     /// <summary>Whether pipeline lifecycle is observable. Independent warning, verbose and information timing remains native.</summary>
     public bool CollectionOrderingVerified => _lifetime != null;
@@ -123,10 +195,12 @@ public sealed partial class DefaultDisplaySession : IDisposable {
             bool stream = _current?.Batch == DefaultDisplayBatch.Stream && !_nativeBatch;
             bool collected = stream && _clock.ElapsedMilliseconds < 250;
             output.Add(new DefaultDisplayOperation(_nativeBatch ? null : _current, _pending.ToArray(), _scope,
-                singleBuilder: collected && _pending.Count == 1 ? _singleBuilder : null, collected: collected));
+                singleBuilder: collected && _pending.Count == 1 ? _singleBuilder : null, collected: collected, more: _cappedOpen ? 0 : _overflow));
             if (stream && !collected) { _streamStarted = true; }
             _pending.Clear();
         }
+        if (_cappedOpen && _overflow > 0) { output.Add(new DefaultDisplayOperation(_current, Array.Empty<PSObject>(), _scope, more: _overflow, hint: true)); }
+        _overflow = 0; _cappedOpen = false; _ranks.Clear();
         if (_nativeCount > 0) { output.Add(new DefaultDisplayOperation(_current, Array.Empty<PSObject>(), _scope, nativeCount: _nativeCount)); _nativeCount = 0; }
         if (_current?.Batch == DefaultDisplayBatch.Stream && _streamStarted && !_nativeBatch) { output.Add(new DefaultDisplayOperation(_current, Array.Empty<PSObject>(), _scope, true)); }
         _bytes = 0;
@@ -164,6 +238,8 @@ public sealed partial class DefaultDisplaySession : IDisposable {
                 IWidget widget = view.CollectedBuilder != null ? view.CollectedBuilder(objects, context)
                     : DisplayStreamSample.BuildTable(view, context, objects);
                 encoded = DefaultDisplayRenderer.Prepare(widget, profile, view.Budget.Bytes);
+            } else if (operation.Hint) {
+                encoded = DefaultDisplayRenderer.Prepare(new ViewHint { MoreRows = operation.More }, profile);
             } else if (operation.NativeCount > 0) {
                 encoded = DefaultDisplayRenderer.Prepare(TextBlock.Plain(operation.NativeCount.ToString(context.Culture) + " rows · native output · collection budget exceeded", Styling.ThemeToken.Muted), profile);
             } else if (operation.StreamEnd) {
@@ -180,10 +256,13 @@ public sealed partial class DefaultDisplaySession : IDisposable {
                         if ((long)block.Length * 2 > view.Budget.Bytes) { throw new InvalidOperationException("The rendered stream block exceeds its output budget."); }
                     }
                     encoded = block.ToString();
+                } else if (view.Batch == DefaultDisplayBatch.Collect) {
+                    encoded = DefaultDisplayRenderer.Prepare(DisplayRows.Collected(view, objects, context, operation.More, preference), profile, view.Budget.Bytes);
                 } else { encoded = DefaultDisplayRenderer.Prepare(view.Builder(objects, context), profile, view.Budget.Bytes); }
             }
             if (encoded.Length > 0) {
-                if (_separatorPending) { encoded = Environment.NewLine + encoded; }
+                // The "+N more" line belongs to the rows above it.
+                if (_separatorPending && !operation.Hint) { encoded = Environment.NewLine + encoded; }
                 long maximum = operation.NativeCount > 0 ? 16 * 1024 * 1024 : view.Budget.Bytes;
                 if ((long)encoded.Length * 2 > maximum) { throw new InvalidOperationException("The completed frame exceeds its output budget."); }
             }
@@ -200,6 +279,7 @@ public sealed partial class DefaultDisplaySession : IDisposable {
             _separatorPending = operation.SingleBuilder != null || operation.Collected || operation.NativeCount > 0 || operation.StreamEnd || view.Batch != DefaultDisplayBatch.Stream;
         }
         if (operation.StreamEnd) { _separatorPending = true; }
+        if (_replayed) { _state.ReplayEndedRich = true; }
         return true;
     }
     /// <summary>Erases owned transient state without writing pipeline objects.</summary>

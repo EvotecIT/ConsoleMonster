@@ -10,6 +10,8 @@ begin {
     # A copied definition has no captured owner and delegates straight to native formatting.
     $cmOwnerType = $ExecutionContext.SessionState.PSVariable.GetValue('cmDisplayType')
     $cmDisplaySession = if ($null -ne $cmOwnerType) { $cmOwnerType::Begin($PSCmdlet, $cmAutomaticTopLevel, $Transcript.IsPresent) } else { $null }
+    # A driver that replays commands as typed at the prompt (a recorded session) marks its output as a host submission.
+    if ($null -ne $cmDisplaySession) { $cmAutomaticTopLevel = $cmDisplaySession.IsHostSubmission }
     $cmNativePipeline = $null
     $cmDispatch = {
         param($cmOperations)

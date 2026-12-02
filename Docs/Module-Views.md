@@ -69,3 +69,70 @@ table.Values("alpha", "Pass");
 ```
 
 The test fixture under `Module/Tests/Fixtures/EverydayViews` is a complete dependency-free example module. Product-specific ADX, Cx, CertNoob and TestimoX view designs are supplied by their owning modules.
+
+## Product module integration
+
+A compiled product module (an assessment toolkit with hundreds of commands, say) can give every result type a readable
+console view without writing one view per type. It references `ConsoleMonster.PowerShell.Display`, acquires a lease
+when it is imported and registers one generic view for its namespaces:
+
+```csharp
+// In the module's import hook; dispose the lease from its removal hook.
+ModuleLease lease = DefaultDisplay.RegisterModule("Contoso.Inventory", moduleVersion, ownedTypeNames, minimumFeatureLevel: 5);
+DefaultDisplayGenericView view = lease.RegisterGenericView("Contoso.Inventory.Generic", new Version(1, 0), new[] { "Contoso.Inventory" });
+view.SeverityMembers.Add("Severity");   // optional: rank capped records worst first
+```
+
+The namespace `Contoso.Inventory` covers `Contoso.Inventory.Server` and `Contoso.Inventory.Reports.Summary`. A type
+uses the generic view only when nothing else claims it: exact views, family views (`IncludeDerivedTypes`), user views
+(`Register-ConsoleView`) and PowerShell format data (`.format.ps1xml`) all take precedence. Set `OverrideFormatData`
+to replace format data, or `Filter` to keep particular types native. Collections, enums, delegates, exceptions and
+widgets are never covered, and product modules cannot register `System`, `Microsoft`, `ConsoleMonster` or
+`Deserialized` namespaces. The view follows the same host rules as other default views: only a real local console
+renders it, while redirection, remoting, transcripts, CI and explicit `Format-*` or `Out-String` stay native.
+
+The generic view chooses its shape from the records:
+
+- One record, or up to 10 records whose fields would need more than about two screen widths, become cards: the
+  record's name (`Name`, `DisplayName`, `SamAccountName`, `ComputerName`, `HostName`, `DnsHostName`, `Title`,
+  `Label`, `Key` or `Id`) as the title, then each field that has a value, and a muted `+N empty` count.
+- More records become a table. The name column comes first and never hides; other columns rank by how often they
+  are filled, whether their values differ and how long they are, so constant and sparse columns hide first when the
+  window is narrow. A table keeps at most 12 columns and counts the rest below it.
+- Empty values are hidden: null, blank text, empty collections, an empty `Guid` and a `None` flag.
+- Booleans, dates (relative in tables, absolute and relative on cards), durations, byte counts (members named like
+  `SizeInBytes` or `WorkingSet64`), identifiers and status words use the same presenters as other ConsoleMonster tables.
+- Nested objects show their name member, or their own `ToString()` when the type overrides it, never the type name.
+  Collections show their first three items and how many follow (`Client Authentication, Server Authentication,
+  Smart Card Logon … +2`); byte arrays show as hex.
+- These values stand for "no value" and show as a muted word: `DateTime` and `DateTimeOffset` minimum and maximum,
+  and `TimeSpan` minimum and maximum, are `never`; `Int32`, `Int64`, `UInt32` and `UInt64` minimum and maximum are
+  `never` in members whose names end in `Days` or contain `Logon` or `Login`, and `not reported` elsewhere.
+
+The view reads public fields and auto-properties through their storage, so it never runs a product getter that could
+query a directory or the network. Set `ReadComputedProperties` when every computed property of the covered types is
+cheap and has no side effects.
+
+### Row limits
+
+Collected views stop at a row limit and end with a muted `+N more` line; in PowerShell it adds
+`pipe to Format-Table for every row`. A generic view shows 50 table rows or 10 cards. It holds at most that many
+records: without a severity member the first rows draw as soon as they arrive and later records are only counted, so
+thousands of results never wait in memory. With a severity member it keeps the worst records seen so far and draws them
+worst first (`Critical` and `Fatal`, then `Error`, `Fail` and `High`, then `Warning` and `Medium`, then the rest;
+numbers rank higher as worse).
+
+An explicit `Collect` registration whose builder returns a `Table` also stops at 50 rows, with every record still
+passed to the builder so totals stay whole. Set `RowLimit` on a registration or generic view to change the limit, or 0
+to show every record, and `SeverityMember` on a registration to order its records worst first. For one session,
+`$ConsoleViewLengthPreference = 'Full'` (or `CONSOLEMONSTER_VIEW_LENGTH=Full` for exports) shows every record.
+
+### Recordings and diagnostics
+
+`Invoke-ConsoleRecording` runs each top-level statement of its script as its own submission, as if typed at the prompt,
+so a recording shows the same views as the console. When a registered view stays native, set
+`$VerbosePreference = 'Continue'` to see why, once per reason:
+`ConsoleMonster view 'Contoso.Inventory.Generic' used native formatting because output is redirected.`
+
+`Module/Tests/Fixtures/GenericViews` is a small sample product with processes, a wide certificate template, computers
+with `never` logons, nested identities and ranked findings.
