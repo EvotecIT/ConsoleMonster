@@ -827,3 +827,86 @@ if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
     )
 }
 
+# Get-CimInstance / Get-WmiObject Win32_Process: the Get-Process columns plus when each started and its command line.
+@{
+    TypeName = @(
+        'Microsoft.Management.Infrastructure.CimInstance#root/cimv2/Win32_Process'
+        'Microsoft.Management.Infrastructure.CimInstance#Win32_Process'
+        'System.Management.ManagementObject#root\cimv2\Win32_Process'
+    )
+    Group = 'Win32Process'
+    HideEmptyColumns = $true
+    Property = @(
+        @{ Label = 'Id'; Expression = 'ProcessId'; Alignment = 'Right'; Priority = 9 }
+        @{ Label = 'Name'; Expression = 'Name'; Priority = 10 }
+        @{ Label = 'Memory'; Expression = { if ($null -ne $_.WorkingSetSize) { [uint64] $_.WorkingSetSize } }; Presenter = 'BytesBar'; Priority = 8 }
+        @{ Label = 'Handles'; Expression = 'HandleCount'; Alignment = 'Right'; Priority = 5 }
+        @{ Label = 'Started'; Expression = {
+            $date = $_.CreationDate
+            # Get-WmiObject returns DMTF text; Get-CimInstance returns dates.
+            if ($date -is [string]) { if ($date) { try { [Management.ManagementDateTimeConverter]::ToDateTime($date) } catch { } } } else { $date }
+        }; Presenter = 'DateRelative'; Priority = 6 }
+        @{ Label = 'CommandLine'; Expression = { (([string] $_.CommandLine) -replace '\s+', ' ').Trim() }; MaxLines = 1; Overflow = 'Truncate'; Priority = 4 }
+    )
+}
+
+# Get-ScheduledTaskInfo: when each task last ran and how that went, read from the scheduler's result code, and when it
+# runs next. Codes that are not errors (still running, never run) are named instead of shown as numbers.
+@{
+    TypeName = @(
+        'Microsoft.Management.Infrastructure.CimInstance#Root/Microsoft/Windows/TaskScheduler/MSFT_TaskDynamicInfo'
+        'Microsoft.Management.Infrastructure.CimInstance#MSFT_TaskDynamicInfo'
+    )
+    Group = 'ScheduledTaskInfo'
+    HideEmptyColumns = $true
+    Property = @(
+        @{ Label = 'Task'; Expression = {
+            $path = [string] $_.TaskPath
+            $name = ([string] $_.TaskName).Replace('[', '[[').Replace(']', ']]')
+            if ($path -and $path -ne '\') { '[muted]' + $path.Replace('[', '[[').Replace(']', ']]') + '[/]' + $name } else { $name }
+        }; Presenter = 'Markup'; Overflow = 'TruncateMiddle'; Priority = 10 }
+        @{ Label = 'Last run'; Expression = {
+            $time = $_.LastRunTime
+            # The scheduler reports 1999-11-30 for a task that has never run.
+            if ($time -is [datetime] -and $time.Year -ge 2000) { $time } else { 'never' }
+        }; Presenter = 'DateRelative'; Priority = 8 }
+        @{ Label = 'Result'; Expression = {
+            $time = $_.LastRunTime
+            if (-not ($time -is [datetime] -and $time.Year -ge 2000)) { return }
+            switch ([uint32] $_.LastTaskResult) {
+                0 { 'Success' } 267008 { 'Ready' } 267009 { 'Running' } 267010 { 'Disabled' } 267011 { 'Not yet run' }
+                267012 { 'No more runs' } 267014 { 'Terminated' } 267045 { 'Queued' } 2147750687 { 'Already running' }
+                2147946720 { 'Refused' } 3221225786 { 'Interrupted' } default { 'Failed' }
+            }
+        }; Presenter = 'StatusWord'; Priority = 9; Role = @(
+            foreach ($word in 'Terminated', 'Already running', 'Refused', 'Interrupted') { @{ Equals = $word; Role = 'Warn' } }
+            foreach ($word in 'Not yet run', 'No more runs', 'Queued') { @{ Equals = $word; Role = 'Muted' } }
+        ) }
+        @{ Label = 'Code'; Expression = {
+            $code = [uint32] $_.LastTaskResult
+            $known = 0, 267008, 267009, 267010, 267011, 267012, 267014, 267045, 2147750687, 2147946720, 3221225786
+            $time = $_.LastRunTime
+            if ($time -is [datetime] -and $time.Year -ge 2000 -and $known -notcontains $code) { if ($code -lt 65536) { [string] $code } else { '0x' + $code.ToString('X8') } }
+        }; Alignment = 'Right'; Priority = 6 }
+        @{ Label = 'Next run'; Expression = { if ($_.NextRunTime -is [datetime]) { $_.NextRunTime } }; Presenter = 'DateRelative'; Priority = 7 }
+        @{ Label = 'Missed'; Expression = { if ($_.NumberOfMissedRuns -gt 0) { $_.NumberOfMissedRuns } }; Alignment = 'Right'; Role = @{ Above = 0; Role = 'Warn' }; Priority = 5 }
+    )
+}
+
+# Get-LocalGroupMember: who is in the group, what kind of account it is and where it comes from. A member Windows cannot
+# resolve (a deleted or cloud account shown as its SID) is marked.
+@{
+    TypeName = 'Microsoft.PowerShell.Commands.LocalPrincipal'
+    Group = 'LocalPrincipal'
+    Property = @(
+        @{ Label = 'Name'; Expression = {
+            $name = ([string] $_.Name).Replace('[', '[[').Replace(']', ']]')
+            if ($name -match '^S-1-\d+(-\d+)+$') { '[warn]Unresolved[/] [muted]' + $name + '[/]' } else { $name }
+        }; Presenter = 'Markup'; Overflow = 'Truncate'; MaxWidth = 44; Priority = 10 }
+        @{ Label = 'Class'; Expression = { [string] $_.ObjectClass }; Presenter = 'Chip'; Priority = 8 }
+        @{ Label = 'Source'; Expression = {
+            switch ([string] $_.PrincipalSource) { 'ActiveDirectory' { 'Active Directory' } 'AzureAD' { 'Azure AD' } 'MicrosoftAccount' { 'Microsoft account' } default { $_ } }
+        }; Priority = 9 }
+    )
+}
+

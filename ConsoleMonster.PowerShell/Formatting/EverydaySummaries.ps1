@@ -479,3 +479,49 @@
         if ($top) { @{ Caption = 'most memory'; Value = $top.Name } }
     }
 }
+# Get-ScheduledTaskInfo: tasks whose last run failed, missed runs, tasks that never ran and the next task to run.
+@{
+    TypeName = @(
+        'Microsoft.Management.Infrastructure.CimInstance#Root/Microsoft/Windows/TaskScheduler/MSFT_TaskDynamicInfo'
+        'Microsoft.Management.Infrastructure.CimInstance#MSFT_TaskDynamicInfo'
+    )
+    Summary = {
+        param($items)
+        if ($items.Count -lt 3) { return }
+        $failed = 0; $never = 0; $missed = 0; $next = $null
+        # The codes the Result column names; any other code is a failure.
+        $known = 0, 267008, 267009, 267010, 267011, 267012, 267014, 267045, 2147750687, 2147946720, 3221225786
+        foreach ($item in $items) {
+            $time = $item.LastRunTime
+            if (-not ($time -is [datetime] -and $time.Year -ge 2000)) { $never++ } elseif ($known -notcontains [uint32] $item.LastTaskResult) { $failed++ }
+            if ($item.NumberOfMissedRuns -gt 0) { $missed++ }
+            if ($item.NextRunTime -is [datetime] -and ($null -eq $next -or $item.NextRunTime -lt $next.NextRunTime)) { $next = $item }
+        }
+        @{ Value = $items.Count; Label = 'tasks' }
+        if ($failed) { @{ Value = $failed; Label = 'failed last run'; Role = 'Fail' } }
+        if ($missed) { @{ Value = $missed; Label = 'missed runs'; Role = 'Warn' } }
+        if ($never) { @{ Value = $never; Label = 'never run' } }
+        if ($next) {
+            @{ Caption = 'next'; Value = $next.TaskName }
+            @{ Value = $next.NextRunTime; Presenter = 'DateRelative' }
+        }
+    }
+}
+# Get-LocalGroupMember: members by where they come from, and how many Windows cannot resolve.
+@{
+    TypeName = 'Microsoft.PowerShell.Commands.LocalPrincipal'
+    Summary = {
+        param($items)
+        if ($items.Count -lt 3) { return }
+        $sources = [ordered] @{}
+        $unresolved = 0
+        foreach ($item in $items) {
+            $source = switch ([string] $item.PrincipalSource) { 'ActiveDirectory' { 'Active Directory' } 'AzureAD' { 'Azure AD' } 'MicrosoftAccount' { 'Microsoft account' } 'Local' { 'local' } '' { 'unknown' } default { $_ } }
+            $sources[$source]++
+            if ([string] $item.Name -match '^S-1-\d+(-\d+)+$') { $unresolved++ }
+        }
+        @{ Value = $items.Count; Label = 'members' }
+        foreach ($source in $sources.Keys) { @{ Value = $sources[$source]; Label = $source } }
+        if ($unresolved) { @{ Value = $unresolved; Label = 'unresolved'; Role = 'Warn' } }
+    }
+}

@@ -72,6 +72,37 @@ Describe 'Everyday output for daily commands' {
         $text | Should -Match '5 processes · 1\.46 Gi?B memory · most memory example5\.exe'
     }
 
+    It 'reads scheduled task results as words, shows failure codes and never-run tasks, and names the next task' {
+        $never = [datetime] '1999-11-30'
+        $rows = @(
+            New-ViewRow 'Microsoft.Management.Infrastructure.CimInstance#Root/Microsoft/Windows/TaskScheduler/MSFT_TaskDynamicInfo' @{ TaskPath = '\Example\'; TaskName = 'Backup'; LastRunTime = (Get-Date).AddHours(-2); LastTaskResult = [uint32] 0; NextRunTime = (Get-Date).AddHours(5); NumberOfMissedRuns = [uint32] 0 }
+            New-ViewRow 'Microsoft.Management.Infrastructure.CimInstance#MSFT_TaskDynamicInfo' @{ TaskPath = '\'; TaskName = 'Cleanup'; LastRunTime = (Get-Date).AddDays(-1); LastTaskResult = [uint32] 2147942402; NextRunTime = (Get-Date).AddMinutes(30); NumberOfMissedRuns = [uint32] 2 }
+            New-ViewRow 'Microsoft.Management.Infrastructure.CimInstance#MSFT_TaskDynamicInfo' @{ TaskPath = '\'; TaskName = 'Sync'; LastRunTime = (Get-Date).AddMinutes(-5); LastTaskResult = [uint32] 267009; NextRunTime = $null; NumberOfMissedRuns = [uint32] 0 }
+            # A task that never ran keeps the 267011 code; it is not a failure.
+            New-ViewRow 'Microsoft.Management.Infrastructure.CimInstance#MSFT_TaskDynamicInfo' @{ TaskPath = '\'; TaskName = 'Report'; LastRunTime = $never; LastTaskResult = [uint32] 267011; NextRunTime = $null; NumberOfMissedRuns = [uint32] 0 }
+        )
+        $text = $rows | ConvertTo-TestEverydayText -Width 120
+        $text | Should -Match '\\Example\\Backup\s+│\s+2 h ago\s+│\s+\S+ Success'
+        $text | Should -Match 'Cleanup\s+│\s+1 d ago\s+│\s+\S+ Failed\s+│\s+0x80070002\s+│\s+in (29|30) m\s+│\s+2'
+        $text | Should -Match 'Sync\s+│\s+5 m ago\s+│\s+\S+ Running'
+        $text | Should -Match 'Report\s+│\s+never\s+│\s+—\s+│'
+        $text | Should -Not -Match '1999|267009|267011'
+        $text | Should -Match '4 tasks · 1 failed last run · 1 missed runs · 1 never run · next Cleanup · in (29|30) m'
+    }
+
+    It 'marks group members Windows cannot resolve and counts members by source' {
+        $rows = @(
+            New-ViewRow 'Microsoft.PowerShell.Commands.LocalPrincipal' @{ Name = 'EXAMPLE\Administrator'; ObjectClass = 'User'; PrincipalSource = 'Local'; SID = 'S-1-5-21-1-2-3-500' }
+            New-ViewRow 'Microsoft.PowerShell.Commands.LocalPrincipal' @{ Name = 'CONTOSO\Domain Admins'; ObjectClass = 'Group'; PrincipalSource = 'ActiveDirectory'; SID = 'S-1-5-21-4-5-6-512' }
+            New-ViewRow 'Microsoft.PowerShell.Commands.LocalPrincipal' @{ Name = 'S-1-12-1-111-222-333-444'; ObjectClass = 'Other'; PrincipalSource = 'AzureAD'; SID = 'S-1-12-1-111-222-333-444' }
+        )
+        $text = $rows | ConvertTo-TestEverydayText -Width 100
+        $text | Should -Match 'Unresolved S-1-12-1-111-222-333-444\s+│\s+\[?Other\]?\s+│\s+Azure AD'
+        $text | Should -Match 'CONTOSO\\Domain Admins\s+│\s+\[?Group\]?\s+│\s+Active Directory'
+        $text | Should -Not -Match 'Unresolved EXAMPLE'
+        $text | Should -Match '3 members · 1 local · 1 Active Directory · 1 Azure AD · 1 unresolved'
+    }
+
 }
 
 Describe 'Everyday output for Windows network commands' -Skip:([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
