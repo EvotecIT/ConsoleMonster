@@ -73,7 +73,7 @@ public sealed class Distribution : IWidget {
         int fixedWidth = count + 4;
         int bar = Math.Min(BarWidth, width - label - fixedWidth);
         if (bar < 6) {
-            label = Math.Max(Math.Min(label, 8), width - fixedWidth - 6);
+            label = Math.Min(label, Math.Max(Math.Min(label, 8), width - fixedWidth - 6));
             bar = Math.Max(1, Math.Min(BarWidth, width - label - fixedWidth));
             if (label + bar + fixedWidth > width) label = Math.Max(1, width - fixedWidth - bar);
         }

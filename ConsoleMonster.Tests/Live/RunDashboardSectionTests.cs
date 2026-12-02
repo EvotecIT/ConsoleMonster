@@ -239,6 +239,14 @@ namespace ConsoleMonster.Tests.Live {
             Assert.Contains("1 failed", text);
         }
 
+        [Fact]
+        public void Distribution_ShortRequestedBar_KeepsTheLabelItsOwnWidthAndShowsTheDetail() {
+            Distribution distribution = new Distribution { BarWidth = 4 }.Add("DNS", 1, null, "detail");
+            string line = TestTerminal.RenderText(distribution, 40);
+            Assert.StartsWith("DNS  ", line);
+            Assert.EndsWith("detail", line.TrimEnd());
+        }
+
         [Theory]
         [InlineData(36)]
         [InlineData(24)]
