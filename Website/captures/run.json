@@ -12,9 +12,9 @@
     "demos/generic-views.cast": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "e20d107639614615e008d7e66af3cc34222ef0b756f8f422d8e96fd57a0497bc",
+      "sha256": "87776962f47b0a7806c8159aa9642ccffcdf7455f9fad0f4d5f4be5ee485e514",
       "screen": "dark",
-      "width": 100,
+      "width": 130,
       "height": 40
     }
   }
