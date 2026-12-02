@@ -89,7 +89,7 @@
         (($exported -split "`n")[0] | ConvertFrom-Json).version | Should -Be 2
     }
 
-    It 'records product default views as the console shows them and explains output that stays native' {
+    It 'records product default views as the console shows them, keeps the previous status in $? and explains native output' {
         $text = Join-Path $TestDrive 'product-views.txt'
         $product = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'Fixtures/GenericViews/SampleProduct.psm1'))
         # Each line runs as its own submission, so the module imported on the first line has its views on the next.
@@ -100,6 +100,9 @@ Get-SampleComputer
 Get-SampleProcess -Count 300
 `$VerbosePreference = 'Continue'
 & { Get-SampleIdentity | Out-Default }
+`$ErrorActionPreference = 'Continue'
+Write-Error 'expected-failure'
+if (-not `$?) { 'status-kept' }
 "@)
         Invoke-ConsoleRecording $source -Path $text -Width 120 -Height 40 | Out-Null
         $recorded = Get-Content -LiteralPath $text -Raw
@@ -109,6 +112,8 @@ Get-SampleProcess -Count 300
         # Three hundred rows draw the first fifty as soon as they arrive and count the rest.
         $recorded | Should -Match '\+250 more'
         $recorded | Should -Match "view 'SampleProduct.Generic' used native formatting because the output is not the host"
+        # A statement sees the previous statement's status in $?, as at the prompt.
+        $recorded | Should -Match 'status-kept'
     }
 
     It 'labels the limited fallback and records PowerShell streams and chapters' {

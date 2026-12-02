@@ -16,12 +16,19 @@ $__cmRecordedWhole = $null -ne $__cmRecordedAst.ParamBlock -or $null -ne $__cmRe
     while ($null -ne $owner -and $owner -isnot [System.Management.Automation.Language.ScriptBlockAst]) { $owner = $owner.Parent }
     [object]::ReferenceEquals($owner, $__cmRecordedAst)
 }, $true)
-if ($__cmRecordedWhole) {
+# Each statement takes the previous statement's status into $? first and records its own status last, inside the same
+# block: the Out-Default function's own statements run between them and would reset $? in between.
+$__cmRecordedHandoff = 'if (-not $__cmRecordedSucceeded) { Microsoft.PowerShell.Utility\Write-Error -Message ''The previous statement failed.'' -ErrorAction Ignore }'
+$__cmRecordedStatements = if ($__cmRecordedWhole) { , [scriptblock]::Create($__cmRecordedHandoff + [Environment]::NewLine + '& $__cmRecordedSource' + [Environment]::NewLine + '$__cmRecordedSucceeded = $?') } else {
+    @($__cmRecordedAst.EndBlock.Statements | ForEach-Object { [scriptblock]::Create($__cmRecordedHandoff + [Environment]::NewLine + $_.Extent.Text + [Environment]::NewLine + '$__cmRecordedSucceeded = $?') })
+}
+$__cmRecordedSucceeded = $true
+foreach ($__cmRecordedStatement in $__cmRecordedStatements) {
     $__cmRecordedSubmission = [ConsoleMonster.PowerShell.ConsoleRecordingCommand]::BeginHostSubmission()
-    try { & $__cmRecordedSource 2>&1 | Out-Default } finally { $__cmRecordedSubmission.Dispose() }
-} else {
-    foreach ($__cmRecordedStatement in $__cmRecordedAst.EndBlock.Statements) {
-        $__cmRecordedSubmission = [ConsoleMonster.PowerShell.ConsoleRecordingCommand]::BeginHostSubmission()
-        try { . ([scriptblock]::Create($__cmRecordedStatement.Extent.Text)) 2>&1 | Out-Default } finally { $__cmRecordedSubmission.Dispose() }
-    }
+    $__cmRecordedErrors = $false
+    try {
+        # Writing an error marks the statement failed: Out-Default running between its records can reset $? before it is read.
+        . $__cmRecordedStatement 2>&1 | Microsoft.PowerShell.Core\ForEach-Object { if ($_ -is [System.Management.Automation.ErrorRecord]) { $global:__cmRecordedErrors = $true }; $_ } | Out-Default
+        if ($__cmRecordedErrors) { $__cmRecordedSucceeded = $false }
+    } finally { $__cmRecordedSubmission.Dispose() }
 }
