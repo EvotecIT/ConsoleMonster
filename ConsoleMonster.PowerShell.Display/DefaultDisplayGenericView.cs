@@ -100,16 +100,20 @@ public sealed class DefaultDisplayGenericView {
     }
 
     private DefaultDisplayUnit UnitOf(System.Reflection.MemberInfo member) {
-        foreach (object attribute in member.GetCustomAttributes(true)) {
-            if (attribute is DefaultDisplayUnitAttribute declared) { return declared.Unit; }
-        }
-        // A product's own DisplayUnitAttribute("Bytes") works without a reference to this assembly.
-        foreach (System.Reflection.CustomAttributeData data in member.GetCustomAttributesData()) {
-            if (data.AttributeType.Name == "DisplayUnitAttribute" && data.ConstructorArguments.Count > 0
-                && Enum.TryParse(System.Convert.ToString(data.ConstructorArguments[0].Value, System.Globalization.CultureInfo.InvariantCulture), true, out DefaultDisplayUnit named)) {
-                return named;
+        // Attribute data only: constructing a product's unrelated attributes could run (and fail in) their code.
+        try {
+            foreach (System.Reflection.CustomAttributeData data in member.GetCustomAttributesData()) {
+                if (data.ConstructorArguments.Count == 0) { continue; }
+                object? argument = data.ConstructorArguments[0].Value;
+                if (data.AttributeType.FullName == typeof(DefaultDisplayUnitAttribute).FullName && argument is int value && Enum.IsDefined(typeof(DefaultDisplayUnit), value)) {
+                    return (DefaultDisplayUnit)value;
+                }
+                // A product's own DisplayUnitAttribute("Bytes") works without a reference to this assembly.
+                if (data.AttributeType.Name == "DisplayUnitAttribute" && argument is string text && Enum.TryParse(text, true, out DefaultDisplayUnit named) && Enum.IsDefined(typeof(DefaultDisplayUnit), named)) {
+                    return named;
+                }
             }
-        }
+        } catch (Exception error) when (!(error is OutOfMemoryException)) { }
         if (Units.TryGetValue(member.Name, out DefaultDisplayUnit exact)) { return exact; }
         foreach (KeyValuePair<string, DefaultDisplayUnit> pattern in Units) {
             string key = pattern.Key;

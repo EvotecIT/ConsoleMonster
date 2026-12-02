@@ -48,6 +48,9 @@ Get-SampleCertificateTemplate | Export-ConsoleFrame -Format Text -Width 120
         $table | Should -Not -Match '7.348.224|7,348,224'
         $one | Should -Match 'ComputerName\s+WS-0142'
         $template | Should -Match '(?m)MinimumKeySize\s+2.048\s*$'
+        # A unit declared on the member converts its value; a sentinel keeps its meaning whatever the unit.
+        $template | Should -Match 'CacheSizeKb\s+2 MB'
+        $template | Should -Match 'ArchiveLimitBytes\s+not reported'
     }
 
     It 'limits a long table to 50 rows, worst first, unless the view length is Full' {

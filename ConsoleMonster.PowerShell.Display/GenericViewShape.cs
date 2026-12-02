@@ -170,7 +170,8 @@ internal sealed class GenericViewMember {
 
     /// <summary>The value in the form its presenter expects: a byte count for sizes, a TimeSpan for durations.</summary>
     internal object? Convert(object? value) {
-        if (value == null || Unit == DefaultDisplayUnit.None || value is Enum || !(value is IConvertible) || value is string || value is bool || value is char || value is DateTime) { return value; }
+        // A "no value" sentinel keeps its own meaning (never, not reported) whatever the unit.
+        if (value == null || Unit == DefaultDisplayUnit.None || GenericViewShape.Sentinel(Name, value) != null || value is Enum || !(value is IConvertible) || value is string || value is bool || value is char || value is DateTime) { return value; }
         double number;
         try { number = System.Convert.ToDouble(value, CultureInfo.InvariantCulture); } catch (Exception) { return value; }
         switch (Unit) {

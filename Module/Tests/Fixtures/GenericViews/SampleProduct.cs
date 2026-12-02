@@ -97,6 +97,11 @@ namespace SampleProduct.Pki {
         public Guid TemplateGuid { get; set; }
         public Guid ReplacementGuid { get; set; }
         public byte[] Thumbprint { get; set; }
+        // A size matched by the view's *Bytes pattern that holds the "not reported" sentinel.
+        public int ArchiveLimitBytes { get; set; }
+        // A size the type declares itself, in kilobytes.
+        [DefaultDisplayUnit(DefaultDisplayUnit.Kilobytes)]
+        public long CacheSizeKb { get; set; }
     }
 }
 
@@ -180,7 +185,7 @@ namespace SampleProduct {
             EnrollmentRights = new List<Directory.IdentityInfo> { Identity("Domain Computers"), Identity("Domain Controllers"), Identity("Workstation Admins") },
             AutoEnrollmentRights = new List<Directory.IdentityInfo>(), WriteRights = new List<Directory.IdentityInfo>(),
             Created = Now.AddDays(-2369), Modified = Now.AddDays(-31), DaysSinceChange = 31, TemplateGuid = new Guid("5d2b5c55-1f9a-4c1b-bf3e-9a43a0c1d2e7"),
-            ReplacementGuid = Guid.Empty, Thumbprint = new byte[] { 0xE7, 0xBA, 0xBC, 0x1B, 0x29, 0x3F, 0xD7, 0xA3, 0x10, 0x11, 0x3C, 0xA5, 0xEE, 0x05, 0x40, 0x04, 0xC7, 0xCE, 0x4A, 0x81 }
+            ReplacementGuid = Guid.Empty, ArchiveLimitBytes = int.MaxValue, CacheSizeKb = 2048, Thumbprint = new byte[] { 0xE7, 0xBA, 0xBC, 0x1B, 0x29, 0x3F, 0xD7, 0xA3, 0x10, 0x11, 0x3C, 0xA5, 0xEE, 0x05, 0x40, 0x04, 0xC7, 0xCE, 0x4A, 0x81 }
         };
         }
 
