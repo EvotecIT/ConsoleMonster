@@ -725,7 +725,7 @@
               "text": "Six more everyday views in the default Output feature: Select-String (one table per file with line numbers, the match highlighted and -Context lines dimmed), Get-Acl on Windows (owner, then one row per rule with allow or deny, the rights in words, what the rule applies to, and inherited or explicit), certificates (Expired, Expiring within 30 days or Valid, with subject, issuer, expiry, days left and thumbprint), Group-Object (counts with a bar), Measure-Object (only the statistics asked for) and TimeSpan from Measure-Command and New-TimeSpan (a readable duration beside the exact value). Objects are unchanged and redirected output stays native. (#122)"
             },
             {
-              "html": "Mermaid diagrams draw in the terminal. <code>Show-ConsoleDiagram -Path</code> and <code>Diagram.Load</code> read Mermaid <code>.mmd</code> files and Markdown files with a <code></code><code></code> <code></code><code>mermaid </code><code></code><code> fence, and </code>Show-Console -View Markdown<code> and </code>MarkdownConsole` draw Mermaid fences as diagrams when ConsoleMonster.Graphics is registered (the PowerShell module bundles it); without it they stay code. Flowcharts, class, state, ER, architecture, mindmap, C4 and requirement diagrams draw; other Mermaid types stay code in Markdown and are named in the file error. ConsoleMonster.Graphics adds ChartForgeX.Markup.Mermaid 3.4.0. (#119)",
+              "html": "Mermaid diagrams draw in the terminal. <code>Show-ConsoleDiagram -Path</code> and <code>Diagram.Load</code> read Mermaid <code>.mmd</code> files and Markdown files with a <code>```mermaid</code> fence, and <code>Show-Console -View Markdown</code> and <code>MarkdownConsole</code> draw Mermaid fences as diagrams when ConsoleMonster.Graphics is registered (the PowerShell module bundles it); without it they stay code. Flowcharts, class, state, ER, architecture, mindmap, C4 and requirement diagrams draw; other Mermaid types stay code in Markdown and are named in the file error. ConsoleMonster.Graphics adds ChartForgeX.Markup.Mermaid 3.4.0. (#119)",
               "summary": "Mermaid diagrams draw in the terminal.",
               "text": "Mermaid diagrams draw in the terminal. Show-ConsoleDiagram -Path and Diagram.Load read Mermaid .mmd files and Markdown files with a  mermaid  fence, and Show-Console -View Markdown and MarkdownConsole draw Mermaid fences as diagrams when ConsoleMonster.Graphics is registered (the PowerShell module bundles it); without it they stay code. Flowcharts, class, state, ER, architecture, mindmap, C4 and requirement diagrams draw; other Mermaid types stay code in Markdown and are named in the file error. ConsoleMonster.Graphics adds ChartForgeX.Markup.Mermaid 3.4.0. (#119)"
             },
@@ -1932,11 +1932,29 @@
         },
         {
           "title": "What's Changed",
-          "lead": "* Bump SixLabors.ImageSharp from 2.1.3 to 2.1.7 in /Sources/ConsoleMonster by @dependabot in https://github.com/EvotecIT/ConsoleMonster/pull/2 * Bump SixLabors.ImageSharp from 2.1.7 to 2.1.8 in /Sources/ConsoleMonster by @dependabot in https://github.com/EvotecIT/ConsoleMonster/pull/3"
+          "items": [
+            {
+              "html": "Bump SixLabors.ImageSharp from 2.1.3 to 2.1.7 in /Sources/ConsoleMonster by @dependabot in https://github.com/EvotecIT/ConsoleMonster/pull/2",
+              "summary": "Bump SixLabors.ImageSharp from 2.1.3 to 2.1.7 in /Sources/ConsoleMonster by @dependabot in https://github.com/EvotecIT/ConsoleMonster/pull/2",
+              "text": "Bump SixLabors.ImageSharp from 2.1.3 to 2.1.7 in /Sources/ConsoleMonster by @dependabot in https://github.com/EvotecIT/ConsoleMonster/pull/2"
+            },
+            {
+              "html": "Bump SixLabors.ImageSharp from 2.1.7 to 2.1.8 in /Sources/ConsoleMonster by @dependabot in https://github.com/EvotecIT/ConsoleMonster/pull/3",
+              "summary": "Bump SixLabors.ImageSharp from 2.1.7 to 2.1.8 in /Sources/ConsoleMonster by @dependabot in https://github.com/EvotecIT/ConsoleMonster/pull/3",
+              "text": "Bump SixLabors.ImageSharp from 2.1.7 to 2.1.8 in /Sources/ConsoleMonster by @dependabot in https://github.com/EvotecIT/ConsoleMonster/pull/3"
+            }
+          ]
         },
         {
           "title": "New Contributors",
-          "lead": "* @dependabot made their first contribution in https://github.com/EvotecIT/ConsoleMonster/pull/2 <strong>Full Changelog</strong>: https://github.com/EvotecIT/ConsoleMonster/compare/v0.0.3...v0.0.4"
+          "lead": "<strong>Full Changelog</strong>: https://github.com/EvotecIT/ConsoleMonster/compare/v0.0.3...v0.0.4",
+          "items": [
+            {
+              "html": "@dependabot made their first contribution in https://github.com/EvotecIT/ConsoleMonster/pull/2",
+              "summary": "@dependabot made their first contribution in https://github.com/EvotecIT/ConsoleMonster/pull/2",
+              "text": "@dependabot made their first contribution in https://github.com/EvotecIT/ConsoleMonster/pull/2"
+            }
+          ]
         }
       ],
       "date": "2024-10-26"
