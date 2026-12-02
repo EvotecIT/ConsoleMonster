@@ -80,7 +80,7 @@ Ui.DashboardFrame("Server estate")
 - **Meters** print in the order given; a narrow row keeps the first ones.
 - **Needs attention** prints first in the summary rows whenever it has items, worst state first, then by `Order`, with "3 of 48 servers" from `-Noun` and `-OutOf`.
 - **Sections** build their content once. Summary sections pack side by side while their minimum widths fit, and a later one drops into the shortest column; `Placement = 'Detail'` prints a section below at full width. `MinWidth`, `MaxWidth`, `Grow` and `FullWidth` shape the row.
-- **Legend and footer.** The legend lists the states you name; the footer prints the counts. A frame the script builds has no footer hint; module views use `EveryRow` ("pipe to Format-Table for every row").
+- **Legend and footer.** The legend lists the states you name; the footer prints the counts. A frame the script builds has no footer hint; module views use `EveryRow` ("pipe to Format-Table for every row"). The hint is PowerShell advice, so it shows only in PowerShell; other hosts print the counts alone.
 
 ## Variations
 

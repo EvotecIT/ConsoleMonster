@@ -7,9 +7,9 @@ namespace ConsoleMonster.Frames;
 
 /// <summary>How the footer tells the reader to see the full objects.</summary>
 public enum FrameHint {
-    /// <summary><c>pipe to Format-Table for every row</c>, for a batch of rows.</summary>
+    /// <summary><c>pipe to Format-Table for every row</c>, for a batch of rows (in a PowerShell host; others show no hint).</summary>
     EveryRow,
-    /// <summary><c>pipe to Format-List for every property</c>, for one summary object.</summary>
+    /// <summary><c>pipe to Format-List for every property</c>, for one summary object (in a PowerShell host; others show no hint).</summary>
     EveryProperty,
     /// <summary>No hint, for frames that do not come from pipeline objects.</summary>
     None
@@ -47,8 +47,11 @@ public sealed class FrameFooter {
     internal FactFlow Build(RenderContext context, bool includeCounts = true) {
         List<string> parts = new List<string>();
         if (includeCounts) foreach (string count in Counts) { if (!string.IsNullOrWhiteSpace(count)) parts.Add(Markup.Escape(FrameText.Fold(count, context))); }
-        if (Hint == FrameHint.EveryRow) parts.Add("pipe to Format-Table for every row");
-        else if (Hint == FrameHint.EveryProperty) parts.Add("pipe to Format-List for every property");
+        // The advice names PowerShell commands, so other hosts show only the counts.
+        if (Output.HostHints.PowerShell) {
+            if (Hint == FrameHint.EveryRow) parts.Add("pipe to Format-Table for every row");
+            else if (Hint == FrameHint.EveryProperty) parts.Add("pipe to Format-List for every property");
+        }
         return new FactFlow(parts) { Role = Styling.ThemeToken.Muted };
     }
 }

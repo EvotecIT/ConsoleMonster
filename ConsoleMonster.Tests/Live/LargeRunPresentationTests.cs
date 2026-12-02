@@ -97,7 +97,7 @@ namespace ConsoleMonster.Tests.Live {
         [InlineData(120, false, 20)]
         [InlineData(60, true, 20)]
         [InlineData(120, true, 20)]
-        public void DashboardCountersDimZeroAndColourPositiveValues(int width, bool light, int height) {
+        public void DashboardCountersOmitZeroOutcomesAndColourPositiveValues(int width, bool light, int height) {
             var states = new[] { StatusKind.Pass, StatusKind.Fail, StatusKind.Warn, StatusKind.Skip };
             var tokens = new[] { ThemeToken.Pass, ThemeToken.Fail, ThemeToken.Warn, ThemeToken.Skip };
             var tracker = new RunTracker(states.Select(state => new RunItem(state.ToString(), group: "Checks")));
@@ -107,12 +107,19 @@ namespace ConsoleMonster.Tests.Live {
                 if (count > 0) { for (int i = 0; i < states.Length; i++) { tracker.FinishItem(i, states[i]); } }
                 CellBuffer frame = FrameComposer.Compose(dashboard, width, height, context);
                 string[] rows = frame.ToPlainText().Split('\n');
-                int header = Array.FindIndex(rows, row => row.Contains(" fail"));
+                int header = Array.FindIndex(rows, row => height <= 3 ? row.Contains("/4") : row.Contains(" pass"));
                 int group = Array.FindIndex(rows, row => row.StartsWith("Checks ", StringComparison.Ordinal));
                 Assert.True(header >= 0);
                 if (height >= 7) { Assert.True(group >= 0); }
                 for (int i = 0; i < states.Length; i++) {
                     if (height <= 3 && states[i] != StatusKind.Fail && states[i] != StatusKind.Warn) { continue; }
+                    // Passed always shows (muted at zero); every other outcome only once it happens.
+                    if (count == 0 && states[i] != StatusKind.Pass) {
+                        string zero = height >= 7 ? context.Glyphs.StatusSymbol(states[i]) + " 0" : "0 " + (states[i] == StatusKind.Warn ? "warn" : states[i].ToString().ToLowerInvariant());
+                        Assert.DoesNotContain(zero, rows[header]);
+                        if (group >= 0) { Assert.DoesNotContain(context.Glyphs.StatusSymbol(states[i]) + " 0", rows[group]); }
+                        continue;
+                    }
                     var style = context.Style(count == 0 ? ThemeToken.Muted : tokens[i]);
                     string glyph = context.Glyphs.StatusSymbol(states[i]);
                     string headerCount = height >= 7 ? glyph + " " + count : count + " " + (states[i] == StatusKind.Warn ? "warn" : states[i].ToString().ToLowerInvariant());
@@ -124,7 +131,7 @@ namespace ConsoleMonster.Tests.Live {
                         Assert.Equal(height >= 7 && cell == x ? context.Style(ThemeToken.Muted).Color : style.Color, frame[cell, header].Style.Color);
                         if (char.IsDigit(character)) Assert.True((frame[cell, header].Style.Decoration & TextDecoration.Bold) != 0);
                     }
-                    if (height < 7 || states[i] == StatusKind.Skip) { continue; }
+                    if (height < 7) { continue; }
                     string groupCount = glyph + " " + count;
                     x = rows[group].IndexOf(groupCount, StringComparison.Ordinal);
                     Assert.True(x >= 0);
@@ -161,6 +168,66 @@ namespace ConsoleMonster.Tests.Live {
             Assert.True(text.IndexOf("second failure", StringComparison.Ordinal) < text.IndexOf("warning item", StringComparison.Ordinal));
             string first = text.Split('\n').First(row => row.Contains("first failure"));
             if (first.StartsWith("│", StringComparison.Ordinal)) { Assert.Contains("First", first); }
+        }
+
+        [Fact]
+        public void PinnedProblems_SameOutcome_RankBySeverityBeforeRecency() {
+            var items = new[] { new RunItem("critical check") { Severity = Severity.Critical }, new RunItem("low one") { Severity = Severity.Low }, new RunItem("low two") { Severity = Severity.Low } };
+            var tracker = new RunTracker(items, () => TimeSpan.Zero);
+            tracker.FinishItem(0, StatusKind.Fail, "Broken");
+            tracker.FinishItem(1, StatusKind.Fail, "Minor");
+            tracker.FinishItem(2, StatusKind.Fail, "Minor");
+            var context = new RenderContext(TerminalProfile.Fixed(62, 6, ColorDepth.None), Theme.Dark);
+            string text = FrameComposer.Compose(new RunDashboard(tracker), 62, 3, context).ToPlainText();
+            Assert.Contains("critical check", text);
+            Assert.DoesNotContain("low two", text);
+        }
+
+        [Fact]
+        public void Snapshot_SeverityChangedLater_KeepsTheValueItWasTakenWith() {
+            var item = new RunItem("check") { Severity = Severity.Low };
+            var tracker = new RunTracker(new[] { item }, () => TimeSpan.Zero);
+            RunItemSnapshot before = tracker.Snapshot().Items[0];
+            item.Severity = Severity.Critical;
+            Assert.Equal(Severity.Low, before.Severity);
+            Assert.Equal(Severity.Critical, tracker.Snapshot().Items[0].Severity);
+        }
+
+        [Fact]
+        public void RunView_ErroredItemInTheFailureList_UsesTheErrorMarker() {
+            var tracker = new RunTracker(2, () => TimeSpan.Zero);
+            tracker.Finished(0, StatusKind.Error, "threw", "timed out");
+            tracker.Finished(1, StatusKind.Fail, "broke", "wrong answer");
+            string text = FrameComposer.RenderBlock(new RunView(tracker), 80, new RenderContext(TerminalProfile.Fixed(80, 30, ColorDepth.None, GlyphTier.Ascii), Theme.Dark)).ToPlainText();
+            Assert.Contains("E threw: timed out", text);
+            Assert.Contains("x broke: wrong answer", text);
+        }
+
+        [Fact]
+        public void Summary_Groups_CountTheNewOutcomesOnlyWhenTheyHappen() {
+            var tracker = new RunTracker(new[] { new RunItem("threw", group: "Identity"), new RunItem("skipped by design", group: "Identity"), new RunItem("fine", group: "Network") });
+            tracker.FinishItem(0, StatusKind.Error, "timed out");
+            tracker.FinishItem(1, StatusKind.NotRun);
+            tracker.FinishItem(2, StatusKind.Pass);
+            string text = FrameComposer.RenderBlock(new RunSummary(tracker), 120, new RenderContext(TerminalProfile.Fixed(120, 50), Theme.Dark)).ToPlainText();
+            string header = text.Split('\n').First(line => line.Contains("Group") && line.Contains("Done"));
+            Assert.Contains("Errors", header);
+            Assert.Contains("Not run", header);
+            Assert.DoesNotContain("Investigate", header);
+            string identity = text.Split('\n').First(line => line.Contains("Identity"));
+            Assert.Matches(@"Identity\W+2/2\W+0\W+0\W+1\W+0\W+0\W+1", identity);
+        }
+
+        [Fact]
+        public void Summary_ErrorAndInvestigateItems_AreListedAsProblems() {
+            var tracker = new RunTracker(new[] { new RunItem("threw"), new RunItem("needs a look"), new RunItem("fine") });
+            tracker.FinishItem(0, StatusKind.Error, "Timed out");
+            tracker.FinishItem(1, StatusKind.Investigate, "Report-only policy");
+            tracker.FinishItem(2, StatusKind.Pass);
+            string text = FrameComposer.RenderBlock(new RunSummary(tracker), 120, new RenderContext(TerminalProfile.Fixed(120, 50), Theme.Dark)).ToPlainText();
+            Assert.Contains("\nProblems\n", text);
+            Assert.True(text.IndexOf("Timed out", StringComparison.Ordinal) < text.IndexOf("Report-only policy", StringComparison.Ordinal));
+            Assert.DoesNotContain("fine", text.Substring(text.IndexOf("\nProblems\n", StringComparison.Ordinal)));
         }
 
         [Fact]

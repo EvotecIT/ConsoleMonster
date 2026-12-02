@@ -431,7 +431,7 @@ bool go = Prompt.Confirm("Continue?", true);
 | Selection | Fuzzy filter, groups, hotkeys (`/` filters then), badges, descriptions, disabled choices with their reason, a preview pane beside or below the list. |
 | Multi-selection | Tri-state group checkboxes (Space toggles a group; ←→ collapse it), Ctrl+A all, Ctrl+N none, Ctrl+T invert, Ctrl+O selected only, minimum and maximum, a live count. |
 | Text | Default (Enter accepts it, Tab edits it), placeholder, required, length, pattern and scriptblock validation shown inline, history. |
-| Secret | Masked or hidden, Ctrl+R reveals it; a SecureString in PowerShell unless `-AsPlainText`. |
+| Secret | Masked or hidden, Ctrl+R reveals it; a SecureString in PowerShell unless `-AsPlainText`, and in C# with `Prompt.SecureSecret` or `SecretPrompt.ShowSecure` (`Show` returns the string). |
 | Number | Whole or decimal, minimum and maximum, Up and Down step. |
 | Path | Folder entries listed while typing, Tab completes, must-exist and file/folder checks. |
 | Confirm | Y/N answer at once, the default focused; `-TypedConfirmation` for destructive actions. |
@@ -741,7 +741,11 @@ Invoke-ConsolePester -Configuration $config -FullScreen -Path .\pester.html -Pas
   running test is shown under them. On the full screen there are also the failures (expected against actual, with the
   differing characters underlined, and the file and line as a link), the slowest tests and a histogram of durations.
 - When the run ends, a table of results by file, the failures and the totals go to the scrollback. `-ExportHtml` saves
-  the final dashboard. In CI, jobs and redirected output there is one line per failure and a summary line.
+  the final dashboard, and the summary (and the CI job summary) ends with its path (a link where the terminal supports
+  links); a report that cannot be saved is a warning and the summary still follows. In CI, jobs and redirected output
+  there is one line per failure, a progress line every 30 seconds and a summary line; Azure Pipelines also shows the
+  task's progress. In the console host the progress line keeps coming while one test or setup runs long; in jobs and
+  remoting it is checked as each test ends.
 - Write-Host, warnings, errors and other records the tests write appear above the inline area, and one-shot
   ConsoleMonster output (tables, panels, markup) is printed there too instead of over the frame.
 - Pester has no public reporter API, so the live view uses Pester's internal plugin steps through a guarded adapter.
@@ -750,6 +754,69 @@ Invoke-ConsolePester -Configuration $config -FullScreen -Path .\pester.html -Pas
   Windows PowerShell 5.1 and PowerShell 7. [Docs/Pester-Upstream-Proposal.md](Pester-Upstream-Proposal.md) describes the public
   hook that would replace the adapter.
 - The view is a plain widget (`TestRunView` over a `TestRun`), so other test frameworks can feed it from C#.
+
+### Assessment results
+
+Assessment engines feed the same `TestRun` with richer records. Besides Pass, Fail and Skip, a record can end as
+`Error` (the check threw or timed out: no verdict, which is not a failure), `Investigate` (needs a human look) or
+`NotRun` (deliberately not executed). A record can also carry a `Group` (the product or area it belongs to), a
+`Severity`, and for skipped and not-run checks a `ReasonCode` or `Reason`.
+
+```csharp
+run.TestFinished(new TestRecord(file, "MT.1003 Break-glass accounts are excluded", StatusKind.Fail) {
+    Group = "Entra ID", Severity = Severity.High, Message = "Expected 2, but got 0."
+});
+run.TestFinished(new TestRecord(file, "EXO.1001 Mailbox auditing", StatusKind.NotRun)
+    .Group("Exchange Online").ReasonCode("ServiceNotConnected"));
+
+Terminal.Write(new TestRunSummary(run.Snapshot()) { GroupLabel = "Product", ReportPath = reportPath });
+```
+
+- Once a record names a group, `TestRunSummary` counts by group instead of by file (records without a group count under
+  their file's name). Error, Investigate and Not run columns appear when the run has such results, and a Severity
+  column shows the worst severity among the records that did not pass, per group and in the totals.
+- Skipped and not-run records are counted by reason under the table (`Not run: ServiceNotConnected 3`).
+- `ReportPath` (a path or a URL) ends the summary with a `Report:` line, a link where the terminal supports links.
+- `TestRecord.ParseStatus` reads Error, Errored and Timeout as `Error`, Investigate as `Investigate`, and NotRun and
+  NotExecuted as `NotRun`; Inconclusive stays a warning. The Markdown export (and the CI job summary) carries the
+  same columns, the reasons and the report link.
+- In append-only output, `TestRunText.Heartbeat(heartbeat, snapshot, glyphs)` writes a progress line with the
+  problems so far when the `ProgressHeartbeat` says one is due (see [CI progress](#ci-progress-heartbeat)).
+
+### CI progress heartbeat
+
+A long run in a CI log shows nothing between failures. `ProgressHeartbeat` writes one plain line every `Every` items
+or every `Interval` (30 seconds by default), and in Azure Pipelines also moves the task's progress with
+`##vso[task.setprogress]`. GitHub Actions and GitLab CI have no progress command, so there it is only the line.
+
+```csharp
+var heartbeat = new ProgressHeartbeat("Checks").Every(100);
+foreach (Check check in checks) {
+    Run(check);
+    heartbeat.Update(++done, checks.Count, failed > 0 ? failed + " failed" : null);
+}
+// Checks: 300/1200 (25%) · 4 failed · 00:01:12
+```
+
+`ContinuousIntegration.ReportProgress(percent, label)` sets the Azure progress on its own and returns false elsewhere.
+Use the heartbeat only for append-only output; an interactive terminal draws a live view instead.
+
+### When another component owns the screen
+
+A full-screen dashboard that is not a ConsoleMonster session (a host's own display, another library's TUI) can declare
+that it owns the screen. Until the scope ends, console output from every thread uses stream mode: live views, progress
+and dashboards write append-only lines, and prompts that redraw do not start, so nothing draws over the owner's frames.
+
+```csharp
+using (Terminal.UseScreenOwner("Maester dashboard")) {
+    RunChecks();   // ConsoleMonster progress inside writes stream lines
+}
+```
+
+`Terminal.ScreenOwner` names the current owner. Plain output stays plain, and output sent to another target (a
+recording, `Use-ConsoleTarget`) or a session given its own `Profile` or `Output` is not affected. For a child process,
+`CONSOLEMONSTER_MODE=stream` does the same. ConsoleMonster's own live frames are written as synchronized updates
+(DEC mode 2026), so a terminal that supports them never shows a half-drawn frame; terminals that do not ignore it.
 ## Errors and exceptions
 
 ```powershell
@@ -1026,6 +1093,39 @@ Show-ConsoleApp -Title 'Settings' -Content { $matrix }
 honours the caller's `-WhatIf` (preview only, `$false`) and `-Confirm:$false` or `-Force` (no question). In C#:
 `ObjectDiff.Compare(before, after, options)`, `new ChangeView(changes)` and `ChangePreview.Confirm(changes)`.
 
+## Assessment dashboards
+
+`RunDashboard` draws a declared run (`RunTracker` over `RunItem`s) in a bounded height: totals, the work running now,
+the queued work, groups and the problems so far. Assessment runs add a few parts:
+
+- **Outcomes.** Items finish as Pass, Fail, Warn or Skip, and also Error, Investigate or NotRun; the counts line shows
+  the new ones once they happen and the problems list includes errors and results to investigate. `RunItem.Group` is
+  the category, `RunItem.Target` the scope, and `RunItem.Severity` the item's band.
+- **Workers.** `Workers = 4` reads "3 of 4 workers busy" and shows idle worker slots. `StartItem(index, phase)` on a
+  running item changes its phase in place.
+- **Category × target map.** `ShowMap = true` draws one row per category and one cell per target, coloured by the worst
+  outcome there. The targets head their columns (numbered, with a key below, when the names do not fit) and each row
+  label ends with the category's progress, so the group rows are left out. A suffix every target shares
+  (`.corp.example`) is left out of the column names and shown once in the title, a shared prefix is left out too when the
+  names stay unique, and a map without room for at least one row of cells is left out entirely. Categories that do not
+  fit are counted as "+N more rows". `CellMap.Cell(row, column, state)` with `ShowColumnLabels` builds the same grid for
+  any widget.
+- **Counts.** Passed and the totals always show; failed, errored, warning, to investigate, skipped and not run appear
+  once they happen, in the singular for one. "Up next" and "Problems so far" count every item in their titles, so the
+  rows list items only, and a blank row separates the parts when the height allows (the gaps go first when it does not).
+- **Host sections.** `Section(title, widget, priority)` or `Section(title, snapshot => widget, priority)` adds the host's
+  own part, such as a score so far. The dashboard fits every part into its height by priority: the running work (90),
+  the map (70), host sections (50 by default), groups (30) and queued work (20). When the height runs out, lower
+  priorities shrink first and then drop out; the totals and pinned problems always stay.
+- **Worst first.** `Distribution.WorstFirst` ranks buckets by state, then count, and `Add(label, count, state, detail)`
+  adds a short note after the count, which makes a "where it hurts" section.
+
+```csharp
+RunDashboard dashboard = new RunDashboard(tracker) { Title = "Assessment", Workers = 4, ShowMap = true }
+    .Section("Score so far", snapshot => new TextBlock(Score(snapshot) + " / 100 · " + snapshot.Done + " of " + snapshot.Total + " checks scored"), 60)
+    .Section("Where it hurts", snapshot => WorstGroups(snapshot), 40);
+```
+
 ## Rewinding runs
 
 ```powershell
@@ -1215,6 +1315,52 @@ UTF-8 file, `-Writer` a TextWriter, `-Target` any target, and with none of them 
 ```powershell
 Use-ConsoleTarget -Path .\report.txt -Width 120 { $servers | Show-ConsoleTable; Write-ConsoleText -Markup '[pass]done[/]' }
 $text = Use-ConsoleTarget -Width 80 { Get-Service | Select-Object -First 5 | Show-ConsoleTable }
+```
+
+### Standard error, redirected and plain profiles
+
+Warnings and errors that must not mix with data go to standard error with the same capability decisions as standard
+output: `Terminal.WriteError(widget)` and `Terminal.WriteErrorMarkupLine(markup)` write there, and
+`using (Terminal.Use(Terminal.ErrorTarget)) { ... }` sends a whole block. When standard error is redirected it gets the
+redirected profile (no colour, word markers, whole lines); on a terminal it keeps the console's colours and glyphs.
+
+```csharp
+Terminal.WriteError(new StatusList().Add("Development build, not licensed for production", StatusKind.Warn));
+```
+
+A host that needs "this profile, but redirected" or "but plain" asks the profile instead of building one by hand:
+`profile.WithRedirectedOutput()` gives what detection gives a redirected stream (stream mode, no colour, no VT or links,
+the Basic glyph tier at most, an unknown width), and `profile.WithPlainOutput()` what `CONSOLEMONSTER_MODE=plain` gives
+(ASCII lines without colour or escape sequences).
+
+Two rules keep logs readable:
+
+- **Whole lines when the width is unknown.** Redirected output without `COLUMNS` has no real width
+  (`TerminalProfile.IsWidthKnown` is false; `Width` is only the layout default of 80). Line widgets (status lists, text
+  blocks, facts) are then printed at the width their lines need, never wrapped or cut, so a log line stays one line.
+  Tables, panels and charts still lay out at the default width; set `COLUMNS` (or `WithSize`) to choose it. Interactive
+  output and redirected output with `COLUMNS` keep the real width for everything.
+- **One marker set per profile.** Status lists, status lines and status cells in tables take their marker from the
+  profile's glyph tier: redirected output gets the Basic tier (`▲ warning`), plain output and non-Unicode code pages get
+  ASCII (`[WARN] warning`). Two hosts writing to one log show the same marker only when they use the same profile, so a
+  host derives its second destination with `WithRedirectedOutput()` or `WithPlainOutput()` rather than choosing a tier
+  itself. `CONSOLEMONSTER_STATUS_MARKERS=words` gives word markers on every tier.
+
+### Command-line help
+
+`HelpView` draws a `HelpTopic` with a `CommandLineHelp` the way a command-line tool's `--help` reads. Set `Program` to
+the executable name: each usage line starts with it, drawn as the command, so `Usage` can hold just the forms. Options
+(`HelpParameter`) can be grouped under headings with `Group`, show an optional value as `--report [path]` with
+`ValueOptional`, and take a literal `Syntax` when the generated `names <type>` does not fit.
+
+```csharp
+HelpTopic topic = new HelpTopic("run") {
+    Synopsis = "Runs an assessment against a forest.",
+    CommandLine = new CommandLineHelp { Program = "testimox", Usage = "run [options] <forest>" }
+};
+topic.Parameters.Add(new HelpParameter("-report") { Type = "path", ValueOptional = true, Group = "Output", Description = "Writes the HTML report." });
+topic.Parameters.Add(new HelpParameter("-rule") { Syntax = "--rule <name>[,<name>...]", Group = "Selection", Description = "Runs only these rules." });
+Terminal.Write(new HelpView(topic));
 ```
 
 ## Command-line tools with System.CommandLine

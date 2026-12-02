@@ -178,7 +178,7 @@ namespace ConsoleMonster.Live {
 
         /// <summary>An item finished.</summary>
         /// <param name="index">Its position (0-based).</param>
-        /// <param name="outcome">Pass, Fail, Warn or Skip.</param>
+        /// <param name="outcome">Pass, Fail, Warn, Skip, Error, Investigate or NotRun.</param>
         /// <param name="label">Its label.</param>
         /// <param name="duration">How long it took.</param>
         /// <param name="message">The error message of a failed item, or null.</param>

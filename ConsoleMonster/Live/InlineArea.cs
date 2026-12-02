@@ -90,7 +90,7 @@ namespace ConsoleMonster.Live {
                 throw new ArgumentNullException(nameof(frame));
             }
             StringBuilder sb = new StringBuilder(4096);
-            sb.Append(Esc).Append("?2026h");
+            sb.Append(Rendering.SynchronizedUpdate.Begin);
             Place place = Locate();
             if (place.Found && !place.Foreign) {
                 // Nothing was written after the area: back to its first row and draw over it.
@@ -121,7 +121,7 @@ namespace ConsoleMonster.Live {
                 // The area shrank: erase the old rows below the new last row.
                 sb.Append(Esc).Append('J');
             }
-            sb.Append(Esc).Append("?2026l");
+            sb.Append(Rendering.SynchronizedUpdate.End);
             _writer.Write(sb.ToString());
             _writer.Flush();
         }

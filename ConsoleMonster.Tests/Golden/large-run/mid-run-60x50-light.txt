@@ -31,7 +31,7 @@
 ────────────────────────────────────────────────────────────
 Fleet checks  ━━━━━━━━━━━━━━━━━━━━────────────  64%  137/214
 Elapsed 1m 40s · ETA 1m 37s · 47.2/min  ▂▂▂▂▂▃▃▅▆▇▇▁
- ✓ 125 pass · ✗ 4 fail · ▲ 3 warn · – 5 skip
+ ✓ 125 passed · ✗ 4 failed · ▲ 3 warnings · – 5 skipped
 Running now · 8 workers
   ⠼ DNS records 138 · node-10 · collecting             4.0s
   ⠼ Free disk space 139 · node-11 · evaluating         3.8s
@@ -42,9 +42,9 @@ Running now · 8 workers
   ⠼ Time synchronisation 144 · node-16 · collecting    2.8s
   ⠼ Directory replication 145 · node-01 · evaluating   2.6s
 Up next · 69 queued
-  DNS records 146 · node-02 · + 68 queued
+  DNS records 146 · node-02
 Groups · 4 categories
-Problems so far · 7 · + 5 more
+Problems so far · 7
 ✗ Directory replication 137 · node-09: Endpoint did not ans…
 ✗ Volume permissions 103 · node-07: Endpoint did not answer…
 p log · f all · g groups · ? help

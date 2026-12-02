@@ -61,7 +61,7 @@ namespace ConsoleMonster.Widgets {
         /// <returns>The text.</returns>
         public static string Grouped(double value) => IsFinite(value) ? value.ToString("#,0", CultureInfo.InvariantCulture) : "-";
 
-        /// <summary>Formats a fraction (0-1) as a whole percentage: 64%.</summary>
+        /// <summary>Formats a fraction (0-1) as a whole percentage: 64%. A share above zero but under 1% reads <c>&lt;1%</c>.</summary>
         /// <param name="fraction">The fraction.</param>
         /// <returns>The text.</returns>
         public static string Percent(double fraction) {
@@ -70,8 +70,14 @@ namespace ConsoleMonster.Widgets {
             }
             double clamped = Math.Max(0, Math.Min(1, fraction));
             // Whole percents round down (99.9% done is not 100%), past binary noise: 29 of 100 is 29%, not 28%.
-            return Math.Floor(clamped * 100 + 1e-9).ToString("0", CultureInfo.InvariantCulture) + "%";
+            double whole = Math.Floor(clamped * 100 + 1e-9);
+            return Share((int)whole, clamped > 0, clamped < 1);
         }
+
+        // A whole percent that never hides a share: something that is there is not 0% ("<1%"), and something short of the
+        // whole is not 100% (">99%").
+        internal static string Share(int whole, bool any, bool partial) =>
+            whole <= 0 && any ? "<1%" : whole >= 100 && partial ? ">99%" : whole.ToString("0", CultureInfo.InvariantCulture) + "%";
 
         /// <summary>Formats a duration compactly: 850ms, 12.4s, 1m 12s, 1h 02m.</summary>
         /// <param name="duration">The duration.</param>

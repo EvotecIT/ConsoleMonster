@@ -271,20 +271,43 @@ namespace ConsoleMonster {
             TerminalProfile p = profile ?? GetCurrentProfile();
             writer = writer ?? Target.Writer;
             RenderContext context = CreateContext(p, theme);
+            int width = LineWidth(widget, p, context);
             Live.LiveSession? owner = writer == null ? ConsoleOwner : null;
             if (owner != null) {
-                Live.ConsoleWriteBlock prepared = new Live.ConsoleWriteBlock(RenderChunks(widget, p.Width, context));
+                Live.ConsoleWriteBlock prepared = new Live.ConsoleWriteBlock(RenderChunks(widget, width, context));
                 if (!owner.TryWriteAbove(prepared) && !owner.TryWriteFallback(prepared)) { WritePrepared(prepared, p, writer); }
                 return;
             }
             lock (WriteGate) {
                 using (ITerminalOutput output = CreateOutput(p, writer)) {
-                    foreach (CellBuffer block in RenderChunks(widget, p.Width, context)) {
+                    foreach (CellBuffer block in RenderChunks(widget, width, context)) {
                         output.WriteBlock(block);
                     }
                 }
                 writer?.Flush();
             }
+        }
+
+        // The widest a line widget is laid out when the destination width is unknown.
+        private const int MaxLineWidth = 16384;
+
+        // The most cells a widened line block may take: a block is one dense buffer, so a long log with one very long line
+        // keeps the default width instead of allocating width × height cells.
+        internal const int MaxLineCells = 4 * 1024 * 1024;
+
+        // Redirected output without COLUMNS has no real width (TerminalProfile.IsWidthKnown): line widgets (status lists,
+        // text, facts) take the width their lines need, so a log line is never wrapped or cut at the layout default.
+        // Tables, panels and charts still lay out at the profile's width, and so does centred or right-aligned text, which
+        // measures as wide as it may be and would otherwise be pushed thousands of columns to the right.
+        internal static int LineWidth(IWidget widget, TerminalProfile profile, RenderContext context) {
+            if (profile.IsWidthKnown || profile.Mode == OutputMode.Interactive || !(widget is Widgets.ILineFlow)
+                || (widget is Widgets.TextBlock text && text.Alignment != HorizontalAlignment.Left)) {
+                return profile.Width;
+            }
+            Size natural = widget.Measure(new Constraints(MaxLineWidth), context);
+            int width = Math.Max(profile.Width, Math.Min(MaxLineWidth, natural.Width));
+            // Widening also widens every row of the block, so the block as a whole stays within MaxLineCells.
+            return (long)width * Math.Max(1, natural.Height) > MaxLineCells ? Math.Max(profile.Width, MaxLineCells / Math.Max(1, natural.Height)) : width;
         }
 
         /// <summary>

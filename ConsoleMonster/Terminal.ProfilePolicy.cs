@@ -22,8 +22,9 @@ namespace ConsoleMonster {
 
         internal static TerminalProfile ApplyProfilePolicy(TerminalProfile profile) => AccessibilityPolicy.Resolve(ProfilePolicy.Value?.Invoke(profile) ?? profile);
 
+        // Screen ownership applies last, so a host policy that asks for interactive output cannot draw over the owner.
         internal static TerminalProfile GetTargetProfile(ITerminalTarget target) =>
-            ApplyProfilePolicy(target is ConsoleTarget ? GetConsoleProfile() : target.Profile);
+            target is ConsoleTarget ? ApplyScreenOwner(ApplyProfilePolicy(GetConsoleProfile())) : ApplyProfilePolicy(target.Profile);
 
         private sealed class ProfilePolicyScope : IDisposable {
             private readonly Func<TerminalProfile, TerminalProfile>? _previous;

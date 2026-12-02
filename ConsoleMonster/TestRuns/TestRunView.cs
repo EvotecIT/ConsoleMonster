@@ -33,7 +33,7 @@ namespace ConsoleMonster.TestRuns {
         /// <returns>False once the run passed.</returns>
         public bool TryGetTaskbarProgress(out Output.TaskbarState state, out double fraction) {
             TestRunSnapshot snapshot = _run.Snapshot();
-            bool failed = snapshot.IncompleteReason != null || snapshot.Failed > 0 || snapshot.BlockFailures > 0;
+            bool failed = snapshot.IncompleteReason != null || snapshot.Failed > 0 || snapshot.BlockFailures > 0 || snapshot.Errors > 0;
             fraction = snapshot.Total.HasValue && snapshot.Total.Value > 0 ? Math.Min(1, snapshot.Done / (double)snapshot.Total.Value) : (snapshot.IsFinished ? 1 : double.NaN);
             if (snapshot.IsFinished && !failed) {
                 state = Output.TaskbarState.Clear;
@@ -117,6 +117,8 @@ namespace ConsoleMonster.TestRuns {
             return new Dashboard(Title ?? Text.Markup.Escape(context.Labels.TestsTitle), body) {
                 Detail = snapshot.IncompleteReason ?? (status == StatusKind.Running ? context.Labels.TestsStatusRunning
                     : status == StatusKind.Fail ? context.Labels.TestsStatusFailed
+                    : status == StatusKind.Error ? context.Labels.TestsStatusErrored
+                    : status == StatusKind.Investigate ? context.Labels.TestsStatusInvestigate
                     : status == StatusKind.Warn ? context.Labels.TestsStatusInconclusive : context.Labels.TestsStatusPassed),
                 Status = status,
                 ShowElapsed = true
@@ -166,13 +168,19 @@ namespace ConsoleMonster.TestRuns {
             bar.Progress(snapshot.Done, snapshot.Total ?? 0);
             Localization.WidgetLabels labels = context.Labels;
             bar.Counter(labels.FailedCount, snapshot.Failed, StatusKind.Fail);
+            if (snapshot.Errors > 0) {
+                bar.Counter(labels.ErrorCount, snapshot.Errors, StatusKind.Error);
+            }
             bar.Counter(labels.TestsPassedCount, snapshot.Passed, StatusKind.Pass);
+            if (snapshot.Investigate > 0) {
+                bar.Counter(labels.InvestigateCount, snapshot.Investigate, StatusKind.Investigate);
+            }
             bar.Counter(labels.SkippedCount, snapshot.Skipped, StatusKind.Skip);
             if (snapshot.Inconclusive > 0) {
                 bar.Counter(labels.TestsInconclusiveCount, snapshot.Inconclusive, StatusKind.Warn);
             }
             if (snapshot.NotRun > 0) {
-                bar.Counter(labels.TestsNotRunCount, snapshot.NotRun, StatusKind.Skip);
+                bar.Counter(labels.TestsNotRunCount, snapshot.NotRun, StatusKind.NotRun);
             }
             if (snapshot.BlockFailures > 0) {
                 bar.Counter(snapshot.BlockFailures == 1 ? labels.TestsOneBlockFailed : labels.TestsManyBlocksFailed, snapshot.BlockFailures, StatusKind.Fail);
@@ -223,7 +231,10 @@ namespace ConsoleMonster.TestRuns {
                 lane.Value = container.Done;
                 lane.Passed = container.Passed;
                 lane.Failed = container.Failed;
-                lane.Skipped = container.Skipped + container.NotRun;
+                lane.Errors = container.Errors;
+                lane.Investigate = container.Investigate;
+                lane.Skipped = container.Skipped;
+                lane.NotRun = container.NotRun;
                 lane.Warned = container.Inconclusive;
                 lane.Status = container.Status;
                 lane.Started = container.Started;

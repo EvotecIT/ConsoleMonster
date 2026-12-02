@@ -33,7 +33,7 @@ namespace ConsoleMonster.Widgets {
         /// <summary>Captured output and completion events. Entries stream to scrollback while its retained history stays bounded.</summary>
         public LogRegion Log { get; } = new LogRegion("run-log") { ShowElapsed = false, Scrollback = true, Capacity = 1000 };
         /// <inheritdoc />
-        public IReadOnlyList<IWidget> Children => new IWidget[] { Log };
+        public IReadOnlyList<IWidget> Children => new IWidget[] { Log }.Concat(_sections.Where(s => s.Content != null).Select(s => s.Content!)).ToArray();
         /// <inheritdoc />
         public Size Measure(Constraints constraints, RenderContext context) => new Size(constraints.MaxWidth, Math.Min(constraints.MaxHeight, 20));
         /// <inheritdoc />
@@ -45,16 +45,18 @@ namespace ConsoleMonster.Widgets {
             }
             RunSnapshot snapshot = _tracker.Snapshot();
             List<IWidget> rows = Header(snapshot, context, region.Width);
-            RunItemSnapshot[] problems = snapshot.Items.Where(i => i.Status == StatusKind.Fail || i.Status == StatusKind.Warn)
-                .OrderBy(i => i.Status == StatusKind.Fail ? 0 : 1).ThenByDescending(i => i.CompletionOrder).ToArray();
+            RunItemSnapshot[] problems = snapshot.Items.Where(i => IsProblem(i.Status))
+                .OrderBy(i => ProblemRank(i.Status)).ThenBy(i => SeverityRank(i)).ThenByDescending(i => i.CompletionOrder).ToArray();
             RunItemSnapshot[] running = snapshot.Items.Where(i => i.Status == StatusKind.Running).ToArray();
             RunItemSnapshot[] next = snapshot.Items.Where(i => i.Status == StatusKind.Pending).ToArray();
             if (region.Height <= 3) {
                 ViewFacts totals = new ViewFacts();
                 if (region.Height > 1) { totals.Add(Title); }
                 totals.Add(snapshot.Done.ToString("N0", context.Culture) + "/" + snapshot.Total.ToString("N0", context.Culture), label: string.Empty);
-                totals.Add(new ViewFact(snapshot.Failed.ToString("N0", context.Culture), "fail", role: snapshot.Failed == 0 ? ThemeToken.Muted : ThemeToken.Fail));
-                totals.Add(new ViewFact(snapshot.Warned.ToString("N0", context.Culture), "warn", role: snapshot.Warned == 0 ? ThemeToken.Muted : ThemeToken.Warn));
+                // The outcomes that need attention, each once it happens.
+                foreach (var pair in new[] { (StatusKind.Fail, snapshot.Failed), (StatusKind.Error, snapshot.Errors), (StatusKind.Investigate, snapshot.Investigate), (StatusKind.Warn, snapshot.Warned) }) {
+                    if (pair.Item2 > 0) { totals.Add(CountFact(pair.Item1, pair.Item2, null, pair.Item1.ToToken(), context)); }
+                }
                 totals.Render(region.Sub(0, 0, region.Width, 1), context);
                 if (region.Height == 1) { return; }
                 if (region.Height == 3) { Line(running.Length + " running · " + next.Length + " queued", ThemeToken.Muted).Render(region.Sub(0, 1, region.Width, 1), context); }
@@ -65,7 +67,7 @@ namespace ConsoleMonster.Widgets {
             if (region.Height < 7) {
                 List<IWidget> compact = new List<IWidget> {
                     Label(Title + " · " + snapshot.Done + "/" + snapshot.Total + " · " + (snapshot.Total > 0 ? 100 * snapshot.Done / snapshot.Total : 100) + "%"),
-                    Counts(snapshot, context, compact: true, includeGlyphs: false),
+                    Counts(snapshot, context, includeGlyphs: false),
                     Line(running.Length + " running · " + next.Length + " queued · ETA " + (snapshot.Remaining.HasValue ? NumberFormat.Duration(snapshot.Remaining.Value) : "--"), ThemeToken.Muted),
                     Label("Problems · " + problems.Length)
                 };
@@ -77,39 +79,25 @@ namespace ConsoleMonster.Widgets {
                 return;
             }
             int problemRows = Math.Min(Math.Max(1, region.Height - 5 - (ShowKeys ? 1 : 0)), problems.Length == 0 ? 1 : Math.Min(3, problems.Length + 1));
-            // Reserve totals and pinned problems first. Group details can trade queued preview rows for available height.
-            int spare = Math.Max(0, region.Height - rows.Count - problemRows - 2 - (ShowKeys ? 1 : 0));
-            int columns = region.Width >= 100 ? 2 : 1;
-            int needed = (running.Length + columns - 1) / columns;
-            int activeRows = Math.Min(spare, needed);
-            spare -= activeRows;
-            IGrouping<string, RunItemSnapshot>[] groups = snapshot.Items.Where(i => i.Item.Group.Length > 0).GroupBy(i => i.Item.Group).ToArray();
-            int groupRows = ShowGroups && groups.Length > 0 && spare > 0 ? (spare >= groups.Length + 1 ? groups.Length + 1 : 1) : 0;
-            int nextRows = Math.Min(3, Math.Min(next.Length, Math.Max(0, spare - groupRows)));
-            spare -= nextRows;
-            rows.Add(Label("Running now · " + running.Length + " workers"));
-            for (int i = 0; i < activeRows; i++) {
-                string spin = context.Glyphs.SpinnerFrames[(int)(context.Tick % context.Glyphs.SpinnerFrames.Count)];
-                rows.Add(new ActiveRow(running.Skip(i * columns).Take(columns).ToArray(), spin));
-            }
-            rows.Add(Label("Up next · " + next.Length + " queued"));
-            foreach (RunItemSnapshot item in next.Take(nextRows)) { rows.Add(Line("  " + ItemName(item), ThemeToken.Muted)); }
-            if (nextRows > 0 && next.Length > nextRows) { rows[rows.Count - 1] = Line("  " + ItemName(next[nextRows - 1]) + " · + " + (next.Length - nextRows) + " queued", ThemeToken.Muted); }
-            if (groupRows > 0) {
-                if (groupRows > 1) {
-                    rows.Add(Label("Groups"));
-                    foreach (IGrouping<string, RunItemSnapshot> group in groups) { rows.Add(new GroupRow(group.Key, group.ToArray())); }
-                } else { rows.Add(Label("Groups · " + groups.Length + " categories")); }
-            }
-            int hidden = Math.Max(0, problems.Length - (problemRows - 1));
-            List<IWidget> pinned = new List<IWidget> { Label("Problems so far · " + problems.Length + (hidden > 0 ? " · + " + hidden + " more" : "")) };
+            // Reserve totals and pinned problems first; the parts between them share the rest by priority.
+            // A row widget takes the lines it needs: the counts wrap onto a second line when their words do not fit.
+            int RowHeight(IWidget row) => row is StackedRows stacked ? stacked.Height : Math.Max(1, row.Measure(new Constraints(region.Width), context).Height);
+            int spare = Math.Max(0, region.Height - rows.Sum(RowHeight) - problemRows - (ShowKeys ? 1 : 0));
+            rows.AddRange(Blocks(snapshot, running, next, spare, region.Width, context));
+            // The title counts every problem, as "Up next" counts every queued item, so the rows show problems only.
+            List<IWidget> pinned = new List<IWidget> { SectionTitle("Problems so far · " + problems.Length) };
             int visible = Math.Max(0, problemRows - 1);
             foreach (RunItemSnapshot item in problems.Take(visible)) {
                 pinned.Add(Problem(item, context));
             }
             int y = 0;
             int beforePinned = Math.Max(0, region.Height - pinned.Count - (ShowKeys && region.Height > 7 ? 1 : 0));
-            foreach (IWidget row in rows.Take(beforePinned)) { row.Render(region.Sub(0, y++, region.Width, 1), context); }
+            foreach (IWidget row in rows) {
+                int height = Math.Min(RowHeight(row), beforePinned - y);
+                if (height <= 0) { break; }
+                row.Render(region.Sub(0, y, region.Width, height), context);
+                y += height;
+            }
             foreach (IWidget row in pinned) { if (y < region.Height) { row.Render(region.Sub(0, y++, region.Width, 1), context); } }
             if (ShowKeys && y < region.Height) {
                 string keys = ShowHelp ? "p pause/resume log · f problems only · g groups · ? help" : "p log" + (LogPaused ? " paused" : "") + " · f " + (ProblemsOnly ? "problems" : "all") + " · g groups · ? help";
@@ -122,23 +110,55 @@ namespace ConsoleMonster.Widgets {
             List<IWidget> rows = new List<IWidget> {
                 new HeaderRow(Title, snapshot),
                 new RateRow(snapshot, "Elapsed " + NumberFormat.Duration(snapshot.Elapsed) + " · ETA " + eta + " · " + (snapshot.Rate * 60).ToString("0.0", CultureInfo.InvariantCulture) + "/min", ShowTrend),
-                Counts(snapshot, context, width < 80)
+                Counts(snapshot, context)
             };
             return rows;
         }
 
-        internal static IWidget Counts(RunSnapshot snapshot, RenderContext context, bool compact = false, bool includeGlyphs = true) {
+        // Every layout words its counts in the render language ("3 failed", "1 errored").
+        internal static IWidget Counts(RunSnapshot snapshot, RenderContext context, bool includeGlyphs = true) {
             ViewFacts facts = new ViewFacts();
-            foreach (var pair in new[] { (StatusKind.Pass, snapshot.Passed, "passed"), (StatusKind.Fail, snapshot.Failed, "failed"), (StatusKind.Warn, snapshot.Warned, "warnings"), (StatusKind.Skip, snapshot.Skipped, "skipped") }) {
-                string label = compact ? (pair.Item1 == StatusKind.Warn ? "warn" : pair.Item1.ToString().ToLowerInvariant()) : pair.Item3;
-                facts.Add(new ViewFact(pair.Item2.ToString("N0", context.Culture), label, caption: includeGlyphs ? context.Glyphs.StatusSymbol(pair.Item1) : null, role: pair.Item2 == 0 ? ThemeToken.Muted : pair.Item1.ToToken()));
+            foreach (var pair in new[] { (StatusKind.Pass, snapshot.Passed), (StatusKind.Fail, snapshot.Failed), (StatusKind.Error, snapshot.Errors), (StatusKind.Warn, snapshot.Warned), (StatusKind.Investigate, snapshot.Investigate), (StatusKind.Skip, snapshot.Skipped), (StatusKind.NotRun, snapshot.NotRun) }) {
+                // Passed always shows; every other outcome only once it happens.
+                if (pair.Item2 == 0 && pair.Item1 != StatusKind.Pass) { continue; }
+                string? caption = includeGlyphs ? context.Glyphs.StatusSymbol(pair.Item1) : null;
+                ThemeToken role = pair.Item2 == 0 ? ThemeToken.Muted : pair.Item1.ToToken();
+                facts.Add(CountFact(pair.Item1, pair.Item2, caption, role, context));
             }
             return facts;
         }
 
+        // A count with its word in the render language, singular or plural ("1 warning", "3 warnings").
+        internal static ViewFact CountFact(StatusKind status, int count, string? caption, ThemeToken role, RenderContext context) {
+            Localization.WidgetLabels labels = context.Labels;
+            string format;
+            switch (status) {
+                case StatusKind.Pass: format = labels.TestsPassedCount; break;
+                case StatusKind.Fail: format = labels.FailedCount; break;
+                case StatusKind.Error: format = labels.ErrorCount; break;
+                case StatusKind.Warn: format = labels.Warnings(count); break;
+                case StatusKind.Investigate: format = labels.InvestigateCount; break;
+                case StatusKind.Skip: format = labels.SkippedCount; break;
+                case StatusKind.NotRun: format = labels.TestsNotRunCount; break;
+                default: format = "{0}"; break;
+            }
+            string number = count.ToString("N0", context.Culture);
+            // A label that puts the number first keeps the bold count and its word; another word order stays whole.
+            return format.StartsWith("{0} ", StringComparison.Ordinal)
+                ? new ViewFact(number, format.Substring(4), caption: caption, role: role)
+                : new ViewFact(Localization.WidgetLabels.Format(format, number), string.Empty, caption: caption, role: role);
+        }
+
+        // A section title in the Title role (bold, the text colour), so it stands apart from the muted rows below it.
+        internal static IWidget SectionTitle(string text) => new TextBlock(Markup.Escape(text)) { IsMarkup = true, Role = ThemeToken.Title, Overflow = TextOverflow.Ellipsis };
         internal static IWidget Label(string text) => new TextBlock("[bold]" + Markup.Escape(text) + "[/]") { IsMarkup = true, Role = ThemeToken.Muted, Overflow = TextOverflow.Ellipsis };
         internal static IWidget Line(string text, ThemeToken role = ThemeToken.Text) => new TextBlock(Markup.Escape(text)) { IsMarkup = true, Role = role, Overflow = TextOverflow.Ellipsis };
         internal static string ItemName(RunItemSnapshot item) => item.Item.DisplayName;
-        internal static IWidget Problem(RunItemSnapshot item, RenderContext context) => Line(context.Glyphs.StatusSymbol(item.Status) + " " + ItemName(item) + (item.Detail.Length > 0 ? ": " + item.Detail : ""), item.Status == StatusKind.Fail ? ThemeToken.Fail : ThemeToken.Warn);
+        internal static IWidget Problem(RunItemSnapshot item, RenderContext context) => Line(context.Glyphs.StatusSymbol(item.Status) + " " + ItemName(item) + (item.Detail.Length > 0 ? ": " + item.Detail : ""), item.Status.ToToken());
+        internal static bool IsProblem(StatusKind status) => status == StatusKind.Fail || status == StatusKind.Warn || status == StatusKind.Error || status == StatusKind.Investigate;
+        // Failures first, then checks that could not run, results to investigate and warnings; the newest first within each.
+        internal static int ProblemRank(StatusKind status) => status == StatusKind.Fail ? 0 : status == StatusKind.Error ? 1 : status == StatusKind.Investigate ? 2 : 3;
+        // Within one outcome, the most severe item first (RunItem.Severity); items without a severity come last.
+        internal static int SeverityRank(RunItemSnapshot item) => TestRuns.TestOutcomes.Rank(item.Severity);
     }
 }

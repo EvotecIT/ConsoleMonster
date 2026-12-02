@@ -6113,7 +6113,7 @@ Invoke-ConsoleHeadless @headlessOptions</dev:code>
     </command:details>
     <maml:description>
       <maml:para>In GitHub Actions, Azure Pipelines and GitLab CI, failures produce source-position annotations where supported, capped at ten per invocation with an overflow count. The results table and failures are added to the GitHub or Azure job summary unless NoJobSummary is set. GitLab has no annotation or job-summary API, so failures remain ordinary log lines. Native Pester result, throw and exit policies are applied after the summary.</maml:para>
-      <maml:para>Takes the parameters of Invoke-Pester (Path, ExcludePath, TagFilter, ExcludeTagFilter, FullNameFilter, Container, Output, CI, PassThru) or a -Configuration (a PesterConfiguration or a hashtable), and runs Pester 5 or 6, imported when first needed. While the tests run, an inline area (or the full screen with -FullScreen) shows the run totals and the clock, the test files as lanes with passed, failed and skipped counts, the running test, and with -FullScreen the failures (expected against actual, the file and line as a link), the slowest tests and a histogram of durations. When the run ends a table of results by file, the failures and the totals are written to the scrollback, and -ExportHtml saves the final dashboard. In redirected output, jobs and CI logs the output is one line per failure and a summary line. Pester's result object is returned with -PassThru (or Run.PassThru), Run.Throw and Run.Exit (-CI) are applied after the summary, and Write-Host output from tests appears above the inline area. Pester has no public reporter API, so the live view uses Pester's internal plugin steps through a guarded adapter; when the internals are not what it expects (or with Run.Parallel or Output None) Pester runs unchanged with its own output and the summary table follows. Works on Windows PowerShell 5.1 and PowerShell 7.</maml:para>
+      <maml:para>Takes the parameters of Invoke-Pester (Path, ExcludePath, TagFilter, ExcludeTagFilter, FullNameFilter, Container, Output, CI, PassThru) or a -Configuration (a PesterConfiguration or a hashtable), and runs Pester 5 or 6, imported when first needed. While the tests run, an inline area (or the full screen with -FullScreen) shows the run totals and the clock, the test files as lanes with passed, failed and skipped counts, the running test, and with -FullScreen the failures (expected against actual, the file and line as a link), the slowest tests and a histogram of durations. When the run ends a table of results by file, the failures and the totals are written to the scrollback, and -ExportHtml saves the final dashboard and ends the summary with its path. In redirected output, jobs and CI logs the output is one line per failure, a progress line every 30 seconds (with the task progress in Azure Pipelines) and a summary line. Pester's result object is returned with -PassThru (or Run.PassThru), Run.Throw and Run.Exit (-CI) are applied after the summary, and Write-Host output from tests appears above the inline area. Pester has no public reporter API, so the live view uses Pester's internal plugin steps through a guarded adapter; when the internals are not what it expects (or with Run.Parallel or Output None) Pester runs unchanged with its own output and the summary table follows. Works on Windows PowerShell 5.1 and PowerShell 7.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Simple">
@@ -6169,7 +6169,7 @@ Invoke-ConsoleHeadless @headlessOptions</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ExportHtml</maml:name>
           <maml:description>
-            <maml:para>Saves the final dashboard as an HTML page.</maml:para>
+            <maml:para>Saves the final dashboard as an HTML page; the summary ends with its path, a link where the terminal supports links.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -6311,7 +6311,7 @@ Invoke-ConsoleHeadless @headlessOptions</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ExportHtml</maml:name>
           <maml:description>
-            <maml:para>Saves the final dashboard as an HTML page.</maml:para>
+            <maml:para>Saves the final dashboard as an HTML page; the summary ends with its path, a link where the terminal supports links.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -6434,7 +6434,7 @@ Invoke-ConsoleHeadless @headlessOptions</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ExportHtml</maml:name>
         <maml:description>
-          <maml:para>Saves the final dashboard as an HTML page.</maml:para>
+          <maml:para>Saves the final dashboard as an HTML page; the summary ends with its path, a link where the terminal supports links.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -11870,6 +11870,9 @@ Show-ConsoleApp @appOptions</dev:code>
             <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>StatusKind</maml:name>
@@ -12004,6 +12007,9 @@ Show-ConsoleApp @appOptions</dev:code>
           <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>StatusKind</maml:name>
@@ -14037,6 +14043,9 @@ New-ConsoleDiagram @diagramOptions | Show-Console</dev:code>
             <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>StatusKind</maml:name>
@@ -14128,6 +14137,9 @@ New-ConsoleDiagram @diagramOptions | Show-Console</dev:code>
           <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>StatusKind</maml:name>
@@ -14318,6 +14330,9 @@ New-ConsoleDiagram @diagramOptions | Show-Console</dev:code>
             <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>StatusKind</maml:name>
@@ -14432,6 +14447,9 @@ New-ConsoleDiagram @diagramOptions | Show-Console</dev:code>
           <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>StatusKind</maml:name>
@@ -17875,6 +17893,9 @@ Get-ConsoleDemo -Slug 'scheduled-tasks' | Select-Object -ExpandProperty Source</
             <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>StatusKind</maml:name>
@@ -18109,6 +18130,9 @@ Get-ConsoleDemo -Slug 'scheduled-tasks' | Select-Object -ExpandProperty Source</
           <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>StatusKind</maml:name>
@@ -22093,6 +22117,9 @@ Get-ConsoleDemo -Slug 'incident-workbench' | Select-Object -ExpandProperty Sourc
             <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>StatusKind</maml:name>
@@ -22350,6 +22377,9 @@ Get-ConsoleDemo -Slug 'incident-workbench' | Select-Object -ExpandProperty Sourc
           <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>StatusKind</maml:name>
@@ -22578,6 +22608,9 @@ Get-ConsoleDemo -Slug 'task-menu' | Select-Object -ExpandProperty Source</dev:co
             <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>StatusKind</maml:name>
@@ -22712,6 +22745,9 @@ Get-ConsoleDemo -Slug 'task-menu' | Select-Object -ExpandProperty Source</dev:co
             <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>StatusKind</maml:name>
@@ -22898,6 +22934,9 @@ Get-ConsoleDemo -Slug 'task-menu' | Select-Object -ExpandProperty Source</dev:co
           <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>StatusKind</maml:name>
@@ -35640,6 +35679,9 @@ Get-ConsoleDemo -Slug 'server-estate' | Select-Object -ExpandProperty Source</de
             <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>StatusKind</maml:name>
@@ -35961,6 +36003,9 @@ Get-ConsoleDemo -Slug 'server-estate' | Select-Object -ExpandProperty Source</de
           <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>StatusKind</maml:name>
@@ -40140,6 +40185,9 @@ Get-ConsoleSetting @settingOptions | Show-ConsoleTable</dev:code>
             <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>StatusKind</maml:name>
@@ -40329,6 +40377,9 @@ Get-ConsoleSetting @settingOptions | Show-ConsoleTable</dev:code>
           <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>StatusKind</maml:name>
@@ -42254,6 +42305,9 @@ Get-ConsoleFormatting</dev:code>
             <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>StatusKind</maml:name>
@@ -42289,6 +42343,9 @@ Get-ConsoleFormatting</dev:code>
             <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>StatusKind</maml:name>
@@ -42567,6 +42624,9 @@ Get-ConsoleFormatting</dev:code>
             <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>StatusKind</maml:name>
@@ -42641,6 +42701,9 @@ Get-ConsoleFormatting</dev:code>
             <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>StatusKind</maml:name>
@@ -42742,6 +42805,9 @@ Get-ConsoleFormatting</dev:code>
             <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>StatusKind</maml:name>
@@ -42816,6 +42882,9 @@ Get-ConsoleFormatting</dev:code>
             <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>StatusKind</maml:name>
@@ -42914,6 +42983,9 @@ Get-ConsoleFormatting</dev:code>
             <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>StatusKind</maml:name>
@@ -43282,6 +43354,9 @@ Get-ConsoleFormatting</dev:code>
           <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>StatusKind</maml:name>
@@ -43341,6 +43416,9 @@ Get-ConsoleFormatting</dev:code>
           <command:parameterValue required="false" variableLength="false">Info</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Investigate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NotRun</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>StatusKind</maml:name>

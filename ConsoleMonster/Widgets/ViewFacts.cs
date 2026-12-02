@@ -33,7 +33,7 @@ public sealed class ViewFact {
 /// The line under a default view that sums it up: <c>22 folders · 10 files · 117 KB</c>. Values are presented like table
 /// cells (sizes, durations, dates), a sparkline or bar value draws inline, and lines break only between facts.
 /// </summary>
-public sealed class ViewFacts : IWidget {
+public sealed class ViewFacts : IWidget, ILineFlow {
     internal int Indent { get; set; } = 1;
     private const int MaxSparkline = 40;
 

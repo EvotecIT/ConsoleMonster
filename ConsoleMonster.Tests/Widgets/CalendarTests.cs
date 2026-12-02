@@ -239,5 +239,18 @@ namespace ConsoleMonster.Tests.Widgets {
                 Assert.Contains("01", text);
             }
         }
+
+        [Fact]
+        public void AsciiMarkers_StatusesWithoutALetter_UseTheirStatusMarker() {
+            CalendarMark[] marks = {
+                new CalendarMark(new DateTime(2026, 10, 5), StatusKind.Unknown, "No evidence"),
+                new CalendarMark(new DateTime(2026, 10, 6), StatusKind.Error, "Check threw"),
+                new CalendarMark(new DateTime(2026, 10, 7), StatusKind.NotRun, "Not run")
+            };
+            string text = TestTerminal.RenderText(new Calendar(2026, 10, marks), 60, 0, ConsoleMonster.Capabilities.GlyphTier.Ascii);
+            Assert.Contains("05o", text);
+            Assert.Contains("06E", text);
+            Assert.Contains("07/", text);
+        }
     }
 }

@@ -556,7 +556,7 @@ The result of completed lane steps.
 Type: StatusKind
 Parameter Sets: Fields
 Aliases: None
-Possible values: Pending, Running, Pass, Fail, Warn, Skip, Info, Unknown, None
+Possible values: Pending, Running, Pass, Fail, Warn, Skip, Info, Unknown, None, Error, Investigate, NotRun
 
 Required: False
 Position: named
@@ -620,7 +620,7 @@ The replacement live status, such as Running, Pass, Warn or Fail.
 Type: StatusKind
 Parameter Sets: Fields, Cells, AppendCells, FlowNode, FlowEdge, Run
 Aliases: None
-Possible values: Pending, Running, Pass, Fail, Warn, Skip, Info, Unknown, None
+Possible values: Pending, Running, Pass, Fail, Warn, Skip, Info, Unknown, None, Error, Investigate, NotRun
 
 Required: False
 Position: named

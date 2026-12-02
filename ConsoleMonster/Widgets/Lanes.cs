@@ -160,6 +160,9 @@ namespace ConsoleMonster.Widgets {
             lane.Failed = snapshot.Failed;
             lane.Warned = snapshot.Warned;
             lane.Skipped = snapshot.Skipped;
+            lane.Errors = snapshot.Errors;
+            lane.Investigate = snapshot.Investigate;
+            lane.NotRun = snapshot.NotRun;
             lane.Started = snapshot.Started;
             lane.Finished = snapshot.Finished;
             if (snapshot.DetailText != null) { lane.DetailText = snapshot.DetailText; }
@@ -191,8 +194,8 @@ namespace ConsoleMonster.Widgets {
             bool warned = false;
             bool open = false;
             foreach (Lane lane in _lanes) {
-                failed |= lane.Status == StatusKind.Fail || lane.Failed > 0;
-                warned |= lane.Status == StatusKind.Warn || lane.Warned > 0;
+                failed |= lane.Status == StatusKind.Fail || lane.Status == StatusKind.Error || lane.Failed > 0 || lane.Errors > 0;
+                warned |= lane.Status == StatusKind.Warn || lane.Status == StatusKind.Investigate || lane.Warned > 0 || lane.Investigate > 0;
                 open |= !lane.IsFinished;
                 if (lane.Total > 0) {
                     total += lane.Total;
@@ -261,7 +264,7 @@ namespace ConsoleMonster.Widgets {
                     break;
                 case "complete":
                     Lane lane = Add(liveEvent.Key);
-                    string state = liveEvent.Status ?? (lane.Failed > 0 ? "fail" : lane.Warned > 0 ? "warn" : "pass");
+                    string state = liveEvent.Status ?? CompletedStatus(lane).ToString();
                     ApplyState(lane, state, liveEvent.Text, now);
                     break;
                 case "detail":
@@ -296,6 +299,15 @@ namespace ConsoleMonster.Widgets {
             return null;
         }
 
+        // A lane completed without a status takes its worst counted outcome; one whose items were all not run is not run.
+        private static StatusKind CompletedStatus(Lane lane) =>
+            lane.Failed > 0 ? StatusKind.Fail
+            : lane.Errors > 0 ? StatusKind.Error
+            : lane.Investigate > 0 ? StatusKind.Investigate
+            : lane.Warned > 0 ? StatusKind.Warn
+            : lane.NotRun > 0 && lane.Passed == 0 && lane.Skipped == 0 ? StatusKind.NotRun
+            : StatusKind.Pass;
+
         private static void ApplyAdvance(Lane lane, LiveEvent liveEvent, TimeSpan now) {
             double amount = liveEvent.Value == 0 ? 1 : liveEvent.Value;
             if (!lane.Started.HasValue) {
@@ -312,8 +324,17 @@ namespace ConsoleMonster.Widgets {
                     case StatusKind.Fail:
                         lane.Failed += steps;
                         break;
+                    case StatusKind.Error:
+                        lane.Errors += steps;
+                        break;
                     case StatusKind.Warn:
                         lane.Warned += steps;
+                        break;
+                    case StatusKind.Investigate:
+                        lane.Investigate += steps;
+                        break;
+                    case StatusKind.NotRun:
+                        lane.NotRun += steps;
                         break;
                     case StatusKind.Skip:
                         lane.Skipped += steps;
@@ -357,7 +378,10 @@ namespace ConsoleMonster.Widgets {
         private static string Counts(Lane lane) {
             Localization.WidgetLabels labels = Localization.WidgetLabels.Current;
             return Localization.WidgetLabels.Format(labels.StepCounts, lane.Passed.ToString(CultureInfo.InvariantCulture), lane.Failed.ToString(CultureInfo.InvariantCulture), lane.Warned.ToString(CultureInfo.InvariantCulture))
-                + (lane.Skipped > 0 ? ", " + Localization.WidgetLabels.Format(labels.SkippedCount, lane.Skipped.ToString(CultureInfo.InvariantCulture)) : string.Empty);
+                + (lane.Skipped > 0 ? ", " + Localization.WidgetLabels.Format(labels.SkippedCount, lane.Skipped.ToString(CultureInfo.InvariantCulture)) : string.Empty)
+                + (lane.Errors > 0 ? ", " + Localization.WidgetLabels.Format(labels.ErrorCount, lane.Errors.ToString(CultureInfo.InvariantCulture)) : string.Empty)
+                + (lane.Investigate > 0 ? ", " + Localization.WidgetLabels.Format(labels.InvestigateCount, lane.Investigate.ToString(CultureInfo.InvariantCulture)) : string.Empty)
+                + (lane.NotRun > 0 ? ", " + Localization.WidgetLabels.Format(labels.TestsNotRunCount, lane.NotRun.ToString(CultureInfo.InvariantCulture)) : string.Empty);
         }
     }
 }

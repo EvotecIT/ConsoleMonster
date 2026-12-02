@@ -18,7 +18,7 @@ namespace ConsoleMonster.Glyphs {
                 [BoxStyle.Ascii] = new BoxGlyphs(BoxStyle.Ascii, "+-+|+++++++"),
                 [BoxStyle.None] = new BoxGlyphs(BoxStyle.None, "           ")
             },
-            new[] { "·", "•", "✓", "×", "▲", "–", "•", "◌", "·" },
+            new[] { "·", "•", "✓", "×", "▲", "–", "•", "◌", "·", "‼", "?", "Ø" },
             new[] { "▏", "▎", "▍", "▌", "▋", "▊", "▉", "█" },
             new[] { "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█" },
             new[] { " ", "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█" },
@@ -39,7 +39,7 @@ namespace ConsoleMonster.Glyphs {
                 [BoxStyle.Ascii] = new BoxGlyphs(BoxStyle.Ascii, "+-+|+++++++"),
                 [BoxStyle.None] = new BoxGlyphs(BoxStyle.None, "           ")
             },
-            new[] { "·", "•", "√", "×", "▲", "–", "•", "○", "·" },
+            new[] { "·", "•", "√", "×", "▲", "–", "•", "○", "·", "‼", "?", "Ø" },
             new[] { "", "", "", "▌", "▌", "▌", "▌", "█" },
             new[] { "", "", "", "▄", "▄", "▄", "▄", "█" },
             new[] { " ", "░", "▒", "▓", "█" },
@@ -60,7 +60,7 @@ namespace ConsoleMonster.Glyphs {
                 [BoxStyle.Ascii] = new BoxGlyphs(BoxStyle.Ascii, "+-+|+++++++"),
                 [BoxStyle.None] = new BoxGlyphs(BoxStyle.None, "           ")
             },
-            new[] { ".", "i", "+", "x", "!", "-", "i", "o", "." },
+            new[] { ".", "i", "+", "x", "!", "-", "i", "o", ".", "E", "?", "/" },
             new[] { "", "", "", "", "", "", "", "#" },
             new[] { "", "", "", ".", ".", ".", ".", "#" },
             new[] { " ", ".", ":", "-", "=", "+", "*", "#", "@" },

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Capabilities;
 using ConsoleMonster.Glyphs;
@@ -213,11 +214,17 @@ namespace ConsoleMonster.Widgets {
         private void DrawCollapsed(Region region, RenderContext context) {
             Localization.WidgetLabels labels = context.Labels;
             int failed = 0;
+            int errors = 0;
+            int investigate = 0;
             TimeSpan? first = null;
             TimeSpan? last = null;
             foreach (Lane lane in _lanes) {
                 if (lane.Status == StatusKind.Fail) {
                     failed++;
+                } else if (lane.Status == StatusKind.Error) {
+                    errors++;
+                } else if (lane.Status == StatusKind.Investigate) {
+                    investigate++;
                 }
                 if (lane.Started.HasValue && (!first.HasValue || lane.Started.Value < first.Value)) {
                     first = lane.Started;
@@ -226,7 +233,7 @@ namespace ConsoleMonster.Widgets {
                     last = lane.Finished;
                 }
             }
-            StatusKind overall = failed > 0 ? StatusKind.Fail : StatusKind.Pass;
+            StatusKind overall = StatusKinds.Worst(_lanes.Select(lane => lane.Status));
             string marker = context.Glyphs.StatusSymbol(overall);
             region.Write(0, 0, marker, context.Style(overall));
             string count = _lanes.Count.ToString(CultureInfo.InvariantCulture);
@@ -235,6 +242,12 @@ namespace ConsoleMonster.Widgets {
                 : Localization.WidgetLabels.Format(labels.DoneCount, count);
             if (failed > 0) {
                 text += " " + context.Glyphs.Get(Glyph.Dot) + " " + Localization.WidgetLabels.Format(labels.FailedCount, failed.ToString(CultureInfo.InvariantCulture));
+            }
+            if (errors > 0) {
+                text += " " + context.Glyphs.Get(Glyph.Dot) + " " + Localization.WidgetLabels.Format(labels.ErrorCount, errors.ToString(CultureInfo.InvariantCulture));
+            }
+            if (investigate > 0) {
+                text += " " + context.Glyphs.Get(Glyph.Dot) + " " + Localization.WidgetLabels.Format(labels.InvestigateCount, investigate.ToString(CultureInfo.InvariantCulture));
             }
             region.Write(2, 0, TextWrapper.Truncate(text, Math.Max(1, region.Width - 2), context.Ellipsis), context.Style(ThemeToken.Muted));
         }
@@ -359,81 +372,5 @@ namespace ConsoleMonster.Widgets {
                 region.Write(x, y, TextWrapper.Truncate(RichLines.Line(richDetail, detail, muted, context), detailWidth, context.Ellipsis));
             }
         }
-
-        private CountLayout ResolveCounts(RenderContext context) {
-            IGlyphSet g = context.Glyphs;
-            bool ascii = g.Tier == GlyphTier.Ascii;
-            string pass = ascii ? "P" : g.Get(Glyph.Check);
-            string fail = ascii ? "F" : g.Get(Glyph.Cross);
-            string warn = CountSkipped ? (ascii ? "S" : g.Get(Glyph.Skip)) : ascii ? "W" : g.Get(Glyph.Warning);
-            int passed = 0;
-            int failed = 0;
-            int warned = 0;
-            double total = 0;
-            foreach (Lane lane in _lanes) {
-                passed = Math.Max(passed, lane.Passed);
-                failed = Math.Max(failed, lane.Failed);
-                warned = Math.Max(warned, CountSkipped ? lane.Skipped : lane.Warned);
-                total = Math.Max(total, lane.Total);
-            }
-            // A lane can never count more steps than its total, so a known total reserves every column from the first frame.
-            int totalWidth = total > 0 ? CountWidth((int)Math.Min(int.MaxValue, Math.Ceiling(total)), context) : 0;
-            return new CountLayout(
-                pass, Resolve(_passColumn, pass, CountWidth(passed, context), totalWidth),
-                fail, Resolve(_failColumn, fail, CountWidth(failed, context), totalWidth),
-                warn, Resolve(_warnColumn, warn, CountWidth(warned, context), totalWidth));
-        }
-
-        private static int Resolve(StatColumn column, string symbol, int countWidth, int totalWidth) {
-            int symbolWidth = DisplayWidth.Measure(symbol) + 1;
-            return column.Resolve(symbolWidth + countWidth, symbolWidth, totalWidth > 0 ? symbolWidth + totalWidth : 0);
-        }
-
-        private static int CountWidth(int value, RenderContext context) => DisplayWidth.Measure(value.ToString("N0", context.Culture));
-
-        private void DrawCounts(Region region, int x, int y, Lane lane, CountLayout counts, RenderContext context) {
-            if (lane.Status == StatusKind.Pending && lane.Value == 0) {
-                return;
-            }
-            Style muted = context.Style(ThemeToken.Muted);
-            x = DrawCount(region, x, y, counts.PassSymbol, counts.PassWidth, lane.Passed, muted, context);
-            x = DrawCount(region, x + 1, y, counts.FailSymbol, counts.FailWidth, lane.Failed, lane.Failed > 0 ? context.Style(ThemeToken.Fail) : muted, context);
-            int third = CountSkipped ? lane.Skipped : lane.Warned;
-            DrawCount(region, x + 1, y, counts.WarnSymbol, counts.WarnWidth, third, third > 0 ? context.Style(CountSkipped ? ThemeToken.Skip : ThemeToken.Warn) : muted, context);
-        }
-
-        private int DrawCount(Region region, int x, int y, string symbol, int width, int value, Style style, RenderContext context) {
-            int symbolWidth = DisplayWidth.Measure(symbol);
-            region.Write(x, y, symbol + " ", style, width);
-            StatColumn.Write(region, x + symbolWidth + 1, y, width - symbolWidth - 1, value.ToString("N0", context.Culture), style, CountColumn.Alignment);
-            return x + width;
-        }
-
-        /// <summary>The resolved count columns for one frame: symbol and total width per column.</summary>
-        private readonly struct CountLayout {
-            internal CountLayout(string passSymbol, int passWidth, string failSymbol, int failWidth, string warnSymbol, int warnWidth) {
-                PassSymbol = passSymbol;
-                PassWidth = passWidth;
-                FailSymbol = failSymbol;
-                FailWidth = failWidth;
-                WarnSymbol = warnSymbol;
-                WarnWidth = warnWidth;
-            }
-
-            internal string PassSymbol { get; }
-
-            internal int PassWidth { get; }
-
-            internal string FailSymbol { get; }
-
-            internal int FailWidth { get; }
-
-            internal string WarnSymbol { get; }
-
-            internal int WarnWidth { get; }
-
-            internal int Width => PassWidth == 0 ? 0 : PassWidth + 1 + FailWidth + 1 + WarnWidth;
-
-            internal static CountLayout Hidden => new CountLayout(string.Empty, 0, string.Empty, 0, string.Empty, 0);
-        }    }
+    }
 }

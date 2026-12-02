@@ -175,7 +175,7 @@ namespace ConsoleMonster.Capabilities {
             decisions.Add("size: " + width.ToString(CultureInfo.InvariantCulture) + "x" + height.ToString(CultureInfo.InvariantCulture) + (env.IsOutputRedirected ? " (COLUMNS/LINES or defaults)" : " (visible window or defaults)"));
             return new TerminalProfile(color, glyphs, mode, width, height, kind, vt,
                 env.IsOutputRedirected, env.IsConsoleHandle, ci, env.ConsoleFontFace, decisions.AsReadOnly(), widths, probeWidths, themeMode, culture, hyperlinks) {
-                WidthFromColumns = columns > 0, ImageSupport = images, ImageSource = imageSource,
+                WidthFromColumns = columns > 0, WidthIsDefault = env.IsOutputRedirected && columns <= 0, ImageSupport = images, ImageSource = imageSource,
                 TextCodePage = TextCodePage(glyphs, glyphReason, widths)
             }.WithAccessibility(accessible, reducedMotion).WithBorder(border).WithStatusMarkers(markers).WithDensity(density).WithPalette(palette);
         }

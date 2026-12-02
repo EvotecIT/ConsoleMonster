@@ -27,8 +27,8 @@ namespace ConsoleMonster.Live {
             if (update == null) { throw new ArgumentNullException(nameof(update)); }
             if (update.Index < 0 || update.Index >= run.Snapshot().Total) { throw new ArgumentOutOfRangeException(nameof(update.Index)); }
             if (update.Duration < TimeSpan.Zero) { throw new ArgumentOutOfRangeException(nameof(update.Duration)); }
-            if (update.Status != StatusKind.Running && update.Status != StatusKind.Pass && update.Status != StatusKind.Fail && update.Status != StatusKind.Warn && update.Status != StatusKind.Skip) {
-                throw new ArgumentException("A run state must be Running, Pass, Fail, Warn or Skip.", nameof(update.Status));
+            if (update.Status != StatusKind.Running && !RunTracker.IsTerminal(update.Status)) {
+                throw new ArgumentException("A run state must be Running, Pass, Fail, Warn, Skip, Error, Investigate or NotRun.", nameof(update.Status));
             }
             if (update.Status == StatusKind.Running) { run.Started(update.Index, update.Label); }
             else { run.Finished(update.Index, update.Status, update.Detail, update.Duration); }

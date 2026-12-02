@@ -117,6 +117,14 @@ namespace ConsoleMonster.Live {
                 if (cleanup) { FinishStop(); }
                 throw;
             }
+            // An owner may have taken the screen after this session resolved its profile and before it claimed the console.
+            // A handover that fails stops the session, as any other start failure does.
+            try {
+                Terminal.GiveScreenToOwner(this);
+            } catch {
+                Stop();
+                throw;
+            }
         }
 
         // Measures emoji, ZWJ, flag and ambiguous widths once per process on the alternate screen (samples are erased and

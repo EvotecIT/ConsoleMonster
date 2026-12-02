@@ -51,6 +51,9 @@ namespace ConsoleMonster.Styling {
                 case StatusKind.Pending:
                 case StatusKind.Skip: return Tone.Muted;
                 case StatusKind.None: return Tone.None;
+                case StatusKind.Error: return Tone.Named("gap");
+                case StatusKind.Investigate: return Tone.Warning;
+                case StatusKind.NotRun: return Tone.Muted;
                 default: return Tone.Neutral;
             }
         }

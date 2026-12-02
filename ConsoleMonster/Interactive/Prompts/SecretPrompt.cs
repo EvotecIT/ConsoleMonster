@@ -34,6 +34,25 @@ namespace ConsoleMonster.Interactive {
         /// <inheritdoc />
         public override string Describe(string value) => "••••••••";
 
+        /// <summary>
+        /// Asks for the secret and returns it as a read-only <see cref="System.Security.SecureString"/>, for APIs that take
+        /// one (credentials, certificate stores). The answer is edited as text first, so this is a type for those APIs, not
+        /// stronger protection than <see cref="Prompt{T}.Show"/>.
+        /// </summary>
+        /// <param name="options">Options.</param>
+        /// <param name="cancellationToken">Cancels the prompt.</param>
+        /// <returns>The secret.</returns>
+        public System.Security.SecureString ShowSecure(InteractiveOptions? options = null, CancellationToken cancellationToken = default) => ToSecure(Show(options, cancellationToken));
+
+        internal static System.Security.SecureString ToSecure(string text) {
+            System.Security.SecureString secure = new System.Security.SecureString();
+            foreach (char c in text) {
+                secure.AppendChar(c);
+            }
+            secure.MakeReadOnly();
+            return secure;
+        }
+
         internal string? Validate(string text, PromptLabels labels) {
             if (text.Length == 0) {
                 return Required ? labels.Required : null;

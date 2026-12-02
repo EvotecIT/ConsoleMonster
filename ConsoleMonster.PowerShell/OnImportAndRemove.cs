@@ -18,7 +18,11 @@ public class OnModuleImportAndRemove : IModuleAssemblyInitializer, IModuleAssemb
 
     // Separate so ConsoleMonster.dll is first needed after the resolver above is in place.
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    private static void UseSettings() => ConsoleMonster.PowerShell.ConsoleSettingOutput.UseThemeFileLoader();
+    private static void UseSettings() {
+        ConsoleMonster.PowerShell.ConsoleSettingOutput.UseThemeFileLoader();
+        // Overflow footers may point a PowerShell user at Format-Table and Format-List.
+        ConsoleMonster.Output.HostHints.UsePowerShell();
+    }
 
     /// <inheritdoc />
     public void OnRemove(PSModuleInfo module) {

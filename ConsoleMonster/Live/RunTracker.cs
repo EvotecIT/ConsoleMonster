@@ -70,6 +70,15 @@ namespace ConsoleMonster.Live {
                     case StatusKind.Skip:
                         Skipped++;
                         break;
+                    case StatusKind.Error:
+                        Errors++;
+                        break;
+                    case StatusKind.Investigate:
+                        Investigate++;
+                        break;
+                    case StatusKind.NotRun:
+                        NotRun++;
+                        break;
                 }
             }
         }
@@ -80,7 +89,7 @@ namespace ConsoleMonster.Live {
         /// <summary>The running items, oldest first.</summary>
         public IReadOnlyList<RunActivity> Running { get; }
 
-        /// <summary>The failed and timed-out items, in the order they finished.</summary>
+        /// <summary>The failed, errored and timed-out items, in the order they finished.</summary>
         public IReadOnlyList<RunFailure> Failures { get; }
 
         /// <summary>The run time (fixed once finished).</summary>
@@ -101,6 +110,15 @@ namespace ConsoleMonster.Live {
         /// <summary>Items skipped (not run because the run stopped).</summary>
         public int Skipped { get; }
 
+        /// <summary>Items that could not run to a verdict (<see cref="StatusKind.Error"/>).</summary>
+        public int Errors { get; }
+
+        /// <summary>Items to investigate (<see cref="StatusKind.Investigate"/>).</summary>
+        public int Investigate { get; }
+
+        /// <summary>Items deliberately not run (<see cref="StatusKind.NotRun"/>).</summary>
+        public int NotRun { get; }
+
         /// <summary>Items in total.</summary>
         public int Total => States.Count;
 
@@ -112,7 +130,7 @@ namespace ConsoleMonster.Live {
         public int Retried { get; private set; }
 
         /// <summary>Items finished, whatever the outcome.</summary>
-        public int Done => Passed + Failed + Warned + Skipped;
+        public int Done => Passed + Failed + Warned + Skipped + Errors + Investigate + NotRun;
     }
 
     /// <summary>
@@ -197,7 +215,7 @@ namespace ConsoleMonster.Live {
 
         /// <summary>An item finished.</summary>
         /// <param name="index">The item's position (0-based).</param>
-        /// <param name="outcome">Pass, Fail, Warn or Skip.</param>
+        /// <param name="outcome">Pass, Fail, Warn, Skip, Error, Investigate or NotRun.</param>
         /// <param name="label">Its label (for the failures list).</param>
         /// <param name="message">The error message of a failed item, or null.</param>
         /// <param name="timedOut">Whether it ran out of time.</param>
@@ -214,7 +232,7 @@ namespace ConsoleMonster.Live {
         private void FinishedCore(int index, StatusKind outcome, string label, string? message, bool timedOut) {
             _states[index] = outcome;
             _running.Remove(index);
-            if (outcome == StatusKind.Fail) { _failures.Add(new RunFailure(index, label ?? string.Empty, message ?? string.Empty, timedOut)); }
+            if (outcome == StatusKind.Fail || outcome == StatusKind.Error) { _failures.Add(new RunFailure(index, label ?? string.Empty, message ?? string.Empty, timedOut)); }
         }
 
         /// <summary>The run ended: items never started count as skipped and the clock stops.</summary>

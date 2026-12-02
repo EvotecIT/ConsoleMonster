@@ -169,11 +169,12 @@ public sealed class GroupedRows<T> : IWidget {
             layout.Groups.Add(lines);
         }
         if (collapsed > 0) {
-            layout.Notes.Add(FrameText.Line("[muted]" + FrameText.Number(collapsed, context) + " " + FrameText.Escape(HealthyWord + " " + (collapsed == 1 ? Noun : PluralNoun ?? Noun + "s")) + " not listed " + FrameText.Dot(context)
-                + " $ConsoleViewLengthPreference = 'Full' lists every row[/]", context));
+            layout.Notes.Add(FrameText.Line("[muted]" + FrameText.Number(collapsed, context) + " " + FrameText.Escape(HealthyWord + " " + (collapsed == 1 ? Noun : PluralNoun ?? Noun + "s")) + " not listed"
+                + (Output.HostHints.PowerShell ? " " + FrameText.Dot(context) + " $ConsoleViewLengthPreference = 'Full' lists every row" : string.Empty) + "[/]", context));
         }
         long hidden = _items.Count - collapsed - printed;
-        if (hidden > 0) layout.Notes.Add(FrameText.Line("[muted]+" + FrameText.Number(hidden, context) + " more " + FrameText.Dot(context) + " pipe to Format-Table for every row[/]", context));
+        if (hidden > 0) layout.Notes.Add(FrameText.Line("[muted]+" + FrameText.Number(hidden, context) + " more"
+            + (Output.HostHints.PowerShell ? " " + FrameText.Dot(context) + " pipe to Format-Table for every row" : string.Empty) + "[/]", context));
         return layout;
     }
 

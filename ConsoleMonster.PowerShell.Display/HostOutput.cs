@@ -32,6 +32,11 @@ namespace ConsoleMonster.PowerShell.Display {
     /// cmdlet's pipeline thread (from BeginProcessing, ProcessRecord or EndProcessing), as for any host write.
     /// </summary>
     public static class HostOutput {
+        // Cmdlets in other modules write through this class, so their overflow footers give PowerShell advice too.
+        static HostOutput() {
+            ConsoleMonster.Output.HostHints.UsePowerShell();
+        }
+
         private static readonly string[] HostTags = { "PSHOST" };
 
         /// <summary>Writes a widget once, through the route the cmdlet's host needs.</summary>

@@ -30,15 +30,25 @@ namespace ConsoleMonster.Widgets {
             var groups = snapshot.Items.Where(i => i.Item.Group.Length > 0).GroupBy(i => i.Item.Group).ToArray();
             if (groups.Length > 0) {
                 Table table = new Table { CardsBelow = 80 };
-                table.Column("Group"); table.Column("Done"); table.Column("Passed"); table.Column("Failed"); table.Column("Warnings"); table.Column("Skipped");
+                // The same outcomes as the live group rows, in their order: the everyday four always, and errors, results to
+                // investigate and not-run items as columns only when some group has them.
+                var outcomes = new[] {
+                    (Styling.StatusKind.Pass, "Passed"), (Styling.StatusKind.Fail, "Failed"), (Styling.StatusKind.Error, "Errors"), (Styling.StatusKind.Warn, "Warnings"),
+                    (Styling.StatusKind.Investigate, "Investigate"), (Styling.StatusKind.Skip, "Skipped"), (Styling.StatusKind.NotRun, "Not run")
+                }.Where(o => o.Item1 != Styling.StatusKind.Error && o.Item1 != Styling.StatusKind.Investigate && o.Item1 != Styling.StatusKind.NotRun
+                    || groups.Any(g => g.Any(i => i.Status == o.Item1))).ToArray();
+                table.Column("Group"); table.Column("Done");
+                foreach (var outcome in outcomes) { table.Column(outcome.Item2); }
                 foreach (var group in groups) {
-                    table.Row(Markup.Escape(group.Key), group.Count(i => RunTracker.IsTerminal(i.Status)) + "/" + group.Count(), TableCell.FromValue(group.Count(i => i.Status == Styling.StatusKind.Pass)), TableCell.FromValue(group.Count(i => i.Status == Styling.StatusKind.Fail)), TableCell.FromValue(group.Count(i => i.Status == Styling.StatusKind.Warn)), TableCell.FromValue(group.Count(i => i.Status == Styling.StatusKind.Skip)));
+                    List<TableCell> cells = new List<TableCell> { Markup.Escape(group.Key), group.Count(i => RunTracker.IsTerminal(i.Status)) + "/" + group.Count() };
+                    foreach (var outcome in outcomes) { cells.Add(TableCell.FromValue(group.Count(i => i.Status == outcome.Item1))); }
+                    table.Row(cells.ToArray());
                 }
                 rows.Add(RunDashboard.Label("Groups"));
                 rows.Add(table);
             }
-            var problems = snapshot.Items.Where(i => i.Status == Styling.StatusKind.Fail || i.Status == Styling.StatusKind.Warn)
-                .OrderBy(i => i.Status == Styling.StatusKind.Fail ? 0 : 1).ThenBy(i => i.CompletionOrder).ToArray();
+            var problems = snapshot.Items.Where(i => RunDashboard.IsProblem(i.Status))
+                .OrderBy(i => RunDashboard.ProblemRank(i.Status)).ThenBy(RunDashboard.SeverityRank).ThenBy(i => i.CompletionOrder).ToArray();
             if (problems.Length > 0) {
                 // Each problem keeps its entire message. Table's narrow cards wrap rather than hiding detail columns.
                 Table table = new Table { CardsBelow = 160, ShowKeyField = true };

@@ -22,7 +22,7 @@ namespace ConsoleMonster.Output {
         public string Name => "console";
 
         /// <inheritdoc />
-        public TerminalProfile Profile => Terminal.GetConsoleProfile();
+        public TerminalProfile Profile => Terminal.ApplyScreenOwner(Terminal.GetConsoleProfile());
 
         /// <inheritdoc />
         public ITheme? Theme => null;

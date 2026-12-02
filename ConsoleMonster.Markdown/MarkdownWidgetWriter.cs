@@ -34,16 +34,22 @@ namespace ConsoleMonster.Markdown {
                 else { foreach (TreeNode node in tree.Root.Children) { Node(output, node, 0, presenter); } }
                 output.Append('\n');
             } else if (widget is TestRuns.TestRunSummary summary) {
-                Table(output, summary.FileTable(), context);
-                if (summary.ShowFailures && summary.Snapshot.Failures.Count > 0) {
-                    Heading(output, context.Labels.TestsFailures);
-                    output.Append("| Test | Message | File | Line |\n| :--- | :--- | :--- | ---: |\n");
-                    foreach (TestRuns.TestRecord failure in summary.Snapshot.Failures.Take(summary.MaxFailures)) {
-                        Row(output, new[] { Escape(string.Join(" / ", failure.Blocks.Concat(new[] { failure.Name }))), Escape(failure.Message ?? ""), Escape(failure.File ?? ""), failure.Line.ToString(System.Globalization.CultureInfo.InvariantCulture) }, false);
-                    }
-                    output.Append('\n');
+                if (summary.Snapshot.Containers.Count > 0 || summary.Snapshot.Groups.Count > 0) {
+                    Table(output, summary.ResultTable(), context);
+                }
+                foreach (StyledLine reason in summary.ReasonLines(context)) {
+                    if (reason.PlainText.Trim().Length > 0) { output.Append(Prose(reason.PlainText.Trim())).Append("\n\n"); }
+                }
+                if (summary.ShowFailures) {
+                    TestList(output, context.Labels.TestsFailures, summary.Snapshot.Failures, summary.MaxFailures);
+                    TestList(output, context.Labels.TestsToInvestigate, summary.Snapshot.Investigations, summary.MaxFailures);
                 }
                 output.Append(Prose(TestRuns.TestRunText.SummaryLine(summary.Snapshot, context.Glyphs))).Append("\n\n");
+                if (!string.IsNullOrEmpty(summary.ReportPath)) {
+                    string? link = TestRuns.TestRunSummary.ReportLink(summary.ReportPath!);
+                    string label = Prose(context.Labels.TestsReport) + ": ";
+                    output.Append(link == null ? label + Prose(summary.ReportPath!) : label + "[" + Prose(summary.ReportPath!) + "](" + link.Replace(" ", "%20").Replace("(", "%28").Replace(")", "%29") + ")").Append("\n\n");
+                }
             } else if (widget is TextBlock text) {
                 output.Append(Prose(text.IsMarkup ? Plain(text.Content, context) : text.Content)).Append("\n\n");
             } else if (widget is IContainer container && Transparent(widget)) {
@@ -127,6 +133,17 @@ namespace ConsoleMonster.Markdown {
             source?.HasValue == true && source.Value is string raw && (presenter == null || presenter is TextPresenter || presenter is AutoPresenter)
                 ? raw : string.Join("\n", cell.Lines.Select(line => line.PlainText));
         private static string Plain(string? markup, RenderContext context) => markup == null ? string.Empty : string.Join("\n", context.Markup(markup).Lines.Select(line => line.PlainText));
+        // A heading and a table of tests with their message and location (failures, results to investigate).
+        private static void TestList(StringBuilder output, string title, IReadOnlyList<TestRuns.TestRecord> records, int limit) {
+            if (records.Count == 0) { return; }
+            Heading(output, title);
+            output.Append("| Test | Message | File | Line |\n| :--- | :--- | :--- | ---: |\n");
+            foreach (TestRuns.TestRecord record in records.Take(limit)) {
+                Row(output, new[] { Escape(string.Join(" / ", record.Blocks.Concat(new[] { record.Name }))), Escape(record.Message ?? ""), Escape(record.File ?? ""), record.Line.ToString(System.Globalization.CultureInfo.InvariantCulture) }, false);
+            }
+            output.Append('\n');
+        }
+
         private static void Heading(StringBuilder output, string text) { if (text.Length > 0) { output.Append("### ").Append(Prose(text)).Append("\n\n"); } }
         private static void Row(StringBuilder output, IEnumerable<string> cells, bool bold) => output.Append("| ").Append(string.Join(" | ", cells.Select(cell => bold && cell.Length > 0 ? "**" + cell + "**" : cell))).Append(" |\n");
         // Encode user HTML before adding our own line-break markup. Escape backslashes first for literal \| sequences.

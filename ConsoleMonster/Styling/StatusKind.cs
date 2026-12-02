@@ -29,6 +29,18 @@ namespace ConsoleMonster.Styling {
         Unknown,
 
         /// <summary>No relationship or item exists.</summary>
-        None
+        None,
+
+        /// <summary>
+        /// The check could not run to a verdict: it threw, timed out or lacked a prerequisite. Distinct from
+        /// <see cref="Fail"/>, which is a verdict that something is wrong.
+        /// </summary>
+        Error,
+
+        /// <summary>Needs a human look: the evidence is there, but no automatic verdict applies.</summary>
+        Investigate,
+
+        /// <summary>Deliberately not executed (filtered out, not applicable, a dry run); a reason usually says why.</summary>
+        NotRun
     }
 }

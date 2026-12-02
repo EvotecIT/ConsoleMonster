@@ -26,5 +26,11 @@ namespace ConsoleMonster.Widgets {
 
         /// <summary>Right-aligned detail.</summary>
         public string? Detail { get; set; }
+
+        /// <summary>
+        /// Rows nested under this one, indented under its label (for example the objects behind a warning). A child with
+        /// <see cref="StatusKind.None"/> is a plain detail row with the neutral marker.
+        /// </summary>
+        public System.Collections.Generic.IList<StatusItem> Children { get; } = new System.Collections.Generic.List<StatusItem>();
     }
 }

@@ -12,6 +12,21 @@ using Xunit;
 namespace ConsoleMonster.Tests.Widgets;
 
 public sealed class BarCorrectionTests {
+    // A share that is there never reads 0%, and one short of the whole never reads 100%.
+    [Fact]
+    public void StackedBar_TinyAndNearlyWholeShares_ReadAsUnderOneAndOverNinetyNine() {
+        var bar = new StackedBar().Add("Passed", 998, ThemeToken.Pass).Add("Failed", 1, ThemeToken.Fail).Add("Errored", 1, ThemeToken.Fail);
+        string legend = TestingText(bar);
+        Assert.Matches(@"Errored\s+1\s+<1%", legend);
+        Assert.Matches(@"Passed\s+998\s+>99%", legend);
+        Assert.DoesNotContain(" 0%", legend);
+        Assert.Equal("<1%", NumberFormat.Percent(0.004));
+        Assert.Equal("0%", NumberFormat.Percent(0));
+        Assert.Equal("100%", NumberFormat.Percent(1));
+    }
+
+    private static string TestingText(ConsoleMonster.Layout.IWidget widget) => ConsoleMonster.Testing.TestTerminal.RenderText(widget, 100);
+
     [Fact]
     public void StackedBar_AdjacentEqualStatusFillsHaveOneCellBetweenThem() {
         foreach (ITheme theme in new[] { Theme.Dark, Theme.Light, Theme.ColorBlindSafe }) {

@@ -16,8 +16,8 @@ namespace ConsoleMonster.Widgets {
             }
             ParagraphsInto(rows, Topic.Description, context);
             Section(rows, context.Labels.HelpUsage, context);
-            rows.Add(Paragraph(Topic.CommandLine!.Usage, context, 2));
-            if (Topic.CommandLine.Commands.Count > 0) {
+            rows.Add(UsageLines(Topic.CommandLine!, context));
+            if (Topic.CommandLine!.Commands.Count > 0) {
                 Section(rows, context.Labels.HelpCommands, context);
                 int commandNameWidth = Topic.CommandLine.Commands.Max(command => DisplayWidth.Measure(command.Name));
                 bool firstCommandGroup = true;
@@ -43,18 +43,16 @@ namespace ConsoleMonster.Widgets {
             }
             if (ShowParameters && Topic.Parameters.Count > 0) {
                 Section(rows, context.Labels.HelpOptions, context);
-                List<(string, string, string?, string?)> entries = new List<(string, string, string?, string?)>();
-                foreach (HelpParameter parameter in Topic.Parameters) {
-                    List<string> names = new List<string>();
-                    names.AddRange(parameter.Aliases);
-                    names.Add(parameter.Named ? "-" + parameter.Name : "<" + parameter.Name + ">");
-                    string syntax = string.Join(", ", names.Distinct().OrderBy(n => n.Length).ThenBy(n => n, StringComparer.Ordinal));
-                    if (parameter.Named && !string.IsNullOrEmpty(parameter.Type)) {
-                        syntax += " <" + parameter.Type + ">";
-                    }
-                    entries.Add((syntax, (parameter.Required ? context.Labels.HelpRequired + " " : string.Empty) + parameter.Description, parameter.Named && string.IsNullOrEmpty(parameter.Type) ? null : parameter.Default, null));
+                List<(HelpParameter Parameter, string Syntax)> options = Topic.Parameters.Select(parameter => (parameter, OptionSyntax(parameter))).ToList();
+                int optionWidth = options.Max(option => DisplayWidth.Measure(option.Syntax));
+                bool firstOptionGroup = true;
+                foreach (IGrouping<string, (HelpParameter Parameter, string Syntax)> group in options.GroupBy(option => option.Parameter.Group ?? string.Empty)) {
+                    if (!firstOptionGroup) rows.Add(Blank(), LayoutSize.Fixed(1));
+                    firstOptionGroup = false;
+                    if (group.Key.Length > 0) rows.Add(new LineBlock(new[] { StyledLine.From(group.Key, context.Style(ThemeToken.Accent).With(TextDecoration.Bold)) }, 2, 2));
+                    rows.Add(new HelpColumns(group.Select(option => (option.Syntax, (option.Parameter.Required ? context.Labels.HelpRequired + " " : string.Empty) + option.Parameter.Description,
+                        option.Parameter.Named && string.IsNullOrEmpty(option.Parameter.Type) ? null : option.Parameter.Default, (string?)null)).ToList(), optionWidth));
                 }
-                rows.Add(new HelpColumns(entries));
             }
             if (ShowExamples && Topic.Examples.Count > 0) {
                 Section(rows, context.Labels.HelpExamples, context);
@@ -65,6 +63,35 @@ namespace ConsoleMonster.Widgets {
                 }
             }
             return rows;
+        }
+
+        // The aliases and name, shortest first, then the value placeholder: <type>, or [type] when the value is optional.
+        private static string OptionSyntax(HelpParameter parameter) {
+            if (!string.IsNullOrEmpty(parameter.Syntax)) return parameter.Syntax!;
+            List<string> names = new List<string>();
+            names.AddRange(parameter.Aliases);
+            names.Add(parameter.Named ? "-" + parameter.Name : "<" + parameter.Name + ">");
+            string syntax = string.Join(", ", names.Distinct().OrderBy(n => n.Length).ThenBy(n => n, StringComparer.Ordinal));
+            if (parameter.Named && !string.IsNullOrEmpty(parameter.Type)) {
+                syntax += parameter.ValueOptional ? " [" + parameter.Type + "]" : " <" + parameter.Type + ">";
+            }
+            return syntax;
+        }
+
+        // Each usage form on its own line; the program name, when known, leads it as the command.
+        private static IWidget UsageLines(CommandLineHelp help, RenderContext context) {
+            List<StyledLine> lines = new List<StyledLine>();
+            string? program = string.IsNullOrWhiteSpace(help.Program) ? null : help.Program!.Trim();
+            foreach (string raw in help.Usage.Replace("\r\n", "\n").Split('\n')) {
+                string line = raw.Trim();
+                if (program == null) { lines.Add(StyledLine.From(line, context.Style(ThemeToken.Text))); continue; }
+                // The program token ends at whitespace of any kind ("tool	--help"); "toolbox --help" is another word.
+                string rest = line == program ? string.Empty
+                    : line.Length > program.Length && line.StartsWith(program, StringComparison.Ordinal) && char.IsWhiteSpace(line[program.Length]) ? line.Substring(program.Length).TrimStart()
+                    : line;
+                lines.Add(new StyledLine(new[] { new TextSpan(program, context.Style(ThemeToken.Title)), new TextSpan(rest.Length == 0 ? string.Empty : " " + rest, context.Style(ThemeToken.Text)) }));
+            }
+            return new LineBlock(lines, 2, 2);
         }
 
         // Names and descriptions wrap independently. Long syntax moves above its description rather than stealing

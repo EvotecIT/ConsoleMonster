@@ -26095,6 +26095,14 @@
       "Disposition": "CSharpOnly"
     },
     {
+      "CSharpType": "ConsoleMonster.Frames.Distribution",
+      "Member": "WorstFirst",
+      "CSharpTypeName": "System.Boolean",
+      "Reason": "A script-built frame keeps this default; C# sets it, as module views do.",
+      "Alternative": "New-ConsoleDashboardFrame builds the frame from records; set this member from C# or a module's registered view.",
+      "Disposition": "CSharpOnly"
+    },
+    {
       "CSharpType": "ConsoleMonster.Frames.GroupedColumn`1",
       "Member": "AlignRight",
       "CSharpTypeName": "System.Boolean",
@@ -26232,6 +26240,14 @@
     },
     {
       "CSharpType": "ConsoleMonster.Help.CommandLineHelp",
+      "Member": "Program",
+      "CSharpTypeName": "System.String",
+      "Reason": "Command-line help for a C# application sets the program name that leads each usage line; PowerShell help comes from native Get-Help, which has no such field.",
+      "Alternative": "Show-ConsoleHelp renders the native command help as PowerShell defines it.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Help.CommandLineHelp",
       "Member": "Usage",
       "CSharpTypeName": "System.String",
       "Reason": "PowerShell reads Usage from native Get-Help/command metadata; C# application hosts construct their own help model.",
@@ -26288,6 +26304,14 @@
     },
     {
       "CSharpType": "ConsoleMonster.Help.HelpParameter",
+      "Member": "Group",
+      "CSharpTypeName": "System.String",
+      "Reason": "Command-line help for a C# application sets option group headings; PowerShell help comes from native Get-Help, which has no such field.",
+      "Alternative": "Show-ConsoleHelp renders the native command help as PowerShell defines it.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Help.HelpParameter",
       "Member": "Named",
       "CSharpTypeName": "System.Boolean",
       "Reason": "PowerShell reads Named from native Get-Help/command metadata; C# application hosts construct their own help model.",
@@ -26320,11 +26344,27 @@
     },
     {
       "CSharpType": "ConsoleMonster.Help.HelpParameter",
+      "Member": "Syntax",
+      "CSharpTypeName": "System.String",
+      "Reason": "Command-line help for a C# application sets a literal option syntax; PowerShell help comes from native Get-Help, which has no such field.",
+      "Alternative": "Show-ConsoleHelp renders the native command help as PowerShell defines it.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Help.HelpParameter",
       "Member": "Type",
       "CSharpTypeName": "System.String",
       "Reason": "PowerShell reads Type from native Get-Help/command metadata; C# application hosts construct their own help model.",
       "Alternative": "Show-ConsoleHelp reads the actual native command/help topic.",
       "Disposition": "RuntimeModel"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Help.HelpParameter",
+      "Member": "ValueOptional",
+      "CSharpTypeName": "System.Boolean",
+      "Reason": "Command-line help for a C# application sets optional option values; PowerShell help comes from native Get-Help, which has no such field.",
+      "Alternative": "Show-ConsoleHelp renders the native command help as PowerShell defines it.",
+      "Disposition": "CSharpOnly"
     },
     {
       "CSharpType": "ConsoleMonster.Help.HelpSyntax",
@@ -26882,10 +26922,26 @@
     },
     {
       "CSharpType": "ConsoleMonster.TestRuns.TestRunSummary",
+      "Member": "GroupLabel",
+      "CSharpTypeName": "System.String",
+      "Reason": "Names the group column of a C# assessment summary whose records carry groups; Pester records are grouped by file.",
+      "Alternative": "Invoke-ConsolePester owns its consistent final summary; custom C# test hosts can compose a summary widget.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.TestRuns.TestRunSummary",
       "Member": "MaxFailures",
       "CSharpTypeName": "System.Int32",
       "Reason": "Controls failure density in a custom embedded test summary; the PowerShell adapter selects its supported summary layout.",
       "Alternative": "Invoke-ConsolePester owns its consistent final summary; custom C# test hosts can compose a summary widget.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.TestRuns.TestRunSummary",
+      "Member": "ReportPath",
+      "CSharpTypeName": "System.String",
+      "Reason": "Links a report written by a C# test host; Invoke-ConsolePester sets it from -ExportHtml.",
+      "Alternative": "Use Invoke-ConsolePester -ExportHtml; custom C# test hosts can compose a summary widget.",
       "Disposition": "CSharpOnly"
     },
     {
@@ -27062,6 +27118,14 @@
       "CSharpTypeName": "System.Collections.Generic.IList`1[ConsoleMonster.Data.IMemberSource]",
       "Reason": "Native member-source implementations are the AOT/C# extension point; cmdlets install the canonical PSObject source.",
       "Alternative": "Use Show-Console’s representation/property options or the public ConsoleHostViews adapter for C# PowerShell hosts.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.CellMap",
+      "Member": "ShowColumnLabels",
+      "CSharpTypeName": "System.Boolean",
+      "Reason": "Column names exist only on a grid built from C# with CellMap.Cell(row, column, state); New-ConsoleCellMap builds positional maps.",
+      "Alternative": "Build the named grid in C#, or use RowLabels and Columns with New-ConsoleCellMap.",
       "Disposition": "CSharpOnly"
     },
     {
@@ -27263,6 +27327,14 @@
       "Reason": "PowerShell supplies the last native/pipeline outcome; a C# shell host supplies its own command result.",
       "Alternative": "Enable-ConsoleFormatting -Include Prompt obtains this data from the owning PowerShell session.",
       "Disposition": "RuntimeOwned"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.StatusItem",
+      "Member": "Children",
+      "CSharpTypeName": "System.Collections.Generic.IList`1[ConsoleMonster.Widgets.StatusItem]",
+      "Reason": "Nested rows are added from C# with StatusList.Child; PowerShell status records stay one level.",
+      "Alternative": "Build the status list in C# or a module's registered view when rows need nested details.",
+      "Disposition": "CSharpOnly"
     },
     {
       "CSharpType": "ConsoleMonster.Widgets.TextBlock",
@@ -30848,6 +30920,7 @@
     "ConsoleMonster.Widgets.Rule",
     "ConsoleMonster.Widgets.RunCompletion",
     "ConsoleMonster.Widgets.RunDashboard",
+    "ConsoleMonster.Widgets.RunDashboardSection",
     "ConsoleMonster.Widgets.RunProgress",
     "ConsoleMonster.Widgets.RunSummary",
     "ConsoleMonster.Widgets.RunView",
@@ -31925,6 +31998,36 @@
       "Parameter": "InputObject",
       "Reason": "The parent record field Skipped supplies this typed item member.",
       "RecordField": "Skipped"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.Lane",
+      "Member": "Errors",
+      "MemberId": "ConsoleMonster.Widgets.Lane.Errors",
+      "CSharpTypeName": "System.Int32",
+      "Command": "New-ConsoleLanes",
+      "Parameter": "InputObject",
+      "Reason": "The parent record field Errors supplies this typed item member.",
+      "RecordField": "Errors"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.Lane",
+      "Member": "Investigate",
+      "MemberId": "ConsoleMonster.Widgets.Lane.Investigate",
+      "CSharpTypeName": "System.Int32",
+      "Command": "New-ConsoleLanes",
+      "Parameter": "InputObject",
+      "Reason": "The parent record field Investigate supplies this typed item member.",
+      "RecordField": "Investigate"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.Lane",
+      "Member": "NotRun",
+      "MemberId": "ConsoleMonster.Widgets.Lane.NotRun",
+      "CSharpTypeName": "System.Int32",
+      "Command": "New-ConsoleLanes",
+      "Parameter": "InputObject",
+      "Reason": "The parent record field NotRun supplies this typed item member.",
+      "RecordField": "NotRun"
     },
     {
       "CSharpType": "ConsoleMonster.Widgets.Lane",

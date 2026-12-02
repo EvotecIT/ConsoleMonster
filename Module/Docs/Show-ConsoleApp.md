@@ -430,7 +430,7 @@ Semantic status in the application heading.
 Type: StatusKind
 Parameter Sets: __AllParameterSets
 Aliases: None
-Possible values: Pending, Running, Pass, Fail, Warn, Skip, Info, Unknown, None
+Possible values: Pending, Running, Pass, Fail, Warn, Skip, Info, Unknown, None, Error, Investigate, NotRun
 
 Required: False
 Position: named

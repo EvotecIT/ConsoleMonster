@@ -59,6 +59,15 @@ namespace ConsoleMonster.Widgets {
         /// <summary>Steps skipped.</summary>
         public int Skipped { get; set; }
 
+        /// <summary>Steps that could not run to a verdict (<see cref="StatusKind.Error"/>); a count column shows once a lane has one.</summary>
+        public int Errors { get; set; }
+
+        /// <summary>Steps to investigate (<see cref="StatusKind.Investigate"/>); a count column shows once a lane has one.</summary>
+        public int Investigate { get; set; }
+
+        /// <summary>Steps not run (<see cref="StatusKind.NotRun"/>); a count column shows once a lane has one.</summary>
+        public int NotRun { get; set; }
+
         /// <summary>The lane status.</summary>
         public StatusKind Status { get; set; } = StatusKind.Pending;
 
@@ -95,7 +104,8 @@ namespace ConsoleMonster.Widgets {
         internal RateMeter Meter { get; } = new RateMeter();
 
         /// <summary>Whether the lane has finished.</summary>
-        public bool IsFinished => Status == StatusKind.Pass || Status == StatusKind.Fail || Status == StatusKind.Warn || Status == StatusKind.Skip;
+        public bool IsFinished => Status == StatusKind.Pass || Status == StatusKind.Fail || Status == StatusKind.Warn || Status == StatusKind.Skip
+            || Status == StatusKind.Error || Status == StatusKind.Investigate || Status == StatusKind.NotRun;
 
         /// <summary>The fraction complete (0-1); finished lanes are 1.</summary>
         public double Fraction => IsFinished ? 1 : (Total <= 0 ? 0 : Math.Min(1, Value / Total));

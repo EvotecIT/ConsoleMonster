@@ -18,6 +18,14 @@ public sealed class Distribution : IWidget {
         return this;
     }
 
+    /// <summary>Adds a bucket with a short literal detail after its count, such as the worst finding of a group.</summary>
+    /// <param name="label">The literal label.</param><param name="count">The count.</param><param name="state">Optional state for a bucket past a threshold the data owner supplied.</param><param name="detail">The literal detail, shown muted after the count.</param>
+    /// <returns>This instance.</returns>
+    public Distribution Add(string label, long count, HealthState? state, string detail) {
+        _buckets.Add(new Bucket(label ?? string.Empty, count, state, null) { Detail = string.IsNullOrEmpty(detail) ? null : detail });
+        return this;
+    }
+
     /// <summary>Adds a row without a bar, such as items that were not read.</summary>
     /// <param name="label">The literal label.</param><param name="count">The count.</param><param name="state">The note's state.</param><param name="note">A literal note in place of the bar.</param>
     /// <returns>This instance.</returns>
@@ -28,6 +36,28 @@ public sealed class Distribution : IWidget {
 
     /// <summary>The bar width the distribution would like (default 25).</summary>
     public int BarWidth { get; set; } = 25;
+
+    /// <summary>
+    /// Whether the buckets are drawn worst first (default false: in the order added): by state (critical, failing, warning, not
+    /// evaluated, unknown, then healthy and unmarked), then by count, largest first. Equal buckets keep their order.
+    /// </summary>
+    public bool WorstFirst { get; set; }
+
+    private IEnumerable<Bucket> Ordered() {
+        if (!WorstFirst) return _buckets;
+        List<(Bucket Bucket, int Index)> indexed = new List<(Bucket, int)>();
+        for (int i = 0; i < _buckets.Count; i++) indexed.Add((_buckets[i], i));
+        indexed.Sort((a, b) => {
+            int byState = Rank(a.Bucket.State).CompareTo(Rank(b.Bucket.State));
+            if (byState != 0) return byState;
+            int byCount = b.Bucket.Count.CompareTo(a.Bucket.Count);
+            return byCount != 0 ? byCount : a.Index.CompareTo(b.Index);
+        });
+        return indexed.ConvertAll(entry => entry.Bucket);
+    }
+
+    // Lower is worse: the frame's own state order, unmarked buckets last.
+    private static int Rank(HealthState? state) => state.HasValue ? -FrameText.Rank(state.Value) : 0;
 
     private List<StyledLine> Lines(int width, RenderContext context) {
         int label = 0, count = 0;
@@ -40,7 +70,7 @@ public sealed class Distribution : IWidget {
         if (!context.HasColor) count += 2;
         int bar = Math.Max(6, Math.Min(BarWidth, width - label - count - 4));
         List<StyledLine> lines = new List<StyledLine>();
-        foreach (Bucket bucket in _buckets) {
+        foreach (Bucket bucket in Ordered()) {
             string role = bucket.State.HasValue && bucket.State.Value != HealthState.Healthy ? FrameText.Tag(bucket.State.Value) : string.Empty;
             List<TextSpan> spans = new List<TextSpan>();
             spans.AddRange(FrameText.Fit(FrameText.Line(FrameText.Escape(bucket.Label), context), label, false, context));
@@ -54,6 +84,7 @@ public sealed class Distribution : IWidget {
             // Without colour a marked bucket keeps its state as a glyph before the count.
             if (role.Length > 0 && bucket.Count > 0 && !context.HasColor) number = FrameText.Glyph(bucket.State!.Value, context) + " " + number;
             spans.AddRange(FrameText.Fit(FrameText.Line(role.Length == 0 || bucket.Count == 0 ? number : "[" + role + "]" + number + "[/]", context), count, true, context));
+            if (bucket.Detail != null) spans.AddRange(FrameText.Line("  [muted]" + FrameText.Escape(bucket.Detail) + "[/]", context));
             StyledLine line = new StyledLine(spans);
             lines.Add(line.Width > width ? TextWrapper.Truncate(line, width, context.Ellipsis) : line);
         }
@@ -80,5 +111,6 @@ public sealed class Distribution : IWidget {
         internal long Count { get; }
         internal HealthState? State { get; }
         internal string? Note { get; }
+        internal string? Detail { get; set; }
     }
 }

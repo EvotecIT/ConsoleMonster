@@ -56,6 +56,15 @@ namespace ConsoleMonster.Interactive {
             return new SecretPrompt(title).Show(options, cancellationToken);
         }
 
+        /// <summary>Asks for a secret (masked) and returns it as a read-only <see cref="System.Security.SecureString"/> (see <see cref="SecretPrompt.ShowSecure"/>).</summary>
+        /// <param name="title">The question.</param>
+        /// <param name="options">Options.</param>
+        /// <param name="cancellationToken">Cancels the prompt.</param>
+        /// <returns>The secret.</returns>
+        public static System.Security.SecureString SecureSecret(string title, InteractiveOptions? options = null, CancellationToken cancellationToken = default) {
+            return new SecretPrompt(title).ShowSecure(options, cancellationToken);
+        }
+
         /// <summary>Asks for a number.</summary>
         /// <param name="title">The question.</param>
         /// <param name="defaultValue">The default, or null.</param>

@@ -33,7 +33,8 @@ namespace ConsoleMonster.Live {
                 bool parked = false;
                 try {
                     lock (_outputGate) {
-                        if (CanOverlay && _output != null) {
+                        // A session that has given the screen to an owner has nothing drawn to move out of the way.
+                        if (CanOverlay && _output != null && !_screenYielded) {
                             if (_output is InlineOutput inline) {
                                 // Lines captured before this write come first.
                                 FlushUnrouted();
@@ -57,9 +58,12 @@ namespace ConsoleMonster.Live {
             }
         }
 
+        // The one place drawing resumes after output written outside the session. While an owner holds the screen it
+        // does nothing: the session draws again when the owner releases it (ReclaimScreen), not when a callback that
+        // started before the handover returns.
         private void Unpark() {
             lock (_outputGate) {
-                if (_restored || _output == null) { return; }
+                if (_restored || _output == null || _screenYielded) { return; }
                 if (_output is InlineOutput inline) {
                     inline.Unpark(_onConsole && CursorAwayFromLineStart());
                 } else {

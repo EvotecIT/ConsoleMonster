@@ -34,9 +34,9 @@ namespace ConsoleMonster.Rendering {
             _writeBatch = null;
             if (batch == null || batch.Length == 0) { return; }
             _sb.Clear();
-            _sb.Append(Esc).Append("?2026h").Append(batch);
+            _sb.Append(SynchronizedUpdate.Begin).Append(batch);
             Redraw();
-            _sb.Append(Esc).Append("?2026l");
+            _sb.Append(SynchronizedUpdate.End);
             Emit();
         }
         private WindowsOutputModeScope? _outputMode;
@@ -119,7 +119,7 @@ namespace ConsoleMonster.Rendering {
                 throw new ArgumentNullException(nameof(frame));
             }
             _sb.Clear();
-            _sb.Append(Esc).Append("?2026h");
+            _sb.Append(SynchronizedUpdate.Begin);
             bool full = _invalidated || _previous == null || _previous.Width != frame.Width;
             if (_previous != null && _previous.Width != frame.Width) {
                 // The terminal may have reflowed the old rows to the new width; clear what they occupy now.
@@ -146,7 +146,7 @@ namespace ConsoleMonster.Rendering {
                 // The area shrank: erase the rows below the new last row.
                 _sb.Append("\r\n").Append(Esc).Append('J').Append(Esc).Append("1A");
             }
-            _sb.Append(Esc).Append("?2026l");
+            _sb.Append(SynchronizedUpdate.End);
             if (_previous == null || _previous.Width != frame.Width || _previous.Height != frame.Height) {
                 _previous = new CellBuffer(frame.Width, frame.Height);
             }
@@ -202,7 +202,7 @@ namespace ConsoleMonster.Rendering {
             int previousDrawn = _drawn;
             bool drew = previousDrawn > 0;
             ClearArea();
-            _sb.Append(Esc).Append("?2026l");
+            _sb.Append(SynchronizedUpdate.End);
             _sb.Append(SgrEncoder.TerminalResetFor(Profile));
             _sb.Append(Esc).Append("?25h").Append(drew ? "\r" : "\r\n");
             try {

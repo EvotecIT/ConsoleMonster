@@ -18,6 +18,10 @@ namespace ConsoleMonster.TestRuns {
         private readonly List<TestRecord> _slowest = new List<TestRecord>();
         private readonly List<double> _durations = new List<double>();
         private readonly List<StatusKind> _outcomes = new List<StatusKind>();
+        private readonly List<TestGroupState> _groups = new List<TestGroupState>();
+        private readonly Dictionary<string, TestGroupState> _groupsByName = new Dictionary<string, TestGroupState>(StringComparer.OrdinalIgnoreCase);
+        private readonly List<TestReasonCount> _reasons = new List<TestReasonCount>();
+        private readonly List<TestRecord> _investigations = new List<TestRecord>();
         private TimeSpan? _currentStarted;
         private int? _total;
         private int _passed;
@@ -25,6 +29,11 @@ namespace ConsoleMonster.TestRuns {
         private int _skipped;
         private int _inconclusive;
         private int _notRun;
+        private int _errors;
+        private int _investigate;
+        private Severity? _worstSeverity;
+        private bool _hasSeverity;
+        private bool _grouped;
         private string? _currentContainer;
         private IReadOnlyList<string>? _currentBlocks;
         private string? _currentName;
@@ -101,8 +110,10 @@ namespace ConsoleMonster.TestRuns {
         }
 
         /// <summary>
-        /// A test ended (or, with <see cref="TestRecord.IsBlockFailure"/>, a block failed outside a test). Failures with a
-        /// message are listed; a failed test without a message (it failed because its block did) is only counted.
+        /// A test ended (or, with <see cref="TestRecord.IsBlockFailure"/>, a block failed outside a test). Failures and
+        /// errors with a message are listed; a failed test without a message (it failed because its block did) is only
+        /// counted. A record with a <see cref="TestRecord.Group"/> is also counted under that group, and skipped or not-run
+        /// records are counted by their reason.
         /// </summary>
         /// <param name="record">The record.</param>
         public void TestFinished(TestRecord record) {
@@ -111,46 +122,118 @@ namespace ConsoleMonster.TestRuns {
             }
             lock (_gate) {
                 TestContainerState container = Container(record.Container, null);
+                // Once one record names a group, the others count under their container's name.
+                _grouped |= !string.IsNullOrEmpty(record.Group);
+                TestGroupState group = Group(string.IsNullOrEmpty(record.Group) ? container.Name : record.Group!);
                 if (record.IsBlockFailure) {
+                    // A failed setup or teardown fails its file and its group without counting as a test.
                     container.BlockFailures++;
+                    group.BlockFailures++;
                     _failures.Add(record);
+                    TrackSeverity(record, container, group);
                     return;
                 }
                 switch (record.Status) {
                     case StatusKind.Pass:
                         _passed++;
                         container.Passed++;
+                        group.Passed++;
                         break;
                     case StatusKind.Fail:
                         _failed++;
                         container.Failed++;
+                        group.Failed++;
                         if (!string.IsNullOrEmpty(record.Message)) {
                             _failures.Add(record);
                         }
                         break;
+                    case StatusKind.Error:
+                        _errors++;
+                        container.Errors++;
+                        group.Errors++;
+                        if (!string.IsNullOrEmpty(record.Message)) {
+                            _failures.Add(record);
+                        }
+                        break;
+                    case StatusKind.Investigate:
+                        _investigate++;
+                        container.Investigate++;
+                        _investigations.Add(record);
+                        group.Investigate++;
+                        break;
                     case StatusKind.Skip:
                         _skipped++;
                         container.Skipped++;
+                        group.Skipped++;
+                        CountReason(record);
                         break;
                     case StatusKind.Warn:
                         _inconclusive++;
                         container.Inconclusive++;
+                        group.Inconclusive++;
                         break;
                     default:
                         _notRun++;
                         container.NotRun++;
+                        group.NotRun++;
+                        CountReason(record);
                         break;
                 }
-                if (record.Status == StatusKind.Pass || record.Status == StatusKind.Fail || record.Status == StatusKind.Warn) {
+                if (Timed(record.Status)) {
                     container.Duration += record.Duration;
+                    group.Duration += record.Duration;
                     _durations.Add(record.Duration.TotalMilliseconds);
                     AddSlowest(record);
                 }
+                TrackSeverity(record, container, group);
                 if (string.Equals(container.Current, record.Name, StringComparison.Ordinal)) {
                     container.Current = null;
                 }
-                _outcomes.Add(record.Status == StatusKind.Pass || record.Status == StatusKind.Fail || record.Status == StatusKind.Warn || record.Status == StatusKind.Skip ? record.Status : StatusKind.Skip);
+                // Pending (a result word the run does not know) shows as skipped in the outcome grid.
+                _outcomes.Add(record.Status == StatusKind.Pending ? StatusKind.Skip : record.Status);
             }
+        }
+
+        private void TrackSeverity(TestRecord record, TestContainerState container, TestGroupState group) {
+            if (!record.Severity.HasValue) {
+                return;
+            }
+            _hasSeverity = true;
+            // A block failure is a failure whatever status its record carries.
+            if (record.IsBlockFailure || TestOutcomes.CarriesFinding(record.Status)) {
+                Severity severity = record.Severity.Value;
+                _worstSeverity = TestOutcomes.Worst(_worstSeverity, severity);
+                container.WorstSeverity = TestOutcomes.Worst(container.WorstSeverity, severity);
+                group.WorstSeverity = TestOutcomes.Worst(group.WorstSeverity, severity);
+            }
+        }
+
+        // Tests that ran take time; skipped and not-run ones do not.
+        private static bool Timed(StatusKind status) =>
+            status == StatusKind.Pass || status == StatusKind.Fail || status == StatusKind.Warn || status == StatusKind.Error || status == StatusKind.Investigate;
+
+        private TestGroupState Group(string name) {
+            if (!_groupsByName.TryGetValue(name, out TestGroupState? group)) {
+                group = new TestGroupState(name);
+                _groupsByName[name] = group;
+                _groups.Add(group);
+            }
+            return group;
+        }
+
+        private void CountReason(TestRecord record) {
+            string? reason = !string.IsNullOrEmpty(record.ReasonCode) ? record.ReasonCode : record.Reason;
+            if (string.IsNullOrEmpty(reason)) {
+                return;
+            }
+            StatusKind status = record.Status == StatusKind.Skip ? StatusKind.Skip : StatusKind.NotRun;
+            foreach (TestReasonCount existing in _reasons) {
+                if (existing.Status == status && string.Equals(existing.Reason, reason, StringComparison.OrdinalIgnoreCase)) {
+                    existing.Count++;
+                    return;
+                }
+            }
+            _reasons.Add(new TestReasonCount(status, reason!) { Count = 1 });
         }
 
         /// <summary>A container ended.</summary>
@@ -160,10 +243,7 @@ namespace ConsoleMonster.TestRuns {
                 TestContainerState container = Container(key, null);
                 container.Finished = _clock();
                 container.Current = null;
-                container.Status = container.Failed > 0 || container.BlockFailures > 0 ? StatusKind.Fail
-                    : container.Inconclusive > 0 ? StatusKind.Warn
-                    : container.Passed == 0 && (container.Skipped > 0 || container.NotRun > 0) ? StatusKind.Skip
-                    : StatusKind.Pass;
+                container.Status = TestOutcomes.Of(container.Failed, container.BlockFailures, container.Errors, container.Investigate, container.Inconclusive, container.Passed, container.Skipped, container.NotRun);
                 if (string.Equals(_currentContainer, key, StringComparison.OrdinalIgnoreCase)) {
                     _currentName = null;
                     _currentBlocks = null;
@@ -193,9 +273,12 @@ namespace ConsoleMonster.TestRuns {
                     containers.Add(container.Clone());
                 }
                 List<TestRecord> slowest = new List<TestRecord>(_slowest);
+                List<TestGroupState> groups = _grouped ? _groups.ConvertAll(group => group.Clone()) : new List<TestGroupState>();
+                List<TestReasonCount> reasons = _reasons.ConvertAll(reason => reason.Clone());
                 return new TestRunSnapshot(_total, _passed, _failed, _skipped, _inconclusive, _notRun, containers, new List<TestRecord>(_failures), slowest,
                     new List<double>(_durations), _currentName, _currentBlocks, _currentContainer, _finished ?? _clock(), _finished.HasValue,
-                    new List<StatusKind>(_outcomes), _currentName != null ? _currentStarted : null, _incompleteReason);
+                    new List<StatusKind>(_outcomes), _currentName != null ? _currentStarted : null, _incompleteReason,
+                    _errors, _investigate, groups, reasons, _worstSeverity, _hasSeverity, new List<TestRecord>(_investigations));
             }
         }
 

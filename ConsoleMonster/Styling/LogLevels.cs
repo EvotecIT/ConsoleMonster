@@ -43,15 +43,18 @@ namespace ConsoleMonster.Styling {
             if (StatusKinds.TryParse(word, out StatusKind status)) {
                 switch (status) {
                     case StatusKind.Fail:
+                    case StatusKind.Error:
                         level = "err";
                         return true;
                     case StatusKind.Warn:
+                    case StatusKind.Investigate:
                         level = "warn";
                         return true;
                     case StatusKind.Pass:
                         level = "pass";
                         return true;
                     case StatusKind.Skip:
+                    case StatusKind.NotRun:
                         level = "skip";
                         return true;
                     case StatusKind.Info:

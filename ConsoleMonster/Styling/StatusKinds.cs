@@ -22,6 +22,13 @@ namespace ConsoleMonster.Styling {
                     return ThemeToken.Muted;
                 case StatusKind.None:
                     return ThemeToken.Subtle;
+                case StatusKind.Error:
+                    // The evidence-gap role: the check could not reach a verdict, which is not the same as a failure.
+                    return ThemeToken.Gap;
+                case StatusKind.Investigate:
+                    return ThemeToken.Warn;
+                case StatusKind.NotRun:
+                    return ThemeToken.Muted;
                 default:
                     return ThemeToken.Pending;
             }
@@ -44,9 +51,13 @@ namespace ConsoleMonster.Styling {
 
         /// <summary>
         /// Parses a status word leniently, including PowerShell's own words: pass/passed/ok/success/done/completed,
-        /// fail/failed/failure/error, warn/warning, skip/skipped/na, run/running/active/busy, pending/queued/waiting,
-        /// info/information/verbose/debug.
+        /// fail/failed/failure, warn/warning, skip/skipped/na, run/running/active/busy, pending/queued/waiting,
+        /// info/information/verbose/debug, error/errored, investigate/review and notrun/not run/notexecuted.
         /// </summary>
+        /// <remarks>
+        /// Every <see cref="StatusKind"/> name parses back to itself, so <c>Error</c> is <see cref="StatusKind.Error"/>
+        /// (a check that could not reach a verdict) and a status sent as its name through a live update keeps its meaning.
+        /// </remarks>
         /// <param name="text">The word.</param>
         /// <param name="status">The status.</param>
         /// <returns>Whether the word was recognised.</returns>
@@ -71,7 +82,6 @@ namespace ConsoleMonster.Styling {
                 case "fail":
                 case "failed":
                 case "failure":
-                case "error":
                 case "errors":
                 case "failures":
                     status = StatusKind.Fail;
@@ -87,6 +97,21 @@ namespace ConsoleMonster.Styling {
                 case "na":
                 case "n/a":
                     status = StatusKind.Skip;
+                    return true;
+                case "error":
+                case "errored":
+                    status = StatusKind.Error;
+                    return true;
+                case "investigate":
+                case "investigation":
+                case "review":
+                    status = StatusKind.Investigate;
+                    return true;
+                case "notrun":
+                case "not run":
+                case "notexecuted":
+                case "not executed":
+                    status = StatusKind.NotRun;
                     return true;
                 case "run":
                 case "running":
@@ -114,10 +139,27 @@ namespace ConsoleMonster.Styling {
             }
         }
 
+        // Worst first: a verdict that something is wrong, a check that could not reach one, one that needs a look, a
+        // warning, then work still going, and only then the quiet outcomes.
+        private static readonly StatusKind[] WorstOrder = {
+            StatusKind.Fail, StatusKind.Error, StatusKind.Investigate, StatusKind.Warn, StatusKind.Running, StatusKind.Pending,
+            StatusKind.Pass, StatusKind.Skip, StatusKind.NotRun
+        };
+
+        // The worst of several outcomes in WorstOrder, or None when there are none it ranks.
+        internal static StatusKind Worst(System.Collections.Generic.IEnumerable<StatusKind> states) {
+            int best = int.MaxValue;
+            foreach (StatusKind state in states) {
+                int rank = System.Array.IndexOf(WorstOrder, state);
+                best = System.Math.Min(best, rank < 0 ? WorstOrder.Length : rank);
+            }
+            return best < WorstOrder.Length ? WorstOrder[best] : StatusKind.None;
+        }
+
         /// <summary>The words <see cref="TryParse"/> accepts, for argument completion: the canonical names first, then PowerShell's words.</summary>
         public static System.Collections.Generic.IReadOnlyList<string> Words { get; } = new[] {
-            "Pass", "Fail", "Warn", "Skip", "Info", "Running", "Pending",
-            "Success", "Ok", "Passed", "Error", "Failed", "Failure", "Warning", "Skipped", "Information", "Verbose", "Debug"
+            "Pass", "Fail", "Warn", "Skip", "Info", "Running", "Pending", "Investigate", "NotRun", "Error",
+            "Success", "Ok", "Passed", "Errored", "Failed", "Failure", "Warning", "Skipped", "Information", "Verbose", "Debug"
         };
 
         /// <summary>A short upper-case status word using session-scoped labels, then the active profile's language, then <see cref="Localization.WidgetLabels.Current"/>.</summary>
@@ -156,6 +198,12 @@ namespace ConsoleMonster.Styling {
                     return "UNKNOWN";
                 case StatusKind.None:
                     return "NONE";
+                case StatusKind.Error:
+                    return "ERROR";
+                case StatusKind.Investigate:
+                    return "INVESTIGATE";
+                case StatusKind.NotRun:
+                    return "NOTRUN";
                 default:
                     return "WAIT";
             }

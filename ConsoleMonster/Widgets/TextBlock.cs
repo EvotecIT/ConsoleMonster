@@ -11,7 +11,7 @@ namespace ConsoleMonster.Widgets {
     /// Literal text or explicit Spectre-compatible markup (<c>[bold]</c>, <c>[pass]</c>, <c>[#ff8800]</c>), wrapped or truncated to its
     /// width and aligned left, centre or right.
     /// </summary>
-    public sealed class TextBlock : IWidget {
+    public sealed class TextBlock : IWidget, ILineFlow {
         /// <summary>Creates a text block from literal text; brackets are displayed unchanged.</summary>
         /// <param name="text">The literal text.</param>
         public TextBlock(string text) {

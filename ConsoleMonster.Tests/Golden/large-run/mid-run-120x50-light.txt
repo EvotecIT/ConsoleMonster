@@ -38,13 +38,13 @@ Running now · 8 workers
   ⠼ Route reachability 142 · node-14 · collecting      3.2s   ⠼ Volume permissions 143 · node-15 · evaluating      3.0s
   ⠼ Time synchronisation 144 · node-16 · collecting    2.8s   ⠼ Directory replication 145 · node-01 · evaluating   2.6s
 Up next · 69 queued
-  DNS records 146 · node-02 · + 68 queued
+  DNS records 146 · node-02
 Groups
-Identity           ━━━━━━━━━━━━━━━━────────  35/54 · ✓ 32 · ✗ 1 · ▲ 0
-Network            ━━━━━━━━━━━━━━━─────────  34/54 · ✓ 31 · ✗ 0 · ▲ 2
-Storage            ━━━━━━━━━━━━━━━─────────  34/53 · ✓ 32 · ✗ 1 · ▲ 0
-Services           ━━━━━━━━━━━━━━━─────────  34/53 · ✓ 30 · ✗ 2 · ▲ 1
-Problems so far · 7 · + 5 more
+Identity           ━━━━━━━━━━━━━━━━────────  35/54 · ✓ 32 · ✗ 1 · – 2
+Network            ━━━━━━━━━━━━━━━─────────  34/54 · ✓ 31 · ▲ 2 · – 1
+Storage            ━━━━━━━━━━━━━━━─────────  34/53 · ✓ 32 · ✗ 1 · – 1
+Services           ━━━━━━━━━━━━━━━─────────  34/53 · ✓ 30 · ✗ 2 · ▲ 1 · – 1
+Problems so far · 7
 ✗ Directory replication 137 · node-09: Endpoint did not answer within the configured deadline. Check the connection and…
 ✗ Volume permissions 103 · node-07: Endpoint did not answer within the configured deadline. Check the connection and re…
 p log · f all · g groups · ? help

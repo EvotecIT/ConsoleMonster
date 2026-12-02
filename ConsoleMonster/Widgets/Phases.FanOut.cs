@@ -15,7 +15,7 @@ namespace ConsoleMonster.Widgets {
         private int _fanOut = 5;
 
         // Status order for choosing which items stay visible and for summarising folded ones: problems first.
-        private static readonly StatusKind[] Urgency = { StatusKind.Fail, StatusKind.Warn, StatusKind.Running, StatusKind.Pass, StatusKind.Skip, StatusKind.Info, StatusKind.Pending };
+        private static readonly StatusKind[] Urgency = { StatusKind.Fail, StatusKind.Error, StatusKind.Warn, StatusKind.Investigate, StatusKind.Running, StatusKind.Pass, StatusKind.Skip, StatusKind.NotRun, StatusKind.Info, StatusKind.Pending };
 
         /// <summary>
         /// Rows the current phase fans out to under the strip (default 5; zero hides items). The current phase is the

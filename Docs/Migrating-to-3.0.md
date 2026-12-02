@@ -96,6 +96,9 @@ still compile. `OutputFormat` also names the add-on formats (`Markdown`, `Fenced
   the shared `Tone` (`Tone.Danger`, `Tone.Muted`, or `Tone.Named("accent")` for any theme token by name) instead of
   `ThemeToken?`. `ThemeToken.ToTone()` and `Tone.ToToken()` convert. Unset is `Tone.None` rather than `null`.
 - `StatusKind` and `Severity` stay as facts; `ToTone()` gives the tone they paint with.
+- The status word `Error` now means `StatusKind.Error` (a check that could not reach a verdict), not `Fail`: this applies
+  to `-Status Error`, an `Error` status column or record value, and `StatusKinds.TryParse("error")`. Use `Fail` or `Failed`
+  where a failure is meant.
 - `GlyphIcon` is replaced by icon catalog keys: `Icons.Run` (`Icon.Named("run")`). `MenuItem.Icon` is now the key, and the
   free-text mark moved to `MenuItem.Mark`. In PowerShell, `New-ConsoleMenuItem -Icon run` takes the key (`-IconName`
   remains an alias until 4.0) and `-Mark` takes free text. A script that passed text to `-Icon` uses `-Mark`.
