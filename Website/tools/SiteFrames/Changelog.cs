@@ -174,9 +174,14 @@ namespace SiteFrames {
                     int run = 1;
                     while (i + run < markdown.Length && markdown[i + run] == '`') { run++; }
                     string fence = new string('`', run);
-                    int end = markdown.IndexOf(fence, i + run, StringComparison.Ordinal);
-                    while (end >= 0 && end + run < markdown.Length && markdown[end + run] == '`') {
-                        end = markdown.IndexOf(fence, end + run + 1, StringComparison.Ordinal);
+                    // The closer is the next run of exactly the same length; longer or shorter runs are part of the code.
+                    int end = -1;
+                    for (int j = i + run; j < markdown.Length; j++) {
+                        if (markdown[j] != '`') { continue; }
+                        int length = 1;
+                        while (j + length < markdown.Length && markdown[j + length] == '`') { length++; }
+                        if (length == run) { end = j; break; }
+                        j += length - 1;
                     }
                     if (end > i) {
                         string code = markdown.Substring(i + run, end - i - run);

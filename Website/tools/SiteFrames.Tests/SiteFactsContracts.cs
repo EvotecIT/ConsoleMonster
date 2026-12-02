@@ -62,6 +62,7 @@ namespace SiteFrames.Tests {
         public void Html_CodeSpanWithBackticks_KeepsItsText() {
             Assert.Equal("Use <code>a`b</code> here.", Changelog.Html("Use ``a`b`` here."));
             Assert.Equal("Use <code>x</code>.", Changelog.Html("Use `x`."));
+            Assert.Equal("<code>a```b</code>", Changelog.Html("`a```b`"));
         }
 
         [Fact]

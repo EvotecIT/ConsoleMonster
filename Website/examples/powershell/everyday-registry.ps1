@@ -1,8 +1,8 @@
 ﻿Import-Module ConsoleMonster
 Enable-ConsoleFormatting
 
-# An invented application key with typed values and two secrets; it is removed again at the end.
-$key = 'HKCU:\Software\Contoso\Inventory'
+# A key of the example's own with typed values and two secrets; it is removed again at the end.
+$key = 'HKCU:\Software\ConsoleMonsterExample'
 $null = New-Item -Path $key -Force
 $itemPropertyParameters = @{
     Path = $key
@@ -40,4 +40,4 @@ $env:CONTOSO_API_KEY = 'example0only0not0a0real0key0aZ9xQ2mB7nR4tW8yK3pL6'
 $env:CONTOSO_REGION = 'westeurope'
 Get-ChildItem Env:CONTOSO_*
 
-Remove-Item -Path 'HKCU:\Software\Contoso' -Recurse
+Remove-Item -Path $key -Recurse
