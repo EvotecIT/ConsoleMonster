@@ -100,6 +100,25 @@ namespace ConsoleMonster.Tests.Export {
             Assert.Equal(sameColour, covered);
         }
 
+        [Fact]
+        public void SvgFullBlocksDoNotCoverANeighbourBlockOfAnotherColour() {
+            // Each background is hidden by the other cell's block, so neither block may paint across the shared edge.
+            Color red = Color.FromRgb(200, 0, 0);
+            Color yellow = Color.FromRgb(251, 191, 36);
+            CellBuffer frame = new CellBuffer(2, 1);
+            frame.Write(0, 0, "█", new Style(red, yellow));
+            frame.Write(1, 0, "█", new Style(yellow, red));
+            ExportOptions options = new ExportOptions { Theme = ExportTheme.Dark };
+            XElement svg = XElement.Parse(ConsoleExporter.ToSvg(frame, options));
+            XNamespace ns = svg.Name.Namespace;
+            double edge = options.CellWidth;
+            bool crosses = svg.Descendants(ns + "path")
+                .SelectMany(e => Regex.Matches(e.Attribute("d")!.Value, @"M([0-9.]+) [0-9.]+h([0-9.]+)").Cast<Match>())
+                .Select(m => (Left: double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), Width: double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture)))
+                .Any(r => r.Left < edge - 0.25 && r.Left + r.Width > edge + 0.25);
+            Assert.False(crosses);
+        }
+
         private static XElement Screen(string html) => XElement.Parse(Regex.Match(html, @"<pre\b[^>]*>.*?</pre>", RegexOptions.Singleline).Value, LoadOptions.PreserveWhitespace);
     }
 }
