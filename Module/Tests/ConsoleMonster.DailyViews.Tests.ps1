@@ -40,6 +40,38 @@ Describe 'Everyday output for daily commands' {
         $text | Should -Match 'most memory proc5 · most CPU proc2'
     }
 
+    It 'shows Win32_Service with the exit code of a service that stopped with an error' {
+        $rows = @(
+            New-ViewRow 'Microsoft.Management.Infrastructure.CimInstance#root/cimv2/Win32_Service' @{ Name = 'alpha'; DisplayName = 'Alpha'; State = 'Running'; StartMode = 'Auto'; ProcessId = [uint32] 4242; ExitCode = [uint32] 0; ServiceSpecificExitCode = [uint32] 0; StartName = 'LocalSystem' }
+            # 1077: never started since the last boot, which is not an error.
+            New-ViewRow 'Microsoft.Management.Infrastructure.CimInstance#root/cimv2/Win32_Service' @{ Name = 'bravo'; DisplayName = 'Bravo'; State = 'Stopped'; StartMode = 'Manual'; ProcessId = [uint32] 0; ExitCode = [uint32] 1077; ServiceSpecificExitCode = [uint32] 0; StartName = 'LocalSystem' }
+            # 1066: the service's own code is the one that explains the failure.
+            New-ViewRow 'Microsoft.Management.Infrastructure.CimInstance#Win32_Service' @{ Name = 'charlie'; DisplayName = 'Charlie'; State = 'Stopped'; StartMode = 'Auto'; ProcessId = [uint32] 0; ExitCode = [uint32] 1066; ServiceSpecificExitCode = [uint32] 3; StartName = 'LocalSystem' }
+            New-ViewRow 'System.Management.ManagementObject#root\cimv2\Win32_Service' @{ Name = 'delta'; DisplayName = 'Delta'; State = 'Stopped'; StartMode = 'Disabled'; ProcessId = [uint32] 0; ExitCode = [uint32] 1077; ServiceSpecificExitCode = [uint32] 0; StartName = 'LocalSystem' }
+            New-ViewRow 'Microsoft.Management.Infrastructure.CimInstance#root/cimv2/Win32_Service' @{ Name = 'echo'; DisplayName = 'Echo'; State = 'Running'; StartMode = 'Auto'; DelayedAutoStart = $true; ProcessId = [uint32] 77; ExitCode = [uint32] 0; ServiceSpecificExitCode = [uint32] 0; StartName = 'LocalSystem' }
+        )
+        $text = $rows | ConvertTo-TestEverydayText -Width 120
+        $text | Should -Match 'charlie\s+│\s+Charlie\s+│\s+Automatic\s+│\s+—\s+│\s+3\s+│'
+        $text | Should -Match 'bravo\s+│\s+Bravo\s+│\s+Manual\s+│\s+—\s+│\s+—\s+│'
+        $text | Should -Match 'Automatic \(delayed\)'
+        $text | Should -Match '4242'
+        $text | Should -Not -Match 'ExitCode|1077'
+        $text | Should -Match '2 running · 3 stopped · 1 automatic not running · 1 stopped with an error'
+    }
+
+    It 'shows Win32_Process memory as sizes and the start time as an age' {
+        $rows = 1..5 | ForEach-Object {
+            New-ViewRow 'Microsoft.Management.Infrastructure.CimInstance#root/cimv2/Win32_Process' @{
+                ProcessId = [uint32] (100 + $_); Name = "example$_.exe"; WorkingSetSize = [uint64] ($_ * 100MB); HandleCount = [uint32] 50
+                CreationDate = (Get-Date).AddHours(-$_); CommandLine = "example$_.exe --flag"
+            }
+        }
+        $text = $rows | ConvertTo-TestEverydayText -Width 120
+        $text | Should -Match 'example5\.exe\s+│.*500 Mi?B\s+│\s+50\s+│\s+5 h ago'
+        $text | Should -Not -Match '524288000'
+        $text | Should -Match '5 processes · 1\.46 Gi?B memory · most memory example5\.exe'
+    }
+
 }
 
 Describe 'Everyday output for Windows network commands' -Skip:([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {

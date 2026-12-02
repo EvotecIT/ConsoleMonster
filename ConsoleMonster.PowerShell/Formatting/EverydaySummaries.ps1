@@ -433,3 +433,49 @@
         if ($block) { @{ Value = $block; Label = 'block' } }
     }
 }
+# Get-CimInstance Win32_Service: running and stopped, automatic services not running and services stopped with an error.
+@{
+    TypeName = @(
+        'Microsoft.Management.Infrastructure.CimInstance#root/cimv2/Win32_Service'
+        'Microsoft.Management.Infrastructure.CimInstance#Win32_Service'
+        'System.Management.ManagementObject#root\cimv2\Win32_Service'
+    )
+    Summary = {
+        param($items)
+        if ($items.Count -lt 5) { return }
+        $running = 0; $stopped = 0; $other = 0; $automatic = 0; $failed = 0
+        foreach ($item in $items) {
+            $state = [string] $item.State
+            if ($state -eq 'Running') { $running++ } elseif ($state -eq 'Stopped') { $stopped++ } else { $other++ }
+            if ($state -ne 'Running' -and [string] $item.StartMode -eq 'Auto') { $automatic++ }
+            $code = [int] $item.ExitCode
+            if ($code -eq 1066) { $code = [int] $item.ServiceSpecificExitCode }
+            if ($state -eq 'Stopped' -and $code -ne 0 -and $code -ne 1077) { $failed++ }
+        }
+        if ($running) { @{ Value = $running; Label = 'running'; Role = 'Pass' } }
+        if ($stopped) { @{ Value = $stopped; Label = 'stopped' } }
+        if ($other) { @{ Value = $other; Label = 'starting or stopping' } }
+        if ($automatic) { @{ Value = $automatic; Label = 'automatic not running'; Role = 'Warn' } }
+        if ($failed) { @{ Value = $failed; Label = 'stopped with an error'; Role = 'Fail' } }
+    }
+}
+# Get-CimInstance Win32_Process: how many, their memory together and the one using the most.
+@{
+    TypeName = @(
+        'Microsoft.Management.Infrastructure.CimInstance#root/cimv2/Win32_Process'
+        'Microsoft.Management.Infrastructure.CimInstance#Win32_Process'
+        'System.Management.ManagementObject#root\cimv2\Win32_Process'
+    )
+    Summary = {
+        param($items)
+        if ($items.Count -lt 5) { return }
+        [decimal] $memory = 0; $top = $null
+        foreach ($item in $items) {
+            $memory += $item.WorkingSetSize
+            if ($null -eq $top -or $item.WorkingSetSize -gt $top.WorkingSetSize) { $top = $item }
+        }
+        @{ Value = $items.Count; Label = 'processes' }
+        @{ Value = $memory; Presenter = 'Bytes'; Label = 'memory' }
+        if ($top) { @{ Caption = 'most memory'; Value = $top.Name } }
+    }
+}

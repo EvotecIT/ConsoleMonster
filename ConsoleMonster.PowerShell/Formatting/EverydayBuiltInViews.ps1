@@ -796,3 +796,34 @@ if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
         }; Overflow = 'TruncateMiddle'; Priority = 8 }
     )
 }
+
+# Get-CimInstance / Get-WmiObject Win32_Service: the Get-Service columns plus the process id, the account and the exit code
+# of a service that stopped with an error. 1077 (not started since boot) is not an error.
+@{
+    TypeName = @(
+        'Microsoft.Management.Infrastructure.CimInstance#root/cimv2/Win32_Service'
+        'Microsoft.Management.Infrastructure.CimInstance#Win32_Service'
+        'System.Management.ManagementObject#root\cimv2\Win32_Service'
+    )
+    Group = 'Win32Service'
+    HideEmptyColumns = $true
+    Property = @(
+        @{ Label = 'Status'; Expression = { [string] $_.State }; Presenter = 'StatusWord'; Priority = 9 }
+        @{ Label = 'Name'; Expression = 'Name'; Priority = 10 }
+        @{ Label = 'DisplayName'; Expression = 'DisplayName'; MaxLines = 1; Overflow = 'Truncate'; Priority = 6 }
+        @{ Label = 'StartType'; Expression = {
+            $start = switch ([string] $_.StartMode) { 'Auto' { 'Automatic' } default { $_ } }
+            $delayed = $_.PSObject.Properties['DelayedAutoStart']
+            if ($start -eq 'Automatic' -and $delayed -and $delayed.Value) { $start = 'Automatic (delayed)' }
+            if ($start -like 'Automatic*' -and [string] $_.State -ne 'Running') { '[warn]' + $start + '[/]' } else { $start }
+        }; Presenter = 'Markup'; Priority = 7 }
+        @{ Label = 'PID'; Expression = { if ($_.ProcessId -gt 0) { $_.ProcessId } }; Presenter = 'Identifier'; Priority = 5 }
+        @{ Label = 'Exit code'; Expression = {
+            $code = [int] $_.ExitCode
+            if ($code -eq 1066) { $code = [int] $_.ServiceSpecificExitCode }
+            if ([string] $_.State -eq 'Stopped' -and $code -ne 0 -and $code -ne 1077) { $code }
+        }; Alignment = 'Right'; Role = @{ Above = 0; Role = 'Fail' }; Priority = 8 }
+        @{ Label = 'Account'; Expression = 'StartName'; Overflow = 'Truncate'; Priority = 4 }
+    )
+}
+
