@@ -61,8 +61,8 @@ namespace ConsoleMonster.Glyphs {
             switch (key) {
                 case "prompt-powerline-start": return Pick(tier, "", "▐", " ");
                 case "prompt-powerline-end": return Pick(tier, "", "▌", " ");
-                case "prompt-diamond-start": return Pick(tier, "", " ", " ");
-                case "prompt-diamond-end": return Pick(tier, "", " ", " ");
+                case "prompt-diamond-start": return Pick(tier, "", "▐", " ");
+                case "prompt-diamond-end": return Pick(tier, "", "▌", " ");
                 case "warning":
                     return glyphs.Get(Glyph.Warning);
                 case "done":

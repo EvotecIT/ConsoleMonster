@@ -138,15 +138,14 @@ namespace ConsoleMonster.Prompts {
                 if (ink.IsDefault) { ink = context.Profile.DefaultBackground; }
                 if (ink.IsDefault) { ink = Color.FromRgb(16, 16, 16); }
                 bool diamond = style == PromptStyle.Diamond;
-                Color outside = diamond && context.Glyphs.Tier == GlyphTier.Basic ? background : Color.Default;
                 if (diamond && i > 0) { spans.Add(new TextSpan(" ")); }
                 if (diamond || right) {
-                    Color previous = !diamond && i > 0 ? parts[i - 1].Style.Color : outside;
+                    Color previous = !diamond && i > 0 ? parts[i - 1].Style.Color : Color.Default;
                     spans.Add(new TextSpan(context.Glyphs.Icon(Icon.Named(diamond ? "prompt-diamond-start" : "prompt-powerline-start")), new Style(background, previous)));
                 }
                 spans.Add(new TextSpan(" " + part.Text + " ", new Style(ink, background, part.Style.Decoration, part.Style.Link)));
                 if (diamond || !right) {
-                    Color next = !diamond && i + 1 < parts.Count ? parts[i + 1].Style.Color : outside;
+                    Color next = !diamond && i + 1 < parts.Count ? parts[i + 1].Style.Color : Color.Default;
                     spans.Add(new TextSpan(context.Glyphs.Icon(Icon.Named(diamond ? "prompt-diamond-end" : "prompt-powerline-end")), new Style(background, next)));
                 }
             }
