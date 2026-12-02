@@ -102,8 +102,15 @@ namespace SiteFrames.Capture {
             if (stale.Count > 0) {
                 Console.WriteLine(stale.Count + " of " + present.Count + " captures were made before ConsoleMonster " + current + " (listed in _reports/stale-captures.json); run Website/build/Update-SiteCaptures.ps1.");
             }
+            // Captures the capture command does not make yet (captures/manual.json) are reported, never required.
+            HashSet<string> manual = new HashSet<string>(StringComparer.Ordinal);
+            string manualPath = Path.Combine(site.Captures, "manual.json");
+            if (File.Exists(manualPath)) {
+                foreach (KeyValuePair<string, JsonNode?> entry in JsonNode.Parse(File.ReadAllText(manualPath))!["captures"]!.AsObject()) { manual.Add(entry.Key); }
+            }
             if (strict) {
-                List<string> required = stale.Where(s => ProducedHere(s.Substring(0, s.IndexOf(' ')))).ToList();
+                List<string> required = stale.Select(s => s.Substring(0, s.IndexOf(' '))).Where(k => ProducedHere(k) && !manual.Contains(k))
+                    .Select(k => k + " (" + entries[k] + ")").ToList();
                 foreach (string key in required) { Console.Error.WriteLine("capture versions: " + key + " was made before ConsoleMonster " + current + "."); }
                 Program.Failures += required.Count;
             }

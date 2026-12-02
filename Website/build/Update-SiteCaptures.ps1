@@ -54,10 +54,12 @@ try {
     $previous = $env:SITEFRAMES_REQUIRE_CURRENT_CAPTURES
     try {
         if ($RequireCurrent) { $env:SITEFRAMES_REQUIRE_CURRENT_CAPTURES = '1' }
+        # The README's blocks and image sizes follow the rendered site: render, write the README, then render again to check.
         dotnet run --project Website/tools/SiteFrames -c Release --no-build -- render Website
-        if ($LASTEXITCODE -ne 0) { throw 'SiteFrames render failed after the capture.' }
         dotnet run --project Website/tools/SiteFrames -c Release --no-build -- readme Website
         if ($LASTEXITCODE -ne 0) { throw 'Writing the README from the site failed.' }
+        dotnet run --project Website/tools/SiteFrames -c Release --no-build -- render Website
+        if ($LASTEXITCODE -ne 0) { throw 'SiteFrames render failed after the capture.' }
     } finally {
         $env:SITEFRAMES_REQUIRE_CURRENT_CAPTURES = $previous
     }
