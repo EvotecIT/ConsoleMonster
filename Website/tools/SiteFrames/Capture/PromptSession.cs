@@ -74,8 +74,9 @@ namespace SiteFrames.Capture {
                 CapturePins.Apply(options.Environment);
                 using (SessionRecorder recorder = SessionRecorder.Start(options)) {
                     recorder.WaitForOutput(readyText, TimeSpan.FromSeconds(60));
-                    // Git and toolchain segments refresh in the background; give the first prompt time to settle.
-                    Thread.Sleep(2500);
+                    // The Git segment refreshes in the background; the first hold starts once its branch is on screen.
+                    recorder.WaitForOutput("feature/prompt", TimeSpan.FromSeconds(60));
+                    Thread.Sleep(500);
                     recorder.AddMarker(TimeSpan.FromMilliseconds(1500));
                     foreach (Step step in steps) {
                         Type(recorder, step.HintAfter ?? step.Text);

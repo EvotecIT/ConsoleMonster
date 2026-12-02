@@ -45,6 +45,8 @@ namespace SiteFrames.Pages {
         public static void Render(Site site) {
             List<string> problems = new List<string>();
             foreach (Figure figure in All()) {
+                // The page shows PowerShell 7; the committed Windows PowerShell 5.1 capture must still be current.
+                Twins.Captured(site, "docs", figure.Script, Width, PowerShellHost.Desktop, figure.Variant, PowerShellRunner.Environment("dark", glyphs: figure.Glyphs), problems);
                 CellBuffer? frame = Twins.Captured(site, "docs", figure.Script, Width, PowerShellHost.Core, figure.Variant, PowerShellRunner.Environment("dark", glyphs: figure.Glyphs), problems);
                 if (frame == null) { continue; }
                 (string script, string scriptFull) = SourceSnippets.Program(Site.ReadText(Twins.Script(site, "docs", figure.Script)));

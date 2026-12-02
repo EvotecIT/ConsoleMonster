@@ -131,7 +131,7 @@ namespace Contoso.Inventory {
 
     /// <summary>Sample records shaped like the audit's worst cases.</summary>
     public static class Samples {
-        private static readonly DateTime Now = new DateTime(2026, 12, 1, 9, 30, 0,
+        private static readonly DateTime Now = new DateTime(2026, 10, 21, 9, 30, 0,
             DateTimeKind.Utc);
 
         public static Directory.IdentityInfo Identity(string name) {

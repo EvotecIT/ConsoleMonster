@@ -4,6 +4,7 @@
 param([switch] $RequireCurrentCaptures)
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$previousRequirement = $env:SITEFRAMES_REQUIRE_CURRENT_CAPTURES
 Push-Location $repository
 try {
     if ($RequireCurrentCaptures) { $env:SITEFRAMES_REQUIRE_CURRENT_CAPTURES = '1' }
@@ -38,5 +39,6 @@ try {
         throw 'Generated website output differs. Run SiteFrames render and commit the resulting output.'
     }
 } finally {
+    $env:SITEFRAMES_REQUIRE_CURRENT_CAPTURES = $previousRequirement
     Pop-Location
 }

@@ -15,13 +15,13 @@ param(
 
 Import-Module PSPublishModule -Force -ErrorAction Stop
 
-# The package takes root files from the module folder only ('License*' below), and LICENSE lives at the repository root.
-$ModuleLicensePath = [IO.Path]::Combine($PSScriptRoot, '..', 'LICENSE')
-Copy-Item -LiteralPath ([IO.Path]::Combine($PSScriptRoot, '..', '..', 'LICENSE')) -Destination $ModuleLicensePath -Force -ErrorAction Stop
-
 # A release needs its changelog entries before it publishes; afterwards they move into the version's own section.
 $ChangelogScript = [IO.Path]::Combine($PSScriptRoot, '..', '..', 'Build', 'Update-Changelog.ps1')
 if ($RunMode -eq 'Publish') { & $ChangelogScript -Check }
+
+# The package takes root files from the module folder only ('License*' below), and LICENSE lives at the repository root.
+$ModuleLicensePath = [IO.Path]::Combine($PSScriptRoot, '..', 'LICENSE')
+Copy-Item -LiteralPath ([IO.Path]::Combine($PSScriptRoot, '..', '..', 'LICENSE')) -Destination $ModuleLicensePath -Force -ErrorAction Stop
 
 try {
 Build-Module -ModuleName 'ConsoleMonster' -RunMode $RunMode {

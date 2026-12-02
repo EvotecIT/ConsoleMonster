@@ -72,7 +72,13 @@ namespace SiteFrames.Pages {
             yield return new Run("everyday-commands", "rich", PowerShellRunner.Environment("dark"), PowerShellHost.All) { InteractiveSession = true, WindowsOnly = true, SetupFile = "EverydayWindows.ps1" };
             yield return new Run("everyday-commands", "light", PowerShellRunner.Environment("light"), PowerShellHost.All) { InteractiveSession = true, WindowsOnly = true, SetupFile = "EverydayWindows.ps1" };
             // Summary lines under default views and a recursive listing as one tree, typed at the prompt.
-            yield return new Run("everyday-summaries", "rich", PowerShellRunner.Environment("dark"), new[] { PowerShellHost.Core }) { InteractiveSession = true };
+            // The script lists a folder under TEMP (macOS and Linux use /tmp); one fixed value on every host keeps the producing
+            // machine's own temp path out of the capture and the source stamp the same everywhere.
+            Dictionary<string, string?> summaries = PowerShellRunner.Environment("dark");
+            summaries["TEMP"] = @"C:\Temp";
+            summaries["TMP"] = @"C:\Temp";
+            if (CapturePlatforms.Capturing && OperatingSystem.IsWindows()) { Directory.CreateDirectory(@"C:\Temp"); }
+            yield return new Run("everyday-summaries", "rich", summaries, new[] { PowerShellHost.Core }) { InteractiveSession = true };
             // Administration commands (path lists, drives, the OS, updates, features, firewall rules, a web response and a hash).
             yield return new Run("everyday-admin", "rich", PowerShellRunner.Environment("dark"), new[] { PowerShellHost.Core }) { InteractiveSession = true, SetupFile = "EverydayAdmin.ps1" };
             // Another module's command before and after registering a view with a summary.

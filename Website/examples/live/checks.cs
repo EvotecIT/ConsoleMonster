@@ -34,13 +34,12 @@ RunDashboard dashboard = new RunDashboard(tracker)
     ShowMap = true,
     Workers = 4
 };
-using (LiveSession session = new LiveSession(
-    dashboard,
-    new LiveSessionOptions
-    {
-        Clock = clock.Read,
-        Summary = new RunSummary(tracker) { Title = "Nightly checks" }
-    }))
+LiveSessionOptions options = new LiveSessionOptions
+{
+    Clock = clock.Read,
+    Summary = new RunSummary(tracker) { Title = "Nightly checks" }
+};
+using (LiveSession session = new LiveSession(dashboard, options))
 {
     session.Run(Check);
 }

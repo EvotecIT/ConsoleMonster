@@ -12,6 +12,7 @@ on:
       - 'CHANGELOG.MD'
       - 'Docs/**'
       - 'Module/ConsoleMonster.psd1'
+      - 'Templates/ConsoleMonster.Templates/content/**/template.json'
       - '.github/workflows/website-deploy.yml'
   workflow_dispatch:
 

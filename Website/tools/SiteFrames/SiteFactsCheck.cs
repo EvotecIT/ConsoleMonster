@@ -27,10 +27,10 @@ namespace SiteFrames {
         private static readonly Regex AnyVersion = new Regex(@"(?<![\d.])" + Version, RegexOptions.CultureInvariant);
         private static readonly Regex Count = new Regex(@"\b(?<n>\d[\d,]*)\s+(?:ready-made\s+|binary\s+|PowerShell\s+|example\s+)?(?<what>programs|demos|commands|cmdlets)\b", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         private const string FrameworkName = @"\.NET(?: Standard \d+\.\d+| Framework \d+(?:\.\d+)+| \d+(?:\.0)?(?!\.\d))";
-        private static readonly Regex FrameworkList = new Regex(FrameworkName + @"(?:(?:,? and |, |,? or )" + FrameworkName + "){2,}", RegexOptions.CultureInvariant);
+        private static readonly Regex FrameworkList = new Regex(FrameworkName + @"(?:(?:,? and |, |,? or )" + FrameworkName + "){1,}", RegexOptions.CultureInvariant);
         private static readonly Regex OneFramework = new Regex(FrameworkName, RegexOptions.CultureInvariant);
         private const string MonikerName = @"\b(?:netstandard\d\.\d|net4\d{1,2}|net\d+\.0)\b";
-        private static readonly Regex MonikerList = new Regex(MonikerName + @"(?:(?:,? and |, |,? or | · | ; )" + MonikerName + "){2,}", RegexOptions.CultureInvariant);
+        private static readonly Regex MonikerList = new Regex(MonikerName + @"(?:(?:,? and |, |,? or | · | ; )" + MonikerName + "){1,}", RegexOptions.CultureInvariant);
         private static readonly Regex OneMoniker = new Regex(MonikerName, RegexOptions.CultureInvariant);
 
         private sealed class Allowed {
@@ -99,7 +99,7 @@ namespace SiteFrames {
             }
             foreach (Match match in FrameworkList.Matches(line).Cast<Match>().Concat(MonikerList.Matches(line))) {
                 Regex one = match.Value.StartsWith(".NET", StringComparison.Ordinal) ? OneFramework : OneMoniker;
-                HashSet<string> named = new HashSet<string>(one.Matches(match.Value).Select(m => m.Value), StringComparer.Ordinal);
+                HashSet<string> named = new HashSet<string>(one.Matches(match.Value).Select(m => Regex.Replace(m.Value, @"^(\.NET \d+)\.0$", "$1")), StringComparer.Ordinal);
                 if (!projectTargets.Any(t => t.SetEquals(named))) {
                     yield return "lists the frameworks '" + match.Value + "', which no project in the repository targets; use {{< cm-fact key=\"targets\" package=\"…\" >}}.";
                 }

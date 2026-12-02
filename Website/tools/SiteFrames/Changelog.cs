@@ -70,7 +70,7 @@ namespace SiteFrames {
                     section = new Section(string.Empty);
                     release.Sections.Add(section);
                 }
-                if (line.StartsWith("- ", StringComparison.Ordinal)) {
+                if (line.StartsWith("- ", StringComparison.Ordinal) || line.StartsWith("* ", StringComparison.Ordinal)) {
                     section.Items.Add(line.Substring(2).Trim());
                 } else if (line.StartsWith("|", StringComparison.Ordinal)) {
                     string[] cells = line.Trim('|').Split('|').Select(c => c.Trim()).ToArray();
@@ -138,10 +138,17 @@ namespace SiteFrames {
 
         /// <summary>The first sentence of an entry: up to the first full stop that ends a sentence outside code.</summary>
         internal static string FirstSentence(string markdown) {
+            int fence = 0;
             bool code = false;
             for (int i = 0; i < markdown.Length; i++) {
                 char c = markdown[i];
-                if (c == '`') { code = !code; continue; }
+                if (c == '`') {
+                    int run = 1;
+                    while (i + run < markdown.Length && markdown[i + run] == '`') { run++; }
+                    if (!code) { code = true; fence = run; } else if (run == fence) { code = false; }
+                    i += run - 1;
+                    continue;
+                }
                 if (!code && c == '.' && i + 1 < markdown.Length && markdown[i + 1] == ' ' && i + 2 < markdown.Length
                     && (char.IsUpper(markdown[i + 2]) || markdown[i + 2] == '`')) {
                     return markdown.Substring(0, i + 1);
@@ -154,7 +161,7 @@ namespace SiteFrames {
         internal static string Unlinked(string markdown) => Regex.Replace(markdown, @"\[([^\]]+)\]\([^)]+\)", "$1");
 
         /// <summary>The entry's words without Markdown, for searching.</summary>
-        internal static string Plain(string markdown) => Regex.Replace(Regex.Replace(markdown, @"\[([^\]]+)\]\([^)]+\)", "$1"), @"[`*]", string.Empty);
+        internal static string Plain(string markdown) => Regex.Replace(Unlinked(markdown), @"[`*]", string.Empty);
 
         /// <summary>Inline Markdown (code, bold, italic, links) as HTML.</summary>
         internal static string Html(string markdown) {
@@ -163,10 +170,19 @@ namespace SiteFrames {
             while (i < markdown.Length) {
                 char c = markdown[i];
                 if (c == '`') {
-                    int end = markdown.IndexOf('`', i + 1);
+                    // A code span opens with a run of backticks and closes with a run of the same length (CommonMark).
+                    int run = 1;
+                    while (i + run < markdown.Length && markdown[i + run] == '`') { run++; }
+                    string fence = new string('`', run);
+                    int end = markdown.IndexOf(fence, i + run, StringComparison.Ordinal);
+                    while (end >= 0 && end + run < markdown.Length && markdown[end + run] == '`') {
+                        end = markdown.IndexOf(fence, end + run + 1, StringComparison.Ordinal);
+                    }
                     if (end > i) {
-                        html.Append("<code>").Append(WebUtility.HtmlEncode(markdown.Substring(i + 1, end - i - 1))).Append("</code>");
-                        i = end + 1;
+                        string code = markdown.Substring(i + run, end - i - run);
+                        if (run > 1 && code.Length > 1 && code[0] == ' ' && code[code.Length - 1] == ' ') { code = code.Substring(1, code.Length - 2); }
+                        html.Append("<code>").Append(WebUtility.HtmlEncode(code)).Append("</code>");
+                        i = end + run;
                         continue;
                     }
                 }

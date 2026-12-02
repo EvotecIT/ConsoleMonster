@@ -21,7 +21,7 @@
 
 .EXAMPLE
     pwsh Website/build/Update-SiteCaptures.ps1
-    pwsh Website/build/Update-SiteCaptures.ps1 -Area live, demos
+    pwsh -Command "& ./Website/build/Update-SiteCaptures.ps1 -Area live, demos"
 #>
 [CmdletBinding()]
 param(
