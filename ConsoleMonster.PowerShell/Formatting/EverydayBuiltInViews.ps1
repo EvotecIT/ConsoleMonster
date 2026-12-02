@@ -541,7 +541,11 @@ if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
             @{ Label = 'Ping'; Expression = {
                 $result = $_.PSObject.Properties['PingSucceeded']
                 $reply = $_.PSObject.Properties['PingReplyDetails']
-                if ($result -and $result.Value) { 'Success' } elseif ($reply -and $null -ne $reply.Value) { 'Failed' }
+                # A ping is skipped only when a port was given and it answered; any other ping that did not succeed failed.
+                $port = $_.PSObject.Properties['RemotePort']
+                $tcp = $_.PSObject.Properties['TcpTestSucceeded']
+                $skipped = $port -and $port.Value -gt 0 -and $tcp -and $tcp.Value -eq $true -and -not ($reply -and $null -ne $reply.Value)
+                if ($result -and $result.Value) { 'Success' } elseif ($result -and -not $skipped) { 'Failed' }
             }; Presenter = 'StatusWord'; Priority = 8 }
             @{ Label = 'Latency (ms)'; Expression = {
                 $result = $_.PSObject.Properties['PingSucceeded']
@@ -816,9 +820,11 @@ if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
         }; Presenter = 'Markup'; Priority = 7 }
         @{ Label = 'PID'; Expression = { if ($_.ProcessId -gt 0) { $_.ProcessId } }; Presenter = 'Identifier'; Priority = 5 }
         @{ Label = 'Exit code'; Expression = {
-            $code = [int] $_.ExitCode
-            if ($code -eq 1066) { $code = [int] $_.ServiceSpecificExitCode }
-            if ([string] $_.State -eq 'Stopped' -and $code -ne 0 -and $code -ne 1077) { $code }
+            # Both codes are UInt32. 1077 (never started) is a Windows code; 1066 points to the service's own code.
+            $code = [long] $_.ExitCode
+            if ([string] $_.State -eq 'Stopped' -and $code -ne 0 -and $code -ne 1077) {
+                if ($code -eq 1066) { [long] $_.ServiceSpecificExitCode } else { $code }
+            }
         }; Alignment = 'Right'; Role = @{ Above = 0; Role = 'Fail' }; Priority = 8 }
         @{ Label = 'Account'; Expression = 'StartName'; Overflow = 'Truncate'; Priority = 4 }
     )

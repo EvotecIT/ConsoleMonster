@@ -448,8 +448,7 @@
             $state = [string] $item.State
             if ($state -eq 'Running') { $running++ } elseif ($state -eq 'Stopped') { $stopped++ } else { $other++ }
             if ($state -ne 'Running' -and [string] $item.StartMode -eq 'Auto') { $automatic++ }
-            $code = [int] $item.ExitCode
-            if ($code -eq 1066) { $code = [int] $item.ServiceSpecificExitCode }
+            $code = [long] $item.ExitCode
             if ($state -eq 'Stopped' -and $code -ne 0 -and $code -ne 1077) { $failed++ }
         }
         if ($running) { @{ Value = $running; Label = 'running'; Role = 'Pass' } }

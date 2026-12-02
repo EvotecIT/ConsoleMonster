@@ -48,6 +48,8 @@ Describe 'Everyday output for daily commands' {
             # 1066: the service's own code is the one that explains the failure.
             New-ViewRow 'Microsoft.Management.Infrastructure.CimInstance#Win32_Service' @{ Name = 'charlie'; DisplayName = 'Charlie'; State = 'Stopped'; StartMode = 'Auto'; ProcessId = [uint32] 0; ExitCode = [uint32] 1066; ServiceSpecificExitCode = [uint32] 3; StartName = 'LocalSystem' }
             New-ViewRow 'System.Management.ManagementObject#root\cimv2\Win32_Service' @{ Name = 'delta'; DisplayName = 'Delta'; State = 'Stopped'; StartMode = 'Disabled'; ProcessId = [uint32] 0; ExitCode = [uint32] 1077; ServiceSpecificExitCode = [uint32] 0; StartName = 'LocalSystem' }
+            # Service-specific codes are UInt32 and can be above Int32.MaxValue.
+            New-ViewRow 'Microsoft.Management.Infrastructure.CimInstance#root/cimv2/Win32_Service' @{ Name = 'foxtrot'; DisplayName = 'Foxtrot'; State = 'Stopped'; StartMode = 'Manual'; ProcessId = [uint32] 0; ExitCode = [uint32] 1066; ServiceSpecificExitCode = [uint32] 4294967295; StartName = 'LocalSystem' }
             New-ViewRow 'Microsoft.Management.Infrastructure.CimInstance#root/cimv2/Win32_Service' @{ Name = 'echo'; DisplayName = 'Echo'; State = 'Running'; StartMode = 'Auto'; DelayedAutoStart = $true; ProcessId = [uint32] 77; ExitCode = [uint32] 0; ServiceSpecificExitCode = [uint32] 0; StartName = 'LocalSystem' }
         )
         $text = $rows | ConvertTo-TestEverydayText -Width 120
@@ -56,7 +58,8 @@ Describe 'Everyday output for daily commands' {
         $text | Should -Match 'Automatic \(delayed\)'
         $text | Should -Match '4242'
         $text | Should -Not -Match 'ExitCode|1077'
-        $text | Should -Match '2 running · 3 stopped · 1 automatic not running · 1 stopped with an error'
+        $text | Should -Match 'foxtrot\s+│\s+Foxtrot\s+│\s+Manual\s+│\s+—\s+│\s+4\D?294\D?967\D?295\s+│'
+        $text | Should -Match '2 running · 4 stopped · 1 automatic not running · 2 stopped with an error'
     }
 
     It 'shows Win32_Process memory as sizes and the start time as an age' {
@@ -190,6 +193,13 @@ Describe 'Everyday output for Windows network commands' -Skip:([Environment]::OS
         }
         $text = $ping | ConvertTo-TestEverydayText -Width 100
         $text | Should -Not -Match 'TCP|Port|Failed'
+
+        # A ping that got no reply at all failed; it was not skipped.
+        $lost = New-ViewRow 'TestNetConnectionResult' @{
+            ComputerName = 'api.example.test'; RemoteAddress = '192.0.2.10'; RemotePort = 0; InterfaceAlias = 'Ethernet'
+            SourceAddress = [pscustomobject] @{ IPAddress = '192.0.2.20' }; PingSucceeded = $false; PingReplyDetails = $null; TcpTestSucceeded = $false; NameResolutionSucceeded = $true
+        }
+        $lost | ConvertTo-TestEverydayText -Width 100 | Should -Match 'Ping\s+\S+ Failed'
     }
 
     It 'keeps the link speed of connected adapters over MAC addresses in a narrow console' {
