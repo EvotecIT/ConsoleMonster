@@ -66,6 +66,7 @@ public sealed partial class DefaultDisplaySession : IDisposable {
     private readonly List<long> _sizes = new List<long>();
     private long _overflow;
     private bool _cappedOpen;
+    private int _drawn;
     // The first rows of a row-limited batch went native, so the rest of the batch does too instead of being counted.
     private bool _boundedFailed;
 
@@ -143,7 +144,7 @@ public sealed partial class DefaultDisplaySession : IDisposable {
     private void Status(DefaultDisplayRegistration view, TerminalProfile profile) {
         if (_clock.ElapsedMilliseconds < 1000) { return; }
         if (_status == null) { _status = new CollectingStatusLine(_sink); }
-        long count = _pending.Count + _overflow + (_cappedOpen ? _limit : 0);
+        long count = _pending.Count + _overflow + (_cappedOpen ? _drawn : 0);
         _status.Update((int)Math.Min(int.MaxValue, count), profile.Width, _state.Mode(view.Lease) == DefaultDisplayMode.Plain
             || profile.Mode == OutputMode.Plain || profile.ColorDepth == ColorDepth.None || Environment.GetEnvironmentVariable("NO_COLOR") != null || PlainStyle());
     }
@@ -157,20 +158,20 @@ public sealed partial class DefaultDisplaySession : IDisposable {
             if (_pending.Count > 0 && size > view.Budget.Bytes - _bytes) {
                 _status?.Dispose(); _status = null;
                 output.Add(new DefaultDisplayOperation(view, _pending.ToArray(), _scope));
-                _pending.Clear(); _bytes = 0; _cappedOpen = true; _overflow++;
+                _drawn = _pending.Count; _pending.Clear(); _bytes = 0; _cappedOpen = true; _overflow++;
                 return;
             }
             _pending.Add(value); _bytes += size;
             if (_pending.Count >= _limit) {
                 _status?.Dispose(); _status = null;
                 output.Add(new DefaultDisplayOperation(view, _pending.ToArray(), _scope));
-                _pending.Clear(); _bytes = 0; _cappedOpen = true;
+                _drawn = _pending.Count; _pending.Clear(); _bytes = 0; _cappedOpen = true;
             }
             return;
         }
         double rank = DisplayRows.Rank(DisplayRows.Read(_severity, value.BaseObject));
         long estimate = Size(value, view);
-        if (_pending.Count < _limit && estimate <= view.Budget.Bytes - _bytes) {
+        if (_pending.Count == 0 || (_pending.Count < _limit && estimate <= view.Budget.Bytes - _bytes)) {
             _pending.Add(value); _ranks.Add(rank); _sizes.Add(estimate); _bytes += estimate;
             return;
         }

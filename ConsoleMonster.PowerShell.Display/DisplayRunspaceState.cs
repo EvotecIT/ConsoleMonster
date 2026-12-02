@@ -141,7 +141,8 @@ internal sealed class DisplayRunspaceState {
             if (baseType.FullName != null) { best = Best(baseType.FullName, baseType, derived: true); }
         }
         // Last, a module's generic view for a type in its namespaces that has no view of its own.
-        if (best == null && _generic.Count > 0 && Generic(runtimeType!) is DefaultDisplayRegistration generic && !CustomFormatted(value, typeName)) { best = generic; }
+        if (best == null && _generic.Count > 0 && Generic(runtimeType!) is DefaultDisplayRegistration generic
+            && (generic.Generic!.OverrideFormatData || !CustomFormatted(value, typeName))) { best = generic; }
         if (best?.Lease.Source != DefaultDisplaySource.User && _leases.Any(lease => lease.IsCompatible && Mode(lease) != DefaultDisplayMode.Off && lease.NativeOverride?.Invoke(value) == true)) { return null; }
         return best;
     }
