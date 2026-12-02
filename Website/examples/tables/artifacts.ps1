@@ -3,52 +3,52 @@
 
 # Relative dates use a fixed clock, matching both C# styles.
 $now = [datetimeoffset] '2026-10-16T14:30:00+02:00'
-$root = 'D:\Builds\ConsoleMonster\Packed\'
+$root = 'D:\Builds\Orion\Packed\'
 
 $rows = @(
     [pscustomobject] @{
-        Artifact = 'ConsoleMonster.2.0.0.nupkg'
+        Artifact = 'Orion.2.0.0.nupkg'
         Kind = 'NuGet'
         Size = 1482113
         Built = [timespan]::FromSeconds(48.2)
         Created = $now.AddMinutes(-12)
-        Path = ($root + 'ConsoleMonster.2.0.0.nupkg')
+        Path = ($root + 'Orion.2.0.0.nupkg')
         SHA256 = '9f2c4e81a7d03b6e'
     }
     [pscustomobject] @{
-        Artifact = 'ConsoleMonster.2.0.0.snupkg'
+        Artifact = 'Orion.2.0.0.snupkg'
         Kind = 'Symbols'
         Size = 402331
         Built = [timespan]::FromSeconds(3.1)
         Created = $now.AddMinutes(-12)
-        Path = ($root + 'ConsoleMonster.2.0.0.snupkg')
+        Path = ($root + 'Orion.2.0.0.snupkg')
         SHA256 = '41ab09cd77e2f310'
     }
     [pscustomobject] @{
-        Artifact = 'ConsoleMonster-2.0.0.zip'
+        Artifact = 'Orion-2.0.0.zip'
         Kind = 'Module'
         Size = 2904576
         Built = [timespan]::FromSeconds(11.7)
         Created = $now.AddMinutes(-11)
-        Path = ($root + 'ConsoleMonster-2.0.0.zip')
+        Path = ($root + 'Orion-2.0.0.zip')
         SHA256 = 'c0ffee4251de9a07'
     }
     [pscustomobject] @{
-        Artifact = 'ConsoleMonster.PowerShell.dll'
+        Artifact = 'Orion.PowerShell.dll'
         Kind = 'Binary'
         Size = 188416
         Built = [timespan]::FromSeconds(22.9)
         Created = $now.AddHours(-3)
-        Path = 'D:\Builds\ConsoleMonster\Release\net8.0\ConsoleMonster.PowerShell.dll'
+        Path = 'D:\Builds\Orion\Release\net8.0\Orion.PowerShell.dll'
         SHA256 = '77aa13f9b2c46e5d'
     }
     [pscustomobject] @{
-        Artifact = 'en-US\ConsoleMonster-help.xml'
+        Artifact = 'en-US\Orion-help.xml'
         Kind = 'Help'
         Size = 96210
         Built = [timespan]::FromSeconds(6.4)
         Created = $now.AddDays(-2)
-        Path = ($root + 'en-US\ConsoleMonster-help.xml')
+        Path = ($root + 'en-US\Orion-help.xml')
         SHA256 = '0be4d29c6a1f8873'
     }
     [pscustomobject] @{
@@ -63,7 +63,7 @@ $rows = @(
 )
 
 $tableParameters = @{
-    Title = '[bold]Build artifacts[/] [muted]· ConsoleMonster 2.0.0[/]'
+    Title = '[bold]Build artifacts[/] [muted]· Orion 2.0.0[/]'
     ShowTotals = $true
     MaxRows = 5
     TotalRowCount = 1234

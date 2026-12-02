@@ -29,7 +29,7 @@ Enable-ConsoleFormatting
 Get-ChildItem
 ```
 
-The module runs on Windows PowerShell 5.1 and PowerShell 7. Coming from the 0.0.x module: its `New-SpectreImage`, `New-SpectreRule` and `New-Terminal*` functions are gone, and 0.0.4 stays on the PowerShell Gallery if a script still needs them.
+The module runs on {{< cm-fact key="powershell.text" >}}. Coming from the 0.0.x module: its `New-SpectreImage`, `New-SpectreRule` and `New-Terminal*` functions are gone, and 0.0.4 stays on the PowerShell Gallery if a script still needs them.
 
 ## Three ways to use ConsoleMonster output
 
@@ -95,8 +95,8 @@ using ConsoleMonster.Presenters;
 using ConsoleMonster.Widgets;
 
 var artifacts = new[] {
-    new { Artifact = "ConsoleMonster.2.0.0.nupkg", Size = 1_482_113L },
-    new { Artifact = "ConsoleMonster.2.0.0.snupkg", Size = 312_904L }
+    new { Artifact = "Orion.2.0.0.nupkg", Size = 1_482_113L },
+    new { Artifact = "Orion.2.0.0.snupkg", Size = 312_904L }
 };
 Terminal.Write(Table.For(artifacts)
     .Column(a => a.Artifact, c => c
