@@ -16,6 +16,8 @@ namespace SiteFrames {
     /// and the committed captures. Deterministic: rerun it after a renderer change and commit what changed.</item>
     /// <item><c>capture [Website]</c>: runs the PowerShell examples on Windows PowerShell 5.1 and PowerShell 7 and records the
     /// live showcases through SessionRecorder on Windows, macOS and Linux, and saves the VT streams under <c>Website/captures/</c>.</item>
+    /// <item><c>check-facts [Website]</c>: fails when a page types a version, count or framework list the repository knows
+    /// (see <see cref="SiteFactsCheck"/>) and reports captures made before the current release (<see cref="CaptureVersions"/>).</item>
     /// <item><c>capture-fullscreen-preview [Website]</c>: exports and stamps the paced service-browser GIF from its committed recording.</item>
     /// <item><c>app-review [Website] [OutputDirectory]</c>: exports the live-filter application at both widths and themes.</item>
     /// <item><c>theme-files-review [Website] [OutputDirectory]</c>: exports the portable theme examples.</item>
@@ -124,6 +126,11 @@ namespace SiteFrames {
                     return 0;
                 case "render":
                     return Render(new Site(website), only);
+                case "check-facts":
+                    // The hand-typed facts check alone, without rendering: what the render's last step runs.
+                    SiteFactsCheck.Check(new Site(website));
+                    CaptureVersions.Check(new Site(website));
+                    return Failures == 0 ? 0 : 1;
                 case "capture":
                     try { return CaptureAll(new Site(website), only); }
                     catch (Exception error) {
@@ -186,7 +193,7 @@ namespace SiteFrames {
                 case "tails-review" when only != null:
                     return TailsPage.Review(new Site(website), only);
                 default:
-                    Console.Error.WriteLine("Usage: SiteFrames render|capture|readme|review-chart|review-text|review-markdown|review-object|review-large-run|review-overview|review-doc-programs|review-app-parts|app-review|help-review|help-proof|review-errors|review-error-shapes|native-styling|native-styling-all|builtins|builtins-proof|verify-gridview|review-gridview|review-prompt|theme-files-review|tails-review [WebsiteRoot] [area|output]");
+                    Console.Error.WriteLine("Usage: SiteFrames render|capture|check-facts|readme|review-chart|review-text|review-markdown|review-object|review-large-run|review-overview|review-doc-programs|review-app-parts|app-review|help-review|help-proof|review-errors|review-error-shapes|native-styling|native-styling-all|builtins|builtins-proof|verify-gridview|review-gridview|review-prompt|theme-files-review|tails-review [WebsiteRoot] [area|output]");
                     return 2;
             }
         }
@@ -276,6 +283,7 @@ namespace SiteFrames {
                 if (Wants(only, "docs") || Wants(only, "app-parts")) { AppPartFigures.Capture(site); }
                 if (Wants(only, "docs") || Wants(only, "headless")) { DocProgramFigures.Capture(site); }
                 if (Wants(only, "docs") || Wants(only, "starter")) { StarterFigures.Capture(site); }
+                if (Wants(only, "docs") || Wants(only, "powershell-docs")) { PowerShellDocFigures.Capture(site); }
                 if (Wants(only, "interactive")) {
                     InteractivePage.Capture(site);
                 }
@@ -298,6 +306,7 @@ namespace SiteFrames {
         private static int Render(Site site, string? only) {
             JsonObject hosts = (JsonObject)JsonNode.Parse(File.ReadAllText(Path.Combine(site.Captures, "hosts.json")))!;
             ApiParityPage.Render(site);
+            PublishedDocs.Render(site);
             Figures.Render(site);
             OverviewFigures.Render(site);
             CommandLineHelpFigures.Render(site);
@@ -324,6 +333,8 @@ namespace SiteFrames {
             DocsPage.Render(site, (JsonObject)JsonNode.Parse(File.ReadAllText(site.Data("powershell")))!);
             HelpFormattingPage.Render(site);
             PromptFigures.Render(site);
+            PowerShellDocFigures.Render(site);
+            CiFigures.Render(site);
             ExplorerFigures.Render(site);
             AppPartFigures.Render(site);
             DocProgramFigures.Render(site);
@@ -332,6 +343,7 @@ namespace SiteFrames {
             HomePage.Render(site, hosts);
             TailsPage.Render(site);
             Visuals.Render(site);
+            SiteFacts.Render(site);
             Figures.Write(site);
             site.Write(site.Static("css/frames.css"), site.Styles.Css());
             // The replay player is the engine's own (ConsoleExporter.PlayerScript and PlayerStyles), copied on every render.
@@ -343,6 +355,8 @@ namespace SiteFrames {
             CodeGuard.Check(site);
             FrameSources.Check(site);
             Readme.Check(site);
+            SiteFactsCheck.Check(site);
+            CaptureVersions.Check(site);
             string glyphs = string.Join("\n", site.Styles.Glyphs.Where(g => !string.IsNullOrWhiteSpace(g)));
             site.Write(Path.Combine(site.Tool, "glyphs.txt"), glyphs.Length == 0 ? string.Empty : glyphs + "\n");
             Console.WriteLine("Wrote " + site.Written.Count + " files.");

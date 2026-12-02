@@ -1,0 +1,19 @@
+{{~ ## Release notes from data/changelog.json, which SiteFrames render reads from CHANGELOG.MD: every release, newest
+     first, with the next release's changes (on master, not yet published) at the top when there are any. One HTML block
+     without blank lines, so the Markdown around it passes it through. ## ~}}
+{{~ cl = data.changelog ~}}
+<div class="cm-changelog">
+{{~ for r in cl.releases ~}}
+<section class="cm-release" id="{{ r.anchor }}" aria-labelledby="{{ r.anchor }}-title">
+<h2 id="{{ r.anchor }}-title">{{ if r.unreleased }}Next release{{ else }}{{ r.version }}{{ end }}{{ if r.date }} <span class="cm-release__date">{{ r.date }}</span>{{ end }}</h2>
+{{~ if r.unreleased ~}}<p class="cm-release__note">On master and not yet published to NuGet or the PowerShell Gallery.</p>{{~ end ~}}
+{{~ if r.title ~}}<p class="cm-release__note">{{ r.title | html.escape }}</p>{{~ end ~}}
+{{~ for s in r.sections ~}}
+{{~ if s.title != "" ~}}<h3>{{ s.title | html.escape }}</h3>{{~ end ~}}
+{{~ if s.lead ~}}<p>{{ s.lead }}</p>{{~ end ~}}
+{{~ if s.items ~}}<ul>{{ for i in s.items }}<li>{{ i.html }}</li>{{ end }}</ul>{{~ end ~}}
+{{~ if s.rows ~}}<div class="cm-release__table" tabindex="0" role="region" aria-label="{{ s.title | html.escape }}"><table><thead><tr>{{ for h in s.head }}<th>{{ h }}</th>{{ end }}</tr></thead><tbody>{{ for row in s.rows }}<tr>{{ for c in row }}<td>{{ c }}</td>{{ end }}</tr>{{ end }}</tbody></table></div>{{~ end ~}}
+{{~ end ~}}
+</section>
+{{~ end ~}}
+</div>

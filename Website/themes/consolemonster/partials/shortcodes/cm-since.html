@@ -1,0 +1,9 @@
+{{~ ## Which release brought a feature, from data/changelog.json: the oldest release whose entries mention text="…".
+     A feature still under Unreleased reads as coming in the next release, so a page about it can go up before the
+     release and its note changes by itself when the release moves the entry. ## ~}}
+{{~ found = null; for r in data.changelog.releases; for s in r.sections; if s.items; for i in s.items; if i.text | string.contains shortcode.attrs.text; found = r; end; end; end; end; end ~}}
+{{~ if found ~}}
+{{~ if found.unreleased ~}}<p class="cm-since cm-since--next"><a href="/docs/whats-new/#unreleased">Coming in the next release</a>: this is on master and not yet published to NuGet or the PowerShell Gallery.</p>
+{{~ else ~}}<p class="cm-since"><a href="/docs/whats-new/#{{ found.anchor }}">New in {{ found.version }}</a>.</p>
+{{~ end ~}}
+{{~ end ~}}

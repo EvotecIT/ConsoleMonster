@@ -142,3 +142,11 @@
 .cm-figure__verdict summary:hover { color: var(--cm-ink-2); }
 .cm-prose .cm-figure__verdict ul { margin: var(--cm-space-1) 0 0; padding-left: 1.2em; }
 .cm-prose .cm-figure__verdict li { margin: 0; }
+/* Release notes (cm-changelog) and the release a feature arrived in (cm-since), from data/changelog.json. */
+.cm-release { margin-top: var(--cm-space-6); }
+.cm-release h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--cm-space-3); }
+.cm-release__date { font: 500 14px/1.3 var(--cm-mono); color: var(--cm-ink-2); }
+.cm-release__note { color: var(--cm-ink-2); }
+.cm-release__table { overflow-x: auto; }
+.cm-since { display: inline-block; margin: 0 0 var(--cm-space-4); padding: 4px 10px; border-radius: 6px; background: var(--cm-focus-bg); font: 500 13.5px/1.4 var(--cm-mono); }
+.cm-since--next { background: var(--cm-hover); }
