@@ -67,6 +67,14 @@ namespace SiteFrames.Tests {
         }
 
         [Fact]
+        public void Shorten_LongSentence_CutsAtAWord() {
+            string cut = Changelog.Shorten("Test runs carry assessment results with groups, severities, reasons and links to the report in every summary they print", 60);
+            Assert.True(cut.Length <= 61);
+            Assert.EndsWith("…", cut, StringComparison.Ordinal);
+            Assert.DoesNotContain("  ", cut, StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void Url_PublishedDocument_StaysOnTheSite() {
             Assert.Equal("/guides/migrating-to-3/", Changelog.Url("Docs/Migrating-to-3.0.md"));
             Assert.Equal("/docs/colour-schemes/", Changelog.Url("https://consolemonster.dev/docs/colour-schemes/"));

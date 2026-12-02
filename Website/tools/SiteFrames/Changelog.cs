@@ -118,22 +118,47 @@ namespace SiteFrames {
                 list.Add(entry);
             }
 
-            // The home page leads with what is new on the current release line, newest first.
+            // The home page leads with the released highlights of the current line, newest release first: entries that open
+            // with a linked bold headline (**[Shell prompt](https://consolemonster.dev/docs/prompt/)**:), in changelog order.
+            // When fewer than six are marked, other entries fill in with their first sentence, cut at a word near 120 characters.
             string line = string.Join(".", SiteFacts.Version(site).Split('.').Take(2));
-            JsonArray highlights = new JsonArray();
+            List<JsonObject> marked = new List<JsonObject>();
+            List<JsonObject> others = new List<JsonObject>();
             foreach (Release release in releases.Where(r => !r.Unreleased && r.Version.StartsWith(line + ".", StringComparison.Ordinal))) {
                 foreach (Section section in release.Sections.Where(s => s.Title.StartsWith("What's new", StringComparison.Ordinal))) {
                     foreach (string item in section.Items) {
-                        highlights.Add(new JsonObject { ["version"] = release.Version, ["anchor"] = release.Anchor, ["summary"] = Html(Unlinked(FirstSentence(item))) });
+                        Match lead = Headline.Match(item);
+                        JsonObject card = new JsonObject { ["version"] = release.Version, ["anchor"] = release.Anchor };
+                        if (lead.Success) {
+                            card["title"] = Html(lead.Groups["t"].Value);
+                            card["url"] = Url(lead.Groups["u"].Value);
+                            marked.Add(card);
+                        } else {
+                            card["title"] = Html(Shorten(Plain(FirstSentence(item)), 120));
+                            card["url"] = "/docs/whats-new/#" + release.Anchor;
+                            others.Add(card);
+                        }
                     }
                 }
             }
+            JsonArray highlights = new JsonArray(marked.Concat(others).Take(6).Select(c => (JsonNode)c).ToArray());
             site.WriteJson(site.Data("changelog"), new JsonObject {
                 ["source"] = "CHANGELOG.MD",
                 ["line"] = line,
                 ["releases"] = list,
                 ["highlights"] = highlights
             });
+        }
+
+        /// <summary>An entry's optional linked headline: <c>**[Shell prompt](https://consolemonster.dev/docs/prompt/)**:</c> at its start.</summary>
+        private static readonly Regex Headline = new Regex(@"^\*\*\[(?<t>[^\]]+)\]\((?<u>[^)\s]+)\)\*\*:?\s*", RegexOptions.CultureInvariant);
+
+        /// <summary>Text cut at the last word boundary within <paramref name="limit"/> characters, with an ellipsis when cut.</summary>
+        internal static string Shorten(string text, int limit) {
+            text = text.Trim();
+            if (text.Length <= limit) { return text; }
+            int cut = text.LastIndexOf(' ', limit);
+            return text.Substring(0, cut > limit / 2 ? cut : limit).TrimEnd(',', ';', ':', ' ') + "…";
         }
 
         /// <summary>The first sentence of an entry: up to the first full stop that ends a sentence outside code.</summary>

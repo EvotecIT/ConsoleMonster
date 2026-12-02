@@ -127,7 +127,7 @@
   </div>
   <ul class="cm-demos">
     {{~ for h in cl.highlights limit:6 ~}}
-    <li style="--key: var(--cm-s{{ (for.index % 6) + 1 }})"><a href="/docs/whats-new/#{{ h.anchor }}"><strong class="cm-demos__title">{{ h.version }}</strong><p class="cm-demos__body">{{ h.summary }}</p></a></li>
+    <li style="--key: var(--cm-s{{ (for.index % 6) + 1 }})"><a href="{{ h.url }}"><strong class="cm-demos__title">{{ h.title }}</strong><span class="cm-news__version">{{ h.version }}</span></a></li>
     {{~ end ~}}
   </ul>
   <p class="cm-news__more"><a href="/docs/whats-new/">{{ wn.all }}</a> · <a href="/guides/migrating-to-3/">{{ wn.migrate }}</a></p>

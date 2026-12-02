@@ -121,5 +121,8 @@ html:not(.cm-js) .cm-quick .cm-quick__cmd[hidden] { display: flex !important; }
   .cm-side .cm-demos { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
 }
 /* What's new on the current release line (data/changelog.json): release cards and the links to every release. */
-.cm-news .cm-demos__body code { display: inline; padding: 0; border: 0; font-size: .92em; color: inherit; overflow-wrap: normal; }
+.cm-news .cm-demos { grid-auto-rows: 1fr; }
+.cm-news .cm-demos a { grid-template-rows: 1fr auto; }
+.cm-news .cm-demos__title code { display: inline; padding: 0; border: 0; font-size: inherit; color: inherit; overflow-wrap: normal; }
+.cm-news__version { font: 500 13px/1.3 var(--cm-mono); color: var(--cm-ink-2); }
 .cm-news__more { margin: var(--cm-space-5) 0 0; font-size: 15px; }

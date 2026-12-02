@@ -11,9 +11,9 @@
           "title": "What's new",
           "items": [
             {
-              "html": "Registry output reads like regedit. <code>Get-ChildItem</code> and <code>Get-Item</code> on a registry drive list each key under its parent (<code>HKLM:\\SOFTWARE</code>) with its subkey and value counts and up to 12 values as name, type and data: the default value first, <code>REG_DWORD</code> and <code>REG_QWORD</code> in hex and decimal, <code>REG_BINARY</code> shortened with its length, then <code>+N more &#183; Get-ItemProperty lists every value</code>. Several keys end with a <code>keys &#183; values &#183; subkeys</code> line.",
-              "summary": "Registry output reads like regedit.",
-              "text": "Registry output reads like regedit. Get-ChildItem and Get-Item on a registry drive list each key under its parent (HKLM:\\SOFTWARE) with its subkey and value counts and up to 12 values as name, type and data: the default value first, REG_DWORD and REG_QWORD in hex and decimal, REG_BINARY shortened with its length, then +N more · Get-ItemProperty lists every value. Several keys end with a keys · values · subkeys line."
+              "html": "<strong><a href=\"/docs/everyday-formatting/#registry-and-secrets\">Registry output that reads like regedit</a></strong>: Registry output reads like regedit. <code>Get-ChildItem</code> and <code>Get-Item</code> on a registry drive list each key under its parent (<code>HKLM:\\SOFTWARE</code>) with its subkey and value counts and up to 12 values as name, type and data: the default value first, <code>REG_DWORD</code> and <code>REG_QWORD</code> in hex and decimal, <code>REG_BINARY</code> shortened with its length, then <code>+N more &#183; Get-ItemProperty lists every value</code>. Several keys end with a <code>keys &#183; values &#183; subkeys</code> line.",
+              "summary": "<strong>Registry output that reads like regedit</strong>: Registry output reads like regedit.",
+              "text": "Registry output that reads like regedit: Registry output reads like regedit. Get-ChildItem and Get-Item on a registry drive list each key under its parent (HKLM:\\SOFTWARE) with its subkey and value counts and up to 12 values as name, type and data: the default value first, REG_DWORD and REG_QWORD in hex and decimal, REG_BINARY shortened with its length, then +N more · Get-ItemProperty lists every value. Several keys end with a keys · values · subkeys line."
             },
             {
               "html": "<code>Get-ItemProperty</code> on a registry key shows the values without the <code>PS*</code> provider properties, titled with the key path, with each value&#39;s type read from the key. Expandable strings show their stored text with the expanded text muted below, and <code>REG_MULTI_SZ</code> items and <code>;</code>-separated lists (<code>Path</code>, <code>PSModulePath</code>, <code>PATHEXT</code>) take one line each, with missing folders muted. More than three keys (<code>...\\Uninstall\\*</code>) become one table with a row per key and the most common values as columns. <code>Get-ItemPropertyValue</code> stays native.",
@@ -21,9 +21,9 @@
               "text": "Get-ItemProperty on a registry key shows the values without the PS provider properties, titled with the key path, with each value's type read from the key. Expandable strings show their stored text with the expanded text muted below, and REG_MULTI_SZ items and ;-separated lists (Path, PSModulePath, PATHEXT) take one line each, with missing folders muted. More than three keys (...\\Uninstall\\) become one table with a row per key and the most common values as columns. Get-ItemPropertyValue stays native."
             },
             {
-              "html": "Everyday views mask values that look like secrets: registry values, <code>Get-ChildItem Env:</code> and JSON, REST and CSV records show <code>•••••• (masked, 24 chars)</code> for passwords, tokens, keys and connection strings, recognised by name (<code>PASSWORD</code>, <code>SECRET</code>, <code>TOKEN</code>, <code>API_KEY</code>, <code>CONNECTIONSTRING</code>, <code>CREDENTIAL</code> and more) or by shape (JWTs, PEM private keys, well-known token prefixes, passwords in connection strings and URLs, app passwords, long hex and base64 blobs). Masking is display-only. <code>$ConsoleMaskSecrets = $false</code> turns it off for the session and the new <code>Secrets</code> setting (<code>Set-ConsoleSetting Secrets Shown</code>, <code>CONSOLEMONSTER_SECRETS</code>) everywhere; explicit <code>Format-*</code> commands show values as they are.",
-              "summary": "Everyday views mask values that look like secrets: registry values, <code>Get-ChildItem Env:</code> and JSON, REST and CSV records show <code>•••••• (masked, 24 chars)</code> for passwords, tokens, keys and connection strings, recognised by name (<code>PASSWORD</code>, <code>SECRET</code>, <code>TOKEN</code>, <code>API_KEY</code>, <code>CONNECTIONSTRING</code>, <code>CREDENTIAL</code> and more) or by shape (JWTs, PEM private keys, well-known token prefixes, passwords in connection strings and URLs, app passwords, long hex and base64 blobs).",
-              "text": "Everyday views mask values that look like secrets: registry values, Get-ChildItem Env: and JSON, REST and CSV records show •••••• (masked, 24 chars) for passwords, tokens, keys and connection strings, recognised by name (PASSWORD, SECRET, TOKEN, API_KEY, CONNECTIONSTRING, CREDENTIAL and more) or by shape (JWTs, PEM private keys, well-known token prefixes, passwords in connection strings and URLs, app passwords, long hex and base64 blobs). Masking is display-only. $ConsoleMaskSecrets = $false turns it off for the session and the new Secrets setting (Set-ConsoleSetting Secrets Shown, CONSOLEMONSTER_SECRETS) everywhere; explicit Format- commands show values as they are."
+              "html": "<strong><a href=\"/docs/everyday-formatting/#registry-and-secrets\">Secrets masked in everyday output</a></strong>: Everyday views mask values that look like secrets: registry values, <code>Get-ChildItem Env:</code> and JSON, REST and CSV records show <code>•••••• (masked, 24 chars)</code> for passwords, tokens, keys and connection strings, recognised by name (<code>PASSWORD</code>, <code>SECRET</code>, <code>TOKEN</code>, <code>API_KEY</code>, <code>CONNECTIONSTRING</code>, <code>CREDENTIAL</code> and more) or by shape (JWTs, PEM private keys, well-known token prefixes, passwords in connection strings and URLs, app passwords, long hex and base64 blobs). Masking is display-only. <code>$ConsoleMaskSecrets = $false</code> turns it off for the session and the new <code>Secrets</code> setting (<code>Set-ConsoleSetting Secrets Shown</code>, <code>CONSOLEMONSTER_SECRETS</code>) everywhere; explicit <code>Format-*</code> commands show values as they are.",
+              "summary": "<strong>Secrets masked in everyday output</strong>: Everyday views mask values that look like secrets: registry values, <code>Get-ChildItem Env:</code> and JSON, REST and CSV records show <code>•••••• (masked, 24 chars)</code> for passwords, tokens, keys and connection strings, recognised by name (<code>PASSWORD</code>, <code>SECRET</code>, <code>TOKEN</code>, <code>API_KEY</code>, <code>CONNECTIONSTRING</code>, <code>CREDENTIAL</code> and more) or by shape (JWTs, PEM private keys, well-known token prefixes, passwords in connection strings and URLs, app passwords, long hex and base64 blobs).",
+              "text": "Secrets masked in everyday output: Everyday views mask values that look like secrets: registry values, Get-ChildItem Env: and JSON, REST and CSV records show •••••• (masked, 24 chars) for passwords, tokens, keys and connection strings, recognised by name (PASSWORD, SECRET, TOKEN, API_KEY, CONNECTIONSTRING, CREDENTIAL and more) or by shape (JWTs, PEM private keys, well-known token prefixes, passwords in connection strings and URLs, app passwords, long hex and base64 blobs). Masking is display-only. $ConsoleMaskSecrets = $false turns it off for the session and the new Secrets setting (Set-ConsoleSetting Secrets Shown, CONSOLEMONSTER_SECRETS) everywhere; explicit Format- commands show values as they are."
             },
             {
               "html": "Built-in view headings (<code>Directory:</code>, a registry key, a certificate store, a Select-String file) start at the table&#39;s left edge instead of one column in.",
@@ -164,34 +164,39 @@
           "title": "What's new",
           "items": [
             {
-              "html": "Code frames keep PowerShell functions and top-level blocks together when paging, with blank-line and indentation breaks for other languages. Short excerpts scale to their content on slides. Use <code>-IndentationGuides</code> for themed guides and <code>-FunctionName -IncludeHelp</code> to include attached comment-based help. SVG exports preserve the selected source and its line range for <code>Import-ConsoleCodeFrame</code>. Use <code>-NoCodeSource</code> to omit it.",
-              "summary": "Code frames keep PowerShell functions and top-level blocks together when paging, with blank-line and indentation breaks for other languages.",
-              "text": "Code frames keep PowerShell functions and top-level blocks together when paging, with blank-line and indentation breaks for other languages. Short excerpts scale to their content on slides. Use -IndentationGuides for themed guides and -FunctionName -IncludeHelp to include attached comment-based help. SVG exports preserve the selected source and its line range for Import-ConsoleCodeFrame. Use -NoCodeSource to omit it."
+              "html": "<strong><a href=\"/docs/prompt/\">Shell prompt with presets, hints and transient prompts</a></strong>: The PowerShell prompt has configurable segment lists, Plain, Powerline and Diamond styles, a right area, optional transient prompts and hints, and shell integration on supported terminals. Use <code>Show-ConsolePrompt -Preset *</code> for a preview.",
+              "summary": "<strong>Shell prompt with presets, hints and transient prompts</strong>: The PowerShell prompt has configurable segment lists, Plain, Powerline and Diamond styles, a right area, optional transient prompts and hints, and shell integration on supported terminals.",
+              "text": "Shell prompt with presets, hints and transient prompts: The PowerShell prompt has configurable segment lists, Plain, Powerline and Diamond styles, a right area, optional transient prompts and hints, and shell integration on supported terminals. Use Show-ConsolePrompt -Preset  for a preview."
             },
             {
-              "html": "The PowerShell prompt has configurable segment lists, Plain, Powerline and Diamond styles, a right area, optional transient prompts and hints, and shell integration on supported terminals. Use <code>Show-ConsolePrompt -Preset *</code> for a preview.",
-              "summary": "The PowerShell prompt has configurable segment lists, Plain, Powerline and Diamond styles, a right area, optional transient prompts and hints, and shell integration on supported terminals.",
-              "text": "The PowerShell prompt has configurable segment lists, Plain, Powerline and Diamond styles, a right area, optional transient prompts and hints, and shell integration on supported terminals. Use Show-ConsolePrompt -Preset  for a preview."
+              "html": "<strong><a href=\"/live/\">Run dashboard with busy workers and a check map</a></strong>: <code>RunDashboard</code> hosts assessment runs. Items finish as Error, Investigate or NotRun as well (<code>RunSnapshot.Errors</code>, <code>Investigate</code>, <code>NotRun</code>, counted as done), <code>RunItem.Severity</code> carries the item&#39;s band, <code>Workers</code> shows &quot;3 of 4 workers busy&quot; with idle slots, and <code>ShowMap</code> draws a category &#215; target map coloured by the worst outcome, with the targets above their columns and each category&#39;s progress in its row label (in place of the group rows); a suffix the targets share (<code>.corp.example</code>) moves to the map&#39;s title, and a map without room for one row of cells is left out. When even numbered columns do not fit, the map shows those that do and the key ends with &quot;+N more&quot;, and a grid counts the categories it leaves out as &quot;+N more rows&quot;. Counts leave out outcomes that have not happened (passed always shows) and read in the singular for one (&quot;1 warning&quot;); the &quot;Up next&quot; and &quot;Problems so far&quot; titles count every item, so no &quot;+ N more&quot; line repeats the count; and when the height allows, a blank row separates the parts. <code>Section(title, widget, priority)</code> and <code>Section(title, snapshot =&gt; widget, priority)</code> add the host&#39;s own parts, such as a score so far; the dashboard fits them into its height with its own parts by priority and shrinks, then drops, the lowest first. <code>CellMap.Cell(row, column, state)</code> builds a named grid and <code>CellMap.ShowColumnLabels</code> heads its columns (numbered with a key when the names do not fit), and <code>Distribution.WorstFirst</code> with <code>Add(label, count, state, detail)</code> ranks buckets worst first with a note.",
+              "summary": "<strong>Run dashboard with busy workers and a check map</strong>: <code>RunDashboard</code> hosts assessment runs.",
+              "text": "Run dashboard with busy workers and a check map: RunDashboard hosts assessment runs. Items finish as Error, Investigate or NotRun as well (RunSnapshot.Errors, Investigate, NotRun, counted as done), RunItem.Severity carries the item's band, Workers shows \"3 of 4 workers busy\" with idle slots, and ShowMap draws a category × target map coloured by the worst outcome, with the targets above their columns and each category's progress in its row label (in place of the group rows); a suffix the targets share (.corp.example) moves to the map's title, and a map without room for one row of cells is left out. When even numbered columns do not fit, the map shows those that do and the key ends with \"+N more\", and a grid counts the categories it leaves out as \"+N more rows\". Counts leave out outcomes that have not happened (passed always shows) and read in the singular for one (\"1 warning\"); the \"Up next\" and \"Problems so far\" titles count every item, so no \"+ N more\" line repeats the count; and when the height allows, a blank row separates the parts. Section(title, widget, priority) and Section(title, snapshot => widget, priority) add the host's own parts, such as a score so far; the dashboard fits them into its height with its own parts by priority and shrinks, then drops, the lowest first. CellMap.Cell(row, column, state) builds a named grid and CellMap.ShowColumnLabels heads its columns (numbered with a key when the names do not fit), and Distribution.WorstFirst with Add(label, count, state, detail) ranks buckets worst first with a note."
             },
             {
-              "html": "Optional shell segments show project toolchains, cloud context and battery charge. They refresh asynchronously and prefer local configuration files.",
-              "summary": "Optional shell segments show project toolchains, cloud context and battery charge.",
-              "text": "Optional shell segments show project toolchains, cloud context and battery charge. They refresh asynchronously and prefer local configuration files."
+              "html": "<strong><a href=\"/docs/large-runs/\">Error, Investigate and NotRun outcomes</a></strong>: <code>StatusKind</code> adds <code>Error</code> (a check that threw or timed out, which is not a failure), <code>Investigate</code> (needs a human look) and <code>NotRun</code> (deliberately not executed), with their own symbols on every glyph tier (<code>‼ ? &#216;</code>, ASCII <code>E ? /</code>, words <code>[ERROR]</code> <code>[REVIEW]</code> <code>[NOTRUN]</code>), translated badge words and existing theme roles (Gap, Warn, Muted), so themes and theme files need no change. Status lists, lanes, cell maps, matrices, calendars and phases show and count them. <code>StatusKinds.TryParse</code> reads every status by its own name (<code>Error</code>, <code>Investigate</code>, <code>NotRun</code>) and also <code>errored</code> and <code>not run</code>, so a status sent by name through a live update keeps its meaning.",
+              "summary": "<strong>Error, Investigate and NotRun outcomes</strong>: <code>StatusKind</code> adds <code>Error</code> (a check that threw or timed out, which is not a failure), <code>Investigate</code> (needs a human look) and <code>NotRun</code> (deliberately not executed), with their own symbols on every glyph tier (<code>‼ ? &#216;</code>, ASCII <code>E ? /</code>, words <code>[ERROR]</code> <code>[REVIEW]</code> <code>[NOTRUN]</code>), translated badge words and existing theme roles (Gap, Warn, Muted), so themes and theme files need no change.",
+              "text": "Error, Investigate and NotRun outcomes: StatusKind adds Error (a check that threw or timed out, which is not a failure), Investigate (needs a human look) and NotRun (deliberately not executed), with their own symbols on every glyph tier (‼ ? Ø, ASCII E ? /, words [ERROR] [REVIEW] [NOTRUN]), translated badge words and existing theme roles (Gap, Warn, Muted), so themes and theme files need no change. Status lists, lanes, cell maps, matrices, calendars and phases show and count them. StatusKinds.TryParse reads every status by its own name (Error, Investigate, NotRun) and also errored and not run, so a status sent by name through a live update keeps its meaning."
             },
             {
-              "html": "<code>StatusKind</code> adds <code>Error</code> (a check that threw or timed out, which is not a failure), <code>Investigate</code> (needs a human look) and <code>NotRun</code> (deliberately not executed), with their own symbols on every glyph tier (<code>‼ ? &#216;</code>, ASCII <code>E ? /</code>, words <code>[ERROR]</code> <code>[REVIEW]</code> <code>[NOTRUN]</code>), translated badge words and existing theme roles (Gap, Warn, Muted), so themes and theme files need no change. Status lists, lanes, cell maps, matrices, calendars and phases show and count them. <code>StatusKinds.TryParse</code> reads every status by its own name (<code>Error</code>, <code>Investigate</code>, <code>NotRun</code>) and also <code>errored</code> and <code>not run</code>, so a status sent by name through a live update keeps its meaning.",
-              "summary": "<code>StatusKind</code> adds <code>Error</code> (a check that threw or timed out, which is not a failure), <code>Investigate</code> (needs a human look) and <code>NotRun</code> (deliberately not executed), with their own symbols on every glyph tier (<code>‼ ? &#216;</code>, ASCII <code>E ? /</code>, words <code>[ERROR]</code> <code>[REVIEW]</code> <code>[NOTRUN]</code>), translated badge words and existing theme roles (Gap, Warn, Muted), so themes and theme files need no change.",
-              "text": "StatusKind adds Error (a check that threw or timed out, which is not a failure), Investigate (needs a human look) and NotRun (deliberately not executed), with their own symbols on every glyph tier (‼ ? Ø, ASCII E ? /, words [ERROR] [REVIEW] [NOTRUN]), translated badge words and existing theme roles (Gap, Warn, Muted), so themes and theme files need no change. Status lists, lanes, cell maps, matrices, calendars and phases show and count them. StatusKinds.TryParse reads every status by its own name (Error, Investigate, NotRun) and also errored and not run, so a status sent by name through a live update keeps its meaning."
+              "html": "<strong><a href=\"/docs/ci-integration/\">A heartbeat for long CI runs</a></strong>: <code>ProgressHeartbeat</code> writes a progress line for CI logs and redirected output every N items or every interval (30 seconds by default): <code>Tests: 120/450 (26%) &#183; 3 failed &#183; 00:01:12</code>. In Azure Pipelines it also moves the task progress through <code>ContinuousIntegration.ReportProgress</code> (<code>##vso[task.setprogress]</code>); GitHub Actions and GitLab have no progress command. <code>Invoke-ConsolePester</code> writes it in stream output, and <code>-ExportHtml</code> now ends the summary with the report path.",
+              "summary": "<strong>A heartbeat for long CI runs</strong>: <code>ProgressHeartbeat</code> writes a progress line for CI logs and redirected output every N items or every interval (30 seconds by default): <code>Tests: 120/450 (26%) &#183; 3 failed &#183; 00:01:12</code>.",
+              "text": "A heartbeat for long CI runs: ProgressHeartbeat writes a progress line for CI logs and redirected output every N items or every interval (30 seconds by default): Tests: 120/450 (26%) · 3 failed · 00:01:12. In Azure Pipelines it also moves the task progress through ContinuousIntegration.ReportProgress (##vso[task.setprogress]); GitHub Actions and GitLab have no progress command. Invoke-ConsolePester writes it in stream output, and -ExportHtml now ends the summary with the report path."
+            },
+            {
+              "html": "<strong><a href=\"/docs/talks-and-demos/\">Code frames for slides, with help and indentation guides</a></strong>: Code frames keep PowerShell functions and top-level blocks together when paging, with blank-line and indentation breaks for other languages. Short excerpts scale to their content on slides. Use <code>-IndentationGuides</code> for themed guides and <code>-FunctionName -IncludeHelp</code> to include attached comment-based help. SVG exports preserve the selected source and its line range for <code>Import-ConsoleCodeFrame</code>. Use <code>-NoCodeSource</code> to omit it.",
+              "summary": "<strong>Code frames for slides, with help and indentation guides</strong>: Code frames keep PowerShell functions and top-level blocks together when paging, with blank-line and indentation breaks for other languages.",
+              "text": "Code frames for slides, with help and indentation guides: Code frames keep PowerShell functions and top-level blocks together when paging, with blank-line and indentation breaks for other languages. Short excerpts scale to their content on slides. Use -IndentationGuides for themed guides and -FunctionName -IncludeHelp to include attached comment-based help. SVG exports preserve the selected source and its line range for Import-ConsoleCodeFrame. Use -NoCodeSource to omit it."
+            },
+            {
+              "html": "<strong><a href=\"/docs/prompt/#optional-segments\">Toolchain, cloud and battery prompt segments</a></strong>: Optional shell segments show project toolchains, cloud context and battery charge. They refresh asynchronously and prefer local configuration files.",
+              "summary": "<strong>Toolchain, cloud and battery prompt segments</strong>: Optional shell segments show project toolchains, cloud context and battery charge.",
+              "text": "Toolchain, cloud and battery prompt segments: Optional shell segments show project toolchains, cloud context and battery charge. They refresh asynchronously and prefer local configuration files."
             },
             {
               "html": "Test runs carry assessment results. <code>TestRecord</code> adds <code>Group</code>, <code>Severity</code>, <code>ReasonCode</code> and <code>Reason</code>, and <code>TestRecord.ParseStatus</code> reads Error, Errored, Timeout, Investigate, NotRun and NotExecuted. <code>TestRunSummary</code> counts by group once records name one (<code>GroupLabel</code> names the column), adds Error, Investigate, Not run and worst-severity columns when the run has them, colours each count by its status (zeros muted), lists skip and not-run reasons by count and the results to investigate after the failures, and ends with <code>ReportPath</code> as a link where the terminal supports links. The time column is now headed Test time, because it sums the test durations; the closing line keeps the run&#39;s clock. Live file lanes count errors, results to investigate and not-run tests in their own columns (<code>Lane.Errors</code>, <code>Investigate</code>, <code>NotRun</code>), and a file whose tests were all not run keeps its own row instead of folding into the skipped line. The Markdown export and CI job summary carry the same columns, reasons and link. <code>TestRunSnapshot</code> exposes <code>Errors</code>, <code>Investigate</code>, <code>Groups</code>, <code>Reasons</code> and <code>WorstSeverity</code>.",
               "summary": "Test runs carry assessment results.",
               "text": "Test runs carry assessment results. TestRecord adds Group, Severity, ReasonCode and Reason, and TestRecord.ParseStatus reads Error, Errored, Timeout, Investigate, NotRun and NotExecuted. TestRunSummary counts by group once records name one (GroupLabel names the column), adds Error, Investigate, Not run and worst-severity columns when the run has them, colours each count by its status (zeros muted), lists skip and not-run reasons by count and the results to investigate after the failures, and ends with ReportPath as a link where the terminal supports links. The time column is now headed Test time, because it sums the test durations; the closing line keeps the run's clock. Live file lanes count errors, results to investigate and not-run tests in their own columns (Lane.Errors, Investigate, NotRun), and a file whose tests were all not run keeps its own row instead of folding into the skipped line. The Markdown export and CI job summary carry the same columns, reasons and link. TestRunSnapshot exposes Errors, Investigate, Groups, Reasons and WorstSeverity."
-            },
-            {
-              "html": "<code>ProgressHeartbeat</code> writes a progress line for CI logs and redirected output every N items or every interval (30 seconds by default): <code>Tests: 120/450 (26%) &#183; 3 failed &#183; 00:01:12</code>. In Azure Pipelines it also moves the task progress through <code>ContinuousIntegration.ReportProgress</code> (<code>##vso[task.setprogress]</code>); GitHub Actions and GitLab have no progress command. <code>Invoke-ConsolePester</code> writes it in stream output, and <code>-ExportHtml</code> now ends the summary with the report path.",
-              "summary": "<code>ProgressHeartbeat</code> writes a progress line for CI logs and redirected output every N items or every interval (30 seconds by default): <code>Tests: 120/450 (26%) &#183; 3 failed &#183; 00:01:12</code>.",
-              "text": "ProgressHeartbeat writes a progress line for CI logs and redirected output every N items or every interval (30 seconds by default): Tests: 120/450 (26%) · 3 failed · 00:01:12. In Azure Pipelines it also moves the task progress through ContinuousIntegration.ReportProgress (##vso[task.setprogress]); GitHub Actions and GitLab have no progress command. Invoke-ConsolePester writes it in stream output, and -ExportHtml now ends the summary with the report path."
             },
             {
               "html": "<code>Terminal.UseScreenOwner(owner)</code> declares that another component draws the console screen. Until the scope ends, console output from every thread uses stream mode, so live views, progress and prompts write append-only lines instead of drawing over the owner&#39;s frames. <code>Terminal.ScreenOwner</code> names the owner.",
@@ -202,11 +207,6 @@
               "html": "Inline prompts and forms write each frame as one synchronized update (DEC mode 2026), as live views already did, so a redraw on each key no longer flickers in terminals that support it.",
               "summary": "Inline prompts and forms write each frame as one synchronized update (DEC mode 2026), as live views already did, so a redraw on each key no longer flickers in terminals that support it.",
               "text": "Inline prompts and forms write each frame as one synchronized update (DEC mode 2026), as live views already did, so a redraw on each key no longer flickers in terminals that support it."
-            },
-            {
-              "html": "<code>RunDashboard</code> hosts assessment runs. Items finish as Error, Investigate or NotRun as well (<code>RunSnapshot.Errors</code>, <code>Investigate</code>, <code>NotRun</code>, counted as done), <code>RunItem.Severity</code> carries the item&#39;s band, <code>Workers</code> shows &quot;3 of 4 workers busy&quot; with idle slots, and <code>ShowMap</code> draws a category &#215; target map coloured by the worst outcome, with the targets above their columns and each category&#39;s progress in its row label (in place of the group rows); a suffix the targets share (<code>.corp.example</code>) moves to the map&#39;s title, and a map without room for one row of cells is left out. When even numbered columns do not fit, the map shows those that do and the key ends with &quot;+N more&quot;, and a grid counts the categories it leaves out as &quot;+N more rows&quot;. Counts leave out outcomes that have not happened (passed always shows) and read in the singular for one (&quot;1 warning&quot;); the &quot;Up next&quot; and &quot;Problems so far&quot; titles count every item, so no &quot;+ N more&quot; line repeats the count; and when the height allows, a blank row separates the parts. <code>Section(title, widget, priority)</code> and <code>Section(title, snapshot =&gt; widget, priority)</code> add the host&#39;s own parts, such as a score so far; the dashboard fits them into its height with its own parts by priority and shrinks, then drops, the lowest first. <code>CellMap.Cell(row, column, state)</code> builds a named grid and <code>CellMap.ShowColumnLabels</code> heads its columns (numbered with a key when the names do not fit), and <code>Distribution.WorstFirst</code> with <code>Add(label, count, state, detail)</code> ranks buckets worst first with a note.",
-              "summary": "<code>RunDashboard</code> hosts assessment runs.",
-              "text": "RunDashboard hosts assessment runs. Items finish as Error, Investigate or NotRun as well (RunSnapshot.Errors, Investigate, NotRun, counted as done), RunItem.Severity carries the item's band, Workers shows \"3 of 4 workers busy\" with idle slots, and ShowMap draws a category × target map coloured by the worst outcome, with the targets above their columns and each category's progress in its row label (in place of the group rows); a suffix the targets share (.corp.example) moves to the map's title, and a map without room for one row of cells is left out. When even numbered columns do not fit, the map shows those that do and the key ends with \"+N more\", and a grid counts the categories it leaves out as \"+N more rows\". Counts leave out outcomes that have not happened (passed always shows) and read in the singular for one (\"1 warning\"); the \"Up next\" and \"Problems so far\" titles count every item, so no \"+ N more\" line repeats the count; and when the height allows, a blank row separates the parts. Section(title, widget, priority) and Section(title, snapshot => widget, priority) add the host's own parts, such as a score so far; the dashboard fits them into its height with its own parts by priority and shrinks, then drops, the lowest first. CellMap.Cell(row, column, state) builds a named grid and CellMap.ShowColumnLabels heads its columns (numbered with a key when the names do not fit), and Distribution.WorstFirst with Add(label, count, state, detail) ranks buckets worst first with a note."
             },
             {
               "html": "Shares never hide a part: a part above zero but under 1% reads &quot;&lt;1%&quot; and one short of the whole reads &quot;&gt;99%&quot;, in stacked bar legends and <code>NumberFormat.Percent</code>.",
@@ -2083,82 +2083,38 @@
     {
       "version": "3.0.3",
       "anchor": "v3-0-3",
-      "summary": "Code frames keep PowerShell functions and top-level blocks together when paging, with blank-line and indentation breaks for other languages."
+      "title": "Shell prompt with presets, hints and transient prompts",
+      "url": "/docs/prompt/"
     },
     {
       "version": "3.0.3",
       "anchor": "v3-0-3",
-      "summary": "The PowerShell prompt has configurable segment lists, Plain, Powerline and Diamond styles, a right area, optional transient prompts and hints, and shell integration on supported terminals."
+      "title": "Run dashboard with busy workers and a check map",
+      "url": "/live/"
     },
     {
       "version": "3.0.3",
       "anchor": "v3-0-3",
-      "summary": "Optional shell segments show project toolchains, cloud context and battery charge."
+      "title": "Error, Investigate and NotRun outcomes",
+      "url": "/docs/large-runs/"
     },
     {
       "version": "3.0.3",
       "anchor": "v3-0-3",
-      "summary": "<code>StatusKind</code> adds <code>Error</code> (a check that threw or timed out, which is not a failure), <code>Investigate</code> (needs a human look) and <code>NotRun</code> (deliberately not executed), with their own symbols on every glyph tier (<code>‼ ? &#216;</code>, ASCII <code>E ? /</code>, words <code>[ERROR]</code> <code>[REVIEW]</code> <code>[NOTRUN]</code>), translated badge words and existing theme roles (Gap, Warn, Muted), so themes and theme files need no change."
+      "title": "A heartbeat for long CI runs",
+      "url": "/docs/ci-integration/"
     },
     {
       "version": "3.0.3",
       "anchor": "v3-0-3",
-      "summary": "Test runs carry assessment results."
+      "title": "Code frames for slides, with help and indentation guides",
+      "url": "/docs/talks-and-demos/"
     },
     {
       "version": "3.0.3",
       "anchor": "v3-0-3",
-      "summary": "<code>ProgressHeartbeat</code> writes a progress line for CI logs and redirected output every N items or every interval (30 seconds by default): <code>Tests: 120/450 (26%) &#183; 3 failed &#183; 00:01:12</code>."
-    },
-    {
-      "version": "3.0.3",
-      "anchor": "v3-0-3",
-      "summary": "<code>Terminal.UseScreenOwner(owner)</code> declares that another component draws the console screen."
-    },
-    {
-      "version": "3.0.3",
-      "anchor": "v3-0-3",
-      "summary": "Inline prompts and forms write each frame as one synchronized update (DEC mode 2026), as live views already did, so a redraw on each key no longer flickers in terminals that support it."
-    },
-    {
-      "version": "3.0.3",
-      "anchor": "v3-0-3",
-      "summary": "<code>RunDashboard</code> hosts assessment runs."
-    },
-    {
-      "version": "3.0.3",
-      "anchor": "v3-0-3",
-      "summary": "Shares never hide a part: a part above zero but under 1% reads &quot;&lt;1%&quot; and one short of the whole reads &quot;&gt;99%&quot;, in stacked bar legends and <code>NumberFormat.Percent</code>."
-    },
-    {
-      "version": "3.0.3",
-      "anchor": "v3-0-3",
-      "summary": "Overflow footers give PowerShell advice (&quot;pipe to Format-Table for every row&quot;, &quot;pipe to Format-List for every property&quot;, <code>$ConsoleViewLengthPreference</code>) only in PowerShell, where the module or <code>HostOutput</code> is loaded; other hosts show the count alone (&quot;+169 more&quot;)."
-    },
-    {
-      "version": "3.0.3",
-      "anchor": "v3-0-3",
-      "summary": "<code>Terminal.WriteError</code>, <code>Terminal.WriteErrorMarkupLine</code> and <code>Terminal.ErrorTarget</code> write to standard error with the same capability decisions: redirected standard error is plain."
-    },
-    {
-      "version": "3.0.3",
-      "anchor": "v3-0-3",
-      "summary": "Command-line help groups options under headings (<code>HelpParameter.Group</code>), shows optional values as <code>--report [path]</code> (<code>ValueOptional</code>), takes a literal <code>Syntax</code>, and starts each usage line with <code>CommandLineHelp.Program</code>."
-    },
-    {
-      "version": "3.0.3",
-      "anchor": "v3-0-3",
-      "summary": "<code>StatusList.Child(parentKey, label, status, detail)</code> nests detail rows under a row (<code>StatusItem.Children</code>)."
-    },
-    {
-      "version": "3.0.3",
-      "anchor": "v3-0-3",
-      "summary": "<code>SecretPrompt.ShowSecure</code> and <code>Prompt.SecureSecret</code> return the answer as a read-only <code>SecureString</code>; <code>Show</code> still returns the string."
-    },
-    {
-      "version": "3.0.2",
-      "anchor": "v3-0-2",
-      "summary": "<code>Read-ConsoleSelect -NoSummary</code> hides the confirmation line after a successful single or multiple selection and still returns the selected objects."
+      "title": "Toolchain, cloud and battery prompt segments",
+      "url": "/docs/prompt/#optional-segments"
     }
   ]
 }
