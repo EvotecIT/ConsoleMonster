@@ -313,4 +313,19 @@ try {
 '@
         Invoke-PromptChild $source.Replace('__MODULE__', $script:PromptModule.Replace("'", "''")) | Should -Match 'RUNSPACES_OK'
     }
+
+    It 'names each preset above its preview and returns unnamed widgets for composition' {
+        $output = Invoke-PromptChild @'
+$env:CONSOLEMONSTER_GLYPHS = 'Basic'
+Show-ConsolePrompt -Preset * -Width 120
+$widgets = @(Show-ConsolePrompt -Preset * -AsWidget)
+if ($widgets.Count -ne 3 -or @($widgets | Where-Object { $_.GetType().FullName -cne 'ConsoleMonster.Widgets.ShellPrompt' }).Count -ne 0) { throw 'AsWidget did not return only the three previews' }
+'LABELS_OK'
+'@
+        $lines = @(($output -replace "\x1b\[[0-9;]*m", '') -split "\r?\n" | ForEach-Object { $_.TrimEnd() })
+        $labels = @($lines | Where-Object { $_ -in 'Plain', 'Powerline', 'Diamond' })
+        $labels | Should -Be @('Plain', 'Powerline', 'Diamond')
+        $lines[[array]::IndexOf($lines, 'Powerline') + 1] | Should -Match 'admin.*sam@devbox'
+        $output | Should -Match 'LABELS_OK'
+    }
 }

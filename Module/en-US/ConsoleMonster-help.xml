@@ -39506,7 +39506,7 @@ Show-ConsolePresentation @presentationOptions</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Preset</maml:name>
           <maml:description>
-            <maml:para>A built-in preset. Use * for all presets, or omit it to preview the current configuration.</maml:para>
+            <maml:para>A built-in preset. Use * to preview all presets, each under its name, or omit it to preview the current configuration.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <command:parameterValueGroup>
@@ -39551,7 +39551,7 @@ Show-ConsolePresentation @presentationOptions</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Preset</maml:name>
         <maml:description>
-          <maml:para>A built-in preset. Use * for all presets, or omit it to preview the current configuration.</maml:para>
+          <maml:para>A built-in preset. Use * to preview all presets, each under its name, or omit it to preview the current configuration.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <command:parameterValueGroup>
