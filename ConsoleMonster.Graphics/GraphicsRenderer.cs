@@ -48,7 +48,23 @@ namespace ConsoleMonster.Graphics {
             window.Add(new XElement(ns + "style", ".cm-title{font-family:" + layout.Frame.FontFamily + ";font-size:13px;font-weight:400}"));
             return (layout.Width == 0 ? window : GraphicsComposition.Compose(window, layout, options)).ToString(SaveOptions.DisableFormatting);
         }
-        internal static RgbaImage Render(CellBuffer frame, GraphicsExportOptions options) => Render(frame, options, Layout(frame, options));
+        internal static RgbaImage Render(CellBuffer frame, GraphicsExportOptions options) {
+            frame = Bounded(frame);
+            return Render(frame, options, Layout(frame, options));
+        }
+        /// <summary>The most lines one image holds: the export height limit.</summary>
+        internal const int MaximumRows = 1000;
+        // A longer frame keeps its first lines and ends with a muted marker saying how many follow, instead of failing.
+        internal static CellBuffer Bounded(CellBuffer frame) {
+            if (frame.Height <= MaximumRows) { return frame; }
+            CellBuffer bounded = new CellBuffer(frame.Width, MaximumRows);
+            bounded.Blit(frame, 0, 0, frame.Width, MaximumRows - 1, 0, 0);
+            int hidden = frame.Height - (MaximumRows - 1);
+            string marker = "… +" + hidden.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)
+                + " more lines · an image holds 1,000 lines; export SVG or HTML for every line";
+            bounded.Write(0, MaximumRows - 1, marker, Styling.Style.Plain.With(Styling.TextDecoration.Dim), frame.Width);
+            return bounded;
+        }
         internal static RgbaImage Render(CellBuffer frame, GraphicsExportOptions options, GraphicsLayout layout) => SvgRasterizer.ToImage(Svg(frame, options, layout));
         internal static byte[] Png(CellBuffer frame, GraphicsExportOptions options) => Render(frame, options).ToPng();
         private static string FontStack(GraphicsExportOptions options) {
