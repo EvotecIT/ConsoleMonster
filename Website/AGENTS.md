@@ -92,6 +92,36 @@ pwsh Website/build/Render-SiteImages.ps1                                       #
 - `partials/start-cards.html` is the entry strip of cards that closes the home page and the 404 page; its CSS is in
   `assets/pages.css`, which both load.
 
+## Facts, release notes and capture versions
+
+The site never types what the repository knows, so a release updates it without hand edits:
+
+- **Facts.** `render` writes `data/facts.json` (`tools/SiteFrames/SiteFacts.cs`): the released version (ModuleVersion in
+  `Module/ConsoleMonster.psd1`, which the release build writes), the template's default version, the PowerShell editions,
+  each package's target frameworks (its `.csproj`), the exported command count and the demo counts. Pages show them with
+  `{{< cm-fact key="version" >}}` (also `template`, `commands`, `demos`, `showcases`, `starters`, `powershell.text`,
+  `powershell.short`, and `key="targets" package="ConsoleMonster.Hosting"`); layouts read `data.facts`.
+- **Drift check.** `SiteFactsCheck` fails the render when content, `data/copy.json`, `pipeline.json`, the theme, an
+  example or the README types a ConsoleMonster version next to its name or any released version on a line that names it,
+  a count of demos, programs, commands or cmdlets, or a list of target frameworks that no project targets. It also fails
+  when the released version has no changelog section or the template's default differs from it. Example data uses an
+  invented product (`Orion`, `Contoso`), never ConsoleMonster's own versions. Historical text that must keep a number goes
+  in `config/site-facts-allowlist.json` with its reason; `dotnet run --project tools/SiteFrames -c Release -- check-facts .`
+  runs the check alone.
+- **Release notes.** `CHANGELOG.MD` is the source. The release build (`Module/Build/Build-Module.ps1 -RunMode Publish`,
+  `Build/Build-Project.ps1 -ConfigurationGateMode Publish`) refuses to publish with nothing under `### Unreleased`, then
+  moves those entries into `### <version> - <date>` (`Build/Update-Changelog.ps1`). `render` writes `data/changelog.json`;
+  `/docs/whats-new/` (`cm-changelog`), the home page's What's new block and `cm-since text="…"` (the release that brought a
+  feature, or "coming in the next release" while it is unreleased) read it.
+- **Published documents.** `/docs/prompt/`, `/docs/product-views/` and `/guides/migrating-to-3/` are written by `render`
+  from `Docs/Shell-Prompt.md`, `Docs/Module-Views.md` and `Docs/Migrating-to-3.0.md` (`Pages/PublishedDocs.cs`), with the
+  figures and recordings that show them. Edit the document, never the generated page.
+- **Capture versions.** `captures/versions.json` records the ConsoleMonster release each capture was made with; `capture`
+  writes it. `render` reports captures older than the current release (`_reports/stale-captures.json`, a warning in CI)
+  and fails on them with `SITEFRAMES_REQUIRE_CURRENT_CAPTURES=1`. `pwsh build/Update-SiteCaptures.ps1` rebuilds the
+  module, captures every area (or `-Area live, demos`), renders and writes the README; the `Website captures` workflow
+  runs it after a release, weekly and on demand, and opens a pull request with the result.
+
 ## Design system
 
 The site is set in the medium it documents: a terminal cell grid.
