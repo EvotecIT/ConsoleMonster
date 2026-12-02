@@ -20,6 +20,8 @@ namespace SiteFrames.Capture {
 
         /// <summary>Records the current release for the files a capture run produced.</summary>
         public static void Record(Site site, IEnumerable<string> produced) {
+            // A capture fixture without the module manifest (the comparison tests) has no release to record.
+            if (!File.Exists(Path.Combine(site.Repository, "Module", "ConsoleMonster.psd1"))) { return; }
             string version = SiteFacts.Version(site);
             using (Mutex mutex = new Mutex(false, @"Local\cmsite-capture-versions")) {
                 try { mutex.WaitOne(); } catch (AbandonedMutexException) { }

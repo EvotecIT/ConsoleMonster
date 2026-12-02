@@ -97,8 +97,10 @@ namespace Contoso.Inventory.Pki {
         public Guid TemplateGuid { get; set; }
         public Guid ReplacementGuid { get; set; }
         public byte[] Thumbprint { get; set; }
+
         // A size matched by the view's *Bytes pattern that holds the "not reported" sentinel.
         public int ArchiveLimitBytes { get; set; }
+
         // A size the type declares itself, in kilobytes.
         [DefaultDisplayUnit(DefaultDisplayUnit.Kilobytes)]
         public long CacheSizeKb { get; set; }
@@ -106,11 +108,20 @@ namespace Contoso.Inventory.Pki {
 }
 
 namespace Contoso.Inventory {
-    /// <summary>The module's registration: one generic console view for every Contoso.Inventory type.</summary>
+    /// <summary>Registers one generic console view for every Contoso.Inventory type.</summary>
     public static class Views {
         public static ModuleLease Register() {
-            ModuleLease lease = DefaultDisplay.RegisterModule("Contoso.Inventory", new Version(1, 0), new string[0], minimumFeatureLevel: 5);
-            DefaultDisplayGenericView view = lease.RegisterGenericView("Contoso.Inventory.Generic", new Version(1, 0), new[] { "Contoso.Inventory" });
+            // Generic views need display feature level 5.
+            ModuleLease lease = DefaultDisplay.RegisterModule(
+                "Contoso.Inventory",
+                new Version(1, 0),
+                new string[0],
+                5);
+            DefaultDisplayGenericView view = lease.RegisterGenericView(
+                "Contoso.Inventory.Generic",
+                new Version(1, 0),
+                new[] { "Contoso.Inventory" });
+
             // Sizes come from declared units, never from a guess at a member's name.
             view.Units["MemoryUsage"] = DefaultDisplayUnit.Bytes;
             view.Units["*Bytes"] = DefaultDisplayUnit.Bytes;
@@ -120,46 +131,94 @@ namespace Contoso.Inventory {
 
     /// <summary>Sample records shaped like the audit's worst cases.</summary>
     public static class Samples {
-        private static readonly DateTime Now = new DateTime(2026, 12, 1, 9, 30, 0, DateTimeKind.Utc);
+        private static readonly DateTime Now = new DateTime(2026, 12, 1, 9, 30, 0,
+            DateTimeKind.Utc);
 
         public static Directory.IdentityInfo Identity(string name) {
-            return new Directory.IdentityInfo {
-            Name = name, Sid = "S-1-5-21-1004336348-1177238915-682003330-" + (1100 + name.Length), Domain = "CONTOSO", Kind = "Group"
-        };
+            return new Directory.IdentityInfo
+            {
+                    Name = name,
+                Sid = "S-1-5-21-1004336348-1177238915-682003330-" + (1100 + name.Length),
+                Domain = "CONTOSO",
+                Kind = "Group"
+                };
         }
 
         public static List<Processes.ProcessInfo> Processes(int count) {
-            string[] names = { "Idle", "System", "Registry", "smss", "csrss", "wininit", "services", "lsass", "svchost", "explorer", "pwsh", "code" };
+            string[] names = { "Idle", "System", "Registry", "smss", "csrss", "wininit", "services",
+                "lsass", "svchost", "explorer", "pwsh", "code" };
             List<Processes.ProcessInfo> list = new List<Processes.ProcessInfo>();
             for (int i = 0; i < count; i++) {
                 string name = names[i % names.Length];
                 bool user = name == "explorer" || name == "pwsh" || name == "code";
-                list.Add(new Processes.ProcessInfo {
-                    ComputerName = "WS-0142", Id = i == 0 ? 0 : 4 + i * 132, Name = name,
-                    Path = i < 2 ? null : (user ? @"C:\Program Files\" : @"C:\Windows\System32\") + name + ".exe",
-                    Owner = user ? @"CONTOSO\alex" : null, MemoryUsage = 8192L + i * 7340032L, CpuTime = TimeSpan.FromSeconds(i * 37.5),
-                    SessionId = user ? 1 : 0, StartTimeUtc = i < 2 ? (DateTime?)null : Now.AddMinutes(-i * 41),
-                    MainWindowTitle = user ? name + " window" : string.Empty, HasMainWindow = user, IsResponding = true
-                });
+                list.Add(new Processes.ProcessInfo
+                {
+                        ComputerName = "WS-0142",
+                    Id = i == 0 ? 0 : 4 + i * 132,
+                    Name = name,
+                        Path = i < 2
+                            ? null
+                            : (user ? @"C:\Program Files\" : @"C:\Windows\System32\") + name
+                                + ".exe",
+                        Owner = user ? @"CONTOSO\alex" : null,
+                    MemoryUsage = 8192L + i * 7340032L,
+                    CpuTime = TimeSpan.FromSeconds(i * 37.5),
+                        SessionId = user ? 1 : 0,
+                    StartTimeUtc = i < 2 ? (DateTime?)null : Now.AddMinutes(-i * 41),
+                        MainWindowTitle = user ? name + " window" : string.Empty,
+                    HasMainWindow = user,
+                    IsResponding = true
+                    });
             }
             return list;
         }
 
         public static Pki.CertificateTemplate Template(string name) {
-            return new Pki.CertificateTemplate {
-            Name = name, DisplayName = name + " (v2)", Oid = "1.3.6.1.4.1.311.21.8.4211781.10284337.4", SchemaVersion = 2, MinorRevision = 5,
-            DistinguishedName = "CN=" + name + ",CN=Certificate Templates,CN=Public Key Services,CN=Services,CN=Configuration,DC=contoso,DC=com",
-            PublishedToActiveDirectory = true, AutoEnrollment = true, ExportableKey = false, MinimumKeySize = 2048,
-            ValidityPeriod = TimeSpan.FromDays(365), RenewalPeriod = TimeSpan.FromDays(42),
-            ExtendedKeyUsage = new List<string> { "Client Authentication", "Server Authentication", "Smart Card Logon", "Encrypting File System", "Secure Email" },
-            ApplicationPolicies = new List<string>(), IssuancePolicies = new List<string>(), RaApplicationPolicies = new List<string>(),
-            CryptoProvider = "Microsoft Software Key Storage Provider", KeyAlgorithm = "RSA", HashAlgorithm = "SHA256",
-            SubjectNameFormat = "CommonName", Owner = Identity("Enterprise Admins"),
-            EnrollmentRights = new List<Directory.IdentityInfo> { Identity("Domain Computers"), Identity("Domain Controllers"), Identity("Workstation Admins") },
-            AutoEnrollmentRights = new List<Directory.IdentityInfo>(), WriteRights = new List<Directory.IdentityInfo>(),
-            Created = Now.AddDays(-2369), Modified = Now.AddDays(-31), DaysSinceChange = 31, TemplateGuid = new Guid("5d2b5c55-1f9a-4c1b-bf3e-9a43a0c1d2e7"),
-            ReplacementGuid = Guid.Empty, ArchiveLimitBytes = int.MaxValue, CacheSizeKb = 2048, Thumbprint = new byte[] { 0xE7, 0xBA, 0xBC, 0x1B, 0x29, 0x3F, 0xD7, 0xA3, 0x10, 0x11, 0x3C, 0xA5, 0xEE, 0x05, 0x40, 0x04, 0xC7, 0xCE, 0x4A, 0x81 }
-        };
+            return new Pki.CertificateTemplate
+            {
+                    Name = name,
+                DisplayName = name + " (v2)",
+                Oid = "1.3.6.1.4.1.311.21.8.4211781.10284337.4",
+                SchemaVersion = 2,
+                MinorRevision = 5,
+                    DistinguishedName = "CN=" + name
+                        + (",CN=Certificate Templates,CN=Public Key "
+                            + "Services,CN=Services,CN=Configuration,DC=contoso,DC=com"),
+                    PublishedToActiveDirectory = true,
+                AutoEnrollment = true,
+                ExportableKey = false,
+                MinimumKeySize = 2048,
+                    ValidityPeriod = TimeSpan.FromDays(365),
+                RenewalPeriod = TimeSpan.FromDays(42),
+                    ExtendedKeyUsage = new List<string> { "Client Authentication",
+                        "Server Authentication", "Smart Card Logon", "Encrypting File System",
+                        "Secure Email" },
+                    ApplicationPolicies = new List<string>(),
+                IssuancePolicies = new List<string>(),
+                RaApplicationPolicies = new List<string>(),
+                    CryptoProvider = "Microsoft Software Key Storage Provider",
+                KeyAlgorithm = "RSA",
+                HashAlgorithm = "SHA256",
+                    SubjectNameFormat = "CommonName",
+                Owner = Identity("Enterprise Admins"),
+                    EnrollmentRights = new List<Directory.IdentityInfo>
+                    {
+                        Identity("Domain Computers"),
+                        Identity("Domain Controllers"),
+                        Identity("Workstation Admins")
+                    },
+                    AutoEnrollmentRights = new List<Directory.IdentityInfo>(),
+                WriteRights = new List<Directory.IdentityInfo>(),
+                    Created = Now.AddDays(-2369),
+                Modified = Now.AddDays(-31),
+                DaysSinceChange = 31,
+                TemplateGuid = new Guid("5d2b5c55-1f9a-4c1b-bf3e-9a43a0c1d2e7"),
+                    ReplacementGuid = Guid.Empty,
+                ArchiveLimitBytes = int.MaxValue,
+                CacheSizeKb = 2048,
+                Thumbprint = new byte[] { 0xE7, 0xBA, 0xBC, 0x1B, 0x29, 0x3F, 0xD7, 0xA3, 0x10,
+                    0x11, 0x3C, 0xA5, 0xEE, 0x05, 0x40, 0x04, 0xC7, 0xCE, 0x4A, 0x81 }
+                };
         }
 
         public static List<Directory.ComputerInfo> Computers() {
@@ -172,13 +231,31 @@ namespace Contoso.Inventory {
             };
         }
 
-        private static Directory.ComputerInfo Computer(string name, bool enabled, string os, int days, DateTime logon) {
-            return new Directory.ComputerInfo {
-            Name = name, SamAccountName = name + "$", DomainName = "contoso.com", Enabled = enabled, OperatingSystem = os,
-            LastLogonDays = days, LastLogon = logon, PasswordLastSet = logon == DateTime.MinValue ? DateTime.MinValue : logon.AddDays(-20),
-            ManagedBy = name.StartsWith("DC") ? Identity("Domain Admins") : null,
-            MemberOf = name.StartsWith("DC") ? new List<Directory.IdentityInfo> { Identity("Domain Controllers"), Identity("Pre-Windows 2000 Compatible Access"), Identity("Denied RODC Password Replication Group"), Identity("Cert Publishers") } : new List<Directory.IdentityInfo>()
-        };
+        private static Directory.ComputerInfo Computer(string name, bool enabled, string os,
+            int days, DateTime logon) {
+            return new Directory.ComputerInfo
+            {
+                    Name = name,
+                SamAccountName = name + "$",
+                DomainName = "contoso.com",
+                Enabled = enabled,
+                OperatingSystem = os,
+                    LastLogonDays = days,
+                LastLogon = logon,
+                PasswordLastSet = logon == DateTime.MinValue
+                    ? DateTime.MinValue
+                    : logon.AddDays(-20),
+                    ManagedBy = name.StartsWith("DC") ? Identity("Domain Admins") : null,
+                    MemberOf = name.StartsWith("DC")
+                        ? new List<Directory.IdentityInfo>
+                        {
+                            Identity("Domain Controllers"),
+                            Identity("Pre-Windows 2000 Compatible Access"),
+                            Identity("Denied RODC Password Replication Group"),
+                            Identity("Cert Publishers")
+                        }
+                        : new List<Directory.IdentityInfo>()
+                };
         }
     }
 }

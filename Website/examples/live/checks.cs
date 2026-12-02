@@ -26,7 +26,6 @@ Dictionary<string, (StatusKind Outcome, string Message, Severity? Severity)> fin
     ["Certificates dc01"] = (StatusKind.Investigate, "2 templates let the requester supply a name", null),
     ["Time dc03"] = (StatusKind.Skip, "the PDC emulator is checked from dc01", null)
 };
-
 SimulatedClock clock = new SimulatedClock();
 RunTracker tracker = new RunTracker(items, clock.Read);
 RunDashboard dashboard = new RunDashboard(tracker)
@@ -35,11 +34,13 @@ RunDashboard dashboard = new RunDashboard(tracker)
     ShowMap = true,
     Workers = 4
 };
-using (LiveSession session = new LiveSession(dashboard, new LiveSessionOptions
-{
-    Clock = clock.Read,
-    Summary = new RunSummary(tracker) { Title = "Nightly checks" }
-}))
+using (LiveSession session = new LiveSession(
+    dashboard,
+    new LiveSessionOptions
+    {
+        Clock = clock.Read,
+        Summary = new RunSummary(tracker) { Title = "Nightly checks" }
+    }))
 {
     session.Run(Check);
 }
@@ -79,8 +80,8 @@ void Check(LiveSession session)
         else if (findings.TryGetValue(key, out var finding))
         {
             item.Severity = finding.Severity;
-            tracker.FinishItem(next.Index, finding.Outcome, finding.Message,
-                timedOut: finding.Outcome == StatusKind.Error);
+            tracker.FinishItem(next.Index, finding.Outcome, finding.Message, default,
+                finding.Outcome == StatusKind.Error);
         }
         else
         {
@@ -96,4 +97,4 @@ void Check(LiveSession session)
 TimeSpan Duration(int index) => items[index].Target.StartsWith("dc06")
     ? TimeSpan.FromMilliseconds(100)
     : TimeSpan.FromSeconds(0.8 + index * 7 % 11 * 0.25);
-// </more>
+    // </more>
