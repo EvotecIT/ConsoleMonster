@@ -3,10 +3,3337 @@
   "producer": "windows",
   "complete": true,
   "scope": "produced-only",
-  "requestedSet": "powershell",
+  "requestedSet": "all",
   "filters": {},
-  "allSetsCompleted": false,
+  "allSetsCompleted": true,
   "files": {
+    "app/live-filter-filtered-120-dark.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "371065b81eae27fcd34e00b704fc42d5fe04dd929719fe2d006ead400c496756",
+      "screen": "dark",
+      "width": 120,
+      "height": 22
+    },
+    "app/live-filter-filtered-120-dark.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "371065b81eae27fcd34e00b704fc42d5fe04dd929719fe2d006ead400c496756",
+      "screen": "dark",
+      "width": 120,
+      "height": 22
+    },
+    "app/live-filter-filtered-120-light.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "32079e73ec261ae06991e028c10fe9d2c0e5c6a87b4b3cc1566b8eeb276794ca",
+      "screen": "light",
+      "width": 120,
+      "height": 22
+    },
+    "app/live-filter-filtered-120-light.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "32079e73ec261ae06991e028c10fe9d2c0e5c6a87b4b3cc1566b8eeb276794ca",
+      "screen": "light",
+      "width": 120,
+      "height": 22
+    },
+    "app/live-filter-filtered-60-dark.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "db0a1e206717d94aac46f3a8b54f199414808f4c2c76827ff48b8263fb17dd1b",
+      "screen": "dark",
+      "width": 60,
+      "height": 22
+    },
+    "app/live-filter-filtered-60-dark.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "db0a1e206717d94aac46f3a8b54f199414808f4c2c76827ff48b8263fb17dd1b",
+      "screen": "dark",
+      "width": 60,
+      "height": 22
+    },
+    "app/live-filter-filtered-60-light.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "2e2d8964d06628a24b5fa0dd1173bb9562b890e151cbd788d1beb58fa2fd755b",
+      "screen": "light",
+      "width": 60,
+      "height": 22
+    },
+    "app/live-filter-filtered-60-light.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "2e2d8964d06628a24b5fa0dd1173bb9562b890e151cbd788d1beb58fa2fd755b",
+      "screen": "light",
+      "width": 60,
+      "height": 22
+    },
+    "app/live-filter-initial-120-dark.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "a3ea3458659ff9268fb81af4b1b16f4e293533ac582f669a1eac453bc88733b2",
+      "screen": "dark",
+      "width": 120,
+      "height": 22
+    },
+    "app/live-filter-initial-120-dark.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "a3ea3458659ff9268fb81af4b1b16f4e293533ac582f669a1eac453bc88733b2",
+      "screen": "dark",
+      "width": 120,
+      "height": 22
+    },
+    "app/live-filter-initial-120-light.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "fb85c9c9e2f33193aa7ae60de398da66c7d7b0a7f638be7072c2f84890e94e93",
+      "screen": "light",
+      "width": 120,
+      "height": 22
+    },
+    "app/live-filter-initial-120-light.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "fb85c9c9e2f33193aa7ae60de398da66c7d7b0a7f638be7072c2f84890e94e93",
+      "screen": "light",
+      "width": 120,
+      "height": 22
+    },
+    "app/live-filter-initial-60-dark.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "21a58158eda5d247f248f3bb8db74e5241a50748bdec4697849fa55db1b132a0",
+      "screen": "dark",
+      "width": 60,
+      "height": 22
+    },
+    "app/live-filter-initial-60-dark.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "21a58158eda5d247f248f3bb8db74e5241a50748bdec4697849fa55db1b132a0",
+      "screen": "dark",
+      "width": 60,
+      "height": 22
+    },
+    "app/live-filter-initial-60-light.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "2280c8bb75208798b23444cceb97a15fc73f38d7e6332732f47ad8809e806d6d",
+      "screen": "light",
+      "width": 60,
+      "height": 22
+    },
+    "app/live-filter-initial-60-light.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "2280c8bb75208798b23444cceb97a15fc73f38d7e6332732f47ad8809e806d6d",
+      "screen": "light",
+      "width": 60,
+      "height": 22
+    },
+    "benchmarks/benchmarks.windows.cast": {
+      "platform": "windows",
+      "category": "measurements",
+      "comparison": {
+        "class": "live-measured",
+        "reason": "Actual event-apply throughput, rendering rates and durations measured by the benchmark program.",
+        "minFrames": 2,
+        "maxFrames": 100,
+        "minDurationSeconds": 0.05,
+        "maxDurationSeconds": 10
+      },
+      "sha256": "3f5028265cc0c8da2bd74fc8e6454bccc5676cb9625f889e681df45b43eb6b46",
+      "screen": "dark",
+      "width": 110,
+      "height": 20
+    },
+    "demos/app.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "2236b880ea03e3fad229cd69e5a356a4db0f961958bac5f4379ee71f03a9a5c0",
+      "screen": "dark",
+      "width": 140,
+      "height": 40
+    },
+    "demos/errors.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "d97b3198bcaa141ecb196fa224fd6a8d0cd2206714ce88c0e6d07913add0173a",
+      "screen": "dark",
+      "width": 100,
+      "height": 20
+    },
+    "demos/format-commands.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "effe2b84e223797f69dd9efb919b0f876a7c3c3b3bf5bf019c2846cd91deb25d",
+      "screen": "dark",
+      "width": 100,
+      "height": 46
+    },
+    "demos/formatting.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "936e88f55278c8ebda0520d174ce64a9f96ae0d28362c9be596d8566a6577283",
+      "screen": "dark",
+      "width": 100,
+      "height": 40
+    },
+    "demos/generic-views.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "de35b1891ee5792168aae818787f27cb320d71ff1c0712e5131c9b036d43d811",
+      "screen": "dark",
+      "width": 130,
+      "height": 40
+    },
+    "demos/help-viewer.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "688f282b4e0a9606616e1e97eea4d7dccab1a64f03a9b227043c15e4e56ea48a",
+      "screen": "dark",
+      "width": 100,
+      "height": 30
+    },
+    "demos/help.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "a2a92b5d169f3ecb32fa90a59dbfb13e273c099723ef2e30e334b2fa7682e3c8",
+      "screen": "dark",
+      "width": 100,
+      "height": 50
+    },
+    "demos/hosting.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "comparison": {
+        "class": "live-measured",
+        "reason": "Actual hosted-service startup and shutdown durations, background work and log ordering.",
+        "minFrames": 3,
+        "maxFrames": 2000,
+        "minDurationSeconds": 0.1,
+        "maxDurationSeconds": 120
+      },
+      "sha256": "be782a9465b11cc2234ad2a59a1d7aa457aceadfd763bb114f429ab49d3b20dd",
+      "screen": "dark",
+      "width": 110,
+      "height": 30
+    },
+    "demos/logging.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b82d21e1e63ecfd49cc8d3785c528b1486e23754e55afddd5242f830cccf3509",
+      "screen": "dark",
+      "width": 110,
+      "height": 30
+    },
+    "demos/login.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6c2a7018ab9ebff46ba94c53d20a5bca3c08d8548252ff18a2ab5848dcac8b56",
+      "screen": "dark",
+      "width": 100,
+      "height": 30
+    },
+    "demos/module-views.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "616d9f4b70dd22b1e81c24f1bd6cfbd1c97ffeb46a008148d0e9084515898355",
+      "screen": "dark",
+      "width": 100,
+      "height": 40
+    },
+    "demos/parallel.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "comparison": {
+        "class": "live-measured",
+        "reason": "Real concurrent task scheduling and completion order in the parallel fleet run.",
+        "minFrames": 3,
+        "maxFrames": 2000,
+        "minDurationSeconds": 0.1,
+        "maxDurationSeconds": 120
+      },
+      "sha256": "46a6a85541424ddc1857772aa086f0d12ef65176d047670e63daadae2d7daba4",
+      "screen": "dark",
+      "width": 100,
+      "height": 24
+    },
+    "demos/pester.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "comparison": {
+        "class": "live-measured",
+        "reason": "Actual Pester discovery and test durations with the live test state sampled during execution.",
+        "minFrames": 3,
+        "maxFrames": 2000,
+        "minDurationSeconds": 0.1,
+        "maxDurationSeconds": 120
+      },
+      "sha256": "050d1885cab018490cade1d3560e428feec371fe3ed648d44a4468949eec0001",
+      "screen": "dark",
+      "width": 96,
+      "height": 24
+    },
+    "demos/progress.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "9223fb2d561d709f0560f9294bf5eed29e2a398db88ade70ee55091a715a1171",
+      "screen": "dark",
+      "width": 96,
+      "height": 12
+    },
+    "demos/prompt.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "ccb7d228743d2b448cbf6bbde76490c4f181eadf2dbb8b9cc38ef7249c3a4e99",
+      "screen": "dark",
+      "width": 100,
+      "height": 18
+    },
+    "demos/record.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "80a4e9c465e4e6b96369fd2cdc252d697ede6f2b915e507f97a81b32b1ef9c95",
+      "screen": "dark",
+      "width": 100,
+      "height": 18
+    },
+    "demos/session.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "comparison": {
+        "class": "live-measured",
+        "reason": "Real runspace scheduling and lane/log ordering while three servers deploy concurrently.",
+        "minFrames": 3,
+        "maxFrames": 2000,
+        "minDurationSeconds": 0.1,
+        "maxDurationSeconds": 120
+      },
+      "sha256": "da3521369684d11160d903314f9349259796c56ef55ab9a41fd087e78c689e42",
+      "screen": "dark",
+      "width": 100,
+      "height": 14
+    },
+    "demos/shaping.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "1f3be2cf1721c1feb15615b750931b6e022987a10b8c712c64e4bdca2c96019b",
+      "screen": "dark",
+      "width": 100,
+      "height": 40
+    },
+    "demos/template.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "comparison": {
+        "class": "live-measured",
+        "reason": "Actual service startup and shutdown durations and background batches in the runnable application template.",
+        "minFrames": 5,
+        "maxFrames": 4000,
+        "minDurationSeconds": 0.2,
+        "maxDurationSeconds": 180
+      },
+      "sha256": "7af1a7979340ae50bbbfc3f3530d39a917f76166b1e1f4e46cfcfffce12cb7e2",
+      "screen": "dark",
+      "width": 100,
+      "height": 26
+    },
+    "demos/threads-ci.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "comparison": {
+        "class": "live-measured",
+        "reason": "Real concurrent log ordering from the threaded dashboard in redirected CI mode.",
+        "minFrames": 3,
+        "maxFrames": 4000,
+        "minDurationSeconds": 0.1,
+        "maxDurationSeconds": 180
+      },
+      "sha256": "1086a31d2b894e9e915c4efeab2995da8a64bd6f11c2cf2d6b6ecdc0a98713ca",
+      "screen": "dark",
+      "width": 100,
+      "height": 30
+    },
+    "demos/threads-live.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "comparison": {
+        "class": "live-measured",
+        "reason": "Real concurrent lane updates, task completion and sampled dashboard frames.",
+        "minFrames": 3,
+        "maxFrames": 2000,
+        "minDurationSeconds": 0.1,
+        "maxDurationSeconds": 120
+      },
+      "sha256": "a328cc746fc130bfb79fb0e093a9fa5776f3be0c72751faa6e7c2385d03c0e88",
+      "screen": "dark",
+      "width": 100,
+      "height": 22
+    },
+    "demos/threads-naive.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "comparison": {
+        "class": "live-measured",
+        "reason": "Deliberately unsynchronized concurrent writes demonstrate real output interleaving.",
+        "minFrames": 3,
+        "maxFrames": 2000,
+        "minDurationSeconds": 0.1,
+        "maxDurationSeconds": 120
+      },
+      "sha256": "8b91289b687dc9a1b6a2b36f5b35497f82568d22b2225a454b05167494781589",
+      "screen": "dark",
+      "width": 100,
+      "height": 24
+    },
+    "demos/topology.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "8b90ed584aa83dabbb66bca756fff0a7100ed90b9e7d7fb3b119d31b4529c173",
+      "screen": "dark",
+      "width": 170,
+      "height": 32
+    },
+    "demos/watch.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "1036eb6d67179682ff35427d36951b7c70f24a995501d99fbba5ef0795f0b0b0",
+      "screen": "dark",
+      "width": 96,
+      "height": 14
+    },
+    "docs/code-frame-source.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "4203a6921748d11cfed75831ab3838ddf7f41efc236aeb7120c466f1a1f7946d",
+      "screen": "dark",
+      "width": 100,
+      "height": 80
+    },
+    "docs/code-frame-source.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "bff301d0efb43d58eef272887986d516af104ba476d65cb8613e865d8eaad907",
+      "screen": "dark",
+      "width": 100,
+      "height": 80
+    },
+    "docs/code-frame.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "f7dc3fdd456c9b906979cec8a74e86439ee65c023fe8ebdd86c19cf7b0a0aa19",
+      "screen": "dark",
+      "width": 100,
+      "height": 80
+    },
+    "docs/code-frame.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "f7dc3fdd456c9b906979cec8a74e86439ee65c023fe8ebdd86c19cf7b0a0aa19",
+      "screen": "dark",
+      "width": 100,
+      "height": 80
+    },
+    "docs/diagram-1-dark-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "fd5f6a83d0080d51b7ac94c14ad57c06ed639b716aaaafec0810174b32825c73",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-1-dark-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "fd5f6a83d0080d51b7ac94c14ad57c06ed639b716aaaafec0810174b32825c73",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-1-light-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "dbb598a3a744f247055bc01d661a123a44d671c6bf8320d41eb9bcba25c5bd03",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-1-light-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "dbb598a3a744f247055bc01d661a123a44d671c6bf8320d41eb9bcba25c5bd03",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-2-dark-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "bbec12e0f223bbe800424ce4efc2e23db944ad885b03d2de12362f617111d096",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-2-dark-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "bbec12e0f223bbe800424ce4efc2e23db944ad885b03d2de12362f617111d096",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-2-light-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "465f82a382f330783f7bc853edacb43afbb88d65b01ab3a68027cb889acb9585",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-2-light-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "465f82a382f330783f7bc853edacb43afbb88d65b01ab3a68027cb889acb9585",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-3-dark-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "2d43894de1ef9d07f2c15146919299cb5a5551b1556e63a7cfe8c32ce3a4ddd2",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-3-dark-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "2d43894de1ef9d07f2c15146919299cb5a5551b1556e63a7cfe8c32ce3a4ddd2",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-3-light-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "02aa20f0d78db51251cd751d1cf6375cdfbf1528bafc59723ab9485d5fc6f22b",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-3-light-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "02aa20f0d78db51251cd751d1cf6375cdfbf1528bafc59723ab9485d5fc6f22b",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-4-dark-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "9520ce854e47af31086b0a0cac04c845075ba1d190b29f72ea287a9f7da4abb6",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-4-dark-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "9520ce854e47af31086b0a0cac04c845075ba1d190b29f72ea287a9f7da4abb6",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-4-light-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "97b66af94460cbdcc7669231404765f27c93290e6ea544710c1fc49b9ba521a8",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-4-light-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "97b66af94460cbdcc7669231404765f27c93290e6ea544710c1fc49b9ba521a8",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-5-dark-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "8794cf25272896b760ceb68a42703a3be6f99d3145bf3e51e6deb9874ebfcc73",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-5-dark-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "8794cf25272896b760ceb68a42703a3be6f99d3145bf3e51e6deb9874ebfcc73",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-5-light-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "343dd283976747fa801bf8219ff159f8d8e13874054db83257b094e2bb22bc35",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-5-light-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "343dd283976747fa801bf8219ff159f8d8e13874054db83257b094e2bb22bc35",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-6-dark-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6dd02cf730b8d2bc2811637087a26079db622ff482c8ca091299a6dd716c2d90",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-6-dark-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6dd02cf730b8d2bc2811637087a26079db622ff482c8ca091299a6dd716c2d90",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-6-light-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "fe61299d114267932d558a6526157688df76eb5ff930ac5111727980d1e4f0de",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-6-light-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "fe61299d114267932d558a6526157688df76eb5ff930ac5111727980d1e4f0de",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-7-dark-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "c672ed1f2803e362541de8cad3bf3f550158b01a2115951dd3308ab2eec49ff1",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-7-dark-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "c672ed1f2803e362541de8cad3bf3f550158b01a2115951dd3308ab2eec49ff1",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-7-light-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "f182c6e1b34393d4f8e089d6a4ccf4cec31e4610bff5f78994350b34dfabda3e",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-7-light-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "f182c6e1b34393d4f8e089d6a4ccf4cec31e4610bff5f78994350b34dfabda3e",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-8-dark-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6b32abf8d2223edbff5173bd40291610f0b0ab4ca9e22976ebc39d72349f95dc",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-8-dark-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6b32abf8d2223edbff5173bd40291610f0b0ab4ca9e22976ebc39d72349f95dc",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-8-light-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "7ababeb41a84f7db829c72e591f34600b08e72f8bb38dc250e0c43704fa9e267",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-8-light-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "7ababeb41a84f7db829c72e591f34600b08e72f8bb38dc250e0c43704fa9e267",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-9-dark-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "7ddc6287a23b2dceab2c7d763b39648c3265d40284c356b9cb77092d3eb502be",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-9-dark-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "7ddc6287a23b2dceab2c7d763b39648c3265d40284c356b9cb77092d3eb502be",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-9-light-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "20036d6872f1ea3725b9ad449024b60f18fb750001fd375f023761c08e5fc3a3",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/diagram-9-light-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "20036d6872f1ea3725b9ad449024b60f18fb750001fd375f023761c08e5fc3a3",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/headless-dark-60.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "d0325fa63d50e554e3a737e185db983eb7920f30266f92d81ee46f5a667ee1cf",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "docs/headless-dark-60.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "d0325fa63d50e554e3a737e185db983eb7920f30266f92d81ee46f5a667ee1cf",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "docs/how-it-works-dark-80.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "4d56e9fe9ef34b7bd5b43f29f5816629cdc4c1a9f455b7dc8085529dea3d410e",
+      "screen": "dark",
+      "width": 80,
+      "height": 80
+    },
+    "docs/how-it-works-dark-80.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "4d56e9fe9ef34b7bd5b43f29f5816629cdc4c1a9f455b7dc8085529dea3d410e",
+      "screen": "dark",
+      "width": 80,
+      "height": 80
+    },
+    "docs/layout-dark-80.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "fa3a1722af511a4d5c335a7e9bea1a187feef12c4e75408fb498ae698a2f5359",
+      "screen": "dark",
+      "width": 80,
+      "height": 80
+    },
+    "docs/layout-dark-80.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "fa3a1722af511a4d5c335a7e9bea1a187feef12c4e75408fb498ae698a2f5359",
+      "screen": "dark",
+      "width": 80,
+      "height": 80
+    },
+    "docs/markdown-16-colour-60.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e63c91ba16e3c1cedbde73990ff8f2d0b99ed77d00d150bbb1da10008dd3fb80",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "docs/markdown-16-colour-60.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e63c91ba16e3c1cedbde73990ff8f2d0b99ed77d00d150bbb1da10008dd3fb80",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "docs/markdown-dark-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "765ec8a84a7536c7f13ba9d1860567eb8500104cb3c9d1a595c55bd17d7a8b29",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/markdown-dark-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "765ec8a84a7536c7f13ba9d1860567eb8500104cb3c9d1a595c55bd17d7a8b29",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/markdown-dark-60.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "3e4855d41d9421859e49871fb0ef8675e3c4b01d5448e537ae947ee594c22ee6",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "docs/markdown-dark-60.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "3e4855d41d9421859e49871fb0ef8675e3c4b01d5448e537ae947ee594c22ee6",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "docs/markdown-light-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b3a15d9331ad3463f229455c23cf9c7fde9d366c4c7f0e2b1bae036e970494ee",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/markdown-light-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b3a15d9331ad3463f229455c23cf9c7fde9d366c4c7f0e2b1bae036e970494ee",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/markdown-light-60.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "7241480381b20563b1d227e9d53962c69922b2ec7537c895df9b3bcd9703af5e",
+      "screen": "light",
+      "width": 60,
+      "height": 80
+    },
+    "docs/markdown-light-60.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "7241480381b20563b1d227e9d53962c69922b2ec7537c895df9b3bcd9703af5e",
+      "screen": "light",
+      "width": 60,
+      "height": 80
+    },
+    "docs/markdown-no-colour-60.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "4713395a873c5d590099469f73e6b74448845e444945407819d5d6306305a058",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "docs/markdown-no-colour-60.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "4713395a873c5d590099469f73e6b74448845e444945407819d5d6306305a058",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "docs/object-drift-dark-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "01d638f5dc250fb89eab169dd29272e7e2586745449eb23194981adc8114d7db",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/object-drift-dark-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "01d638f5dc250fb89eab169dd29272e7e2586745449eb23194981adc8114d7db",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/object-drift-dark-60.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "dabc001393d8882140dbe382ed4c2078ba7a6d3ab3d121adc4280e59d0597908",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "docs/object-drift-dark-60.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "dabc001393d8882140dbe382ed4c2078ba7a6d3ab3d121adc4280e59d0597908",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "docs/object-drift-light-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "19cb7d41d060a3a65b7827afb420d9fd26ec1e82633ae7767cf7c3afa555e2ed",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/object-drift-light-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "19cb7d41d060a3a65b7827afb420d9fd26ec1e82633ae7767cf7c3afa555e2ed",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/object-drift-light-60.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "c6f15a360e2947cd709aa177bd3fde7a8d168c18f6831c21dfcc937274380637",
+      "screen": "light",
+      "width": 60,
+      "height": 80
+    },
+    "docs/object-drift-light-60.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "c6f15a360e2947cd709aa177bd3fde7a8d168c18f6831c21dfcc937274380637",
+      "screen": "light",
+      "width": 60,
+      "height": 80
+    },
+    "docs/pipeline-charts-16-colour-60.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "8d330fbd3ceeae6424b585cc9e0ef871fe2788ff99385d96f27bf47232c93538",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "docs/pipeline-charts-16-colour-60.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "8d330fbd3ceeae6424b585cc9e0ef871fe2788ff99385d96f27bf47232c93538",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "docs/pipeline-charts-dark-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "a7beb712e593d92dda9c0e29564e60e09f57d297244b5fefb18fef31ba383cd9",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/pipeline-charts-dark-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "a7beb712e593d92dda9c0e29564e60e09f57d297244b5fefb18fef31ba383cd9",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/pipeline-charts-dark-60.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "f31a9569d084c6bbd5faf2ba09511380cc2c167b05fecf7fd9e19a9ed2958ed3",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "docs/pipeline-charts-dark-60.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "f31a9569d084c6bbd5faf2ba09511380cc2c167b05fecf7fd9e19a9ed2958ed3",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "docs/pipeline-charts-light-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "9872db0ad53afb78b6ad4cb91455920c8d468ab4f4d4e3d7ed4c0a63797ee216",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/pipeline-charts-light-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "9872db0ad53afb78b6ad4cb91455920c8d468ab4f4d4e3d7ed4c0a63797ee216",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/pipeline-charts-light-60.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6d1b12fbaaa5bba2bd5d1beb40b68b4490ff254281a47c7b747eda2b3ef31ec8",
+      "screen": "light",
+      "width": 60,
+      "height": 80
+    },
+    "docs/pipeline-charts-light-60.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6d1b12fbaaa5bba2bd5d1beb40b68b4490ff254281a47c7b747eda2b3ef31ec8",
+      "screen": "light",
+      "width": 60,
+      "height": 80
+    },
+    "docs/pipeline-charts-no-colour-60.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "62658b9076a58e1a10c579632a3136aac11c7417d227d312aedfe540fdbfa9fe",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "docs/pipeline-charts-no-colour-60.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "62658b9076a58e1a10c579632a3136aac11c7417d227d312aedfe540fdbfa9fe",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "docs/profile-ci.windows.ansi": {
+      "platform": "windows",
+      "category": "terminal-profile",
+      "sha256": "8bed9e0dc40bbb1d8a1c84dcf00fc1f85c2be4c66cf60d4c9029c206dcae30b0",
+      "screen": "dark",
+      "width": 100,
+      "height": 40
+    },
+    "docs/profile-detected.windows.ansi": {
+      "platform": "windows",
+      "category": "terminal-profile",
+      "sha256": "bd26b2810563af9ba9c60c65ea7443937e567b9f90c20edeeb8ea59472e64574",
+      "width": 100,
+      "height": 40
+    },
+    "docs/profile.windows.ansi": {
+      "platform": "windows",
+      "category": "terminal-profile",
+      "sha256": "ad6433c7d6b0b25a9565920d8aae89eac880762aceefd3cbea35d8b2a82a9051",
+      "screen": "dark",
+      "width": 100,
+      "height": 40
+    },
+    "docs/prompt-presets-ascii.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "a8dbe10fa1a20ec5ad68760191e4e1623592c8c9550e263309b3591099a67154",
+      "screen": "dark",
+      "width": 100,
+      "height": 80
+    },
+    "docs/prompt-presets-ascii.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "a8dbe10fa1a20ec5ad68760191e4e1623592c8c9550e263309b3591099a67154",
+      "screen": "dark",
+      "width": 100,
+      "height": 80
+    },
+    "docs/prompt-presets-basic.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "4612bf84570316b55c0979f90e17ebcd8b9f7fb41b6cfe7d7675e21c10e24c7b",
+      "screen": "dark",
+      "width": 100,
+      "height": 80
+    },
+    "docs/prompt-presets-basic.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "4612bf84570316b55c0979f90e17ebcd8b9f7fb41b6cfe7d7675e21c10e24c7b",
+      "screen": "dark",
+      "width": 100,
+      "height": 80
+    },
+    "docs/prompt-presets.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "f5e471d1d6aa24c210ebc0db2c59bd0cb4f224ce27b1ec2df4e541498fa19d40",
+      "screen": "dark",
+      "width": 100,
+      "height": 80
+    },
+    "docs/prompt-presets.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "f5e471d1d6aa24c210ebc0db2c59bd0cb4f224ce27b1ec2df4e541498fa19d40",
+      "screen": "dark",
+      "width": 100,
+      "height": 80
+    },
+    "docs/prompt-segments.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "96142904d9965f19e5bb9ee2dacaa6f50a897b435330d21ef89c355a9d731495",
+      "screen": "dark",
+      "width": 100,
+      "height": 80
+    },
+    "docs/prompt-segments.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "96142904d9965f19e5bb9ee2dacaa6f50a897b435330d21ef89c355a9d731495",
+      "screen": "dark",
+      "width": 100,
+      "height": 80
+    },
+    "docs/text-diff-16-colour-60.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e35e8072310845d5bfaaa342cd7a3107dedd6d20e910f64842e65e74337c8d9e",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "docs/text-diff-16-colour-60.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e35e8072310845d5bfaaa342cd7a3107dedd6d20e910f64842e65e74337c8d9e",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "docs/text-diff-dark-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "c5a91fe4c8e326471e2e68691b5827f9f875ff907cba3dc14ebeb4e5ee763f37",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/text-diff-dark-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "c5a91fe4c8e326471e2e68691b5827f9f875ff907cba3dc14ebeb4e5ee763f37",
+      "screen": "dark",
+      "width": 120,
+      "height": 80
+    },
+    "docs/text-diff-dark-60.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b53c0e97fb6d14599e90d606d1357baf52168313638a26cff4b73876185a58c4",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "docs/text-diff-dark-60.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b53c0e97fb6d14599e90d606d1357baf52168313638a26cff4b73876185a58c4",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "docs/text-diff-light-120.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "d2519739d0b2b9205dace2f19b25ca1e950ca03c8a063628d7865508f7123049",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/text-diff-light-120.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "d2519739d0b2b9205dace2f19b25ca1e950ca03c8a063628d7865508f7123049",
+      "screen": "light",
+      "width": 120,
+      "height": 80
+    },
+    "docs/text-diff-light-60.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "7350f62a3a6198109d277e1b2ba667611747b9ddd46a3e293dbecf1ad3eccf32",
+      "screen": "light",
+      "width": 60,
+      "height": 80
+    },
+    "docs/text-diff-light-60.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "7350f62a3a6198109d277e1b2ba667611747b9ddd46a3e293dbecf1ad3eccf32",
+      "screen": "light",
+      "width": 60,
+      "height": 80
+    },
+    "docs/text-diff-no-colour-60.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "4a706cbaa5cceab3c8c6acf14e15fd7c143ed72a30e36e32aa54702239081730",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "docs/text-diff-no-colour-60.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "4a706cbaa5cceab3c8c6acf14e15fd7c143ed72a30e36e32aa54702239081730",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "gallery/assessment-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "c23a7089863c9dee45c0ed85dce52cb47915aac31ba23439f7e39531fffe0a1e",
+      "screen": "dark",
+      "width": 140,
+      "height": 42
+    },
+    "gallery/assessment-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "1ba06e24408e3b428a19588a54c67e38a0a70bce164c34ffb18b6b1c138e55f8",
+      "screen": "dark",
+      "width": 140,
+      "height": 42
+    },
+    "gallery/assessment-10.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "8d3501b36df2f577eb657c472d17a96d2e6a48f94e2e5720f032518d8891c767",
+      "screen": "dark",
+      "width": 140,
+      "height": 42
+    },
+    "gallery/assessment-11.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "06f7fc954422b1da78874df836c2c7e34afc2974f1c45a01fd5ec57913a0847c",
+      "screen": "dark",
+      "width": 140,
+      "height": 42
+    },
+    "gallery/assessment-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6a19b5229a737a14e35785c22ccfb229f27ca5081cdfafd3475450201574da9f",
+      "screen": "dark",
+      "width": 140,
+      "height": 42
+    },
+    "gallery/assessment-3.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "759593c494bebb69db0a0b790746513d9a87d91c3ff9ac4fc95ce63be8bec40b",
+      "screen": "dark",
+      "width": 140,
+      "height": 42
+    },
+    "gallery/assessment-4.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "a560fadd7df43c8141f61a95934a5b400e600a134eb424d18b86bb188baa8677",
+      "screen": "dark",
+      "width": 140,
+      "height": 42
+    },
+    "gallery/assessment-5.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "09635de5f1eb103bfb59fa4d5d8600c329748326a39cf8b10f6f6a17685f55e2",
+      "screen": "dark",
+      "width": 140,
+      "height": 42
+    },
+    "gallery/assessment-6.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "591c5b116f91c03a1f3518cca9dc1116bcf120a72f61d172c55fd0fc32973073",
+      "screen": "dark",
+      "width": 140,
+      "height": 42
+    },
+    "gallery/assessment-7.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b2d795ffb1f880c9337ff1e7138ef0af99ddcd9b11ca45e23dbb66f8bbe37cd7",
+      "screen": "dark",
+      "width": 140,
+      "height": 42
+    },
+    "gallery/assessment-8.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "486efb183b71d741c387fb549ca2e2d093e41c87c17768489cc77815c4c05a5a",
+      "screen": "dark",
+      "width": 140,
+      "height": 42
+    },
+    "gallery/assessment-9.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "4548fe4d31f77e70591865efb25d279526208f069af0c17e4ce945ca0cb812a8",
+      "screen": "dark",
+      "width": 140,
+      "height": 42
+    },
+    "gallery/assessment-review-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6e7f8da6a54e2f3cf338f6f88d2da3c8709be44e0f910c8e9510f0d2ddebfdc3",
+      "screen": "dark",
+      "width": 88,
+      "height": 24
+    },
+    "gallery/backup-runner-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "a8f45b53862d4cadd31883568f8f809b4ecd80369e9d7bec74bbc4ae560e8e4d",
+      "screen": "dark",
+      "width": 100,
+      "height": 22
+    },
+    "gallery/backup-runner-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "9ab425b50f2a30e6cf5dc3651dda7d8e3a41b66788f7c8cccfa4e2c26a7ec47b",
+      "screen": "dark",
+      "width": 100,
+      "height": 22
+    },
+    "gallery/backup-runner-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6f25cdf3c051c51f4fb52d5453d6bfa68ac6f8a1db45c35ebf9e6d9cba94c72a",
+      "screen": "dark",
+      "width": 100,
+      "height": 22
+    },
+    "gallery/build-steps-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "7be48c613c941c5d213418db2af39ef2a48aa8ae47fddef43c321c1d236bd959",
+      "screen": "dark",
+      "width": 88,
+      "height": 26
+    },
+    "gallery/build-steps-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "a79ecf95ce22f6553db7a336ee38a70db0ec72325b31d4d86f9e6d3a238c0a34",
+      "screen": "dark",
+      "width": 88,
+      "height": 26
+    },
+    "gallery/build-steps-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "29387418997d7fc2e05765a134491c4ec21212edf7d1e3337a0bbe8d9fac5960",
+      "screen": "dark",
+      "width": 88,
+      "height": 26
+    },
+    "gallery/build-steps-3.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "307e6f9020d8b4fe2dbd228a5cdb02f4a35c0c49a0396b4a8f02da07a0141d5d",
+      "screen": "dark",
+      "width": 88,
+      "height": 26
+    },
+    "gallery/build-steps-4.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "44b0008de1de9337b153efac551e9416e07009ca979d96917e76332a2ea6395f",
+      "screen": "dark",
+      "width": 88,
+      "height": 26
+    },
+    "gallery/certificate-expiry-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "82dc162a26356c310354dfa2783b640e0b6af3d6a7b74a8dcd2c3ac72b2b2233",
+      "screen": "dark",
+      "width": 100,
+      "height": 30
+    },
+    "gallery/chart-table-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "1e3d70ac934057d8b72ed6d1473541438627ae11f73a89d1ddd5ac136436f5cc",
+      "screen": "dark",
+      "width": 88,
+      "height": 24
+    },
+    "gallery/chart-table-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "ab456b994b284355f5f88185fa469a9e774dbc09cafb25817a3aefddeba1d775",
+      "screen": "dark",
+      "width": 88,
+      "height": 24
+    },
+    "gallery/chart-table-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "42ab1b2d30bf079ba583ca57bf9615aaa0a9efdeb7efba9174dd1adbfefef88f",
+      "screen": "dark",
+      "width": 88,
+      "height": 24
+    },
+    "gallery/container-status-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "bb732576d5b34068d27d8734d9c8eac1ba56a8034f1a465e21797ffdd8fc36ee",
+      "screen": "dark",
+      "width": 100,
+      "height": 34
+    },
+    "gallery/container-status-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "4bc66cb95f1be4b0318fd0b610cf7cb4eec8cf02329f5113ab29a3d1d2c33bb0",
+      "screen": "dark",
+      "width": 100,
+      "height": 34
+    },
+    "gallery/container-status-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "ee4405bc16e903f8b7b105563f36acfd01c1e8424530bb870c1fd5e666b11394",
+      "screen": "dark",
+      "width": 100,
+      "height": 34
+    },
+    "gallery/container-status-3.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "929309cb11c21b5b6c9f9450dc51a45c71b827d4ec2658add698a3376dc3384c",
+      "screen": "dark",
+      "width": 100,
+      "height": 34
+    },
+    "gallery/disk-usage-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "15f7384712af3f7b65e0d54a5c547703af6b4628b478d0d26f3ed2062cde985c",
+      "screen": "dark",
+      "width": 100,
+      "height": 28
+    },
+    "gallery/event-log-summary-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e66ae0a35c4de8800f10da0e7146b5c95613662a800354958d957ba1437e70f4",
+      "screen": "dark",
+      "width": 100,
+      "height": 28
+    },
+    "gallery/everyday-formatting-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "873d91236b66fb6bafc0d31f754d53876371598c973d5aefc3d3b391c92ab96a",
+      "screen": "dark",
+      "width": 88,
+      "height": 28
+    },
+    "gallery/fleet-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "c3824a1d650f57db41390e3c53ef0d80c51947d119aa483d48ea6fdc3434da9e",
+      "screen": "dark",
+      "width": 160,
+      "height": 50
+    },
+    "gallery/fleet-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "249e86e7b62a7648aa9d3baf765c03e630d0393a5ccc283ae2591c32bdd567fb",
+      "screen": "dark",
+      "width": 160,
+      "height": 50
+    },
+    "gallery/fleet-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "5b4092150b789dd82db80eeaaf60b9b59045518c5abfc4de5e864d0bcfbb2008",
+      "screen": "dark",
+      "width": 160,
+      "height": 50
+    },
+    "gallery/fleet-3.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "8ce7cd86fb20c68b2b4786a57102bf3a2e831636bbc6f756927004089e4d9cc9",
+      "screen": "dark",
+      "width": 160,
+      "height": 50
+    },
+    "gallery/fleet-4.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "a37d75933dc2a24d935c1671d4f8411cd4079edaf1039f8421f577f4f4699ab9",
+      "screen": "dark",
+      "width": 160,
+      "height": 50
+    },
+    "gallery/fleet-5.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "baf73250f05a2d94e28372b79877ce3e3cfa809d834d51b973d4db2eedfd5b02",
+      "screen": "dark",
+      "width": 160,
+      "height": 50
+    },
+    "gallery/fleet-6.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "9e6f2ec2de7ebd48cb797cf807b17fc4d275d5feff524f3b9979a0999fef58b4",
+      "screen": "dark",
+      "width": 160,
+      "height": 50
+    },
+    "gallery/fleet-7.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "76adec1078091ff00e0987980cf18b1fb6390362fdadded810eb8483f9855b2a",
+      "screen": "dark",
+      "width": 160,
+      "height": 50
+    },
+    "gallery/fleet-filter-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "82c11bbfba127cd4c621dbac3656ad5f9362baa9530d0c9de80d60da80311ccc",
+      "screen": "dark",
+      "width": 88,
+      "height": 24
+    },
+    "gallery/fleet-filter-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e53fe0e485d1fa189057adcf97a4b00d16b4967860e565929b9c4d86c352e039",
+      "screen": "dark",
+      "width": 88,
+      "height": 24
+    },
+    "gallery/fleet-filter-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "82484d0be92e8e1ea697bcf1779abf407fa555c15d7456a4a26dc5c4ea5ebb55",
+      "screen": "dark",
+      "width": 88,
+      "height": 24
+    },
+    "gallery/help-sections-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "c7ad32a61d837e51566121efb33c6b27d92de369b08eea4b238cf884ff789901",
+      "screen": "dark",
+      "width": 88,
+      "height": 22
+    },
+    "gallery/help-sections-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "fa456aca66da89eac1e606a4dbf9de3a52c9184b44cd739e05a24f29421c3ded",
+      "screen": "dark",
+      "width": 88,
+      "height": 22
+    },
+    "gallery/help-sections-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "9260caa583bb29386aaa4617b3eb0c5b4b94c320dcbc99adb7f8a426106cf0cc",
+      "screen": "dark",
+      "width": 88,
+      "height": 22
+    },
+    "gallery/incident-workbench-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "ab89ac67c630165bafdca7bf5f3a47e55c389a3719feca7fa19dac1090b31e07",
+      "screen": "dark",
+      "width": 110,
+      "height": 28
+    },
+    "gallery/incident-workbench-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "1e8b3084e2624ab41a3efed03ef6228dc2c66498754c2e0698ddd14957128618",
+      "screen": "dark",
+      "width": 110,
+      "height": 28
+    },
+    "gallery/incident-workbench-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "826c4713e065b58c5c277feadf91f977de0af2603a953a83b10d6f4706c93955",
+      "screen": "dark",
+      "width": 110,
+      "height": 28
+    },
+    "gallery/incident-workbench-3.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "23298de119efb3ae025fffee0b0e6279eace11ba5992e8b66da8a3aeb1d4463b",
+      "screen": "dark",
+      "width": 110,
+      "height": 28
+    },
+    "gallery/incident-workbench-4.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "dcaee9a2b3fa8a91d66c1bf1e483471e477bbc5315e6a6d1bcf4c72f334af8d9",
+      "screen": "dark",
+      "width": 110,
+      "height": 28
+    },
+    "gallery/incident-workbench-5.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "5a05862925e1a9c62e9a3e2ab15d1d98dcc751fa112ffd1e51e1f7f4c5b9b8c4",
+      "screen": "dark",
+      "width": 110,
+      "height": 28
+    },
+    "gallery/incident-workbench-6.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "a9bb5ac8446abbef30f48e4f68dbae84aefa4ea764b0adc1952eeb1526127ea5",
+      "screen": "dark",
+      "width": 110,
+      "height": 28
+    },
+    "gallery/incident-workbench-7.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "674e1c12d8378cea7d89ad71850b921f1aa761b5ae472b3934ba9ec266fef501",
+      "screen": "dark",
+      "width": 110,
+      "height": 28
+    },
+    "gallery/incident-workbench-8.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b99c6261122c9ca2b9eaa05ab7b55218f6d1e92e70f50c14fc05f4ddb33deca2",
+      "screen": "dark",
+      "width": 110,
+      "height": 28
+    },
+    "gallery/license-usage-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e404e102b4c2052adc62bac3e773c3399d679f42ecaa468fa0bdfa6597f19761",
+      "screen": "dark",
+      "width": 100,
+      "height": 26
+    },
+    "gallery/live-filter-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "97e8ac1fdd0cbc7a357fdfcc7e989b5fa1026e107bfafb426c7637bb37fc9bf5",
+      "screen": "dark",
+      "width": 88,
+      "height": 24
+    },
+    "gallery/live-filter-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "0ea5b0c9b4a94171a43a20e22bdf92d9381de6a4a15e2901f6d2bff8aeec2398",
+      "screen": "dark",
+      "width": 88,
+      "height": 24
+    },
+    "gallery/live-filter-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "d03ac4ad166874839938bc0ab9ccd25ddd72f23c993e0cc93e2dc2972d0c7967",
+      "screen": "dark",
+      "width": 88,
+      "height": 24
+    },
+    "gallery/log-tail-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6d60c15e29ec10e80b72b682fc759061ab5fda870427ebfbe3dbfce4f51ef63b",
+      "screen": "dark",
+      "width": 88,
+      "height": 18
+    },
+    "gallery/log-tail-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b47e023c60479f4f473968bfcfddfb00f05f8b1fd3ef42fca27acbfed0de1afa",
+      "screen": "dark",
+      "width": 88,
+      "height": 18
+    },
+    "gallery/log-tail-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "7b88cb0f85c85f0fdf813bf2d8d084f55569505f4e4f404c43653ebbe6ee2df2",
+      "screen": "dark",
+      "width": 88,
+      "height": 18
+    },
+    "gallery/log-tail-3.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "576164fe651359e03790b7d0b42be2d5eede9bbfa4d92cd4a8de7930efe15657",
+      "screen": "dark",
+      "width": 88,
+      "height": 18
+    },
+    "gallery/log-tail-4.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "c7162f0a7e1adb25afddfe63d4b66ba2a7ccbf019058ac31749cab259c3165b4",
+      "screen": "dark",
+      "width": 88,
+      "height": 18
+    },
+    "gallery/log-tail-5.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "038adee4d76aca8d62a275339c87b15fc5d7cb4fd740a57b3b17c94c648cfac6",
+      "screen": "dark",
+      "width": 88,
+      "height": 18
+    },
+    "gallery/log-tail-6.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "7efd0b5c0445f418eda8b202d00bfc64807bed757cedf087386c1e8796b59e4d",
+      "screen": "dark",
+      "width": 88,
+      "height": 18
+    },
+    "gallery/operations-calendar-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "9affe77b00cec15bc5a862e4efd7ce8b8c78d34834ad05f78eeb0ea35a1befe9",
+      "screen": "dark",
+      "width": 100,
+      "height": 17
+    },
+    "gallery/parallel-patch-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "dc771be0a7727695cabf287c5bd905737020cb72f31ef523233e6919a9752c30",
+      "screen": "dark",
+      "width": 120,
+      "height": 48
+    },
+    "gallery/parallel-patch-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e9f0d1b1ea26e54a67ad5db2b4d411a1cf2a27d475be1702a0c6577971c61e31",
+      "screen": "dark",
+      "width": 120,
+      "height": 48
+    },
+    "gallery/patch-progress-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "02937860a24095ca3f4946f3591c805e057b0ffb5d71ecc4a72684cd18beff24",
+      "screen": "dark",
+      "width": 88,
+      "height": 22
+    },
+    "gallery/patch-progress-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "80e137d6cac7e5a68165c1b17218c7ca6ad00182379845931e0a022146a99b2e",
+      "screen": "dark",
+      "width": 88,
+      "height": 22
+    },
+    "gallery/pipeline-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "d780e28ee19b3bcbfd3f366d2698f51905967e997ed0dd6536b27d4b57aa6585",
+      "screen": "dark",
+      "width": 140,
+      "height": 40
+    },
+    "gallery/pipeline-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "7b38f04959e62885bad26e454d8d9eba673d9794ed536998e90c792bda9ea837",
+      "screen": "dark",
+      "width": 140,
+      "height": 40
+    },
+    "gallery/pipeline-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "7590f893f2f9a0442e0b336b4b2cbb02f22fa626b1c8a8c408f5eb7b39387896",
+      "screen": "dark",
+      "width": 140,
+      "height": 40
+    },
+    "gallery/pipeline-3.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "35e8b5133c9564ba3e63a7d0088169cb5b32a234aa5554950f29ea7b526423cf",
+      "screen": "dark",
+      "width": 140,
+      "height": 40
+    },
+    "gallery/pipeline-4.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "c21c5a6bbb248c8c9168c291bbbb843fbb9c8044c099a277e185e09450fb4431",
+      "screen": "dark",
+      "width": 140,
+      "height": 40
+    },
+    "gallery/pipeline-5.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "44b64868d58915d690369e1a2dbf73f73b1807ec55531c44e5ef8e9a4c41ffb2",
+      "screen": "dark",
+      "width": 140,
+      "height": 40
+    },
+    "gallery/pipeline-6.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b7e553861032536f1a878fdff1d1f18e21fb2830987016f82b40fcc560c90b03",
+      "screen": "dark",
+      "width": 140,
+      "height": 40
+    },
+    "gallery/pipeline-7.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "0c679a507e2939f9114d0529ab67065ec21502d4f31b5fc7530846a53c27fe8b",
+      "screen": "dark",
+      "width": 140,
+      "height": 40
+    },
+    "gallery/pipeline-8.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "36cb2cb21dc5c1ca74e66efe1f434280f823f96193a5ac9724819bd7a7d7c18d",
+      "screen": "dark",
+      "width": 140,
+      "height": 40
+    },
+    "gallery/pipeline-9.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "de0350a1b8607442651abf108cf44ff450f1c3635a8fbda18b6378a75e5c0900",
+      "screen": "dark",
+      "width": 140,
+      "height": 40
+    },
+    "gallery/port-matrix-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "ce799490f7f475e448ec221afd50be9ea92b35679bf62fded8e4b505a40b9d03",
+      "screen": "dark",
+      "width": 100,
+      "height": 24
+    },
+    "gallery/process-monitor-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "1536d1644eaf80d71ca220026bf5ef1c609af9e149328ece45e3b74248dbb6b0",
+      "screen": "dark",
+      "width": 100,
+      "height": 26
+    },
+    "gallery/process-monitor-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b1a984ab7908763d4dac76e76bc6ad0c5c630628c652ae436a16a38d49b284ab",
+      "screen": "dark",
+      "width": 100,
+      "height": 26
+    },
+    "gallery/process-monitor-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "551016264dab849cf2b187d9ec37cc8c1661ac892e0bd83d9dd2a2fb1124a5e3",
+      "screen": "dark",
+      "width": 100,
+      "height": 26
+    },
+    "gallery/prompt-tour-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "d3e1ec2f9c6d389a48eaf5817346f632ac6f7ddc0a7b2aea9050e1b70a661727",
+      "screen": "dark",
+      "width": 112,
+      "height": 40
+    },
+    "gallery/prompt-tour-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "af6fdbca2a20bab236708b7d77b38856b67cc753bf575d66bd3c9c54e122a062",
+      "screen": "dark",
+      "width": 112,
+      "height": 40
+    },
+    "gallery/prompt-tour-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "f24e0d07f0959ece7631d0cf1cb89da2ea3a3545929d65a29bdd0b2261a7d9d8",
+      "screen": "dark",
+      "width": 112,
+      "height": 40
+    },
+    "gallery/prompt-tour-3.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "99e67385817a60a6bb470b06a15fc279dff822ea64db3cee159beb0ef1de324b",
+      "screen": "dark",
+      "width": 112,
+      "height": 40
+    },
+    "gallery/prompt-tour-4.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "89fb8530cf130b8c86c7f1c2eb5228d3b7e83a87053d549c3a2e0bb66cf74cc2",
+      "screen": "dark",
+      "width": 112,
+      "height": 40
+    },
+    "gallery/prompt-tour-5.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "3ea5dcf69eb2198f4d8b70569ee3d9532f6e5ac17791252e78aa98201da91d9a",
+      "screen": "dark",
+      "width": 112,
+      "height": 40
+    },
+    "gallery/prompt-tour-6.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "42ce1a5401b473660f151d51f1161ebd42c96fe951e7f979bc7782ea6dc38aea",
+      "screen": "dark",
+      "width": 112,
+      "height": 40
+    },
+    "gallery/prompt-tour-7.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b62ec04d850c8bf5c8430443ddaf5f347928e9a04ade3ffe1e6f59eef5c1bc0c",
+      "screen": "dark",
+      "width": 112,
+      "height": 40
+    },
+    "gallery/prompt-tour-8.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "bc17188997583bdddaf1633bedcd746d24bbcdc0a81f58f8dbcf60527259cb33",
+      "screen": "dark",
+      "width": 112,
+      "height": 40
+    },
+    "gallery/query-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b29093e91a4936f49a26636ad5c7d64502fc06b60a484cdf480c1265aba5ca55",
+      "screen": "dark",
+      "width": 144,
+      "height": 48
+    },
+    "gallery/readiness-report-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "229003904baa404027b1a9914b00bffa6f8d4d98784f3806747161e460bc8e47",
+      "screen": "dark",
+      "width": 88,
+      "height": 30
+    },
+    "gallery/repository-status-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6d4f001d6c57bbc6bf531399737dddb7e81d238ab5735f0f568c9678facd72b6",
+      "screen": "dark",
+      "width": 100,
+      "height": 25
+    },
+    "gallery/scheduled-tasks-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "1b8dc8f1f947afb3130d11bc28f2f8bc5d4bbc7f915a6ea0b04ea7845cdabebc",
+      "screen": "dark",
+      "width": 100,
+      "height": 34
+    },
+    "gallery/server-estate-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "2bc761d47f071ec2f458c59307cce2feaa3db955e4091d53da8bd77c6610e236",
+      "screen": "dark",
+      "width": 110,
+      "height": 30
+    },
+    "gallery/service-browser-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "ced1c11e868b840ec4c68421501b3ecc7eeb3c98d3fe2976ead1eb1fc6f18122",
+      "screen": "dark",
+      "width": 100,
+      "height": 30
+    },
+    "gallery/service-browser-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "d4de1abc2ce089f5947f13f02a3cb74a3db712cc2d707874d9eeeb42623a475b",
+      "screen": "dark",
+      "width": 100,
+      "height": 30
+    },
+    "gallery/service-browser-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "43dc80d554a9347318baaf38c563ef1207f3830853c073f051a1f7c9803186b8",
+      "screen": "dark",
+      "width": 100,
+      "height": 30
+    },
+    "gallery/settings-tabs-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "7bb17f5ed2c5ee804ca7c6b40268143c749f574e3396870bf122015576ffdb32",
+      "screen": "dark",
+      "width": 88,
+      "height": 22
+    },
+    "gallery/settings-tabs-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "4292fea28a76ab76780ce03e7e2bf48fb098bbdb8b07a6d06dcd0149e74e5619",
+      "screen": "dark",
+      "width": 88,
+      "height": 22
+    },
+    "gallery/settings-tabs-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "cbc43fef23c14d9c5d636ca86a832191d992cdcdf51472680942b2ab012417e5",
+      "screen": "dark",
+      "width": 88,
+      "height": 22
+    },
+    "gallery/setup-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "19b914932371bedb187d8e2ab864871848601ae5972735840371932d30d9d0b2",
+      "screen": "dark",
+      "width": 112,
+      "height": 44
+    },
+    "gallery/setup-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "ddd8852573018ae55fbf5fe5208ec505d9dbc2139ffbac7c48fa4b383d69b5e9",
+      "screen": "dark",
+      "width": 112,
+      "height": 44
+    },
+    "gallery/setup-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b2d55222107bb625d1357bf9fba98df753e343f81137a814472d439fb5b36eed",
+      "screen": "dark",
+      "width": 112,
+      "height": 44
+    },
+    "gallery/setup-3.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "4e70b31a0530318477a749309fc88a606194fc67646afbc5e2bdc8aaab06afe2",
+      "screen": "dark",
+      "width": 112,
+      "height": 44
+    },
+    "gallery/setup-4.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "9242f55c12a1c3914d7fdd9ef6514d7b304674e9c9e08bc894220c4cdb260304",
+      "screen": "dark",
+      "width": 112,
+      "height": 44
+    },
+    "gallery/setup-5.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6aa4de177b2f10ec54b47f703a3289d154d2f6dd9f422d423b1a20007417d702",
+      "screen": "dark",
+      "width": 112,
+      "height": 44
+    },
+    "gallery/setup-6.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "2f21a4b1eb2effafcc64d1e0c3bec82a3f740f477d89b607fa5f5fd731b050c2",
+      "screen": "dark",
+      "width": 112,
+      "height": 44
+    },
+    "gallery/setup-basic-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "3e434f8dd1a5ecb82caf60936cea307f9f9df8fcc4698c0cf4ede4272f760d6b",
+      "screen": "dark",
+      "width": 88,
+      "height": 40
+    },
+    "gallery/setup-basic-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6d93593351cf9c3ba8a193fb14f2079a60f760a4ba1251dc1b404f1a85411bcf",
+      "screen": "dark",
+      "width": 88,
+      "height": 40
+    },
+    "gallery/setup-basic-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b576de51f99c6efb944a9a918c65afb0146bec7db7308bbe3d10397bf430c98a",
+      "screen": "dark",
+      "width": 88,
+      "height": 40
+    },
+    "gallery/stale-accounts-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "0b56e8b4169fa2bc5c5279d0527f0c20e9900c0455d454c409ddd19a394054cb",
+      "screen": "dark",
+      "width": 100,
+      "height": 26
+    },
+    "gallery/stress-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "5f5c81732c4b560a12c978c4be2c0705c2bf0df4b20aa8bfa53b1e1c15bebc20",
+      "screen": "dark",
+      "width": 140,
+      "height": 48
+    },
+    "gallery/stress-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "ac0865199c1b780ce4b5e340ef5e55accd483945e7b6f07ce25126ad34d18fae",
+      "screen": "dark",
+      "width": 140,
+      "height": 48
+    },
+    "gallery/stress-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "cf6c3cebc4859cb048e044798b12d6dd9548267cd5b0819e5a278b918a1dba7e",
+      "screen": "dark",
+      "width": 140,
+      "height": 48
+    },
+    "gallery/stress-3.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "7888f19220ec4666c75636bf69eb1338404a5ff19d42b20839b1e59a315c0ca5",
+      "screen": "dark",
+      "width": 140,
+      "height": 48
+    },
+    "gallery/stress-4.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "4b5a27733db0fd755f5d7763c4c0b1f2adaa0e0f4d12ba4c640bef88650a6df1",
+      "screen": "dark",
+      "width": 140,
+      "height": 48
+    },
+    "gallery/stress-5.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "5e50e3903df0122d4dec0a2cf418a4a18a9abbbc1391c21cc4e6f51ee3e5ba3a",
+      "screen": "dark",
+      "width": 140,
+      "height": 48
+    },
+    "gallery/stress-6.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "caee64cb9ccf3ed363f9bde7c9855d9f803b170b25b82de472869068ebb57bd9",
+      "screen": "dark",
+      "width": 140,
+      "height": 48
+    },
+    "gallery/task-menu-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "4d14f0385524ca76e8447dc3f509f5bd84a2a715f676f793308bb44b02877105",
+      "screen": "dark",
+      "width": 88,
+      "height": 22
+    },
+    "gallery/task-menu-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "789a9f656d1dfb6030aaeb35c9800df50fc868f324f86b9741e9c63cbfb159c2",
+      "screen": "dark",
+      "width": 88,
+      "height": 22
+    },
+    "gallery/task-menu-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "1c481b490882d7a6a1bccf632dd8f28cdbdac629df3174e18bb9db52de46072c",
+      "screen": "dark",
+      "width": 88,
+      "height": 22
+    },
+    "gallery/tls-verdict-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "5859a3de337783a02e043582b5daa52092a33b5791f173e8da32f56940dc58ea",
+      "screen": "dark",
+      "width": 120,
+      "height": 52
+    },
+    "gallery/tls-verdict-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6a27f4a13c42ca891030e7213c66334b42ee9e39b01417e627e120a3900ce304",
+      "screen": "dark",
+      "width": 120,
+      "height": 52
+    },
+    "gallery/toolbox-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e6498529b5b1d52f74a1d745f023af49a5ef03348c723f0958198b589ed5fd05",
+      "screen": "dark",
+      "width": 128,
+      "height": 40
+    },
+    "gallery/toolbox-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "9d113d2317bf9ab3460e02161427b25a7827e56a6ef6db9df0a75e1fc0993223",
+      "screen": "dark",
+      "width": 128,
+      "height": 40
+    },
+    "gallery/toolbox-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "08051684937e130f0f533c1dd1d506c1f6526476aee8badb073ea0847d6782ee",
+      "screen": "dark",
+      "width": 128,
+      "height": 40
+    },
+    "gallery/toolbox-3.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "0e2635b27f2aa1bf2dcb02ba086394ab31f60be962625e47bd108dffc519dba9",
+      "screen": "dark",
+      "width": 128,
+      "height": 40
+    },
+    "gallery/toolbox-4.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "eb019499a175440f0b4cc40857d7d333df40e22a735016d85a8072455c4005a8",
+      "screen": "dark",
+      "width": 128,
+      "height": 40
+    },
+    "gallery/toolbox-5.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "7697bbaaa1fd30db421fd878204e4ee9a9a7b849f50c89f8666d42a722f1f007",
+      "screen": "dark",
+      "width": 128,
+      "height": 40
+    },
+    "gallery/toolbox-6.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "4a43e5bdf8f84a72f7c02736fa7375ccc4cf477da0b5cf83f7a9f08b190b8071",
+      "screen": "dark",
+      "width": 128,
+      "height": 40
+    },
+    "gallery/toolbox-7.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "dcc298c28451dae4d9902a3e3d9a0b4489d29031360268a00572f0e17d0c7a4e",
+      "screen": "dark",
+      "width": 128,
+      "height": 40
+    },
+    "gallery/update-compliance-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "db0c06bd889680d3ae1fc8f46a1e12f776b3e43b2391a38ea006caaede0d8592",
+      "screen": "dark",
+      "width": 100,
+      "height": 24
+    },
+    "gallery/welcome-compact-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "c068579146b2e1d14e947f92c9567abfbb88ccf10eea97f3508878a1906cea6e",
+      "screen": "dark",
+      "width": 88,
+      "height": 8
+    },
+    "gallery/welcome-rich-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "10ef6a1d72d0862d44c3fb0979517f76cd033566422192c599402b1c8e7471a4",
+      "screen": "dark",
+      "width": 88,
+      "height": 24
+    },
+    "gallery/worker-progress-0.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "df1afe77a5ddb54f6c4cb74b5f4d67ced32783a3acd178c71cbdc29b5230a7a0",
+      "screen": "dark",
+      "width": 88,
+      "height": 28
+    },
+    "gallery/worker-progress-1.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "ce646b66fe6e9143257c72f035c10ffec85481e9f992e720e9bb1d63d12d5497",
+      "screen": "dark",
+      "width": 88,
+      "height": 28
+    },
+    "gallery/worker-progress-2.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "4e5c56866635144c6232b1c50c6a2fbb87a0168956381515249fd5b42a56e41d",
+      "screen": "dark",
+      "width": 88,
+      "height": 28
+    },
+    "gallery/worker-progress-3.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b82c52ca00837375c67f40ea1a999481df2f9fa55d338dbf7329e66ea2f4317c",
+      "screen": "dark",
+      "width": 88,
+      "height": 28
+    },
+    "gallery/worker-progress-4.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e5ddf4b21b3a77635a24ce8601cf2b530c7534879db68b461da94fd7fa15584a",
+      "screen": "dark",
+      "width": 88,
+      "height": 28
+    },
+    "guides/first-report-dark-80.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "ccf6f3cc5cef53a062cd16d63ecfbd81f30fdd0505504aeea4407ff40ef8d4fc",
+      "screen": "dark",
+      "width": 80,
+      "height": 80
+    },
+    "guides/first-report-dark-80.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "ccf6f3cc5cef53a062cd16d63ecfbd81f30fdd0505504aeea4407ff40ef8d4fc",
+      "screen": "dark",
+      "width": 80,
+      "height": 80
+    },
+    "help-formatting/command-help-ps5-120-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "667c2b9fa84289d29656d081e338e614b77e38d7bdde5abdde293ad8e03ab47a",
+      "screen": "dark",
+      "width": 120,
+      "height": 32
+    },
+    "help-formatting/command-help-ps5-120-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "040274815f4124d9d0528f22dad5181df13526cdc1e9d5580177ef2f3c8d9eb2",
+      "screen": "light",
+      "width": 120,
+      "height": 32
+    },
+    "help-formatting/command-help-ps5-60-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "76180b47d9c4216f443e0c8912deab1a7f5c7bad0843933048a2a9053b194c31",
+      "screen": "dark",
+      "width": 60,
+      "height": 32
+    },
+    "help-formatting/command-help-ps5-60-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "f840247d7420dd503fbe1088001ebda6d1434b8ee7b3e8e2ac8c645d1e7501c5",
+      "screen": "light",
+      "width": 60,
+      "height": 32
+    },
+    "help-formatting/command-help-ps7-120-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "667c2b9fa84289d29656d081e338e614b77e38d7bdde5abdde293ad8e03ab47a",
+      "screen": "dark",
+      "width": 120,
+      "height": 32
+    },
+    "help-formatting/command-help-ps7-120-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "040274815f4124d9d0528f22dad5181df13526cdc1e9d5580177ef2f3c8d9eb2",
+      "screen": "light",
+      "width": 120,
+      "height": 32
+    },
+    "help-formatting/command-help-ps7-60-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "76180b47d9c4216f443e0c8912deab1a7f5c7bad0843933048a2a9053b194c31",
+      "screen": "dark",
+      "width": 60,
+      "height": 32
+    },
+    "help-formatting/command-help-ps7-60-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "f840247d7420dd503fbe1088001ebda6d1434b8ee7b3e8e2ac8c645d1e7501c5",
+      "screen": "light",
+      "width": 60,
+      "height": 32
+    },
+    "help-formatting/get-help-ps5-120-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "667c2b9fa84289d29656d081e338e614b77e38d7bdde5abdde293ad8e03ab47a",
+      "screen": "dark",
+      "width": 120,
+      "height": 32
+    },
+    "help-formatting/get-help-ps5-120-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "040274815f4124d9d0528f22dad5181df13526cdc1e9d5580177ef2f3c8d9eb2",
+      "screen": "light",
+      "width": 120,
+      "height": 32
+    },
+    "help-formatting/get-help-ps5-60-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "76180b47d9c4216f443e0c8912deab1a7f5c7bad0843933048a2a9053b194c31",
+      "screen": "dark",
+      "width": 60,
+      "height": 32
+    },
+    "help-formatting/get-help-ps5-60-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "f840247d7420dd503fbe1088001ebda6d1434b8ee7b3e8e2ac8c645d1e7501c5",
+      "screen": "light",
+      "width": 60,
+      "height": 32
+    },
+    "help-formatting/get-help-ps7-120-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "667c2b9fa84289d29656d081e338e614b77e38d7bdde5abdde293ad8e03ab47a",
+      "screen": "dark",
+      "width": 120,
+      "height": 32
+    },
+    "help-formatting/get-help-ps7-120-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "040274815f4124d9d0528f22dad5181df13526cdc1e9d5580177ef2f3c8d9eb2",
+      "screen": "light",
+      "width": 120,
+      "height": 32
+    },
+    "help-formatting/get-help-ps7-60-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "76180b47d9c4216f443e0c8912deab1a7f5c7bad0843933048a2a9053b194c31",
+      "screen": "dark",
+      "width": 60,
+      "height": 32
+    },
+    "help-formatting/get-help-ps7-60-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "f840247d7420dd503fbe1088001ebda6d1434b8ee7b3e8e2ac8c645d1e7501c5",
+      "screen": "light",
+      "width": 60,
+      "height": 32
+    },
+    "help-formatting/help-ps5-120-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "0a8b83428adfc5d529a24747616c3d242774adbda603ffa15dda20410f80a9a9",
+      "screen": "dark",
+      "width": 120,
+      "height": 18
+    },
+    "help-formatting/help-ps5-120-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "4019d3e0f4e2c174ea691a7bed9609e0e60dd8b0c263e21ac1fd4855055ab31e",
+      "screen": "light",
+      "width": 120,
+      "height": 18
+    },
+    "help-formatting/help-ps5-60-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e7c7d0dbb4b8157dd9dd0f6e7a4c73563225acdbff44725344c383c22febe878",
+      "screen": "dark",
+      "width": 60,
+      "height": 18
+    },
+    "help-formatting/help-ps5-60-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "c9a4e642fc435d0d2b221a2d6f7688dfb504a8be8aeb557a45b740ce1f80b7c7",
+      "screen": "light",
+      "width": 60,
+      "height": 18
+    },
+    "help-formatting/help-ps7-120-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "0a8b83428adfc5d529a24747616c3d242774adbda603ffa15dda20410f80a9a9",
+      "screen": "dark",
+      "width": 120,
+      "height": 18
+    },
+    "help-formatting/help-ps7-120-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "4019d3e0f4e2c174ea691a7bed9609e0e60dd8b0c263e21ac1fd4855055ab31e",
+      "screen": "light",
+      "width": 120,
+      "height": 18
+    },
+    "help-formatting/help-ps7-60-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e7c7d0dbb4b8157dd9dd0f6e7a4c73563225acdbff44725344c383c22febe878",
+      "screen": "dark",
+      "width": 60,
+      "height": 18
+    },
+    "help-formatting/help-ps7-60-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "102e131a806b8ff34586312becd9cf62be927cf26d3f98c81991bc710fae59ee",
+      "screen": "light",
+      "width": 60,
+      "height": 18
+    },
+    "help-formatting/native-ps5-120-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "548189af025b5dc9f78b7d9f640ff3a9c377164b09fd219e89e90284fbc64a1c",
+      "screen": "dark",
+      "width": 120,
+      "height": 32
+    },
+    "help-formatting/native-ps5-120-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "548189af025b5dc9f78b7d9f640ff3a9c377164b09fd219e89e90284fbc64a1c",
+      "screen": "light",
+      "width": 120,
+      "height": 32
+    },
+    "help-formatting/native-ps5-60-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "dde3169cda8332a064dad360f67f8b87efb3e61ee23787d5c4949c48588e6b5f",
+      "screen": "dark",
+      "width": 60,
+      "height": 32
+    },
+    "help-formatting/native-ps5-60-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "dde3169cda8332a064dad360f67f8b87efb3e61ee23787d5c4949c48588e6b5f",
+      "screen": "light",
+      "width": 60,
+      "height": 32
+    },
+    "help-formatting/native-ps7-120-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "47f09b6770c5ed8d9a5e72b5fda03879f610b91cfb69304433460654a1a129e0",
+      "screen": "dark",
+      "width": 120,
+      "height": 32
+    },
+    "help-formatting/native-ps7-120-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "47f09b6770c5ed8d9a5e72b5fda03879f610b91cfb69304433460654a1a129e0",
+      "screen": "light",
+      "width": 120,
+      "height": 32
+    },
+    "help-formatting/native-ps7-60-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "d89f4133b03de17e1f484b94fd39d76ed579c65ad373af35cb603afdf0fbd0c5",
+      "screen": "dark",
+      "width": 60,
+      "height": 32
+    },
+    "help-formatting/native-ps7-60-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "d89f4133b03de17e1f484b94fd39d76ed579c65ad373af35cb603afdf0fbd0c5",
+      "screen": "light",
+      "width": 60,
+      "height": 32
+    },
+    "help-formatting/show-consolehelp-ps5-120-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "40bbe23fbcf6f7e97c4511c4c862bad359d0e49bc271089f1b1728556ea32187",
+      "screen": "dark",
+      "width": 120,
+      "height": 32
+    },
+    "help-formatting/show-consolehelp-ps5-120-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "da65a9ebcb7d1d0f3a1cf1391a2fd7eb79542acafc9e3368784189f39eae7727",
+      "screen": "light",
+      "width": 120,
+      "height": 32
+    },
+    "help-formatting/show-consolehelp-ps5-60-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "5788e7e57dc2e7386dde06655cf2b42327a9135e0f9cfb60d2652e95263ab7b8",
+      "screen": "dark",
+      "width": 60,
+      "height": 32
+    },
+    "help-formatting/show-consolehelp-ps5-60-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "a0207677d3c5bea0183c0799070230f300908d97dfaa0d7c971abc72e2aa7e7a",
+      "screen": "light",
+      "width": 60,
+      "height": 32
+    },
+    "help-formatting/show-consolehelp-ps7-120-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "40bbe23fbcf6f7e97c4511c4c862bad359d0e49bc271089f1b1728556ea32187",
+      "screen": "dark",
+      "width": 120,
+      "height": 32
+    },
+    "help-formatting/show-consolehelp-ps7-120-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "da65a9ebcb7d1d0f3a1cf1391a2fd7eb79542acafc9e3368784189f39eae7727",
+      "screen": "light",
+      "width": 120,
+      "height": 32
+    },
+    "help-formatting/show-consolehelp-ps7-60-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "5788e7e57dc2e7386dde06655cf2b42327a9135e0f9cfb60d2652e95263ab7b8",
+      "screen": "dark",
+      "width": 60,
+      "height": 32
+    },
+    "help-formatting/show-consolehelp-ps7-60-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "a0207677d3c5bea0183c0799070230f300908d97dfaa0d7c971abc72e2aa7e7a",
+      "screen": "light",
+      "width": 60,
+      "height": 32
+    },
+    "home/controllers.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "23a489b3dc250dce88806b66558230c31429cbf6db9dda980a7fcf60c9b41c75",
+      "screen": "dark",
+      "width": 92,
+      "height": 80
+    },
+    "home/controllers.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "23a489b3dc250dce88806b66558230c31429cbf6db9dda980a7fcf60c9b41c75",
+      "screen": "dark",
+      "width": 92,
+      "height": 80
+    },
+    "interactive/app-accordion-dark.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e4d0c573f8dd3271027c211f8a9b5034d9aed8925d01838eb398a48d70aba1ff",
+      "screen": "dark",
+      "width": 70,
+      "height": 8
+    },
+    "interactive/app-accordion-dark.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e4d0c573f8dd3271027c211f8a9b5034d9aed8925d01838eb398a48d70aba1ff",
+      "screen": "dark",
+      "width": 70,
+      "height": 8
+    },
+    "interactive/app-accordion-light.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "cbfcd67145addfe304d209551d2d69b8f1d8c35cf43602d3bf1fececec00b372",
+      "screen": "light",
+      "width": 70,
+      "height": 8
+    },
+    "interactive/app-accordion-light.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "cbfcd67145addfe304d209551d2d69b8f1d8c35cf43602d3bf1fececec00b372",
+      "screen": "light",
+      "width": 70,
+      "height": 8
+    },
+    "interactive/app-chartview-dark.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "9fd16bf7e9b5a1006f93367856783e0119b161a0ca085f4e0171d70c3a9d5c63",
+      "screen": "dark",
+      "width": 90,
+      "height": 12
+    },
+    "interactive/app-chartview-dark.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "9fd16bf7e9b5a1006f93367856783e0119b161a0ca085f4e0171d70c3a9d5c63",
+      "screen": "dark",
+      "width": 90,
+      "height": 12
+    },
+    "interactive/app-chartview-light.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "2c39f7f5bc06d1b1217273aacc39ce3b7be6c8c815fad23784a8e0abe1d10c72",
+      "screen": "light",
+      "width": 90,
+      "height": 12
+    },
+    "interactive/app-chartview-light.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "2c39f7f5bc06d1b1217273aacc39ce3b7be6c8c815fad23784a8e0abe1d10c72",
+      "screen": "light",
+      "width": 90,
+      "height": 12
+    },
+    "interactive/app-find-dark.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "8d84bccee149df51e2236e5a9139431e7d38f7b671721d60861c63633be4687d",
+      "screen": "dark",
+      "width": 70,
+      "height": 12
+    },
+    "interactive/app-find-dark.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "8d84bccee149df51e2236e5a9139431e7d38f7b671721d60861c63633be4687d",
+      "screen": "dark",
+      "width": 70,
+      "height": 12
+    },
+    "interactive/app-find-light.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "bb5de2d29af353a0a5312a969fb72af0c973f92c50fa53aec9b920ebbb291ce4",
+      "screen": "light",
+      "width": 70,
+      "height": 12
+    },
+    "interactive/app-find-light.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "bb5de2d29af353a0a5312a969fb72af0c973f92c50fa53aec9b920ebbb291ce4",
+      "screen": "light",
+      "width": 70,
+      "height": 12
+    },
+    "interactive/app-outline-dark.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "876d09195673fbd03c140cef777788a7842c80f0ea9f7effe19ce1c5df47de2f",
+      "screen": "dark",
+      "width": 60,
+      "height": 8
+    },
+    "interactive/app-outline-dark.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "876d09195673fbd03c140cef777788a7842c80f0ea9f7effe19ce1c5df47de2f",
+      "screen": "dark",
+      "width": 60,
+      "height": 8
+    },
+    "interactive/app-outline-light.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e6019f49b2d79454d712c208254a04954806f3974e8d040779d84e0de7dd7597",
+      "screen": "light",
+      "width": 60,
+      "height": 8
+    },
+    "interactive/app-outline-light.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e6019f49b2d79454d712c208254a04954806f3974e8d040779d84e0de7dd7597",
+      "screen": "light",
+      "width": 60,
+      "height": 8
+    },
+    "interactive/app-splitter-dark.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "f446899e5cb6376577dd30439a503ece8351119e30d8692f956eb3015f103996",
+      "screen": "dark",
+      "width": 80,
+      "height": 6
+    },
+    "interactive/app-splitter-dark.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "f446899e5cb6376577dd30439a503ece8351119e30d8692f956eb3015f103996",
+      "screen": "dark",
+      "width": 80,
+      "height": 6
+    },
+    "interactive/app-splitter-light.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "8801281e5e078dfd41751cd6391c0f6b7faa2cbb12c0ec8706eb057f5497d543",
+      "screen": "light",
+      "width": 80,
+      "height": 6
+    },
+    "interactive/app-splitter-light.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "8801281e5e078dfd41751cd6391c0f6b7faa2cbb12c0ec8706eb057f5497d543",
+      "screen": "light",
+      "width": 80,
+      "height": 6
+    },
+    "interactive/app-tabs-dark.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "5363fb58bdac9ee6f54d3ec3011146794ae23cb2c19b474908777cc9e237b2f1",
+      "screen": "dark",
+      "width": 60,
+      "height": 5
+    },
+    "interactive/app-tabs-dark.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "5363fb58bdac9ee6f54d3ec3011146794ae23cb2c19b474908777cc9e237b2f1",
+      "screen": "dark",
+      "width": 60,
+      "height": 5
+    },
+    "interactive/app-tabs-light.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "109c69b3cfec540dd5d1b82aa127353d27a0a13cd13b4f99530918b34a53831c",
+      "screen": "light",
+      "width": 60,
+      "height": 5
+    },
+    "interactive/app-tabs-light.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "109c69b3cfec540dd5d1b82aa127353d27a0a13cd13b4f99530918b34a53831c",
+      "screen": "light",
+      "width": 60,
+      "height": 5
+    },
+    "interactive/controls.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "ab2e9bb315dd4383b66d95822a5e088c37acf8d3ab4dca801ec2650627b0422b",
+      "screen": "dark",
+      "width": 90,
+      "height": 22
+    },
+    "interactive/grid-mouse.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "7a78835250986cdc411c1c1e4d3e7524077bfed75b88745b7d0fe7824ef2d52d",
+      "screen": "dark",
+      "width": 110,
+      "height": 22
+    },
+    "interactive/grid.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e8e1bbc9231f3a97ac41a71144716afe00c2dd7edd89910f748f9316e0177f99",
+      "screen": "dark",
+      "width": 110,
+      "height": 22
+    },
+    "interactive/multi.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "735f367278ba74d209ae48fa1eb1dae2e17857da6110258621ca94cbf7eee7c7",
+      "screen": "dark",
+      "width": 110,
+      "height": 20
+    },
+    "interactive/object-explorer-16-colour-60.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "1653a8d5e07520ae23815f38c130d24de693ae268e1476c6385ec24bb58135c2",
+      "screen": "dark",
+      "width": 60,
+      "height": 20
+    },
+    "interactive/object-explorer-16-colour-60.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "1653a8d5e07520ae23815f38c130d24de693ae268e1476c6385ec24bb58135c2",
+      "screen": "dark",
+      "width": 60,
+      "height": 20
+    },
+    "interactive/object-explorer-dark-120.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "59be15a8a7e7ffc3a473a970a3d002484ce8dd8187d643646cfd0f457975dfb6",
+      "screen": "dark",
+      "width": 120,
+      "height": 20
+    },
+    "interactive/object-explorer-dark-120.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "59be15a8a7e7ffc3a473a970a3d002484ce8dd8187d643646cfd0f457975dfb6",
+      "screen": "dark",
+      "width": 120,
+      "height": 20
+    },
+    "interactive/object-explorer-dark-60.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "554bf93dcec9532a385cb36f8a5dd87c77edda58d0ccce66aa3a4f5f32c11ee8",
+      "screen": "dark",
+      "width": 60,
+      "height": 20
+    },
+    "interactive/object-explorer-dark-60.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "554bf93dcec9532a385cb36f8a5dd87c77edda58d0ccce66aa3a4f5f32c11ee8",
+      "screen": "dark",
+      "width": 60,
+      "height": 20
+    },
+    "interactive/object-explorer-drilled-dark-120.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "3aa6978d41545b3429421e53ac4ee7d1133a6337c89cd3180fcf92e469dbfd11",
+      "screen": "dark",
+      "width": 120,
+      "height": 20
+    },
+    "interactive/object-explorer-drilled-dark-120.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "3aa6978d41545b3429421e53ac4ee7d1133a6337c89cd3180fcf92e469dbfd11",
+      "screen": "dark",
+      "width": 120,
+      "height": 20
+    },
+    "interactive/object-explorer-drilled-dark-60.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "af0ef2e14060789dd43e7fbe81fc436190d518247a4d79407b06e1f85c5d585a",
+      "screen": "dark",
+      "width": 60,
+      "height": 20
+    },
+    "interactive/object-explorer-drilled-dark-60.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "af0ef2e14060789dd43e7fbe81fc436190d518247a4d79407b06e1f85c5d585a",
+      "screen": "dark",
+      "width": 60,
+      "height": 20
+    },
+    "interactive/object-explorer-drilled-light-120.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b8794d52ae394080a7373ca9eb17d179062ac1a25c625888f56e4775191c78a5",
+      "screen": "light",
+      "width": 120,
+      "height": 20
+    },
+    "interactive/object-explorer-drilled-light-120.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b8794d52ae394080a7373ca9eb17d179062ac1a25c625888f56e4775191c78a5",
+      "screen": "light",
+      "width": 120,
+      "height": 20
+    },
+    "interactive/object-explorer-drilled-light-60.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "bf1b0a0a49066bffbb0d1729c59987dc8f91c51bd9418944a3217756d90cfe7e",
+      "screen": "light",
+      "width": 60,
+      "height": 20
+    },
+    "interactive/object-explorer-drilled-light-60.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "bf1b0a0a49066bffbb0d1729c59987dc8f91c51bd9418944a3217756d90cfe7e",
+      "screen": "light",
+      "width": 60,
+      "height": 20
+    },
+    "interactive/object-explorer-expanded-dark-120.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "906d9444e116bfb8838e397cd6b834bfafd25d95682cbdcd08208d80fd2b29fd",
+      "screen": "dark",
+      "width": 120,
+      "height": 20
+    },
+    "interactive/object-explorer-expanded-dark-120.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "906d9444e116bfb8838e397cd6b834bfafd25d95682cbdcd08208d80fd2b29fd",
+      "screen": "dark",
+      "width": 120,
+      "height": 20
+    },
+    "interactive/object-explorer-expanded-dark-60.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "ae4a3bcc7efdf889c739b6882f41d82dd0d62c52e6fc5a7ff91e064bb5d14c25",
+      "screen": "dark",
+      "width": 60,
+      "height": 20
+    },
+    "interactive/object-explorer-expanded-dark-60.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "ae4a3bcc7efdf889c739b6882f41d82dd0d62c52e6fc5a7ff91e064bb5d14c25",
+      "screen": "dark",
+      "width": 60,
+      "height": 20
+    },
+    "interactive/object-explorer-expanded-light-120.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "c5242a3392096533347a5012ece43f0380a84671f5332490eced83a8e1bb5a97",
+      "screen": "light",
+      "width": 120,
+      "height": 20
+    },
+    "interactive/object-explorer-expanded-light-120.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "c5242a3392096533347a5012ece43f0380a84671f5332490eced83a8e1bb5a97",
+      "screen": "light",
+      "width": 120,
+      "height": 20
+    },
+    "interactive/object-explorer-expanded-light-60.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "42a7a277dede244bc91423dbf43b5a38ce0abd1a6f26ba8200aa5f65e4b36248",
+      "screen": "light",
+      "width": 60,
+      "height": 20
+    },
+    "interactive/object-explorer-expanded-light-60.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "42a7a277dede244bc91423dbf43b5a38ce0abd1a6f26ba8200aa5f65e4b36248",
+      "screen": "light",
+      "width": 60,
+      "height": 20
+    },
+    "interactive/object-explorer-light-120.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "c4ca5abec32678f8d0bc9136bf6b3ec78323ce5b65b4704747599a881e26d4b8",
+      "screen": "light",
+      "width": 120,
+      "height": 20
+    },
+    "interactive/object-explorer-light-120.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "c4ca5abec32678f8d0bc9136bf6b3ec78323ce5b65b4704747599a881e26d4b8",
+      "screen": "light",
+      "width": 120,
+      "height": 20
+    },
+    "interactive/object-explorer-light-60.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "94e78d56d9c00e1527497a8e480a7dc7e505415352b5cb9feff86ee3699ddf3d",
+      "screen": "light",
+      "width": 60,
+      "height": 20
+    },
+    "interactive/object-explorer-light-60.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "94e78d56d9c00e1527497a8e480a7dc7e505415352b5cb9feff86ee3699ddf3d",
+      "screen": "light",
+      "width": 60,
+      "height": 20
+    },
+    "interactive/object-explorer-no-colour-60.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "d8b9b52c8a7b5fc130fbd37f9f2736a5ab6773271b34560cd3509a87760a4b44",
+      "screen": "dark",
+      "width": 60,
+      "height": 20
+    },
+    "interactive/object-explorer-no-colour-60.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "d8b9b52c8a7b5fc130fbd37f9f2736a5ab6773271b34560cd3509a87760a4b44",
+      "screen": "dark",
+      "width": 60,
+      "height": 20
+    },
+    "interactive/screens.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "2cf038bd7738ba558a7916a7dfa0497fd14c5482e677d4dab5312e61d3ee9fd3",
+      "screen": "dark",
+      "width": 90,
+      "height": 16
+    },
+    "interactive/select.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b2cc98b0fb0357a5cfd971939898a31757aa1839d973299913331ae1511a6570",
+      "screen": "dark",
+      "width": 100,
+      "height": 16
+    },
+    "interactive/text.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "129db0591dbc8b31a64198dd620bed8566ea82abee70e6d2b16ece8756b725ab",
+      "screen": "dark",
+      "width": 90,
+      "height": 10
+    },
+    "interactive/tree-dark.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "d53cd0ddb3f24c3a6b2e6c4eed246c06516b124a0658726cfc9510f15bb368b7",
+      "screen": "dark",
+      "width": 90,
+      "height": 16
+    },
+    "interactive/tree-dark.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "d53cd0ddb3f24c3a6b2e6c4eed246c06516b124a0658726cfc9510f15bb368b7",
+      "screen": "dark",
+      "width": 90,
+      "height": 16
+    },
+    "interactive/tree-light.ps5.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6ed4436d0c233b41053ba07106d471f8c3e2e7a1793ee72034d9bd8a04c99067",
+      "screen": "light",
+      "width": 90,
+      "height": 16
+    },
+    "interactive/tree-light.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6ed4436d0c233b41053ba07106d471f8c3e2e7a1793ee72034d9bd8a04c99067",
+      "screen": "light",
+      "width": 90,
+      "height": 16
+    },
+    "interactive/tree.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "d53cd0ddb3f24c3a6b2e6c4eed246c06516b124a0658726cfc9510f15bb368b7",
+      "screen": "dark",
+      "width": 90,
+      "height": 16
+    },
+    "interactive/typed.ps7.txt": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "ad4fdf8b7f4cad949cc8e8c33a52439305e97e8f5b9759415bf9d6702007f207",
+      "screen": "dark",
+      "width": 90,
+      "height": 10
+    },
+    "live/assessment-compact.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "a27b02b7faa32ad237cbbea11b325b6f6f04ad4cb4dd6ec08d3ce0c2e01941b0",
+      "screen": "dark",
+      "width": 64,
+      "height": 30
+    },
+    "live/assessment-stream.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "27c12c666e98787227d145452324cb6bb4c423b94ea7fc3453bf4aa5f39ac0c4",
+      "screen": "dark",
+      "width": 100,
+      "height": 400
+    },
+    "live/assessment.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "701e0b8da644d76bd7963b144b474cdd607df761cf0da10ee96eac8b9a5b6bfd",
+      "screen": "dark",
+      "width": 120,
+      "height": 36
+    },
+    "live/checks.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "f2237367343cc25bb3c22b4d7f890b627c0361f65e6d3209514401ffcbde3074",
+      "screen": "dark",
+      "width": 120,
+      "height": 34
+    },
+    "live/pipeline-csharp.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "08a51406a3121a0b30f8ba97b0848bc945a6719e80b9e2ddfdbe8b275e75b936",
+      "screen": "dark",
+      "width": 110,
+      "height": 32
+    },
+    "live/pipeline-ps5.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "0da555e87c4c2c1eb6df5a18ee78e0be1d1c6b1930d25f6427c4d9be4c4a4627",
+      "screen": "dark",
+      "width": 110,
+      "height": 32
+    },
+    "live/pipeline-ps7.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "2f1de858a945643d19d177f365d414426994bbd00ea81ef93a81e5bec0e66bcd",
+      "screen": "dark",
+      "width": 110,
+      "height": 32
+    },
+    "live/size-100x30.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "def8b04ff9808c18ab85de504f309a098d6f68079c6e83a1f9c6dc244bc39b47",
+      "screen": "dark",
+      "width": 100,
+      "height": 30
+    },
+    "live/size-50x12.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6ddf58f7a77c9581f24c50f5ca1cba9d1c0d96834b7d9121642ee0ba250bb076",
+      "screen": "dark",
+      "width": 50,
+      "height": 12
+    },
+    "live/size-64x20.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "11aa9b7df3fde3924b47c3d4d7f9093dcbc9301a705b834bfd24e6bbedcf0f46",
+      "screen": "dark",
+      "width": 64,
+      "height": 20
+    },
+    "live/stress.windows.cast": {
+      "platform": "windows",
+      "category": "measurements",
+      "comparison": {
+        "class": "live-measured",
+        "reason": "Actual throughput, render cost and sampled concurrent updates from 32 workers under load.",
+        "minFrames": 10,
+        "maxFrames": 10000,
+        "minDurationSeconds": 0.5,
+        "maxDurationSeconds": 180
+      },
+      "sha256": "e82bd973831470e387e66ea941404a5fb7f0e311f158090082271b4a76746a8f",
+      "screen": "dark",
+      "width": 120,
+      "height": 40
+    },
     "powershell/compare-object.rich.ps5.ansi": {
       "platform": "windows",
       "category": "neutral",
@@ -34,7 +3361,7 @@
     "powershell/everyday-commands.light.ps5.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "c7682814150afd3e8301e2a8c60f50b936fbd0fb918216fd2a839daecb8f0b3a",
+      "sha256": "9336e28074d297ffea9a3a371a3881abc9d3bd65ea0edde43a4f21658f9cd0b4",
       "screen": "light",
       "width": 100,
       "height": 120
@@ -42,7 +3369,7 @@
     "powershell/everyday-commands.light.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "c7682814150afd3e8301e2a8c60f50b936fbd0fb918216fd2a839daecb8f0b3a",
+      "sha256": "9336e28074d297ffea9a3a371a3881abc9d3bd65ea0edde43a4f21658f9cd0b4",
       "screen": "light",
       "width": 100,
       "height": 120
@@ -50,7 +3377,7 @@
     "powershell/everyday-commands.rich.ps5.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "01304c9a6208e5a5c6a79abbb94746ee65967929eeaa281ad677cafa681eaeef",
+      "sha256": "fcad4b196e33b267d29d7dd41dc177f502d35a76fec4c9980d3bfee2d0c1d709",
       "screen": "dark",
       "width": 100,
       "height": 120
@@ -58,7 +3385,15 @@
     "powershell/everyday-commands.rich.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "01304c9a6208e5a5c6a79abbb94746ee65967929eeaa281ad677cafa681eaeef",
+      "sha256": "fcad4b196e33b267d29d7dd41dc177f502d35a76fec4c9980d3bfee2d0c1d709",
+      "screen": "dark",
+      "width": 100,
+      "height": 120
+    },
+    "powershell/everyday-registry.rich.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "735498f9b54bf855d5ce71bb8cd971e6b91bd647dc8770f41599e6db2f2980dc",
       "screen": "dark",
       "width": 100,
       "height": 120
@@ -242,7 +3577,7 @@
     "powershell/restyle-commands.rich.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "782e6ed1de8a2b1f88dc1ad924c24d63a2dc19d01dcb7a04b3eb08050bb72c0d",
+      "sha256": "e1cb7caabb599a61ab8c1219793b3da25b9658b0a79f6fe68ca3b5cfc234891f",
       "screen": "dark",
       "width": 100,
       "height": 120
@@ -294,6 +3629,534 @@
       "screen": "dark",
       "width": 100,
       "height": 120
+    },
+    "tails/ps5-120-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "60e382cbcef7f5d24c6109d9803780aa90915971da83d16fa4a96411961a7eda",
+      "screen": "dark",
+      "width": 120,
+      "height": 12
+    },
+    "tails/ps5-120-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "7ce511950173217bab89d6d9102f3c5114ade652a6f91b5091bccb9094b4dd06",
+      "screen": "light",
+      "width": 120,
+      "height": 12
+    },
+    "tails/ps5-60-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "67d5de4058fd1b8a2ff8efacd366988670dfe598bd4a7cef9885d330015383b9",
+      "screen": "dark",
+      "width": 60,
+      "height": 12
+    },
+    "tails/ps5-60-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "8c1f916a6d6b69b5068ab593078d8771e34d0f38cecb86dba122a80be1558789",
+      "screen": "light",
+      "width": 60,
+      "height": 12
+    },
+    "tails/ps7-120-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "60e382cbcef7f5d24c6109d9803780aa90915971da83d16fa4a96411961a7eda",
+      "screen": "dark",
+      "width": 120,
+      "height": 12
+    },
+    "tails/ps7-120-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "7ce511950173217bab89d6d9102f3c5114ade652a6f91b5091bccb9094b4dd06",
+      "screen": "light",
+      "width": 120,
+      "height": 12
+    },
+    "tails/ps7-60-dark.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "67d5de4058fd1b8a2ff8efacd366988670dfe598bd4a7cef9885d330015383b9",
+      "screen": "dark",
+      "width": 60,
+      "height": 12
+    },
+    "tails/ps7-60-light.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "8c1f916a6d6b69b5068ab593078d8771e34d0f38cecb86dba122a80be1558789",
+      "screen": "light",
+      "width": 60,
+      "height": 12
+    },
+    "widgets/align.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "25b4f9df60f3acf5da2ca6e0e68072244d4b09ff16da1f8dbc34bb52b82b44f9",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/align.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "25b4f9df60f3acf5da2ca6e0e68072244d4b09ff16da1f8dbc34bb52b82b44f9",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/bar.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "19c2de86057b4d4d985cf2d169a43adc04921e7af8917b0a96f34d7320d58985",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/bar.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "19c2de86057b4d4d985cf2d169a43adc04921e7af8917b0a96f34d7320d58985",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/calendar.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "4b042d934321590c8406b4de18472b54486a5931fd4ef0baca25d2a950e983c5",
+      "screen": "dark",
+      "width": 40,
+      "height": 80
+    },
+    "widgets/calendar.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "4b042d934321590c8406b4de18472b54486a5931fd4ef0baca25d2a950e983c5",
+      "screen": "dark",
+      "width": 40,
+      "height": 80
+    },
+    "widgets/cellmap.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "06c09a28c8f57653b7d07f73079e9e63ede5efcbbcc427ede3313563185f893f",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/cellmap.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "06c09a28c8f57653b7d07f73079e9e63ede5efcbbcc427ede3313563185f893f",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/chain.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "64110b83bcb12f3aa30f143a40306bec9be987c18ee6355f65c581f05dd86df2",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/chain.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "64110b83bcb12f3aa30f143a40306bec9be987c18ee6355f65c581f05dd86df2",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/columns.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "3bdef0fd889c675367688a5725bbd2c2e694c28f5d788a6243e50ab20fd201ea",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/columns.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "3bdef0fd889c675367688a5725bbd2c2e694c28f5d788a6243e50ab20fd201ea",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/fanout.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6d8b064d69923762f25f87bf31a9619a5a6b74d373ebee938df5b77a14784a2b",
+      "screen": "dark",
+      "width": 72,
+      "height": 80
+    },
+    "widgets/fanout.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6d8b064d69923762f25f87bf31a9619a5a6b74d373ebee938df5b77a14784a2b",
+      "screen": "dark",
+      "width": 72,
+      "height": 80
+    },
+    "widgets/flow.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "8e1fd9cf5d82a1f90acdbe860c1954899f94a38725bc8e8f52f91d05c30182f0",
+      "screen": "dark",
+      "width": 72,
+      "height": 80
+    },
+    "widgets/flow.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "8e1fd9cf5d82a1f90acdbe860c1954899f94a38725bc8e8f52f91d05c30182f0",
+      "screen": "dark",
+      "width": 72,
+      "height": 80
+    },
+    "widgets/grid.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6508d0b73cb3cf6f4b0a8fc5aa5d6de2ee74942dfec126f6722f27d11223e995",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/grid.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "6508d0b73cb3cf6f4b0a8fc5aa5d6de2ee74942dfec126f6722f27d11223e995",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/histogram.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "947900b9fc234edacd1a3a46dda6c4144d937dc9c8220aad91d8328da56eb6a5",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/histogram.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "947900b9fc234edacd1a3a46dda6c4144d937dc9c8220aad91d8328da56eb6a5",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/keyvalue.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "79c48141c1bd9a44e8796a5af621b02d5b87347423fd59cbba102f67c85505a7",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/keyvalue.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "79c48141c1bd9a44e8796a5af621b02d5b87347423fd59cbba102f67c85505a7",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/lanes.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b7387561d25421fdfbc52a2463b116a1fc0af28cf14e91be9841d5e742fc3f84",
+      "screen": "dark",
+      "width": 72,
+      "height": 80
+    },
+    "widgets/lanes.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b7387561d25421fdfbc52a2463b116a1fc0af28cf14e91be9841d5e742fc3f84",
+      "screen": "dark",
+      "width": 72,
+      "height": 80
+    },
+    "widgets/line.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "a82f0b0b1011a3d0b26fcff61f752c70d0e8a90046c930f355b7c4d2f3f8489e",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/line.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "a82f0b0b1011a3d0b26fcff61f752c70d0e8a90046c930f355b7c4d2f3f8489e",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/log.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "46dba1987b6dc3c88a3ebddb568416b9b18b482e76f03853dbc42d03cbbd1395",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/log.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "46dba1987b6dc3c88a3ebddb568416b9b18b482e76f03853dbc42d03cbbd1395",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/logo.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "fd2ce89eebbad3c538d573e8904ebd9105c9e516f9b26d9d7b02d7ad663eccc5",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/logo.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "fd2ce89eebbad3c538d573e8904ebd9105c9e516f9b26d9d7b02d7ad663eccc5",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/logtags.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b07001b2cde23192da520eda7881f90eb50c55769abb2e12673c78e1dca5842a",
+      "screen": "dark",
+      "width": 72,
+      "height": 80
+    },
+    "widgets/logtags.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "b07001b2cde23192da520eda7881f90eb50c55769abb2e12673c78e1dca5842a",
+      "screen": "dark",
+      "width": 72,
+      "height": 80
+    },
+    "widgets/markup.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e6043eba791c1ed5dfb6012bedab2bed668a68b6f825989e1347108f278512ed",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/markup.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e6043eba791c1ed5dfb6012bedab2bed668a68b6f825989e1347108f278512ed",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/panel.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "56e5bc71d6c7f01ab934339b2674188d59528946f5364d5bae1cf5d796ddb4cb",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/panel.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "56e5bc71d6c7f01ab934339b2674188d59528946f5364d5bae1cf5d796ddb4cb",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/phases.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "5a7807321e24f51df089b26f1f89a80e7b148de4085364a107b00f95ffeac473",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/phases.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "5a7807321e24f51df089b26f1f89a80e7b148de4085364a107b00f95ffeac473",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/progress.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e94588eeb28136637ecd1967c0da1d24e0ec0f9b80368ae2a24e8099a461e691",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/progress.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e94588eeb28136637ecd1967c0da1d24e0ec0f9b80368ae2a24e8099a461e691",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/rule.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "1acaba8f6d0bb40650ef57914a216a7ca96f2b1e415de1757622818ff94b99f4",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/rule.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "1acaba8f6d0bb40650ef57914a216a7ca96f2b1e415de1757622818ff94b99f4",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/scatter.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "03aa4501395ada4e07b7bc6b93b21080ff557b8f6d650f8631c81a1df8153436",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/scatter.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "03aa4501395ada4e07b7bc6b93b21080ff557b8f6d650f8631c81a1df8153436",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/sparkline.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "faecdb617c02ede07701e3a5b4bcb4da229d1fbec54260f7f58e4a4e1f58a2f5",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/sparkline.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "faecdb617c02ede07701e3a5b4bcb4da229d1fbec54260f7f58e4a4e1f58a2f5",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/spinner.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e397e69ecdba623dbf3c160a877f1dac9968d878ec84d892773171e3035c33f7",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/spinner.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "e397e69ecdba623dbf3c160a877f1dac9968d878ec84d892773171e3035c33f7",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/stack.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "8a2fef6ca3c9d28e2ce9a26469214dac39a41a0b1f2f31d2e54f59105bbc6f63",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/stack.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "8a2fef6ca3c9d28e2ce9a26469214dac39a41a0b1f2f31d2e54f59105bbc6f63",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/stacked.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "da8f8b1e774ddb9622d25378d0f5c5de60fa8d81c8aefe0344a17e38c150af7f",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/stacked.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "da8f8b1e774ddb9622d25378d0f5c5de60fa8d81c8aefe0344a17e38c150af7f",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/statuslist.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "569c4fbe8be0cf64895948fb833c77048c37319379349d309d5f1719e3ce2663",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/statuslist.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "569c4fbe8be0cf64895948fb833c77048c37319379349d309d5f1719e3ce2663",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/summarybar.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "2d41caa7d007fff6a25814ee70bfbf439223bdb942f0850f79b9923e1d2f11f1",
+      "screen": "dark",
+      "width": 84,
+      "height": 80
+    },
+    "widgets/summarybar.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "2d41caa7d007fff6a25814ee70bfbf439223bdb942f0850f79b9923e1d2f11f1",
+      "screen": "dark",
+      "width": 84,
+      "height": 80
+    },
+    "widgets/tree.ps5.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "d5ca6e3186e3e3c67ccd09ebd5f4270e7d1f4fcb06879ece4ae16c91193093b1",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
+    },
+    "widgets/tree.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "d5ca6e3186e3e3c67ccd09ebd5f4270e7d1f4fcb06879ece4ae16c91193093b1",
+      "screen": "dark",
+      "width": 60,
+      "height": 80
     }
   }
 }

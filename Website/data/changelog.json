@@ -11,6 +11,61 @@
           "title": "What's new",
           "items": [
             {
+              "html": "Registry output reads like regedit. <code>Get-ChildItem</code> and <code>Get-Item</code> on a registry drive list each key under its parent (<code>HKLM:\\SOFTWARE</code>) with its subkey and value counts and up to 12 values as name, type and data: the default value first, <code>REG_DWORD</code> and <code>REG_QWORD</code> in hex and decimal, <code>REG_BINARY</code> shortened with its length, then <code>+N more &#183; Get-ItemProperty lists every value</code>. Several keys end with a <code>keys &#183; values &#183; subkeys</code> line.",
+              "summary": "Registry output reads like regedit.",
+              "text": "Registry output reads like regedit. Get-ChildItem and Get-Item on a registry drive list each key under its parent (HKLM:\\SOFTWARE) with its subkey and value counts and up to 12 values as name, type and data: the default value first, REG_DWORD and REG_QWORD in hex and decimal, REG_BINARY shortened with its length, then +N more · Get-ItemProperty lists every value. Several keys end with a keys · values · subkeys line."
+            },
+            {
+              "html": "<code>Get-ItemProperty</code> on a registry key shows the values without the <code>PS*</code> provider properties, titled with the key path, with each value&#39;s type read from the key. Expandable strings show their stored text with the expanded text muted below, and <code>REG_MULTI_SZ</code> items and <code>;</code>-separated lists (<code>Path</code>, <code>PSModulePath</code>, <code>PATHEXT</code>) take one line each, with missing folders muted. More than three keys (<code>...\\Uninstall\\*</code>) become one table with a row per key and the most common values as columns. <code>Get-ItemPropertyValue</code> stays native.",
+              "summary": "<code>Get-ItemProperty</code> on a registry key shows the values without the <code>PS*</code> provider properties, titled with the key path, with each value&#39;s type read from the key.",
+              "text": "Get-ItemProperty on a registry key shows the values without the PS provider properties, titled with the key path, with each value's type read from the key. Expandable strings show their stored text with the expanded text muted below, and REG_MULTI_SZ items and ;-separated lists (Path, PSModulePath, PATHEXT) take one line each, with missing folders muted. More than three keys (...\\Uninstall\\) become one table with a row per key and the most common values as columns. Get-ItemPropertyValue stays native."
+            },
+            {
+              "html": "Everyday views mask values that look like secrets: registry values, <code>Get-ChildItem Env:</code> and JSON, REST and CSV records show <code>•••••• (masked, 24 chars)</code> for passwords, tokens, keys and connection strings, recognised by name (<code>PASSWORD</code>, <code>SECRET</code>, <code>TOKEN</code>, <code>API_KEY</code>, <code>CONNECTIONSTRING</code>, <code>CREDENTIAL</code> and more) or by shape (JWTs, PEM private keys, well-known token prefixes, passwords in connection strings and URLs, app passwords, long hex and base64 blobs). Masking is display-only. <code>$ConsoleMaskSecrets = $false</code> turns it off for the session and the new <code>Secrets</code> setting (<code>Set-ConsoleSetting Secrets Shown</code>, <code>CONSOLEMONSTER_SECRETS</code>) everywhere; explicit <code>Format-*</code> commands show values as they are.",
+              "summary": "Everyday views mask values that look like secrets: registry values, <code>Get-ChildItem Env:</code> and JSON, REST and CSV records show <code>•••••• (masked, 24 chars)</code> for passwords, tokens, keys and connection strings, recognised by name (<code>PASSWORD</code>, <code>SECRET</code>, <code>TOKEN</code>, <code>API_KEY</code>, <code>CONNECTIONSTRING</code>, <code>CREDENTIAL</code> and more) or by shape (JWTs, PEM private keys, well-known token prefixes, passwords in connection strings and URLs, app passwords, long hex and base64 blobs).",
+              "text": "Everyday views mask values that look like secrets: registry values, Get-ChildItem Env: and JSON, REST and CSV records show •••••• (masked, 24 chars) for passwords, tokens, keys and connection strings, recognised by name (PASSWORD, SECRET, TOKEN, API_KEY, CONNECTIONSTRING, CREDENTIAL and more) or by shape (JWTs, PEM private keys, well-known token prefixes, passwords in connection strings and URLs, app passwords, long hex and base64 blobs). Masking is display-only. $ConsoleMaskSecrets = $false turns it off for the session and the new Secrets setting (Set-ConsoleSetting Secrets Shown, CONSOLEMONSTER_SECRETS) everywhere; explicit Format- commands show values as they are."
+            },
+            {
+              "html": "Built-in view headings (<code>Directory:</code>, a registry key, a certificate store, a Select-String file) start at the table&#39;s left edge instead of one column in.",
+              "summary": "Built-in view headings (<code>Directory:</code>, a registry key, a certificate store, a Select-String file) start at the table&#39;s left edge instead of one column in.",
+              "text": "Built-in view headings (Directory:, a registry key, a certificate store, a Select-String file) start at the table's left edge instead of one column in."
+            },
+            {
+              "html": "<code>Get-Service</code> keeps each service on one line and names automatic services that are not running; <code>Get-Process</code> sums up which process used the most CPU time.",
+              "summary": "<code>Get-Service</code> keeps each service on one line and names automatic services that are not running; <code>Get-Process</code> sums up which process used the most CPU time.",
+              "text": "Get-Service keeps each service on one line and names automatic services that are not running; Get-Process sums up which process used the most CPU time."
+            },
+            {
+              "html": "<code>Test-NetConnection</code> output now uses its ConsoleMonster view (it was registered under the wrong type name) and shows only the checks that ran, with ping latency.",
+              "summary": "<code>Test-NetConnection</code> output now uses its ConsoleMonster view (it was registered under the wrong type name) and shows only the checks that ran, with ping latency.",
+              "text": "Test-NetConnection output now uses its ConsoleMonster view (it was registered under the wrong type name) and shows only the checks that ran, with ping latency."
+            },
+            {
+              "html": "<code>Win32_Service</code> and <code>Win32_Process</code> from <code>Get-CimInstance</code> or <code>Get-WmiObject</code> look like <code>Get-Service</code> and <code>Get-Process</code>; services that stopped with an error show their exit code.",
+              "summary": "<code>Win32_Service</code> and <code>Win32_Process</code> from <code>Get-CimInstance</code> or <code>Get-WmiObject</code> look like <code>Get-Service</code> and <code>Get-Process</code>; services that stopped with an error show their exit code.",
+              "text": "Win32_Service and Win32_Process from Get-CimInstance or Get-WmiObject look like Get-Service and Get-Process; services that stopped with an error show their exit code."
+            },
+            {
+              "html": "<code>Get-ScheduledTaskInfo</code> shows each task&#39;s last result as a word, failure codes in hex, tasks that never ran and the next task due. <code>Get-LocalGroupMember</code> marks members Windows cannot resolve and counts members by source.",
+              "summary": "<code>Get-ScheduledTaskInfo</code> shows each task&#39;s last result as a word, failure codes in hex, tasks that never ran and the next task due.",
+              "text": "Get-ScheduledTaskInfo shows each task's last result as a word, failure codes in hex, tasks that never ran and the next task due. Get-LocalGroupMember marks members Windows cannot resolve and counts members by source."
+            },
+            {
+              "html": "<code>Get-NetIPConfiguration</code>, <code>Get-NetRoute</code> and <code>Get-DnsClientServerAddress</code> have compact views with addresses, gateway, DNS servers and the default route. <code>Get-NetAdapter</code> shows link speed for connected adapters ahead of MAC addresses.",
+              "summary": "<code>Get-NetIPConfiguration</code>, <code>Get-NetRoute</code> and <code>Get-DnsClientServerAddress</code> have compact views with addresses, gateway, DNS servers and the default route.",
+              "text": "Get-NetIPConfiguration, Get-NetRoute and Get-DnsClientServerAddress have compact views with addresses, gateway, DNS servers and the default route. Get-NetAdapter shows link speed for connected adapters ahead of MAC addresses."
+            },
+            {
+              "html": "SVG and PNG exports no longer show thin seams where half-block characters meet cells of the same colour, such as Basic Powerline separators.",
+              "summary": "SVG and PNG exports no longer show thin seams where half-block characters meet cells of the same colour, such as Basic Powerline separators.",
+              "text": "SVG and PNG exports no longer show thin seams where half-block characters meet cells of the same colour, such as Basic Powerline separators."
+            },
+            {
+              "html": "<code>Show-ConsolePrompt -Preset *</code> names each preset above its preview. On the Basic glyph tier, Diamond segments have half-block caps so they no longer look like padded Plain segments.",
+              "summary": "<code>Show-ConsolePrompt -Preset *</code> names each preset above its preview.",
+              "text": "Show-ConsolePrompt -Preset  names each preset above its preview. On the Basic glyph tier, Diamond segments have half-block caps so they no longer look like padded Plain segments."
+            },
+            {
               "html": "Product modules can give every type in their namespaces a readable console view with one call: <code>ModuleLease.RegisterGenericView</code> (display feature level 5). A few wide records become cards, many become a table of the most informative columns; empty fields are hidden, nested objects show their name, collections their first items and count, byte arrays their hex, and sentinels such as <code>int.MaxValue</code> or <code>DateTime.MinValue</code> a muted <code>never</code> or <code>not reported</code>. Exact, family and user views and PowerShell format data keep precedence, and the view never runs product getters unless the module allows it.",
               "summary": "Product modules can give every type in their namespaces a readable console view with one call: <code>ModuleLease.RegisterGenericView</code> (display feature level 5).",
               "text": "Product modules can give every type in their namespaces a readable console view with one call: ModuleLease.RegisterGenericView (display feature level 5). A few wide records become cards, many become a table of the most informative columns; empty fields are hidden, nested objects show their name, collections their first items and count, byte arrays their hex, and sentinels such as int.MaxValue or DateTime.MinValue a muted never or not reported. Exact, family and user views and PowerShell format data keep precedence, and the view never runs product getters unless the module allows it."
@@ -317,9 +372,9 @@
               "text": "Get-ChildItem names take the colour of their kind in the table and the recursive tree, on Windows as well as Unix: folders, links, executables, scripts and source code, archives and packages, images and media, and muted hidden and generated files (.log, .tmp, .bak). The colours come from the theme, so they follow light and dark terminals, the colour depth and NO_COLOR, and need no special font. Terminals that support links make each name a link to the file."
             },
             {
-              "html": "Everyday PowerShell output adds views for <code>Get-ChildItem Env:</code> (path lists one folder per line, missing folders muted), <code>Get-EventLog</code>, <code>Win32_LogicalDisk</code> and <code>Win32_OperatingSystem</code>, <code>Get-HotFix</code>, <code>Get-WindowsOptionalFeature</code>, <code>Get-NetFirewallRule</code>, registry keys, <code>Invoke-WebRequest</code> and <code>Get-FileHash</code>, with summary lines for events, drives, updates, features and firewall rules.",
-              "summary": "Everyday PowerShell output adds views for <code>Get-ChildItem Env:</code> (path lists one folder per line, missing folders muted), <code>Get-EventLog</code>, <code>Win32_LogicalDisk</code> and <code>Win32_OperatingSystem</code>, <code>Get-HotFix</code>, <code>Get-WindowsOptionalFeature</code>, <code>Get-NetFirewallRule</code>, registry keys, <code>Invoke-WebRequest</code> and <code>Get-FileHash</code>, with summary lines for events, drives, updates, features and firewall rules.",
-              "text": "Everyday PowerShell output adds views for Get-ChildItem Env: (path lists one folder per line, missing folders muted), Get-EventLog, Win32_LogicalDisk and Win32_OperatingSystem, Get-HotFix, Get-WindowsOptionalFeature, Get-NetFirewallRule, registry keys, Invoke-WebRequest and Get-FileHash, with summary lines for events, drives, updates, features and firewall rules."
+              "html": "Everyday PowerShell output adds views for <code>Get-ChildItem Env:</code> (path lists one folder per line, missing folders muted), <code>Get-EventLog</code>, <code>Win32_LogicalDisk</code> and <code>Win32_OperatingSystem</code>, <code>Get-HotFix</code>, <code>Get-WindowsOptionalFeature</code>, <code>Get-NetFirewallRule</code>, <code>Invoke-WebRequest</code> and <code>Get-FileHash</code>, with summary lines for events, drives, updates, features and firewall rules.",
+              "summary": "Everyday PowerShell output adds views for <code>Get-ChildItem Env:</code> (path lists one folder per line, missing folders muted), <code>Get-EventLog</code>, <code>Win32_LogicalDisk</code> and <code>Win32_OperatingSystem</code>, <code>Get-HotFix</code>, <code>Get-WindowsOptionalFeature</code>, <code>Get-NetFirewallRule</code>, <code>Invoke-WebRequest</code> and <code>Get-FileHash</code>, with summary lines for events, drives, updates, features and firewall rules.",
+              "text": "Everyday PowerShell output adds views for Get-ChildItem Env: (path lists one folder per line, missing folders muted), Get-EventLog, Win32_LogicalDisk and Win32_OperatingSystem, Get-HotFix, Get-WindowsOptionalFeature, Get-NetFirewallRule, Invoke-WebRequest and Get-FileHash, with summary lines for events, drives, updates, features and firewall rules."
             }
           ]
         }

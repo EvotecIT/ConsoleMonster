@@ -421,6 +421,7 @@
     "powershell/everyday-commands.light.ps7.ansi": "3.0.3",
     "powershell/everyday-commands.rich.ps5.ansi": "3.0.3",
     "powershell/everyday-commands.rich.ps7.ansi": "3.0.3",
+    "powershell/everyday-registry.rich.ps7.ansi": "3.0.3",
     "powershell/everyday-summaries.rich.ps7.ansi": "3.0.3",
     "powershell/export-markdown.rich.ps7.ansi": "3.0.3",
     "powershell/files.rich.ps7.ansi": "3.0.3",
