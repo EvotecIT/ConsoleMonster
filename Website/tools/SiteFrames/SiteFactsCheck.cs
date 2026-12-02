@@ -24,6 +24,7 @@ namespace SiteFrames {
         private const string Version = @"(?<v>\d+\.\d+\.\d+)(?![\d.]*\d)";
         private static readonly Regex Adjacent = new Regex(@"ConsoleMonster(?:\.[A-Za-z][\w]*)*(?:[ .]|-v| v| version |\s+-RequiredVersion\s+|\s+-MinimumVersion\s+|\s+--version\s+|\s+-Version\s+)['""]?" + Version, RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         private static readonly Regex TemplateOption = new Regex(@"ConsoleMonsterVersion\b[^\n]{0,40}?" + Version, RegexOptions.CultureInvariant);
+        private static readonly Regex OtherProduct = new Regex(@"(?<p>[A-Z][\w.-]*)\s+v?$", RegexOptions.CultureInvariant);
         private static readonly Regex AnyVersion = new Regex(@"(?<![\d.])" + Version, RegexOptions.CultureInvariant);
         private static readonly Regex Count = new Regex(@"\b(?<n>\d[\d,]*)\s+(?:ready-made\s+|binary\s+|PowerShell\s+|example\s+)?(?<what>programs|demos|commands|cmdlets)\b", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         private const string FrameworkName = @"\.NET(?: Standard \d+\.\d+| Framework \d+(?:\.\d+)+| \d+(?:\.0)?(?!\.\d))";
@@ -88,6 +89,9 @@ namespace SiteFrames {
             if (line.Contains("ConsoleMonster", StringComparison.OrdinalIgnoreCase)) {
                 foreach (Match match in AnyVersion.Matches(line)) {
                     string value = match.Groups["v"].Value;
+                    // A version named after another product (ChartForgeX 3.0.3) is that product's, whatever ConsoleMonster's releases are.
+                    Match owner = OtherProduct.Match(line.Substring(0, match.Index));
+                    if (owner.Success && !owner.Groups["p"].Value.StartsWith("ConsoleMonster", StringComparison.OrdinalIgnoreCase)) { continue; }
                     if (released.Contains(value) && reported.Add(value)) {
                         yield return "names ConsoleMonster with its release " + value + " typed by hand; use {{< cm-fact key=\"version\" >}} or link the changelog.";
                     }

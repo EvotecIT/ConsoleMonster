@@ -29,6 +29,7 @@ namespace SiteFrames.Tests {
         [Theory]
         [InlineData("| `--ConsoleMonsterVersion` | `{{< cm-fact key=\"template\" >}}` | The package version. |")]
         [InlineData("`ConsoleMonster.Graphics` exports PNG, GIF and APNG through ChartForgeX 3.1.0.")]
+        [InlineData("`ConsoleMonster.Graphics` exports PNG through ChartForgeX 3.0.3.")]
         [InlineData("new { Artifact = \"Orion.2.0.0.nupkg\", Size = 1_482_113L },")]
         public void LineProblems_FactTokenOrAnotherProductsVersion_IsAccepted(string line) {
             Assert.Empty(Problems(line, prose: false));
