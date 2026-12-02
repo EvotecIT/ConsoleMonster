@@ -36,13 +36,15 @@ namespace ConsoleMonster.PowerShell {
         /// <summary>Builds one completed run, or returns null so the caller uses the automatic view.</summary>
         internal static IWidget? Build(Run run, IReadOnlyList<PSObject> rows, ExportOptions? export, PSCmdlet cmdlet, CultureInfo? culture = null) {
             DefaultDisplayRegistration view = run.View;
+            bool? generic = IsGeneric(view);
+            if (generic == null) { return null; }
             // The broker's record ceiling applies to collected batches; a stream view renders any number of rows.
             // A generic view shows its first rows and counts the rest, so any number of rows fits.
-            if (view.Batch == DefaultDisplayBatch.Collect && rows.Count > view.Budget.Records && view.Generic == null) { return null; }
+            if (view.Batch == DefaultDisplayBatch.Collect && rows.Count > view.Budget.Records && generic == false) { return null; }
             object[] values = new object[rows.Count];
             for (int i = 0; i < rows.Count; i++) { values[i] = rows[i].BaseObject; }
             try {
-                if (view.Batch != DefaultDisplayBatch.Single && view.Generic == null) {
+                if (view.Batch != DefaultDisplayBatch.Single && generic == false) {
                     long bytes = 0;
                     foreach (object value in values) {
                         bytes += Estimate(value, view.Budget.Bytes);
@@ -77,6 +79,18 @@ namespace ConsoleMonster.PowerShell {
                 throw;
             }
         }
+
+        // An older display copy loaded first has no generic views; this route then stays off and exports use the automatic view.
+        private static bool? IsGeneric(DefaultDisplayRegistration view) {
+            try { return ReadGeneric(view); }
+            catch (Exception error) when (error is MissingMemberException || error is MemberAccessException || error is TypeLoadException) {
+                _internalsUnavailable = true;
+                return null;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool ReadGeneric(DefaultDisplayRegistration view) => view.Generic != null;
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static string ReadScope(DefaultDisplayRegistration view, object value) => DisplayData.Scope(value, view.ScopeKey);

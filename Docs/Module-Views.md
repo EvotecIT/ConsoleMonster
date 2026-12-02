@@ -111,7 +111,8 @@ The generic view chooses its shape from the records:
 
 The view reads public fields and auto-properties through their storage, so it never runs a product getter that could
 query a directory or the network. Set `ReadComputedProperties` when every computed property of the covered types is
-cheap and has no side effects.
+cheap and has no side effects. A nested object without a name member shows through its own `ToString()` override, and
+collections are counted and previewed through `ICollection`, so keep those free of lookups too.
 
 ### Row limits
 
@@ -130,7 +131,9 @@ to show every record, and `SeverityMember` on a registration to order its record
 ### Recordings and diagnostics
 
 `Invoke-ConsoleRecording` runs each top-level statement of its script as its own submission, as if typed at the prompt,
-so a recording shows the same views as the console. When a registered view stays native, set
+so a recording shows the same views as the console. A script with a `param()`, `begin`, `process` or `dynamicparam`
+block, or a top-level `trap` or `return`, runs as one submission instead; it still gets default views, but only from
+modules imported before the recording starts its script. When a registered view stays native, set
 `$VerbosePreference = 'Continue'` to see why, once per reason:
 `ConsoleMonster view 'Contoso.Inventory.Generic' used native formatting because output is redirected.`
 

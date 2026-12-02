@@ -10,7 +10,8 @@ using ConsoleMonster.Widgets;
 namespace ConsoleMonster.PowerShell.Display;
 
 // The readable members of one product type, resolved once. Fields and compiler-generated auto-properties are read
-// through their storage, so the generic view never runs an application getter unless the module allows it.
+// through their storage, so the generic view runs no product getter unless the module allows it. Nested values may
+// still show through their own ToString() override, and collections are counted and previewed through ICollection.
 internal sealed class GenericViewShape {
     private static readonly string[] IdentityNames = { "Name", "DisplayName", "SamAccountName", "ComputerName", "HostName", "DnsHostName", "Title", "Label", "Key", "Id" };
 

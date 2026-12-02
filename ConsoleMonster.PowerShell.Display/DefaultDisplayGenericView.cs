@@ -41,8 +41,10 @@ public sealed class DefaultDisplayGenericView {
     public Func<Type, bool>? Filter { get; set; }
     /// <summary>
     /// Whether properties with their own getter code are read too (default false). The view reads fields and
-    /// auto-properties through their storage, so it never runs application code; enable this only when every computed
-    /// property of the covered types is cheap and has no side effects (no directory or network lookups). Configure before output starts.
+    /// auto-properties through their storage, so it runs no product getters; enable this only when every computed
+    /// property of the covered types is cheap and has no side effects (no directory or network lookups). Nested values
+    /// without a name member still show through their own <c>ToString()</c> override, and collections are read through
+    /// <see cref="System.Collections.ICollection"/>. Configure before output starts.
     /// </summary>
     public bool ReadComputedProperties { get; set; }
     /// <summary>
