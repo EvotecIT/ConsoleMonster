@@ -186,7 +186,7 @@ namespace SiteFrames {
         internal static string Unlinked(string markdown) => Regex.Replace(markdown, @"\[([^\]]+)\]\([^)]+\)", "$1");
 
         /// <summary>The entry's words without Markdown, for searching.</summary>
-        internal static string Plain(string markdown) => Regex.Replace(Unlinked(markdown), @"[`*]", string.Empty);
+        internal static string Plain(string markdown) => WebUtility.HtmlDecode(Regex.Replace(Html(Unlinked(markdown)), "<[^>]+>", string.Empty));
 
         /// <summary>Inline Markdown (code, bold, italic, links) as HTML.</summary>
         internal static string Html(string markdown) {

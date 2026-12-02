@@ -35,9 +35,10 @@ Get-Item $key
 # Every value of the key, titled with its path
 Get-ItemProperty $key
 
-# Environment variables are masked the same way
-$env:CONTOSO_API_KEY = 'example0only0not0a0real0key0aZ9xQ2mB7nR4tW8yK3pL6'
-$env:CONTOSO_REGION = 'westeurope'
-Get-ChildItem Env:CONTOSO_*
+# Environment variables are masked the same way (both are the example's own and removed at the end)
+$env:CMEXAMPLE_API_KEY = 'example0only0not0a0real0key0aZ9xQ2mB7nR4tW8yK3pL6'
+$env:CMEXAMPLE_REGION = 'westeurope'
+Get-ChildItem Env:CMEXAMPLE_*
 
 Remove-Item -Path $key -Recurse
+Remove-Item -Path Env:CMEXAMPLE_*

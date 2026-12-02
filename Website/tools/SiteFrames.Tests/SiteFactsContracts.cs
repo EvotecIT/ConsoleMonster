@@ -22,6 +22,7 @@ namespace SiteFrames.Tests {
         [InlineData("new { Artifact = \"ConsoleMonster.2.0.0.nupkg\", Size = 1_482_113L },")]
         [InlineData("Install-Module ConsoleMonster -RequiredVersion 3.0.3")]
         [InlineData("The ConsoleMonster module moved to 3.0.2 last week.")]
+        [InlineData("ConsoleMonster is available as Version 3.0.2.")]
         public void LineProblems_HandTypedConsoleMonsterVersion_IsReported(string line) {
             Assert.NotEmpty(Problems(line, prose: false));
         }
@@ -64,6 +65,11 @@ namespace SiteFrames.Tests {
             Assert.Equal("Use <code>a`b</code> here.", Changelog.Html("Use ``a`b`` here."));
             Assert.Equal("Use <code>x</code>.", Changelog.Html("Use `x`."));
             Assert.Equal("<code>a```b</code>", Changelog.Html("`a```b`"));
+        }
+
+        [Fact]
+        public void Plain_CodeSpan_KeepsItsCharacters() {
+            Assert.Equal("Show-ConsolePrompt -Preset * names each preset.", Changelog.Plain("`Show-ConsolePrompt -Preset *` names **each** preset."));
         }
 
         [Fact]

@@ -24,7 +24,7 @@ namespace SiteFrames {
         private const string Version = @"(?<v>\d+\.\d+\.\d+)(?![\d.]*\d)";
         private static readonly Regex Adjacent = new Regex(@"ConsoleMonster(?:\.[A-Za-z][\w]*)*(?:[ .]|-v| v| version |\s+-RequiredVersion\s+|\s+-MinimumVersion\s+|\s+--version\s+|\s+-Version\s+)['""]?" + Version, RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         private static readonly Regex TemplateOption = new Regex(@"ConsoleMonsterVersion\b[^\n]{0,40}?" + Version, RegexOptions.CultureInvariant);
-        private static readonly Regex OtherProduct = new Regex(@"(?<p>[A-Z][\w.-]*)\s+v?$", RegexOptions.CultureInvariant);
+        private static readonly Regex OtherProduct = new Regex(@"(?<p>[A-Z][a-z0-9]*[A-Z.\d][\w.-]*)\s+v?$", RegexOptions.CultureInvariant);
         private static readonly Regex AnyVersion = new Regex(@"(?<![\d.])" + Version, RegexOptions.CultureInvariant);
         private static readonly Regex Count = new Regex(@"\b(?<n>\d[\d,]*)\s+(?:ready-made\s+|binary\s+|PowerShell\s+|example\s+)?(?<what>programs|demos|commands|cmdlets)\b", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         private const string FrameworkName = @"\.NET(?: Standard \d+\.\d+| Framework \d+(?:\.\d+)+| \d+(?:\.0)?(?!\.\d))";
