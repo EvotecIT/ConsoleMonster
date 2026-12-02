@@ -28,6 +28,12 @@
       "Project": "ConsoleMonster",
       "Pattern": "(?m)^[ \\t]*ModuleVersion[ \\t]*=[ \\t]*'[^']+'",
       "Replacement": "    ModuleVersion          = '{Version}'"
+    },
+    {
+      "Path": "Templates/ConsoleMonster.Templates/content/ConsoleMonsterApp/.template.config/template.json",
+      "Project": "ConsoleMonster",
+      "Pattern": "\"description\": \"The ConsoleMonster package version \\(default: [^)]+\\)\\.\",\\r?\\n[ \\t]*\"datatype\": \"string\",\\r?\\n[ \\t]*\"defaultValue\": \"[^\"]+\"",
+      "Replacement": "\"description\": \"The ConsoleMonster package version (default: {Version}).\",\n      \"datatype\": \"string\",\n      \"defaultValue\": \"{Version}\""
     }
   ],
   "ExcludeProjects": [
