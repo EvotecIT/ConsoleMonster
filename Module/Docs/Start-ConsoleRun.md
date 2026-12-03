@@ -190,7 +190,7 @@ Accept wildcard characters: False
 ```
 
 ### -Layout
-Dashboard (default) keeps a bounded dashboard under the finished items. Board takes the whole screen for a run board: lanes per group, one cell per item, the running items, result panels and charts; finished items reach the scrollback when the run ends. Configure the board through the Board property of the returned run.
+Dashboard (default) keeps a bounded dashboard under the finished items. Board takes the whole screen for a run board: lanes per group, a strip of cells (one per item, or the worst of a few neighbours when a long run does not fit), the running items, result panels and charts; finished items reach the scrollback when the run ends. Configure the board through the Board property of the returned run.
 
 ```yaml
 Type: RunLayout
