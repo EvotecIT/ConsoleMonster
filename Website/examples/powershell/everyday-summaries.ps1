@@ -4,7 +4,8 @@ Enable-ConsoleFormatting
 # An invented release folder of the example's own, with fixed sizes and times; it is removed again at the end.
 $temp = if ($IsMacOS -or $IsLinux) { '/tmp' } else { $env:TEMP }
 $root = Join-Path $temp 'ConsoleMonster.Example.Release'
-if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
+# Fails instead of touching a folder that is already there.
+$null = New-Item -ItemType Directory -Path $root -ErrorAction Stop
 $files = [ordered] @{
     'bin/ConsoleMonster.dll' = 1048576
     'bin/ConsoleMonster.xml' = 262144

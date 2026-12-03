@@ -1,7 +1,7 @@
 ﻿Import-Module ConsoleMonster
 Enable-ConsoleFormatting
 
-# A key of the example's own with typed values and two secrets; it is removed again at the end.
+# A key of the example's own with typed values and a secret; it is removed again at the end.
 $key = 'HKCU:\Software\ConsoleMonsterExample'
 $null = New-Item -Path $key -Force
 $itemPropertyParameters = @{
@@ -21,13 +21,6 @@ $itemPropertyParameters = @{
     PropertyType = 'String'
 }
 $null = New-ItemProperty @itemPropertyParameters
-$itemPropertyParameters = @{
-    Path = $key
-    Name = 'Database'
-    Value = 'Server=sql01;Database=Inventory;User Id=app;Password=Example-Only-123'
-    PropertyType = 'String'
-}
-$null = New-ItemProperty @itemPropertyParameters
 
 # The key under its parent with its values as name, type and data; secrets are masked
 Get-Item $key
@@ -41,4 +34,4 @@ $env:CMEXAMPLE_REGION = 'westeurope'
 Get-ChildItem Env:CMEXAMPLE_*
 
 Remove-Item -Path $key -Recurse
-Remove-Item -Path Env:CMEXAMPLE_*
+Remove-Item -Path Env:CMEXAMPLE_API_KEY, Env:CMEXAMPLE_REGION

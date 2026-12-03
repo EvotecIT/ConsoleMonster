@@ -134,7 +134,7 @@ namespace SiteFrames {
                             card["url"] = Url(lead.Groups["u"].Value);
                             marked.Add(card);
                         } else {
-                            card["title"] = Html(Shorten(Plain(FirstSentence(item)), 120));
+                            card["title"] = WebUtility.HtmlEncode(Shorten(Plain(FirstSentence(item)), 120));
                             card["url"] = "/docs/whats-new/#" + release.Anchor;
                             others.Add(card);
                         }
