@@ -98,11 +98,13 @@
         <TypeName>ConsoleMonster.Widgets.RegionWidget</TypeName>
         <TypeName>ConsoleMonster.Widgets.RoleTable</TypeName>
         <TypeName>ConsoleMonster.Widgets.Rule</TypeName>
+        <TypeName>ConsoleMonster.Widgets.RunBoard</TypeName>
         <TypeName>ConsoleMonster.Widgets.RunCompletion</TypeName>
         <TypeName>ConsoleMonster.Widgets.RunDashboard</TypeName>
         <TypeName>ConsoleMonster.Widgets.RunProgress</TypeName>
         <TypeName>ConsoleMonster.Widgets.RunSummary</TypeName>
         <TypeName>ConsoleMonster.Widgets.RunView</TypeName>
+        <TypeName>ConsoleMonster.Widgets.ScatterPlot</TypeName>
         <TypeName>ConsoleMonster.Widgets.ScoreGauge</TypeName>
         <TypeName>ConsoleMonster.Widgets.ScrollView</TypeName>
         <TypeName>ConsoleMonster.Widgets.ShellPrompt</TypeName>

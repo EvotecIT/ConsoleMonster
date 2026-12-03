@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using ConsoleMonster.Canvas;
 
 namespace ConsoleMonster.Layout {
@@ -25,6 +26,14 @@ namespace ConsoleMonster.Layout {
 
         /// <summary>Blank rows between children.</summary>
         public int Gap { get; set; }
+
+        /// <summary>
+        /// Whether rows that do not fit shrink and then leave whole, lowest <see cref="Prioritized.Priority"/> first (default
+        /// false: the last rows are cut). With it on, a <see cref="Prioritized"/> child shrinks toward its minimum height and
+        /// is left out when even the minimums do not fit, so it is never given less than its minimum; the height left over
+        /// goes back to the highest priorities first. Other children always stay.
+        /// </summary>
+        public bool DropByPriority { get; set; }
 
         // Rows made from a container's several content children; the container's own Gap governs them.
         internal bool ComposedContent { get; set; }
@@ -70,6 +79,10 @@ namespace ConsoleMonster.Layout {
 
         /// <inheritdoc />
         public void Render(Region region, RenderContext context) {
+            if (DropByPriority) {
+                Rows? kept = KeptRows(region.Width, region.Height, context);
+                if (kept != null) { kept.Render(region, context); return; }
+            }
             int[] heights = ComputeHeights(region.Width, region.Height, context);
             if (LayoutNotes.IsRecording) {
                 for (int i = 0; i < _children.Count; i++) {
@@ -83,6 +96,61 @@ namespace ConsoleMonster.Layout {
                 }
                 y += heights[i] + Gap;
             }
+        }
+
+        // The rows that fit, or null when every row fits as it is. Prioritized rows first shrink toward their minimum height;
+        // when even the minimums do not fit, the lowest priority leaves whole. The height left over goes back to the kept
+        // prioritized rows, highest priority first, up to what they measure, and the fractions share the rest.
+        private Rows? KeptRows(int width, int height, RenderContext context) {
+            int count = _children.Count;
+            int[] minimum = new int[count];
+            int[] natural = new int[count];
+            bool raised = false;
+            for (int i = 0; i < count; i++) {
+                LayoutSize spec = _sizes[i];
+                int least = _children[i] is Prioritized prioritized ? prioritized.MinimumSize.Height : 0;
+                int measured = _children[i].Measure(new Constraints(width, Constraints.Unbounded), context).Height;
+                switch (spec.Kind) {
+                    case LayoutSizeKind.Fixed: minimum[i] = natural[i] = Math.Max((int)spec.Value, least); break;
+                    case LayoutSizeKind.Fraction:
+                        minimum[i] = natural[i] = Math.Max(spec.Min, least);
+                        raised |= least > spec.Min;
+                        break;
+                    default:
+                        natural[i] = Math.Max(measured, least);
+                        raised |= natural[i] > measured;
+                        minimum[i] = _children[i] is Prioritized ? Math.Min(natural[i], least > 0 ? least : natural[i]) : natural[i];
+                        break;
+                }
+            }
+            List<int> kept = new List<int>();
+            for (int i = 0; i < count; i++) { kept.Add(i); }
+            int Sum(int[] heights) => kept.Sum(i => heights[i]) + Gap * Math.Max(0, kept.Count - 1);
+            // A row that measures less than its minimum still gets the minimum, so the plain layout is used only when none does.
+            if (!raised && Sum(natural) <= height && kept.All(i => _sizes[i].Kind != LayoutSizeKind.Fixed || natural[i] == (int)_sizes[i].Value)) { return null; }
+            while (Sum(minimum) > height) {
+                int lowest = -1;
+                foreach (int i in kept) {
+                    if (_children[i] is Prioritized candidate && (lowest < 0 || candidate.Priority < ((Prioritized)_children[lowest]).Priority)) { lowest = i; }
+                }
+                if (lowest < 0) { break; }
+                kept.Remove(lowest);
+            }
+            int spare = height - Sum(minimum);
+            int[] given = (int[])minimum.Clone();
+            foreach (int i in kept.Where(i => _children[i] is Prioritized && _sizes[i].Kind == LayoutSizeKind.Auto).OrderByDescending(i => ((Prioritized)_children[i]).Priority)) {
+                int grow = Math.Max(0, Math.Min(spare, natural[i] - given[i]));
+                given[i] += grow;
+                spare -= grow;
+            }
+            Rows rows = new Rows { Gap = Gap };
+            foreach (int i in kept) {
+                LayoutSize spec = _sizes[i];
+                bool sized = (_children[i] is Prioritized && spec.Kind == LayoutSizeKind.Auto) || spec.Kind == LayoutSizeKind.Fixed;
+                // A prioritized fraction keeps its minimum as the track's minimum, so the allocator cannot draw it shorter.
+                rows.Add(_children[i], sized ? LayoutSize.Fixed(given[i]) : spec.Kind == LayoutSizeKind.Fraction ? LayoutSize.Fraction(spec.Value, minimum[i]) : spec);
+            }
+            return rows;
         }
 
         private int[] ComputeHeights(int width, int height, RenderContext context) {

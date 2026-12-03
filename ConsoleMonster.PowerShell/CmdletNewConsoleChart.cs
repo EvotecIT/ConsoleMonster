@@ -122,6 +122,15 @@ namespace ConsoleMonster.PowerShell {
         /// <summary><para type="description">Hides the Stacked-chart legend.</para></summary>
         [Parameter] [PSDefaultValue(Help = "$false")]
         public SwitchParameter NoLegend { get; set; }
+        /// <summary><para type="description">Leaves out the Stacked-chart total after the bar, for example when a panel title already gives it.</para></summary>
+        [Parameter] [PSDefaultValue(Help = "$false")]
+        public SwitchParameter NoTotal { get; set; }
+        /// <summary><para type="description">Leaves out the Stacked legend swatches, so an entry with a status shows only its coloured status symbol.</para></summary>
+        [Parameter] [PSDefaultValue(Help = "$false")]
+        public SwitchParameter NoSwatches { get; set; }
+        /// <summary><para type="description">Draws the Stacked passing share in the pass colour instead of the neutral one.</para></summary>
+        [Parameter] [PSDefaultValue(Help = "$false")]
+        public SwitchParameter ColorPassing { get; set; }
         /// <summary><para type="description">Maximum Stacked legend columns; zero fits the available width.</para></summary>
         [Parameter, ValidateRange(0, int.MaxValue)] [PSDefaultValue(Help = "0")]
         public int MaxLegendColumns { get; set; }
@@ -140,6 +149,9 @@ namespace ConsoleMonster.PowerShell {
             if (MyInvocation.BoundParameters.ContainsKey(nameof(NoValues))) { options.ShowValues = !NoValues.IsPresent; }
             if (MyInvocation.BoundParameters.ContainsKey(nameof(Signed))) { options.Signed = Signed.IsPresent; }
             if (MyInvocation.BoundParameters.ContainsKey(nameof(NoLegend))) { options.ShowLegend = !NoLegend.IsPresent; }
+            if (MyInvocation.BoundParameters.ContainsKey(nameof(NoTotal))) { options.ShowTotal = !NoTotal.IsPresent; }
+            if (MyInvocation.BoundParameters.ContainsKey(nameof(NoSwatches))) { options.ShowSwatches = !NoSwatches.IsPresent; }
+            if (MyInvocation.BoundParameters.ContainsKey(nameof(ColorPassing))) { options.ColorPassing = ColorPassing.IsPresent; }
             ApplyParameters(options);
             if (MyInvocation.BoundParameters.ContainsKey(nameof(Title))) { options.Title = PSText.Markup(Title); }
             if (MyInvocation.BoundParameters.ContainsKey(nameof(NoLatest))) { options.ShowLatest = !NoLatest.IsPresent; }

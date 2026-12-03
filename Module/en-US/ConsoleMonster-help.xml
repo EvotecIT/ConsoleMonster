@@ -9348,6 +9348,18 @@ Get-ConsoleDemo -Slug 'stale-accounts' | Select-Object -ExpandProperty Source</d
       <command:syntaxItem parameterSetName="__AllParameterSets">
         <maml:name>New-ConsoleCellMap</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Blocks</maml:name>
+          <maml:description>
+            <maml:para>Draws each cell as a block in its state's colour, for a dense strip of many items (use with -Gap 0). Without colour, or on the ASCII tier, the cells keep their symbols.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>$false</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Columns</maml:name>
           <maml:description>
             <maml:para>The cells per row (0 = as many as fit). Set it to draw a grid, such as one row per server and one column per check; cells past the width are cut off rather than moved to the next row.</maml:para>
@@ -9486,6 +9498,18 @@ Get-ConsoleDemo -Slug 'stale-accounts' | Select-Object -ExpandProperty Source</d
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Blocks</maml:name>
+        <maml:description>
+          <maml:para>Draws each cell as a block in its state's colour, for a dense strip of many items (use with -Gap 0). Without colour, or on the ASCII tier, the cells keep their symbols.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>$false</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Columns</maml:name>
         <maml:description>
@@ -9721,6 +9745,18 @@ Get-ConsoleDemo -Slug 'parallel-patch' | Select-Object -ExpandProperty Source</d
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ColorPassing</maml:name>
+          <maml:description>
+            <maml:para>Draws the Stacked passing share in the pass colour instead of the neutral one.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>$false</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Content</maml:name>
           <maml:description>
             <maml:para>A script block emitting the same records accepted by InputObject.</maml:para>
@@ -9880,6 +9916,30 @@ Get-ConsoleDemo -Slug 'parallel-patch' | Select-Object -ExpandProperty Source</d
           <maml:name>NoLegend</maml:name>
           <maml:description>
             <maml:para>Hides the Stacked-chart legend.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>$false</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoSwatches</maml:name>
+          <maml:description>
+            <maml:para>Leaves out the Stacked legend swatches, so an entry with a status shows only its coloured status symbol.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>$false</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoTotal</maml:name>
+          <maml:description>
+            <maml:para>Leaves out the Stacked-chart total after the bar, for example when a panel title already gives it.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -10115,6 +10175,18 @@ Get-ConsoleDemo -Slug 'parallel-patch' | Select-Object -ExpandProperty Source</d
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ColorPassing</maml:name>
+        <maml:description>
+          <maml:para>Draws the Stacked passing share in the pass colour instead of the neutral one.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>$false</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Content</maml:name>
         <maml:description>
           <maml:para>A script block emitting the same records accepted by InputObject.</maml:para>
@@ -10274,6 +10346,30 @@ Get-ConsoleDemo -Slug 'parallel-patch' | Select-Object -ExpandProperty Source</d
         <maml:name>NoLegend</maml:name>
         <maml:description>
           <maml:para>Hides the Stacked-chart legend.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>$false</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoSwatches</maml:name>
+        <maml:description>
+          <maml:para>Leaves out the Stacked legend swatches, so an entry with a status shows only its coloured status symbol.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>$false</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoTotal</maml:name>
+        <maml:description>
+          <maml:para>Leaves out the Stacked-chart total after the bar, for example when a panel title already gives it.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -41402,6 +41498,22 @@ $records | Show-ConsoleTable @tableOptions</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Layout</maml:name>
+          <maml:description>
+            <maml:para>Dashboard (default) keeps a bounded dashboard under the finished items. Board takes the whole screen for a run board: lanes per group, a strip of cells (one per item, or the worst of a few neighbours when a long run does not fit), the running items, result panels and charts; finished items reach the scrollback when the run ends. A terminal narrower than 80 columns or shorter than 24 rows shows the Dashboard layout instead. Configure the board through the Board property of the returned run.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">RunLayout</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Dashboard</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Board</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>RunLayout</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>Dashboard</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoGroups</maml:name>
           <maml:description>
             <maml:para>Hides default-on category progress.</maml:para>
@@ -41571,6 +41683,22 @@ $records | Show-ConsoleTable @tableOptions</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Layout</maml:name>
+        <maml:description>
+          <maml:para>Dashboard (default) keeps a bounded dashboard under the finished items. Board takes the whole screen for a run board: lanes per group, a strip of cells (one per item, or the worst of a few neighbours when a long run does not fit), the running items, result panels and charts; finished items reach the scrollback when the run ends. A terminal narrower than 80 columns or shorter than 24 rows shows the Dashboard layout instead. Configure the board through the Board property of the returned run.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">RunLayout</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Dashboard</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Board</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>RunLayout</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>Dashboard</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NoGroups</maml:name>
@@ -41755,6 +41883,30 @@ $runOptions = @{&#xD;
 Complete-ConsoleRun @runOptions</dev:code>
         <dev:remarks>
           <maml:para>Use append-only progress output in CI</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>EXAMPLE 3</maml:title>
+        <dev:code>$checks = 1..60 | ForEach-Object { [pscustomobject]@{ Name = "Check $_"; Area = @('Identity', 'Mail', 'Devices')[$_ % 3] } }&#xD;
+$runOptions = @{&#xD;
+    InputObject = $checks&#xD;
+    Title = 'Assessment'&#xD;
+    Label = 'Name'&#xD;
+    Group = 'Area'&#xD;
+    Layout = 'Board'&#xD;
+}&#xD;
+$run = Start-ConsoleRun @runOptions&#xD;
+$run.Board.ItemsLabel = 'checks'&#xD;
+try {&#xD;
+    for ($i = 0; $i -lt $checks.Count; $i++) {&#xD;
+        Update-Console -Run $run -Index $i -Status Running&#xD;
+        Update-Console -Run $run -Index $i -Status Pass&#xD;
+    }&#xD;
+} finally {&#xD;
+    Complete-ConsoleRun -Run $run&#xD;
+}</dev:code>
+        <dev:remarks>
+          <maml:para>Watch a long assessment on a full-screen run board</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>

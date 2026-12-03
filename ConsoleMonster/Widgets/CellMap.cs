@@ -67,6 +67,14 @@ namespace ConsoleMonster.Widgets {
         /// </summary>
         public IList<string> RowLabels { get; } = new List<string>();
 
+        /// <summary>
+        /// Whether each cell is a block in its state's colour rather than its symbol (default false), for a dense strip of
+        /// many items. It needs colour and the Full or Basic tier and is off for an accessible profile; otherwise the cells
+        /// keep their symbols, so outcomes still read without telling colours apart. Queued cells are drawn as the empty bar
+        /// track.
+        /// </summary>
+        public bool Blocks { get; set; }
+
         /// <summary>The most lines the legend wraps onto when it is wider than the map (default 1: it is cut off instead).</summary>
         public int LegendLines { get; set; } = 1;
 
@@ -263,6 +271,10 @@ namespace ConsoleMonster.Widgets {
                 }
                 y++;
             }
+            // Blocks need colour to tell states apart, so without colour or with an accessible profile the cells keep their
+            // symbols; the bar glyphs leave a gap between rows, as stacked bars do.
+            string? block = !Blocks || !context.HasColor || context.Profile.IsAccessible || context.Glyphs.Tier == Capabilities.GlyphTier.Ascii ? null
+                : context.Glyphs.Tier == Capabilities.GlyphTier.Full ? context.Glyphs.VerticalFill(6) : context.Glyphs.Get(Glyph.HalfLower);
             for (int row = first; row < first + rows; row++, y++) {
                 if (labelWidth > 0 && row < RowLabels.Count) {
                     region.Write(0, y, TextWrapper.Truncate(RowLabels[row] ?? string.Empty, labelWidth - 1, context.Ellipsis), context.Style(ThemeToken.Muted));
@@ -274,6 +286,11 @@ namespace ConsoleMonster.Widgets {
                         break;
                     }
                     StatusKind state = _cells[index];
+                    if (block != null) {
+                        if (state == StatusKind.Pending) { region.Put(x, y, context.Glyphs.Get(Glyph.BarTrack), context.Style(ThemeToken.Subtle)); }
+                        else { region.Put(x, y, block, BarDrawer.ColorStyle(context.Style(state))); }
+                        continue;
+                    }
                     string symbol = state == StatusKind.Running && SpinRunning ? context.Spinner(index) : context.Glyphs.StatusSymbol(state);
                     Style style = state == StatusKind.Pending ? context.Style(ThemeToken.Muted) : context.Style(state);
                     region.Put(x, y, symbol, style);

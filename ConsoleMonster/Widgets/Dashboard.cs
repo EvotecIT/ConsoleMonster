@@ -43,8 +43,11 @@ namespace ConsoleMonster.Widgets {
         /// <summary>The key hints in the footer when <see cref="Footer"/> is not set (default: ctrl+c stop).</summary>
         public IList<KeyHint> FooterHints { get; } = new List<KeyHint> { new KeyHint("ctrl+c", Localization.WidgetLabels.Current.Stop) };
 
+        /// <summary>Links and notes on the right of the footer (a report, the docs), as links where the terminal supports them.</summary>
+        public IList<FooterSegment> FooterSegments { get; } = new List<FooterSegment>();
+
         // A stopped session's last frame keeps the footer text but not the key hints.
-        private bool HasFooter(RenderContext context) => !string.IsNullOrEmpty(Footer) || (FooterHints.Count > 0 && !context.FinalFrame);
+        private bool HasFooter(RenderContext context) => !string.IsNullOrEmpty(Footer) || FooterSegments.Count > 0 || (FooterHints.Count > 0 && !context.FinalFrame);
 
         /// <summary>Whether the elapsed clock is shown in the header (default true).</summary>
         public bool ShowElapsed { get; set; } = true;
@@ -137,6 +140,7 @@ namespace ConsoleMonster.Widgets {
 
         private void DrawFooter(Region bar, RenderContext context) {
             FooterBar footer = new FooterBar(context.FinalFrame ? null : FooterHints);
+            foreach (FooterSegment segment in FooterSegments) { footer.Segments.Add(segment); }
             if (!string.IsNullOrEmpty(Footer)) {
                 footer.Message = context.Markup(Footer!).Lines[0].WithBaseStyle(context.Style(ThemeToken.Muted));
             }

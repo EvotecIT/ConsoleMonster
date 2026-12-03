@@ -4332,6 +4332,26 @@
       "CSharpType": "ConsoleMonster.Widgets.CellMap",
       "Bindings": [
         {
+          "Parameter": "Blocks",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Widgets.CellMap",
+          "Member": "Blocks",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Boolean",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
           "Parameter": "Columns",
           "ParameterType": "System.Int32",
           "Default": 0,
@@ -4837,6 +4857,66 @@
           "Member": "ShowLegend",
           "MemberKind": "Property",
           "Conversion": "BooleanInversion",
+          "CSharpTypeName": "System.Boolean",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "NoTotal",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Widgets.ChartOptions",
+          "Member": "ShowTotal",
+          "MemberKind": "Property",
+          "Conversion": "BooleanInversion",
+          "CSharpTypeName": "System.Boolean",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "NoSwatches",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Widgets.ChartOptions",
+          "Member": "ShowSwatches",
+          "MemberKind": "Property",
+          "Conversion": "BooleanInversion",
+          "CSharpTypeName": "System.Boolean",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "ColorPassing",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Widgets.ChartOptions",
+          "Member": "ColorPassing",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
           "CSharpTypeName": "System.Boolean",
           "Nullable": "NotNull",
           "Writable": true,
@@ -20618,6 +20698,26 @@
           "Static": false
         },
         {
+          "Parameter": "Layout",
+          "ParameterType": "ConsoleMonster.Live.RunLayout",
+          "Default": "Dashboard",
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Live.LiveRunOptions",
+          "Member": "Layout",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "ConsoleMonster.Live.RunLayout",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
           "Parameter": "NoGroups",
           "ParameterType": "System.Management.Automation.SwitchParameter",
           "Default": false,
@@ -30359,6 +30459,94 @@
       "Reason": "A native host controls the lifetime and providers of its cache.",
       "Alternative": "Set-ConsolePrompt configures the session and Show-ConsolePrompt previews it.",
       "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.ScatterPlot",
+      "Member": "Capacity",
+      "CSharpTypeName": "System.Int32",
+      "Reason": "ScatterPlot is drawn by the full-screen run board (Start-ConsoleRun -Layout Board), which builds it from the run; New-ConsoleChart -Type Scatter is the PowerShell scatter for series of values.",
+      "Alternative": "Use Start-ConsoleRun -Layout Board for the time-per-item plot, or New-ConsoleChart -Type Scatter for evenly spaced points.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.ScatterPlot",
+      "Member": "EndLabel",
+      "CSharpTypeName": "System.String",
+      "Reason": "ScatterPlot is drawn by the full-screen run board (Start-ConsoleRun -Layout Board), which builds it from the run; New-ConsoleChart -Type Scatter is the PowerShell scatter for series of values.",
+      "Alternative": "Use Start-ConsoleRun -Layout Board for the time-per-item plot, or New-ConsoleChart -Type Scatter for evenly spaced points.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.ScatterPlot",
+      "Member": "Height",
+      "CSharpTypeName": "System.Int32",
+      "Reason": "ScatterPlot is drawn by the full-screen run board (Start-ConsoleRun -Layout Board), which builds it from the run; New-ConsoleChart -Type Scatter is the PowerShell scatter for series of values.",
+      "Alternative": "Use Start-ConsoleRun -Layout Board for the time-per-item plot, or New-ConsoleChart -Type Scatter for evenly spaced points.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.ScatterPlot",
+      "Member": "Maximum",
+      "CSharpTypeName": "System.Nullable`1[System.Double]",
+      "Reason": "ScatterPlot is drawn by the full-screen run board (Start-ConsoleRun -Layout Board), which builds it from the run; New-ConsoleChart -Type Scatter is the PowerShell scatter for series of values.",
+      "Alternative": "Use Start-ConsoleRun -Layout Board for the time-per-item plot, or New-ConsoleChart -Type Scatter for evenly spaced points.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.ScatterPlot",
+      "Member": "Minimum",
+      "CSharpTypeName": "System.Nullable`1[System.Double]",
+      "Reason": "ScatterPlot is drawn by the full-screen run board (Start-ConsoleRun -Layout Board), which builds it from the run; New-ConsoleChart -Type Scatter is the PowerShell scatter for series of values.",
+      "Alternative": "Use Start-ConsoleRun -Layout Board for the time-per-item plot, or New-ConsoleChart -Type Scatter for evenly spaced points.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.ScatterPlot",
+      "Member": "Role",
+      "CSharpTypeName": "ConsoleMonster.Styling.ThemeToken",
+      "Reason": "ScatterPlot is drawn by the full-screen run board (Start-ConsoleRun -Layout Board), which builds it from the run; New-ConsoleChart -Type Scatter is the PowerShell scatter for series of values.",
+      "Alternative": "Use Start-ConsoleRun -Layout Board for the time-per-item plot, or New-ConsoleChart -Type Scatter for evenly spaced points.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.ScatterPlot",
+      "Member": "StartLabel",
+      "CSharpTypeName": "System.String",
+      "Reason": "ScatterPlot is drawn by the full-screen run board (Start-ConsoleRun -Layout Board), which builds it from the run; New-ConsoleChart -Type Scatter is the PowerShell scatter for series of values.",
+      "Alternative": "Use Start-ConsoleRun -Layout Board for the time-per-item plot, or New-ConsoleChart -Type Scatter for evenly spaced points.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.ScatterPlot",
+      "Member": "Unit",
+      "CSharpTypeName": "System.String",
+      "Reason": "ScatterPlot is drawn by the full-screen run board (Start-ConsoleRun -Layout Board), which builds it from the run; New-ConsoleChart -Type Scatter is the PowerShell scatter for series of values.",
+      "Alternative": "Use Start-ConsoleRun -Layout Board for the time-per-item plot, or New-ConsoleChart -Type Scatter for evenly spaced points.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.ScatterPlot",
+      "Member": "ValueFormat",
+      "CSharpTypeName": "System.Func`2[System.Double,System.String]",
+      "Reason": "ScatterPlot is drawn by the full-screen run board (Start-ConsoleRun -Layout Board), which builds it from the run; New-ConsoleChart -Type Scatter is the PowerShell scatter for series of values.",
+      "Alternative": "Use Start-ConsoleRun -Layout Board for the time-per-item plot, or New-ConsoleChart -Type Scatter for evenly spaced points.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Layout.Rows",
+      "Member": "DropByPriority",
+      "CSharpTypeName": "System.Boolean",
+      "Reason": "Dropping rows by priority acts on Prioritized children, which C# layouts declare; the full-screen run board uses it for its panels.",
+      "Alternative": "Use Start-ConsoleRun -Layout Board for a run board whose panels leave by priority, or New-ConsoleDashboard, whose compact form shows its prioritized parts.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.Dashboard",
+      "Member": "FooterSegments",
+      "CSharpTypeName": "System.Collections.Generic.IList`1[ConsoleMonster.Widgets.FooterSegment]",
+      "Reason": "Footer links are FooterSegment values a C# host or the run board supplies; PowerShell dashboards set their footer text and key hints.",
+      "Alternative": "Use New-ConsoleDashboard -Footer for footer text and -FooterHints for key hints.",
+      "Disposition": "CSharpOnly"
     }
   ],
   "SchemaVersion": 2,
@@ -30585,7 +30773,9 @@
     "ConsoleMonster.Widgets.ViewFacts",
     "ConsoleMonster.Prompts.PromptConfiguration",
     "ConsoleMonster.Prompts.PromptEngine",
-    "ConsoleMonster.Prompts.PromptSegmentOptions"
+    "ConsoleMonster.Prompts.PromptSegmentOptions",
+    "ConsoleMonster.Widgets.RunBoard",
+    "ConsoleMonster.Widgets.ScatterPlot"
   ],
   "ConfigurableTypes": [
     "ConsoleMonster.Interactive.BrowserGridOptions",
@@ -30987,7 +31177,14 @@
     "ConsoleMonster.Prompts.PromptSegmentOptions",
     "ConsoleMonster.Prompts.PromptSegmentReading",
     "ConsoleMonster.Prompts.PromptSegmentValue",
-    "ConsoleMonster.Prompts.PromptStyle"
+    "ConsoleMonster.Prompts.PromptStyle",
+    "ConsoleMonster.Live.RunLayout",
+    "ConsoleMonster.Widgets.RunBoard",
+    "ConsoleMonster.Widgets.RunBoardPanel",
+    "ConsoleMonster.Widgets.RunBoardParts",
+    "ConsoleMonster.Widgets.RunBoardPlacement",
+    "ConsoleMonster.Widgets.ScatterPlot",
+    "ConsoleMonster.Widgets.ScatterPoint"
   ],
   "RelatedBindings": [
     {
@@ -31375,6 +31572,33 @@
       "CSharpTypeName": "System.Boolean",
       "Command": "New-ConsoleChart",
       "Parameter": "NoLegend",
+      "Reason": "The shared factory/view adapter applies this option to the resulting StackedBar."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.StackedBar",
+      "Member": "ShowTotal",
+      "MemberId": "ConsoleMonster.Widgets.StackedBar.ShowTotal",
+      "CSharpTypeName": "System.Boolean",
+      "Command": "New-ConsoleChart",
+      "Parameter": "NoTotal",
+      "Reason": "The shared factory/view adapter applies this option to the resulting StackedBar."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.StackedBar",
+      "Member": "ShowSwatches",
+      "MemberId": "ConsoleMonster.Widgets.StackedBar.ShowSwatches",
+      "CSharpTypeName": "System.Boolean",
+      "Command": "New-ConsoleChart",
+      "Parameter": "NoSwatches",
+      "Reason": "The shared factory/view adapter applies this option to the resulting StackedBar."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.StackedBar",
+      "Member": "ColorPassing",
+      "MemberId": "ConsoleMonster.Widgets.StackedBar.ColorPassing",
+      "CSharpTypeName": "System.Boolean",
+      "Command": "New-ConsoleChart",
+      "Parameter": "ColorPassing",
       "Reason": "The shared factory/view adapter applies this option to the resulting StackedBar."
     },
     {

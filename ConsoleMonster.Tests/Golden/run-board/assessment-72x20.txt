@@ -1,0 +1,20 @@
+────────────────────────────────────────────────────────────────────────
+Orion assessment  ━━━━━━━━━━━━━━━━━━━━━━━━━━━─────────────  66%  200/300
+Elapsed 1m 50s · ETA 26s · 226.9/min
+ ✓ 119 passed · ✗ 31 failed · ‼ 7 errored · ▲ 7 warnings
+ ? 4 to investigate · – 32 skipped
+Running now · 8 of 8 workers busy
+  ⠼ Anonymous sharing links expire within thirty days · ORN.3.41 … 6.0s
+  ⠼ Legacy authentication is blocked for every user · ORN.3.42 · … 5.7s
+  ⠼ Devices must be compliant before they reach company data · OR… 5.3s
+  ⠼ Application consent requires an administrator · ORN.3.44 · co… 5.0s
+  ⠼ External forwarding of mail is disabled · ORN.3.45 · evaluati… 4.6s
+  ⠼ Sign-in logs are retained for at least ninety days · ORN.3.46… 4.3s
+  ⠼ Global administrators number between two and four · ORN.3.47 … 3.9s
+  ⠼ Teams meetings require the lobby for external users · ORN.3.4… 3.6s
+Up next · 92 queued
+  Guest invitations are limited to approved domains · ORN.3.49
+Groups · 6 categories
+Problems so far · 49
+✗ Global administrators number between two and four · ORN.3.31: 3 accou…
+✗ Administrators sign in with phishing-resistant methods · ORN.3.19: 3 …

@@ -11,7 +11,7 @@ Starts a bounded run dashboard for work scheduled by your script.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Start-ConsoleRun -InputObject <psobject[]> [-Title <string>] [-Label <Object>] [-Target <Object>] [-Group <Object>] [-NoLive] [-InteractiveKeys] [-ShowTrend] [-HeightPercent <int>] [-ProgressEvery <int>] [-ProgressIntervalSeconds <double>] [-ReportPath <string>] [-NoGroups] [-ReducedMotion] [<CommonParameters>]
+Start-ConsoleRun -InputObject <psobject[]> [-Title <string>] [-Label <Object>] [-Target <Object>] [-Group <Object>] [-NoLive] [-InteractiveKeys] [-ShowTrend] [-Layout <RunLayout>] [-HeightPercent <int>] [-ProgressEvery <int>] [-ProgressIntervalSeconds <double>] [-ReportPath <string>] [-NoGroups] [-ReducedMotion] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -82,6 +82,30 @@ Complete-ConsoleRun @runOptions
 ```
 
 Use append-only progress output in CI
+
+### EXAMPLE 3
+```powershell
+$checks = 1..60 | ForEach-Object { [pscustomobject]@{ Name = "Check $_"; Area = @('Identity', 'Mail', 'Devices')[$_ % 3] } }
+$runOptions = @{
+    InputObject = $checks
+    Title = 'Assessment'
+    Label = 'Name'
+    Group = 'Area'
+    Layout = 'Board'
+}
+$run = Start-ConsoleRun @runOptions
+$run.Board.ItemsLabel = 'checks'
+try {
+    for ($i = 0; $i -lt $checks.Count; $i++) {
+        Update-Console -Run $run -Index $i -Status Running
+        Update-Console -Run $run -Index $i -Status Pass
+    }
+} finally {
+    Complete-ConsoleRun -Run $run
+}
+```
+
+Watch a long assessment on a full-screen run board
 
 ## PARAMETERS
 
@@ -161,6 +185,22 @@ Possible values:
 Required: False
 Position: named
 Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Layout
+Dashboard (default) keeps a bounded dashboard under the finished items. Board takes the whole screen for a run board: lanes per group, a strip of cells (one per item, or the worst of a few neighbours when a long run does not fit), the running items, result panels and charts; finished items reach the scrollback when the run ends. A terminal narrower than 80 columns or shorter than 24 rows shows the Dashboard layout instead. Configure the board through the Board property of the returned run.
+
+```yaml
+Type: RunLayout
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values: Dashboard, Board
+
+Required: False
+Position: named
+Default value: Dashboard
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

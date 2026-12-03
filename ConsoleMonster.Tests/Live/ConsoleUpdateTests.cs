@@ -239,6 +239,19 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Fact]
+        public void ScatterPointCarriesItsPositionAndStatus() {
+            var plot = new ScatterPlot();
+            Apply(plot, new WidgetUpdate { Append = true, Key = "4", Value = 1.5, Status = StatusKind.Fail });
+            Apply(plot, new WidgetUpdate { Append = true, Value = 0.5 });
+            Assert.Equal(new[] { 4.0, 5.0 }, plot.Points.Select(p => p.X).ToArray());
+            Assert.Equal(ThemeToken.Fail, plot.Points[0].Role);
+            Assert.Null(plot.Points[1].Role);
+            Assert.Throws<ArgumentException>(() => Apply(plot, new WidgetUpdate { Value = 1 }));
+            Assert.Throws<ArgumentException>(() => Apply(plot, new WidgetUpdate { Append = true, Key = "3s", Value = 2 }));
+            Assert.Equal(2, plot.Points.Count);
+        }
+
+        [Fact]
         public void LabelOnlyStatusUpdateKeepsTheOutcomeAndCanClearItsLabel() {
             var list = new StatusList().Set("check", "Old", StatusKind.Pass, "Ready");
             Apply(list, new WidgetUpdate { Key = "check", Label = null });

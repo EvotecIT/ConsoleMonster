@@ -215,7 +215,7 @@ facts wrap between items. Default-view summaries use this same widget. Other fac
 | --- | --- | --- | --- |
 | Part of a known whole | ProgressBar, BarChart with Maximum, ScoreGauge, progress cells | Line with a Subtle track to full width | Percentage for a whole of 100; otherwise value/whole |
 | Comparison | BarChart without Maximum, table data bars, histograms | Block, scaled to the largest, without a track | Right-aligned value column |
-| Composition | StackedBar, composition meters | Proportional segments; healthy share neutral, problem shares coloured | Total beside the bar |
+| Composition | StackedBar, composition meters | Proportional segments; healthy share neutral, problem shares coloured (`ColorPassing` keeps the pass colour where cells beside it use it) | Total beside the bar (`ShowTotal`); legend swatches (`ShowSwatches`) |
 
 Line uses `━╸─` on Full, `═─` on Basic and `#-` on ASCII. Comparison rows use `▆`, `▄` and `#` respectively. Existing rounding stays in place: Full Line bars round to half cells with midpoint-to-even and use `╸` for the half cell; ASCII keeps its eighth-cell calculation with unsupported partial cells omitted.
 Bars and legend swatches use the semantic foreground and background colours without text decorations. Coloured composition problems use opaque blocks so a late Fail segment is not diluted by a shade pattern; monochrome and ASCII retain distinct fill patterns. A Fail underline remains on text, never on the bar geometry.
@@ -230,6 +230,50 @@ A Sparkline with point Labels shows its peak and a sparse axis: first, middle an
 points; narrow plots omit labels that would overlap. Without Labels the existing compact trend stays unchanged.
 Histogram labels describe its bucket edges and its peak count stays beside the vertical axis. Explicit Labels replace
 the corresponding numeric edges. A Sparkline inside a panel whose title contains the same name drops its repeated caption.
+
+A ScatterPlot places each point by two values (a run's items by finishing order and duration) where a LineChart's
+Scatter spaces one series' values evenly. Each point takes its own role, so failures read in the failure colour; problem
+points are drawn over passing ones in a shared cell, and without colour a status point shows its status symbol.
+`CellMap.Blocks` draws each cell as a bar block in its state's colour for a dense strip; without colour or on ASCII the
+cells keep their symbols.
+
+## Run board (`RunBoard`)
+
+The full-screen view of a long run (`RunLayout.Board`). It is a composition of the dashboard parts, rebuilt from the
+run's snapshot for each frame, not a layout of its own:
+
+- **Dashboard chrome:** the `Dashboard` header bar carries the title, the subtitle, the progress as its detail
+  ("200/300 · 66% · ETA 27s"), the status and the run's clock; its footer the stop hint and the host's links
+  (`Dashboard.FooterSegments`).
+- **Header:** the product's wordmark (`Wordmark`, or the title in Accent bold) with the version under it, and beside it a
+  chart (`HeaderChart`, by default a `Histogram` of finished durations on a 1-2-5 ladder) captioned with throughput and
+  the longest item.
+- **Progress panel:** `Lanes`, one per group, with skipped groups folded into one line (`CollapseWhen`), and a `CellMap`
+  in `Blocks` style with one cell per item of the lanes above it (folded groups have no cells; queued items are the
+  empty track; past three rows each cell shows the worst of a few neighbours).
+- **Running panel:** each running item with its spinner, full title, target, phase and elapsed time, then the latest
+  results that ran, newest first. Labels come before targets and details, so a title is shortened only when the row is
+  narrower than the title itself.
+- **Panels:** `Panel` with the title in the border; the caption gives way before the title, and a panel too narrow for
+  its title is left out. Panels stack border to border, without a blank row between them. Built in: Results
+  (`StackedBar` without its total, which the title gives, with passed in the pass colour the cells use and one status
+  symbol per legend row), Failed by severity (`BarChart`; Critical uses the failure
+  colour, its marker tells it from High), Fix first, Slowest so far, Pass rate so far (`LineChart` from the settled lowest
+  rate rounded down to ten) and Time per item (`ScatterPlot`). Numbers in lists share one right-aligned column; in Fix
+  first and Slowest so far the title is shortened before the target or id after it, which keeps one column.
+- **Fitting:** the stacks are `Rows` with `DropByPriority`. Every part except the running work is `Prioritized`, so when
+  the height is short panels shrink toward their `MinHeight` and then the lowest-priority part leaves whole; a panel is
+  never cut below its minimum. The running work is a `Fraction` row that takes the height the others leave. A row of
+  boxes holds fewer, wider boxes when its most important panel's title needs it. The progress panel outranks every built-in panel, and
+  below 36 rows its cell strip keeps one row. The running list keeps three items (two on the compact board, up to eight on a
+  taller terminal) and a "+N more running" line, and takes the height the others leave.
+- **Widths:** from 140 columns `Columns` put the work area beside a right rail (a third of the width, 44 to 64 columns)
+  with the insight panels in a row under the running work. From 100 columns the panels go into up to two rows of boxes
+  under the running work, highest priority first, as many per row as fit at 40 columns. From 80 columns the progress,
+  the running work and Results. Below 80 × 24 the board draws its `RunDashboard`.
+
+`HeaderBar` shortens a subtitle of facts a whole fact at a time from the end ("ad.adatum.com · 12 targets"), so a
+number is never cut in half; only a first fact that does not fit alone is shortened with an ellipsis.
 
 ## Layout
 

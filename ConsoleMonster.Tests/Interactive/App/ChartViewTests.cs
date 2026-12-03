@@ -15,7 +15,11 @@ namespace ConsoleMonster.Tests.Interactive.App {
     // A chart explored inside a running app, driven through the headless terminal: each behaviour with its keys and its
     // pointer gesture.
     public sealed class ChartViewTests {
-        private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
+        // The first frame of an app can take more than 10 seconds on a cold hosted runner (.NET Framework especially), so
+        // waits allow 30 seconds; CONSOLEMONSTER_TEST_WAIT_SECONDS overrides it. A passing run never waits that long.
+        private static readonly TimeSpan Wait = TimeSpan.FromSeconds(
+            int.TryParse(Environment.GetEnvironmentVariable("CONSOLEMONSTER_TEST_WAIT_SECONDS"), System.Globalization.NumberStyles.Integer,
+                System.Globalization.CultureInfo.InvariantCulture, out int seconds) && seconds > 0 ? seconds : 30);
         private static readonly double[] Cpu = { 10, 20, 30, 40, 50, 60, 70, 80, 90, 85, 75, 65, 55, 45, 35, 25 };
 
         private static LineChart Load() {

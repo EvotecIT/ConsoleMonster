@@ -59,6 +59,12 @@ namespace ConsoleMonster.Live {
         private void ProjectContent(LiveEvent item) {
             if (!_updateTargets.TryGetValue(item.WidgetId, out ILiveTarget? target) || !(target is RegionWidget region)) { return; }
             _updateContent[region] = item.Operation == "clear" ? null : item.Payload as IWidget;
+            RebuildUpdateTargets();
+        }
+
+        // Rebuilds the update lookup from the layout as accepted: the drawn tree with queued region content in place of
+        // what the regions draw now, plus independently registered targets. Called under the update gate.
+        private void RebuildUpdateTargets() {
             var next = new Dictionary<string, ILiveTarget>(StringComparer.Ordinal);
             var regions = new HashSet<RegionWidget>();
             var visited = new HashSet<IWidget>();

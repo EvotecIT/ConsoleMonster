@@ -63,6 +63,7 @@ namespace ConsoleMonster.Live {
             if (target is Diagram) { return "Key Value Status"; }
             if (target is BarChart || target is StackedBar) { return "Key Value Increment"; }
             if (target is LineChart || target is Sparkline || target is Histogram) { return "Append Key Value"; }
+            if (target is ScatterPlot) { return "Append Key Value Status"; }
             if (target is RegionWidget) { return "Content"; }
             if (target is Flow) { return "NodeKey EdgeKey Status Cut"; }
             throw new ConsoleUpdateException("ConsoleMonsterUnsupportedUpdateTarget", "Use the raw event API for custom target " + target.GetType().FullName + ".");
@@ -130,8 +131,12 @@ namespace ConsoleMonster.Live {
                 }
                 if (!u.RemoveRow && u.Has(nameof(u.Key))) { throw new ArgumentException("Put the upsert key in Row.Key; Key is for RemoveRow."); }
             }
-            if (target is LineChart || target is Sparkline || target is Histogram) {
+            if (target is LineChart || target is Sparkline || target is Histogram || target is ScatterPlot) {
                 if (!u.Append || !u.Has(nameof(u.Value))) { throw new ArgumentException("A sample requires Append and Value."); }
+            }
+            if (target is ScatterPlot && !string.IsNullOrEmpty(u.Key)
+                && !(double.TryParse(u.Key, NumberStyles.Float, CultureInfo.InvariantCulture, out double x) && NumberFormat.IsFinite(x))) {
+                throw new ArgumentException("A scatter point's Key is its x value: a finite number such as 4 or 2.5, or empty for the next position.");
             }
             if (target is SummaryBar && u.Has(nameof(u.Status)) && (u.Counter == null || u.Counter.Count == 0)) { throw new ArgumentException("Status requires at least one Counter."); }
             if (target is KeyValueList && !u.Has(nameof(u.Value))) { throw new ArgumentException("A key/value update requires Value."); }

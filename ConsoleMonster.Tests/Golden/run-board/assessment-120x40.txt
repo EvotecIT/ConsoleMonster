@@ -1,0 +1,40 @@
+ Orion assessment · contoso.com · read-only                                      ● 200/300 · 66% · ETA 27s  ·  00:01:50
+
+ ✓ Discover › ✓ Collect › ⠼ Evaluate › ○ Report
+ ╭─ Progress ────────────────────────────────────────────────────────────────────────────────────────────── 6 groups ─╮
+ │ ✗ Identity           ━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%  ✓ 53 ✗ 20 ▲  4 ‼  4 ?  1  done                              │
+ │ ✗ Privileged access  ━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%  ✓ 34 ✗  6 ▲  2 ‼  2 ?  2  done                              │
+ │ ⠦ Mail flow          ━━━━━━━━━━━━━━━━━━━━───────  74%  ✓ 32 ✗  5 ▲  1 ‼  1 ?  1  8 running                         │
+ │ ○ Devices            ───────────────────────────                                 queued                            │
+ │ ○ Collaboration      ───────────────────────────                                 queued                            │
+ │ – 1 skipped: Audit and logging (32)                                                                                │
+ │ ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆ │
+ │ ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
+ │ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                                                                           │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ╭─ Running · 8 of 8 workers busy ────────────────────────────────────────────────────────────────────────────────────╮
+ │ ⠹ Anonymous sharing links expire within thirty days  ORN.3.41 · evaluating                                    6.0s │
+ │ ⠸ Legacy authentication is blocked for every user  ORN.3.42 · collecting                                      5.7s │
+ │ ⠼ Devices must be compliant before they reach company data  ORN.3.43 · evaluating                             5.3s │
+ │ ⠴ Application consent requires an administrator  ORN.3.44 · collecting                                        5.0s │
+ │ ⠦ External forwarding of mail is disabled  ORN.3.45 · evaluating                                              4.6s │
+ │ ⠧ Sign-in logs are retained for at least ninety days  ORN.3.46 · collecting                                   4.3s │
+ │ ⠇ Global administrators number between two and four  ORN.3.47 · evaluating                                    3.9s │
+ │ ⠏ Teams meetings require the lobby for external users  ORN.3.48 · collecting                                  3.6s │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ╭─ Target ──────────────────────────── 3 of 4 connected ─╮ ╭─ Results ────────────────────────────────── 200 of 300 ─╮
+ │ Tenant      Contoso Ltd · contoso.com                  │ │ ████████████████████████████████████████▒▒██ ██████████ │
+ │ Account     auditor@contoso.com · delegated            │ │ ✓ passed         119  59%   ✗ failed    31  15%         │
+ │ Directory   ✓ connected                                │ │ ‼ errored          7   4%   ▲ warnings   7   4%         │
+ │ Mail        ✓ connected                                │ │ ? to investigate   4   2%   – skipped   32  16%         │
+ │ Devices     ✓ connected                                │ │                                                         │
+ │ Audit logs  – not licensed                             │ │                                                         │
+ ╰────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────────────╯
+ ╭─ Failed by severity ────────────────────────────── 38 ─╮ ╭─ Fix first ───────────────────────────── 49 to look at ─╮
+ │ ◆ Critical ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆                ✗ 9 │ │ ✗ Global administrators number b…  ORN.3.31  ◆ critical │
+ │ ▲ High     ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆ ✗ 14 │ │ ✗ Administrators sign in with ph…  ORN.3.19  ◆ critical │
+ │ ▴ Medium   ▆▆▆▆▆▆▆▆▆▆▆▆▆▆                          ▲ 5 │ │ ✗ Self-service password reset re…  ORN.2.26  ◆ critical │
+ │ ▵ Low      ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆              10 │ │ ✗ Self-service password reset re…  ORN.2.10  ◆ critical │
+ │                                                        │ │ ✗ Administrators sign in with ph…  ORN.1.81  ◆ critical │
+ ╰────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────────────╯
+ ctrl+c stop                                                                                           Report · Runbook

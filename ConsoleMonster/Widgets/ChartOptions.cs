@@ -91,6 +91,15 @@ namespace ConsoleMonster.Widgets {
         private bool _showLegend = true;
         /// <summary>Whether Stacked charts show their legend.</summary>
         public bool ShowLegend { get => _showLegend; set { _showLegend = value; _bound.Add(nameof(ShowLegend)); } }
+        private bool _showTotal = true;
+        /// <summary>Whether Stacked charts write their total after the bar.</summary>
+        public bool ShowTotal { get => _showTotal; set { _showTotal = value; _bound.Add(nameof(ShowTotal)); } }
+        private bool _showSwatches = true;
+        /// <summary>Whether Stacked legend entries start with a swatch of their fill; without them a status entry shows only its status symbol.</summary>
+        public bool ShowSwatches { get => _showSwatches; set { _showSwatches = value; _bound.Add(nameof(ShowSwatches)); } }
+        private bool _colorPassing;
+        /// <summary>Whether a Stacked chart's passing share keeps the pass colour instead of the neutral one.</summary>
+        public bool ColorPassing { get => _colorPassing; set { _colorPassing = value; _bound.Add(nameof(ColorPassing)); } }
         private int _maxLegendColumns;
         /// <summary>Maximum Stacked legend columns; zero fits the available width.</summary>
         public int MaxLegendColumns { get => _maxLegendColumns; set { _maxLegendColumns = value; _bound.Add(nameof(MaxLegendColumns)); } }

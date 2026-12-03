@@ -17,7 +17,7 @@ namespace ConsoleMonster.Widgets {
             string specific;
             switch (o.Type) {
                 case ChartType.Bar: specific = "Role Shape Maximum Warning Critical ValueColumn ShowValues Signed"; break;
-                case ChartType.Stacked: specific = "CountColumn PercentColumn LabelColumn ShowLegend MaxLegendColumns"; break;
+                case ChartType.Stacked: specific = "CountColumn PercentColumn LabelColumn ShowLegend ShowTotal ShowSwatches ColorPassing MaxLegendColumns"; break;
                 case ChartType.Line: case ChartType.Scatter: specific = "Height Minimum Maximum Capacity"; break;
                 case ChartType.Histogram: specific = "Height Role Edges Values"; break;
                 default: specific = "Height Role Title Maximum ShowLatest Values Capacity"; break;
@@ -55,7 +55,7 @@ namespace ConsoleMonster.Widgets {
                     }
                     return bars;
                 case ChartType.Stacked:
-                    var stacked = new StackedBar(id) { ShowLegend = o.ShowLegend, MaxLegendColumns = o.MaxLegendColumns };
+                    var stacked = new StackedBar(id) { ShowLegend = o.ShowLegend, ShowTotal = o.ShowTotal, ShowSwatches = o.ShowSwatches, ColorPassing = o.ColorPassing, MaxLegendColumns = o.MaxLegendColumns };
                     if (o.CountColumn != null) { stacked.CountColumn = o.CountColumn; }
                     if (o.PercentColumn != null) { stacked.PercentColumn = o.PercentColumn; }
                     if (o.LabelColumn != null) { stacked.LabelColumn = o.LabelColumn; }

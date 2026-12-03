@@ -92,6 +92,9 @@ namespace ConsoleMonster.PowerShell {
         /// <summary><para type="description">Uses a fixed running marker instead of a spinner.</para></summary>
         [Parameter] [PSDefaultValue(Help = "$false")]
         public SwitchParameter NoSpinRunning { get; set; }
+        /// <summary><para type="description">Draws each cell as a block in its state's colour, for a dense strip of many items (use with -Gap 0). Without colour, or on the ASCII tier, the cells keep their symbols.</para></summary>
+        [Parameter] [PSDefaultValue(Help = "$false")]
+        public SwitchParameter Blocks { get; set; }
 
         /// <inheritdoc />
         protected override void ProcessRecord() {
@@ -104,7 +107,7 @@ namespace ConsoleMonster.PowerShell {
 
         /// <inheritdoc />
         protected override void EndProcessing() {
-            CellMap map = new CellMap(WidgetId) { Gap = Gap, Window = Window, SpinRunning = !NoSpinRunning.IsPresent, MaxRows = MaxRows, ShowLegend = !NoLegend.IsPresent, Columns = Math.Max(0, Columns), LegendLines = Math.Max(1, LegendLines) };
+            CellMap map = new CellMap(WidgetId) { Gap = Gap, Window = Window, SpinRunning = !NoSpinRunning.IsPresent, Blocks = Blocks.IsPresent, MaxRows = MaxRows, ShowLegend = !NoLegend.IsPresent, Columns = Math.Max(0, Columns), LegendLines = Math.Max(1, LegendLines) };
             if (RowLabels != null) {
                 foreach (string label in RowLabels) {
                     map.RowLabels.Add(label ?? string.Empty);
