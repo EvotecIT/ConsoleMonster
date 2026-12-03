@@ -59,7 +59,7 @@ namespace ConsoleMonster.Widgets {
         /// The product's wordmark (a <see cref="Logo"/> or any widget up to five rows tall), or null for the title as text. A live
         /// widget set after the run has started joins the run's session in place of the previous wordmark.
         /// </summary>
-        public IWidget? Wordmark { get => _wordmark; set => Replace(ref _wordmark, value); }
+        public IWidget? Wordmark { get => _wordmark; set { IWidget? previous = _wordmark; Change(value, previous, () => _wordmark = value, () => _wordmark = previous); } }
         private IWidget? _wordmark;
 
         /// <summary>
@@ -76,19 +76,22 @@ namespace ConsoleMonster.Widgets {
         /// </summary>
         public IWidget? Stages {
             get => _stages;
-            set => Replace(ref _stages, value);
+            set { IWidget? previous = _stages; Change(value, previous, () => _stages = value, () => _stages = previous); }
         }
         private IWidget? _stages;
 
         // Raised when a stage track, wordmark or panel widget is added (the second value is the widget it replaces), so a
-        // running session can take in its live widgets and let go of the replaced ones the board no longer draws.
-        internal event Action<IWidget?, IWidget?>? ContentChanged;
+        // running session can take in its live widgets and let go of the replaced ones the board no longer draws. The
+        // session calls the third value to make the change on the board while it holds its update lookup, so a region
+        // update on another thread cannot rebuild that lookup between the change and the registration.
+        internal event Action<IWidget?, IWidget?, Action>? ContentChanged;
 
-        // Swaps a part the board draws; when the session rejects the new part (a widget id already in use), the old one stays.
-        private void Replace(ref IWidget? part, IWidget? value) {
-            IWidget? previous = part;
-            part = value;
-            try { ContentChanged?.Invoke(value, previous); } catch { part = previous; throw; }
+        // Changes a part the board draws; when the session rejects the new part (a widget id already in use), the old one stays.
+        private void Change(IWidget? value, IWidget? previous, Action apply, Action undo) {
+            bool applied = false;
+            void Apply() { if (!applied) { apply(); applied = true; } }
+            try { ContentChanged?.Invoke(value, previous, Apply); } catch { if (applied) { undo(); } throw; }
+            Apply();
         }
 
         /// <summary>
@@ -117,8 +120,7 @@ namespace ConsoleMonster.Widgets {
         /// <returns>This instance.</returns>
         public RunBoard Panel(RunBoardPanel panel) {
             if (panel == null) { throw new ArgumentNullException(nameof(panel)); }
-            if (panel.Content != null) { ContentChanged?.Invoke(panel.Content, null); }
-            lock (_gate) { _panels.Add(panel); }
+            Change(panel.Content, null, () => { lock (_gate) { _panels.Add(panel); } }, () => { lock (_gate) { _panels.Remove(panel); } });
             return this;
         }
 

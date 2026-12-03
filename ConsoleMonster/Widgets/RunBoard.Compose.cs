@@ -44,8 +44,19 @@ namespace ConsoleMonster.Widgets {
                     : frame.Problems.Any(p => p.Status == StatusKind.Warn || p.Status == StatusKind.Investigate) ? StatusKind.Warn : StatusKind.Pass,
                 MinimumSize = new Size(MinimumWidth, MinimumHeight)
             };
+            if (Dashboard.ShowKeys) { foreach (KeyHint hint in RunKeys()) { dashboard.FooterHints.Add(hint); } }
             foreach (FooterSegment segment in Footer) { dashboard.FooterSegments.Add(segment); }
             return dashboard;
+        }
+
+        // The run's keys with their current state, as the inline dashboard shows them; ? spells out what each key does.
+        // The footer leaves key hints out of a final frame.
+        private IEnumerable<KeyHint> RunKeys() {
+            RunDashboard run = Dashboard;
+            yield return new KeyHint("p", run.ShowHelp ? "pause/resume log" : run.LogPaused ? "log paused" : "log");
+            yield return new KeyHint("f", run.ShowHelp ? "problems only" : run.ProblemsOnly ? "problems" : "all");
+            yield return new KeyHint("g", "groups");
+            yield return new KeyHint("?", "help");
         }
 
         // "200/300 · 66% · ETA 27s": the header bar's detail, beside the status and the clock.

@@ -175,6 +175,47 @@ namespace ConsoleMonster.Tests.Live {
             }
         }
 
+        // A region update that rebuilds the session's update lookup right after a panel registers must find the panel on
+        // the board, or the panel's widgets stop taking updates by their ids.
+        [Fact]
+        public void PanelAddedWhileARegionChangesKeepsTakingUpdates() {
+            using IDisposable provider = ContinuousIntegration.UseProvider(ContinuousIntegrationProvider.None);
+            TerminalProfile profile = TerminalProfile.Fixed(140, 40, ColorDepth.None, GlyphTier.Ascii, OutputMode.Interactive);
+            LiveRunOptions options = new LiveRunOptions {
+                Title = "Checks", Layout = RunLayout.Board, ProgressInterval = TimeSpan.Zero, ShowSummary = false,
+                Session = new LiveSessionOptions { CaptureConsole = false, HandleCancelKey = false, Discoverable = false, Profile = profile,
+                    Output = new VtOutput(new StringTerminalWriter(), profile, false), WindowSource = () => new[] { 0, 0, 140, 40 } }
+            };
+            using (LiveRun run = new LiveRun(new[] { new RunItem("check") }, options)) {
+                run.Board!.Panel(new RunBoardPanel("Slot", new RegionWidget("slot")));
+                bool replaced = false;
+                run.Board.ContentChanged += (widget, previous, apply) => {
+                    if (widget is RegionWidget added && added.WidgetId == "added") { run.Session.Region("slot").Set(new TextBlock("replaced")); replaced = true; }
+                };
+                run.Board.Panel(new RunBoardPanel("Added", new RegionWidget("added")));
+                Assert.True(replaced);
+                run.Session.Region("added").Set(new TextBlock("updated"));
+                run.Complete();
+            }
+        }
+
+        [Fact]
+        public void BoardFooterShowsTheRunKeysAndTheirState() {
+            RunBoard board = new RunBoard(RunBoardScene.Assessment()) { Title = "Assessment" };
+            Assert.DoesNotContain("problems", Footer(board));
+            board.Dashboard.ShowKeys = true;
+            board.Dashboard.LogPaused = true;
+            board.Dashboard.ProblemsOnly = true;
+            Assert.Contains("p log paused", Footer(board));
+            Assert.Contains("f problems", Footer(board));
+            board.Dashboard.ShowHelp = true;
+            Assert.Contains("p pause/resume log", Footer(board));
+            Assert.Contains("f problems only", Footer(board));
+            Assert.DoesNotContain("pause", Footer(board, true));
+        }
+
+        private static string Footer(RunBoard board, bool final = false) => Render(board, 160, 50, final).Replace("\r\n", "\n").Split('\n')[49];
+
         [Fact]
         public void FinishedRunWithOnlyWarningsDoesNotReadAsPassed() {
             RunTracker tracker = new RunTracker(new[] { new RunItem("first"), new RunItem("second") }, () => TimeSpan.Zero);

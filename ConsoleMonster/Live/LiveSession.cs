@@ -241,10 +241,13 @@ namespace ConsoleMonster.Live {
         // Live widgets a host adds to a running layout (a run board's stage track or panels) join the session. A name already
         // used by another widget is rejected, as Register does. The widget being replaced (an older stage track) leaves unless
         // the layout still draws it elsewhere, so its names pass to the new one and updates reach what is drawn. Joined widgets are found through the layout,
-        // so a region inside them can still replace its content.
-        internal void Join(IWidget? widget, IWidget? replaces = null) {
+        // so a region inside them can still replace its content. The layout makes its change through apply once the names
+        // are accepted, under the update gate, so a region update that rebuilds the update lookup from the layout sees
+        // either the old layout and registrations or the new ones, never the new widgets without their names.
+        internal void Join(IWidget? widget, IWidget? replaces, Action apply) {
+            if (apply == null) { throw new ArgumentNullException(nameof(apply)); }
             lock (_lifecycle) {
-                if (_state >= 2) { return; }
+                if (_state >= 2) { apply(); return; }
                 List<ILiveTarget> leaving = LiveTargets(replaces);
                 List<ILiveTarget> joining = LiveTargets(widget);
                 Dictionary<string, ILiveTarget> names = new Dictionary<string, ILiveTarget>(StringComparer.Ordinal);
@@ -256,11 +259,14 @@ namespace ConsoleMonster.Live {
                     }
                     names[target.WidgetId] = target;
                 }
-                // A replaced widget the layout still draws elsewhere (the same widget in a panel, say) keeps its registration.
-                List<ILiveTarget> drawn = leaving.Count == 0 ? leaving : LiveTargets(_root);
-                foreach (ILiveTarget target in leaving.Where(t => !joining.Contains(t) && !drawn.Contains(t))) { Leave(target); }
-                foreach (ILiveTarget target in joining) {
-                    if (!(_targets.TryGetValue(target.WidgetId, out ILiveTarget? current) && ReferenceEquals(current, target))) { Add(target, false); }
+                lock (_updateGate) {
+                    apply();
+                    // A replaced widget the layout still draws elsewhere (the same widget in a panel, say) keeps its registration.
+                    List<ILiveTarget> drawn = leaving.Count == 0 ? leaving : LiveTargets(_root);
+                    foreach (ILiveTarget target in leaving.Where(t => !joining.Contains(t) && !drawn.Contains(t))) { Leave(target); }
+                    foreach (ILiveTarget target in joining) {
+                        if (!(_targets.TryGetValue(target.WidgetId, out ILiveTarget? current) && ReferenceEquals(current, target))) { Add(target, false); }
+                    }
                 }
             }
         }
