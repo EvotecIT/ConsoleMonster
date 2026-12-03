@@ -1,12 +1,12 @@
  Orion assessment · contoso.com · read-only                                                                      ✗ 300/300 · 100% · done in 2m 51s  ·  00:02:51
 
  ▄▀▀▀▄ █▀▀▀▄  ▀█▀  ▄▀▀▀▄ █   █   93│                            █████████                                ╭─ Target ──────────────────────── 3 of 4 connected ─╮
- █   █ █▄▄▄▀   █   █   █ █▀▄ █     │                   ▃▃▃▃▃▃▃▃ █████████ ████████                       │ Tenant         Contoso Ltd · contoso.com           │
- █   █ █ ▀▄    █   █   █ █  ▀█    0│▃▃▃▃▃▃▃▃ █████████ ████████ █████████ ████████ ▅▅▅▅▅▅▅▅▅ ▂▂▂▂▂▂▂▂▂   │ Account        auditor@contoso.com · delegated     │
-  ▀▀▀  ▀   ▀  ▀▀▀   ▀▀▀  ▀   ▀      100ms    200ms     500ms    1.0s      2.0s     5.0s      10s    20s  │ Directory      ✓ connected                         │
- v2.4.0                          time per check   3.9 checks/s · longest 14s                             │ Mail           ✓ connected                         │
-                                                                                                         │ Devices        ✓ connected                         │
- ✓ Discover › ✓ Collect › ✓ Evaluate › ✓ Report                                                          │ Collaboration  – not licensed                      │
+ █   █ █▄▄▄▀   █   █   █ █▀▄ █     │                   ▃▃▃▃▃▃▃▃ █████████ ████████                       │ Tenant      Contoso Ltd · contoso.com              │
+ █   █ █ ▀▄    █   █   █ █  ▀█    0│▃▃▃▃▃▃▃▃ █████████ ████████ █████████ ████████ ▅▅▅▅▅▅▅▅▅ ▂▂▂▂▂▂▂▂▂   │ Account     auditor@contoso.com · delegated        │
+  ▀▀▀  ▀   ▀  ▀▀▀   ▀▀▀  ▀   ▀      100ms    200ms     500ms    1.0s      2.0s     5.0s      10s    20s  │ Directory   ✓ connected                            │
+ v2.4.0                          time per check   3.9 checks/s · longest 14s                             │ Mail        ✓ connected                            │
+                                                                                                         │ Devices     ✓ connected                            │
+ ✓ Discover › ✓ Collect › ✓ Evaluate › ✓ Report                                                          │ Audit logs  – not licensed                         │
  ╭─ Progress ────────────────────────────────────────────────────────────────────────────── 6 groups ─╮  ╰────────────────────────────────────────────────────╯
  │ ✗ Identity           ━━━━━━━━━━━━━━━━━━━━ 100%  ✓ 53 ✗ 20 ▲  4 ‼  4 ?  1  done                     │  ╭─ Results ───────────────────────────── 300 of 300 ─╮
  │ ✗ Privileged access  ━━━━━━━━━━━━━━━━━━━━ 100%  ✓ 34 ✗  6 ▲  2 ‼  2 ?  2  done                     │  │ ███████████████████████████████████████▒██ ███████ │

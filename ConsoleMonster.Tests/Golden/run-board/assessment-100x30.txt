@@ -19,12 +19,12 @@
  │ +3 more running                                                                                │
  ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
  ╭─ Target ────────────────── 3 of 4 connected ─╮ ╭─ Results ──────────────────────── 200 of 300 ─╮
- │ Tenant         Contoso Ltd · contoso.com     │ │ █████████████████████████████████▒█ █████████ │
- │ Account        auditor@contoso.com ·         │ │ ✓ passed         119  59%                     │
- │                delegated                     │ │ ✗ failed          31  15%                     │
- │ Directory      ✓ connected                   │ │ ‼ errored          7   4%                     │
- │ Mail           ✓ connected                   │ │ ▲ warnings         7   4%                     │
- │ Devices        ✓ connected                   │ │ ? to investigate   4   2%                     │
- │ Collaboration  – not licensed                │ │ – skipped         32  16%                     │
+ │ Tenant      Contoso Ltd · contoso.com        │ │ █████████████████████████████████▒█ █████████ │
+ │ Account     auditor@contoso.com · delegated  │ │ ✓ passed         119  59%                     │
+ │ Directory   ✓ connected                      │ │ ✗ failed          31  15%                     │
+ │ Mail        ✓ connected                      │ │ ‼ errored          7   4%                     │
+ │ Devices     ✓ connected                      │ │ ▲ warnings         7   4%                     │
+ │ Audit logs  – not licensed                   │ │ ? to investigate   4   2%                     │
+ │                                              │ │ – skipped         32  16%                     │
  ╰──────────────────────────────────────────────╯ ╰───────────────────────────────────────────────╯
  ctrl+c stop                                                                       Report · Runbook

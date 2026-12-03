@@ -144,7 +144,7 @@ namespace ConsoleMonster.Examples {
             .Add("Directory", "connected", StatusKind.Pass)
             .Add("Mail", "connected", StatusKind.Pass)
             .Add("Devices", "connected", StatusKind.Pass)
-            .Add("Collaboration", "not licensed", StatusKind.Skip);
+            .Add("Audit logs", "not licensed", StatusKind.Skip);
 
         private static IWidget Changes() => new KeyValueList()
             .Add("Last run", "Mon 09:42 · 291 checks")

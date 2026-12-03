@@ -156,8 +156,19 @@ namespace ConsoleMonster.Tests.Live {
                 Assert.Equal(StatusKind.Pending, replaced.Items[0].Status);
                 Assert.True(run.Session.TryGetTarget("facts", out ILiveTarget? target));
                 Assert.Same(facts, target);
+                Assert.Throws<ArgumentException>(() => run.Board.Panel(new RunBoardPanel("Facts again", new KeyValueList("facts"))));
+                Assert.Single(run.Board.Panels);
+                run.Board.Stages = null;
+                Assert.False(run.Session.TryGetTarget("stages", out _));
                 run.Complete();
             }
+        }
+
+        [Fact]
+        public void FinalFrameLeavesOutTheStopHint() {
+            RunBoard board = new RunBoard(RunBoardScene.Assessment()) { Title = "Assessment" };
+            Assert.Contains("ctrl+c", Render(board, 160, 50));
+            Assert.DoesNotContain("ctrl+c", Render(board, 160, 50, true));
         }
 
         private static IWidget Rows(int count) {
@@ -166,10 +177,11 @@ namespace ConsoleMonster.Tests.Live {
             return rows;
         }
 
-        private static string Render(IWidget widget, int width, int height) {
+        private static string Render(IWidget widget, int width, int height, bool final = false) {
             TerminalProfile profile = TerminalProfile.Fixed(width, height, ColorDepth.None, GlyphTier.Full);
             CellBuffer buffer = new CellBuffer(width, height);
-            widget.Render(new Region(buffer), new RenderContext(profile, Theme.Dark, tick: 4));
+            RenderContext context = new RenderContext(profile, Theme.Dark, tick: 4);
+            widget.Render(new Region(buffer), final ? context.AsFinalFrame() : context);
             return buffer.ToPlainText();
         }
 

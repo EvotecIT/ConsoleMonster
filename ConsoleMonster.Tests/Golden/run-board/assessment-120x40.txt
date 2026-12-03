@@ -23,12 +23,12 @@
  │ ⠏ Teams meetings require the lobby for external users  ORN.3.48 · collecting                                  3.6s │
  ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
  ╭─ Target ──────────────────────────── 3 of 4 connected ─╮ ╭─ Results ────────────────────────────────── 200 of 300 ─╮
- │ Tenant         Contoso Ltd · contoso.com               │ │ ████████████████████████████████████████▒▒██ ██████████ │
- │ Account        auditor@contoso.com · delegated         │ │ ✓ passed         119  59%   ✗ failed    31  15%         │
- │ Directory      ✓ connected                             │ │ ‼ errored          7   4%   ▲ warnings   7   4%         │
- │ Mail           ✓ connected                             │ │ ? to investigate   4   2%   – skipped   32  16%         │
- │ Devices        ✓ connected                             │ │                                                         │
- │ Collaboration  – not licensed                          │ │                                                         │
+ │ Tenant      Contoso Ltd · contoso.com                  │ │ ████████████████████████████████████████▒▒██ ██████████ │
+ │ Account     auditor@contoso.com · delegated            │ │ ✓ passed         119  59%   ✗ failed    31  15%         │
+ │ Directory   ✓ connected                                │ │ ‼ errored          7   4%   ▲ warnings   7   4%         │
+ │ Mail        ✓ connected                                │ │ ? to investigate   4   2%   – skipped   32  16%         │
+ │ Devices     ✓ connected                                │ │                                                         │
+ │ Audit logs  – not licensed                             │ │                                                         │
  ╰────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────────────╯
  ╭─ Failed by severity ────────────────────────────── 38 ─╮ ╭─ Fix first ───────────────────────────── 49 to look at ─╮
  │ ◆ Critical ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆                ✗ 9 │ │ ✗ Global administrators number b…  ORN.3.31  ◆ critical │
