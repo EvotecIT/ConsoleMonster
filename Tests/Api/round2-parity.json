@@ -4863,6 +4863,66 @@
           "Static": false
         },
         {
+          "Parameter": "NoTotal",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Widgets.ChartOptions",
+          "Member": "ShowTotal",
+          "MemberKind": "Property",
+          "Conversion": "BooleanInversion",
+          "CSharpTypeName": "System.Boolean",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "NoSwatches",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Widgets.ChartOptions",
+          "Member": "ShowSwatches",
+          "MemberKind": "Property",
+          "Conversion": "BooleanInversion",
+          "CSharpTypeName": "System.Boolean",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "ColorPassing",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Widgets.ChartOptions",
+          "Member": "ColorPassing",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Boolean",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
           "Parameter": "NoValues",
           "ParameterType": "System.Management.Automation.SwitchParameter",
           "Default": false,
@@ -31512,6 +31572,33 @@
       "CSharpTypeName": "System.Boolean",
       "Command": "New-ConsoleChart",
       "Parameter": "NoLegend",
+      "Reason": "The shared factory/view adapter applies this option to the resulting StackedBar."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.StackedBar",
+      "Member": "ShowTotal",
+      "MemberId": "ConsoleMonster.Widgets.StackedBar.ShowTotal",
+      "CSharpTypeName": "System.Boolean",
+      "Command": "New-ConsoleChart",
+      "Parameter": "NoTotal",
+      "Reason": "The shared factory/view adapter applies this option to the resulting StackedBar."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.StackedBar",
+      "Member": "ShowSwatches",
+      "MemberId": "ConsoleMonster.Widgets.StackedBar.ShowSwatches",
+      "CSharpTypeName": "System.Boolean",
+      "Command": "New-ConsoleChart",
+      "Parameter": "NoSwatches",
+      "Reason": "The shared factory/view adapter applies this option to the resulting StackedBar."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.StackedBar",
+      "Member": "ColorPassing",
+      "MemberId": "ConsoleMonster.Widgets.StackedBar.ColorPassing",
+      "CSharpTypeName": "System.Boolean",
+      "Command": "New-ConsoleChart",
+      "Parameter": "ColorPassing",
       "Reason": "The shared factory/view adapter applies this option to the resulting StackedBar."
     },
     {

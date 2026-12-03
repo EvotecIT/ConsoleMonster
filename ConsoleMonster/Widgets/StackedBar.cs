@@ -37,6 +37,22 @@ namespace ConsoleMonster.Widgets {
         /// </summary>
         public int MaxLegendColumns { get; set; }
 
+        /// <summary>Whether the total is written after the bar (default true). Turn it off where a title or caption already gives it.</summary>
+        public bool ShowTotal { get; set; } = true;
+
+        /// <summary>
+        /// Whether each legend entry starts with a swatch of its bar fill (default true). Without swatches, an entry with a
+        /// status shows only its coloured status symbol, so every row has one marker; entries without a status, and every
+        /// entry when there is no colour, keep their swatch.
+        /// </summary>
+        public bool ShowSwatches { get; set; } = true;
+
+        /// <summary>
+        /// Whether a passing share keeps the pass colour (default false: it is drawn neutral so the problem shares stand
+        /// out). Turn it on where passing items are coloured elsewhere on the same screen, such as in a cell map.
+        /// </summary>
+        public bool ColorPassing { get; set; }
+
         /// <summary>Layout of the legend label column (default left-aligned).</summary>
         public ColumnFormat LabelColumn {
             get => _labelFormat;
@@ -132,7 +148,7 @@ namespace ConsoleMonster.Widgets {
             double total = 0;
             foreach (ChartItem segment in _segments) total += NumberFormat.PositiveOrZero(segment.Value);
             string totalText = NumberFormat.Compact(total);
-            int barWidth = Math.Max(0, region.Width - DisplayWidth.Measure(totalText) - 2);
+            int barWidth = ShowTotal ? Math.Max(0, region.Width - DisplayWidth.Measure(totalText) - 2) : region.Width;
             string[] fills = new string[_segments.Count];
             Style[] styles = new Style[_segments.Count];
             bool[] gaps = new bool[_segments.Count];
@@ -161,7 +177,7 @@ namespace ConsoleMonster.Widgets {
             if (x < barWidth) {
                 region.HorizontalLine(x, 0, barWidth - x, context.Glyphs.Get(Glyph.BarTrack), BarDrawer.ColorStyle(context.Style(ThemeToken.Subtle)));
             }
-            region.Write(Math.Max(0, region.Width - DisplayWidth.Measure(totalText)), 0, totalText, context.Style(ThemeToken.Text));
+            if (ShowTotal) { region.Write(Math.Max(0, region.Width - DisplayWidth.Measure(totalText)), 0, totalText, context.Style(ThemeToken.Text)); }
             if (!ShowLegend && !context.Profile.IsAccessible) {
                 return;
             }
@@ -243,16 +259,22 @@ namespace ConsoleMonster.Widgets {
             return widths;
         }
 
-        private static ThemeToken SegmentRole(ChartItem segment) {
+        private ThemeToken SegmentRole(ChartItem segment) {
             ThemeToken role = segment.Role ?? ThemeToken.Muted;
             if (role == ThemeToken.Muted || role == ThemeToken.Text || role == ThemeToken.Subtle) {
                 if (segment.Status.HasValue) role = segment.Status.Value.ToToken();
                 else if (StatusKinds.TryParse(segment.Label, out StatusKind inferred)) role = inferred.ToToken();
             }
-            return role == ThemeToken.Pass ? ThemeToken.Muted : role;
+            return role == ThemeToken.Pass && !ColorPassing ? ThemeToken.Muted : role;
         }
 
-        private static StyledLine SegmentLabel(ChartItem segment, RenderContext context) {
+        // Whether the legend entry shows a status symbol before its label.
+        private bool HasStatus(ChartItem segment) => segment.Status.HasValue || StatusKinds.TryFromToken(segment.Role ?? SegmentRole(segment), out _);
+
+        // Whether the legend entry starts with a swatch of its fill.
+        private bool HasSwatch(ChartItem segment, RenderContext context) => ShowSwatches || !context.HasColor || !HasStatus(segment);
+
+        private StyledLine SegmentLabel(ChartItem segment, RenderContext context) {
             var spans = new List<TextSpan>();
             StatusKind status = default;
             if (segment.Status.HasValue || StatusKinds.TryFromToken(segment.Role ?? SegmentRole(segment), out status))
@@ -283,11 +305,11 @@ namespace ConsoleMonster.Widgets {
                 countWidth = Math.Max(countWidth, DisplayWidth.Measure(Count(segment.Value, context)));
             }
             for (int i = 0; i < _segments.Count; i++) {
-                markerWidth = Math.Max(markerWidth, DisplayWidth.Measure(GetFillMarker(i, context)));
+                if (HasSwatch(_segments[i], context)) { markerWidth = Math.Max(markerWidth, DisplayWidth.Measure(GetFillMarker(i, context))); }
             }
             countWidth = _countColumn.Resolve(countWidth, 0, DisplayWidth.Measure(NumberFormat.Compact(total)));
             int percentWidth = total > 0 ? _percentColumn.Resolve(DisplayWidth.Measure(NumberFormat.Percent(1))) : 0;
-            int fixedWidth = markerWidth + 2 + countWidth + (percentWidth > 0 ? 1 + percentWidth : 0);
+            int fixedWidth = (markerWidth > 0 ? markerWidth + 1 : 0) + 1 + countWidth + (percentWidth > 0 ? 1 + percentWidth : 0);
             int[] entryWidths = new int[_segments.Count];
             for (int i = 0; i < entryWidths.Length; i++) entryWidths[i] = labelWidths[i] + fixedWidth;
             int[] columnWidths = Legend.FitColumns(entryWidths, width, MaxLegendColumns);
@@ -306,11 +328,14 @@ namespace ConsoleMonster.Widgets {
                 Style textStyle = context.Style(ThemeToken.Text);
                 int labelWidth = Math.Max(1, Math.Min(columnWidths[i % columns], width) - fixedWidth);
                 StyledLine label = TextWrapper.Truncate(SegmentLabel(segment, context), labelWidth, context.Ellipsis);
-                current.Add(new TextSpan(StatColumn.Pad(GetFillMarker(i, context), markerWidth, HorizontalAlignment.Left), BarDrawer.ColorStyle(context.Style(SegmentRole(segment)))));
+                if (markerWidth > 0) {
+                    string marker = HasSwatch(segment, context) ? GetFillMarker(i, context) : string.Empty;
+                    current.Add(new TextSpan(StatColumn.Pad(marker, markerWidth, HorizontalAlignment.Left), BarDrawer.ColorStyle(context.Style(SegmentRole(segment)))));
+                }
                 // The label keeps its own colours; padding fills the column per its alignment.
                 int padding = Math.Max(0, labelWidth - label.Width);
                 int before = LabelColumn.Alignment == HorizontalAlignment.Right ? padding : LabelColumn.Alignment == HorizontalAlignment.Center ? padding / 2 : 0;
-                current.Add(new TextSpan(" " + new string(' ', before), textStyle));
+                current.Add(new TextSpan((markerWidth > 0 ? " " : string.Empty) + new string(' ', before), textStyle));
                 current.AddRange(label);
                 current.Add(new TextSpan(new string(' ', padding - before), textStyle));
                 current.Add(new TextSpan(" " + StatColumn.Pad(Count(segment.Value, context), countWidth, CountColumn.Alignment), context.Style(ThemeToken.Text)));
