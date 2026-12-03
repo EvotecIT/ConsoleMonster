@@ -41500,7 +41500,7 @@ $records | Show-ConsoleTable @tableOptions</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Layout</maml:name>
           <maml:description>
-            <maml:para>Dashboard (default) keeps a bounded dashboard under the finished items. Board takes the whole screen for a run board: lanes per group, a strip of cells (one per item, or the worst of a few neighbours when a long run does not fit), the running items, result panels and charts; finished items reach the scrollback when the run ends. Configure the board through the Board property of the returned run.</maml:para>
+            <maml:para>Dashboard (default) keeps a bounded dashboard under the finished items. Board takes the whole screen for a run board: lanes per group, a strip of cells (one per item, or the worst of a few neighbours when a long run does not fit), the running items, result panels and charts; finished items reach the scrollback when the run ends. A terminal narrower than 80 columns or shorter than 24 rows shows the Dashboard layout instead. Configure the board through the Board property of the returned run.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">RunLayout</command:parameterValue>
           <command:parameterValueGroup>
@@ -41687,7 +41687,7 @@ $records | Show-ConsoleTable @tableOptions</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Layout</maml:name>
         <maml:description>
-          <maml:para>Dashboard (default) keeps a bounded dashboard under the finished items. Board takes the whole screen for a run board: lanes per group, a strip of cells (one per item, or the worst of a few neighbours when a long run does not fit), the running items, result panels and charts; finished items reach the scrollback when the run ends. Configure the board through the Board property of the returned run.</maml:para>
+          <maml:para>Dashboard (default) keeps a bounded dashboard under the finished items. Board takes the whole screen for a run board: lanes per group, a strip of cells (one per item, or the worst of a few neighbours when a long run does not fit), the running items, result panels and charts; finished items reach the scrollback when the run ends. A terminal narrower than 80 columns or shorter than 24 rows shows the Dashboard layout instead. Configure the board through the Board property of the returned run.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">RunLayout</command:parameterValue>
         <command:parameterValueGroup>
