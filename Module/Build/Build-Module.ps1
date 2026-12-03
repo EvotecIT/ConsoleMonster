@@ -34,7 +34,7 @@ Build-Module -ModuleName 'ConsoleMonster' -RunMode $RunMode {
         # ID used to uniquely identify this module
         GUID                 = '7ef2133c-55a5-47e6-809e-6010f6e65e09'
         # PowerForge resolves the next patch on this release line.
-        ModuleVersion        = '3.0.X'
+        ModuleVersion        = '3.1.X'
         # Author of this module
         Author               = 'Przemyslaw Klys'
         # Company or vendor of this module
