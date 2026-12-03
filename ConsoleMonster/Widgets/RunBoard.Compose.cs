@@ -39,7 +39,9 @@ namespace ConsoleMonster.Widgets {
             Dashboard dashboard = new Dashboard(Markup.Escape(Title), new Padding(body, 1, 0, 1, 0), "run-board") {
                 Subtitle = string.IsNullOrEmpty(Subtitle) ? null : Markup.Escape(Subtitle!),
                 Detail = Markup.Escape(Progress(frame.Snapshot, context)),
-                Status = frame.Snapshot.IsFinished ? (frame.Problems.Any(p => p.Status == StatusKind.Fail || p.Status == StatusKind.Error) ? StatusKind.Fail : StatusKind.Pass) : StatusKind.Running,
+                Status = !frame.Snapshot.IsFinished ? StatusKind.Running
+                    : frame.Problems.Any(p => p.Status == StatusKind.Fail || p.Status == StatusKind.Error) ? StatusKind.Fail
+                    : frame.Problems.Any(p => p.Status == StatusKind.Warn || p.Status == StatusKind.Investigate) ? StatusKind.Warn : StatusKind.Pass,
                 MinimumSize = new Size(MinimumWidth, MinimumHeight)
             };
             foreach (FooterSegment segment in Footer) { dashboard.FooterSegments.Add(segment); }
