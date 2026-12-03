@@ -239,8 +239,8 @@ namespace ConsoleMonster.Live {
         }
 
         // Live widgets a host adds to a running layout (a run board's stage track or panels) join the session. A name already
-        // used by another widget is rejected, as Register does. The widget being replaced (an older stage track) leaves first,
-        // so its names pass to the new one and updates reach what is drawn. Joined widgets are found through the layout,
+        // used by another widget is rejected, as Register does. The widget being replaced (an older stage track) leaves unless
+        // the layout still draws it elsewhere, so its names pass to the new one and updates reach what is drawn. Joined widgets are found through the layout,
         // so a region inside them can still replace its content.
         internal void Join(IWidget? widget, IWidget? replaces = null) {
             lock (_lifecycle) {
@@ -256,7 +256,9 @@ namespace ConsoleMonster.Live {
                     }
                     names[target.WidgetId] = target;
                 }
-                foreach (ILiveTarget target in leaving.Where(t => !joining.Contains(t))) { Leave(target); }
+                // A replaced widget the layout still draws elsewhere (the same widget in a panel, say) keeps its registration.
+                List<ILiveTarget> drawn = leaving.Count == 0 ? leaving : LiveTargets(_root);
+                foreach (ILiveTarget target in leaving.Where(t => !joining.Contains(t) && !drawn.Contains(t))) { Leave(target); }
                 foreach (ILiveTarget target in joining) {
                     if (!(_targets.TryGetValue(target.WidgetId, out ILiveTarget? current) && ReferenceEquals(current, target))) { Add(target, false); }
                 }

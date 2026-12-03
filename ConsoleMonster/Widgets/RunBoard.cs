@@ -55,8 +55,12 @@ namespace ConsoleMonster.Widgets {
         /// <summary>A literal subtitle under the wordmark (the target, the configuration), or null.</summary>
         public string? Subtitle { get; set; }
 
-        /// <summary>The product's wordmark (a <see cref="Logo"/> or any widget up to five rows tall), or null for the title as text.</summary>
-        public IWidget? Wordmark { get; set; }
+        /// <summary>
+        /// The product's wordmark (a <see cref="Logo"/> or any widget up to five rows tall), or null for the title as text. A live
+        /// widget set after the run has started joins the run's session in place of the previous wordmark.
+        /// </summary>
+        public IWidget? Wordmark { get => _wordmark; set => Replace(ref _wordmark, value); }
+        private IWidget? _wordmark;
 
         /// <summary>
         /// Builds the chart beside the wordmark from the frame's snapshot, or null (default) for a histogram of the durations of
@@ -72,17 +76,20 @@ namespace ConsoleMonster.Widgets {
         /// </summary>
         public IWidget? Stages {
             get => _stages;
-            set {
-                // A running session takes the new track's live widgets before the board draws it; a name clash leaves the old track.
-                ContentChanged?.Invoke(value, _stages);
-                _stages = value;
-            }
+            set => Replace(ref _stages, value);
         }
         private IWidget? _stages;
 
-        // Raised before a stage track or a panel's widget is added (the second value is the widget it replaces), so a running
-        // session can take in its live widgets and let the replaced ones go.
+        // Raised when a stage track, wordmark or panel widget is added (the second value is the widget it replaces), so a
+        // running session can take in its live widgets and let go of the replaced ones the board no longer draws.
         internal event Action<IWidget?, IWidget?>? ContentChanged;
+
+        // Swaps a part the board draws; when the session rejects the new part (a widget id already in use), the old one stays.
+        private void Replace(ref IWidget? part, IWidget? value) {
+            IWidget? previous = part;
+            part = value;
+            try { ContentChanged?.Invoke(value, previous); } catch { part = previous; throw; }
+        }
 
         /// <summary>
         /// The most items that run at once (the worker count), or 0 (default) when unknown. When set, the running list reads

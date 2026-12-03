@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Capabilities;
 using ConsoleMonster.Examples;
+using ConsoleMonster.Glyphs;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Live;
 using ConsoleMonster.Output;
@@ -160,8 +161,31 @@ namespace ConsoleMonster.Tests.Live {
                 Assert.Single(run.Board.Panels);
                 run.Board.Stages = null;
                 Assert.False(run.Session.TryGetTarget("stages", out _));
+                Phases shared = new Phases("shared").Set("Collect");
+                run.Board.Stages = shared;
+                run.Board.Panel(new RunBoardPanel("Shared", shared));
+                run.Board.Stages = null;
+                Assert.True(run.Session.TryGetTarget("shared", out ILiveTarget? kept));
+                Assert.Same(shared, kept);
+                ProgressBar mark = new ProgressBar("Sync", "mark");
+                run.Board.Wordmark = mark;
+                Assert.True(run.Session.TryGetTarget("mark", out ILiveTarget? wordmark));
+                Assert.Same(mark, wordmark);
                 run.Complete();
             }
+        }
+
+        [Fact]
+        public void FinishedRunWithOnlyWarningsDoesNotReadAsPassed() {
+            RunTracker tracker = new RunTracker(new[] { new RunItem("first"), new RunItem("second") }, () => TimeSpan.Zero);
+            tracker.FinishItem(0, StatusKind.Pass);
+            tracker.FinishItem(1, StatusKind.Warn, "Configured for some users");
+            tracker.Complete();
+            RunBoard board = new RunBoard(tracker) { Title = "Checks" };
+            string header = Render(board, 120, 40).Split('\n')[0];
+            IGlyphSet glyphs = new RenderContext(TerminalProfile.Fixed(120, 40, ColorDepth.None, GlyphTier.Full), Theme.Dark).Glyphs;
+            Assert.Contains(glyphs.StatusMarker(StatusKind.Warn), header);
+            Assert.DoesNotContain(glyphs.StatusMarker(StatusKind.Pass), header);
         }
 
         [Fact]
