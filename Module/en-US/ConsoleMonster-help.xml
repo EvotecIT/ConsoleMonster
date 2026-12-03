@@ -9745,6 +9745,18 @@ Get-ConsoleDemo -Slug 'parallel-patch' | Select-Object -ExpandProperty Source</d
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ColorPassing</maml:name>
+          <maml:description>
+            <maml:para>Draws the Stacked passing share in the pass colour instead of the neutral one.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>$false</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Content</maml:name>
           <maml:description>
             <maml:para>A script block emitting the same records accepted by InputObject.</maml:para>
@@ -9904,6 +9916,30 @@ Get-ConsoleDemo -Slug 'parallel-patch' | Select-Object -ExpandProperty Source</d
           <maml:name>NoLegend</maml:name>
           <maml:description>
             <maml:para>Hides the Stacked-chart legend.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>$false</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoSwatches</maml:name>
+          <maml:description>
+            <maml:para>Leaves out the Stacked legend swatches, so an entry with a status shows only its coloured status symbol.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>$false</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoTotal</maml:name>
+          <maml:description>
+            <maml:para>Leaves out the Stacked-chart total after the bar, for example when a panel title already gives it.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -10139,6 +10175,18 @@ Get-ConsoleDemo -Slug 'parallel-patch' | Select-Object -ExpandProperty Source</d
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ColorPassing</maml:name>
+        <maml:description>
+          <maml:para>Draws the Stacked passing share in the pass colour instead of the neutral one.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>$false</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Content</maml:name>
         <maml:description>
           <maml:para>A script block emitting the same records accepted by InputObject.</maml:para>
@@ -10298,6 +10346,30 @@ Get-ConsoleDemo -Slug 'parallel-patch' | Select-Object -ExpandProperty Source</d
         <maml:name>NoLegend</maml:name>
         <maml:description>
           <maml:para>Hides the Stacked-chart legend.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>$false</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoSwatches</maml:name>
+        <maml:description>
+          <maml:para>Leaves out the Stacked legend swatches, so an entry with a status shows only its coloured status symbol.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>$false</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoTotal</maml:name>
+        <maml:description>
+          <maml:para>Leaves out the Stacked-chart total after the bar, for example when a panel title already gives it.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>

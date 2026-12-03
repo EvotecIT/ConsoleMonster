@@ -1,4 +1,6 @@
+using System;
 using System.IO;
+using System.Linq;
 using System.Text.Json.Nodes;
 using ConsoleMonster.Capabilities;
 using ConsoleMonster.Examples;
@@ -11,17 +13,30 @@ namespace SiteFrames.Pages {
     internal static class RunBoardFigures {
         private static readonly int[][] Sizes = { new[] { 160, 50 }, new[] { 140, 45 }, new[] { 120, 40 }, new[] { 100, 30 }, new[] { 80, 24 }, new[] { 72, 20 } };
 
+        /// <summary>The runnable program for the assessment board.</summary>
+        /// <param name="site">The website containing the published examples.</param>
+        /// <returns>The program's absolute path.</returns>
+        public static string ProgramPath(Site site) => Path.Combine(site.Website, "examples", "docs", "run-board.cs");
+
         public static void Render(Site site) {
             foreach ((string scene, int width, int height, string title, string label) in new[] {
                 ("assessment", 160, 50, "Run board", "A security assessment: six areas, 300 checks, eight workers and the host's own panels"),
                 ("release", 120, 40, "Run board", "The same board for a release pipeline: stages, steps per package and artifacts") }) {
                 var dark = RunBoardScene.Frame(scene, width, height, Theme.Dark);
                 var light = RunBoardScene.Frame(scene, width, height, Theme.Light);
-                Figures.Add("run-board-" + scene, new JsonObject {
+                JsonObject figure = new JsonObject {
                     ["title"] = title, ["label"] = label,
                     ["meta"] = new JsonArray(width + " columns", height + " rows", "Illustrative data"),
                     ["frame"] = site.FrameAt(width, dark, light), ["csharpRepo"] = "ConsoleMonster.Examples/RunBoardScene.cs"
-                });
+                };
+                if (scene == "assessment") {
+                    // The runnable program: the same board on a simulated assessment, shown beside the frame.
+                    string full = Site.ReadText(ProgramPath(site));
+                    figure["csharp"] = string.Join("\n", full.Split('\n').SkipWhile(line => line.StartsWith("using ", StringComparison.Ordinal) || line.Trim().Length == 0));
+                    figure["csharpFull"] = full;
+                    figure["csharpRepo"] = "Website/examples/docs/run-board.cs";
+                }
+                Figures.Add("run-board-" + scene, figure);
             }
         }
 

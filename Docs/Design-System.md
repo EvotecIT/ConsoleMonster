@@ -215,7 +215,7 @@ facts wrap between items. Default-view summaries use this same widget. Other fac
 | --- | --- | --- | --- |
 | Part of a known whole | ProgressBar, BarChart with Maximum, ScoreGauge, progress cells | Line with a Subtle track to full width | Percentage for a whole of 100; otherwise value/whole |
 | Comparison | BarChart without Maximum, table data bars, histograms | Block, scaled to the largest, without a track | Right-aligned value column |
-| Composition | StackedBar, composition meters | Proportional segments; healthy share neutral, problem shares coloured | Total beside the bar |
+| Composition | StackedBar, composition meters | Proportional segments; healthy share neutral, problem shares coloured (`ColorPassing` keeps the pass colour where cells beside it use it) | Total beside the bar (`ShowTotal`); legend swatches (`ShowSwatches`) |
 
 Line uses `━╸─` on Full, `═─` on Basic and `#-` on ASCII. Comparison rows use `▆`, `▄` and `#` respectively. Existing rounding stays in place: Full Line bars round to half cells with midpoint-to-even and use `╸` for the half cell; ASCII keeps its eighth-cell calculation with unsupported partial cells omitted.
 Bars and legend swatches use the semantic foreground and background colours without text decorations. Coloured composition problems use opaque blocks so a late Fail segment is not diluted by a shade pattern; monochrome and ASCII retain distinct fill patterns. A Fail underline remains on text, never on the bar geometry.
@@ -249,18 +249,23 @@ run's snapshot for each frame, not a layout of its own:
   chart (`HeaderChart`, by default a `Histogram` of finished durations on a 1-2-5 ladder) captioned with throughput and
   the longest item.
 - **Progress panel:** `Lanes`, one per group, with skipped groups folded into one line (`CollapseWhen`), and a `CellMap`
-  in `Blocks` style with one cell per item (past three rows each cell shows the worst of a few neighbours).
+  in `Blocks` style with one cell per item of the lanes above it (folded groups have no cells; queued items are the
+  empty track; past three rows each cell shows the worst of a few neighbours).
 - **Running panel:** each running item with its spinner, full title, target, phase and elapsed time, then the latest
   results that ran, newest first. Labels come before targets and details, so a title is shortened only when the row is
   narrower than the title itself.
 - **Panels:** `Panel` with the title in the border; the caption gives way before the title, and a panel too narrow for
-  its title is left out. Built in: Results (`StackedBar`), Failed by severity (`BarChart`; Critical uses the failure
+  its title is left out. Panels stack border to border, without a blank row between them. Built in: Results
+  (`StackedBar` without its total, which the title gives, with passed in the pass colour the cells use and one status
+  symbol per legend row), Failed by severity (`BarChart`; Critical uses the failure
   colour, its marker tells it from High), Fix first, Slowest so far, Pass rate so far (`LineChart` from the settled lowest
-  rate rounded down to ten) and Time per item (`ScatterPlot`). Numbers in lists share one right-aligned column.
+  rate rounded down to ten) and Time per item (`ScatterPlot`). Numbers in lists share one right-aligned column; in Fix
+  first and Slowest so far the title is shortened before the target or id after it, which keeps one column.
 - **Fitting:** every part is `Prioritized` and the stacks are `Rows` with `DropByPriority`, so when the height is short
-  the lowest-priority part leaves whole; a panel is never cut. The progress panel outranks every built-in panel, and
-  below 36 rows its cell strip keeps one row. The running list keeps three items (two on the compact board) and a
-  "+N more running" line, and takes the height the others leave.
+  panels shrink toward their `MinHeight` and then the lowest-priority part leaves whole; a panel is never cut below
+  its minimum. The progress panel outranks every built-in panel, and
+  below 36 rows its cell strip keeps one row. The running list keeps three items (two on the compact board, up to eight on a
+  taller terminal) and a "+N more running" line, and takes the height the others leave.
 - **Widths:** from 140 columns `Columns` put the work area beside a right rail (a third of the width, 44 to 64 columns)
   with the insight panels in a row under the running work. From 100 columns the panels go into up to two rows of boxes
   under the running work, highest priority first, as many per row as fit at 40 columns. From 80 columns the progress,

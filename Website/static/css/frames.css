@@ -769,7 +769,6 @@
 .cm-screen .c130{width:78em}
 .cm-screen .c131{width:78.6em}
 .cm-screen .c132{width:79.2em}
-.cm-screen .c134{width:80.4em}
 .cm-screen .c138{width:82.8em}
 .cm-screen .g2500{background-image:linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor);background-position:100% 50%,0 50%;background-size:calc(50% + calc(var(--cm-light) / 2)) var(--cm-light),calc(50% + calc(var(--cm-light) / 2)) var(--cm-light)}
 .cm-screen .g2501{background-image:linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor);background-position:100% 50%,0 50%;background-size:calc(50% + calc(var(--cm-heavy) / 2)) var(--cm-heavy),calc(50% + calc(var(--cm-heavy) / 2)) var(--cm-heavy)}
