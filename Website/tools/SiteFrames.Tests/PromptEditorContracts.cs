@@ -11,6 +11,18 @@ using Xunit;
 namespace SiteFrames.Tests {
     /// <summary>Qualifies the prompt bindings against each installed PowerShell editor on an attached console.</summary>
     public sealed class PromptEditorContracts {
+        /// <summary>
+        /// How long an attached-console child may run. Windows PowerShell 5.1 can take most of a minute to start cold on a
+        /// hosted runner, so its runs get 90 seconds and PowerShell 7's 60; SITEFRAMES_CHILD_TIMEOUT_SECONDS overrides both.
+        /// </summary>
+        private static TimeSpan ChildTimeout(PowerShellHost host) {
+            string? configured = Environment.GetEnvironmentVariable("SITEFRAMES_CHILD_TIMEOUT_SECONDS");
+            if (int.TryParse(configured, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int seconds) && seconds > 0) {
+                return TimeSpan.FromSeconds(seconds);
+            }
+            return TimeSpan.FromSeconds(host == PowerShellHost.Desktop ? 90 : 60);
+        }
+
         [NativeEditorTheory]
         [InlineData(false)]
         [InlineData(true)]
@@ -24,7 +36,7 @@ namespace SiteFrames.Tests {
                 string[] args = custom ? new[] { "-NoLogo", "-NoProfile", "-NoExit", "-File", script, "-ModulePath", module, "-Custom" }
                     : new[] { "-NoLogo", "-NoProfile", "-NoExit", "-File", script, "-ModulePath", module };
                 const string command = "Disable-ConsoleFormatting -Feature Prompt; $e = (Get-PSReadLineKeyHandler -Bound | Where-Object Key -EQ 'Enter').Function; $s = (Get-PSReadLineKeyHandler -Bound | Where-Object Key -In 'Spacebar','Space',' ').Function; [Console]::WriteLine(('EDITOR_RESTORED={0}|SPACE_RESTORED={1}|CHAINED={2}' -f ($e -eq $global:CMOriginalEnter),($s -eq $global:CMOriginalSpace),$global:CMAcceptCount)); exit";
-                var chunks = TerminalCapture.Run(host.Executable, args, 120, 25, environment, root, TimeSpan.FromSeconds(45),
+                var chunks = TerminalCapture.Run(host.Executable, args, 120, 25, environment, root, ChildTimeout(host),
                     inputText: command, readyMarker: "CM_PROMPT_READY", completionText: "\r");
                 var output = new StringBuilder();
                 foreach (OutputChunk chunk in chunks) { output.Append(Encoding.UTF8.GetString(chunk.Data)); }
@@ -51,7 +63,7 @@ namespace SiteFrames.Tests {
                 string cast = string.Empty;
                 TerminalCapture.Run(host.Executable, new[] {
                     "-NoLogo", "-NoProfile", "-File", script, "-ModulePath", module, "-WithoutEditor"
-                }, 120, 25, environment, root, TimeSpan.FromSeconds(15), recording: value => cast = value);
+                }, 120, 25, environment, root, ChildTimeout(host), recording: value => cast = value);
                 Assert.Contains(expected, cast);
             }
         }
@@ -75,7 +87,7 @@ namespace SiteFrames.Tests {
                     environment["CONSOLEMONSTER_DEVELOPMENT_CONFIGURATION"] = NativeEditorTheoryAttribute.Configuration;
                     var chunks = TerminalCapture.Run(host.Executable, new[] {
                         "-NoLogo", "-NoProfile", "-NoExit", "-File", script, "-ModulePath", module, "-Async"
-                    }, 120, 25, environment, scratch, TimeSpan.FromSeconds(15), inputText: "exit", readyMarker: name, completionText: "\r");
+                    }, 120, 25, environment, scratch, ChildTimeout(host), inputText: "exit", readyMarker: name, completionText: "\r");
                     Assert.Contains(chunks, chunk => Encoding.UTF8.GetString(chunk.Data).Contains(name, StringComparison.Ordinal));
                 }
             } finally { Directory.Delete(scratch, true); }
@@ -99,7 +111,7 @@ namespace SiteFrames.Tests {
             if (compact) { args.Add("-Compact"); }
             string raw = string.Empty;
             var chunks = TerminalCapture.Run(PowerShellHost.Core.Executable, args, 120, 25, environment, root,
-                TimeSpan.FromSeconds(15), readyText: "CM_PROMPT_READY", inputKeys: word + " ",
+                ChildTimeout(PowerShellHost.Core), readyText: "CM_PROMPT_READY", inputKeys: word + " ",
                 readyMarker: shown ? "AWS CM_HINT_PROFILE" : null, inputText: "('CM_'+'BUFFER_OK'); exit", completionText: "\r",
                 completionDelay: TimeSpan.FromSeconds(1), recording: capture => raw = capture);
             string output = Encoding.UTF8.GetString(PowerShellRunner.Bytes(chunks));
@@ -119,7 +131,7 @@ namespace SiteFrames.Tests {
             string raw = string.Empty;
             var chunks = TerminalCapture.Run(PowerShellHost.Core.Executable, new[] {
                 "-NoLogo", "-NoProfile", "-NoExit", "-File", script, "-ModulePath", module, "-TransientData"
-            }, 120, 25, environment, root, TimeSpan.FromSeconds(25), readyText: "CM_PROMPT_READY",
+            }, 120, 25, environment, root, ChildTimeout(PowerShellHost.Core), readyText: "CM_PROMPT_READY",
                 inputKeys: "Start-Sleep -Milliseconds 250; [Console]::WriteLine(('CM_'+'FIRST_DONE'))\r",
                 readyMarker: "CM_FIRST_DONE", inputText: "('CM_'+'TRANSIENT_DONE'); Get-Job | Remove-Job -Force; exit", completionText: "\r",
                 recording: capture => raw = capture);
@@ -150,7 +162,7 @@ namespace SiteFrames.Tests {
                 string cast = string.Empty;
                 var chunks = TerminalCapture.Run(PowerShellHost.Core.Executable, new[] {
                     "-NoLogo", "-NoProfile", "-NoExit", "-File", script, "-ModulePath", module, "-Repaint"
-                }, 120, 25, environment, scratch, TimeSpan.FromSeconds(15),
+                }, 120, 25, environment, scratch, ChildTimeout(PowerShellHost.Core),
                     readyText: idle ? null : "CM_PROMPT_READY", inputKeys: idle ? null : erased ? "x\u007f" : "Write-Output ",
                     inputText: idle ? "exit" : erased ? string.Empty : command,
                     readyMarker: idle ? ".NET 81.0.987 Node v82.0.987" : null, completionText: erased ? command + "\r" : "\r",
@@ -184,7 +196,7 @@ namespace SiteFrames.Tests {
             const string nested = "function Get-CapturedPrompt { Invoke-Expression 'prompt' }; [Console]::WriteLine(('CM_NESTED_CALL_NATIVE={0}' -f ((Get-CapturedPrompt) -like 'PS *'))); exit";
             TerminalCapture.Run(PowerShellHost.Core.Executable, new[] {
                 "-NoLogo", "-NoProfile", "-NoExit", "-File", script, "-ModulePath", module, "-DebugPrompt"
-            }, 120, 25, environment, root, TimeSpan.FromSeconds(20), readyText: "CM_PROMPT_READY", inputKeys: start + "\r",
+            }, 120, 25, environment, root, ChildTimeout(PowerShellHost.Core), readyText: "CM_PROMPT_READY", inputKeys: start + "\r",
                 readyMarker: debugger ? "debug > " : "nested 1 > ", inputText: debugger ? "c" : nested, completionText: "\r",
                 recording: value => cast = value);
             Assert.Contains(debugger ? "debug >" : "nested 1 >", cast);
