@@ -134,7 +134,8 @@ namespace ConsoleMonster.Canvas {
         /// <param name="elapsed">The new elapsed time.</param>
         /// <returns>A context sharing profile, theme and glyphs.</returns>
         public RenderContext WithClock(long tick, TimeSpan elapsed) {
-            RenderContext next = new RenderContext(Profile, Theme, Glyphs, tick, elapsed, _tokenStyles, _markupCache);
+            // A final frame stays final with another clock, so its key hints stay out.
+            RenderContext next = new RenderContext(Profile, Theme, Glyphs, tick, elapsed, _tokenStyles, _markupCache) { FinalFrame = FinalFrame };
             return next;
         }
 
