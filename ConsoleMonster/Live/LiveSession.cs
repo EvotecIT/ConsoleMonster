@@ -197,7 +197,10 @@ namespace ConsoleMonster.Live {
 
         /// <summary>Registers an additional target, rejecting duplicate names and the reserved log alias.</summary>
         /// <param name="target">Target to register.</param>
-        public void Register(ILiveTarget target) {
+        public void Register(ILiveTarget target) => Add(target, true);
+
+        // An independent target stays in the update lookup whatever the tree holds; a joined one is found in the tree.
+        private void Add(ILiveTarget target, bool independent) {
             if (target == null) { throw new ArgumentNullException(nameof(target)); }
             lock (_lifecycle) {
                 if (_state >= 2) { throw new InvalidOperationException("The session has stopped."); }
@@ -206,7 +209,13 @@ namespace ConsoleMonster.Live {
                 if (!_targets.TryAdd(target.WidgetId, target)) {
                     throw new ArgumentException(DuplicateWidgetId(target.WidgetId, _targets.TryGetValue(target.WidgetId, out ILiveTarget? existing) ? existing : null, target), nameof(target));
                 }
-                if (_discovered) { lock (_updateGate) { _additionalTargets[target.WidgetId] = target; _updateTargets[target.WidgetId] = target; if (target is Phases phases) { PhaseKeys(phases); } } }
+                if (_discovered) {
+                    lock (_updateGate) {
+                        if (independent) { _additionalTargets[target.WidgetId] = target; }
+                        _updateTargets[target.WidgetId] = target;
+                        if (target is Phases phases) { PhaseKeys(phases); }
+                    }
+                }
                 if (target is ILogTarget) { lock (_logTargets) { _logTargets.Add(target); } }
                 if (_logTarget == null && target is ILogTarget && (_options.LogTarget == null || _options.LogTarget == target.WidgetId)) {
                     Volatile.Write(ref _logTarget, target);
@@ -229,23 +238,51 @@ namespace ConsoleMonster.Live {
             return slot.Handle(this);
         }
 
-        // Live widgets a host adds to a running layout (a run board's stage track or panels) join the session. A widget
-        // that reuses a name replaces the older one, so updates by that name reach what is drawn.
-        internal void Join(IWidget widget) {
-            if (widget is ILiveTarget target && !string.IsNullOrEmpty(target.WidgetId) && target.WidgetId != "$log") {
-                lock (_lifecycle) {
-                    if (_state >= 2) { return; }
-                    if (_targets.TryGetValue(target.WidgetId, out ILiveTarget? previous)) {
-                        if (ReferenceEquals(previous, target)) { return; }
-                        ((ICollection<KeyValuePair<string, ILiveTarget>>)_targets).Remove(new KeyValuePair<string, ILiveTarget>(target.WidgetId, previous!));
-                        lock (_logTargets) { _logTargets.Remove(previous!); }
-                        if (ReferenceEquals(Volatile.Read(ref _logTarget), previous)) { Volatile.Write(ref _logTarget, null); }
+        // Live widgets a host adds to a running layout (a run board's stage track or panels) join the session. A name already
+        // used by another widget is rejected, as Register does. The widget being replaced (an older stage track) leaves first,
+        // so its names pass to the new one and updates reach what is drawn. Joined widgets are found through the layout,
+        // so a region inside them can still replace its content.
+        internal void Join(IWidget? widget, IWidget? replaces = null) {
+            lock (_lifecycle) {
+                if (_state >= 2) { return; }
+                List<ILiveTarget> leaving = LiveTargets(replaces);
+                List<ILiveTarget> joining = LiveTargets(widget);
+                Dictionary<string, ILiveTarget> names = new Dictionary<string, ILiveTarget>(StringComparer.Ordinal);
+                foreach (ILiveTarget target in joining) {
+                    ILiveTarget? existing = names.TryGetValue(target.WidgetId, out ILiveTarget? sibling) ? sibling
+                        : _targets.TryGetValue(target.WidgetId, out ILiveTarget? registered) && !leaving.Contains(registered) ? registered : null;
+                    if (existing != null && !ReferenceEquals(existing, target)) {
+                        throw new ArgumentException(DuplicateWidgetId(target.WidgetId, existing, target), nameof(widget));
                     }
-                    Register(target);
+                    names[target.WidgetId] = target;
+                }
+                foreach (ILiveTarget target in leaving.Where(t => !joining.Contains(t))) { Leave(target); }
+                foreach (ILiveTarget target in joining) {
+                    if (!(_targets.TryGetValue(target.WidgetId, out ILiveTarget? current) && ReferenceEquals(current, target))) { Add(target, false); }
                 }
             }
-            if (widget is IContainer container) {
-                foreach (IWidget child in container.Children) { Join(child); }
+        }
+
+        private static List<ILiveTarget> LiveTargets(IWidget? widget) {
+            List<ILiveTarget> found = new List<ILiveTarget>();
+            void Visit(IWidget item) {
+                if (item is ILiveTarget target && !string.IsNullOrEmpty(target.WidgetId) && target.WidgetId != "$log" && !found.Contains(target)) { found.Add(target); }
+                if (item is IContainer container) { foreach (IWidget child in container.Children) { Visit(child); } }
+            }
+            if (widget != null) { Visit(widget); }
+            return found;
+        }
+
+        // Removes a widget that is no longer drawn from event delivery, the log alias and the update lookup.
+        private void Leave(ILiveTarget target) {
+            ((ICollection<KeyValuePair<string, ILiveTarget>>)_targets).Remove(new KeyValuePair<string, ILiveTarget>(target.WidgetId, target));
+            lock (_logTargets) { _logTargets.Remove(target); }
+            if (ReferenceEquals(Volatile.Read(ref _logTarget), target)) { Volatile.Write(ref _logTarget, null); }
+            if (_discovered) {
+                lock (_updateGate) {
+                    if (_updateTargets.TryGetValue(target.WidgetId, out ILiveTarget? update) && ReferenceEquals(update, target)) { _updateTargets.Remove(target.WidgetId); }
+                    if (_additionalTargets.TryGetValue(target.WidgetId, out ILiveTarget? additional) && ReferenceEquals(additional, target)) { _additionalTargets.Remove(target.WidgetId); }
+                }
             }
         }
 

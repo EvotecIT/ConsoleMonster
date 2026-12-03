@@ -67,20 +67,22 @@ namespace ConsoleMonster.Widgets {
 
         /// <summary>
         /// The stage track drawn under the header (usually <see cref="Phases"/>), or null for none. A live stage track set
-        /// after the run has started joins the run's session and replaces a track with the same widget id, so updates by
-        /// that id reach the track that is drawn.
+        /// after the run has started joins the run's session in place of the previous track, so updates by its widget ids
+        /// reach the track that is drawn.
         /// </summary>
         public IWidget? Stages {
             get => _stages;
             set {
+                // A running session takes the new track's live widgets before the board draws it; a name clash leaves the old track.
+                ContentChanged?.Invoke(value, _stages);
                 _stages = value;
-                if (value != null) { ContentAdded?.Invoke(value); }
             }
         }
         private IWidget? _stages;
 
-        // Raised when a stage track or a panel's widget is added, so a running session can take in its live widgets.
-        internal event Action<IWidget>? ContentAdded;
+        // Raised before a stage track or a panel's widget is added (the second value is the widget it replaces), so a running
+        // session can take in its live widgets and let the replaced ones go.
+        internal event Action<IWidget?, IWidget?>? ContentChanged;
 
         /// <summary>
         /// The most items that run at once (the worker count), or 0 (default) when unknown. When set, the running list reads
@@ -102,14 +104,14 @@ namespace ConsoleMonster.Widgets {
 
         /// <summary>
         /// Adds a panel. Safe while the board is drawn on another thread. Live widgets in the panel join the run's session,
-        /// so updates by their widget ids reach them.
+        /// so updates by their widget ids reach them; a widget id another widget on the board already uses is rejected.
         /// </summary>
         /// <param name="panel">The panel.</param>
         /// <returns>This instance.</returns>
         public RunBoard Panel(RunBoardPanel panel) {
             if (panel == null) { throw new ArgumentNullException(nameof(panel)); }
+            if (panel.Content != null) { ContentChanged?.Invoke(panel.Content, null); }
             lock (_gate) { _panels.Add(panel); }
-            if (panel.Content != null) { ContentAdded?.Invoke(panel.Content); }
             return this;
         }
 
