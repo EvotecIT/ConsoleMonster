@@ -47,7 +47,7 @@ namespace ConsoleMonster.Widgets {
         public IList<FooterSegment> FooterSegments { get; } = new List<FooterSegment>();
 
         // A stopped session's last frame keeps the footer text but not the key hints.
-        private bool HasFooter(RenderContext context) => !string.IsNullOrEmpty(Footer) || (FooterHints.Count > 0 && !context.FinalFrame);
+        private bool HasFooter(RenderContext context) => !string.IsNullOrEmpty(Footer) || FooterSegments.Count > 0 || (FooterHints.Count > 0 && !context.FinalFrame);
 
         /// <summary>Whether the elapsed clock is shown in the header (default true).</summary>
         public bool ShowElapsed { get; set; } = true;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using ConsoleMonster.Canvas;
 
 namespace ConsoleMonster.Layout {
@@ -27,9 +28,10 @@ namespace ConsoleMonster.Layout {
         public int Gap { get; set; }
 
         /// <summary>
-        /// Whether rows that do not fit leave whole, lowest <see cref="Prioritized.Priority"/> first (default false: the last
-        /// rows are cut). With it on, a <see cref="Prioritized"/> child either shows at its measured height (at least its
-        /// minimum) or not at all, so a panel is never shown without its bottom border; other children always stay.
+        /// Whether rows that do not fit shrink and then leave whole, lowest <see cref="Prioritized.Priority"/> first (default
+        /// false: the last rows are cut). With it on, a <see cref="Prioritized"/> child shrinks toward its minimum height and
+        /// is left out when even the minimums do not fit, so it is never given less than its minimum; the height left over
+        /// goes back to the highest priorities first. Other children always stay.
         /// </summary>
         public bool DropByPriority { get; set; }
 
@@ -96,35 +98,51 @@ namespace ConsoleMonster.Layout {
             }
         }
 
-        // The rows that fit, lowest priority leaving first, or null when every row fits as it is.
+        // The rows that fit, or null when every row fits as it is. Prioritized rows first shrink toward their minimum height;
+        // when even the minimums do not fit, the lowest priority leaves whole. The height left over goes back to the kept
+        // prioritized rows, highest priority first, up to what they measure, and the fractions share the rest.
         private Rows? KeptRows(int width, int height, RenderContext context) {
-            List<int> kept = new List<int>();
-            for (int i = 0; i < _children.Count; i++) { kept.Add(i); }
-            int Needed() {
-                int total = Gap * Math.Max(0, kept.Count - 1);
-                foreach (int i in kept) {
-                    LayoutSize spec = _sizes[i];
-                    int measured = spec.Kind == LayoutSizeKind.Fixed ? (int)spec.Value
-                        : spec.Kind == LayoutSizeKind.Fraction ? spec.Min
-                        : _children[i].Measure(new Constraints(width, Constraints.Unbounded), context).Height;
-                    if (_children[i] is Prioritized prioritized) { measured = Math.Max(measured, prioritized.MinimumSize.Height); }
-                    total += measured;
+            int count = _children.Count;
+            int[] minimum = new int[count];
+            int[] natural = new int[count];
+            for (int i = 0; i < count; i++) {
+                LayoutSize spec = _sizes[i];
+                int least = _children[i] is Prioritized prioritized ? prioritized.MinimumSize.Height : 0;
+                int measured = _children[i].Measure(new Constraints(width, Constraints.Unbounded), context).Height;
+                switch (spec.Kind) {
+                    case LayoutSizeKind.Fixed: minimum[i] = natural[i] = Math.Max((int)spec.Value, least); break;
+                    case LayoutSizeKind.Fraction: minimum[i] = natural[i] = Math.Max(spec.Min, least); break;
+                    default:
+                        natural[i] = Math.Max(measured, least);
+                        minimum[i] = _children[i] is Prioritized ? Math.Min(natural[i], least > 0 ? least : natural[i]) : natural[i];
+                        break;
                 }
-                return total;
             }
-            bool dropped = false;
-            while (Needed() > height) {
+            List<int> kept = new List<int>();
+            for (int i = 0; i < count; i++) { kept.Add(i); }
+            int Sum(int[] heights) => kept.Sum(i => heights[i]) + Gap * Math.Max(0, kept.Count - 1);
+            if (Sum(natural) <= height && kept.All(i => _sizes[i].Kind != LayoutSizeKind.Fixed || natural[i] == (int)_sizes[i].Value)) { return null; }
+            while (Sum(minimum) > height) {
                 int lowest = -1;
                 foreach (int i in kept) {
                     if (_children[i] is Prioritized candidate && (lowest < 0 || candidate.Priority < ((Prioritized)_children[lowest]).Priority)) { lowest = i; }
                 }
                 if (lowest < 0) { break; }
                 kept.Remove(lowest);
-                dropped = true;
             }
-            if (!dropped) { return null; }
+            int spare = height - Sum(minimum);
+            int[] given = (int[])minimum.Clone();
+            foreach (int i in kept.Where(i => _children[i] is Prioritized && _sizes[i].Kind == LayoutSizeKind.Auto).OrderByDescending(i => ((Prioritized)_children[i]).Priority)) {
+                int grow = Math.Max(0, Math.Min(spare, natural[i] - given[i]));
+                given[i] += grow;
+                spare -= grow;
+            }
             Rows rows = new Rows { Gap = Gap };
-            foreach (int i in kept) { rows.Add(_children[i], _sizes[i]); }
+            foreach (int i in kept) {
+                LayoutSize spec = _sizes[i];
+                bool sized = (_children[i] is Prioritized && spec.Kind == LayoutSizeKind.Auto) || spec.Kind == LayoutSizeKind.Fixed;
+                rows.Add(_children[i], sized ? LayoutSize.Fixed(given[i]) : spec);
+            }
             return rows;
         }
 
