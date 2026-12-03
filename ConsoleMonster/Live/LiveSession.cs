@@ -251,15 +251,18 @@ namespace ConsoleMonster.Live {
                 List<ILiveTarget> leaving = LiveTargets(replaces);
                 List<ILiveTarget> joining = LiveTargets(widget);
                 Dictionary<string, ILiveTarget> names = new Dictionary<string, ILiveTarget>(StringComparer.Ordinal);
-                foreach (ILiveTarget target in joining) {
-                    ILiveTarget? existing = names.TryGetValue(target.WidgetId, out ILiveTarget? sibling) ? sibling
-                        : _targets.TryGetValue(target.WidgetId, out ILiveTarget? registered) && !leaving.Contains(registered) ? registered : null;
-                    if (existing != null && !ReferenceEquals(existing, target)) {
-                        throw new ArgumentException(DuplicateWidgetId(target.WidgetId, existing, target), nameof(widget));
-                    }
-                    names[target.WidgetId] = target;
-                }
                 lock (_updateGate) {
+                    // Names come from the drawn widgets and from region content accepted but not yet drawn, so a queued
+                    // replacement cannot later take over a name a joined widget was given.
+                    foreach (ILiveTarget target in joining) {
+                        ILiveTarget? existing = names.TryGetValue(target.WidgetId, out ILiveTarget? sibling) ? sibling
+                            : _targets.TryGetValue(target.WidgetId, out ILiveTarget? registered) && !leaving.Contains(registered) ? registered
+                            : _updateTargets.TryGetValue(target.WidgetId, out ILiveTarget? accepted) && !leaving.Contains(accepted) ? accepted : null;
+                        if (existing != null && !ReferenceEquals(existing, target)) {
+                            throw new ArgumentException(DuplicateWidgetId(target.WidgetId, existing, target), nameof(widget));
+                        }
+                        names[target.WidgetId] = target;
+                    }
                     apply();
                     // A replaced widget the layout still draws elsewhere (the same widget in a panel, say) keeps its registration.
                     List<ILiveTarget> drawn = leaving.Count == 0 ? leaving : LiveTargets(_root);

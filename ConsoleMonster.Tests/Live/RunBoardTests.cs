@@ -199,6 +199,19 @@ namespace ConsoleMonster.Tests.Live {
             }
         }
 
+        // Region content that is queued but not yet drawn already owns its names: a panel cannot take one of them, or the
+        // drawn replacement would later receive the panel's typed updates.
+        [Fact]
+        public void PanelCannotTakeANameFromRegionContentNotYetDrawn() {
+            RunBoard board = new RunBoard(RunBoardScene.Assessment());
+            board.Panel(new RunBoardPanel("Slot", new RegionWidget("slot")));
+            LiveSession session = new LiveSession(board);
+            board.ContentChanged += session.Join;
+            session.Region("slot").Set(new Rows().Add(new ProgressBar("Sync", "work")));
+            Assert.Throws<ArgumentException>(() => board.Panel(new RunBoardPanel("Work", new ProgressBar("Sync", "work"))));
+            Assert.Single(board.Panels);
+        }
+
         [Fact]
         public void BoardFooterShowsTheRunKeysAndTheirState() {
             RunBoard board = new RunBoard(RunBoardScene.Assessment()) { Title = "Assessment" };
