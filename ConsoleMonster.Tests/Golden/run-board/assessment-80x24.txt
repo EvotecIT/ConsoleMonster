@@ -1,24 +1,24 @@
- Orion assessment  v2.4.0 · contoso.com · read-only      3.8 checks/s · ETA 27s
- ✓ Discover › ✓ Collect › ⠼ Evaluate › ○ Report
- Total              ━━━━━━━━━──  200/300  66%  ✓ 119  ✗ 31  ‼ 7  ▲ 7  ? 4  – 32
- Identity           ━━━━━━━━━━━    82/82 100%  ✓  53  ✗ 20  ‼ 4  ▲ 4  ? 1  –  0
- Privileged access  ━━━━━━━━━━━    46/46 100%  ✓  34  ✗  6  ‼ 2  ▲ 2  ? 2  –  0
- Mail flow          ━━━━━━━━━━─    40/54  74%  ✓  32  ✗  5  ‼ 1  ▲ 1  ? 1  –  0
- Devices            ───────────     0/48   0%  ✓   0  ✗  0  ‼ 0  ▲ 0  ? 0  –  0
- Collaboration      ───────────     0/38   0%  ✓   0  ✗  0  ‼ 0  ▲ 0  ? 0  –  0
- – Skipped  Audit and logging (32)
- ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆
- Running · 8 of 8 workers busy
- ⠹ Anonymous sharing links expire within thirty days  ORN.3.41 · evaluat…  6.0s
- ⠸ Legacy authentication is blocked for every user  ORN.3.42 · collecting  5.7s
- ⠼ Devices must be compliant before they reach company data  ORN.3.43 · …  5.3s
- ⠴ Application consent requires an administrator  ORN.3.44 · collecting    5.0s
- ⠦ External forwarding of mail is disabled  ORN.3.45 · evaluating          4.6s
- ⠧ Sign-in logs are retained for at least ninety days  ORN.3.46 · collec…  4.3s
- +2 more running
+ Orion assessment · contoso.com          ● 200/300 · 66% · ETA 27s  ·  00:01:50
+
+ ╭─ Progress ────────────────────────────────────────────────────── 6 groups ─╮
+ │ ✗ Identity           ━━━━━━━━━━━━━━━━━━━━━━ 100%  ✓ 53 ✗ 20 ▲  4 ‼  4 ?  1 │
+ │ ✗ Privileged access  ━━━━━━━━━━━━━━━━━━━━━━ 100%  ✓ 34 ✗  6 ▲  2 ‼  2 ?  2 │
+ │ ⠦ Mail flow          ━━━━━━━━━━━━━━━━╸─────  74%  ✓ 32 ✗  5 ▲  1 ‼  1 ?  1 │
+ │ ○ Devices            ──────────────────────                                │
+ │ ○ Collaboration      ──────────────────────                                │
+ │ – 1 skipped: Audit and logging (32)                                        │
+ │ ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆               │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+
+ ╭─ Running · 8 of 8 workers busy ────────────────────────────────────────────╮
+ │ ⠹ Anonymous sharing links expire within thirty days  ORN.3.41 · eva…  6.0s │
+ │ ⠸ Legacy authentication is blocked for every user  ORN.3.42 · colle…  5.7s │
+ │ +6 more running                                                            │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+
  ╭─ Results ───────────────────────────────────────────────────── 200 of 300 ─╮
  │ ████████████████████████████████████████████████████▒▒██ ████████████  200 │
  │ █ ✓ passed   119  59%   █ ✗ failed          31  15%   ▒ errored     7   4% │
  │ █ ▲ warnings   7   4%   █ ▲ to investigate   4   2%   █ – skipped  32  16% │
  ╰────────────────────────────────────────────────────────────────────────────╯
- ctrl+c stop                                           00:01:50 · Report · Docs
+ ctrl+c stop                                                      Report · Docs

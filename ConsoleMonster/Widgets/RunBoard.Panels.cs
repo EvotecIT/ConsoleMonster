@@ -24,15 +24,20 @@ namespace ConsoleMonster.Widgets {
             internal int Order { get; }
             // 0: the whole content or nothing.
             internal int MinHeight { get; }
-            internal int Minimum(int width, RenderContext context) => MinHeight > 0 ? MinHeight : Desired(width, context);
             internal int MaxHeight { get; }
             internal RunBoardParts Kind { get; }
-            internal int TitleWidth(RenderContext context) => DisplayWidth.Measure(Title);
-            // The content rows it would like at an inner width, at least its minimum and at most its maximum.
-            internal int Desired(int width, RenderContext context) {
-                int rows = Content.Measure(new Constraints(Math.Max(1, width)), context).Height;
+            internal int TitleWidth => DisplayWidth.Measure(Title);
+
+            // The panel as the dashboard draws it: the title in the border, and a priority that decides which panels
+            // stay when the height is short. Its minimum is its whole content unless the panel reads in part.
+            internal IWidget Box(int width, RenderContext context) {
+                int inner = Math.Max(1, width - 4);
+                int rows = Content.Measure(new Constraints(inner), context).Height;
                 if (MaxHeight > 0) { rows = Math.Min(rows, MaxHeight); }
-                return Math.Max(Math.Max(1, MinHeight), rows);
+                string? caption = Caption != null && TitleWidth + DisplayWidth.Measure(Caption) + 10 <= width ? Markup.Escape(Caption) : null;
+                Panel panel = new Panel(MaxHeight > 0 ? new Rows().Add(Content, LayoutSize.Fixed(rows)) : Content, Markup.Escape(Title)) { HeaderRight = caption };
+                int minimum = (MinHeight > 0 ? Math.Min(MinHeight, rows) : rows) + 2;
+                return new Prioritized(panel, Priority, minimum, Math.Min(width, TitleWidth + 6));
             }
         }
 
@@ -67,53 +72,6 @@ namespace ConsoleMonster.Widgets {
                 panels.Add(new BoardPanel(host.Title, host.Caption, content, host.Placement, host.Priority, host.Order, host.MinHeight, host.MaxHeight, RunBoardParts.None));
             }
             return panels;
-        }
-
-        // The rail: panels stacked top to bottom. Each takes its minimum by priority while the height lasts, then the rows
-        // left grow them toward what they want, again by priority. They are drawn in their order, not their priority.
-        private static void RenderRail(Region region, List<BoardPanel> panels, RenderContext context) {
-            int inner = region.Width - 4;
-            List<(BoardPanel Panel, int Rows, int Desired)> chosen = new List<(BoardPanel, int, int)>();
-            int room = region.Height;
-            foreach (BoardPanel panel in panels.OrderByDescending(p => p.Priority).ThenBy(p => p.Order)) {
-                if (panel.TitleWidth(context) + 6 > region.Width) { continue; }
-                int minimum = panel.Minimum(inner, context);
-                int need = minimum + 2 + (chosen.Count > 0 ? 1 : 0);
-                if (need > room) { continue; }
-                chosen.Add((panel, minimum, panel.Desired(inner, context)));
-                room -= need;
-            }
-            void Grow() {
-                for (int i = 0; i < chosen.Count && room > 0; i++) {
-                    int grow = Math.Min(room, chosen[i].Desired - chosen[i].Rows);
-                    if (grow <= 0) { continue; }
-                    chosen[i] = (chosen[i].Panel, chosen[i].Rows + grow, chosen[i].Desired);
-                    room -= grow;
-                }
-            }
-            Grow();
-            // A panel left with less than half of what it wants takes the rows of the lowest-priority panel below it.
-            for (int i = 0; i < chosen.Count; i++) {
-                while (chosen[i].Rows < Math.Max(chosen[i].Panel.MinHeight, chosen[i].Desired / 2) && chosen.Count > i + 1) {
-                    room += chosen[chosen.Count - 1].Rows + 3;
-                    chosen.RemoveAt(chosen.Count - 1);
-                    Grow();
-                }
-            }
-            int y = 0;
-            foreach (var entry in chosen.OrderBy(c => c.Panel.Order).ThenByDescending(c => c.Panel.Priority)) {
-                int height = entry.Rows + 2;
-                DrawBox(region.Sub(0, y, region.Width, height), entry.Panel, context);
-                y += height + 1;
-            }
-        }
-
-        private static void DrawBox(Region region, BoardPanel panel, RenderContext context) {
-            string? caption = panel.Caption;
-            // The title always shows whole; the caption gives way when both do not fit in the top border.
-            if (caption != null && panel.TitleWidth(context) + DisplayWidth.Measure(caption) + 10 > region.Width) { caption = null; }
-            Layout.Panel box = new Layout.Panel(panel.Content, Markup.Escape(panel.Title)) { HeaderRight = caption == null ? null : Markup.Escape(caption) };
-            box.Render(region, context);
         }
 
         private static StackedBar Results(BoardFrame frame) {

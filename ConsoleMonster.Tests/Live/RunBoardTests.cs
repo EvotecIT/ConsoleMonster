@@ -55,14 +55,25 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Fact]
-        public void LaneCountsShareOneColumnPerOutcome() {
+        public void GroupsAndRunningWorkStayWhenTheHeightIsShort() {
+            foreach (string scene in RunBoardScene.Scenes)
+            for (int width = 80; width <= 200; width += 20)
+            for (int height = 24; height <= 40; height += 4) {
+                string text = string.Join("\n", Lines(RunBoardScene.Frame(scene, width, height, Theme.Dark)));
+                string context = scene + " " + width + "x" + height;
+                Assert.True(text.Contains("─ Progress ─"), "Progress panel missing: " + context);
+                Assert.True(text.Contains("─ Running · "), "Running panel missing: " + context);
+            }
+        }
+
+        [Fact]
+        public void GroupCountsShareOneColumnPerOutcome() {
             string[] lines = Lines(RunBoardScene.Frame("assessment", 160, 50, Theme.Dark));
-            string[] lanes = lines.Where(l => Regex.IsMatch(l, @"\d+/\d+\s+\d+%")).ToArray();
-            Assert.Equal(6, lanes.Length);
-            // done/total is right-aligned; the outcome symbols start their columns.
-            Assert.Single(lanes.Select(l => Regex.Match(l, @"\d+/\d+").Index + Regex.Match(l, @"\d+/\d+").Length).Distinct());
-            foreach (string symbol in new[] { "✓", "✗", "‼", "▲", "?" }) {
-                Assert.Single(lanes.Select(l => l.IndexOf(symbol, StringComparison.Ordinal)).Distinct());
+            // Lane rows: a status marker, the group name and its bar; the counts follow the bar.
+            string[] lanes = lines.Where(l => Regex.IsMatch(l, @"^ │ \S [A-Z][a-z]+.*━.*✓ \d")).ToArray();
+            Assert.Equal(3, lanes.Length);
+            foreach (string symbol in new[] { "✓", "✗", "▲", "‼", "?", "%" }) {
+                Assert.Single(lanes.Select(l => l.IndexOf(symbol, l.IndexOf('━'), StringComparison.Ordinal)).Distinct());
             }
         }
 

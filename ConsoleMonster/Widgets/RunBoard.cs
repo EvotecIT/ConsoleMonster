@@ -147,30 +147,9 @@ namespace ConsoleMonster.Widgets {
                 Dashboard.Render(region, context);
                 return;
             }
-            BoardFrame frame = new BoardFrame(snapshot, context);
-            Region body = region.Sub(1, 0, region.Width - 2, region.Height - 1);
-            RenderFooter(region.Sub(0, region.Height - 1, region.Width, 1), frame, context);
-            List<BoardPanel> panels = BuildPanels(frame, context);
-            if (region.Width >= 140) {
-                int rail = Math.Max(44, Math.Min(64, region.Width * 34 / 100));
-                int work = body.Width - rail - 2;
-                RenderRail(body.Sub(work + 2, 0, rail, body.Height), panels.Where(p => p.Placement == RunBoardPlacement.Rail).ToList(), context);
-                RenderWork(body.Sub(0, 0, work, body.Height), frame, panels.Where(p => p.Placement == RunBoardPlacement.Insights).ToList(), 1, false, context);
-            } else if (region.Width >= 100) {
-                // The rail moves under the running work: rows of boxes filled by priority, rail and insight panels alike.
-                RenderWork(body, frame, panels, 2, false, context);
-            } else {
-                // A compact board keeps the results; other panels need more room than 80 columns give them.
-                RenderWork(body, frame, panels.Where(p => p.Kind == RunBoardParts.Results).ToList(), 1, true, context);
-            }
-        }
-
-        private void RenderFooter(Region region, BoardFrame frame, RenderContext context) {
-            FooterBar footer = new FooterBar(new[] { new KeyHint("ctrl+c", "stop") }) {
-                Right = StyledLine.From(NumberFormat.Clock(frame.Snapshot.Elapsed))
-            };
-            footer.Segments.AddRange(Footer);
-            footer.Render(region, context);
+            // The header bar's clock is the run's own, so a replay or a host clock shows the run's time.
+            RenderContext clocked = context.WithClock(context.Tick, snapshot.Elapsed);
+            Compose(new BoardFrame(snapshot, clocked), region.Width, region.Height, clocked).Render(region, clocked);
         }
     }
 }

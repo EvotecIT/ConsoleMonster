@@ -1,50 +1,50 @@
+ Orion release · main · 6 packages                                                                                      ● 20/42 · 47% · ETA 1m 46s  ·  00:01:36
+
  ▄▀▀▀▄ █▀▀▀▄  ▀█▀  ▄▀▀▀▄ █   █   11│                                 ████████████████                    ╭─ Build ────────────────────────────────────────────╮
  █   █ █▄▄▄▀   █   █   █ █▀▄ █     │▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ ████████████████                    │ Commit  4f2c9e1 Ship the export queue              │
  █   █ █ ▀▄    █   █   █ █  ▀█    0│███████████████ ████████████████ ████████████████ ▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂   │ Branch  main                                       │
   ▀▀▀  ▀   ▀  ▀▀▀   ▀▀▀  ▀   ▀      2.0s            5.0s             10s              20s           50s  │ Agent   build-07 · 8 cores                         │
- v4.2.0 · main · 6 packages      time per step                             12.5 steps/min · longest 24s  ╰────────────────────────────────────────────────────╯
+ v4.2.0                          time per step   12.5 steps/min · longest 24s                            ╰────────────────────────────────────────────────────╯
 
  ✓ Restore › ✓ Build › ⠼ Test › ○ Pack and sign › ○ Publish                                              ╭─ Results ─────────────────────────────── 20 of 42 ─╮
- Total        ━━━━━━━━━━━━━━━━━━━━━━━━━━━━─────────────────────  20/42  47%  ✓ 18  ✗ 1  ▲ 1  ETA 1m 46s  │ ██████████████████████████████████████████████  20 │
- Orion.Core   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━─────────────────────    4/7  57%  ✓  4  ✗ 0  ▲ 0  queued      │ █ ✓ passed   18  90%   █ ✗ failed  1   5%          │
- Orion.Data   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━─────────────────────    4/7  57%  ✓  3  ✗ 0  ▲ 1  queued      │ █ ▲ warnings  1   5%                               │
- Orion.Web    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━─────────────────────    3/7  42%  ✓  3  ✗ 0  ▲ 0  1 running   ╰────────────────────────────────────────────────────╯
- Orion.Cli    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━─────────────────────    3/7  42%  ✓  2  ✗ 1  ▲ 0  1 running
- Orion.Agent  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━─────────────────────    3/7  42%  ✓  3  ✗ 0  ▲ 0  1 running   ╭─ Slowest so far ───────────────────────────────────╮
- Orion.Docs   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━─────────────────────    3/7  42%  ✓  3  ✗ 0  ▲ 0  1 running   │ ✓ Integration tests  Orion.Data                24s │
-                                                                                                         │ ✓ Build  Orion.Data                            19s │
- ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆                                                              │ ✓ Build  Orion.Docs                            19s │
-                                                                                                         │ ✓ Unit tests  Orion.Web                        18s │
- Running · 4 of 4 workers busy                                                                           │ ✓ Integration tests  Orion.Core                18s │
- ⠼ Integration tests  Orion.Web · testing                                                           12s  │ ✓ Build  Orion.Core                            17s │
- ⠴ Integration tests  Orion.Cli · testing                                                           11s  │ ✓ Build  Orion.Agent                           17s │
- ⠦ Integration tests  Orion.Agent · testing                                                        9.0s  │ ▲ Unit tests  Orion.Data                       15s │
- ⠧ Integration tests  Orion.Docs · testing                                                         7.5s  │ ✓ Build  Orion.Cli                             14s │
- ✓ Integration tests  Orion.Data                                                                    24s  │ ✓ Unit tests  Orion.Core                       12s │
- ✓ Integration tests  Orion.Core                                                                    18s  │ ✓ Unit tests  Orion.Docs                       12s │
- ✓ Unit tests  Orion.Docs                                                                           12s  │ ✓ Build  Orion.Web                             12s │
- ✓ Unit tests  Orion.Agent                                                                         9.1s  ╰────────────────────────────────────────────────────╯
- ✗ Unit tests  Orion.Cli · 2 of 418 tests failed: OrderTotals_Rounding, CsvExport_Quoting          6.0s
- ✓ Unit tests  Orion.Web                                                                            18s  ╭─ Fix first ───────────────────────── 2 to look at ─╮
- ▲ Unit tests  Orion.Data · 12 tests skipped on this platform                                       15s  │ ✗ Unit tests  Orion.Cli                            │
- ✓ Unit tests  Orion.Core                                                                           12s  │ ▲ Unit tests  Orion.Data                           │
- ✓ Build  Orion.Docs                                                                                19s  ╰────────────────────────────────────────────────────╯
- ✓ Build  Orion.Agent                                                                               17s
- ✓ Build  Orion.Cli                                                                                 14s  ╭─ Artifacts ────────────────────────────────────────╮
- ✓ Build  Orion.Web                                                                                 12s  │ Orion.Core.4.2.0.nupkg  ○ waiting                  │
- ✓ Build  Orion.Data                                                                                19s  │ Orion.Data.4.2.0.nupkg  ○ waiting                  │
- ✓ Build  Orion.Core                                                                                17s  │ Orion.Web.4.2.0.nupkg   ○ waiting                  │
- ✓ Restore  Orion.Docs                                                                             5.2s  ╰────────────────────────────────────────────────────╯
-
- ╭─ Pass rate so far ──────────────────────── 90% ─╮ ╭─ Time per step ─────────── in finishing order ─╮
- │ 100%│⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⢣                │ │ 24s│                                         ⠈ │
- │     │                           ⢣               │ │    │               ⠠        ⠄     ⠠        ⢀   │
- │     │                            ⢣⡠⠤⡀           │ │    │             ⠁     ⢀  ⠁     ⠠              │
- │     │                               ⠱⡀       ⢀⣀ │ │    │                 ⠠        ⠂          ⠂     │
- │     │                                ⠱⣀⠤⠤⠒⠒⠊⠉⠁  │ │    │                                   ⠂       │
- │     │                                           │ │    │⡀ ⠄ ⠐ ⢀ ⠠  ⠂                     ⠁         │
- │     │                                           │ │ 0ms│                                           │
- │  80%│                                           │ │    └────────────────────────────────────────── │
- │     └────────────────────────────────────────── │ │     first                               latest │
- ╰─────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────╯
- ctrl+c stop                                                                                              00:01:36 · ctrl+c stops after the current step · Logs
+                                                                                                         │ ██████████████████████████████████████████████  20 │
+ ╭─ Progress ────────────────────────────────────────────────────────────────────────────── 6 groups ─╮  │ █ ✓ passed   18  90%   █ ✗ failed  1   5%          │
+ │ ○ Orion.Core   ━━━━━━━━━━━━━━━━╸────────────       ✓ 4 ✗ 0 ▲ 0  queued                             │  │ █ ▲ warnings  1   5%                               │
+ │ ○ Orion.Data   ━━━━━━━━━━━━━━━━╸────────────       ✓ 3 ✗ 0 ▲ 1  queued                             │  ╰────────────────────────────────────────────────────╯
+ │ ⠦ Orion.Web    ━━━━━━━━━━━━╸────────────────  42%  ✓ 3 ✗ 0 ▲ 0  1 running                          │
+ │ ⠧ Orion.Cli    ━━━━━━━━━━━━╸────────────────  42%  ✓ 2 ✗ 1 ▲ 0  1 running                          │  ╭─ Slowest so far ───────────────────────────────────╮
+ │ ⠇ Orion.Agent  ━━━━━━━━━━━━╸────────────────  42%  ✓ 3 ✗ 0 ▲ 0  1 running                          │  │ ✓ Integration tests  Orion.Data                24s │
+ │ ⠏ Orion.Docs   ━━━━━━━━━━━━╸────────────────  42%  ✓ 3 ✗ 0 ▲ 0  1 running                          │  │ ✓ Build  Orion.Data                            19s │
+ │ ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆                                                         │  │ ✓ Build  Orion.Docs                            19s │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────────╯  │ ✓ Unit tests  Orion.Web                        18s │
+                                                                                                         │ ✓ Integration tests  Orion.Core                18s │
+ ╭─ Running · 4 of 4 workers busy ────────────────────────────────────────────────────────────────────╮  │ ✓ Build  Orion.Core                            17s │
+ │ ⠼ Integration tests  Orion.Web · testing                                                       12s │  │ ✓ Build  Orion.Agent                           17s │
+ │ ⠴ Integration tests  Orion.Cli · testing                                                       11s │  │ ▲ Unit tests  Orion.Data                       15s │
+ │ ⠦ Integration tests  Orion.Agent · testing                                                    9.0s │  │ ✓ Build  Orion.Cli                             14s │
+ │ ⠧ Integration tests  Orion.Docs · testing                                                     7.5s │  │ ✓ Unit tests  Orion.Core                       12s │
+ │ ✓ Integration tests  Orion.Data                                                                24s │  │ ✓ Unit tests  Orion.Docs                       12s │
+ │ ✓ Integration tests  Orion.Core                                                                18s │  │ ✓ Build  Orion.Web                             12s │
+ │ ✓ Unit tests  Orion.Docs                                                                       12s │  ╰────────────────────────────────────────────────────╯
+ │ ✓ Unit tests  Orion.Agent                                                                     9.1s │
+ │ ✗ Unit tests  Orion.Cli · 2 of 418 tests failed: OrderTotals_Rounding, CsvExport_Quoting      6.0s │  ╭─ Fix first ───────────────────────── 2 to look at ─╮
+ │ ✓ Unit tests  Orion.Web                                                                        18s │  │ ✗ Unit tests  Orion.Cli                            │
+ │ ▲ Unit tests  Orion.Data · 12 tests skipped on this platform                                   15s │  │ ▲ Unit tests  Orion.Data                           │
+ │ ✓ Unit tests  Orion.Core                                                                       12s │  ╰────────────────────────────────────────────────────╯
+ │ ✓ Build  Orion.Docs                                                                            19s │
+ │ ✓ Build  Orion.Agent                                                                           17s │  ╭─ Artifacts ────────────────────────────────────────╮
+ │ ✓ Build  Orion.Cli                                                                             14s │  │ Orion.Core.4.2.0.nupkg  ○ waiting                  │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────────╯  │ Orion.Data.4.2.0.nupkg  ○ waiting                  │
+                                                                                                         │ Orion.Web.4.2.0.nupkg   ○ waiting                  │
+ ╭─ Pass rate so far ─────────────────────── 90% ─╮ ╭─ Time per step ──────────── in finishing order ─╮  ╰────────────────────────────────────────────────────╯
+ │ 100%│⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠙⡄               │ │ 24s│                                          ⠈ │
+ │     │                          ⠱⡀              │ │    │               ⠠        ⠠      ⠠        ⢀   │
+ │     │                           ⢣⣀⠤⡄           │ │    │             ⠈      ⡀ ⠈      ⠄              │
+ │     │                              ⠘⡄       ⢀⣀ │ │    │                  ⠄        ⠂          ⠂     │
+ │     │                               ⠘⣄⠤⠤⠒⠒⠊⠉⠁  │ │    │                                    ⠂       │
+ │     │                                          │ │    │⡀ ⠄ ⠐ ⢀  ⠄ ⠂                     ⠈          │
+ │     │                                          │ │ 0ms│                                            │
+ │  80%│                                          │ │    └─────────────────────────────────────────── │
+ │     └───────────────────────────────────────── │ │     first                                latest │
+ ╰────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────╯
+ ctrl+c stop                                                                                                         ctrl+c stops after the current step · Logs
