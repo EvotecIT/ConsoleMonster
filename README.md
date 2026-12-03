@@ -111,7 +111,7 @@ $files | Show-ConsoleTable -Property Name, Length, LastWriteTime `
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/EvotecIT/ConsoleMonster/master/Website/static/readme/files-dark.png">
-  <img alt="Sample package artifacts grouped by extension, with fixed sizes and dates" width="499" src="https://raw.githubusercontent.com/EvotecIT/ConsoleMonster/master/Website/static/readme/files-light.png">
+  <img alt="Sample package artifacts grouped by extension, with fixed sizes and dates" width="524" src="https://raw.githubusercontent.com/EvotecIT/ConsoleMonster/master/Website/static/readme/files-light.png">
 </picture>
 
 [Coming from Format-Table](https://consolemonster.dev/guides/format-table/) · [Tables at six widths](https://consolemonster.dev/tables/)
@@ -238,10 +238,10 @@ using ConsoleMonster.Widgets;
 
 Terminal.Write(new StatusList()
     .Add("Restore NuGet packages", StatusKind.Pass, "1.6 s")
-    .Add("Compile ConsoleMonster", StatusKind.Pass, "4.7 s")
+    .Add("Compile Orion", StatusKind.Pass, "4.7 s")
     .Add("Run Pester on PowerShell 7", StatusKind.Warn, "1 skipped")
     .Add("Sign module files", StatusKind.Skip, "skipped")
-    .Add("Pack ConsoleMonster.2.0.0.nupkg", StatusKind.Running)
+    .Add("Pack Orion.2.0.0.nupkg", StatusKind.Running)
     .Add("Publish to PowerShell Gallery", StatusKind.Pending));
 ```
 
@@ -282,7 +282,7 @@ $files | New-ConsoleTable -Property Name, Length, LastWriteTime `
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/EvotecIT/ConsoleMonster/master/Website/static/readme/markdown-dark.png">
-  <img alt="The Markdown table the script printed" width="482" src="https://raw.githubusercontent.com/EvotecIT/ConsoleMonster/master/Website/static/readme/markdown-light.png">
+  <img alt="The Markdown table the script printed" width="490" src="https://raw.githubusercontent.com/EvotecIT/ConsoleMonster/master/Website/static/readme/markdown-light.png">
 </picture>
 
 [Recording and replay](https://consolemonster.dev/docs/recording/) ·

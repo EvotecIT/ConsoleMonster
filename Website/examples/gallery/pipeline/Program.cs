@@ -11,23 +11,23 @@ BuildStep[] steps =
     new("Prepare", "config", "Read Build/project.build.json", 0.4, StatusKind.Pass,
         "Loaded project.build.json (3 projects, version 2.0.X)",
         "Resolved version 2.0.0 from PowerShell Gallery (current 0.0.4)"),
-    new("Prepare", "manifest", "Update ConsoleMonster.psd1", 0.5, StatusKind.Pass,
+    new("Prepare", "manifest", "Update Orion.psd1", 0.5, StatusKind.Pass,
         "ModuleVersion 0.0.4 -> 2.0.0", "CmdletsToExport: 38 binary cmdlets"),
     new("Restore", "restore", "Restore NuGet packages", 1.6, StatusKind.Pass,
         "Restored src\\Orion\\Orion.csproj (in 412 ms)",
         "Restored src\\Orion.Shell\\Orion.Shell.csproj (in 380 ms)"),
-    new("Build", "core-ns", "Compile ConsoleMonster (netstandard2.0)", 1.8, StatusKind.Pass,
-        "ConsoleMonster -> bin\\Release\\netstandard2.0\\ConsoleMonster.dll"),
-    new("Build", "core-fx", "Compile ConsoleMonster (net472)", 1.5, StatusKind.Pass,
-        "ConsoleMonster -> bin\\Release\\net472\\ConsoleMonster.dll"),
-    new("Build", "core-net", "Compile ConsoleMonster (net8.0)", 1.4, StatusKind.Pass,
-        "ConsoleMonster -> bin\\Release\\net8.0\\ConsoleMonster.dll"),
-    new("Build", "ps", "Compile ConsoleMonster.PowerShell", 1.9, StatusKind.Pass,
-        "ConsoleMonster.PowerShell -> bin\\Release\\net472\\ConsoleMonster.PowerShell.dll",
-        "ConsoleMonster.PowerShell -> bin\\Release\\net8.0\\ConsoleMonster.PowerShell.dll"),
+    new("Build", "core-ns", "Compile Orion (netstandard2.0)", 1.8, StatusKind.Pass,
+        "Orion -> bin\\Release\\netstandard2.0\\Orion.dll"),
+    new("Build", "core-fx", "Compile Orion (net472)", 1.5, StatusKind.Pass,
+        "Orion -> bin\\Release\\net472\\Orion.dll"),
+    new("Build", "core-net", "Compile Orion (net8.0)", 1.4, StatusKind.Pass,
+        "Orion -> bin\\Release\\net8.0\\Orion.dll"),
+    new("Build", "ps", "Compile Orion.PowerShell", 1.9, StatusKind.Pass,
+        "Orion.PowerShell -> bin\\Release\\net472\\Orion.PowerShell.dll",
+        "Orion.PowerShell -> bin\\Release\\net8.0\\Orion.PowerShell.dll"),
     new("Test", "xunit", "Run xUnit tests (net472, net8.0)", 3.2, StatusKind.Pass,
-        "Passed!  - Failed: 0, Passed: 286, Skipped: 0 - ConsoleMonster.Tests.dll (net472)",
-        "Passed!  - Failed: 0, Passed: 286, Skipped: 0 - ConsoleMonster.Tests.dll (net8.0)"),
+        "Passed!  - Failed: 0, Passed: 286, Skipped: 0 - Orion.Tests.dll (net472)",
+        "Passed!  - Failed: 0, Passed: 286, Skipped: 0 - Orion.Tests.dll (net8.0)"),
     new("Test", "compatibility", "Run compatibility tests", 2.4, StatusKind.Pass,
         "Tests completed in 2.1s", "Tests Passed: 41, Failed: 0, Skipped: 0"),
     new("Test", "pester7", "Run Pester tests (PowerShell 7.5)", 2.1, StatusKind.Warn,
@@ -36,13 +36,13 @@ BuildStep[] steps =
         "Docs\\Readme.md updated",
         "Docs\\Show-ConsoleTable.md ... Docs\\Invoke-ConsoleDashboard.md"),
     new("Docs", "maml", "Generate en-US MAML help", 0.9, StatusKind.Pass,
-        "en-US\\ConsoleMonster.PowerShell.dll-Help.xml (412 KB)"),
+        "en-US\\Orion.PowerShell.dll-Help.xml (412 KB)"),
     new("Sign", "sign", "Sign module files", 0.3, StatusKind.Skip,
         "SignModule is $false for this build; skipping Authenticode signing"),
-    new("Package", "nupkg", "Pack ConsoleMonster.2.0.0.nupkg", 1.2, StatusKind.Pass,
-        "Successfully created package 'Artefacts\\ProjectBuild\\ConsoleMonster.2.0.0.nupkg'."),
+    new("Package", "nupkg", "Pack Orion.2.0.0.nupkg", 1.2, StatusKind.Pass,
+        "Successfully created package 'Artefacts\\ProjectBuild\\Orion.2.0.0.nupkg'."),
     new("Package", "zip", "Create module archive", 0.8, StatusKind.Pass,
-        "Artefacts\\Packed\\ConsoleMonster-v2.0.0.zip (1.1 MB)"),
+        "Artefacts\\Packed\\Orion-v2.0.0.zip (1.1 MB)"),
     new("Publish", "publish", "Publish to PowerShell Gallery", 0.3, StatusKind.Skip,
         "RunMode is Build; publishing is disabled"),
 };
@@ -81,7 +81,7 @@ for (int i = 0; i < steps.Length; i++)
         i < completed ? steps[i].Result : i == completed ? StatusKind.Running : StatusKind.Pending,
         i < completed ? Duration(steps[i].Seconds) : null);
 KeyValueList module = new KeyValueList("module")
-    .Add("Module", "[bold]ConsoleMonster[/]")
+    .Add("Module", "[bold]Orion[/]")
     .Add("Version", "0.0.4 [muted]→[/] [bold]2.0.0[/]")
     .Add("Frameworks", "netstandard2.0 · net472 · net8.0")
     .Add("PowerShell", "5.1 Desktop · 7.x Core")
@@ -142,7 +142,7 @@ Dashboard dashboard = new Dashboard()
 {
     Content = body,
     Title = "[accent bold]Module build[/]",
-    Subtitle = "Build-Module ConsoleMonster",
+    Subtitle = "Build-Module Orion",
     ShowElapsed = false,
     Footer = ("[muted]Prepare · Restore · Build · Test · Docs · Sign · Package · Publish    Ctrl+C "
         + "stop[/]")

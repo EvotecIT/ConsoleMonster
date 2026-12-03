@@ -57,6 +57,13 @@ namespace SiteFrames.Pages {
             /// <summary>Submits commands at a real interactive prompt, including its implicit output routing.</summary>
             public bool InteractiveSession { get; set; }
 
+            /// <summary>
+            /// Commands the recording types, a key at a time, at a real PowerShell 7 prompt with PSReadLine in a throwaway Git
+            /// repository, after <see cref="Script"/> ran (see <see cref="PromptSession"/>). Like <see cref="Prompt"/>, they belong to
+            /// the recording and are never part of the shown code.
+            /// </summary>
+            public PromptSession.Step[]? Typed { get; set; }
+
             /// <summary>Runs a synthetic live example with the recorder target's logical viewport checkpoints.</summary>
             public bool LogicalCheckpoints { get; set; }
 
@@ -194,6 +201,28 @@ namespace SiteFrames.Pages {
                 InteractiveSession = true,
                 Static = true
             };
+            // The shell prompt in a Git repository: a hint while "dotnet " is typed, a slow command's duration, a failure, and
+            // each earlier prompt collapsed to its status after Enter.
+            yield return new Demo("prompt", "Set-ConsolePrompt", 100, 18) {
+                Script = "prompt.ps1",
+                Typed = new[] {
+                    new PromptSession.Step("git status --short", "README.md"),
+                    new PromptSession.Step("dotnet --version", "10.0.", "dotnet "),
+                    new PromptSession.Step("Start-Sleep -Seconds 3", null),
+                    new PromptSession.Step("git switch release", "invalid")
+                },
+                PosterShare = 1,
+                Fps = 8
+            };
+            // A compiled product module with one generic view for all its types: a capped table with a lifted header, a card
+            // and "never" sentinels, recorded at a real prompt so the views apply as they do for a reader.
+            yield return new Demo("generic-views", "Contoso.Inventory", 130, 40) {
+                Script = "generic-views.ps1",
+                Companions = new[] { "Contoso.Inventory/Contoso.Inventory.psm1", "Contoso.Inventory/Contoso.Inventory.cs" },
+                Session = true,
+                InteractiveSession = true,
+                Static = true
+            };
             yield return new Demo("help", "Show-ConsoleHelp", 100, 50) { CSharpProgram = "help.host.cs", Script = "help.ps1", Session = true, PosterShare = 1 };
             // The document viewer, driven by scripted keys whose pauses become recording holds: tabs, a parameter unfolded,
             // Ctrl+K, find opening a folded example, and a related command's help opened and left again.
@@ -280,6 +309,10 @@ namespace SiteFrames.Pages {
                 text.Append(demo.Arguments).Append('\n').Append(demo.Prompt).Append('\n').Append(demo.Session).Append('\n').Append(demo.Setup);
                 // Progress records and allowed errors change what the run prints.
                 text.Append(demo.ShowProgress ? "\nprogress" : string.Empty).Append(demo.AllowErrors ? "\nerrors" : string.Empty);
+                if (demo.Typed != null) {
+                    foreach (PromptSession.Step step in demo.Typed) { text.Append("\ntyped:").Append(step.Text).Append('|').Append(step.HintAfter).Append('|').Append(step.Done); }
+                    text.Append('\n').Append(Site.ReadText(Path.Combine(site.Tool, "Capture", "PromptSession.cs")));
+                }
             } else if (demo.ProgramArguments != null) {
                 text.Append(Site.ReadText(Script(site, demo.CSharpProgram!))).Append('\n');
                 foreach (string companion in Companions(site, demo)) {
@@ -384,7 +417,9 @@ namespace SiteFrames.Pages {
                 List<OutputChunk> chunks;
                 string? nativeRecording = null;
                 Action<string>? recorded = demo.Static || demo.Session ? text => nativeRecording = text : null;
-                if (demo.Script != null) {
+                if (demo.Typed != null) {
+                    chunks = PromptSession.Record(site, Script(site, demo.Script!), demo.Width, demo.Height, demo.Typed, "orion");
+                } else if (demo.Script != null) {
                     // A fresh temporary folder per run: a script may write there (the record demo does), and nothing is left.
                     string temp = Path.Combine(Path.GetTempPath(), "cmsite-demo-temp-" + Guid.NewGuid().ToString("N").Substring(0, 12));
                     Directory.CreateDirectory(temp);

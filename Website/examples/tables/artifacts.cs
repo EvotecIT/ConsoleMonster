@@ -4,10 +4,10 @@ using ConsoleMonster.Widgets;
 
 // Relative dates are measured from a fixed time, so this example prints the same every day.
 DateTimeOffset now = new DateTimeOffset(2026, 10, 16, 14, 30, 0, TimeSpan.FromHours(2));
-const string Root = @"D:\Builds\ConsoleMonster\Packed\";
+const string Root = @"D:\Builds\Orion\Packed\";
 Table table = new Table()
 {
-    Title = "[bold]Build artifacts[/] [muted]· ConsoleMonster 2.0.0[/]",
+    Title = "[bold]Build artifacts[/] [muted]· Orion 2.0.0[/]",
     ShowTotals = true,
     MaxRows = 5,
     TotalRowCount = 1234,
@@ -48,18 +48,18 @@ Table table = new Table()
     c.Overflow = ColumnOverflow.Truncate;
     c.MaxWidth = 14;
 });
-table.Values("ConsoleMonster.2.0.0.nupkg", "NuGet", 1_482_113L, TimeSpan.FromSeconds(48.2),
-    now.AddMinutes(-12), Root + "ConsoleMonster.2.0.0.nupkg", "9f2c4e81a7d03b6e");
+table.Values("Orion.2.0.0.nupkg", "NuGet", 1_482_113L, TimeSpan.FromSeconds(48.2),
+    now.AddMinutes(-12), Root + "Orion.2.0.0.nupkg", "9f2c4e81a7d03b6e");
 // <more>
-table.Values("ConsoleMonster.2.0.0.snupkg", "Symbols", 402_331L, TimeSpan.FromSeconds(3.1),
-    now.AddMinutes(-12), Root + "ConsoleMonster.2.0.0.snupkg", "41ab09cd77e2f310");
-table.Values("ConsoleMonster-2.0.0.zip", "Module", 2_904_576L, TimeSpan.FromSeconds(11.7),
-    now.AddMinutes(-11), Root + "ConsoleMonster-2.0.0.zip", "c0ffee4251de9a07");
-table.Values("ConsoleMonster.PowerShell.dll", "Binary", 188_416L, TimeSpan.FromSeconds(22.9),
-    now.AddHours(-3), @"D:\Builds\ConsoleMonster\Release\net8.0\ConsoleMonster.PowerShell.dll",
+table.Values("Orion.2.0.0.snupkg", "Symbols", 402_331L, TimeSpan.FromSeconds(3.1),
+    now.AddMinutes(-12), Root + "Orion.2.0.0.snupkg", "41ab09cd77e2f310");
+table.Values("Orion-2.0.0.zip", "Module", 2_904_576L, TimeSpan.FromSeconds(11.7),
+    now.AddMinutes(-11), Root + "Orion-2.0.0.zip", "c0ffee4251de9a07");
+table.Values("Orion.PowerShell.dll", "Binary", 188_416L, TimeSpan.FromSeconds(22.9),
+    now.AddHours(-3), @"D:\Builds\Orion\Release\net8.0\Orion.PowerShell.dll",
     "77aa13f9b2c46e5d");
-table.Values("en-US\\ConsoleMonster-help.xml", "Help", 96_210L, TimeSpan.FromSeconds(6.4),
-    now.AddDays(-2), Root + @"en-US\ConsoleMonster-help.xml", "0be4d29c6a1f8873");
+table.Values("en-US\\Orion-help.xml", "Help", 96_210L, TimeSpan.FromSeconds(6.4),
+    now.AddDays(-2), Root + @"en-US\Orion-help.xml", "0be4d29c6a1f8873");
 table.Values("Docs.zip", "Docs", 51_302L, TimeSpan.FromSeconds(1.2), now.AddDays(-9),
     Root + "Docs.zip", "5d6e7f8091a2b3c4");
 // </more>

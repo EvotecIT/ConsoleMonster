@@ -1,0 +1,9 @@
+{
+  "about": "Captures the SiteFrames capture command does not make yet, with how each was made. The site check reports them when they are older than the current release but does not fail the release refresh on them; give each a capture recipe and remove it from this list.",
+  "captures": {
+    "recording/session.cast": "examples/recording/record-session.ps1 (Show-ConsolePresentation of examples/recording/demo.ps1)",
+    "recording/command.cast": "examples/recording/record-command.ps1 (Invoke-ConsoleRecording)",
+    "fullscreen/service-browser.cast": "an Invoke-ConsoleRecording session of the service-browser gallery program",
+    "fullscreen/service-browser-ssh.cast": "an Invoke-ConsoleRecording session of the service-browser gallery program over SSH"
+  }
+}

@@ -72,8 +72,17 @@ namespace SiteFrames.Pages {
             yield return new Run("everyday-commands", "rich", PowerShellRunner.Environment("dark"), PowerShellHost.All) { InteractiveSession = true, WindowsOnly = true, SetupFile = "EverydayWindows.ps1" };
             yield return new Run("everyday-commands", "light", PowerShellRunner.Environment("light"), PowerShellHost.All) { InteractiveSession = true, WindowsOnly = true, SetupFile = "EverydayWindows.ps1" };
             // Summary lines under default views and a recursive listing as one tree, typed at the prompt.
-            yield return new Run("everyday-summaries", "rich", PowerShellRunner.Environment("dark"), new[] { PowerShellHost.Core }) { InteractiveSession = true };
+            // The script replaces a "release" folder under TEMP (macOS and Linux use /tmp). On Windows that is a folder of the
+            // capture's own, with one fixed path on every host, so the producing machine's temp path stays out of the capture,
+            // the source stamp is the same everywhere, and the script never replaces another program's folder.
+            Dictionary<string, string?> summaries = PowerShellRunner.Environment("dark");
+            summaries["TEMP"] = @"C:\Temp\ConsoleMonster";
+            summaries["TMP"] = @"C:\Temp\ConsoleMonster";
+            if (CapturePlatforms.Capturing && OperatingSystem.IsWindows()) { Directory.CreateDirectory(@"C:\Temp\ConsoleMonster"); }
+            yield return new Run("everyday-summaries", "rich", summaries, new[] { PowerShellHost.Core }) { InteractiveSession = true };
             // Administration commands (path lists, drives, the OS, updates, features, firewall rules, a web response and a hash).
+            // Registry views and secret masking, on an invented key under HKCU that the script removes again.
+            yield return new Run("everyday-registry", "rich", PowerShellRunner.Environment("dark"), new[] { PowerShellHost.Core }) { InteractiveSession = true, WindowsOnly = true };
             yield return new Run("everyday-admin", "rich", PowerShellRunner.Environment("dark"), new[] { PowerShellHost.Core }) { InteractiveSession = true, SetupFile = "EverydayAdmin.ps1" };
             // Another module's command before and after registering a view with a summary.
             yield return new Run("restyle-commands", "rich", PowerShellRunner.Environment("dark"), new[] { PowerShellHost.Core }) { InteractiveSession = true };

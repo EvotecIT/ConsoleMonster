@@ -72,6 +72,7 @@ namespace SiteFrames.Pages {
             yield return new Run("pipeline-csharp", "dotnet run", site => Dotnet("pipeline", string.Empty, 110, 32, PowerShellRunner.Environment("dark")), 110, 32, site => Program(site, "pipeline", string.Empty, 110, 32));
             yield return new Run("pipeline-ps7", "Example-BuildPipeline.ps1", site => PowerShellRunner.Run(site, PowerShellHost.Core, PipelineScript(site), 110, 32, PowerShellRunner.Environment("dark"), recordCheckpoints: true), 110, 32, site => PipelineSource(site, "ps7"));
             yield return new Run("pipeline-ps5", "Example-BuildPipeline.ps1", site => PowerShellRunner.Run(site, PowerShellHost.Desktop, PipelineScript(site), 110, 32, PowerShellRunner.Environment("dark"), recordCheckpoints: true), 110, 32, site => PipelineSource(site, "ps5"));
+            yield return new Run("checks", "dotnet run", site => Dotnet("checks", string.Empty, 120, 34, PowerShellRunner.Environment("dark")), 120, 34, site => Program(site, "checks", string.Empty, 120, 34));
             yield return new Run("stress", "dotnet run -- 12", site => Dotnet("stress", "12", 120, 40, PowerShellRunner.Environment("dark")), 120, 40, site => Program(site, "stress", "12", 120, 40));
             yield return new Run("assessment", "dotnet run -- assessment-run.jsonl 2", site => Dotnet("replay", "assessment-run.jsonl 2", 120, 36, PowerShellRunner.Environment("dark")), 120, 36, site => Program(site, "replay", "assessment-run.jsonl 2", 120, 36));
             yield return new Run("assessment-compact", "dotnet run -- assessment-run.jsonl 2", site => Dotnet("replay", "assessment-run.jsonl 2", 64, 30, PowerShellRunner.Environment("dark")), 64, 30, site => Program(site, "replay", "assessment-run.jsonl 2", 64, 30));
@@ -98,7 +99,7 @@ namespace SiteFrames.Pages {
         public static void Capture(Site site) {
             _work = Path.Combine(Path.GetTempPath(), "cmsite-live-" + Guid.NewGuid().ToString("N").Substring(0, 12));
             try {
-                foreach (string program in new[] { "pipeline", "stress", "replay" }) {
+                foreach (string program in new[] { "pipeline", "stress", "replay", "checks" }) {
                     CSharpRunner.Build(ProgramPath(site, program), Work);
                 }
                 File.WriteAllText(Path.Combine(Work, "assessment-run.jsonl"), AssessmentRecording(), new System.Text.UTF8Encoding(false));
@@ -158,6 +159,12 @@ namespace SiteFrames.Pages {
             // The same program as the assessment, in a narrower window: its code is the assessment's.
             compact["sourceOf"] = "assessment";
             live["assessmentCompact"] = compact;
+
+            // An assessment run hosted by RunDashboard: workers, the category x target map and every outcome.
+            JsonObject checks = FromCast(site, "checks", "C#", "dotnet run", 8, 0.97);
+            Source(checks, Site.ReadText(ProgramPath(site, "checks")), "csharp", "Program.cs");
+            SourceStyles.Add(site, checks, ProgramPath(site, "checks"));
+            live["checks"] = checks;
 
             // Recorded runs.
             JsonObject pipeline = new JsonObject {

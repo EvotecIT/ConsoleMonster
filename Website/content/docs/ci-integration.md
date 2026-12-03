@@ -66,6 +66,12 @@ Automatic annotations stop at ten per run or output pipeline, followed by one li
 
 {{< cm-demo id="threads-ci" heading="h2" >}}
 
+## A heartbeat for long runs
+
+A CI log shows nothing while a long, quiet step runs, so a hung job and a slow one look the same. `ProgressHeartbeat` writes one line every so many items or every interval (30 seconds by default), whichever comes first: `Tests: 300/450 (67%) · 2 failed · 00:00:57`. `Invoke-ConsolePester` writes it in stream output: in the console host a timer writes it during a long test too, while other hosts (jobs, remoting) check it as each test ends, so one long test there stays quiet until it finishes. In Azure Pipelines it also moves the task's progress bar (GitHub Actions and GitLab have no progress command). The run then ends with the same summary the job summary carries: counts by file, the failures with their messages, the error that is not a failure, and the skips.
+
+{{< cm-frame id="ci-heartbeat" caption="A test run of 450 tests with a heartbeat every 150, then the closing summary. The job summary on GitHub or Azure gets the same columns as Markdown." >}}
+
 ## In C#
 
 The static `ContinuousIntegration` class has the same three operations, with the same detection and fallbacks:

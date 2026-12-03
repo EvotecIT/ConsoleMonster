@@ -65,6 +65,21 @@ namespace SiteFrames.Capture {
             return parity;
         }
 
+        /// <summary>
+        /// What a host drew for a script captured with <see cref="Capture"/> under a profile variant, for pages that show the
+        /// PowerShell output itself; a missing or stale capture is reported as a problem.
+        /// </summary>
+        public static CellBuffer? Captured(Site site, string area, string id, int width, PowerShellHost host, string? variant, Dictionary<string, string?> environment, List<string> problems) {
+            string path = CapturePath(site, area, id, host, variant);
+            if (!File.Exists(path)) {
+                problems.Add(Path.GetRelativePath(site.Captures, path).Replace(Path.DirectorySeparatorChar, '/') + " is missing; run the capture command for the " + area + " area.");
+                return null;
+            }
+            string? stale = Stamps.Check(site, path, Stamp(site, area, id, width, host, environment), area);
+            if (stale != null) { problems.Add(stale); }
+            return Parity.Transcript(File.ReadAllBytes(path), width, 80);
+        }
+
         /// <summary>What a host drew for a script, as a frame (for pages that show PowerShell output itself).</summary>
         public static CellBuffer? Output(Site site, string area, string id, int width, PowerShellHost host) {
             string path = CapturePath(site, area, id, host);

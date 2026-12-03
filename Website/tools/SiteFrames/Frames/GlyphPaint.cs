@@ -5,7 +5,8 @@ using System.Text;
 
 namespace SiteFrames.Frames {
     /// <summary>
-    /// CSS that paints box drawing (U+2500-257F), block elements (U+2580-259F) and braille (U+2801-28FF) on the cell grid.
+    /// CSS that paints box drawing (U+2500-257F), block elements (U+2580-259F), braille (U+2801-28FF) and the Powerline
+    /// separators the shell prompt uses (U+E0B0-E0B7, which web fonts do not carry) on the cell grid.
     /// Fonts draw these characters at different weights and heights, and many leave gaps between rows; painting them as
     /// cell backgrounds makes borders join, bars meet and charts line up in every browser. The character itself stays in
     /// the text (with a transparent fill), so copying a frame gives the same text the terminal showed.
@@ -61,7 +62,7 @@ namespace SiteFrames.Frames {
         }
 
         public static bool Has(char c) {
-            return (c >= '─' && c <= '▟') || (c > '⠀' && c <= '⣿');
+            return (c >= '─' && c <= '▟') || (c > '⠀' && c <= '⣿') || (c >= '\uE0B0' && c <= '\uE0B7');
         }
 
         public static string Rule(char c) {
@@ -70,6 +71,9 @@ namespace SiteFrames.Frames {
             }
             if (c >= '▀' && c <= '▟') {
                 return BlockRule(c);
+            }
+            if (c >= '\uE0B0' && c <= '\uE0B7') {
+                return Powerline(c - '\uE0B0');
             }
             return BrailleRule(c - 0x2800);
         }
@@ -212,6 +216,22 @@ namespace SiteFrames.Frames {
         private static string Diagonal(int which) {
             string[] paths = { "M10 0L0 20", "M0 0L10 20", "M10 0L0 20M0 0L10 20" };
             return Mask(paths[which]);
+        }
+
+        // Powerline separators: solid and thin triangles (E0B0-E0B3) and half circles (E0B4-E0B7), pointing right then left.
+        private static string Powerline(int which) {
+            string[] paths = {
+                "M0 0L10 10L0 20Z", "M0 0L10 10L0 20", "M10 0L0 10L10 20Z", "M10 0L0 10L10 20",
+                "M0 0A10 10 0 0 1 0 20Z", "M0 0A10 10 0 0 1 0 20", "M10 0A10 10 0 0 0 10 20Z", "M10 0A10 10 0 0 0 10 20"
+            };
+            return which % 2 == 0 ? Mask(paths[which], true) : Mask(paths[which]);
+        }
+
+        private static string Mask(string path, bool filled) {
+            if (!filled) { return Mask(path); }
+            string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 20' preserveAspectRatio='none'><path d='" + path + "' fill='black'/></svg>";
+            string url = "url(\"data:image/svg+xml," + Uri.EscapeDataString(svg).Replace("%20", " ").Replace("%27", "'").Replace("%2F", "/").Replace("%3D", "=").Replace("%3A", ":") + "\")";
+            return "background-color:currentColor;-webkit-mask:" + url + " 0 0/100% 100% no-repeat;mask:" + url + " 0 0/100% 100% no-repeat";
         }
 
         private static string Mask(string path) {

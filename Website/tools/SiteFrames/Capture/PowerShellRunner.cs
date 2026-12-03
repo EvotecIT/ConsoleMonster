@@ -82,31 +82,11 @@ namespace SiteFrames.Capture {
         public static List<OutputChunk> Run(Site site, PowerShellHost host, string script, int width, int height, Dictionary<string, string?> environment, string? workingDirectory = null, TimeSpan? timeout = null, bool allowErrors = false, bool showProgress = false, string? arguments = null, string? prompt = null, bool interactive = false, bool session = false, string? setup = null, bool recordCheckpoints = false, Action<string>? recording = null, bool hostedOutput = false, bool interactiveSession = false) {
             if (interactiveSession && (!session || recordCheckpoints || hostedOutput)) { throw new ArgumentException("Interactive sessions need typed-session capture without a hosted output sink."); }
             string runner = Path.Combine(Path.GetTempPath(), "cmsite-runner-" + Path.GetFileNameWithoutExtension(script) + "-" + host.Id + "-" + Guid.NewGuid().ToString("N") + ".ps1");
-            string modules = ModuleLinkRoot(site);
             string directory = workingDirectory ?? Path.GetDirectoryName(script)!;
             StringBuilder sb = new StringBuilder();
             sb.Append(allowErrors ? "$ErrorActionPreference = 'Continue'\n" : "$ErrorActionPreference = 'Stop'\n");
             sb.Append(showProgress ? "$ProgressPreference = 'Continue'\n" : "$ProgressPreference = 'SilentlyContinue'\n");
-            sb.Append("[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)\n");
-            // Built-in formatting (Format-Table) follows the thread culture; pin it like CONSOLEMONSTER_CULTURE pins ConsoleMonster.
-            sb.Append("[System.Threading.Thread]::CurrentThread.CurrentCulture = [System.Globalization.CultureInfo]::GetCultureInfo('en-US')\n");
-            sb.Append("[System.Threading.Thread]::CurrentThread.CurrentUICulture = [System.Globalization.CultureInfo]::GetCultureInfo('en-US')\n");
-            // Scripts import the module by name, as a reader's copy does; the link first on PSModulePath makes that name load
-            // this repository's build. The check stops a capture that would record an installed version instead.
-            if (host == PowerShellHost.Desktop) {
-                // A capture started from PowerShell 7 inherits its module folders; Windows PowerShell must autoload its own
-                // Microsoft.PowerShell.* modules (Get-Acl) instead of the PowerShell 7 copies.
-                sb.Append("$env:PSModulePath = (@($env:PSModulePath -split ';') | Where-Object { $_ -and $_ -notmatch '\\\\PowerShell\\\\7|\\\\Documents\\\\PowerShell\\\\' }) -join ';'\n");
-            }
-            sb.Append("$env:PSModulePath = '").Append(modules.Replace("'", "''")).Append("' + [IO.Path]::PathSeparator + $env:PSModulePath\n");
-            sb.Append("Import-Module ConsoleMonster -Force\n");
-            sb.Append("$cmdlets = (Get-Command Show-Console -ErrorAction SilentlyContinue).DLL\n");
-            // The module loader may report the binary through the link or by its real path in this checkout; both are this build.
-            string binaries = Path.GetFullPath(Path.Combine(site.Repository, "ConsoleMonster.PowerShell"));
-            sb.Append("if (@(Get-Module ConsoleMonster).Count -ne 1 -or -not $cmdlets -or -not ($cmdlets.StartsWith('").Append(modules.Replace("'", "''"))
-                .Append("', [StringComparison]::OrdinalIgnoreCase) -or $cmdlets.StartsWith('").Append(binaries.Replace("'", "''"))
-                .Append("', [StringComparison]::OrdinalIgnoreCase))) { throw 'ConsoleMonster did not load from this repository (build ConsoleMonster.PowerShell first)' }\n");
-            sb.Append("Set-Location -LiteralPath '").Append(directory.Replace("'", "''")).Append("'\n");
+            AppendPreamble(sb, site, host, directory);
             if (prompt != null) {
                 sb.Append("Write-Host '$ ").Append(prompt.Replace("'", "''")).Append("' -ForegroundColor Yellow\n");
                 sb.Append("Start-Sleep -Milliseconds 900\n");
@@ -146,6 +126,32 @@ namespace SiteFrames.Capture {
             } finally {
                 File.Delete(runner);
             }
+        }
+
+        /// <summary>The runner lines every capture shares: UTF-8 output, the en-US culture, this repository's module first on
+        /// PSModulePath (checked) and the script's folder.</summary>
+        internal static void AppendPreamble(StringBuilder sb, Site site, PowerShellHost host, string directory) {
+            string modules = ModuleLinkRoot(site);
+            sb.Append("[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)\n");
+            // Built-in formatting (Format-Table) follows the thread culture; pin it like CONSOLEMONSTER_CULTURE pins ConsoleMonster.
+            sb.Append("[System.Threading.Thread]::CurrentThread.CurrentCulture = [System.Globalization.CultureInfo]::GetCultureInfo('en-US')\n");
+            sb.Append("[System.Threading.Thread]::CurrentThread.CurrentUICulture = [System.Globalization.CultureInfo]::GetCultureInfo('en-US')\n");
+            // Scripts import the module by name, as a reader's copy does; the link first on PSModulePath makes that name load
+            // this repository's build. The check stops a capture that would record an installed version instead.
+            if (host == PowerShellHost.Desktop) {
+                // A capture started from PowerShell 7 inherits its module folders; Windows PowerShell must autoload its own
+                // Microsoft.PowerShell.* modules (Get-Acl) instead of the PowerShell 7 copies.
+                sb.Append("$env:PSModulePath = (@($env:PSModulePath -split ';') | Where-Object { $_ -and $_ -notmatch '\\\\PowerShell\\\\7|\\\\Documents\\\\PowerShell\\\\' }) -join ';'\n");
+            }
+            sb.Append("$env:PSModulePath = '").Append(modules.Replace("'", "''")).Append("' + [IO.Path]::PathSeparator + $env:PSModulePath\n");
+            sb.Append("Import-Module ConsoleMonster -Force\n");
+            sb.Append("$cmdlets = (Get-Command Show-Console -ErrorAction SilentlyContinue).DLL\n");
+            // The module loader may report the binary through the link or by its real path in this checkout; both are this build.
+            string binaries = Path.GetFullPath(Path.Combine(site.Repository, "ConsoleMonster.PowerShell"));
+            sb.Append("if (@(Get-Module ConsoleMonster).Count -ne 1 -or -not $cmdlets -or -not ($cmdlets.StartsWith('").Append(modules.Replace("'", "''"))
+                .Append("', [StringComparison]::OrdinalIgnoreCase) -or $cmdlets.StartsWith('").Append(binaries.Replace("'", "''"))
+                .Append("', [StringComparison]::OrdinalIgnoreCase))) { throw 'ConsoleMonster did not load from this repository (build ConsoleMonster.PowerShell first)' }\n");
+            sb.Append("Set-Location -LiteralPath '").Append(directory.Replace("'", "''")).Append("'\n");
         }
 
         /// <summary>

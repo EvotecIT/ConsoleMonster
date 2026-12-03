@@ -51,4 +51,12 @@ if ($null -ne $PublishGitHub) { $invokeParams.PublishGitHub = $PublishGitHub }
 if ($null -ne $Plan) { $invokeParams.Plan = $Plan }
 if ($PlanPath) { $invokeParams.PlanPath = $PlanPath }
 
+# A release needs its changelog entries before it publishes; afterwards they move into the version's own section.
+$changelogScript = Join-Path $PSScriptRoot 'Update-Changelog.ps1'
+if ($invokeParams.PublishNuget -or $invokeParams.PublishGitHub) { & $changelogScript -Check }
+
 Invoke-ProjectBuild @invokeParams -ExitCode
+if (($invokeParams.PublishNuget -or $invokeParams.PublishGitHub) -and $?) {
+    # The build wrote the published version into the module manifest through its version bindings.
+    & $changelogScript
+}

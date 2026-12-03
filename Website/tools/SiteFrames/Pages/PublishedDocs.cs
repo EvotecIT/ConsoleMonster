@@ -1,0 +1,175 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace SiteFrames.Pages {
+    /// <summary>
+    /// Pages written from documents under <c>Docs/</c>, so each text has one home: the document in the repository, with
+    /// the page adding its front matter, the figures and recordings that show it, and what to read next. Links between
+    /// documents become site links (<see cref="Changelog.Published"/>) or GitHub links. Never edit the generated pages.
+    /// </summary>
+    internal static class PublishedDocs {
+        private sealed class Page {
+            public Page(string source, string target, string frontMatter, string next) {
+                Source = source;
+                Target = target;
+                FrontMatter = frontMatter;
+                Next = next;
+            }
+
+            public string Source { get; }
+            public string Target { get; }
+            public string FrontMatter { get; }
+            public string Next { get; }
+
+            /// <summary>The <c>##</c> section of the document to publish (its <c>###</c> parts become the page's sections), or null for all of it.</summary>
+            public string? Section { get; set; }
+
+            /// <summary>Whether <see cref="Lead"/> opens the page instead of following the document's introduction.</summary>
+            public bool LeadFirst { get; set; }
+
+            /// <summary>Markdown placed before the document's first paragraph.</summary>
+            public string? Lead { get; set; }
+
+            /// <summary>Markdown placed after the paragraph that follows a heading (keyed by the heading's text).</summary>
+            public Dictionary<string, string> After { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
+        }
+
+        private static IEnumerable<Page> Pages() {
+            yield return new Page("Docs/Migrating-to-3.0.md", "content/guides/migrating-to-3.md",
+                "title: Migrating to 3.0\n" +
+                "description: \"Every rename in ConsoleMonster 3.0: fluent children, declared callbacks, Save and Render, ThemeMode, Tone and Icon. PowerShell scripts are mostly unaffected.\"\n" +
+                "slug: migrating-to-3\n" +
+                "card: three-fluent\n" +
+                "order: 9\n" +
+                "group: from\n" +
+                "summary: \"Move C# code from 2.x to 3.0: what each fluent method is called now, and the few PowerShell parameters that changed.\"\n",
+                "- [What's new](/docs/whats-new/): every release since 2.1, with what each one added and fixed.\n" +
+                "- [C# styles](/docs/csharp-styles/): initializers, fluent chains and the `Ui` entry point side by side.\n" +
+                "- [API parity](/docs/api-parity/): how each cmdlet parameter maps to a C# property and a fluent call.\n");
+
+            Page prompt = new Page("Docs/Shell-Prompt.md", "content/docs/prompt.md",
+                "title: Shell prompt\n" +
+                "description: \"A themed PowerShell prompt with Plain, Powerline and Diamond presets, Git and toolchain segments, transient prompts and hints as you type.\"\n" +
+                "slug: prompt\n" +
+                "card: prompt-presets\n" +
+                "order: 56\n" +
+                "group: shells\n" +
+                "apis: [Set-ConsolePrompt, Show-ConsolePrompt, Get-ConsolePrompt, ShellPrompt]\n" +
+                "chips: [PowerShell, prompt, Git]\n" +
+                "summary: \"Configure the prompt's segments and style, preview the presets, and keep only what you need in scrollback.\"\n",
+                "- [Everyday formatting](/docs/everyday-formatting/): the other features `Enable-ConsoleFormatting` installs.\n" +
+                "- [Themes](/docs/themes/): the colours the prompt's segments take.\n" +
+                "- [Hosts and CI](/docs/hosts-and-ci/): where terminal features such as shell integration are available.\n");
+            prompt.Lead =
+                "{{< cm-demo id=\"prompt\" heading=\"A prompt session in a Git repository\" autoplay=\"true\" >}}\n\n" +
+                "## Install\n\n" +
+                "1. Install the module once: `Install-Module ConsoleMonster -Scope CurrentUser`.\n" +
+                "2. Add these lines to your profile (`notepad $PROFILE`), choosing the preset and segments you want:\n\n" +
+                "   ```powershell\n" +
+                "   Import-Module ConsoleMonster\n" +
+                "   Set-ConsolePrompt -Preset Powerline -Transient time -Hints\n" +
+                "   Enable-ConsoleFormatting -Include Prompt\n" +
+                "   ```\n\n" +
+                "3. Open a new PowerShell window. `Disable-ConsoleFormatting -Feature Prompt` puts your previous prompt back.\n\n" +
+                "## Presets and styles\n\n" +
+                "`Show-ConsolePrompt -Preset *` draws every built-in preset with sample values, so you can compare them before you choose. Each preset is a style: Plain spaces its segments, Powerline joins solid segments with triangular separators, and Diamond rounds their caps. Fonts without Powerline symbols get the same layout from the Basic and ASCII glyph tiers.\n\n" +
+                "{{< cm-frame id=\"prompt-presets\" caption=\"Show-ConsolePrompt -Preset * in PowerShell 7, 100 columns, Full glyphs.\" >}}\n\n" +
+                "{{< cm-frame ids=\"prompt-presets-basic,prompt-presets-ascii\" script=\"false\" caption=\"The same presets with CONSOLEMONSTER_GLYPHS=basic and ascii, for fonts without Powerline symbols.\" >}}\n\n" +
+                "## Configure segments\n\n" +
+                "`Set-ConsolePrompt` without `-Save` changes the current session, and `Show-ConsolePrompt` without `-Preset` previews it.\n\n" +
+                "{{< cm-frame id=\"prompt-segments\" caption=\"A compact Powerline prompt with optional .NET, Kubernetes and battery segments, previewed with sample values.\" >}}\n";
+            yield return prompt;
+
+            Page views = new Page("Docs/Module-Views.md", "content/docs/product-views.md",
+                "title: Product module views\n" +
+                "description: \"One generic console view for every type a compiled PowerShell module returns: tables or cards chosen from the records, row limits, units and sentinels.\"\n" +
+                "slug: product-views\n" +
+                "card: generic-views\n" +
+                "order: 57\n" +
+                "group: shells\n" +
+                "apis: [DefaultDisplay.RegisterModule, RegisterGenericView, DefaultDisplayUnit]\n" +
+                "chips: [PowerShell, Modules, Views]\n" +
+                "summary: \"Register one generic view for a product module's namespaces and let every result type read well in the console.\"\n",
+                "- [Custom views](/docs/custom-views/): register a view for one type, or ship views as data beside a module.\n" +
+                "- [Everyday formatting](/docs/everyday-formatting/): the views PowerShell's own commands get.\n" +
+                "- [Recording](/docs/recording/): record a session that uses these views.\n") {
+                Section = "Product module integration",
+                LeadFirst = true
+            };
+            views.Lead =
+                "{{< cm-since text=\"RegisterGenericView\" >}}\n\n" +
+                "{{< cm-demo id=\"generic-views\" heading=\"A product module with one generic view\" autoplay=\"true\" >}}\n";
+            yield return views;
+        }
+
+        private static readonly Regex Link = new Regex(@"\]\((?<u>[^)\s]+)\)", RegexOptions.CultureInvariant);
+
+        public static void Render(Site site) {
+            foreach (Page page in Pages()) {
+                string source = Path.Combine(site.Repository, page.Source.Replace('/', Path.DirectorySeparatorChar));
+                string[] lines = Site.ReadText(source).Split('\n');
+                if (page.Section != null) { lines = Section(lines, page.Section); }
+                StringBuilder body = new StringBuilder();
+                int start = 0;
+                // The document's title is the page's title.
+                if (lines.Length > 0 && lines[0].StartsWith("# ", StringComparison.Ordinal)) { start = 1; }
+                while (start < lines.Length && lines[start].Trim().Length == 0) { start++; }
+                bool fenced = false;
+                bool leadWritten = page.Lead == null;
+                if (page.LeadFirst && page.Lead != null) { body.Append(page.Lead).Append(Environment.NewLine[^1]); leadWritten = true; }
+                string? pendingAfter = null;
+                for (int i = start; i < lines.Length; i++) {
+                    string line = lines[i];
+                    if (line.StartsWith("```", StringComparison.Ordinal)) { fenced = !fenced; }
+                    if (!fenced && line.StartsWith("## ", StringComparison.Ordinal)) {
+                        if (pendingAfter != null) { body.Append(pendingAfter).Append('\n'); pendingAfter = null; }
+                        if (!leadWritten) { body.Append(page.Lead).Append('\n'); leadWritten = true; }
+                        page.After.TryGetValue(line.Substring(3).Trim(), out pendingAfter);
+                    }
+                    if (!fenced) { line = Link.Replace(line, m => "](" + Changelog.Url(Relative(page.Source, m.Groups["u"].Value)) + ")"); }
+                    body.Append(line).Append('\n');
+                    if (!fenced && pendingAfter != null && line.Trim().Length == 0 && i > 0 && lines[i - 1].Trim().Length > 0 && !lines[i - 1].StartsWith("## ", StringComparison.Ordinal)) {
+                        body.Append(pendingAfter).Append('\n');
+                        pendingAfter = null;
+                    }
+                }
+                if (pendingAfter != null) { body.Append('\n').Append(pendingAfter).Append('\n'); }
+                if (!leadWritten) { body.Append('\n').Append(page.Lead).Append('\n'); }
+                string text = "---\n" + page.FrontMatter + "---\n\n<!-- Generated by SiteFrames render from " + page.Source + "; edit that document. -->\n"
+                    + body.ToString().TrimEnd('\n') + "\n\n## Next\n\n" + page.Next;
+                site.Write(Path.Combine(site.Website, page.Target.Replace('/', Path.DirectorySeparatorChar)), text);
+            }
+        }
+
+        // The lines under a ## heading up to the next ## heading, outside code, with its ### headings raised to ##.
+        private static string[] Section(string[] lines, string heading) {
+            List<string> result = new List<string>();
+            bool inside = false;
+            bool fenced = false;
+            foreach (string line in lines) {
+                if (line.StartsWith("```", StringComparison.Ordinal)) { fenced = !fenced; }
+                if (!fenced && line.StartsWith("## ", StringComparison.Ordinal)) {
+                    if (inside) { break; }
+                    inside = line.Substring(3).Trim() == heading;
+                    continue;
+                }
+                if (inside) { result.Add(!fenced && line.StartsWith("### ", StringComparison.Ordinal) ? line.Substring(1) : line); }
+            }
+            if (result.Count == 0) { throw new InvalidDataException("The document has no '## " + heading + "' section."); }
+            return result.ToArray();
+        }
+
+        // A link in a document relative to that document, as a repository path (Docs/X.md) or left as it is.
+        private static string Relative(string document, string url) {
+            if (url.Contains("://", StringComparison.Ordinal) || url.StartsWith("#", StringComparison.Ordinal) || url.StartsWith("/", StringComparison.Ordinal)) { return url; }
+            string folder = Path.GetDirectoryName(document.Replace('/', Path.DirectorySeparatorChar)) ?? string.Empty;
+            string combined = Path.GetFullPath(Path.Combine("/" + folder, url.Split('#')[0])).Replace('\\', '/');
+            int root = combined.IndexOf(":/", StringComparison.Ordinal);
+            combined = (root >= 0 ? combined.Substring(root + 2) : combined.TrimStart('/'));
+            return combined + (url.Contains('#') ? url.Substring(url.IndexOf('#')) : string.Empty);
+        }
+    }
+}

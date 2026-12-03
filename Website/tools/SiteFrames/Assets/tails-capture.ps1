@@ -25,7 +25,7 @@ $recording = ([ConsoleMonster.Terminal].Assembly.GetType('ConsoleMonster.Session
 $recording.InProcess = $true
 $recording.Width = $Columns
 $recording.Height = 12
-$recording.Path = $env:SITEFRAMES_OUTPUT_RECORDING
+$recording.RecordingPath = $env:SITEFRAMES_OUTPUT_RECORDING
 $recorder = ([ConsoleMonster.Terminal].Assembly.GetType('ConsoleMonster.Sessions.SessionRecorder', $true))::Start($recording)
 try {
     $recorder.CaptureOutput($target.Output)

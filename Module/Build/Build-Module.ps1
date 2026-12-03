@@ -15,6 +15,10 @@ param(
 
 Import-Module PSPublishModule -Force -ErrorAction Stop
 
+# A release needs its changelog entries before it publishes; afterwards they move into the version's own section.
+$ChangelogScript = [IO.Path]::Combine($PSScriptRoot, '..', '..', 'Build', 'Update-Changelog.ps1')
+if ($RunMode -eq 'Publish') { & $ChangelogScript -Check }
+
 # The package takes root files from the module folder only ('License*' below), and LICENSE lives at the repository root.
 $ModuleLicensePath = [IO.Path]::Combine($PSScriptRoot, '..', 'LICENSE')
 Copy-Item -LiteralPath ([IO.Path]::Combine($PSScriptRoot, '..', '..', 'LICENSE')) -Destination $ModuleLicensePath -Force -ErrorAction Stop
@@ -175,6 +179,10 @@ Build-Module -ModuleName 'ConsoleMonster' -RunMode $RunMode {
     New-ConfigurationPublish -Type PowerShellGallery -FilePath $PowerShellGalleryApiKeyPath -Enabled:$false
     New-ConfigurationPublish -Type GitHub -FilePath $GitHubTokenPath -UserName 'EvotecIT' -Enabled:$false -RepositoryName 'ConsoleMonster' -ID 'ToGitHub' -GenerateReleaseNotes -OverwriteTagName 'ConsoleMonster-v{ModuleVersionWithPreRelease}'
 } -SkipInstall:$SkipInstall -ExitCode
+if ($RunMode -eq 'Publish' -and $?) {
+    # The build wrote the published version into the manifest.
+    & $ChangelogScript
+}
 } finally {
     Remove-Item -LiteralPath $ModuleLicensePath -Force -ErrorAction SilentlyContinue
 }

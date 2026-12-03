@@ -36,6 +36,7 @@ namespace SiteFrames.Capture {
         /// <summary>Writes only this invocation's production evidence, including failed/partial production when requested.</summary>
         internal static void Write(Site site, bool complete = true, string? area = null) {
             var files = new JsonObject();
+            var made = new List<string>();
             Dictionary<string, CaptureClasses.LiveMeasured> classes = CaptureClasses.Read(site.Captures);
             foreach (string path in Produced.Keys.OrderBy(p => p, StringComparer.Ordinal)) {
                 string relative = Path.GetRelativePath(site.Captures, path).Replace('\\', '/');
@@ -68,12 +69,15 @@ namespace SiteFrames.Capture {
                     metadata["height"] = size.Height;
                     if (size.Width == -1) { throw new InvalidDataException("Identical capture bytes were observed at different terminal sizes; geometry needs path-bound evidence."); }
                     if (size.Width <= 0 || size.Height <= 0) { throw new InvalidDataException("Terminal geometry was not observed."); }
+                    made.Add(path);
                 } catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or InvalidOperationException
                     or ArgumentException or NullReferenceException or FormatException or OverflowException) {
                     metadata["error"] = ex.Message;
                     complete = false;
                 }
             }
+            // What each capture was made with, by release; the render reports captures older than the current release.
+            if (made.Count > 0) { CaptureVersions.Record(site, made); }
             var filters = new JsonObject();
             foreach (string name in new[] { "SITEFRAMES_DEMOS", "SITEFRAMES_LIVE", "SITEFRAMES_GALLERY" }) {
                 string? filter = Environment.GetEnvironmentVariable(name);

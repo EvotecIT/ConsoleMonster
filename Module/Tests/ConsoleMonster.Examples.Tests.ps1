@@ -388,6 +388,8 @@ BeforeAll {
             RequiresCore = $true
             SetupFile = 'Website/tools/SiteFrames/Capture/Assets/EverydayAdmin.ps1'
         }
+        # The registry example writes an invented HKCU key, which only Windows has.
+        'Website/examples/powershell/everyday-registry.ps1' = @{ RequiresWindows = $true }
         'Website/examples/demos/formatting.ps1'      = @{ RequiresWindows = $true }
         'Website/examples/demos/parallel.ps1'        = @{ ExpectErrors = $true }
         'Website/examples/demos/format-commands.ps1' = @{ RequiresWindows = $true }

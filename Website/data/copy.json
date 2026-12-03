@@ -85,6 +85,12 @@
         }
       ]
     },
+    "whatsNew": {
+      "title": "What's new in {line}",
+      "body": "The latest additions on the {line} line, from the changelog the release build keeps.",
+      "all": "Every release",
+      "migrate": "Migrating to 3.0"
+    },
     "packagesTitle": "Packages",
     "packages": [
       {
@@ -127,8 +133,8 @@
     },
     "facts": [
       "No dependencies",
-      "PowerShell 5.1 and 7",
-      "netstandard2.0, net472, net8.0, net10.0",
+      "{powershell}",
+      "{targets}",
       "MIT licence",
       "v{version}"
     ],
@@ -352,6 +358,14 @@
       "body": "32 workers post lane updates as fast as they can while four threads write to Console.Out and Console.Error at random. The workers never touch the console: the session coalesces everything into about 15 frames a second and captures the stray output into the log region.",
       "source": "Measured by the program itself during the recording above (.NET 8). It prints this line when the session ends."
     },
+    "checks": {
+      "title": "An assessment run with workers and a check map",
+      "body": "RunDashboard hosts checks that run four at a time. The map puts each category against each target and colours the cell by its worst outcome, the workers line shows how many are busy, and problems are ranked by severity as they arrive.",
+      "label": "Nightly checks on six domain controllers, four at a time, with the category and target map",
+      "outcomesTitle": "Every way a check can end",
+      "outcomesBody": "Besides passed, warning, failed and skipped, a check can end as Error (it threw or timed out, so there is no verdict), Investigate (a human needs to look) or NotRun (deliberately not executed, here because dc06 is offline). Each has its own symbol on every glyph tier and its own count.",
+      "codeTitle": "The program"
+    },
     "assessment": {
       "title": "Recorded once, replayed exactly",
       "body": "This program runs no rules: it replays a recording of {events} events into a dashboard that knows nothing about the recording, because every update is addressed to a widget by name. The same dashboard could be fed by a live run.",
@@ -505,6 +519,20 @@
     }
   },
   "demos": {
+    "prompt": {
+      "title": "The shell prompt in a Git repository",
+      "body": "A two-line Powerline prompt in a small repository: the branch and its change count, a hint while dotnet is typed, a slow command's duration and a failed command's exit code. After Enter, each earlier prompt keeps only its status.",
+      "label": "The ConsoleMonster shell prompt with Git, a .NET hint, a duration, a failure and transient prompts",
+      "use": {
+        "title": "Use it in every session",
+        "label": "PowerShell 5.1 and 7",
+        "install": "Install-Module ConsoleMonster -Scope CurrentUser\n# Put the script's lines in your profile (notepad $PROFILE), then open a new window",
+        "links": [
+          { "title": "Shell prompt", "url": "/docs/prompt/" },
+          { "title": "Set-ConsolePrompt", "url": "/powershell/commands/set-consoleprompt/" }
+        ]
+      }
+    },
     "parallel": {
       "title": "Forty servers, eight at a time",
       "body": "Invoke-ConsoleRun runs a script block for every item, here in parallel with a time limit. Three servers fail and one hangs; the run keeps going, and the failures are listed when it ends.",
@@ -589,6 +617,19 @@
             "title": "Enable-ConsoleFormatting",
             "url": "/powershell/commands/enable-consoleformatting/"
           }
+        ]
+      }
+    },
+    "generic-views": {
+      "title": "One view for every type a product module returns",
+      "body": "An invented inventory module registers one generic view for its namespaces. Sixty processes become a table whose shared computer name moves into the header and which stops at 50 rows; a wide certificate template becomes a card that counts its empty fields; computers that never logged on say never.",
+      "label": "A product module's processes, certificate template and computers drawn by its generic view",
+      "use": {
+        "title": "Give your module's types a view",
+        "label": "PowerShell 5.1 and 7, with a compiled module",
+        "install": "# In the module's import hook (C#), with ConsoleMonster.PowerShell.Display beside its binaries:\n# ModuleLease lease = DefaultDisplay.RegisterModule(\"YourModule\", version, ownedTypeNames, minimumFeatureLevel: 5);\n# lease.RegisterGenericView(\"YourModule.Generic\", new Version(1, 0), new[] { \"YourModule\" });\nImport-Module YourModule\nImport-Module ConsoleMonster\nEnable-ConsoleFormatting",
+        "links": [
+          { "title": "Product module views", "url": "/docs/product-views/" }
         ]
       }
     },

@@ -14,7 +14,8 @@
 {{ include "site-header" }}
 <main id="main" class="cm-main">
 {{~ h = data.home; live = data.live; copy = data.copy.home; ribbon = data.figures["tier-ribbon"] ~}}
-{{~ version = data.release_hub.latest.stableTag | string.replace "ConsoleMonster-v" "" ~}}
+{{~ ## The published release from GitHub (release-hub), or the manifest's version (data/facts.json) when it is unavailable. ## ~}}
+{{~ version = data.release_hub.latest.stableTag | string.replace "ConsoleMonster-v" ""; if !version || version == ""; version = data.facts.version; end ~}}
 {{~ ## The hero is one centred column: the headline and lede, the path switch, the chosen path's line and link, and its
      player on a stage of one width (--cm-stage-w) for both paths, so switching never moves or resizes the window; the
      install lines and the code sit side by side under it, as wide as the stage. ## ~}}
@@ -40,7 +41,7 @@
         {{~ end ~}}
       </div>
       <ul class="cm-quick__facts" aria-label="{{ copy.quick.factsLabel }}">
-        {{~ for f in copy.facts ~}}<li>{{ f | string.replace "{version}" version }}</li>{{~ end ~}}
+        {{~ for f in copy.facts ~}}<li>{{ f | string.replace "{version}" version | string.replace "{powershell}" data.facts.powershell.short | string.replace "{targets}" data.facts.monikers.ConsoleMonster }}</li>{{~ end ~}}
       </ul>
     </div>
     {{~ ## Two paths with equal weight: the switch is the ARIA tab pattern; site.js keeps the choice in the URL hash
@@ -115,6 +116,23 @@
     </div>
   </div>
 </section>
+
+{{~ ## What's new on the current release line, newest first, from data/changelog.json (SiteFrames reads CHANGELOG.MD,
+     which the release build keeps); each card opens that release's notes. ## ~}}
+{{~ cl = data.changelog; wn = copy.whatsNew; if cl && cl.highlights && cl.highlights.size > 0 ~}}
+<section class="cm-section cm-wrap cm-news" id="whats-new" aria-labelledby="whats-new-title">
+  <div class="cm-section__head">
+    <h2 id="whats-new-title">{{ wn.title | string.replace "{line}" cl.line }}</h2>
+    <p>{{ wn.body | string.replace "{line}" cl.line }}</p>
+  </div>
+  <ul class="cm-demos">
+    {{~ for h in cl.highlights limit:6 ~}}
+    <li style="--key: var(--cm-s{{ (for.index % 6) + 1 }})"><a href="{{ h.url }}"><strong class="cm-demos__title">{{ h.title }}</strong><span class="cm-news__version">{{ h.version }}</span></a></li>
+    {{~ end ~}}
+  </ul>
+  <p class="cm-news__more"><a href="/docs/whats-new/">{{ wn.all }}</a> · <a href="/guides/migrating-to-3/">{{ wn.migrate }}</a></p>
+</section>
+{{~ end ~}}
 
 {{~ for side in copy.sides ~}}
 <section class="cm-section cm-wrap cm-side" id="{{ side.id }}" aria-labelledby="{{ side.id }}-title">

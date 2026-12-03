@@ -8,7 +8,7 @@ $steps = @(
         Seconds = 0.4; Result = 'Pass'
         Output = @('Loaded project.build.json (3 projects, version 2.0.X)',
             'Resolved version 2.0.0 from PowerShell Gallery (current 0.0.4)') }
-    [pscustomobject] @{ Phase = 'Prepare'; Key = 'manifest'; Label = 'Update ConsoleMonster.psd1'
+    [pscustomobject] @{ Phase = 'Prepare'; Key = 'manifest'; Label = 'Update Orion.psd1'
         Seconds = 0.5; Result = 'Pass'
         Output = @('ModuleVersion 0.0.4 -> 2.0.0', 'CmdletsToExport: 38 binary cmdlets') }
     [pscustomobject] @{ Phase = 'Restore'; Key = 'restore'; Label = 'Restore NuGet packages'
@@ -16,22 +16,22 @@ $steps = @(
         Output = @('Restored src\Orion\Orion.csproj (in 412 ms)',
             'Restored src\Orion.Shell\Orion.Shell.csproj (in 380 ms)') }
     [pscustomobject] @{ Phase = 'Build'; Key = 'core-ns'
-        Label = 'Compile ConsoleMonster (netstandard2.0)'; Seconds = 1.8; Result = 'Pass'
-        Output = @('ConsoleMonster -> bin\Release\netstandard2.0\ConsoleMonster.dll') }
-    [pscustomobject] @{ Phase = 'Build'; Key = 'core-fx'; Label = 'Compile ConsoleMonster (net472)'
+        Label = 'Compile Orion (netstandard2.0)'; Seconds = 1.8; Result = 'Pass'
+        Output = @('Orion -> bin\Release\netstandard2.0\Orion.dll') }
+    [pscustomobject] @{ Phase = 'Build'; Key = 'core-fx'; Label = 'Compile Orion (net472)'
         Seconds = 1.5; Result = 'Pass'
-        Output = @('ConsoleMonster -> bin\Release\net472\ConsoleMonster.dll') }
-    [pscustomobject] @{ Phase = 'Build'; Key = 'core-net'; Label = 'Compile ConsoleMonster (net8.0)'
+        Output = @('Orion -> bin\Release\net472\Orion.dll') }
+    [pscustomobject] @{ Phase = 'Build'; Key = 'core-net'; Label = 'Compile Orion (net8.0)'
         Seconds = 1.4; Result = 'Pass'
-        Output = @('ConsoleMonster -> bin\Release\net8.0\ConsoleMonster.dll') }
-    [pscustomobject] @{ Phase = 'Build'; Key = 'ps'; Label = 'Compile ConsoleMonster.PowerShell'
+        Output = @('Orion -> bin\Release\net8.0\Orion.dll') }
+    [pscustomobject] @{ Phase = 'Build'; Key = 'ps'; Label = 'Compile Orion.PowerShell'
         Seconds = 1.9; Result = 'Pass'
-        Output = @('ConsoleMonster.PowerShell -> bin\Release\net472\ConsoleMonster.PowerShell.dll',
-            'ConsoleMonster.PowerShell -> bin\Release\net8.0\ConsoleMonster.PowerShell.dll') }
+        Output = @('Orion.PowerShell -> bin\Release\net472\Orion.PowerShell.dll',
+            'Orion.PowerShell -> bin\Release\net8.0\Orion.PowerShell.dll') }
     [pscustomobject] @{ Phase = 'Test'; Key = 'xunit'; Label = 'Run xUnit tests (net472, net8.0)'
         Seconds = 3.2; Result = 'Pass'
-        Output = @('Passed!  - Failed: 0, Passed: 286, Skipped: 0 - ConsoleMonster.Tests.dll (net472)',
-            'Passed!  - Failed: 0, Passed: 286, Skipped: 0 - ConsoleMonster.Tests.dll (net8.0)') }
+        Output = @('Passed!  - Failed: 0, Passed: 286, Skipped: 0 - Orion.Tests.dll (net472)',
+            'Passed!  - Failed: 0, Passed: 286, Skipped: 0 - Orion.Tests.dll (net8.0)') }
     [pscustomobject] @{ Phase = 'Test'; Key = 'compatibility'; Label = 'Run compatibility tests'
         Seconds = 2.4; Result = 'Pass'
         Output = @('Tests completed in 2.1s', 'Tests Passed: 41, Failed: 0, Skipped: 0') }
@@ -45,16 +45,16 @@ $steps = @(
             'Docs\Show-ConsoleTable.md ... Docs\Invoke-ConsoleDashboard.md') }
     [pscustomobject] @{ Phase = 'Docs'; Key = 'maml'; Label = 'Generate en-US MAML help'
         Seconds = 0.9; Result = 'Pass'
-        Output = @('en-US\ConsoleMonster.PowerShell.dll-Help.xml (412 KB)') }
+        Output = @('en-US\Orion.PowerShell.dll-Help.xml (412 KB)') }
     [pscustomobject] @{ Phase = 'Sign'; Key = 'sign'; Label = 'Sign module files'; Seconds = 0.3
         Result = 'Skip'
         Output = @('SignModule is $false for this build; skipping Authenticode signing') }
-    [pscustomobject] @{ Phase = 'Package'; Key = 'nupkg'; Label = 'Pack ConsoleMonster.2.0.0.nupkg'
+    [pscustomobject] @{ Phase = 'Package'; Key = 'nupkg'; Label = 'Pack Orion.2.0.0.nupkg'
         Seconds = 1.2; Result = 'Pass'
-        Output = @('Successfully created package ''Artefacts\ProjectBuild\ConsoleMonster.2.0.0.nupkg''.') }
+        Output = @('Successfully created package ''Artefacts\ProjectBuild\Orion.2.0.0.nupkg''.') }
     [pscustomobject] @{ Phase = 'Package'; Key = 'zip'; Label = 'Create module archive'
         Seconds = 0.8; Result = 'Pass'
-        Output = @('Artefacts\Packed\ConsoleMonster-v2.0.0.zip (1.1 MB)') }
+        Output = @('Artefacts\Packed\Orion-v2.0.0.zip (1.1 MB)') }
     [pscustomobject] @{ Phase = 'Publish'; Key = 'publish'; Label = 'Publish to PowerShell Gallery'
         Seconds = 0.3; Result = 'Skip'; Output = @('RunMode is Build; publishing is disabled') }
 )
@@ -78,7 +78,7 @@ function Format-PipelineDuration {
 # Layout: preserve the complete checklist, phase strip, module facts, progress, compiler lanes and log.
 $dashboardParameters = @{
     Title = '[accent bold]Module build[/]'
-    Subtitle = 'Build-Module ConsoleMonster'
+    Subtitle = 'Build-Module Orion'
     Footer = '[muted]Prepare · Restore · Build · Test · Docs · Sign · Package · Publish    Ctrl+C stop[/]'
 }
 $dashboard = New-ConsoleDashboard @dashboardParameters -Content {
@@ -134,7 +134,7 @@ $dashboard = New-ConsoleDashboard @dashboardParameters -Content {
         }
         New-ConsolePanel -Title Module -Content {
             New-ConsoleKeyValue -WidgetId module -Markup -InputObject ([ordered]@{
-                    Module = '[bold]ConsoleMonster[/]'
+                    Module = '[bold]Orion[/]'
                     Version = '0.0.4 [muted]→[/] [bold]2.0.0[/]'
                     Frameworks = 'netstandard2.0 · net472 · net8.0'
                     PowerShell = '5.1 Desktop · 7.x Core'

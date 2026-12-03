@@ -53,6 +53,29 @@
     </div>
   </section>
 
+  {{~ ## An assessment run hosted by RunDashboard (examples/live/checks.cs): busy workers, the category x target map
+       coloured by the worst outcome, and every outcome a check can end in. ## ~}}
+  {{~ if live.checks && live.checks.url ~}}
+  <section class="cm-showcase" aria-labelledby="checks-title">
+    <div class="cm-showcase__head">
+      <h2 id="checks-title">{{ copy.checks.title }}</h2>
+      <p>{{ copy.checks.body }}</p>
+    </div>
+    {{~ player_data = live.checks; player_title = live.checks.command; player_meta = ["24-bit", "Full"]; player_label = copy.checks.label; player_compact = null; player_alt = null; player_autoplay = false ~}}
+    {{ include "player" }}
+    <div class="cm-steps">
+      <div>
+        <h3>{{ copy.checks.outcomesTitle }}</h3>
+        <p>{{ copy.checks.outcomesBody }}</p>
+      </div>
+      <div>
+        <h3>{{ copy.checks.codeTitle }}</h3>
+        {{~ c = live.checks; code_lang = "csharp"; code_label = "C#"; code_file = c.csharpFile; code_text = c.csharp; code_full = c.csharpFull ~}}
+        {{ include "code" }}
+      </div>
+    </div>
+  </section>
+  {{~ end ~}}
   <section class="cm-showcase" aria-labelledby="assessment-title">
     <div class="cm-showcase__head">
       <h2 id="assessment-title">{{ copy.assessment.title }}</h2>

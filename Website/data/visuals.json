@@ -427,6 +427,12 @@
     "shaping": {
       "src": "/site/cards/shaping.svg"
     },
+    "generic-views": {
+      "src": "/site/cards/generic-views.svg"
+    },
+    "prompt-presets": {
+      "src": "/site/cards/prompt-presets.svg"
+    },
     "record": {
       "src": "/site/cards/record.svg"
     },

@@ -1,10 +1,11 @@
 ﻿Import-Module ConsoleMonster
 Enable-ConsoleFormatting
 
-# An invented release folder with fixed sizes and times.
+# An invented release folder of the example's own, with fixed sizes and times; it is removed again at the end.
 $temp = if ($IsMacOS -or $IsLinux) { '/tmp' } else { $env:TEMP }
-$root = Join-Path $temp 'release'
-if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
+$root = Join-Path $temp 'ConsoleMonster.Example.Release'
+# Fails instead of touching a folder that is already there.
+$null = New-Item -ItemType Directory -Path $root -ErrorAction Stop
 $files = [ordered] @{
     'bin/ConsoleMonster.dll' = 1048576
     'bin/ConsoleMonster.xml' = 262144
@@ -46,3 +47,4 @@ $servers = @(
 )
 $servers | ForEach-Object { $_.PSObject.TypeNames.Insert(0, 'Contoso.Server') }
 $servers
+Remove-Item -LiteralPath $root -Recurse
