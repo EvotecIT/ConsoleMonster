@@ -112,13 +112,32 @@ namespace ConsoleMonster.Widgets {
                 crumbCells.Add(new[] { column, DisplayWidth.Measure(crumb) });
                 column += DisplayWidth.Measure(crumb);
             }
+            int leftRoom = Math.Max(0, (rightLine.Width > 0 ? rightX - 2 : bar.Width - 1) - 1);
             if (!string.IsNullOrEmpty(Subtitle)) {
+                // A subtitle of facts ("ad.adatum.com · 12 targets · 332 rules") gives way a whole fact at a time from the
+                // end, so no number is cut in half; only its first fact is shortened when even that does not fit.
+                StyledLine subtitle = context.Markup(Subtitle!).Lines[0];
+                int room = leftRoom - new StyledLine(left).Width - DisplayWidth.Measure(separator);
+                if (subtitle.Width > room) {
+                    string plain = subtitle.PlainText;
+                    int cut = plain.Length;
+                    while (DisplayWidth.Measure(plain.Substring(0, cut)) > room) {
+                        // The fact separator as the tier draws it: a middle dot, or its ASCII fallbacks.
+                        int previous = -1;
+                        foreach (string mark in new[] { " · ", " | ", " * " }) { previous = Math.Max(previous, plain.LastIndexOf(mark, cut - 1, StringComparison.Ordinal)); }
+                        if (previous <= 0) { break; }
+                        cut = previous;
+                    }
+                    if (cut < plain.Length && DisplayWidth.Measure(plain.Substring(0, cut)) <= room) {
+                        subtitle = TextWrapper.Truncate(subtitle, DisplayWidth.Measure(plain.Substring(0, cut)), string.Empty);
+                    }
+                }
                 left.Add(new TextSpan(separator, quiet));
-                foreach (TextSpan span in context.Markup(Subtitle!).Lines[0]) {
+                foreach (TextSpan span in subtitle) {
                     left.Add(new TextSpan(span.Text, text.Combine(span.Style)));
                 }
             }
-            StyledLine leftLine = TextWrapper.Truncate(new StyledLine(left), Math.Max(0, (rightLine.Width > 0 ? rightX - 2 : bar.Width - 1) - 1), context.Ellipsis);
+            StyledLine leftLine = TextWrapper.Truncate(new StyledLine(left), leftRoom, context.Ellipsis);
             bar.Write(1, 0, leftLine);
             if (ambient) {
                 // A click on an open screen's crumb returns to it.

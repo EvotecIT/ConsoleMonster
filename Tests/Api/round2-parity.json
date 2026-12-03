@@ -30471,6 +30471,22 @@
       "Reason": "ScatterPlot is drawn by the full-screen run board (Start-ConsoleRun -Layout Board), which builds it from the run; New-ConsoleChart -Type Scatter is the PowerShell scatter for series of values.",
       "Alternative": "Use Start-ConsoleRun -Layout Board for the time-per-item plot, or New-ConsoleChart -Type Scatter for evenly spaced points.",
       "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Layout.Rows",
+      "Member": "DropByPriority",
+      "CSharpTypeName": "System.Boolean",
+      "Reason": "Dropping rows by priority acts on Prioritized children, which C# layouts declare; the full-screen run board uses it for its panels.",
+      "Alternative": "Use Start-ConsoleRun -Layout Board for a run board whose panels leave by priority, or New-ConsoleDashboard, whose compact form shows its prioritized parts.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.Dashboard",
+      "Member": "FooterSegments",
+      "CSharpTypeName": "System.Collections.Generic.IList`1[ConsoleMonster.Widgets.FooterSegment]",
+      "Reason": "Footer links are FooterSegment values a C# host or the run board supplies; PowerShell dashboards set their footer text and key hints.",
+      "Alternative": "Use New-ConsoleDashboard -Footer for footer text and -FooterHints for key hints.",
+      "Disposition": "CSharpOnly"
     }
   ],
   "SchemaVersion": 2,

@@ -26,6 +26,13 @@ namespace ConsoleMonster.Layout {
         /// <summary>Blank rows between children.</summary>
         public int Gap { get; set; }
 
+        /// <summary>
+        /// Whether rows that do not fit leave whole, lowest <see cref="Prioritized.Priority"/> first (default false: the last
+        /// rows are cut). With it on, a <see cref="Prioritized"/> child either shows at its measured height (at least its
+        /// minimum) or not at all, so a panel is never shown without its bottom border; other children always stay.
+        /// </summary>
+        public bool DropByPriority { get; set; }
+
         // Rows made from a container's several content children; the container's own Gap governs them.
         internal bool ComposedContent { get; set; }
 
@@ -70,6 +77,10 @@ namespace ConsoleMonster.Layout {
 
         /// <inheritdoc />
         public void Render(Region region, RenderContext context) {
+            if (DropByPriority) {
+                Rows? kept = KeptRows(region.Width, region.Height, context);
+                if (kept != null) { kept.Render(region, context); return; }
+            }
             int[] heights = ComputeHeights(region.Width, region.Height, context);
             if (LayoutNotes.IsRecording) {
                 for (int i = 0; i < _children.Count; i++) {
@@ -83,6 +94,38 @@ namespace ConsoleMonster.Layout {
                 }
                 y += heights[i] + Gap;
             }
+        }
+
+        // The rows that fit, lowest priority leaving first, or null when every row fits as it is.
+        private Rows? KeptRows(int width, int height, RenderContext context) {
+            List<int> kept = new List<int>();
+            for (int i = 0; i < _children.Count; i++) { kept.Add(i); }
+            int Needed() {
+                int total = Gap * Math.Max(0, kept.Count - 1);
+                foreach (int i in kept) {
+                    LayoutSize spec = _sizes[i];
+                    int measured = spec.Kind == LayoutSizeKind.Fixed ? (int)spec.Value
+                        : spec.Kind == LayoutSizeKind.Fraction ? spec.Min
+                        : _children[i].Measure(new Constraints(width, Constraints.Unbounded), context).Height;
+                    if (_children[i] is Prioritized prioritized) { measured = Math.Max(measured, prioritized.MinimumSize.Height); }
+                    total += measured;
+                }
+                return total;
+            }
+            bool dropped = false;
+            while (Needed() > height) {
+                int lowest = -1;
+                foreach (int i in kept) {
+                    if (_children[i] is Prioritized candidate && (lowest < 0 || candidate.Priority < ((Prioritized)_children[lowest]).Priority)) { lowest = i; }
+                }
+                if (lowest < 0) { break; }
+                kept.Remove(lowest);
+                dropped = true;
+            }
+            if (!dropped) { return null; }
+            Rows rows = new Rows { Gap = Gap };
+            foreach (int i in kept) { rows.Add(_children[i], _sizes[i]); }
+            return rows;
         }
 
         private int[] ComputeHeights(int width, int height, RenderContext context) {
