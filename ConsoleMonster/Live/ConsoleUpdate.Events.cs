@@ -92,6 +92,8 @@ namespace ConsoleMonster.Live {
                 else if (u.Has(nameof(u.Increment)) && u.Increment != 0) { Add("add", u.Key, value: u.Increment); }
             } else if (target is LineChart || target is Sparkline || target is Histogram) {
                 Add("add", u.Key, value: Numeric(u.Value));
+            } else if (target is ScatterPlot) {
+                Add("add", u.Key, status: u.Has(nameof(u.Status)) ? u.Status.ToString() : null, value: Numeric(u.Value));
             } else if (target is RegionWidget) {
                 Add(u.Content == null ? "clear" : "set", payload: u.Content);
             } else if (target is Flow) {

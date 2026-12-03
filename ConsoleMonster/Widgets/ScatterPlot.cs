@@ -33,7 +33,8 @@ namespace ConsoleMonster.Widgets {
     /// Points placed by two values, such as the time each item of a run took against the order it finished in. With
     /// colour, points are braille dots (2x4 per cell) on Full, half blocks on Basic and characters on Ascii, each in its
     /// own role, so a status role shows which points failed. Without colour, a point with a status role shows that status
-    /// symbol and other points <c>*</c>. The y axis carries its top and bottom values; <see cref="StartLabel"/> and
+    /// symbol and other points <c>*</c>. An accessible profile lists the values as text instead: problem points one by one,
+    /// the others as a count and range. The y axis carries its top and bottom values; <see cref="StartLabel"/> and
     /// <see cref="EndLabel"/> name the ends of the x axis. Live operation: <c>add</c> (Value = y, Key = x or empty for
     /// the next position, State = an optional status word for the role).
     /// </summary>
@@ -119,12 +120,14 @@ namespace ConsoleMonster.Widgets {
 
         /// <inheritdoc />
         public override Size Measure(Constraints constraints, RenderContext context) {
+            if (context.Profile.IsAccessible) { return PointsText(context).Measure(constraints, context); }
             int height = Math.Max(3, Height);
             return new Size(constraints.MaxWidth, constraints.IsHeightUnbounded ? height : Math.Min(height, constraints.MaxHeight));
         }
 
         /// <inheritdoc />
         public override void Render(Region region, RenderContext context) {
+            if (context.Profile.IsAccessible) { PointsText(context).Render(region, context); return; }
             bool labels = HasLabels && region.Height >= 4;
             int plotRows = region.Height - 1 - (labels ? 1 : 0);
             if (plotRows < 1 || region.Width < 8) {
@@ -193,6 +196,22 @@ namespace ConsoleMonster.Widgets {
                 }
             }
             canvas.Render(region, axisWidth, 0, context);
+        }
+
+        // The accessible form reads as text: one line per role, problems first. A status role is named by its symbol and
+        // word; problem lines list every value, the others give their count and range.
+        private IWidget PointsText(RenderContext context) {
+            Rows rows = new Rows();
+            foreach (IGrouping<ThemeToken, ScatterPoint> group in _points.GroupBy(p => p.Role ?? Role).OrderBy(g => IsProblem(g.Key) ? 0 : 1)) {
+                string name = StatusKinds.TryFromToken(group.Key, out StatusKind status) ? context.Glyphs.StatusSymbol(status) + " " + status.ToWord(context)
+                    : group.Key == ThemeToken.Gap ? context.Glyphs.StatusSymbol(StatusKind.Error) + " " + StatusKind.Error.ToWord(context) : "*";
+                double[] values = group.Select(p => p.Y).ToArray();
+                string text = IsProblem(group.Key) ? string.Join(", ", values.Select(AxisValue).ToArray())
+                    : AxisValue(values.Min()) + (values.Length > 1 ? " to " + AxisValue(values.Max()) : string.Empty);
+                rows.Add(new TextBlock(name + " (" + values.Length.ToString(context.Culture) + "): " + text));
+            }
+            if (_points.Count == 0) { rows.Add(new TextBlock(NumberFormat.Missing(context.Glyphs.Tier))); }
+            return rows;
         }
 
         private static bool IsProblem(ThemeToken role) => role == ThemeToken.Fail || role == ThemeToken.Critical || role == ThemeToken.Gap || role == ThemeToken.Warn;
