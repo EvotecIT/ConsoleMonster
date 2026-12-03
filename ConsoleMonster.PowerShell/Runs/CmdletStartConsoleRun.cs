@@ -69,6 +69,28 @@ namespace ConsoleMonster.PowerShell {
     /// }
     /// Complete-ConsoleRun @runOptions</code>
     /// </example>
+    /// <example>
+    /// <para>Watch a long assessment on a full-screen run board</para>
+    /// <code>
+    /// $checks = 1..60 | ForEach-Object { [pscustomobject]@{ Name = "Check $_"; Area = @('Identity', 'Mail', 'Devices')[$_ % 3] } }
+    /// $runOptions = @{
+    ///     InputObject = $checks
+    ///     Title = 'Assessment'
+    ///     Label = 'Name'
+    ///     Group = 'Area'
+    ///     Layout = 'Board'
+    /// }
+    /// $run = Start-ConsoleRun @runOptions
+    /// $run.Board.ItemsLabel = 'checks'
+    /// try {
+    ///     for ($i = 0; $i -lt $checks.Count; $i++) {
+    ///         Update-Console -Run $run -Index $i -Status Running
+    ///         Update-Console -Run $run -Index $i -Status Pass
+    ///     }
+    /// } finally {
+    ///     Complete-ConsoleRun -Run $run
+    /// }</code>
+    /// </example>
     [Cmdlet(VerbsLifecycle.Start, "ConsoleRun", HelpUri = "https://consolemonster.dev/powershell/commands/start-consolerun/")]
     [OutputType(typeof(LiveRun))]
     public sealed class CmdletStartConsoleRun : NoPipelineInputCmdlet {
@@ -93,6 +115,9 @@ namespace ConsoleMonster.PowerShell {
         /// <summary><para type="description">Show the throughput trend next to its rate.</para></summary>
         [Parameter] [PSDefaultValue(Help = "$false")]
         public SwitchParameter ShowTrend { get; set; }
+        /// <summary><para type="description">Dashboard (default) keeps a bounded dashboard under the finished items. Board takes the whole screen for a run board: lanes per group, one cell per item, the running items, result panels and charts; finished items reach the scrollback when the run ends. Configure the board through the Board property of the returned run.</para></summary>
+        [Parameter] [PSDefaultValue(Help = "Dashboard")]
+        public RunLayout Layout { get; set; } = RunLayout.Dashboard;
         /// <summary><para type="description">Maximum terminal height percentage used by the live dashboard (default 40).</para></summary>
         [Parameter] [ValidateRange(1, 100)] [PSDefaultValue(Help = "40")]
         public int HeightPercent { get; set; } = 40;
@@ -126,7 +151,7 @@ namespace ConsoleMonster.PowerShell {
             session.Discoverable = false;
             if (host) { session.Profile = profile.WithMode(OutputMode.Plain); session.Output = new LineOutput(queue!, session.Profile); }
             LiveRun run = new LiveRun(items, new LiveRunOptions {
-                Title = Title, Live = !(NoLive.IsPresent || host), HeightPercent = HeightPercent,
+                Title = Title, Live = !(NoLive.IsPresent || host), Layout = Layout, HeightPercent = HeightPercent,
                 ShowGroups = !NoGroups.IsPresent, InteractiveKeys = InteractiveKeys.IsPresent, ShowTrend = ShowTrend.IsPresent, ProgressEvery = ProgressEvery,
                 ProgressInterval = TimeSpan.FromSeconds(ProgressIntervalSeconds), ReportPath = ReportPath, Session = session
             });

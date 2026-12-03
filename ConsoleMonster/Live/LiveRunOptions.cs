@@ -9,6 +9,12 @@ namespace ConsoleMonster.Live {
         public string Title { get; set; } = "Run";
         /// <summary>Allow live rendering when supported by the terminal; false selects append-only output.</summary>
         public bool Live { get; set; } = true;
+        /// <summary>
+        /// How the live run is drawn: <see cref="RunLayout.Dashboard"/> (default) is a bounded dashboard under the finished
+        /// items in the normal screen; <see cref="RunLayout.Board"/> takes the whole screen for a <see cref="Widgets.RunBoard"/>
+        /// (the alternate screen, so finished items reach the scrollback when the run ends). Append-only output is the same for both.
+        /// </summary>
+        public RunLayout Layout { get; set; }
         /// <summary>Maximum percentage of terminal height used by the dashboard, default 40. Header and problems share the available rows on very short terminals.</summary>
         public double HeightPercent { get; set; } = 40;
         /// <summary>Show category progress when spare height is available.</summary>

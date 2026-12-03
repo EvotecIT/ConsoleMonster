@@ -1,0 +1,40 @@
+ ▄▀▀▀▄ █▀▀▀▄  ▀█▀  ▄▀▀▀▄ █   █      59│                                  ██████████
+ █   █ █▄▄▄▀   █   █   █ █▀▄ █        │                      ▃▃▃▃▃▃▃▃▃▃▃ ██████████ ███████████
+ █   █ █ ▀▄    █   █   █ █  ▀█       0│▃▃▃▃▃▃▃▃▃▃ ██████████ ███████████ ██████████ ███████████ ▄▄▄▄▄▄▄▄▄▄ ▂▂▂▂▂▂▂▂▂▂▂
+  ▀▀▀  ▀   ▀  ▀▀▀   ▀▀▀  ▀   ▀         100ms      200ms      500ms       1.0s       2.0s        5.0s       10s      20s
+ v2.4.0 · contoso.com · read-only   time per check                                           3.8 checks/s · longest 14s
+ ✓ Discover › ✓ Collect › ⠼ Evaluate › ○ Report
+ Total              ━━━━━━━━━━━━━━━━━━━━━━━━━━━━────────────  200/300  66%  ✓ 119  ✗ 31  ‼ 7  ▲ 7  ? 4  – 32  ETA 27s
+ Identity           ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━    82/82 100%  ✓  53  ✗ 20  ‼ 4  ▲ 4  ? 1  –  0  done
+ Privileged access  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━    46/46 100%  ✓  34  ✗  6  ‼ 2  ▲ 2  ? 2  –  0  done
+ Mail flow          ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━────    40/54  74%  ✓  32  ✗  5  ‼ 1  ▲ 1  ? 1  –  0  8 running
+ Devices            ────────────────────────────────────────     0/48   0%  ✓   0  ✗  0  ‼ 0  ▲ 0  ? 0  –  0  waiting
+ Collaboration      ────────────────────────────────────────     0/38   0%  ✓   0  ✗  0  ‼ 0  ▲ 0  ? 0  –  0  waiting
+ – Skipped  Audit and logging (32)
+ ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆
+ ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆
+ ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆
+ Running · 8 of 8 workers busy
+ ⠹ Anonymous sharing links expire within thirty days  ORN.3.41 · evaluating                                        6.0s
+ ⠸ Legacy authentication is blocked for every user  ORN.3.42 · collecting                                          5.7s
+ ⠼ Devices must be compliant before they reach company data  ORN.3.43 · evaluating                                 5.3s
+ ⠴ Application consent requires an administrator  ORN.3.44 · collecting                                            5.0s
+ +4 more running
+ ╭─ Target ───────────────────────────── 3 of 4 connected ─╮ ╭─ Results ───────────────────────────────── 200 of 300 ─╮
+ │ Tenant         Contoso Ltd · contoso.com                │ │ ███████████████████████████████████▒▒██ █████████  200 │
+ │ Account        auditor@contoso.com · delegated          │ │ █ ✓ passed         119  59%   █ ✗ failed    31  15%    │
+ │ Directory      ✓ connected                              │ │ ▒ errored            7   4%   █ ▲ warnings   7   4%    │
+ │ Mail           ✓ connected                              │ │ █ ▲ to investigate   4   2%   █ – skipped   32  16%    │
+ │ Devices        ✓ connected                              │ │                                                        │
+ │ Collaboration  – not licensed                           │ │                                                        │
+ ╰─────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────╯
+ ╭─ Failed by severity ─────────────────────────────── 38 ─╮ ╭─ Fix first ──────────────────────────── 49 to look at ─╮
+ │ ◆ Critical ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆                ✗ 9 │ │ ✗ Global administrators number between tw…  ◆ critical │
+ │ ▲ High     ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆ ✗ 14 │ │ ✗ Administrators sign in with phishing-re…  ◆ critical │
+ │ ▴ Medium   ▆▆▆▆▆▆▆▆▆▆▆▆▆▆                           ▲ 5 │ │ ✗ Self-service password reset requires tw…  ◆ critical │
+ │ ▵ Low      ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆              10 │ │ ✗ Self-service password reset requires tw…  ◆ critical │
+ │                                                         │ │ ✗ Administrators sign in with phishing-re…  ◆ critical │
+ │                                                         │ │ ✗ Devices must be compliant before they r…  ◆ critical │
+ │                                                         │ │ ✗ Audit log search is turned on  ORN.1.37   ◆ critical │
+ ╰─────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────╯
+ ctrl+c stop                                                                                   00:01:50 · Report · Docs

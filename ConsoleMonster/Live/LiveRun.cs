@@ -38,7 +38,13 @@ namespace ConsoleMonster.Live {
             _tracker = new RunTracker(items, _options.Clock);
             Dashboard = new RunDashboard(_tracker) { Title = _options.Title, ShowGroups = _options.ShowGroups, ShowTrend = _options.ShowTrend };
             LiveSessionOptions session = _options.Session ?? new LiveSessionOptions();
-            session.Mode = LiveMode.Inline; session.InlineHeightFraction = _options.HeightPercent / 100.0;
+            if (_options.Layout == RunLayout.Board) {
+                // The board owns the screen; finished items wait for the scrollback until the run ends.
+                Board = new RunBoard(_tracker, Dashboard) { Title = _options.Title };
+                session.Mode = LiveMode.FullScreen;
+            } else {
+                session.Mode = LiveMode.Inline; session.InlineHeightFraction = _options.HeightPercent / 100.0;
+            }
             session.StopOnCancellation = false;
             session.FramesPerSecond = 10; session.StreamHeartbeat = TimeSpan.Zero;
             if (!_options.ShowSummary) {
@@ -51,7 +57,7 @@ namespace ConsoleMonster.Live {
             session.LogTarget = Dashboard.Log.WidgetId;
             if (!_options.Live && session.Output?.SupportsLiveFrames == true) { throw new ArgumentException("NoLive requires an append-only output.", nameof(options)); }
             session.AppendOnly = !_options.Live || ContinuousIntegration.Provider != ContinuousIntegrationProvider.None;
-            _session = new LiveSession(Dashboard, session);
+            _session = new LiveSession(Board ?? (Layout.IWidget)Dashboard, session);
             _session.Start();
             IsLive = _session.SupportsLiveFrames;
             if (!IsLive) { _session.Write(_options.Title); }
@@ -63,6 +69,11 @@ namespace ConsoleMonster.Live {
 
         /// <summary>The live presentation; its log retains only its configured capacity, while scrollback receives every completion.</summary>
         public RunDashboard Dashboard { get; }
+        /// <summary>
+        /// The full-screen board when <see cref="LiveRunOptions.Layout"/> is <see cref="RunLayout.Board"/>, or null. Set its
+        /// wordmark, stages and panels right after creating the run; it draws <see cref="Dashboard"/> on a small terminal.
+        /// </summary>
+        public RunBoard? Board { get; }
         /// <summary>The serialized output session, including its cooperative cancellation token and diagnostics.</summary>
         internal LiveSession Session => _session;
         /// <summary>Cancelled by Ctrl+C or <see cref="Cancel"/>. Producers should observe it and report their last results before Complete.</summary>

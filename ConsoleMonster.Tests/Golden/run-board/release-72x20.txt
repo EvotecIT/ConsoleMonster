@@ -1,0 +1,20 @@
+────────────────────────────────────────────────────────────────────────
+Orion release  ━━━━━━━━━━━━━━━━━━━━━────────────────────────  47%  20/42
+Elapsed 1m 36s · ETA -- · 0.0/min
+ ✓ 18 passed · ✗ 1 failed · ▲ 1 warning
+Running now · 4 of 4 workers busy
+  ⠼ Integration tests · Orion.Web · testing                         12s
+  ⠼ Integration tests · Orion.Cli · testing                         11s
+  ⠼ Integration tests · Orion.Agent · testing                      9.0s
+  ⠼ Integration tests · Orion.Docs · testing                       7.5s
+Up next · 18 queued
+Groups
+Orion.Core         ━━━━━━━━──────  4/7 · ✓ 4
+Orion.Data         ━━━━━━━━──────  4/7 · ✓ 3 · ▲ 1
+Orion.Web          ━━━━━━────────  3/7 · ✓ 3
+Orion.Cli          ━━━━━━────────  3/7 · ✓ 2 · ✗ 1
+Orion.Agent        ━━━━━━────────  3/7 · ✓ 3
+Orion.Docs         ━━━━━━────────  3/7 · ✓ 3
+Problems so far · 2
+✗ Unit tests · Orion.Cli: 2 of 418 tests failed: OrderTotals_Rounding, …
+▲ Unit tests · Orion.Data: 12 tests skipped on this platform

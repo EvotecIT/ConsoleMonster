@@ -1,0 +1,135 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using ConsoleMonster.Canvas;
+using ConsoleMonster.Capabilities;
+using ConsoleMonster.Examples;
+using ConsoleMonster.Layout;
+using ConsoleMonster.Live;
+using ConsoleMonster.Output;
+using ConsoleMonster.Rendering;
+using ConsoleMonster.Styling;
+using ConsoleMonster.Tests.Rendering;
+using ConsoleMonster.Widgets;
+using Xunit;
+
+namespace ConsoleMonster.Tests.Live {
+    public sealed class RunBoardTests {
+        public static IEnumerable<object[]> Sizes() {
+            foreach (string scene in RunBoardScene.Scenes)
+            foreach (int[] size in new[] { new[] { 160, 50 }, new[] { 140, 45 }, new[] { 120, 40 }, new[] { 100, 30 }, new[] { 80, 24 }, new[] { 72, 20 } }) {
+                yield return new object[] { scene, size[0], size[1] };
+            }
+        }
+
+        [Theory] [MemberData(nameof(Sizes))]
+        public void ScenesMatchGoldenFramesAtEachBreakpoint(string scene, int width, int height) {
+            CellBuffer frame = RunBoardScene.Frame(scene, width, height, Theme.Dark);
+            Golden.Match("run-board/" + scene + "-" + width + "x" + height + ".txt", frame.ToPlainText().Replace("\r\n", "\n").TrimEnd('\n') + "\n");
+        }
+
+        [Fact]
+        public void FinishedAssessmentMatchesGoldenFrame() {
+            CellBuffer frame = RunBoardScene.Frame("assessment", 160, 50, Theme.Dark, final: true);
+            Golden.Match("run-board/assessment-final-160x50.txt", frame.ToPlainText().Replace("\r\n", "\n").TrimEnd('\n') + "\n");
+        }
+
+        // Every panel drawn is whole: its top border has a matching bottom corner and its title is not shortened.
+        [Fact]
+        public void PanelsAreNeverCutOrUntitledAtAnySize() {
+            foreach (string scene in RunBoardScene.Scenes)
+            for (int width = 80; width <= 200; width += 7)
+            for (int height = 24; height <= 60; height += 5) {
+                string[] lines = Lines(RunBoardScene.Frame(scene, width, height, Theme.Dark, depth: ColorDepth.TrueColor));
+                Assert.Equal(height, lines.Length);
+                for (int y = 0; y < lines.Length; y++) {
+                    for (int x = lines[y].IndexOf('╭'); x >= 0; x = lines[y].IndexOf('╭', x + 1)) {
+                        string context = scene + " " + width + "x" + height + " row " + y;
+                        Assert.True(Enumerable.Range(y + 1, lines.Length - y - 1).Any(below => below < lines.Length && x < lines[below].Length && lines[below][x] == '╰'), "Panel without its bottom border: " + context);
+                        int end = lines[y].IndexOf('╮', x);
+                        Assert.DoesNotContain("…", lines[y].Substring(x, end - x));
+                    }
+                }
+            }
+        }
+
+        [Fact]
+        public void LaneCountsShareOneColumnPerOutcome() {
+            string[] lines = Lines(RunBoardScene.Frame("assessment", 160, 50, Theme.Dark));
+            string[] lanes = lines.Where(l => Regex.IsMatch(l, @"\d+/\d+\s+\d+%")).ToArray();
+            Assert.Equal(6, lanes.Length);
+            // done/total is right-aligned; the outcome symbols start their columns.
+            Assert.Single(lanes.Select(l => Regex.Match(l, @"\d+/\d+").Index + Regex.Match(l, @"\d+/\d+").Length).Distinct());
+            foreach (string symbol in new[] { "✓", "✗", "‼", "▲", "?" }) {
+                Assert.Single(lanes.Select(l => l.IndexOf(symbol, StringComparison.Ordinal)).Distinct());
+            }
+        }
+
+        [Fact]
+        public void RunningItemsKeepTheirFullTitles() {
+            string text = string.Join("\n", Lines(RunBoardScene.Frame("assessment", 100, 30, Theme.Dark)));
+            RunSnapshot snapshot = RunBoardScene.Assessment().Snapshot();
+            RunItemSnapshot[] running = snapshot.Items.Where(i => i.Status == StatusKind.Running).OrderByDescending(i => i.Duration).Take(4).ToArray();
+            Assert.Equal(4, running.Length);
+            foreach (RunItemSnapshot item in running) { Assert.Contains(item.Item.Label + "  " + item.Item.Target, text); }
+        }
+
+        [Fact]
+        public void LowerPriorityPanelsDropFirstWhenTheRailIsShort() {
+            RunTracker tracker = RunBoardScene.Assessment();
+            RunBoard board = new RunBoard(tracker) { Parts = RunBoardParts.None };
+            board.Panel(new RunBoardPanel("Kept", Rows(12)) { Priority = 90 });
+            board.Panel(new RunBoardPanel("Dropped", Rows(12)) { Priority = 10 });
+            string text = Render(board, 160, 26);
+            Assert.Contains("Kept", text);
+            Assert.DoesNotContain("Dropped", text);
+            Assert.Contains("row 12", text);
+        }
+
+        [Fact]
+        public void SmallTerminalsDrawTheDashboard() {
+            RunTracker tracker = RunBoardScene.Assessment();
+            RunBoard board = new RunBoard(tracker) { Title = "Assessment" };
+            string expected = Render(board.Dashboard, 79, 30);
+            Assert.Equal(expected, Render(board, 79, 30));
+            Assert.Equal(Render(board.Dashboard, 120, 23), Render(board, 120, 23));
+            Assert.Contains("Assessment", expected);
+        }
+
+        [Fact]
+        public void BoardLayoutTakesTheAlternateScreenAndLeavesEveryResultInScrollback() {
+            StringTerminalWriter writer = new StringTerminalWriter();
+            TerminalProfile profile = TerminalProfile.Fixed(140, 40, ColorDepth.None, GlyphTier.Ascii, OutputMode.Interactive);
+            LiveRunOptions options = new LiveRunOptions {
+                Title = "Checks", Layout = RunLayout.Board, ProgressInterval = TimeSpan.Zero,
+                Session = new LiveSessionOptions { CaptureConsole = false, HandleCancelKey = false, Discoverable = false, Profile = profile,
+                    Output = new VtOutput(writer, profile, false), WindowSource = () => new[] { 0, 0, 140, 40 } }
+            };
+            using (LiveRun run = new LiveRun(Enumerable.Range(0, 30).Select(i => new RunItem("check-" + i.ToString("D2"), null, i % 2 == 0 ? "Even" : "Odd")), options)) {
+                Assert.NotNull(run.Board);
+                for (int i = 0; i < 30; i++) { run.Started(i); run.Finished(i, i == 7 ? StatusKind.Fail : StatusKind.Pass, i == 7 ? "broken" : null); }
+                run.Complete();
+            }
+            string output = writer.ToString();
+            Assert.Contains("\u001b[?1049h", output);
+            string scrollback = output.Substring(output.LastIndexOf("\u001b[?1049l", StringComparison.Ordinal));
+            foreach (int i in Enumerable.Range(0, 30)) { Assert.Contains("check-" + i.ToString("D2"), scrollback); }
+        }
+
+        private static IWidget Rows(int count) {
+            Rows rows = new Rows();
+            for (int i = 1; i <= count; i++) { rows.Add(new TextBlock("row " + i)); }
+            return rows;
+        }
+
+        private static string Render(IWidget widget, int width, int height) {
+            TerminalProfile profile = TerminalProfile.Fixed(width, height, ColorDepth.None, GlyphTier.Full);
+            CellBuffer buffer = new CellBuffer(width, height);
+            widget.Render(new Region(buffer), new RenderContext(profile, Theme.Dark, tick: 4));
+            return buffer.ToPlainText();
+        }
+
+        private static string[] Lines(CellBuffer frame) => frame.ToPlainText().Replace("\r\n", "\n").Split('\n').Take(frame.Height).ToArray();
+    }
+}
