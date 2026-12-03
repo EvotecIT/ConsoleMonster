@@ -69,8 +69,11 @@ namespace ConsoleMonster.Widgets {
             int shown = Math.Min(compact ? 2 : Math.Max(3, (height - 24) / 2), Math.Max(1, frame.Running.Length));
             rows.Add(new Panel(new Drawn(running, (region, ctx) => RenderRunning(region, frame, ctx)), Markup.Escape(RunningTitle(frame, context))), LayoutSize.Fraction(1, 2 + shown + (frame.Running.Length > shown ? 1 : 0)));
             List<BoardPanel> waiting = boxes.OrderByDescending(p => p.Priority).ThenBy(p => p.Order).ToList();
+            waiting.RemoveAll(p => p.TitleWidth + 6 > width);
             for (int r = 0; r < maxBoxRows && waiting.Count > 0; r++) {
+                // The most important panel waiting sets how many boxes share the row: a long title gets a wider box.
                 int count = Math.Max(1, Math.Min(waiting.Count, (width + 1) / (minimumBox + 1)));
+                while (count > 1 && waiting[0].TitleWidth + 6 > (width - (count - 1)) / count) { count--; }
                 int boxWidth = (width - (count - 1)) / count;
                 List<BoardPanel> row = waiting.Where(p => p.TitleWidth + 6 <= boxWidth).Take(count).ToList();
                 if (row.Count == 0) { break; }

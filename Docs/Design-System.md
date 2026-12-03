@@ -261,9 +261,10 @@ run's snapshot for each frame, not a layout of its own:
   colour, its marker tells it from High), Fix first, Slowest so far, Pass rate so far (`LineChart` from the settled lowest
   rate rounded down to ten) and Time per item (`ScatterPlot`). Numbers in lists share one right-aligned column; in Fix
   first and Slowest so far the title is shortened before the target or id after it, which keeps one column.
-- **Fitting:** every part is `Prioritized` and the stacks are `Rows` with `DropByPriority`, so when the height is short
-  panels shrink toward their `MinHeight` and then the lowest-priority part leaves whole; a panel is never cut below
-  its minimum. The progress panel outranks every built-in panel, and
+- **Fitting:** the stacks are `Rows` with `DropByPriority`. Every part except the running work is `Prioritized`, so when
+  the height is short panels shrink toward their `MinHeight` and then the lowest-priority part leaves whole; a panel is
+  never cut below its minimum. The running work is a `Fraction` row that takes the height the others leave. A row of
+  boxes holds fewer, wider boxes when its most important panel's title needs it. The progress panel outranks every built-in panel, and
   below 36 rows its cell strip keeps one row. The running list keeps three items (two on the compact board, up to eight on a
   taller terminal) and a "+N more running" line, and takes the height the others leave.
 - **Widths:** from 140 columns `Columns` put the work area beside a right rail (a third of the width, 44 to 64 columns)

@@ -105,6 +105,7 @@ namespace ConsoleMonster.Layout {
             int count = _children.Count;
             int[] minimum = new int[count];
             int[] natural = new int[count];
+            bool raised = false;
             for (int i = 0; i < count; i++) {
                 LayoutSize spec = _sizes[i];
                 int least = _children[i] is Prioritized prioritized ? prioritized.MinimumSize.Height : 0;
@@ -114,6 +115,7 @@ namespace ConsoleMonster.Layout {
                     case LayoutSizeKind.Fraction: minimum[i] = natural[i] = Math.Max(spec.Min, least); break;
                     default:
                         natural[i] = Math.Max(measured, least);
+                        raised |= natural[i] > measured;
                         minimum[i] = _children[i] is Prioritized ? Math.Min(natural[i], least > 0 ? least : natural[i]) : natural[i];
                         break;
                 }
@@ -121,7 +123,8 @@ namespace ConsoleMonster.Layout {
             List<int> kept = new List<int>();
             for (int i = 0; i < count; i++) { kept.Add(i); }
             int Sum(int[] heights) => kept.Sum(i => heights[i]) + Gap * Math.Max(0, kept.Count - 1);
-            if (Sum(natural) <= height && kept.All(i => _sizes[i].Kind != LayoutSizeKind.Fixed || natural[i] == (int)_sizes[i].Value)) { return null; }
+            // A row that measures less than its minimum still gets the minimum, so the plain layout is used only when none does.
+            if (!raised && Sum(natural) <= height && kept.All(i => _sizes[i].Kind != LayoutSizeKind.Fixed || natural[i] == (int)_sizes[i].Value)) { return null; }
             while (Sum(minimum) > height) {
                 int lowest = -1;
                 foreach (int i in kept) {
