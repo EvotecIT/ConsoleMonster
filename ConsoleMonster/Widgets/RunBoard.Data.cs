@@ -96,10 +96,12 @@ namespace ConsoleMonster.Widgets {
             for (double decade = 0.001; decade < 1e7; decade *= 10) {
                 foreach (double step in new[] { 1.0, 2.0, 5.0 }) { ladder.Add(decade * step); }
             }
+            // Durations past the ladder count in its last bucket.
             int top = ladder.FindIndex(edge => edge > max);
+            if (top < 0) { top = ladder.Count - 1; }
             // The first bucket starts at the fastest item's rung, so the bars spread over the range the items took.
             double fastest = seconds.Where(s => s > 0).DefaultIfEmpty(max).Min();
-            int bottom = Math.Max(Math.Max(0, top - most + 1), Math.Max(0, ladder.FindLastIndex(edge => edge <= fastest)));
+            int bottom = Math.Min(top - 1, Math.Max(Math.Max(0, top - most + 1), Math.Max(0, ladder.FindLastIndex(edge => edge <= fastest))));
             // Values under the first edge count in the first bucket, so no bucket is spent below the fastest item.
             List<double> edges = ladder.Skip(bottom).Take(Math.Max(2, top - bottom + 1)).ToList();
             Histogram histogram = new Histogram(edges, "run-board-durations") { Height = Math.Max(2, bars), Role = ThemeToken.Series1 };
@@ -117,9 +119,16 @@ namespace ConsoleMonster.Widgets {
             return Math.Max(1, (cells + width - 1) / width);
         }
 
+        // The cells follow the lanes: a group folded into the skipped line has no cells, so every cell is work that ran,
+        // runs or waits.
+        private static List<StatusKind> StripStates(BoardFrame frame) {
+            HashSet<RunItemSnapshot> folded = new HashSet<RunItemSnapshot>(frame.Collapsed.SelectMany(g => g.Items));
+            return frame.Snapshot.Items.Where(i => !folded.Contains(i)).Select(i => i.Status).ToList();
+        }
+
         private static CellMap Strip(BoardFrame frame, int width, int rows) {
             CellMap map = new CellMap("run-board-cells") { Gap = 0, Blocks = true, ShowLegend = false, SpinRunning = false };
-            IReadOnlyList<StatusKind> states = frame.Snapshot.States;
+            List<StatusKind> states = StripStates(frame);
             int per = ItemsPerCell(states.Count, width, rows);
             for (int i = 0; i < states.Count; i += per) {
                 map.Add(per == 1 ? states[i] : RunDashboard.Worst(states.Skip(i).Take(per)));

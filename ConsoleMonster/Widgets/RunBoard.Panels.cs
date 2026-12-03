@@ -75,11 +75,13 @@ namespace ConsoleMonster.Widgets {
         }
 
         private static StackedBar Results(BoardFrame frame) {
-            StackedBar bar = new StackedBar("run-board-results");
+            // The title gives the total; passed keeps the pass colour the cells and lanes use, and each legend row has one marker.
+            StackedBar bar = new StackedBar("run-board-results") { ShowTotal = false, ShowSwatches = false, ColorPassing = true };
             foreach (StatusKind outcome in frame.Columns) {
                 int count = frame.All.Count(outcome);
                 if (count == 0 && outcome != StatusKind.Pass) { continue; }
                 bar.Add(StatusWord(outcome), count, outcome.ToToken(), outcome.ToString());
+                bar.Segments[bar.Segments.Count - 1].Status = outcome;
             }
             return bar;
         }
@@ -116,7 +118,7 @@ namespace ConsoleMonster.Widgets {
         private IWidget Slowest(BoardFrame frame, RenderContext context) {
             BoardRows rows = new BoardRows();
             foreach (RunItemSnapshot item in frame.Ran.OrderByDescending(i => i.Duration).ThenBy(i => i.CompletionOrder).Take(12)) {
-                rows.Add(ItemLine(item, context, glyph: true, target: true), NumberFormat.Duration(item.Duration), ThemeToken.Muted);
+                rows.Add(ItemLine(item, context, glyph: true, target: false), Target(item, context), NumberFormat.Duration(item.Duration), ThemeToken.Muted);
             }
             return rows;
         }
@@ -126,10 +128,13 @@ namespace ConsoleMonster.Widgets {
             foreach (RunItemSnapshot item in frame.Problems.Take(10)) {
                 bool rated = item.Severity.HasValue && item.Severity <= Severity.Low;
                 string right = rated ? StatusScale.Marker(item.Severity!.Value, context.Glyphs.Tier) + " " + StatusScale.Word(item.Severity.Value) : string.Empty;
-                rows.Add(ItemLine(item, context, glyph: true, target: true), right, rated ? SeverityBarRole(item.Severity!.Value) : ThemeToken.Muted);
+                rows.Add(ItemLine(item, context, glyph: true, target: false), Target(item, context), right, rated ? SeverityBarRole(item.Severity!.Value) : ThemeToken.Muted);
             }
             return rows;
         }
+
+        private static StyledLine? Target(RunItemSnapshot item, RenderContext context)
+            => item.Item.Target.Length > 0 ? new StyledLine(new List<TextSpan> { new TextSpan(item.Item.Target, context.Style(ThemeToken.Muted)) }) : null;
 
         private static StyledLine ItemLine(RunItemSnapshot item, RenderContext context, bool glyph, bool target) {
             List<TextSpan> spans = new List<TextSpan>();
@@ -162,26 +167,47 @@ namespace ConsoleMonster.Widgets {
         private static IWidget TimePerItem(BoardFrame frame) {
             ScatterPlot plot = new ScatterPlot("run-board-time") { Height = 9, StartLabel = "first", EndLabel = "latest" };
             plot.ValueFormat = value => NumberFormat.Duration(TimeSpan.FromSeconds(value));
-            foreach (RunItemSnapshot item in frame.Ran) {
-                plot.Add(item.CompletionOrder, item.Duration.TotalSeconds, item.Status == StatusKind.Pass ? ThemeToken.Series1 : item.Status.ToToken());
+            // Only the points the plot keeps are added, so a long run does not rebuild thousands of points each frame. Each point
+            // takes its outcome's colour, as the cells do, and its status symbol where there is no colour.
+            foreach (RunItemSnapshot item in frame.Ran.Skip(Math.Max(0, frame.Ran.Length - plot.Capacity))) {
+                plot.Add(item.CompletionOrder, item.Duration.TotalSeconds, item.Status.ToToken());
             }
             return plot;
         }
 
         // Rows of a left line and a right value; the values share one right-aligned column.
         private sealed class BoardRows : IWidget {
-            private readonly List<(StyledLine Left, string Right, ThemeToken Role)> _rows = new List<(StyledLine, string, ThemeToken)>();
-            internal void Add(StyledLine left, string right, ThemeToken role) => _rows.Add((left, right, role));
+            // A title shorter than this gives way to its tail (the target or id) rather than losing it.
+            private const int ShortestTitle = 12;
+            private readonly List<(StyledLine Left, StyledLine? Tail, string Right, ThemeToken Role)> _rows = new List<(StyledLine, StyledLine?, string, ThemeToken)>();
+            internal void Add(StyledLine left, StyledLine? tail, string right, ThemeToken role) => _rows.Add((left, tail, right, role));
             public Size Measure(Constraints constraints, RenderContext context) => new Size(constraints.MaxWidth, Math.Min(_rows.Count, constraints.MaxHeight));
             public void Render(Region region, RenderContext context) {
                 int rightWidth = _rows.Count == 0 ? 0 : _rows.Max(r => DisplayWidth.Measure(r.Right));
+                int tailWidth = _rows.Count == 0 ? 0 : _rows.Max(r => r.Tail?.Width ?? 0);
                 for (int i = 0; i < _rows.Count && i < region.Height; i++) {
                     int leftWidth = Math.Max(1, region.Width - (rightWidth > 0 ? rightWidth + 2 : 0));
-                    region.Write(0, i, TextWrapper.Truncate(_rows[i].Left, leftWidth, context.Ellipsis));
+                    // The title is shortened before the target or id after it, which stays whole, as in the running list.
+                    StyledLine? tail = _rows[i].Tail;
+                    if (tail != null && leftWidth >= tailWidth + 2 + ShortestTitle) {
+                        // Shortened titles end where the tails start, so the ids line up in one column.
+                        bool shortened = _rows[i].Left.Width > leftWidth - tailWidth - 2;
+                        StyledLine head = TextWrapper.Truncate(_rows[i].Left, leftWidth - tailWidth - 2, context.Ellipsis);
+                        region.Write(0, i, head);
+                        region.Write(shortened ? leftWidth - tailWidth : head.Width + 2, i, tail);
+                    } else {
+                        region.Write(0, i, TextWrapper.Truncate(tail == null ? _rows[i].Left : Joined(_rows[i].Left, tail), leftWidth, context.Ellipsis));
+                    }
                     if (_rows[i].Right.Length > 0) {
                         region.Write(region.Width - DisplayWidth.Measure(_rows[i].Right), i, _rows[i].Right, context.Style(_rows[i].Role));
                     }
                 }
+            }
+
+            private static StyledLine Joined(StyledLine left, StyledLine tail) {
+                List<TextSpan> spans = new List<TextSpan>(left) { new TextSpan("  ") };
+                spans.AddRange(tail);
+                return new StyledLine(spans);
             }
         }
     }

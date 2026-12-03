@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Glyphs;
 using ConsoleMonster.Layout;
@@ -165,13 +166,15 @@ namespace ConsoleMonster.Widgets {
             }
             double spanX = maxX - minX;
             double spanY = maxY - minY;
-            if (!context.HasColor) {
-                // One character per cell: a status point shows its symbol, so failures read without colour.
-                foreach (ScatterPoint point in _points) {
+            if (!context.HasColor || context.Profile.IsAccessible) {
+                // One character per cell: a status point shows its symbol, so failures read without colour. Problem points
+                // are drawn last here too, so a later pass never hides a failure in the same cell.
+                foreach (ScatterPoint point in _points.Where(p => !IsProblem(p.Role ?? Role)).Concat(_points.Where(p => IsProblem(p.Role ?? Role)))) {
                     int cx = spanX <= 0 ? columns - 1 : (int)Math.Round((point.X - minX) / spanX * (columns - 1));
                     int cy = (plotRows - 1) - (int)Math.Round(Clamp((point.Y - minY) / spanY) * (plotRows - 1));
                     ThemeToken role = point.Role ?? Role;
-                    string mark = StatusKinds.TryFromToken(role, out StatusKind status) ? context.Glyphs.StatusSymbol(status) : "*";
+                    string mark = StatusKinds.TryFromToken(role, out StatusKind status) ? context.Glyphs.StatusSymbol(status)
+                        : role == ThemeToken.Gap ? context.Glyphs.StatusSymbol(StatusKind.Error) : "*";
                     region.Put(axisWidth + cx, cy, mark, context.Style(role));
                 }
                 return;

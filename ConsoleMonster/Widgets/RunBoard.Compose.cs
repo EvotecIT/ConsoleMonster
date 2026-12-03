@@ -24,7 +24,7 @@ namespace ConsoleMonster.Widgets {
             if (width >= RailFrom) {
                 int rail = Math.Max(44, Math.Min(64, width * 34 / 100));
                 int work = inner - rail - 2;
-                Rows railRows = new Rows { Gap = 1, DropByPriority = true };
+                Rows railRows = new Rows { DropByPriority = true };
                 foreach (BoardPanel panel in panels.Where(p => p.Placement == RunBoardPlacement.Rail).OrderBy(p => p.Order).ThenByDescending(p => p.Priority)) {
                     if (panel.TitleWidth + 6 <= rail) { railRows.Add(panel.Box(rail, context)); }
                 }
@@ -55,16 +55,18 @@ namespace ConsoleMonster.Widgets {
         // The work area: the wordmark and its chart, the stage track, the groups with their cells, the running work and
         // rows of boxed panels. The running work takes the height the others leave; panels go first when it is short.
         private IWidget Work(BoardFrame frame, int width, int height, List<BoardPanel> boxes, int maxBoxRows, bool compact, RenderContext context, int minimumBox = MinimumBoxWidth) {
-            Rows rows = new Rows { Gap = 1, DropByPriority = true };
+            // Panels stack border to border; the rows a gap would take go to the running work.
+            Rows rows = new Rows { DropByPriority = true };
             if (!compact) {
                 IWidget? header = Header(frame, width, context);
-                if (header != null) { rows.Add(new Prioritized(header, 60, header.Measure(new Constraints(width), context).Height, width)); }
+                if (header != null) { rows.Add(new Prioritized(new Padding(header, 0, 0, 0, 1), 60, header.Measure(new Constraints(width), context).Height + 1, width)); }
             }
             if (Stages != null) { rows.Add(new Prioritized(Stages, 90, 1, Math.Min(width, 20))); }
             rows.Add(Groups(frame, width, compact || height < FullStripFrom, context));
             int running = Math.Max(1, frame.Running.Length) + Math.Min(6, frame.Ran.Length);
-            // The running work keeps at least a few items (and a "+N more" line); it grows into whatever height is left.
-            int shown = Math.Min(compact ? 2 : 3, Math.Max(1, frame.Running.Length));
+            // The running work keeps a few items (and a "+N more" line), more on a taller terminal, before lower panels
+            // stay; it grows into whatever height is left.
+            int shown = Math.Min(compact ? 2 : Math.Max(3, (height - 24) / 2), Math.Max(1, frame.Running.Length));
             rows.Add(new Panel(new Drawn(running, (region, ctx) => RenderRunning(region, frame, ctx)), Markup.Escape(RunningTitle(frame, context))), LayoutSize.Fraction(1, 2 + shown + (frame.Running.Length > shown ? 1 : 0)));
             List<BoardPanel> waiting = boxes.OrderByDescending(p => p.Priority).ThenBy(p => p.Order).ToList();
             for (int r = 0; r < maxBoxRows && waiting.Count > 0; r++) {
@@ -123,13 +125,15 @@ namespace ConsoleMonster.Widgets {
                 content.Add(lanes);
             }
             int perRow = Math.Max(1, width - 4);
-            if (Has(RunBoardParts.Cells) && frame.Snapshot.Total > 0) {
-                int cells = StripRows(frame.Snapshot.Total, perRow, Math.Min(compact ? 1 : 3, (frame.Snapshot.Total + perRow - 1) / perRow));
+            int strip = StripStates(frame).Count;
+            if (Has(RunBoardParts.Cells) && strip > 0) {
+                int cells = StripRows(strip, perRow, Math.Min(compact ? 1 : 3, (strip + perRow - 1) / perRow));
                 content.Add(Strip(frame, perRow, cells), LayoutSize.Fixed(cells));
             }
             int groups = frame.Groups.Count + frame.Collapsed.Count;
             Panel panel = new Panel(content, "Progress") { HeaderRight = groups > 0 ? groups.ToString("N0", context.Culture) + (groups == 1 ? " group" : " groups") : null };
-            return new Prioritized(panel, 98, 3, Math.Min(width, 20));
+            // The lanes show whole or the panel waits for a taller terminal; lower panels give way first.
+            return new Prioritized(panel, 98, panel.Measure(new Constraints(width), context).Height, Math.Min(width, 20));
         }
     }
 }

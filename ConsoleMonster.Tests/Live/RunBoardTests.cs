@@ -15,6 +15,7 @@ using ConsoleMonster.Widgets;
 using Xunit;
 
 namespace ConsoleMonster.Tests.Live {
+    [Collection("Live sessions")]
     public sealed class RunBoardTests {
         public static IEnumerable<object[]> Sizes() {
             foreach (string scene in RunBoardScene.Scenes)
@@ -46,9 +47,12 @@ namespace ConsoleMonster.Tests.Live {
                 for (int y = 0; y < lines.Length; y++) {
                     for (int x = lines[y].IndexOf('╭'); x >= 0; x = lines[y].IndexOf('╭', x + 1)) {
                         string context = scene + " " + width + "x" + height + " row " + y;
-                        Assert.True(Enumerable.Range(y + 1, lines.Length - y - 1).Any(below => below < lines.Length && x < lines[below].Length && lines[below][x] == '╰'), "Panel without its bottom border: " + context);
                         int end = lines[y].IndexOf('╮', x);
                         Assert.DoesNotContain("…", lines[y].Substring(x, end - x));
+                        // The first corner below in this column must close this panel, not open the next one.
+                        int bottom = Enumerable.Range(y + 1, lines.Length - y - 1).FirstOrDefault(below => x < lines[below].Length && (lines[below][x] == '╰' || lines[below][x] == '╭'));
+                        Assert.True(bottom > y && lines[bottom][x] == '╰', "Panel without its bottom border: " + context);
+                        Assert.True(end < lines[bottom].Length && lines[bottom][end] == '╯', "Panel without its bottom right corner: " + context);
                     }
                 }
             }
@@ -110,6 +114,8 @@ namespace ConsoleMonster.Tests.Live {
 
         [Fact]
         public void BoardLayoutTakesTheAlternateScreenAndLeavesEveryResultInScrollback() {
+            // A CI runner makes the run append-only; this test is about the interactive full screen.
+            using IDisposable provider = ContinuousIntegration.UseProvider(ContinuousIntegrationProvider.None);
             StringTerminalWriter writer = new StringTerminalWriter();
             TerminalProfile profile = TerminalProfile.Fixed(140, 40, ColorDepth.None, GlyphTier.Ascii, OutputMode.Interactive);
             LiveRunOptions options = new LiveRunOptions {

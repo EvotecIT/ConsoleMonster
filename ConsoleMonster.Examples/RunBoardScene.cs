@@ -123,10 +123,10 @@ namespace ConsoleMonster.Examples {
                 Title = "Orion assessment", Version = "v2.4.0", Subtitle = "contoso.com · read-only", ItemsLabel = "checks", Workers = 8,
                 Wordmark = new Logo("ORION"), Stages = Stages(final, new[] { "Discover", "Collect", "Evaluate", "Report" }, final ? 4 : 2)
             };
-            board.Panel(new RunBoardPanel("Target", Target()) { Caption = "3 of 4 connected", Order = 0, Priority = 85, MinHeight = 3 });
+            board.Panel(new RunBoardPanel("Target", Target()) { Caption = "3 of 4 connected", Order = 0, Priority = 85 });
             board.Panel(new RunBoardPanel("Changes since last run", Changes()) { Caption = "23 hours ago", Order = 45, Priority = 45 });
             board.Panel(new RunBoardPanel("Severity × effort", snapshot => Effort(snapshot)) { Placement = RunBoardPlacement.Insights, Order = 30, Priority = 50, MinHeight = 5 });
-            board.Link("Report", "https://orion.example.com/reports/contoso").Link("Docs", "https://orion.example.com/docs");
+            board.Link("Report", "https://orion.example.com/reports/contoso").Link("Runbook", "https://orion.example.com/runbook");
             return board;
         }
 

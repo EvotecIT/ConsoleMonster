@@ -115,7 +115,7 @@ namespace ConsoleMonster.PowerShell {
         /// <summary><para type="description">Show the throughput trend next to its rate.</para></summary>
         [Parameter] [PSDefaultValue(Help = "$false")]
         public SwitchParameter ShowTrend { get; set; }
-        /// <summary><para type="description">Dashboard (default) keeps a bounded dashboard under the finished items. Board takes the whole screen for a run board: lanes per group, one cell per item, the running items, result panels and charts; finished items reach the scrollback when the run ends. Configure the board through the Board property of the returned run.</para></summary>
+        /// <summary><para type="description">Dashboard (default) keeps a bounded dashboard under the finished items. Board takes the whole screen for a run board: lanes per group, a strip of cells (one per item, or the worst of a few neighbours when a long run does not fit), the running items, result panels and charts; finished items reach the scrollback when the run ends. Configure the board through the Board property of the returned run.</para></summary>
         [Parameter] [PSDefaultValue(Help = "Dashboard")]
         public RunLayout Layout { get; set; } = RunLayout.Dashboard;
         /// <summary><para type="description">Maximum terminal height percentage used by the live dashboard (default 40).</para></summary>

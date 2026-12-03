@@ -65,8 +65,21 @@ namespace ConsoleMonster.Widgets {
         [Fluent("HeaderChartBy")]
         public Func<RunSnapshot, IWidget>? HeaderChart { get; set; }
 
-        /// <summary>The stage track drawn under the header (usually <see cref="Phases"/>), or null for none.</summary>
-        public IWidget? Stages { get; set; }
+        /// <summary>
+        /// The stage track drawn under the header (usually <see cref="Phases"/>), or null for none. A live stage track set
+        /// after the run has started joins the run's session, so updates by its widget id reach it.
+        /// </summary>
+        public IWidget? Stages {
+            get => _stages;
+            set {
+                _stages = value;
+                if (value is ILiveTarget live) { StagesSet?.Invoke(live); }
+            }
+        }
+        private IWidget? _stages;
+
+        // Raised when a live stage track is set, so a running session can register it.
+        internal event Action<ILiveTarget>? StagesSet;
 
         /// <summary>
         /// The most items that run at once (the worker count), or 0 (default) when unknown. When set, the running list reads

@@ -58,6 +58,7 @@ namespace ConsoleMonster.Live {
             if (!_options.Live && session.Output?.SupportsLiveFrames == true) { throw new ArgumentException("NoLive requires an append-only output.", nameof(options)); }
             session.AppendOnly = !_options.Live || ContinuousIntegration.Provider != ContinuousIntegrationProvider.None;
             _session = new LiveSession(Board ?? (Layout.IWidget)Dashboard, session);
+            if (Board != null) { Board.StagesSet += _session.Register; }
             _session.Start();
             IsLive = _session.SupportsLiveFrames;
             if (!IsLive) { _session.Write(_options.Title); }

@@ -39,7 +39,7 @@ namespace ConsoleMonster.Widgets {
         /// <summary>The header chart: a histogram of the durations of finished items.</summary>
         Durations = 64,
 
-        /// <summary>The strip with one cell per item, coloured by outcome.</summary>
+        /// <summary>The strip of cells coloured by outcome: one per item, or the worst of a few neighbours when a long run does not fit.</summary>
         Cells = 128,
 
         /// <summary>Every built-in part (default).</summary>

@@ -7,44 +7,44 @@
  v2.4.0                          time per check   3.8 checks/s · longest 14s                             │ Mail           ✓ connected                         │
                                                                                                          │ Devices        ✓ connected                         │
  ✓ Discover › ✓ Collect › ⠼ Evaluate › ○ Report                                                          │ Collaboration  – not licensed                      │
-                                                                                                         ╰────────────────────────────────────────────────────╯
- ╭─ Progress ────────────────────────────────────────────────────────────────────────────── 6 groups ─╮
+ ╭─ Progress ────────────────────────────────────────────────────────────────────────────── 6 groups ─╮  ╰────────────────────────────────────────────────────╯
  │ ✗ Identity           ━━━━━━━━━━━━━━━━━━━━ 100%  ✓ 53 ✗ 20 ▲  4 ‼  4 ?  1  done                     │  ╭─ Results ───────────────────────────── 200 of 300 ─╮
- │ ✗ Privileged access  ━━━━━━━━━━━━━━━━━━━━ 100%  ✓ 34 ✗  6 ▲  2 ‼  2 ?  2  done                     │  │ █████████████████████████████████▒█ █████████  200 │
- │ ⠦ Mail flow          ━━━━━━━━━━━━━━━─────  74%  ✓ 32 ✗  5 ▲  1 ‼  1 ?  1  8 running                │  │ █ ✓ passed         119  59%                        │
- │ ○ Devices            ────────────────────                                 queued                   │  │ █ ✗ failed          31  15%                        │
- │ ○ Collaboration      ────────────────────                                 queued                   │  │ ▒ errored            7   4%                        │
- │ – 1 skipped: Audit and logging (32)                                                                │  │ █ ▲ warnings         7   4%                        │
- │ ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆ │  │ █ ▲ to investigate   4   2%                        │
- │ ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆                                               │  │ █ – skipped         32  16%                        │
- ╰────────────────────────────────────────────────────────────────────────────────────────────────────╯  ╰────────────────────────────────────────────────────╯
-
- ╭─ Running · 8 of 8 workers busy ────────────────────────────────────────────────────────────────────╮  ╭─ Failed by severity ────────────────────────── 38 ─╮
- │ ⠹ Anonymous sharing links expire within thirty days  ORN.3.41 · evaluating                    6.0s │  │ ◆ Critical ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆              ✗ 9 │
- │ ⠸ Legacy authentication is blocked for every user  ORN.3.42 · collecting                      5.7s │  │ ▲ High     ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆ ✗ 14 │
- │ ⠼ Devices must be compliant before they reach company data  ORN.3.43 · evaluating             5.3s │  │ ▴ Medium   ▆▆▆▆▆▆▆▆▆▆▆▆                        ▲ 5 │
- │ ⠴ Application consent requires an administrator  ORN.3.44 · collecting                        5.0s │  │ ▵ Low      ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆             10 │
- │ ⠦ External forwarding of mail is disabled  ORN.3.45 · evaluating                              4.6s │  ╰────────────────────────────────────────────────────╯
- │ ⠧ Sign-in logs are retained for at least ninety days  ORN.3.46 · collecting                   4.3s │
- │ ⠇ Global administrators number between two and four  ORN.3.47 · evaluating                    3.9s │  ╭─ Changes since last run ──────────── 23 hours ago ─╮
- │ ⠏ Teams meetings require the lobby for external users  ORN.3.48 · collecting                  3.6s │  │ Last run      Mon 09:42 · 291 checks               │
- │ ✓ Break-glass accounts are excluded from conditional access  ORN.3.40                         1.8s │  │ New failures  ✗ 4                                  │
- │ ✓ Audit log search is turned on  ORN.3.39                                                    231ms │  │ Fixed since   ✓ 9                                  │
- │ ✓ Privileged roles are assigned just in time  ORN.3.38                                        1.2s │  │ Unchanged     155                                  │
- │ ✓ Self-service password reset requires two methods  ORN.3.37                                  2.2s │  ╰────────────────────────────────────────────────────╯
- │ ✓ Mailbox auditing is enabled for every mailbox  ORN.3.36                                    676ms │
- │ ✓ Administrators sign in with phishing-resistant methods  ORN.3.35                            1.7s │  ╭─ Fix first ──────────────────────── 49 to look at ─╮
- ╰────────────────────────────────────────────────────────────────────────────────────────────────────╯  │ ✗ Global administrators number betwee…  ◆ critical │
-                                                                                                         │ ✗ Administrators sign in with phishin…  ◆ critical │
- ╭─ Pass rate so far ────── 71% ─╮ ╭─ Time per check ──────────────╮ ╭─ Severity × effort ────────────╮  │ ✗ Self-service password reset require…  ◆ critical │
- │ 100%│                         │ │ 14s│⠁                         │ │ effort →  Low  Medium  High    │  │ ✗ Self-service password reset require…  ◆ critical │
- │     │                         │ │    │    ⠐    ⠂   ⠠    ⠄   ⢀   │ │ Critical    1       1     5    │  │ ✗ Administrators sign in with phishin…  ◆ critical │
- │     │                         │ │    │                          │ │ High        5       5     3    │  │ ✗ Devices must be compliant before th…  ◆ critical │
- │     │         ⢀⡀⢀⡀ ⢀⣀⣀⣀⡀  ⢀⣀⣀ │ │    │  ⠂ ⠄⠠ ⢀ ⢀ ⢀           ⠂  │ │ Medium      ·       2     2    │  │ ✗ Audit log search is turned on  ORN.…  ◆ critical │
- │     │⠉⠉⠊⠑⠉⠉⠉⠉⠉⠁⠈⠁⠈⠉⠁   ⠈⠉⠉⠁   │ │    │             ⠈ ⠈ ⠂ ⠂ ⠄    │ │ Low         5       1     1    │  │ ✗ Break-glass accounts are excluded f…      ▲ high │
- │     │                         │ │    │⢀⣄⢠⡀⢀⡠⢄⡀⢤⠠⣀⣠⢄⡄⣠⡠⣄⢀⣄⡤⣀⡠⣄⢀⣀ │ │                                │  │ ✗ Privileged roles are assigned just …      ▲ high │
- │     │                         │ │ 0ms│⢱⠪⠗⢯⡚⠮⢳⢕⠗⠧⡺⡢⠳⢅⡖⠭⠺⣑⠲⠙⡮⠺⠪⢕⢇ │ │                                │  │ ✗ Application consent requires an adm…      ▲ high │
- │  40%│                         │ │    └───────────────────────── │ │                                │  ╰────────────────────────────────────────────────────╯
- │     └──────────────────────── │ │     first              latest │ │                                │
- ╰───────────────────────────────╯ ╰───────────────────────────────╯ ╰────────────────────────────────╯
- ctrl+c stop                                                                                                                                      Report · Docs
+ │ ✗ Privileged access  ━━━━━━━━━━━━━━━━━━━━ 100%  ✓ 34 ✗  6 ▲  2 ‼  2 ?  2  done                     │  │ ████████████████████████████████████▒▒█ ██████████ │
+ │ ⠦ Mail flow          ━━━━━━━━━━━━━━━─────  74%  ✓ 32 ✗  5 ▲  1 ‼  1 ?  1  8 running                │  │ ✓ passed         119  59%   ✗ failed    31  15%    │
+ │ ○ Devices            ────────────────────                                 queued                   │  │ ‼ errored          7   4%   ▲ warnings   7   4%    │
+ │ ○ Collaboration      ────────────────────                                 queued                   │  │ ? to investigate   4   2%   – skipped   32  16%    │
+ │ – 1 skipped: Audit and logging (32)                                                                │  ╰────────────────────────────────────────────────────╯
+ │ ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆ │  ╭─ Failed by severity ────────────────────────── 38 ─╮
+ │ ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆░░░░░░░░░░░░░░░░░░░░ │  │ ◆ Critical ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆              ✗ 9 │
+ │ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                           │  │ ▲ High     ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆ ✗ 14 │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────────╯  │ ▴ Medium   ▆▆▆▆▆▆▆▆▆▆▆▆                        ▲ 5 │
+ ╭─ Running · 8 of 8 workers busy ────────────────────────────────────────────────────────────────────╮  │ ▵ Low      ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆             10 │
+ │ ⠹ Anonymous sharing links expire within thirty days  ORN.3.41 · evaluating                    6.0s │  ╰────────────────────────────────────────────────────╯
+ │ ⠸ Legacy authentication is blocked for every user  ORN.3.42 · collecting                      5.7s │  ╭─ Slowest so far ───────────────────────────────────╮
+ │ ⠼ Devices must be compliant before they reach company data  ORN.3.43 · evaluating             5.3s │  │ ✓ Administrators sign in with phi…  ORN.1.1    14s │
+ │ ⠴ Application consent requires an administrator  ORN.3.44 · collecting                        5.0s │  │ ✓ Disk encryption is enforced on …  ORN.1.32   11s │
+ │ ⠦ External forwarding of mail is disabled  ORN.3.45 · evaluating                              4.6s │  │ ✓ Guest invitations are limited t…  ORN.1.63   11s │
+ │ ⠧ Sign-in logs are retained for at least ninety days  ORN.3.46 · collecting                   4.3s │  │ ✓ Audit log search is turned on  ORN.2.12      11s │
+ │ ⠇ Global administrators number between two and four  ORN.3.47 · evaluating                    3.9s │  │ ✗ Privileged roles are assigned j…  ORN.2.43   10s │
+ │ ⠏ Teams meetings require the lobby for external users  ORN.3.48 · collecting                  3.6s │  │ ✓ Application consent requires an…  ORN.3.28   10s │
+ │ ✓ Break-glass accounts are excluded from conditional access  ORN.3.40                         1.8s │  │ ? External forwarding of mail is …  ORN.3.29  7.1s │
+ │ ✓ Audit log search is turned on  ORN.3.39                                                    231ms │  ╰────────────────────────────────────────────────────╯
+ │ ✓ Privileged roles are assigned just in time  ORN.3.38                                        1.2s │  ╭─ Changes since last run ──────────── 23 hours ago ─╮
+ │ ✓ Self-service password reset requires two methods  ORN.3.37                                  2.2s │  │ Last run      Mon 09:42 · 291 checks               │
+ │ ✓ Mailbox auditing is enabled for every mailbox  ORN.3.36                                    676ms │  │ New failures  ✗ 4                                  │
+ │ ✓ Administrators sign in with phishing-resistant methods  ORN.3.35                            1.7s │  │ Fixed since   ✓ 9                                  │
+ │ ✓ Disk encryption is enforced on managed laptops  ORN.3.34                                   120ms │  │ Unchanged     155                                  │
+ │ ✓ Guest invitations are limited to approved domains  ORN.3.33                                 1.1s │  ╰────────────────────────────────────────────────────╯
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────────╯  ╭─ Fix first ──────────────────────── 49 to look at ─╮
+ ╭─ Pass rate so far ────── 71% ─╮ ╭─ Time per check ──────────────╮ ╭─ Severity × effort ────────────╮  │ ✗ Global administrators num…  ORN.3.31  ◆ critical │
+ │ 100%│                         │ │ 14s│⠁                         │ │ effort →  Low  Medium  High    │  │ ✗ Administrators sign in wi…  ORN.3.19  ◆ critical │
+ │     │                         │ │    │    ⠐    ⠂   ⠠    ⠄   ⢀   │ │ Critical    1       1     5    │  │ ✗ Self-service password res…  ORN.2.26  ◆ critical │
+ │     │                         │ │    │                          │ │ High        5       5     3    │  │ ✗ Self-service password res…  ORN.2.10  ◆ critical │
+ │     │         ⢀⡀⢀⡀ ⢀⣀⣀⣀⡀  ⢀⣀⣀ │ │    │  ⠂ ⠄⠠ ⢀ ⢀ ⢀           ⠂  │ │ Medium      ·       2     2    │  │ ✗ Administrators sign in wi…  ORN.1.81  ◆ critical │
+ │     │⠉⠉⠊⠑⠉⠉⠉⠉⠉⠁⠈⠁⠈⠉⠁   ⠈⠉⠉⠁   │ │    │             ⠈ ⠈ ⠂ ⠂ ⠄    │ │ Low         5       1     1    │  │ ✗ Devices must be compliant…  ORN.1.57  ◆ critical │
+ │     │                         │ │    │⢀⣄⢠⡀⢀⡠⢄⡀⢤⠠⣀⣠⢄⡄⣠⡠⣄⢀⣄⡤⣀⡠⣄⢀⣀ │ │                                │  │ ✗ Audit log search is turne…  ORN.1.37  ◆ critical │
+ │     │                         │ │ 0ms│⢱⠪⠗⢯⡚⠮⢳⢕⠗⠧⡺⡢⠳⢅⡖⠭⠺⣑⠲⠙⡮⠺⠪⢕⢇ │ │                                │  │ ✗ Break-glass accounts are …  ORN.3.8       ▲ high │
+ │  40%│                         │ │    └───────────────────────── │ │                                │  │ ✗ Privileged roles are assi…  ORN.2.43      ▲ high │
+ │     └──────────────────────── │ │     first              latest │ │                                │  │ ✗ Application consent requi…  ORN.1.74      ▲ high │
+ ╰───────────────────────────────╯ ╰───────────────────────────────╯ ╰────────────────────────────────╯  ╰────────────────────────────────────────────────────╯
+ ctrl+c stop                                                                                                                                   Report · Runbook
