@@ -37,6 +37,20 @@ namespace ConsoleMonster.Tests.Rendering {
         }
 
         [Fact]
+        public void Render_PrioritizedMinimum_HoldsForAutoAndFractionRowsThatFit() {
+            // Each panel's content measures one row; its minimum asks for the whole box.
+            Rows rows = new Rows { DropByPriority = true }
+                .Add(new Prioritized(new Panel(new TextBlock("auto"), "auto"), 50, 4), LayoutSize.Auto)
+                .Add(new Prioritized(new Panel(new TextBlock("first"), "first"), 50, 5), LayoutSize.Fraction(1))
+                .Add(new Prioritized(new Panel(new TextBlock("second"), "second"), 50, 1), LayoutSize.Fraction(9));
+            string[] lines = Render(rows, 30, 14).Replace("\r\n", "\n").Split('\n');
+            int first = System.Array.FindIndex(lines, line => line.Contains("first"));
+            int second = System.Array.FindIndex(lines, line => line.Contains("second"));
+            Assert.Equal(4, first);
+            Assert.Equal(9, second);
+        }
+
+        [Fact]
         public void HeaderBar_NarrowSubtitle_DropsWholeFactsInsteadOfCuttingANumber() {
             HeaderBar bar = new HeaderBar("Nightly checks") { Subtitle = "ad.adatum.com forest assessment · 12 targets · 332 rules" };
             string text = Render(bar, 64, 1);

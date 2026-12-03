@@ -112,7 +112,10 @@ namespace ConsoleMonster.Layout {
                 int measured = _children[i].Measure(new Constraints(width, Constraints.Unbounded), context).Height;
                 switch (spec.Kind) {
                     case LayoutSizeKind.Fixed: minimum[i] = natural[i] = Math.Max((int)spec.Value, least); break;
-                    case LayoutSizeKind.Fraction: minimum[i] = natural[i] = Math.Max(spec.Min, least); break;
+                    case LayoutSizeKind.Fraction:
+                        minimum[i] = natural[i] = Math.Max(spec.Min, least);
+                        raised |= least > spec.Min;
+                        break;
                     default:
                         natural[i] = Math.Max(measured, least);
                         raised |= natural[i] > measured;
@@ -144,7 +147,8 @@ namespace ConsoleMonster.Layout {
             foreach (int i in kept) {
                 LayoutSize spec = _sizes[i];
                 bool sized = (_children[i] is Prioritized && spec.Kind == LayoutSizeKind.Auto) || spec.Kind == LayoutSizeKind.Fixed;
-                rows.Add(_children[i], sized ? LayoutSize.Fixed(given[i]) : spec);
+                // A prioritized fraction keeps its minimum as the track's minimum, so the allocator cannot draw it shorter.
+                rows.Add(_children[i], sized ? LayoutSize.Fixed(given[i]) : spec.Kind == LayoutSizeKind.Fraction ? LayoutSize.Fraction(spec.Value, minimum[i]) : spec);
             }
             return rows;
         }
