@@ -247,6 +247,8 @@ namespace ConsoleMonster.Tests.Live {
             Assert.Equal(ThemeToken.Fail, plot.Points[0].Role);
             Assert.Null(plot.Points[1].Role);
             Assert.Throws<ArgumentException>(() => Apply(plot, new WidgetUpdate { Value = 1 }));
+            Assert.Throws<ArgumentException>(() => Apply(plot, new WidgetUpdate { Append = true, Key = "3s", Value = 2 }));
+            Assert.Equal(2, plot.Points.Count);
         }
 
         [Fact]
