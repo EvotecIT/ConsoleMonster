@@ -37,14 +37,14 @@
  │ ✓ Guest invitations are limited to approved domains  ORN.3.33                                 1.1s │  ╰────────────────────────────────────────────────────╯
  ╰────────────────────────────────────────────────────────────────────────────────────────────────────╯  ╭─ Fix first ──────────────────────── 49 to look at ─╮
  ╭─ Pass rate so far ────── 71% ─╮ ╭─ Time per check ──────────────╮ ╭─ Severity × effort ────────────╮  │ ✗ Global administrators num…  ORN.3.31  ◆ critical │
- │ 100%│                         │ │ 14s│⠁                         │ │ effort →  Low  Medium  High    │  │ ✗ Administrators sign in wi…  ORN.3.19  ◆ critical │
- │     │                         │ │    │    ⠐    ⠂   ⠠    ⠄   ⢀   │ │ Critical    1       1     5    │  │ ✗ Self-service password res…  ORN.2.26  ◆ critical │
- │     │                         │ │    │                          │ │ High        5       5     3    │  │ ✗ Self-service password res…  ORN.2.10  ◆ critical │
- │     │         ⢀⡀⢀⡀ ⢀⣀⣀⣀⡀  ⢀⣀⣀ │ │    │  ⠂ ⠄⠠ ⢀ ⢀ ⢀           ⠂  │ │ Medium      ·       2     2    │  │ ✗ Administrators sign in wi…  ORN.1.81  ◆ critical │
- │     │⠉⠉⠊⠑⠉⠉⠉⠉⠉⠁⠈⠁⠈⠉⠁   ⠈⠉⠉⠁   │ │    │             ⠈ ⠈ ⠂ ⠂ ⠄    │ │ Low         5       1     1    │  │ ✗ Devices must be compliant…  ORN.1.57  ◆ critical │
- │     │                         │ │    │⢀⣄⢠⡀⢀⡠⢄⡀⢤⠠⣀⣠⢄⡄⣠⡠⣄⢀⣄⡤⣀⡠⣄⢀⣀ │ │                                │  │ ✗ Audit log search is turne…  ORN.1.37  ◆ critical │
- │     │                         │ │ 0ms│⢱⠪⠗⢯⡚⠮⢳⢕⠗⠧⡺⡢⠳⢅⡖⠭⠺⣑⠲⠙⡮⠺⠪⢕⢇ │ │                                │  │ ✗ Break-glass accounts are …  ORN.3.8       ▲ high │
- │  40%│                         │ │    └───────────────────────── │ │                                │  │ ✗ Privileged roles are assi…  ORN.2.43      ▲ high │
+ │ 100%│⡇                        │ │ 14s│⠁                         │ │ effort →  Low  Medium  High    │  │ ✗ Administrators sign in wi…  ORN.3.19  ◆ critical │
+ │     │⡇                        │ │    │    ⠐    ⠂   ⠠    ⠄   ⢀   │ │ Critical    1       1     5    │  │ ✗ Self-service password res…  ORN.2.26  ◆ critical │
+ │     │⢸                        │ │    │                          │ │ High        5       5     3    │  │ ✗ Self-service password res…  ORN.2.10  ◆ critical │
+ │     │⢸                  ⢀⣀⣀ ⣀ │ │    │  ⠂ ⠄⠠ ⢀ ⢀ ⢀           ⠂  │ │ Medium      ·       2     2    │  │ ✗ Administrators sign in wi…  ORN.1.81  ◆ critical │
+ │     │⢸       ⢀⡠⠤⠤⠒⠒⠒⠉⠉⠉⠉⠁  ⠉  │ │    │             ⠈ ⠈ ⠂ ⠂ ⠄    │ │ Low         5       1     1    │  │ ✗ Devices must be compliant…  ORN.1.57  ◆ critical │
+ │     │⠘⡄  ⢀ ⡔⠊⠁                │ │    │⢀⣄⢠⡀⢀⡠⢄⡀⢤⠠⣀⣠⢄⡄⣠⡠⣄⢀⣄⡤⣀⡠⣄⢀⣀ │ │                                │  │ ✗ Audit log search is turne…  ORN.1.37  ◆ critical │
+ │     │ ⡇⡠⠔⠁⠉                   │ │ 0ms│⢱⠪⠗⢯⡚⠮⢳⢕⠗⠧⡺⡢⠳⢅⡖⠭⠺⣑⠲⠙⡮⠺⠪⢕⢇ │ │                                │  │ ✗ Break-glass accounts are …  ORN.3.8       ▲ high │
+ │  40%│ ⠋                       │ │    └───────────────────────── │ │                                │  │ ✗ Privileged roles are assi…  ORN.2.43      ▲ high │
  │     └──────────────────────── │ │     first              latest │ │                                │  │ ✗ Application consent requi…  ORN.1.74      ▲ high │
  ╰───────────────────────────────╯ ╰───────────────────────────────╯ ╰────────────────────────────────╯  ╰────────────────────────────────────────────────────╯
  ctrl+c stop                                                                                                                                   Report · Runbook

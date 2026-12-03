@@ -144,9 +144,9 @@ namespace ConsoleMonster.Widgets {
             return new StyledLine(spans);
         }
 
-        // The share of finished items that passed after each completion, sampled so the line keeps its shape.
+        // The share of finished items that passed after each completion. The line is sampled to the width it is drawn at, so
+        // it runs from the first result to the latest whatever the panel's width or glyph tier.
         private static (IWidget Chart, string Now) PassRate(BoardFrame frame) {
-            LineChart chart = new LineChart("run-board-pass-rate") { Maximum = 100, Unit = "%", Height = 8 };
             int passed = 0, judged = 0;
             List<double> rates = new List<double>();
             foreach (RunItemSnapshot item in frame.Ran) {
@@ -157,11 +157,18 @@ namespace ConsoleMonster.Widgets {
             // The axis starts at the lowest rate rounded down to ten, so the line uses the plot's height.
             // The first few results swing the rate widely, so they do not set the axis.
             IEnumerable<double> settled = rates.Skip(Math.Min(rates.Count - 1, Math.Max(5, rates.Count / 10)));
-            chart.Minimum = rates.Count == 0 ? 0 : Math.Max(0, Math.Floor(Math.Min(settled.Min(), 99) / 10) * 10);
-            int step = Math.Max(1, rates.Count / 200);
-            for (int i = 0; i < rates.Count; i += step) { chart.GetOrAddSeries("pass rate", ThemeToken.Series2).Add(rates[i], chart.Capacity); }
-            if (rates.Count > 0 && (rates.Count - 1) % step != 0) { chart.GetOrAddSeries("pass rate", ThemeToken.Series2).Add(rates[rates.Count - 1], chart.Capacity); }
-            return (chart, rates.Count == 0 ? "--" : Math.Round(rates[rates.Count - 1]).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%");
+            double minimum = rates.Count == 0 ? 0 : Math.Max(0, Math.Floor(Math.Min(settled.Min(), 99) / 10) * 10);
+            IWidget Chart(int width) {
+                LineChart chart = new LineChart("run-board-pass-rate") { Maximum = 100, Minimum = minimum, Unit = "%", Height = 8 };
+                // The axis labels take at most six columns; every plot column holds at least one pixel.
+                int points = Math.Max(2, width - 6);
+                int step = Math.Max(1, (rates.Count + points - 1) / points);
+                ChartSeries series = chart.GetOrAddSeries("pass rate", ThemeToken.Series2);
+                for (int i = 0; i < rates.Count; i += step) { series.Add(rates[i], chart.Capacity); }
+                if (rates.Count > 0 && (rates.Count - 1) % step != 0) { series.Add(rates[rates.Count - 1], chart.Capacity); }
+                return chart;
+            }
+            return (new Sized(Chart), rates.Count == 0 ? "--" : Math.Round(rates[rates.Count - 1]).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%");
         }
 
         private static IWidget TimePerItem(BoardFrame frame) {

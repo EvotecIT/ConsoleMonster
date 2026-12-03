@@ -32,14 +32,14 @@
  │ ✓ Self-service password reset requires two methods  ORN.3.37                     2.2s │  │ Last run      Mon 09:42 · 291 checks        │
  ╰───────────────────────────────────────────────────────────────────────────────────────╯  │ New failures  ✗ 4                           │
  ╭─ Pass rate so far ───────────────── 71% ─╮ ╭─ Time per check ──── in finishing order ─╮  │ Fixed since   ✓ 9                           │
- │ 100%│                                    │ │ 14s│⠁                                    │  │ Unchanged     155                           │
- │     │                                    │ │    │      ⠐      ⠂      ⠄     ⠠      ⡀   │  ╰─────────────────────────────────────────────╯
- │     │                                    │ │    │                                     │  ╭─ Fix first ───────────────── 49 to look at ─╮
- │     │                    ⢀⡀⢀⡀ ⢀⣀⣀⣀⡀  ⢀⣀⣀ │ │    │   ⠂ ⠠  ⠠  ⡀  ⡀ ⢀                ⠂   │  │ ✗ Global administrat…  ORN.3.31  ◆ critical │
- │     │⠢⠒⠔⠒⠒⠒⠒⠑⠊⠒⠉⠉⠉⠊⠑⠉⠉⠉⠉⠉⠁⠈⠁⠈⠉⠁   ⠈⠉⠉⠁   │ │    │                   ⠈  ⠁  ⠂ ⠐  ⠠      │  │ ✗ Administrators sig…  ORN.3.19  ◆ critical │
- │     │                                    │ │    │⢀⢠⢀⢀⢄ ⡀⡠⠠⢀⢀⠠⡠⠠⡀⢀⡠⡠⡠⡀⡀⡠⡠⡠⡀⣀⠄⡄⡠⡀⣀⢄⢄ ⡀⣀ │  │ ✗ Self-service passw…  ORN.2.26  ◆ critical │
- │     │                                    │ │ 0ms│⠡⡒⠕⠕⠱⡱⡐⠕⠕⠕⡕⡘⠔⠕⢔⢕⠂⠎⠜⢄⢔⠪⠨⠊⢎⢐⠢⠊⠪⢊⠆⠣⠪⠨⡪⢂ │  │ ✗ Self-service passw…  ORN.2.10  ◆ critical │
- │  40%│                                    │ │    └──────────────────────────────────── │  │ ✗ Administrators sig…  ORN.1.81  ◆ critical │
+ │ 100%│⡇                                   │ │ 14s│⠁                                    │  │ Unchanged     155                           │
+ │     │⡇                                   │ │    │      ⠐      ⠂      ⠄     ⠠      ⡀   │  ╰─────────────────────────────────────────────╯
+ │     │⢸                                   │ │    │                                     │  ╭─ Fix first ───────────────── 49 to look at ─╮
+ │     │⢸                           ⣀ ⣀⣀ ⣀⣀ │ │    │   ⠂ ⠠  ⠠  ⡀  ⡀ ⢀                ⠂   │  │ ✗ Global administrat…  ORN.3.31  ◆ critical │
+ │     │⢸         ⢀⡀⢀⡠⠤⠤⠔⠒⠒⠒⠒⠒⠒⠉⠉⠉⠉⠉ ⠉  ⠉   │ │    │                   ⠈  ⠁  ⠂ ⠐  ⠠      │  │ ✗ Administrators sig…  ORN.3.19  ◆ critical │
+ │     │⢸      ⡀⢠⠊⠁⠈⠁                       │ │    │⢀⢠⢀⢀⢄ ⡀⡠⠠⢀⢀⠠⡠⠠⡀⢀⡠⡠⡠⡀⡀⡠⡠⡠⡀⣀⠄⡄⡠⡀⣀⢄⢄ ⡀⣀ │  │ ✗ Self-service passw…  ORN.2.26  ◆ critical │
+ │     │ ⡇ ⢀⠦⠔⠊⠈⠁                           │ │ 0ms│⠡⡒⠕⠕⠱⡱⡐⠕⠕⠕⡕⡘⠔⠕⢔⢕⠂⠎⠜⢄⢔⠪⠨⠊⢎⢐⠢⠊⠪⢊⠆⠣⠪⠨⡪⢂ │  │ ✗ Self-service passw…  ORN.2.10  ◆ critical │
+ │  40%│ ⡷⠑⠊                                │ │    └──────────────────────────────────── │  │ ✗ Administrators sig…  ORN.1.81  ◆ critical │
  │     └─────────────────────────────────── │ │     first                         latest │  │ ✗ Devices must be co…  ORN.1.57  ◆ critical │
  ╰──────────────────────────────────────────╯ ╰──────────────────────────────────────────╯  ╰─────────────────────────────────────────────╯
  ctrl+c stop                                                                                                               Report · Runbook

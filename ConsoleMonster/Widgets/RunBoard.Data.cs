@@ -154,6 +154,14 @@ namespace ConsoleMonster.Widgets {
             public void Render(Region region, RenderContext context) => _render(region, context);
         }
 
+        // A widget built for the width it is measured or drawn at.
+        private sealed class Sized : IWidget {
+            private readonly Func<int, IWidget> _build;
+            internal Sized(Func<int, IWidget> build) { _build = build; }
+            public Size Measure(Constraints constraints, RenderContext context) => _build(constraints.MaxWidth).Measure(constraints, context);
+            public void Render(Region region, RenderContext context) => _build(region.Width).Render(region, context);
+        }
+
         private string LaneState(BoardGroup lane, RenderContext context) {
             if (lane.Running > 0) { return lane.Running.ToString("N0", context.Culture) + " running"; }
             if (lane.Done == lane.Items.Length) { return "done"; }

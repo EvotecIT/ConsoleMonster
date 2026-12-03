@@ -37,14 +37,14 @@
  │ ✓ Devices must be compliant before they reach company data  ORN.5.23                          1.1s │  ╰────────────────────────────────────────────────────╯
  ╰────────────────────────────────────────────────────────────────────────────────────────────────────╯  ╭─ Fix first ──────────────────────── 73 to look at ─╮
  ╭─ Pass rate so far ────── 73% ─╮ ╭─ Time per check ──────────────╮ ╭─ Severity × effort ────────────╮  │ ✗ Administrators sign in wi…  ORN.5.31  ◆ critical │
- │ 100%│                         │ │ 14s│⠁                         │ │ effort →  Low  Medium  High    │  │ ✗ Global administrators num…  ORN.5.27  ◆ critical │
- │     │                         │ │    │   ⠂ ⠐  ⠠  ⠠  ⡀        ⠁  │ │ Critical    2       2     7    │  │ ✗ Anonymous sharing links e…  ORN.4.28  ◆ critical │
- │     │                         │ │    │                 ⠁  ⠁     │ │ High        5       8     5    │  │ ✗ Guest invitations are lim…  ORN.4.20  ◆ critical │
- │     │                         │ │    │ ⠂⠠⠠ ⡀⡀⡀      ⠐⠐⠠ ⠄⡀⢀     │ │ Medium      2       3     2    │  │ ✗ Global administrators num…  ORN.3.31  ◆ critical │
- │     │⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒ │ │    │        ⠈⠈⠐ ⠂⠄       ⠈⠈ ⠂ │ │ Low         8       1     2    │  │ ✗ Administrators sign in wi…  ORN.3.19  ◆ critical │
- │     │                         │ │    │⢠⣠⣀⡠⣄⡤⣄⣤⣄⣤⣄⣠⣄⣠⣄⣀⡤⣠⢤⣠⣤⣀⣤⣀⡤ │ │                                │  │ ✗ Self-service password res…  ORN.2.26  ◆ critical │
- │     │                         │ │ 0ms│⢕⠿⣷⠿⣿⠿⢾⡾⢧⡪⢿⡲⢻⠿⠿⡿⠿⣛⠿⣖⠻⣷⠯⣿⠝ │ │                                │  │ ✗ Self-service password res…  ORN.2.10  ◆ critical │
- │  50%│                         │ │    └───────────────────────── │ │                                │  │ ✗ Administrators sign in wi…  ORN.1.81  ◆ critical │
+ │ 100%│⡇                        │ │ 14s│⠁                         │ │ effort →  Low  Medium  High    │  │ ✗ Global administrators num…  ORN.5.27  ◆ critical │
+ │     │⡇                        │ │    │   ⠂ ⠐  ⠠  ⠠  ⡀        ⠁  │ │ Critical    2       2     7    │  │ ✗ Anonymous sharing links e…  ORN.4.28  ◆ critical │
+ │     │⢸                        │ │    │                 ⠁  ⠁     │ │ High        5       8     5    │  │ ✗ Guest invitations are lim…  ORN.4.20  ◆ critical │
+ │     │⢸                        │ │    │ ⠂⠠⠠ ⡀⡀⡀      ⠐⠐⠠ ⠄⡀⢀     │ │ Medium      2       3     2    │  │ ✗ Global administrators num…  ORN.3.31  ◆ critical │
+ │     │⢸        ⢀⣀⣀⠤⣀⠤⠤⠤⠤⠤⠒⠒⠒⠒⠒ │ │    │        ⠈⠈⠐ ⠂⠄       ⠈⠈ ⠂ │ │ Low         8       1     2    │  │ ✗ Administrators sign in wi…  ORN.3.19  ◆ critical │
+ │     │⢸    ⢠⠒⠊⠉⠁               │ │    │⢠⣠⣀⡠⣄⡤⣄⣤⣄⣤⣄⣠⣄⣠⣄⣀⡤⣠⢤⣠⣤⣀⣤⣀⡤ │ │                                │  │ ✗ Self-service password res…  ORN.2.26  ◆ critical │
+ │     │ ⡇ ⢠⠊⠁                   │ │ 0ms│⢕⠿⣷⠿⣿⠿⢾⡾⢧⡪⢿⡲⢻⠿⠿⡿⠿⣛⠿⣖⠻⣷⠯⣿⠝ │ │                                │  │ ✗ Self-service password res…  ORN.2.10  ◆ critical │
+ │  50%│ ⡧⠔⠁                     │ │    └───────────────────────── │ │                                │  │ ✗ Administrators sign in wi…  ORN.1.81  ◆ critical │
  │     └──────────────────────── │ │     first              latest │ │                                │  │ ✗ Devices must be compliant…  ORN.1.57  ◆ critical │
  ╰───────────────────────────────╯ ╰───────────────────────────────╯ ╰────────────────────────────────╯  ╰────────────────────────────────────────────────────╯
  ctrl+c stop                                                                                                                                   Report · Runbook
