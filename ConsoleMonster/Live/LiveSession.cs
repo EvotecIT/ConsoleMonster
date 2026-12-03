@@ -229,6 +229,26 @@ namespace ConsoleMonster.Live {
             return slot.Handle(this);
         }
 
+        // Live widgets a host adds to a running layout (a run board's stage track or panels) join the session. A widget
+        // that reuses a name replaces the older one, so updates by that name reach what is drawn.
+        internal void Join(IWidget widget) {
+            if (widget is ILiveTarget target && !string.IsNullOrEmpty(target.WidgetId) && target.WidgetId != "$log") {
+                lock (_lifecycle) {
+                    if (_state >= 2) { return; }
+                    if (_targets.TryGetValue(target.WidgetId, out ILiveTarget? previous)) {
+                        if (ReferenceEquals(previous, target)) { return; }
+                        ((ICollection<KeyValuePair<string, ILiveTarget>>)_targets).Remove(new KeyValuePair<string, ILiveTarget>(target.WidgetId, previous!));
+                        lock (_logTargets) { _logTargets.Remove(previous!); }
+                        if (ReferenceEquals(Volatile.Read(ref _logTarget), previous)) { Volatile.Write(ref _logTarget, null); }
+                    }
+                    Register(target);
+                }
+            }
+            if (widget is IContainer container) {
+                foreach (IWidget child in container.Children) { Join(child); }
+            }
+        }
+
         // Live widgets inside newly shown content join the session, replacing older widgets with the same names.
         private void Adopt(IWidget widget) {
             if (widget is ILiveTarget target && !string.IsNullOrEmpty(target.WidgetId) && target.WidgetId != "$log") {

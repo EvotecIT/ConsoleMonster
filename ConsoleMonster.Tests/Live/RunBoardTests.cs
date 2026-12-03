@@ -134,6 +134,32 @@ namespace ConsoleMonster.Tests.Live {
             foreach (int i in Enumerable.Range(0, 30)) { Assert.Contains("check-" + i.ToString("D2"), scrollback); }
         }
 
+        [Fact]
+        public void LiveWidgetsAddedAfterTheStartTakeUpdatesByTheirIds() {
+            using IDisposable provider = ContinuousIntegration.UseProvider(ContinuousIntegrationProvider.None);
+            TerminalProfile profile = TerminalProfile.Fixed(140, 40, ColorDepth.None, GlyphTier.Ascii, OutputMode.Interactive);
+            LiveRunOptions options = new LiveRunOptions {
+                Title = "Checks", Layout = RunLayout.Board, ProgressInterval = TimeSpan.Zero, ShowSummary = false,
+                Session = new LiveSessionOptions { CaptureConsole = false, HandleCancelKey = false, Discoverable = false, Profile = profile,
+                    Output = new VtOutput(new StringTerminalWriter(), profile, false), WindowSource = () => new[] { 0, 0, 140, 40 } }
+            };
+            using (LiveRun run = new LiveRun(new[] { new RunItem("check") }, options)) {
+                Phases replaced = new Phases("stages").Set("Collect");
+                run.Board!.Stages = replaced;
+                Phases stages = new Phases("stages").Set("Collect");
+                run.Board.Stages = stages;
+                KeyValueList facts = new KeyValueList("facts");
+                run.Board.Panel(new RunBoardPanel("Facts", facts));
+                stages.Handle(run.Dispatcher).Start("Collect");
+                Assert.True(run.Flush(TimeSpan.FromSeconds(10)));
+                Assert.Equal(StatusKind.Running, stages.Items[0].Status);
+                Assert.Equal(StatusKind.Pending, replaced.Items[0].Status);
+                Assert.True(run.Session.TryGetTarget("facts", out ILiveTarget? target));
+                Assert.Same(facts, target);
+                run.Complete();
+            }
+        }
+
         private static IWidget Rows(int count) {
             Rows rows = new Rows();
             for (int i = 1; i <= count; i++) { rows.Add(new TextBlock("row " + i)); }

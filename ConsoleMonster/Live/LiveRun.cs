@@ -58,7 +58,7 @@ namespace ConsoleMonster.Live {
             if (!_options.Live && session.Output?.SupportsLiveFrames == true) { throw new ArgumentException("NoLive requires an append-only output.", nameof(options)); }
             session.AppendOnly = !_options.Live || ContinuousIntegration.Provider != ContinuousIntegrationProvider.None;
             _session = new LiveSession(Board ?? (Layout.IWidget)Dashboard, session);
-            if (Board != null) { Board.StagesSet += _session.Register; }
+            if (Board != null) { Board.ContentAdded += _session.Join; }
             _session.Start();
             IsLive = _session.SupportsLiveFrames;
             if (!IsLive) { _session.Write(_options.Title); }
@@ -77,6 +77,11 @@ namespace ConsoleMonster.Live {
         public RunBoard? Board { get; }
         /// <summary>The serialized output session, including its cooperative cancellation token and diagnostics.</summary>
         internal LiveSession Session => _session;
+        /// <summary>
+        /// Posts updates to the live widgets on the run's screen from any thread, such as the board's stage track:
+        /// <c>stages.Handle(run.Dispatcher).Start("Collect")</c>. The render thread applies them between frames.
+        /// </summary>
+        public ILiveDispatcher Dispatcher => _session;
         /// <summary>Cancelled by Ctrl+C or <see cref="Cancel"/>. Producers should observe it and report their last results before Complete.</summary>
         public CancellationToken Cancellation => _session.Cancellation;
         /// <summary>A fatal rendering or output failure, including final summary and flushing failures. Worker results remain in the structured snapshot.</summary>
