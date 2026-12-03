@@ -212,6 +212,19 @@ namespace ConsoleMonster.Tests.Live {
             Assert.Single(board.Panels);
         }
 
+        // Removing a region from the board takes its queued content's names with it, so a panel can reuse them.
+        [Fact]
+        public void PanelCanReuseANameFromQueuedContentOfARemovedRegion() {
+            RunBoard board = new RunBoard(RunBoardScene.Assessment()) { Stages = new RegionWidget("stage") };
+            LiveSession session = new LiveSession(board);
+            board.ContentChanged += session.Join;
+            session.Region("stage").Set(new Rows().Add(new ProgressBar("Sync", "work")));
+            board.Stages = null;
+            ProgressBar work = new ProgressBar("Sync", "work");
+            board.Panel(new RunBoardPanel("Work", work));
+            Assert.Same(work, Assert.Single(board.Panels).Content);
+        }
+
         [Fact]
         public void BoardFooterShowsTheRunKeysAndTheirState() {
             RunBoard board = new RunBoard(RunBoardScene.Assessment()) { Title = "Assessment" };

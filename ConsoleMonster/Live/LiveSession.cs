@@ -270,6 +270,8 @@ namespace ConsoleMonster.Live {
                     foreach (ILiveTarget target in joining) {
                         if (!(_targets.TryGetValue(target.WidgetId, out ILiveTarget? current) && ReferenceEquals(current, target))) { Add(target, false); }
                     }
+                    // Queued content of a region the layout no longer draws leaves the lookup with it.
+                    RebuildUpdateTargets();
                 }
             }
         }
