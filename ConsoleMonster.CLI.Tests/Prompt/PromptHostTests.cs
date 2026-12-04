@@ -1,0 +1,170 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using ConsoleMonster.Capabilities;
+using ConsoleMonster.CLI.Prompt;
+using ConsoleMonster.Prompts;
+using ConsoleMonster.Styling;
+using Xunit;
+
+namespace ConsoleMonster.CLI.Tests.Prompt {
+    public sealed class PromptHostTests {
+        private static readonly DateTimeOffset Now = new DateTimeOffset(2026, 6, 15, 14, 25, 0, TimeSpan.Zero);
+
+        private static PromptConfiguration Compact => new PromptConfiguration(PromptStyle.Plain, PromptLayout.Compact,
+            new[] { "path" }, new[] { "status", "time" }, null, false, false, null, null);
+
+        private static string Render(PromptConfiguration configuration, params string[] arguments) {
+            PromptRequest request = PromptRequest.Parse(arguments);
+            var terminal = TerminalProfile.Fixed(80, 24, ColorDepth.Ansi16, GlyphTier.Basic)
+                .WithCulture(System.Globalization.CultureInfo.InvariantCulture);
+            var context = new PromptContext("/home/sam/work", terminal, Theme.Dark, Now, exitCode: request.Status,
+                succeeded: request.Status.GetValueOrDefault() == 0, home: "/home/sam");
+            return PromptHost.Render(request, configuration, context);
+        }
+
+        private static string Visible(string text) => System.Text.RegularExpressions.Regex.Replace(text, "\u001b\\[[0-9;]*[A-Za-z]", string.Empty);
+
+        [Fact]
+        public void SplitPartGivesTheRightSegmentsToTheShellInOneEvaluation() {
+            string[] parts = Render(Compact, "--part", "split", "--status", "3").Split(PromptHost.Separator);
+
+            Assert.Equal(2, parts.Length);
+            Assert.Equal("~/work > ", Visible(parts[0]));
+            Assert.Equal("FAIL 3 14:25", Visible(parts[1]).Trim());
+            Assert.DoesNotContain("\u001b[s", parts[0]);
+        }
+
+        [Fact]
+        public void FullPartPlacesCompactRightSegmentsBehindASavedCursor() {
+            string text = Render(Compact, "--status", "3");
+
+            int save = text.IndexOf("\u001b[s", StringComparison.Ordinal);
+            Assert.True(save > 0 && text.EndsWith("\u001b[u", StringComparison.Ordinal));
+            Assert.Equal("~/work > ", Visible(text.Substring(0, save)));
+            Assert.Contains("FAIL 3", text.Substring(save));
+        }
+
+        [Fact]
+        public void TwoLineLayoutKeepsTheRightSegmentsOnItsFirstLine() {
+            var configuration = new PromptConfiguration(PromptStyle.Plain, PromptLayout.TwoLine, new[] { "path" }, new[] { "time" }, null, false, false, null, null);
+            string[] parts = Render(configuration, "--part", "split").Split(PromptHost.Separator);
+
+            string[] lines = Visible(parts[0]).Split('\n');
+            Assert.Equal(2, lines.Length);
+            Assert.StartsWith("~/work ", lines[0]);
+            Assert.EndsWith(" 14:25", lines[0]);
+            Assert.Equal("> ", lines[1]);
+            Assert.Equal(string.Empty, parts[1]);
+        }
+
+        [Fact]
+        public void TransientRequestKeepsTheFullPromptWhenTransientPromptsAreOff() {
+            var transient = new PromptConfiguration(PromptStyle.Plain, PromptLayout.Compact, new[] { "path" }, null, Array.Empty<string>(), false, false, null, null);
+
+            Assert.Equal("> ", Visible(Render(transient, "--transient")));
+            Assert.Equal("~/work > ", Visible(Render(Compact, "--transient", "--part", "left")));
+        }
+
+        [Fact]
+        public void OneShotBudgetAppliesOnlyWhereTheConfigurationSetsNone() {
+            var configuration = new PromptConfiguration(PromptStyle.Plain, PromptLayout.Compact, new[] { "git", "dotnet" }, null, null, true, true,
+                new System.Collections.Generic.Dictionary<string, PromptSegmentOptions> {
+                    ["git"] = new PromptSegmentOptions(new System.Collections.Generic.Dictionary<string, string> { ["BudgetMilliseconds"] = "50", ["Stash"] = "true" })
+                }, "$");
+
+            PromptConfiguration result = PromptHost.ForShell(configuration);
+
+            Assert.Equal(("50", "true"), (result.Segments["git"].Get("BudgetMilliseconds"), result.Segments["git"].Get("Stash")));
+            Assert.Equal("400", result.Segments["dotnet"].Get("BudgetMilliseconds"));
+            Assert.Equal(("$", false), (result.Marker, result.Hints));
+        }
+
+        [Fact]
+        public void BashMarksEscapesAsNonPrinting() {
+            string text = "\u001b[31mred\u001b[0m > \u001b[s  \u001b[33mFAIL\u001b[0m\u001b[u\u001b]133;A\u001b\\";
+
+            Assert.Equal("\u0001\u001b[31m\u0002red\u0001\u001b[0m\u0002 > \u0001\u001b[s  \u001b[33mFAIL\u001b[0m\u001b[u\u0002\u0001\u001b]133;A\u001b\\\u0002",
+                PromptHost.Escape(text, PromptShell.Bash));
+        }
+
+        [Fact]
+        public void ZshMarksEscapesAndDoublesPercentSigns() {
+            string text = "100% \u001b]7;file:///a%20b\u0007\u001b[1m>\u001b[0m";
+
+            Assert.Equal("100%% %{\u001b]7;file:///a%%20b\u0007%}%{\u001b[1m%}>%{\u001b[0m%}", PromptHost.Escape(text, PromptShell.Zsh));
+            Assert.Equal(text, PromptHost.Escape(text, PromptShell.Fish));
+        }
+
+        [Theory]
+        [InlineData(new[] { "--status" }, "--status needs a value")]
+        [InlineData(new[] { "--duration", "-5" }, "--duration needs a whole number of zero or more")]
+        [InlineData(new[] { "--shell", "tcsh" }, "--shell must be one of: plain, bash, zsh, fish, nu, cmd")]
+        [InlineData(new[] { "--colour" }, "Unknown option '--colour'")]
+        public void InvalidArgumentsNameTheOption(string[] arguments, string message) {
+            FormatException error = Assert.Throws<FormatException>(() => PromptRequest.Parse(arguments));
+            Assert.Contains(message, error.Message);
+        }
+
+        [Fact]
+        public void ShellValuesAreReadTheWayShellsWriteThem() {
+            PromptRequest request = PromptRequest.Parse(new[] { "--shell", "nushell", "--duration", "1234.567", "--width", "", "--shell-version", "5.2.21(1)-release" });
+
+            Assert.Equal((PromptShell.Nu, TimeSpan.FromMilliseconds(1234), (int?)null), (request.Shell, request.Duration, request.Width));
+            Assert.Equal(new Version(5, 2, 21), request.ShellVersion);
+            Assert.Equal(new Version(3, 0), PromptRequest.Version("3"));
+            Assert.Null(PromptRequest.Version("unknown"));
+        }
+
+        [Fact]
+        public void BrokenPromptStillLeavesAMarkerAndReportsTheProblem() {
+            var output = new StringWriter();
+            var error = new StringWriter();
+
+            int code = CmonApp.Run(new[] { "prompt", "--config", Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".prompt.json") }, output, error, "cmon");
+
+            Assert.Equal((1, "> "), (code, output.ToString()));
+            Assert.StartsWith("cmon: ", error.ToString());
+        }
+
+        [Theory]
+        [InlineData("Bash", "'/opt/it'\\''s/cmon' prompt", " --config '/home/sam/a b.json'")]
+        [InlineData("Zsh", "'/opt/it'\\''s/cmon' prompt", " --config '/home/sam/a b.json'")]
+        [InlineData("Fish", "'/opt/it\\'s/cmon' prompt", " --config '/home/sam/a b.json'")]
+        [InlineData("Nu", "^\"/opt/it's/cmon\" ...$arguments", " --config \"/home/sam/a b.json\"")]
+        [InlineData("Cmd", "local cmon_command = \"/opt/it's/cmon\"", "local cmon_config = \" --config \\\"/home/sam/a b.json\\\"\"")]
+        public void InitScriptCallsThisExecutableWithTheThemeFile(string shell, string call, string config) {
+            string script = ShellInit.Script(PromptRequest.ParseShell(shell), "/opt/it's/cmon", "/home/sam/a b.json");
+
+            Assert.DoesNotContain("::", script.Replace("::: ", string.Empty));
+            Assert.Contains(call, script);
+            Assert.Contains(config, script);
+            Assert.DoesNotContain("\r", script);
+        }
+
+        [Theory]
+        [InlineData("Bash", "bash")]
+        [InlineData("Zsh", "zsh")]
+        [InlineData("Fish", "fish")]
+        public void InitScriptParsesInTheShell(string shell, string program) {
+            string script = ShellInit.Script(PromptRequest.ParseShell(shell), "/opt/cmon", null);
+            string name = "cmon-init-" + Guid.NewGuid().ToString("N");
+            string file = Path.Combine(Path.GetTempPath(), name);
+            File.WriteAllText(file, script);
+            try {
+                Process? process;
+                try {
+                    process = Process.Start(new ProcessStartInfo(program, "-n " + name) { WorkingDirectory = Path.GetTempPath(), UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true });
+                } catch (System.ComponentModel.Win32Exception) {
+                    return; // The shell is not installed on this machine.
+                }
+                Assert.NotNull(process);
+                string errors = process!.StandardError.ReadToEnd();
+                process.WaitForExit();
+                Assert.True(process.ExitCode == 0, errors);
+            } finally {
+                File.Delete(file);
+            }
+        }
+    }
+}

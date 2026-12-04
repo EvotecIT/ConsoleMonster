@@ -24,6 +24,12 @@
       "Replacement": "        <VersionPrefix>{Version}</VersionPrefix>\n        <AssemblyVersion>{Version}</AssemblyVersion>\n        <FileVersion>{Version}</FileVersion>"
     },
     {
+      "Path": "ConsoleMonster.Cmon/ConsoleMonster.Cmon.csproj",
+      "Project": "ConsoleMonster",
+      "Pattern": "(?m)^[ \t]*<VersionPrefix>[^<]+</VersionPrefix>",
+      "Replacement": "        <VersionPrefix>{Version}</VersionPrefix>"
+    },
+    {
       "Path": "Module/ConsoleMonster.psd1",
       "Project": "ConsoleMonster",
       "Pattern": "(?m)^[ \\t]*ModuleVersion[ \\t]*=[ \\t]*'[^']+'",

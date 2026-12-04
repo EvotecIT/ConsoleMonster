@@ -5,11 +5,14 @@
         <Description>Application-owned Commander and file operations for the future cmon host.</Description>
         <IsPackable>false</IsPackable>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <IsAotCompatible>true</IsAotCompatible>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\ConsoleMonster\ConsoleMonster.csproj" />
+        <EmbeddedResource Include="Prompt\Init\*" LogicalName="ConsoleMonster.CLI.Prompt.Init.%(Filename)%(Extension)" />
         <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
             <_Parameter1>ConsoleMonster.CLI.Tests</_Parameter1>
         </AssemblyAttribute>
+        <InternalsVisibleTo Include="cmon" />
     </ItemGroup>
 </Project>
