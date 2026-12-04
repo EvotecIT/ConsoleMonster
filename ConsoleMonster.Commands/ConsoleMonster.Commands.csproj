@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageVersion>3.1.2</PackageVersion>
+    <Title>ConsoleMonster.Commands</Title>
+    <TargetFrameworks>netstandard2.0;net472;net8.0;net10.0</TargetFrameworks>
+    <VersionPrefix>3.1.2</VersionPrefix>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsPackable>true</IsPackable>
+    <PackageId>ConsoleMonster.Commands</PackageId>
+    <Description>Command-line parsing for ConsoleMonster tools: commands, typed options and arguments, help drawn with ConsoleMonster, consistent errors and exit codes. No dependencies beyond ConsoleMonster; works with trimming and native AOT.</Description>
+    <PackageTags>console;terminal;command-line;cli;parser;arguments;consolemonster</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReleaseNotes>Changes in each release: https://github.com/EvotecIT/ConsoleMonster/blob/master/CHANGELOG.MD</PackageReleaseNotes>
+    <RepositoryUrl>https://github.com/EvotecIT/ConsoleMonster</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://consolemonster.dev/</PackageProjectUrl>
+  </PropertyGroup>
+  <PropertyGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ConsoleMonster\ConsoleMonster.csproj" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <None Include="..\Website\static\site\icon-192.png" Pack="true" PackagePath="\icon.png" Visible="false" />
+  </ItemGroup>
+</Project>

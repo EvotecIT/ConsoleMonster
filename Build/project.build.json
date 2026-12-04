@@ -6,6 +6,7 @@
     "ConsoleMonster": "3.1.X",
     "ConsoleMonster.PowerShell.Display": "3.1.X",
     "ConsoleMonster.Markdown": "3.1.X",
+    "ConsoleMonster.Commands": "3.1.X",
     "ConsoleMonster.Extensions.Logging": "3.1.X",
     "ConsoleMonster.Extensions.Serilog": "3.1.X",
     "ConsoleMonster.Extensions.NLog": "3.1.X",
