@@ -1,9 +1,9 @@
 {
   "generated": "SiteFrames render reads these from the repository; never edit them.",
-  "version": "3.0.3",
-  "line": "3.0",
-  "template": "3.0.3",
-  "pending": true,
+  "version": "3.1.2",
+  "line": "3.1",
+  "template": "3.1.2",
+  "pending": false,
   "powershell": {
     "minimum": "5.1",
     "editions": "Desktop, Core",

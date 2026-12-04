@@ -1,5 +1,7 @@
 ### Unreleased
 
+### 3.1.2 - 2026-12-04
+
 #### What's new
 - **[Prompt themes](https://consolemonster.dev/docs/prompt/#prompt-theme-files)**: five new prompt presets: Minimal, Focus, Timeline, Developer and Cloud. `Export-ConsolePrompt` writes the prompt, or a preset, as a JSON prompt theme file that `Set-ConsolePrompt -Path` and `Show-ConsolePrompt -Path` read (`PromptThemeFile` in C#). Segments can have their own `Background` and `Foreground` colours, and `Set-ConsolePrompt -Marker` changes the input marker. Terminals that cannot draw the marker show `>`.
 - **[Reading oh-my-posh themes](https://consolemonster.dev/docs/prompt/#reading-oh-my-posh-themes)**: `Import-ConsolePrompt` reads an oh-my-posh JSON theme as a prompt theme file (`PromptThemeImport.LoadOhMyPosh`). It keeps the segments that have an equivalent, along with their colours and common options, and lists in `Notes` everything it left out.
@@ -26,6 +28,7 @@
 - With `$VerbosePreference = 'Continue'`, a registered default view that stays native says why once per reason, for example that output is redirected or that an explicit `Out-Default` in a script is not the host's own output.
 
 #### Fixed
+- PowerShell resolves `[ConsoleMonster.Text.Markup]` after importing the module, so scripts can call `Markup.Escape()` to keep brackets in alert messages and other text literal.
 - `Invoke-ConsoleRecording` never showed product default views: the child ran the whole script as one pipeline whose `Out-Default` was resolved before the script imported anything, and as script output it did not count as the host's own output. Each top-level statement now runs as its own submission, as at the prompt, so a recording shows what the console shows.
 - A live run's dashboard stopped at 20 rows, so `HeightPercent` had no effect on tall terminals. It now takes the height the session gives it, and still sheds its parts by priority when that is short.
 - `CellMap` cut column names at 12 cells (`ad.evotec.x…`) even when the row had room. Names now show whole when every column fits at the widest name; they are cut at 12 cells, or numbered with a key, only when they do not.
