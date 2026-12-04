@@ -41,11 +41,8 @@ else
     if [[ "$(declare -p PROMPT_COMMAND 2>/dev/null)" == "declare -a"* ]]; then
         PROMPT_COMMAND=(__cmon_precmd "${PROMPT_COMMAND[@]}" __cmon_ready)
     else
-        # The existing commands go on their own line, without the separators around them, so "history -a;" stays valid.
-        __cmon_existing="${PROMPT_COMMAND#"${PROMPT_COMMAND%%[![:space:];]*}"}"
-        __cmon_existing="${__cmon_existing%"${__cmon_existing##*[![:space:];]}"}"
-        PROMPT_COMMAND="__cmon_precmd${__cmon_existing:+$'\n'$__cmon_existing}"$'\n'"__cmon_ready"
-        unset __cmon_existing
+        # The existing commands keep their text on their own lines, so one that ends with ";" stays valid.
+        PROMPT_COMMAND="__cmon_precmd${PROMPT_COMMAND:+$'\n'$PROMPT_COMMAND}"$'\n'"__cmon_ready"
     fi
 fi
 shopt -s checkwinsize promptvars

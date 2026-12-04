@@ -172,7 +172,7 @@ namespace ConsoleMonster.CLI.Tests.Prompt {
             if (path == null) { return; } // bash is not installed on this machine.
             string name = "cmon-init-" + Guid.NewGuid().ToString("N");
             string file = Path.Combine(Path.GetTempPath(), name);
-            File.WriteAllText(file, "PROMPT_COMMAND='history -a;'\n" + ShellInit.Script(PromptShell.Bash, "/opt/cmon", null)
+            File.WriteAllText(file, "PROMPT_COMMAND='history -a; printf x \\;'\n" + ShellInit.Script(PromptShell.Bash, "/opt/cmon", null)
                 + "\neval \"__cmon_check() { $PROMPT_COMMAND\n}\" && printf '%s' \"$PROMPT_COMMAND\"\n");
             try {
                 Process? process = Process.Start(new ProcessStartInfo(path, name) { WorkingDirectory = Path.GetTempPath(), UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true });
@@ -181,7 +181,7 @@ namespace ConsoleMonster.CLI.Tests.Prompt {
                 string errors = process.StandardError.ReadToEnd();
                 process.WaitForExit();
                 Assert.True(process.ExitCode == 0, errors);
-                Assert.Equal("__cmon_precmd\nhistory -a\n__cmon_ready", text);
+                Assert.Equal("__cmon_precmd\nhistory -a; printf x \\;\n__cmon_ready", text);
             } finally {
                 File.Delete(file);
             }
