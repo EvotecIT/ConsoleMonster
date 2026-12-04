@@ -147,17 +147,14 @@ namespace ConsoleMonster.CLI.Tests.Prompt {
         [InlineData("Zsh", "zsh")]
         [InlineData("Fish", "fish")]
         public void InitScriptParsesInTheShell(string shell, string program) {
+            string? path = FindShell(program);
+            if (path == null) { return; } // The shell is not installed on this machine.
             string script = ShellInit.Script(PromptRequest.ParseShell(shell), "/opt/cmon", null);
             string name = "cmon-init-" + Guid.NewGuid().ToString("N");
             string file = Path.Combine(Path.GetTempPath(), name);
             File.WriteAllText(file, script);
             try {
-                Process? process;
-                try {
-                    process = Process.Start(new ProcessStartInfo(program, "-n " + name) { WorkingDirectory = Path.GetTempPath(), UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true });
-                } catch (System.ComponentModel.Win32Exception) {
-                    return; // The shell is not installed on this machine.
-                }
+                Process? process = Process.Start(new ProcessStartInfo(path, "-n " + name) { WorkingDirectory = Path.GetTempPath(), UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true });
                 Assert.NotNull(process);
                 string errors = process!.StandardError.ReadToEnd();
                 process.WaitForExit();
@@ -165,6 +162,19 @@ namespace ConsoleMonster.CLI.Tests.Prompt {
             } finally {
                 File.Delete(file);
             }
+        }
+
+        // The shell on PATH. Windows starts System32's bash.exe before PATH, and that is the WSL launcher, which fails
+        // without an installed distribution, so it does not count.
+        private static string? FindShell(string program) {
+            bool windows = Path.DirectorySeparatorChar == '\\';
+            string system = windows ? Environment.GetFolderPath(Environment.SpecialFolder.System) : string.Empty;
+            foreach (string folder in (Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator)) {
+                if (folder.Length == 0 || (windows && string.Equals(folder.TrimEnd('\\'), system, StringComparison.OrdinalIgnoreCase))) { continue; }
+                string candidate = Path.Combine(folder, windows ? program + ".exe" : program);
+                if (File.Exists(candidate)) { return candidate; }
+            }
+            return null;
         }
     }
 }
