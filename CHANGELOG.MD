@@ -24,6 +24,7 @@
 - With `$VerbosePreference = 'Continue'`, a registered default view that stays native says why once per reason, for example that output is redirected or that an explicit `Out-Default` in a script is not the host's own output.
 
 #### Fixed
+- PowerShell resolves `[ConsoleMonster.Text.Markup]` after importing the module, so scripts can call `Markup.Escape()` to keep brackets in alert messages and other text literal.
 - `Invoke-ConsoleRecording` never showed product default views: the child ran the whole script as one pipeline whose `Out-Default` was resolved before the script imported anything, and as script output it did not count as the host's own output. Each top-level statement now runs as its own submission, as at the prompt, so a recording shows what the console shows.
 - A live run's dashboard stopped at 20 rows, so `HeightPercent` had no effect on tall terminals. It now takes the height the session gives it, and still sheds its parts by priority when that is short.
 - `CellMap` cut column names at 12 cells (`ad.evotec.x…`) even when the row had room. Names now show whole when every column fits at the widest name; they are cut at 12 cells, or numbered with a key, only when they do not.
