@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using ConsoleMonster.Commands;
+using ConsoleMonster.Help;
 using Xunit;
 
 namespace ConsoleMonster.Extensions.Tests.Commands {
@@ -118,6 +119,64 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
 
             Assert.Empty(result.Errors);
             Assert.Equal((5, (object?)5, false), (result.GetValue(limit), result.GetValueObject(limit), result.IsGiven(limit)));
+        }
+
+        [Fact]
+        public void TheBuiltInVersionIsNotTakenAsAValue() {
+            var name = new Option<string>("--name");
+            var app = new CommandApp("tool") { name };
+            app.Version = "1.0.0";
+
+            Assert.True(app.Parse("--name --version").VersionRequested);
+        }
+
+        [Fact]
+        public void HelpFollowsIgnoreCase() {
+            var app = new CommandApp("tool") { IgnoreCase = true };
+
+            Assert.True(app.Parse("--HELP").HelpRequested);
+            Assert.True(app.Parse("-H").HelpRequested);
+        }
+
+        [Fact]
+        public void AValueSourceAndTheActionSeeTheSameDefault() {
+            var run = new Option<string>("--run") { DefaultValueFactory = () => Guid.NewGuid().ToString("N") };
+            var log = new Option<string>("--log");
+            var app = new CommandApp("tool") { run, log };
+            app.ValueSource = (early, option) => option == log ? new[] { early.GetValue(run) + ".log" } : null;
+
+            ParseResult result = app.Parse(Array.Empty<string>());
+
+            Assert.Equal(result.GetValue(run) + ".log", result.GetValue(log));
+        }
+
+        [Fact]
+        public void CompletionOffersValuesAfterTheOptionTerminator() {
+            var name = new Argument<string>("name").AcceptOnly("--literal");
+            var live = new Option<bool>("--live");
+            var app = new CommandApp("tool") { name, live };
+
+            Assert.Equal(new[] { "--literal" }, app.Complete(new[] { "--", "--l" }).Select(item => item.Label));
+        }
+
+        [Fact]
+        public void CompletionContinuesAListThatTakesFollowingValues() {
+            var tags = new ListOption<string>("--tag") { TakesFollowingValues = true }.AcceptOnly("alpha", "beta");
+            var other = new Option<bool>("--other");
+            var app = new CommandApp("tool") { tags, other };
+
+            Assert.Equal(new[] { "beta" }, app.Complete(new[] { "--tag", "alpha", "b" }).Select(item => item.Label));
+            Assert.Equal(new[] { "--other" }, app.Complete(new[] { "--tag", "alpha", "--o" }).Select(item => item.Label));
+        }
+
+        [Fact]
+        public void HelpListsAcceptedValuesWhenTheOptionNamesItsValue() {
+            var mode = new Option<string>("--mode") { ValueName = "kind", Description = "How to run." }.AcceptOnly("fast", "safe");
+            var app = new CommandApp("tool") { mode };
+
+            HelpParameter parameter = CommandHelp.CreateTopic(app).Parameters.Single(p => p.Name == "-mode");
+
+            Assert.Equal("How to run. Values: fast, safe.", parameter.Description);
         }
     }
 }

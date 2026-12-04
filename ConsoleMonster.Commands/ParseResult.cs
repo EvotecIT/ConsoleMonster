@@ -8,10 +8,12 @@ namespace ConsoleMonster.Commands {
         private readonly Dictionary<Option, object?> _options;
         private readonly Dictionary<Argument, object?> _arguments;
         // Each default is computed once, so a command check and the action see the same value.
-        private readonly Dictionary<object, object?> _defaults = new Dictionary<object, object?>();
+        private readonly Dictionary<object, object?> _defaults;
 
         internal ParseResult(CommandApp app, Command command, IReadOnlyList<string> tokens, Dictionary<Option, object?> options,
-            Dictionary<Argument, object?> arguments, List<ParseError> errors, List<string> unmatched, bool helpRequested, bool versionRequested) {
+            Dictionary<Argument, object?> arguments, List<ParseError> errors, List<string> unmatched, bool helpRequested, bool versionRequested,
+            Dictionary<object, object?>? defaults = null) {
+            _defaults = defaults ?? new Dictionary<object, object?>();
             App = app;
             Command = command;
             Tokens = tokens;

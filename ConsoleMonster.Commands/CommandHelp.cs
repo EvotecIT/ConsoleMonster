@@ -57,7 +57,7 @@ namespace ConsoleMonster.Commands {
                     Required = option.Required,
                     Type = option.IsFlag ? null : placeholder,
                     Default = option.IsFlag ? null : DefaultText(option.DefaultText, option.HasDefaultValue, option.GetDefaultValue),
-                    Description = WithValues(option.Description, option.AllowedValues, inline: Inline(option.AllowedValues)) + (option.AllowsMultiple ? " Can be repeated." : string.Empty),
+                    Description = WithValues(option.Description, option.AllowedValues, inline: option.ValueName == null && Inline(option.AllowedValues)) + (option.AllowsMultiple ? " Can be repeated." : string.Empty),
                     Group = option.Group,
                     Syntax = option.IsFlag ? names : names + " <" + placeholder + ">" + (option.AllowsMultiple ? "..." : string.Empty)
                 };

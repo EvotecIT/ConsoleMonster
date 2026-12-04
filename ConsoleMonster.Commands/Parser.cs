@@ -33,6 +33,8 @@ namespace ConsoleMonster.Commands {
             internal readonly List<ParseError> Errors = new List<ParseError>();
             internal bool Help;
             internal bool Version;
+            // Whether "--" ended the options; completion then offers values, not option names.
+            internal bool EndOfOptions;
             // The option whose value the last token was waiting for; completion uses it.
             internal Option? Pending;
         }
@@ -43,8 +45,10 @@ namespace ConsoleMonster.Commands {
             var values = new Dictionary<Argument, object?>();
             Convert(reading, options, values);
 
+            // Both results share resolved defaults, so a value source and the action see the same default.
+            var defaults = new Dictionary<object, object?>();
             if (_app.ValueSource != null && !reading.Help && !reading.Version) {
-                var early = new ParseResult(_app, reading.Command, reading.Tokens, options, values, new List<ParseError>(), reading.Unmatched, false, false);
+                var early = new ParseResult(_app, reading.Command, reading.Tokens, options, values, new List<ParseError>(), reading.Unmatched, false, false, defaults);
                 foreach (Option option in reading.Command.AvailableOptions.ToList()) {
                     if (reading.Options.ContainsKey(option)) { continue; }
                     IReadOnlyList<string>? supplied;
@@ -74,7 +78,7 @@ namespace ConsoleMonster.Commands {
                 }
             }
 
-            var result = new ParseResult(_app, reading.Command, reading.Tokens, options, values, reading.Errors, reading.Unmatched, reading.Help, reading.Version);
+            var result = new ParseResult(_app, reading.Command, reading.Tokens, options, values, reading.Errors, reading.Unmatched, reading.Help, reading.Version, defaults);
             if (reading.Errors.Count == 0 && !reading.Help && !reading.Version) {
                 foreach (Command command in reading.Command.Path) {
                     foreach (Action<CommandValidation> validator in command.Validators) {
@@ -100,9 +104,9 @@ namespace ConsoleMonster.Commands {
             for (int i = start; i < tokens.Count; i++) {
                 string token = tokens[i];
                 reading.Pending = null;
-                if (!endOfOptions && token == "--") { endOfOptions = true; continue; }
-                if (!endOfOptions && CommandApp.IsHelpToken(token)) { reading.Help = true; continue; }
-                if (!endOfOptions && reading.Command == _app && _app.Version != null && string.Equals(token, "--version", _comparison) && Match(_app, token, out _) == null) {
+                if (!endOfOptions && token == "--") { endOfOptions = true; reading.EndOfOptions = true; continue; }
+                if (!endOfOptions && _app.IsHelpToken(token)) { reading.Help = true; continue; }
+                if (!endOfOptions && IsVersionToken(reading.Command, token)) {
                     reading.Version = true;
                     continue;
                 }
@@ -131,7 +135,7 @@ namespace ConsoleMonster.Commands {
                     if (attached != null) {
                         given.Add(attached);
                     } else if (i + 1 < tokens.Count && tokens[i + 1] != "--" && !IsOptionName(reading.Command, tokens[i + 1])
-                        && !(CommandApp.IsHelpToken(tokens[i + 1]))) {
+                        && !IsBuiltIn(reading.Command, tokens[i + 1])) {
                         given.Add(tokens[++i]);
                     } else {
                         if (i + 1 >= tokens.Count) { reading.Pending = option; }
@@ -140,11 +144,13 @@ namespace ConsoleMonster.Commands {
                         continue;
                     }
                     if (option.AllowsMultiple && option.TakesFollowingValues) {
-                        while (i + 1 < tokens.Count && tokens[i + 1] != "--" && !CommandApp.IsHelpToken(tokens[i + 1])
+                        while (i + 1 < tokens.Count && tokens[i + 1] != "--" && !IsBuiltIn(reading.Command, tokens[i + 1])
                             && (!LooksLikeOption(tokens[i + 1], reading.Command) || IsNumber(tokens[i + 1]))
                             && reading.Command.FindCommand(tokens[i + 1], _app.IgnoreCase) == null) {
                             given.Add(tokens[++i]);
                         }
+                        // The line ends inside the list, so the next word would be another value.
+                        if (i + 1 >= tokens.Count) { reading.Pending = option; }
                     }
                     continue;
                 }
@@ -152,6 +158,12 @@ namespace ConsoleMonster.Commands {
             }
             return reading;
         }
+
+        // The built-in help and version names end a value list and are never taken as an option's value.
+        private bool IsBuiltIn(Command command, string token) => _app.IsHelpToken(token) || IsVersionToken(command, token);
+
+        private bool IsVersionToken(Command command, string token) =>
+            command == _app && _app.Version != null && string.Equals(token, "--version", _comparison) && Match(_app, token, out _) == null;
 
         private static void AddPositional(Reading reading, string token, int index) {
             reading.Positionals.Add(token);

@@ -55,9 +55,13 @@ namespace ConsoleMonster.Commands {
 
             // "--format=" completes the value in the same word.
             Option? valueFor = reading.Pending;
+            // Inside a list that already has values, a dash starts the next option rather than another value.
+            if (valueFor != null && word.StartsWith("-", StringComparison.Ordinal) && reading.Options.TryGetValue(valueFor, out List<string>? given) && given.Count > 0) {
+                valueFor = null;
+            }
             string prefix = word;
             string lead = string.Empty;
-            if (valueFor == null && word.Length > 1 && word[0] == '-') {
+            if (valueFor == null && !reading.EndOfOptions && word.Length > 1 && word[0] == '-') {
                 Option? attachedTo = parser.Match(reading.Command, word, out string? attached);
                 if (attachedTo != null && attached != null) {
                     valueFor = attachedTo;
@@ -71,7 +75,7 @@ namespace ConsoleMonster.Commands {
                 return items;
             }
 
-            if (word.StartsWith("-", StringComparison.Ordinal)) {
+            if (!reading.EndOfOptions && word.StartsWith("-", StringComparison.Ordinal)) {
                 foreach (Option option in reading.Command.AvailableOptions.Where(o => !o.Hidden)) {
                     if (!option.AllowsMultiple && reading.Options.ContainsKey(option)) { continue; }
                     foreach (string name in option.Names) {

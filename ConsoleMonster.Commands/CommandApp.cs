@@ -103,7 +103,13 @@ namespace ConsoleMonster.Commands {
             return this;
         }
 
-        internal static bool IsHelpToken(string token) => Array.IndexOf(HelpTokens, token) >= 0;
+        internal bool IsHelpToken(string token) {
+            StringComparison comparison = IgnoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            foreach (string help in HelpTokens) {
+                if (string.Equals(help, token, comparison)) { return true; }
+            }
+            return false;
+        }
 
         internal static bool IsBuiltInName(string name) => Array.IndexOf(HelpTokens, name) >= 0;
 
