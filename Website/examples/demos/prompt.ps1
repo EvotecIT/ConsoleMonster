@@ -8,6 +8,10 @@ $prompt = @{
     Right     = 'status', 'duration'
     Transient = 'status'
     Hints     = $true
+    Segments  = @{
+        git    = @{ BudgetMilliseconds = 1000 }
+        dotnet = @{ BudgetMilliseconds = 1000 }
+    }
 }
 Set-ConsolePrompt @prompt
 Enable-ConsoleFormatting -Include Prompt
