@@ -1,11 +1,11 @@
 {
   "source": "CHANGELOG.MD",
-  "line": "3.0",
+  "line": "3.1",
   "releases": [
     {
-      "version": "Unreleased",
-      "unreleased": true,
-      "anchor": "unreleased",
+      "version": "3.1.2",
+      "unreleased": false,
+      "anchor": "v3-1-2",
       "sections": [
         {
           "title": "What's new",
@@ -152,7 +152,8 @@
             }
           ]
         }
-      ]
+      ],
+      "date": "2026-12-04"
     },
     {
       "version": "3.0.3",
@@ -2111,40 +2112,40 @@
   ],
   "highlights": [
     {
-      "version": "3.0.3",
-      "anchor": "v3-0-3",
-      "title": "Shell prompt with presets, hints and transient prompts",
-      "url": "/docs/prompt/"
+      "version": "3.1.2",
+      "anchor": "v3-1-2",
+      "title": "Full-screen run board",
+      "url": "/docs/large-runs/#full-screen-run-board"
     },
     {
-      "version": "3.0.3",
-      "anchor": "v3-0-3",
-      "title": "Run dashboard with busy workers and a check map",
-      "url": "/live/"
+      "version": "3.1.2",
+      "anchor": "v3-1-2",
+      "title": "Registry output that reads like regedit",
+      "url": "/docs/everyday-formatting/#registry-and-secrets"
     },
     {
-      "version": "3.0.3",
-      "anchor": "v3-0-3",
-      "title": "Error, Investigate and NotRun outcomes",
-      "url": "/docs/large-runs/"
+      "version": "3.1.2",
+      "anchor": "v3-1-2",
+      "title": "Secrets masked in everyday output",
+      "url": "/docs/everyday-formatting/#registry-and-secrets"
     },
     {
-      "version": "3.0.3",
-      "anchor": "v3-0-3",
-      "title": "A heartbeat for long CI runs",
-      "url": "/docs/ci-integration/"
+      "version": "3.1.2",
+      "anchor": "v3-1-2",
+      "title": "Rows drop panels by priority: Rows.DropByPriority shrinks Prioritized rows toward their minimum height and then removes…",
+      "url": "/docs/whats-new/#v3-1-2"
     },
     {
-      "version": "3.0.3",
-      "anchor": "v3-0-3",
-      "title": "Code frames for slides, with help and indentation guides",
-      "url": "/docs/talks-and-demos/"
+      "version": "3.1.2",
+      "anchor": "v3-1-2",
+      "title": "Header bar subtitles: a subtitle that does not fit drops whole facts from the end (ad.adatum.com forest assessment &#183; 12…",
+      "url": "/docs/whats-new/#v3-1-2"
     },
     {
-      "version": "3.0.3",
-      "anchor": "v3-0-3",
-      "title": "Toolchain, cloud and battery prompt segments",
-      "url": "/docs/prompt/#optional-segments"
+      "version": "3.1.2",
+      "anchor": "v3-1-2",
+      "title": "Stacked bar options: StackedBar.ShowTotal, ShowSwatches and ColorPassing (New-ConsoleChart -Type Stacked -NoTotal…",
+      "url": "/docs/whats-new/#v3-1-2"
     }
   ]
 }

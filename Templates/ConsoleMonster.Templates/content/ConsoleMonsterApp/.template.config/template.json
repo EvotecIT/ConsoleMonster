@@ -37,9 +37,9 @@
     },
     "ConsoleMonsterVersion": {
       "type": "parameter",
-      "description": "The ConsoleMonster package version (default: 3.0.3).",
+      "description": "The ConsoleMonster package version (default: 3.1.2).",
       "datatype": "string",
-      "defaultValue": "3.0.3",
+      "defaultValue": "3.1.2",
       "replaces": "CONSOLEMONSTER_VERSION"
     },
     "NoAot": {

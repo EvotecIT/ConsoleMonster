@@ -1,5 +1,7 @@
 ### Unreleased
 
+### 3.1.2 - 2026-12-04
+
 #### What's new
 - **[Full-screen run board](https://consolemonster.dev/docs/large-runs/#full-screen-run-board)**: `Start-ConsoleRun -Layout Board` (`LiveRunOptions.Layout = RunLayout.Board`) gives a long run the whole screen as a `RunBoard`: the product's wordmark with a histogram of item durations, the stage track, one lane per group with counts in shared columns, one cell per item, the running items with their full titles, a rail of boxed panels (results, failures by severity, fix first, slowest so far) and a row of charts (pass rate so far, time per item). Hosts add any widget as a panel in the rail or the chart row; panels fit the height by priority and drop out whole. The board adapts at 140, 100 and 80 columns and draws the existing dashboard below 80 × 24. Finished items still reach the scrollback when the run ends. Live widgets in the board's stage track and panels take updates through `LiveRun.Dispatcher`, from any thread.
 - **Rows drop panels by priority:** `Rows.DropByPriority` shrinks `Prioritized` rows toward their minimum height and then removes the lowest priorities whole when the height is short, instead of cutting the last rows. `Dashboard.FooterSegments` adds links and other segments to a dashboard's footer, which now shows when it has only segments.
