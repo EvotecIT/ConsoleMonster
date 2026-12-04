@@ -9,6 +9,7 @@
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\ConsoleMonster\ConsoleMonster.csproj" />
+        <ProjectReference Include="..\ConsoleMonster.Commands\ConsoleMonster.Commands.csproj" />
         <EmbeddedResource Include="Prompt\Init\*" LogicalName="ConsoleMonster.CLI.Prompt.Init.%(Filename)%(Extension)" />
         <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
             <_Parameter1>ConsoleMonster.CLI.Tests</_Parameter1>

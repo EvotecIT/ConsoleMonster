@@ -1,64 +1,26 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Reflection;
 using ConsoleMonster.Capabilities;
+using ConsoleMonster.Commands;
 using ConsoleMonster.Prompts;
 using ConsoleMonster.Styling;
 
 namespace ConsoleMonster.CLI.Prompt {
-    /// <summary>The <c>cmon</c> command line: <c>prompt</c> draws one prompt and <c>init</c> writes a shell's setup script.</summary>
+    /// <summary>Runs <c>cmon</c> and draws its prompts.</summary>
     internal static class CmonApp {
-        internal const string Usage =
-            "Usage:\n" +
-            "  cmon init <bash|zsh|fish|nu|cmd> [--config <file.prompt.json>]\n" +
-            "      Writes the script that makes the shell draw the ConsoleMonster prompt.\n" +
-            "  cmon prompt [--shell <name>] [--part full|left|right|split] [--status <code>] [--duration <ms>]\n" +
-            "              [--jobs <count>] [--width <columns>] [--transient] [--config <file>] [--path <dir>]\n" +
-            "              [--shell-version <text>] [--explain]\n" +
-            "      Draws one prompt. The init scripts call this for you. --explain lists each segment's value and time\n" +
-            "      on standard error.\n" +
-            "  cmon --version\n";
-
         /// <summary>Runs the command and returns the process exit code.</summary>
         internal static int Run(IReadOnlyList<string> arguments, TextWriter output, TextWriter error, string executable) {
-            if (arguments.Count == 0 || arguments[0] == "--help" || arguments[0] == "-h" || arguments[0] == "help") {
-                (arguments.Count == 0 ? error : output).Write(Usage);
-                return arguments.Count == 0 ? 2 : 0;
-            }
-            if (arguments[0] == "--version") {
-                output.Write(Version + "\n");
-                return 0;
-            }
-            try {
-                switch (arguments[0]) {
-                    case "prompt": {
-                        PromptRequest request = PromptRequest.Parse(arguments.Skip(1).ToList());
-                        output.Write(Prompt(request, message => error.Write("cmon: " + message + "\n"), DateTimeOffset.Now));
-                        return 0;
-                    }
-                    case "init": {
-                        if (arguments.Count < 2) { throw new FormatException("cmon init needs a shell: bash, zsh, fish, nu or cmd."); }
-                        PromptShell shell = PromptRequest.ParseShell(arguments[1]);
-                        string? config = null;
-                        for (int i = 2; i < arguments.Count; i++) {
-                            if (arguments[i] == "--config" && i + 1 < arguments.Count && arguments[i + 1].Length > 0) { config = Path.GetFullPath(arguments[++i]); }
-                            else { throw new FormatException("Unknown option '" + arguments[i] + "'."); }
-                        }
-                        if (config != null && !File.Exists(config)) { throw new FileNotFoundException("The prompt theme file does not exist: " + config); }
-                        output.Write(ShellInit.Script(shell, executable, config));
-                        return 0;
-                    }
-                    default:
-                        throw new FormatException("Unknown command '" + arguments[0] + "'.\n" + Usage);
-                }
-            } catch (Exception problem) when (problem is FormatException || problem is IOException || problem is UnauthorizedAccessException || problem is ArgumentException) {
-                error.Write("cmon: " + problem.Message + "\n");
+            var line = new CmonCommandLine(output, error, executable);
+            ParseResult result = line.App.Parse(arguments);
+            if (result.Command == line.Prompt && result.Errors.Count > 0 && !result.HelpRequested) {
                 // A broken prompt still leaves the shell usable: the prompt command writes a minimal marker.
-                if (arguments[0] == "prompt") { output.Write(Fallback(arguments)); }
-                return 1;
+                foreach (ParseError problem in result.Errors) { error.Write("cmon: " + problem.Message + "\n"); }
+                output.Write(Fallback(arguments));
+                return ExitCode.Failure;
             }
+            return line.App.InvokeAsync(result).GetAwaiter().GetResult();
         }
 
         /// <summary>
