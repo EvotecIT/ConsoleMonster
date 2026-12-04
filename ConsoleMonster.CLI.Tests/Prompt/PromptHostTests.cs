@@ -138,7 +138,9 @@ namespace ConsoleMonster.CLI.Tests.Prompt {
         [Theory]
         [InlineData(new[] { "init", "nushell" }, 0, "cmon_prompt")]
         [InlineData(new[] { "init", "tcsh" }, 2, "")]
+        [InlineData(new[] { "init", "plain" }, 2, "")]
         [InlineData(new[] { "init", "bash", "--config", "missing.prompt.json" }, 1, "")]
+        [InlineData(new[] { "--version", "prompt", "--status" }, 0, ".")]
         public void InitReadsTheShellAndChecksTheThemeFile(string[] arguments, int expected, string script) {
             var output = new StringWriter();
             var error = new StringWriter();
@@ -150,13 +152,16 @@ namespace ConsoleMonster.CLI.Tests.Prompt {
         }
 
         [Theory]
-        [InlineData("full", "> ")]
-        [InlineData("split", "> \u001f")]
-        public void BrokenPromptStillLeavesAMarkerAndReportsTheProblem(string part, string marker) {
+        [InlineData("--part=full", "--config", "> ")]
+        [InlineData("--part=split", "--config", "> \u001f")]
+        [InlineData("--part=split", "--jobs", "> \u001f")]
+        public void BrokenPromptStillLeavesAMarkerAndReportsTheProblem(string part, string broken, string marker) {
             var output = new StringWriter();
             var error = new StringWriter();
+            // A missing theme file fails while drawing; a negative job count fails while parsing.
+            string value = broken == "--config" ? Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".prompt.json") : "-1";
 
-            int code = CmonApp.Run(new[] { "prompt", "--part", part, "--config", Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".prompt.json") }, output, error, "cmon");
+            int code = CmonApp.Run(new[] { "prompt", part, broken, value }, output, error, "cmon");
 
             Assert.Equal((1, marker), (code, output.ToString()));
             Assert.StartsWith("cmon: ", error.ToString());

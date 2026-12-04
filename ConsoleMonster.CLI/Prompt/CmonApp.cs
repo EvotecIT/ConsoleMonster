@@ -14,24 +14,13 @@ namespace ConsoleMonster.CLI.Prompt {
         internal static int Run(IReadOnlyList<string> arguments, TextWriter output, TextWriter error, string executable) {
             var line = new CmonCommandLine(output, error, executable);
             ParseResult result = line.App.Parse(arguments);
-            if (result.Command == line.Prompt && result.Errors.Count > 0 && !result.HelpRequested) {
+            if (result.Command == line.Prompt && result.Errors.Count > 0 && !result.HelpRequested && !result.VersionRequested) {
                 // A broken prompt still leaves the shell usable: the prompt command writes a minimal marker.
                 foreach (ParseError problem in result.Errors) { error.Write("cmon: " + problem.Message + "\n"); }
-                output.Write(Fallback(arguments));
+                output.Write(line.Fallback(result));
                 return ExitCode.Failure;
             }
             return line.App.InvokeAsync(result).GetAwaiter().GetResult();
-        }
-
-        /// <summary>
-        /// What a prompt that could not be drawn writes, so the shell stays usable: a minimal marker, followed by the
-        /// separator and an empty right side when the shell asked for both sides.
-        /// </summary>
-        internal static string Fallback(IReadOnlyList<string> arguments) {
-            for (int i = 0; i + 1 < arguments.Count; i++) {
-                if (arguments[i] == "--part" && string.Equals(arguments[i + 1], "split", StringComparison.OrdinalIgnoreCase)) { return "> " + PromptHost.Separator; }
-            }
-            return "> ";
         }
 
         /// <summary>The escaped prompt text for the request.</summary>

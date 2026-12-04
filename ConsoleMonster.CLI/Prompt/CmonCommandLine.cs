@@ -65,7 +65,12 @@ namespace ConsoleMonster.CLI.Prompt {
         };
         private readonly Argument<PromptShell> _initShell = new Argument<PromptShell>("shell") {
             Description = "bash, zsh, fish, nu or cmd.",
-            Parser = PromptRequest.ParseShell
+            // Plain is a way to write a prompt, not a shell with a setup script.
+            Parser = text => {
+                PromptShell shell = PromptRequest.ParseShell(text);
+                if (shell == PromptShell.Plain) { throw new FormatException("'" + text + "' is not one of: bash, zsh, fish, nu, cmd."); }
+                return shell;
+            }
         };
         private readonly Option<string?> _initConfig = new Option<string?>("--config") {
             Description = "A prompt theme file for the script to use.",
@@ -109,7 +114,7 @@ namespace ConsoleMonster.CLI.Prompt {
             App.ErrorOutput = new WriterTarget(error);
             App.ExceptionHandler = (problem, context) => {
                 error.Write("cmon: " + problem.Message + "\n");
-                if (context.Command == Prompt) { output.Write(CmonApp.Fallback(context.ParseResult.Tokens)); }
+                if (context.Command == Prompt) { output.Write(Fallback(context.ParseResult)); }
                 return ExitCode.Failure;
             };
         }
@@ -122,6 +127,12 @@ namespace ConsoleMonster.CLI.Prompt {
 
         /// <summary>The <c>init</c> command.</summary>
         internal Command Init { get; }
+
+        /// <summary>
+        /// What a prompt that could not be drawn writes, so the shell stays usable: a minimal marker, followed by the
+        /// separator and an empty right side when the line asked for both sides in any spelling (<c>--part=split</c> too).
+        /// </summary>
+        internal string Fallback(ParseResult result) => result.GetValue(_part) == PromptPart.Split ? "> " + PromptHost.Separator : "> ";
 
         /// <summary>The prompt request a parsed <c>prompt</c> line describes.</summary>
         internal PromptRequest Request(ParseResult result) => new PromptRequest(
