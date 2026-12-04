@@ -38,7 +38,7 @@
     "ConsoleMonster.Templates": "netstandard2.0",
     "ConsoleMonster.TestHost": "net472, net8.0, net10.0"
   },
-  "commands": 122,
+  "commands": 124,
   "demos": 42,
   "showcases": 14,
   "starters": 28

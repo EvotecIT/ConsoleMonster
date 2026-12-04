@@ -3,305 +3,137 @@
   "producer": "windows",
   "complete": true,
   "scope": "produced-only",
-  "requestedSet": "powershell",
+  "requestedSet": "powershell-docs",
   "filters": {},
   "allSetsCompleted": false,
   "files": {
-    "powershell/compare-object.rich.ps5.ansi": {
+    "docs/code-frame-source.ps5.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "03690acdca04a094414a0017c46385d777dd0441fe5cd584fd38d721209b14de",
+      "sha256": "4203a6921748d11cfed75831ab3838ddf7f41efc236aeb7120c466f1a1f7946d",
       "screen": "dark",
       "width": 100,
-      "height": 120
+      "height": 80
     },
-    "powershell/compare-object.rich.ps7.ansi": {
+    "docs/code-frame-source.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "f652f6396625d560d7c8aa516e8b80f71ccacd68438c8ce5e67328153c87294c",
+      "sha256": "bff301d0efb43d58eef272887986d516af104ba476d65cb8613e865d8eaad907",
       "screen": "dark",
       "width": 100,
-      "height": 120
+      "height": 80
     },
-    "powershell/everyday-admin.rich.ps7.ansi": {
+    "docs/code-frame.ps5.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "26d95a8e4437d5de9a52f342338e584a918188a886752030d4b1e4ea51614629",
+      "sha256": "f7dc3fdd456c9b906979cec8a74e86439ee65c023fe8ebdd86c19cf7b0a0aa19",
       "screen": "dark",
       "width": 100,
-      "height": 120
+      "height": 80
     },
-    "powershell/everyday-commands.light.ps5.ansi": {
+    "docs/code-frame.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "9336e28074d297ffea9a3a371a3881abc9d3bd65ea0edde43a4f21658f9cd0b4",
-      "screen": "light",
-      "width": 100,
-      "height": 120
-    },
-    "powershell/everyday-commands.light.ps7.ansi": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "9336e28074d297ffea9a3a371a3881abc9d3bd65ea0edde43a4f21658f9cd0b4",
-      "screen": "light",
-      "width": 100,
-      "height": 120
-    },
-    "powershell/everyday-commands.rich.ps5.ansi": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "fcad4b196e33b267d29d7dd41dc177f502d35a76fec4c9980d3bfee2d0c1d709",
+      "sha256": "f7dc3fdd456c9b906979cec8a74e86439ee65c023fe8ebdd86c19cf7b0a0aa19",
       "screen": "dark",
       "width": 100,
-      "height": 120
+      "height": 80
     },
-    "powershell/everyday-commands.rich.ps7.ansi": {
+    "docs/prompt-colours.ps5.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "fcad4b196e33b267d29d7dd41dc177f502d35a76fec4c9980d3bfee2d0c1d709",
+      "sha256": "f4deba2dac0aa578830587b9f88c9b0efd0cdfb55a9cefd02c3e3d41978b037c",
       "screen": "dark",
       "width": 100,
-      "height": 120
+      "height": 80
     },
-    "powershell/everyday-registry.rich.ps7.ansi": {
+    "docs/prompt-colours.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "b439cc384eae6dd280f02d66cc02bbc9fe09adf4f212582385867ca20bd597f0",
+      "sha256": "f4deba2dac0aa578830587b9f88c9b0efd0cdfb55a9cefd02c3e3d41978b037c",
       "screen": "dark",
       "width": 100,
-      "height": 120
+      "height": 80
     },
-    "powershell/everyday-summaries.rich.ps7.ansi": {
+    "docs/prompt-presets-ascii.ps5.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "311e75b65461c2ebbd8476b1bb4d01b679c9af8e60c2ce76d448f17b2ee0120d",
+      "sha256": "88ab96ebc7a9a0b4c4aed463a9f348618ca8f4c2e7d29f2582cee36abc37d471",
       "screen": "dark",
       "width": 100,
-      "height": 120
+      "height": 80
     },
-    "powershell/export-markdown.rich.ps7.ansi": {
+    "docs/prompt-presets-ascii.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "8c9f29027954cc23f25be6ad4a613b64a690568579330d3f2539f4493ad5b49d",
+      "sha256": "88ab96ebc7a9a0b4c4aed463a9f348618ca8f4c2e7d29f2582cee36abc37d471",
       "screen": "dark",
       "width": 100,
-      "height": 120
+      "height": 80
     },
-    "powershell/files.rich.ps7.ansi": {
+    "docs/prompt-presets-basic.ps5.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "2adeaf4e33bff82974b74f04c0cda2b81fd057e6e9cb6700cf9f057ef324754c",
+      "sha256": "b35c2476f3e39a4a89aa249ead5c56e124d4b1737ef6899e15aa15587fcb5aed",
       "screen": "dark",
       "width": 100,
-      "height": 120
+      "height": 80
     },
-    "powershell/format-consolelist.rich.ps5.ansi": {
+    "docs/prompt-presets-basic.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "83c5d9bd6972be77579f62cd84952050cadb5d61a896c5d6824898c9221f8cf7",
+      "sha256": "b35c2476f3e39a4a89aa249ead5c56e124d4b1737ef6899e15aa15587fcb5aed",
       "screen": "dark",
       "width": 100,
-      "height": 120
+      "height": 80
     },
-    "powershell/format-consolelist.rich.ps7.ansi": {
+    "docs/prompt-presets.ps5.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "83c5d9bd6972be77579f62cd84952050cadb5d61a896c5d6824898c9221f8cf7",
+      "sha256": "b4cb2130d389719eca44e57361d35d9b39e4fc6bae32f1ff8be71b44ef4fd18e",
       "screen": "dark",
       "width": 100,
-      "height": 120
+      "height": 80
     },
-    "powershell/format-consoletable.16-ascii.ps5.ansi": {
+    "docs/prompt-presets.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "8bdb4c7319eb7aaef588fa9a1b73ccb783d9dcc078712950c31a961aac9ea253",
+      "sha256": "b4cb2130d389719eca44e57361d35d9b39e4fc6bae32f1ff8be71b44ef4fd18e",
       "screen": "dark",
       "width": 100,
-      "height": 120
+      "height": 80
     },
-    "powershell/format-consoletable.narrow.ps7.ansi": {
+    "docs/prompt-schemes.ps5.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "9f688028e66c372f4fbcbcb0b92b8879cea8323e404d65156405af221ccfe643",
-      "screen": "dark",
-      "width": 56,
-      "height": 120
-    },
-    "powershell/format-consoletable.nocolor.ps7.ansi": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "f61482e92b361c2bdef7fb3e01d4d9b3a6e8b1fa4304729cb0219ca38c821fb6",
+      "sha256": "dfae9b99212d7fc814f71984cb90df47ae1618219a1be59db2d266e364bd3f99",
       "screen": "dark",
       "width": 100,
-      "height": 120
+      "height": 80
     },
-    "powershell/format-consoletable.plain.ps7.ansi": {
+    "docs/prompt-schemes.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "e96d68aef9e43baf9a09992e7db836fec3b4a665213cd98ca6455a64e7705d94",
+      "sha256": "dfae9b99212d7fc814f71984cb90df47ae1618219a1be59db2d266e364bd3f99",
       "screen": "dark",
       "width": 100,
-      "height": 120
+      "height": 80
     },
-    "powershell/format-consoletable.rich.ps5.ansi": {
+    "docs/prompt-segments.ps5.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "480dc1d01d2087a16676360bc4f49da08fd6e5fbbeedb6dd2b63be524470dde0",
+      "sha256": "96142904d9965f19e5bb9ee2dacaa6f50a897b435330d21ef89c355a9d731495",
       "screen": "dark",
       "width": 100,
-      "height": 120
+      "height": 80
     },
-    "powershell/format-consoletable.rich.ps7.ansi": {
+    "docs/prompt-segments.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "480dc1d01d2087a16676360bc4f49da08fd6e5fbbeedb6dd2b63be524470dde0",
+      "sha256": "96142904d9965f19e5bb9ee2dacaa6f50a897b435330d21ef89c355a9d731495",
       "screen": "dark",
       "width": 100,
-      "height": 120
-    },
-    "powershell/format-consoletree.rich.ps5.ansi": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "e8f58485e588fa4a4832fe8f5afdb1c158d61999438888fd7988693aac92c0c7",
-      "screen": "dark",
-      "width": 100,
-      "height": 120
-    },
-    "powershell/format-consoletree.rich.ps7.ansi": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "e8f58485e588fa4a4832fe8f5afdb1c158d61999438888fd7988693aac92c0c7",
-      "screen": "dark",
-      "width": 100,
-      "height": 120
-    },
-    "powershell/format-list.rich.ps5.ansi": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "721d3634184878c35c17fe2f25b93886d58b745c62b738816fa942c081252396",
-      "screen": "dark",
-      "width": 100,
-      "height": 120
-    },
-    "powershell/format-list.rich.ps7.ansi": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "5ec0e4f09bc3febf98f1df88dfed5090dbbbb41a127e8cd57f798efbaf402059",
-      "screen": "dark",
-      "width": 100,
-      "height": 120
-    },
-    "powershell/format-table.rich.ps5.ansi": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "e7aaa167b243cf825eef5b3da96e42cb502a3b02ee902629ff5a68c049f5714d",
-      "screen": "dark",
-      "width": 100,
-      "height": 120
-    },
-    "powershell/format-table.rich.ps7.ansi": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "015b81687150099fec1a35006edee745a5cc1b20a0fa63fe651769d1162110df",
-      "screen": "dark",
-      "width": 100,
-      "height": 120
-    },
-    "powershell/job.rich.ps5.ansi": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "ffaa3b603a330516a02c52340cef2a9e3eb0421d87b28c9eb573bd33e8e81434",
-      "screen": "dark",
-      "width": 100,
-      "height": 120
-    },
-    "powershell/job.rich.ps7.ansi": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "ffaa3b603a330516a02c52340cef2a9e3eb0421d87b28c9eb573bd33e8e81434",
-      "screen": "dark",
-      "width": 100,
-      "height": 120
-    },
-    "powershell/markup.rich.ps5.ansi": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "34d4292b7270dafcd0a4a31bc228878e5cf319e55e1a7816cac7f239a793b00b",
-      "screen": "dark",
-      "width": 100,
-      "height": 120
-    },
-    "powershell/markup.rich.ps7.ansi": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "34d4292b7270dafcd0a4a31bc228878e5cf319e55e1a7816cac7f239a793b00b",
-      "screen": "dark",
-      "width": 100,
-      "height": 120
-    },
-    "powershell/relative-dates.rich.ps7.ansi": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "58a45d9d07bc10b58442fb029e3e67a3587aeefde350833c56710a30aadba4c9",
-      "screen": "dark",
-      "width": 100,
-      "height": 120
-    },
-    "powershell/restyle-commands.rich.ps7.ansi": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "e1cb7caabb599a61ab8c1219793b3da25b9658b0a79f6fe68ca3b5cfc234891f",
-      "screen": "dark",
-      "width": 100,
-      "height": 120
-    },
-    "powershell/streams.light.ps5.ansi": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "037297eb3d6c8ea5b7ec7c3a648354ba6dca8267b611028f020482fb021c5fe2",
-      "screen": "light",
-      "width": 100,
-      "height": 120
-    },
-    "powershell/streams.light.ps7.ansi": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "c54b4644c8c071958d7094072f1f942ee615d1e84e6bac55b8dc446e3294517b",
-      "screen": "light",
-      "width": 100,
-      "height": 120
-    },
-    "powershell/streams.rich.ps5.ansi": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "97bcd721575ab275f2ab6f31ea66f4888266c3fd04822bef46b9b93275343358",
-      "screen": "dark",
-      "width": 100,
-      "height": 120
-    },
-    "powershell/streams.rich.ps7.ansi": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "4f30a63bc426a280734df069f86c2ad014d555dbe27cf6678521518ceb26b734",
-      "screen": "dark",
-      "width": 100,
-      "height": 120
-    },
-    "powershell/write-consoletext.rich.ps5.ansi": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "3801ef77175f51064583a5372b7a3277900df4f35e1a42eb7c20dc319c13d45d",
-      "screen": "dark",
-      "width": 100,
-      "height": 120
-    },
-    "powershell/write-consoletext.rich.ps7.ansi": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "3801ef77175f51064583a5372b7a3277900df4f35e1a42eb7c20dc319c13d45d",
-      "screen": "dark",
-      "width": 100,
-      "height": 120
+      "height": 80
     }
   }
 }
