@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Management.Automation;
 using ConsoleMonster.Layout;
@@ -11,12 +12,19 @@ using ConsoleMonster.Widgets;
 
 namespace ConsoleMonster.PowerShell {
     /// <summary>Sets the shell prompt's presentation and segments.</summary>
-    /// <remarks><para>Changes the effective settings for this PowerShell session. Enable-ConsoleFormatting -Include Prompt installs the prompt. With Save, the configuration is also written to the Prompt section of the settings file.</para></remarks>
+    /// <remarks><para>Changes the effective settings for this PowerShell session. Enable-ConsoleFormatting -Include Prompt installs the prompt. With Save, the configuration is also written to the Prompt section of the settings file. Start from a built-in preset or a prompt theme file; other parameters change only what they name.</para></remarks>
     /// <example><para>Use a two-line prompt preset</para><code>Set-ConsolePrompt -Preset Powerline -Save</code></example>
-    [Cmdlet(VerbsCommon.Set, "ConsolePrompt", HelpUri = "https://consolemonster.dev/powershell/commands/set-consoleprompt/")]
+    /// <example><para>Use a shared prompt theme file with a different marker</para><code>
+    /// # Requires a prompt theme file, such as one written by Export-ConsolePrompt or Import-ConsolePrompt.
+    /// Set-ConsolePrompt -Path ./team.prompt.json -Marker '$'</code></example>
+    [Cmdlet(VerbsCommon.Set, "ConsolePrompt", DefaultParameterSetName = "Preset", HelpUri = "https://consolemonster.dev/powershell/commands/set-consoleprompt/")]
     public sealed class CmdletSetConsolePrompt : NoPipelineInputCmdlet {
-        /// <summary><para type="description">Use Plain, Powerline or Diamond as the starting configuration.</para></summary>
-        [Parameter, ValidateSet("Plain", "Powerline", "Diamond")] public string? Preset { get; set; }
+        /// <summary><para type="description">A built-in preset to start from. Every preset takes its colours from the active theme.</para></summary>
+        [Parameter(ParameterSetName = "Preset"), ValidateSet("Plain", "Powerline", "Diamond", "Minimal", "Focus", "Timeline", "Developer", "Cloud")] public string? Preset { get; set; }
+        /// <summary><para type="description">A literal prompt theme JSON file to start from.</para></summary>
+        [Parameter(ParameterSetName = "Path", Mandatory = true), ValidateNotNullOrEmpty] public string? Path { get; set; }
+        /// <summary><para type="description">The input marker, up to eight characters. Terminals that cannot draw it show &gt;.</para></summary>
+        [Parameter, ValidateNotNullOrEmpty] public string? Marker { get; set; }
         /// <summary><para type="description">Presentation of the selected segments.</para></summary>
         [Parameter] public PromptStyle? Style { get; set; }
         /// <summary><para type="description">Whether the input marker shares the first line.</para></summary>
@@ -39,13 +47,20 @@ namespace ConsoleMonster.PowerShell {
         /// <inheritdoc />
         protected override void ProcessWithoutPipelineInput() {
             FormattingSessionState session = FormattingSessionState.Current;
-            PromptConfiguration previous = Preset == null ? PromptSettings.Effective(session, WriteWarning) : PromptConfiguration.FromPreset(Preset);
-            var configured = PromptSettings.Validate(new PromptConfiguration(Style ?? previous.Style, Layout ?? previous.Layout,
-                Left ?? previous.Left, Right ?? previous.Right,
-                MyInvocation.BoundParameters.ContainsKey(nameof(Transient)) ? Transient : previous.Transient,
-                MyInvocation.BoundParameters.ContainsKey(nameof(Hints)) ? Hints.IsPresent : previous.Hints,
-                MyInvocation.BoundParameters.ContainsKey(nameof(ShellIntegration)) ? ShellIntegration.IsPresent : previous.ShellIntegration,
-                Segments == null ? previous.Segments : PromptSettings.Options(Segments)));
+            PromptConfiguration configured;
+            try {
+                PromptConfiguration previous = Path != null ? PromptThemeFile.Load(SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path)).Configuration
+                    : Preset != null ? PromptConfiguration.FromPreset(Preset) : PromptSettings.Effective(session, WriteWarning);
+                configured = PromptSettings.Validate(new PromptConfiguration(Style ?? previous.Style, Layout ?? previous.Layout,
+                    Left ?? previous.Left, Right ?? previous.Right,
+                    MyInvocation.BoundParameters.ContainsKey(nameof(Transient)) ? Transient : previous.Transient,
+                    MyInvocation.BoundParameters.ContainsKey(nameof(Hints)) ? Hints.IsPresent : previous.Hints,
+                    MyInvocation.BoundParameters.ContainsKey(nameof(ShellIntegration)) ? ShellIntegration.IsPresent : previous.ShellIntegration,
+                    Segments == null ? previous.Segments : PromptSettings.Options(Segments), Marker ?? previous.Marker));
+            } catch (Exception error) when (error is FormatException || error is IOException || error is UnauthorizedAccessException) {
+                ThrowTerminatingError(new ErrorRecord(error, "ConsolePromptInvalid", ErrorCategory.InvalidData, (object?)Path ?? Preset));
+                return;
+            }
             if (Save.IsPresent) { PromptSettings.Save(configured); }
             session.PromptConfiguration = configured;
             session.Prompt?.Configure(this, configured);
@@ -70,7 +85,10 @@ namespace ConsoleMonster.PowerShell {
 
     /// <summary>Previews the ConsoleMonster shell prompt without installing it.</summary>
     /// <example><para>Preview all built-in prompt presets</para><code>Show-ConsolePrompt -Preset *</code></example>
-    [Cmdlet(VerbsCommon.Show, "ConsolePrompt", HelpUri = "https://consolemonster.dev/powershell/commands/show-consoleprompt/")]
+    /// <example><para>Preview a prompt theme file before using it</para><code>
+    /// # Requires a prompt theme file, such as one written by Import-ConsolePrompt.
+    /// Show-ConsolePrompt -Path ./imported.prompt.json</code></example>
+    [Cmdlet(VerbsCommon.Show, "ConsolePrompt", DefaultParameterSetName = "Preset", HelpUri = "https://consolemonster.dev/powershell/commands/show-consoleprompt/")]
     [OutputType(typeof(ShellPrompt))]
     public sealed class CmdletShowConsolePrompt : NoPipelineInputCmdlet {
         private static readonly PromptEngine PreviewEngine = new PromptEngine(PromptSegments.All
@@ -100,7 +118,9 @@ namespace ConsoleMonster.PowerShell {
         }
 
         /// <summary><para type="description">A built-in preset. Use * to preview all presets, each under its name, or omit it to preview the current configuration.</para></summary>
-        [Parameter, ValidateSet("Plain", "Powerline", "Diamond", "*")] public string? Preset { get; set; }
+        [Parameter(ParameterSetName = "Preset"), ValidateSet("Plain", "Powerline", "Diamond", "Minimal", "Focus", "Timeline", "Developer", "Cloud", "*")] public string? Preset { get; set; }
+        /// <summary><para type="description">A literal prompt theme JSON file to preview.</para></summary>
+        [Parameter(ParameterSetName = "Path", Mandatory = true), ValidateNotNullOrEmpty] public string? Path { get; set; }
         /// <summary><para type="description">The preview width in terminal columns. Zero uses the current output width.</para></summary>
         [Parameter, ValidateRange(0, 1000)] public int Width { get; set; }
         /// <summary><para type="description">Return the prompt widgets for composition or export.</para></summary>
@@ -115,6 +135,16 @@ namespace ConsoleMonster.PowerShell {
                 exitCode: 7, duration: TimeSpan.FromSeconds(3.2), user: "sam", host: "devbox", ssh: true,
                 elevated: true, jobs: 2, edition: "Core", version: new Version(7, 5));
             bool first = true;
+            if (Path != null) {
+                PromptThemeFile file;
+                try { file = PromptThemeFile.Load(SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path)); }
+                catch (Exception error) when (error is FormatException || error is IOException || error is UnauthorizedAccessException) {
+                    ThrowTerminatingError(new ErrorRecord(error, "ConsolePromptInvalid", ErrorCategory.InvalidData, Path));
+                    return;
+                }
+                Write(file.Configuration, null);
+                return;
+            }
             if (Preset == null) {
                 Write(PromptSettings.Effective(FormattingSessionState.Current, WriteWarning), null);
                 return;

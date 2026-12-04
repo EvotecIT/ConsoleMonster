@@ -868,7 +868,9 @@
     "ConsoleMonster.Prompts.PromptSegmentOptions",
     "ConsoleMonster.Prompts.PromptSegmentReading",
     "ConsoleMonster.Prompts.PromptSegmentValue",
-    "ConsoleMonster.Prompts.PromptStyle"
+    "ConsoleMonster.Prompts.PromptStyle",
+    "ConsoleMonster.Prompts.PromptThemeFile",
+    "ConsoleMonster.Prompts.PromptThemeImport"
   ],
   "ConsoleMonster.PowerShell": [
     "ConsoleMonster.PowerShell.AppChoiceCmdlet",
@@ -1037,7 +1039,9 @@
     "OnModuleImportAndRemove",
     "ConsoleMonster.PowerShell.CmdletGetConsolePrompt",
     "ConsoleMonster.PowerShell.CmdletSetConsolePrompt",
-    "ConsoleMonster.PowerShell.CmdletShowConsolePrompt"
+    "ConsoleMonster.PowerShell.CmdletShowConsolePrompt",
+    "ConsoleMonster.PowerShell.CmdletExportConsolePrompt",
+    "ConsoleMonster.PowerShell.CmdletImportConsolePrompt"
   ],
   "ConsoleMonster.PowerShell.Display": [
     "ConsoleMonster.PowerShell.Display.ConsoleViewDocument",
