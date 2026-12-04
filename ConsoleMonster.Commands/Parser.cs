@@ -26,6 +26,9 @@ namespace ConsoleMonster.Commands {
             internal readonly Dictionary<Option, List<string>> Options = new Dictionary<Option, List<string>>();
             internal readonly HashSet<Option> MissingValue = new HashSet<Option>();
             internal readonly List<string> Positionals = new List<string>();
+            // Where each positional token stood, so unmatched tokens keep their order.
+            internal readonly List<int> PositionalAt = new List<int>();
+            internal readonly List<KeyValuePair<int, string>> UnmatchedAt = new List<KeyValuePair<int, string>>();
             internal readonly List<string> Unmatched = new List<string>();
             internal readonly List<ParseError> Errors = new List<ParseError>();
             internal bool Help;
@@ -49,7 +52,8 @@ namespace ConsoleMonster.Commands {
                         supplied = _app.ValueSource(early, option);
                     } catch (Exception problem) when (problem is FormatException || problem is ArgumentException || problem is IOException
                         || problem is UnauthorizedAccessException || problem is InvalidOperationException) {
-                        reading.Errors.Add(new ParseError(problem.Message, option: option));
+                        // A source's message may quote the value; a sensitive one is never repeated.
+                        reading.Errors.Add(new ParseError(option.Sensitive ? "The value supplied for " + option.Name + " is not valid." : problem.Message, option: option));
                         break;
                     }
                     if (supplied == null || supplied.Count == 0) { continue; }
@@ -109,8 +113,8 @@ namespace ConsoleMonster.Commands {
                 if (!endOfOptions && LooksLikeOption(token, reading.Command)) {
                     Option? option = Match(reading.Command, token, out string? attached);
                     if (option == null) {
-                        if (IsNumber(token)) { reading.Positionals.Add(token); }
-                        else if (reading.Command.AllowUnmatchedTokens) { reading.Unmatched.Add(token); }
+                        if (IsNumber(token)) { AddPositional(reading, token, i); }
+                        else if (reading.Command.AllowUnmatchedTokens) { reading.UnmatchedAt.Add(new KeyValuePair<int, string>(i, token)); }
                         else { reading.Errors.Add(new ParseError(UnknownOption(reading.Command, token), token)); }
                         continue;
                     }
@@ -136,16 +140,22 @@ namespace ConsoleMonster.Commands {
                         continue;
                     }
                     if (option.AllowsMultiple && option.TakesFollowingValues) {
-                        while (i + 1 < tokens.Count && tokens[i + 1] != "--" && (!LooksLikeOption(tokens[i + 1], reading.Command) || IsNumber(tokens[i + 1]))
+                        while (i + 1 < tokens.Count && tokens[i + 1] != "--" && !CommandApp.IsHelpToken(tokens[i + 1])
+                            && (!LooksLikeOption(tokens[i + 1], reading.Command) || IsNumber(tokens[i + 1]))
                             && reading.Command.FindCommand(tokens[i + 1], _app.IgnoreCase) == null) {
                             given.Add(tokens[++i]);
                         }
                     }
                     continue;
                 }
-                reading.Positionals.Add(token);
+                AddPositional(reading, token, i);
             }
             return reading;
+        }
+
+        private static void AddPositional(Reading reading, string token, int index) {
+            reading.Positionals.Add(token);
+            reading.PositionalAt.Add(index);
         }
 
         private static bool IsBoolLiteral(string text) {
@@ -175,7 +185,7 @@ namespace ConsoleMonster.Commands {
             for (; position < reading.Positionals.Count; position++) {
                 string extra = reading.Positionals[position];
                 if (command.AllowUnmatchedTokens) {
-                    reading.Unmatched.Add(extra);
+                    reading.UnmatchedAt.Add(new KeyValuePair<int, string>(reading.PositionalAt[position], extra));
                 } else if (command.Subcommands.Count > 0 && command.Arguments.Count == 0 && position == 0) {
                     reading.Errors.Add(new ParseError(UnknownCommand(command, extra), extra));
                     break;
@@ -183,6 +193,9 @@ namespace ConsoleMonster.Commands {
                     reading.Errors.Add(new ParseError("Unexpected argument '" + extra + "'.", extra));
                 }
             }
+            // Unknown options and the values after them are forwarded in the order they were typed.
+            reading.Unmatched.Clear();
+            reading.Unmatched.AddRange(reading.UnmatchedAt.OrderBy(pair => pair.Key).Select(pair => pair.Value));
         }
 
         private void ConvertOption(Option option, List<string> tokens, Dictionary<Option, object?> options, List<ParseError> errors) {
@@ -206,7 +219,7 @@ namespace ConsoleMonster.Commands {
             foreach (Option option in command.AvailableOptions) {
                 foreach (string name in option.Names) {
                     if (string.Equals(name, token, _comparison)) { return true; }
-                    if (token.Length > name.Length + 1 && token.StartsWith(name, _comparison) && (token[name.Length] == '=' || token[name.Length] == ':')) { return true; }
+                    if (token.Length > name.Length && token.StartsWith(name, _comparison) && (token[name.Length] == '=' || token[name.Length] == ':')) { return true; }
                 }
             }
             return false;
@@ -295,7 +308,11 @@ namespace ConsoleMonster.Commands {
                     foreach (string line in File.ReadAllLines(path)) {
                         string trimmed = line.Trim();
                         if (trimmed.Length == 0 || trimmed[0] == '#') { continue; }
-                        reading.Tokens.AddRange(SplitLine(trimmed));
+                        foreach (string token in SplitLine(trimmed)) {
+                            // A -- in the file ends the options for the rest of the line too, so later @ tokens stay as written.
+                            if (token == "--") { endOfOptions = true; }
+                            reading.Tokens.Add(token);
+                        }
                     }
                 } catch (Exception problem) when (problem is IOException || problem is UnauthorizedAccessException || problem is ArgumentException || problem is NotSupportedException) {
                     reading.Errors.Add(new ParseError("Could not read the response file '" + path + "': " + problem.Message, argument));

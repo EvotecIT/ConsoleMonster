@@ -81,10 +81,18 @@ namespace ConsoleMonster.Commands {
         /// <summary>The options that apply to this command: its own and the recursive options of its parents.</summary>
         public IEnumerable<Option> AvailableOptions {
             get {
-                foreach (Option option in _options) { yield return option; }
+                // A nearer option hides an inherited one that shares any of its names, so lookup, required checks,
+                // supplied values and help all see the same set.
+                var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (Option option in _options) {
+                    foreach (string name in option.Names) { taken.Add(name); }
+                    yield return option;
+                }
                 for (Command? parent = Parent; parent != null; parent = parent.Parent) {
                     foreach (Option option in parent._options) {
-                        if (option.Recursive) { yield return option; }
+                        if (!option.Recursive || option.Names.Any(taken.Contains)) { continue; }
+                        foreach (string name in option.Names) { taken.Add(name); }
+                        yield return option;
                     }
                 }
             }
@@ -134,6 +142,9 @@ namespace ConsoleMonster.Commands {
             if (command == null) { throw new ArgumentNullException(nameof(command)); }
             if (command.Parent != null) { throw new ArgumentException("The command '" + command.Name + "' already belongs to '" + command.Parent.Name + "'.", nameof(command)); }
             if (command is CommandApp) { throw new ArgumentException("An application cannot be a subcommand.", nameof(command)); }
+            for (Command? ancestor = this; ancestor != null; ancestor = ancestor.Parent) {
+                if (ancestor == command) { throw new ArgumentException("The command '" + command.Name + "' cannot be added below itself.", nameof(command)); }
+            }
             foreach (string name in new[] { command.Name }.Concat(command._aliases)) { EnsureFreeCommandName(name, command); }
             command.Parent = this;
             _commands.Add(command);

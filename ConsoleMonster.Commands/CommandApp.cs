@@ -155,10 +155,12 @@ namespace ConsoleMonster.Commands {
 
             using var cancel = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             ConsoleCancelEventHandler? handler = null;
+            int presses = 0;
             if (HandleCancelKey) {
                 handler = (_, e) => {
-                    // The first Ctrl+C asks the action to stop; a second one ends the process as usual.
-                    if (cancel.IsCancellationRequested) { return; }
+                    // The first Ctrl+C asks the action to stop, even when the caller has already cancelled it; a second
+                    // one ends the process as usual.
+                    if (Interlocked.Increment(ref presses) > 1) { return; }
                     e.Cancel = true;
                     cancel.Cancel();
                 };

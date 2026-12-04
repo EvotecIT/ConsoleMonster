@@ -60,9 +60,15 @@ namespace ConsoleMonster.Commands {
             var items = new List<object?>();
             foreach (string token in tokens) {
                 if (Parser != null) {
+                    // As for a single value, the accepted values apply to what was typed, before the parser reads it.
+                    string typed = token;
+                    if (_allowed != null) {
+                        typed = _allowed.FirstOrDefault(value => string.Equals(value, token, comparison))
+                            ?? throw new FormatException("'" + token + "' is not one of: " + string.Join(", ", _allowed) + ".");
+                    }
                     Array parsed;
                     try {
-                        parsed = (Array)(object)Parser(token)!;
+                        parsed = (Array)(object)Parser(typed)!;
                     } catch (Exception problem) when (problem is FormatException || problem is ArgumentException || problem is OverflowException) {
                         throw new FormatException(problem.Message, problem);
                     }

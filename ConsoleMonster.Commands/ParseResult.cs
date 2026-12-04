@@ -7,6 +7,8 @@ namespace ConsoleMonster.Commands {
     public sealed class ParseResult {
         private readonly Dictionary<Option, object?> _options;
         private readonly Dictionary<Argument, object?> _arguments;
+        // Each default is computed once, so a command check and the action see the same value.
+        private readonly Dictionary<object, object?> _defaults = new Dictionary<object, object?>();
 
         internal ParseResult(CommandApp app, Command command, IReadOnlyList<string> tokens, Dictionary<Option, object?> options,
             Dictionary<Argument, object?> arguments, List<ParseError> errors, List<string> unmatched, bool helpRequested, bool versionRequested) {
@@ -48,7 +50,7 @@ namespace ConsoleMonster.Commands {
         public T GetValue<T>(Option<T> option) {
             if (option == null) { throw new ArgumentNullException(nameof(option)); }
             if (_options.TryGetValue(option, out object? value)) { return (T)value!; }
-            return option.HasDefaultValue ? option.DefaultValue : Empty<T>();
+            return option.HasDefaultValue ? (T)Default(option, () => option.DefaultValue)! : Empty<T>();
         }
 
         /// <summary>The values of a list option: what was given, else its default, else an empty list.</summary>
@@ -57,7 +59,7 @@ namespace ConsoleMonster.Commands {
         public IReadOnlyList<T> GetValue<T>(ListOption<T> option) {
             if (option == null) { throw new ArgumentNullException(nameof(option)); }
             if (_options.TryGetValue(option, out object? value)) { return (IReadOnlyList<T>)value!; }
-            return option.DefaultValue ?? Array.Empty<T>();
+            return (IReadOnlyList<T>?)Default(option, () => option.DefaultValue) ?? Array.Empty<T>();
         }
 
         /// <summary>The value of an argument: what was given, else its default, else <c>default(T)</c>.</summary>
@@ -66,7 +68,7 @@ namespace ConsoleMonster.Commands {
         public T GetValue<T>(Argument<T> argument) {
             if (argument == null) { throw new ArgumentNullException(nameof(argument)); }
             if (_arguments.TryGetValue(argument, out object? value)) { return (T)value!; }
-            return argument.HasDefaultValue ? argument.DefaultValue : Empty<T>();
+            return argument.HasDefaultValue ? (T)Default(argument, () => argument.DefaultValue)! : Empty<T>();
         }
 
         /// <summary>The values of a list argument; empty when none were given.</summary>
@@ -96,7 +98,7 @@ namespace ConsoleMonster.Commands {
         public object? GetValueObject(Option option) {
             if (option == null) { throw new ArgumentNullException(nameof(option)); }
             if (_options.TryGetValue(option, out object? value)) { return value; }
-            return option.HasDefaultValue ? option.GetDefaultValue() : null;
+            return option.HasDefaultValue ? Default(option, option.GetDefaultValue) : null;
         }
 
         /// <summary>The value of an argument as an object, with defaults applied.</summary>
@@ -105,7 +107,17 @@ namespace ConsoleMonster.Commands {
         public object? GetValueObject(Argument argument) {
             if (argument == null) { throw new ArgumentNullException(nameof(argument)); }
             if (_arguments.TryGetValue(argument, out object? value)) { return value; }
-            return argument.HasDefaultValue ? argument.GetDefaultValue() : null;
+            return argument.HasDefaultValue ? Default(argument, argument.GetDefaultValue) : null;
+        }
+
+        private object? Default(object owner, Func<object?> resolve) {
+            lock (_defaults) {
+                if (!_defaults.TryGetValue(owner, out object? value)) {
+                    value = resolve();
+                    _defaults[owner] = value;
+                }
+                return value;
+            }
         }
     }
 

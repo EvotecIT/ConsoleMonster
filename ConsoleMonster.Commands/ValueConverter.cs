@@ -143,7 +143,13 @@ namespace ConsoleMonster.Commands {
                 if (name == null) { throw Invalid(text, "one of: " + string.Join(", ", EnumNames(type))); }
                 resolved.Add(name);
             }
-            object value = Enum.Parse(type, string.Join(", ", resolved));
+            object value;
+            try {
+                value = Enum.Parse(type, string.Join(", ", resolved));
+            } catch (Exception problem) when (problem is OverflowException || problem is ArgumentException) {
+                // A number outside the enumeration's underlying type (256 for a byte enumeration).
+                throw Invalid(text, "one of: " + string.Join(", ", EnumNames(type)));
+            }
             if (!flags && !Enum.IsDefined(type, value)) { throw Invalid(text, "one of: " + string.Join(", ", EnumNames(type))); }
             return value;
         }
