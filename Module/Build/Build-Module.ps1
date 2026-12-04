@@ -130,6 +130,7 @@ Build-Module -ModuleName 'ConsoleMonster' -RunMode $RunMode {
             'ConsoleMonster.Styling.Theme'
             'ConsoleMonster.Styling.ThemeToken'
             'ConsoleMonster.Styling.StatusKind'
+            'ConsoleMonster.Text.Markup'
             'ConsoleMonster.Text.RichText'
             'ConsoleMonster.Interactive.InteractionMode'
             'ConsoleMonster.Interactive.CommandLine'
