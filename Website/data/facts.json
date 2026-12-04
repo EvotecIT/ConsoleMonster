@@ -3,7 +3,7 @@
   "version": "3.1.2",
   "line": "3.1",
   "template": "3.1.2",
-  "pending": false,
+  "pending": true,
   "powershell": {
     "minimum": "5.1",
     "editions": "Desktop, Core",
@@ -13,6 +13,7 @@
   "targets": {
     "ConsoleMonster": ".NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10",
     "ConsoleMonster.CLI": ".NET 8",
+    "ConsoleMonster.Commands": ".NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10",
     "ConsoleMonster.Extensions.Logging": ".NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10",
     "ConsoleMonster.Extensions.NLog": ".NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10",
     "ConsoleMonster.Extensions.Serilog": ".NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10",
@@ -27,6 +28,7 @@
   "monikers": {
     "ConsoleMonster": "netstandard2.0, net472, net8.0, net10.0",
     "ConsoleMonster.CLI": "net8.0",
+    "ConsoleMonster.Commands": "netstandard2.0, net472, net8.0, net10.0",
     "ConsoleMonster.Extensions.Logging": "netstandard2.0, net472, net8.0, net10.0",
     "ConsoleMonster.Extensions.NLog": "netstandard2.0, net472, net8.0, net10.0",
     "ConsoleMonster.Extensions.Serilog": "netstandard2.0, net472, net8.0, net10.0",
