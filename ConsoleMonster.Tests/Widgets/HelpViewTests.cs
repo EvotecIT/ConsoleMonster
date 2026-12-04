@@ -160,6 +160,22 @@ namespace ConsoleMonster.Tests.HelpViews {
             Assert.EndsWith("\u2026", firstLine);
         }
 
+        [Fact]
+        public void CommandLine_ValueRequiredAndDefault_UseTheProfileLanguage() {
+            HelpTopic topic = new HelpTopic("tool scan") { CommandLine = new CommandLineHelp { Usage = "tool scan <report> [options]", ValuesHeading = "Arguments" } };
+            topic.CommandLine.Values.Add(new HelpValue("<report>", "Where to save the report.") { Required = true, Default = "report.html" });
+            TerminalProfile german = TerminalProfile.Fixed(100, 200, ColorDepth.None, GlyphTier.Full).WithLanguage(System.Globalization.CultureInfo.GetCultureInfo("de-DE"));
+            HelpView view = new HelpView(topic);
+            RenderContext context = new RenderContext(german, Theme.Dark);
+            CellBuffer buffer = new CellBuffer(100, Math.Max(1, view.Measure(new Constraints(100, 200), context).Height));
+            view.Render(new Region(buffer), context);
+            string text = buffer.ToPlainText();
+
+            Assert.Contains("Erforderlich. Where to save the report.", text);
+            Assert.Contains("[Standard: report.html]", text);
+            Assert.DoesNotContain("Required.", text);
+        }
+
         private static string Text(IWidget widget, int width) {
             RenderContext context = new RenderContext(TerminalProfile.Fixed(width, 200, ColorDepth.None, GlyphTier.Full), Theme.Dark);
             Size size = widget.Measure(new Constraints(width, 200), context);

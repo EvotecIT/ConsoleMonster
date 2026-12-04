@@ -39,10 +39,11 @@ namespace ConsoleMonster.Commands {
                 usage.Add(argument.Required ? placeholder : "[" + placeholder + "]");
                 syntax.Parameters.Add(new HelpSyntaxParameter(argument.Name) { Named = false, Positional = true, Required = argument.Required });
                 // Arguments get their own section, so a positional value is not listed among the options.
-                string? defaultText = DefaultText(argument.DefaultText, argument.HasDefaultValue, argument.GetDefaultValue);
-                topic.CommandLine.Values.Add(new HelpValue(placeholder,
-                    (argument.Required ? "Required. " : string.Empty) + WithValues(argument.Description, argument.AllowedValues, inline: false)
-                    + (defaultText != null ? "  [default: " + defaultText + "]" : string.Empty)));
+                // The renderer adds the localized required and default labels.
+                topic.CommandLine.Values.Add(new HelpValue(placeholder, WithValues(argument.Description, argument.AllowedValues, inline: false)) {
+                    Required = argument.Required,
+                    Default = DefaultText(argument.DefaultText, argument.HasDefaultValue, argument.GetDefaultValue)
+                });
             }
             if (topic.CommandLine.Values.Count > 0) { topic.CommandLine.ValuesHeading = "Arguments"; }
 

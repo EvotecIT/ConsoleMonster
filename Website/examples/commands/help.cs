@@ -25,8 +25,10 @@ Argument<string> report = new Argument<string>("report") {
     Description = "Where to save the report."
 };
 
-Command scan = new Command("scan", "Scans servers and writes a report.") { servers, depth, timeout, dryRun, report };
-scan.Examples.Add(new CommandExample("audit scan -s DC1,DC2 --depth full report.html", "Two domain controllers, every check"));
+Command scan = new Command("scan",
+    "Scans servers and writes a report.") { servers, depth, timeout, dryRun, report };
+scan.Examples.Add(new CommandExample("audit scan -s DC1,DC2 --depth full report.html",
+    "Two domain controllers, every check"));
 scan.SetAction(context => 0);
 
 CommandApp app = new CommandApp("audit", "Checks servers against the baseline.") { scan };

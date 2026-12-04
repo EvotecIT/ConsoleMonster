@@ -1,7 +1,7 @@
 ### Unreleased
 
 #### Fixed
-- **[Command-line help](https://consolemonster.dev/docs/commands/)**: help pages from `ConsoleMonster.Commands` list positional arguments in their own Arguments section instead of among the options. `CommandHelp.CreateTopic` puts them in `CommandLine.Values`, so `HelpTopic.Parameters` holds only options.
+- **[Command-line help](https://consolemonster.dev/docs/commands/)**: help pages from `ConsoleMonster.Commands` list positional arguments in their own Arguments section instead of among the options. `CommandHelp.CreateTopic` puts them in `CommandLine.Values`, so `HelpTopic.Parameters` holds only options. `HelpValue` has `Required` and `Default`, drawn with the localized labels.
 
 ### 3.2.0 - 2026-12-04
 

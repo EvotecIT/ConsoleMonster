@@ -38,7 +38,7 @@ namespace ConsoleMonster.Widgets {
                     if (!firstValueGroup) rows.Add(Blank(), LayoutSize.Fixed(1));
                     firstValueGroup = false;
                     if (group.Key.Length > 0) rows.Add(new LineBlock(new[] { StyledLine.From(group.Key, context.Style(ThemeToken.Accent).With(TextDecoration.Bold)) }, 2, 2));
-                    rows.Add(new HelpColumns(group.Select(value => (value.Name, value.Description, (string?)null, value.Note)).ToList(), valueNameWidth));
+                    rows.Add(new HelpColumns(group.Select(value => (value.Name, (value.Required ? context.Labels.HelpRequired + " " : string.Empty) + value.Description, value.Default, value.Note)).ToList(), valueNameWidth));
                 }
             }
             if (ShowParameters && Topic.Parameters.Count > 0) {

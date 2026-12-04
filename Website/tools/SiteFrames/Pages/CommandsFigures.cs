@@ -7,18 +7,18 @@ using ConsoleMonster.Styling;
 using SiteFrames.Capture;
 
 namespace SiteFrames.Pages {
-    /// <summary>The command-line tools page's figure: the help a ConsoleMonster.Commands tool draws, from examples/docs/commands-help.cs.</summary>
+    /// <summary>The command-line tools page's figure: the help a ConsoleMonster.Commands tool draws, from examples/commands/help.cs.</summary>
     internal static class CommandsFigures {
         private const int Width = 90;
 
-        private static string ProgramPath(Site site) => Path.Combine(site.Website, "examples", "docs", "commands-help.cs");
+        private static string ProgramPath(Site site) => Path.Combine(site.Website, "examples", "commands", "help.cs");
 
         public static void Render(Site site) {
             string program = ProgramPath(site);
             CellBuffer dark = CSharpRunner.Run(program, Width, ColorDepth.TrueColor, GlyphTier.Full, Theme.Dark);
             CellBuffer light = CSharpRunner.Run(program, Width, ColorDepth.TrueColor, GlyphTier.Full, Theme.Light);
             if (!dark.ToPlainText().Contains("--depth", StringComparison.Ordinal)) {
-                throw new InvalidOperationException("commands-help.cs did not draw the help for audit scan.");
+                throw new InvalidOperationException("examples/commands/help.cs did not draw the help for audit scan.");
             }
             // Command definitions have no fluent or PowerShell form, so the figure shows the program as it is.
             (string shortForm, string full) = SourceSnippets.Program(Site.ReadText(program));

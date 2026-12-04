@@ -6,7 +6,7 @@ layout: page
 meta.seo_title: A themed shell prompt for PowerShell, bash, zsh and fish | ConsoleMonster
 ---
 
-The prompt is part of the ConsoleMonster module, so it uses the same themes, glyph tiers and colour handling as everything else it draws. Configure it once in PowerShell and `cmon` draws the same prompt in your other shells.
+The prompt is part of the ConsoleMonster module, so it uses the same themes, glyph tiers and colour handling as everything else it draws. Save it once from PowerShell with `Set-ConsolePrompt -Save` and `cmon` draws it in your other shells.
 
 {{< cm-demo id="prompt" heading="A prompt session in a Git repository" autoplay="true" >}}
 
@@ -47,7 +47,7 @@ Slow segments don't hold up typing. Git and the toolchain checks run in the back
 
 ## Every shell
 
-`cmon` draws the same prompt in bash, zsh, fish, nushell and cmd through Clink. It reads the prompt you saved with `Set-ConsolePrompt -Save`, or a prompt theme file given with `--config`.
+`cmon` draws the same prompt in bash, zsh, fish, nushell and cmd through Clink. It reads the prompt you saved with `Set-ConsolePrompt -Save`, or a prompt theme file given with `--config`. Command hints need PowerShell's editor, so other shells don't show them, and transient prompts work only in nushell and Clink.
 
 | Shell | Add to | Line |
 | --- | --- | --- |

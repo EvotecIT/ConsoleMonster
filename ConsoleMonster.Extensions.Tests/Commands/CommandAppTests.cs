@@ -194,7 +194,8 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
             Assert.Equal("dnscheck", topic.CommandLine!.Program);
             // Renderers put one dash before a named parameter, so --mode is stored as -mode.
             Assert.Equal(new[] { "-mode", "-no-color", "-help" }, topic.Parameters.Select(p => p.Name));
-            Assert.Equal(("Arguments", "<domain>", "Required. The domain to check."), (topic.CommandLine.ValuesHeading, topic.CommandLine.Values.Single().Name, topic.CommandLine.Values.Single().Description));
+            HelpValue domain = topic.CommandLine.Values.Single();
+            Assert.Equal(("Arguments", "<domain>", "The domain to check.", true), (topic.CommandLine.ValuesHeading, domain.Name, domain.Description, domain.Required));
             Assert.Equal("Seen scan", topic.Notes.Single());
         }
     }

@@ -11,9 +11,9 @@
           "title": "Fixed",
           "items": [
             {
-              "html": "<strong><a href=\"/docs/commands/\">Command-line help</a></strong>: help pages from <code>ConsoleMonster.Commands</code> list positional arguments in their own Arguments section instead of among the options. <code>CommandHelp.CreateTopic</code> puts them in <code>CommandLine.Values</code>, so <code>HelpTopic.Parameters</code> holds only options.",
+              "html": "<strong><a href=\"/docs/commands/\">Command-line help</a></strong>: help pages from <code>ConsoleMonster.Commands</code> list positional arguments in their own Arguments section instead of among the options. <code>CommandHelp.CreateTopic</code> puts them in <code>CommandLine.Values</code>, so <code>HelpTopic.Parameters</code> holds only options. <code>HelpValue</code> has <code>Required</code> and <code>Default</code>, drawn with the localized labels.",
               "summary": "<strong>Command-line help</strong>: help pages from <code>ConsoleMonster.Commands</code> list positional arguments in their own Arguments section instead of among the options.",
-              "text": "Command-line help: help pages from ConsoleMonster.Commands list positional arguments in their own Arguments section instead of among the options. CommandHelp.CreateTopic puts them in CommandLine.Values, so HelpTopic.Parameters holds only options."
+              "text": "Command-line help: help pages from ConsoleMonster.Commands list positional arguments in their own Arguments section instead of among the options. CommandHelp.CreateTopic puts them in CommandLine.Values, so HelpTopic.Parameters holds only options. HelpValue has Required and Default, drawn with the localized labels."
             }
           ]
         }
