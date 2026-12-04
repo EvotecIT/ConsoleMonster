@@ -14,8 +14,18 @@ namespace ConsoleMonster.CLI.Tests.Prompt {
         private static PromptConfiguration Compact => new PromptConfiguration(PromptStyle.Plain, PromptLayout.Compact,
             new[] { "path" }, new[] { "status", "time" }, null, false, false, null, null);
 
+        private static PromptRequest Parse(params string[] arguments) {
+            var line = new CmonCommandLine(TextWriter.Null, TextWriter.Null, "cmon");
+            var command = new string[arguments.Length + 1];
+            command[0] = "prompt";
+            arguments.CopyTo(command, 1);
+            ConsoleMonster.Commands.ParseResult result = line.App.Parse(command);
+            Assert.Empty(result.Errors);
+            return line.Request(result);
+        }
+
         private static string Render(PromptConfiguration configuration, params string[] arguments) {
-            PromptRequest request = PromptRequest.Parse(arguments);
+            PromptRequest request = Parse(arguments);
             var terminal = TerminalProfile.Fixed(80, 24, ColorDepth.Ansi16, GlyphTier.Basic)
                 .WithCulture(System.Globalization.CultureInfo.InvariantCulture);
             var context = new PromptContext("/home/sam/work", terminal, Theme.Dark, Now, exitCode: request.Status,
@@ -98,32 +108,60 @@ namespace ConsoleMonster.CLI.Tests.Prompt {
 
         [Theory]
         [InlineData(new[] { "--status" }, "--status needs a value")]
-        [InlineData(new[] { "--duration", "-5" }, "--duration needs a whole number of zero or more")]
-        [InlineData(new[] { "--shell", "tcsh" }, "--shell must be one of: plain, bash, zsh, fish, nu, cmd")]
+        [InlineData(new[] { "--duration", "-5" }, "--duration: '-5' is not a whole number of zero or more")]
+        [InlineData(new[] { "--shell", "tcsh" }, "--shell: 'tcsh' is not one of: plain, bash, zsh, fish, nu, cmd")]
         [InlineData(new[] { "--colour" }, "Unknown option '--colour'")]
-        public void InvalidArgumentsNameTheOption(string[] arguments, string message) {
-            FormatException error = Assert.Throws<FormatException>(() => PromptRequest.Parse(arguments));
-            Assert.Contains(message, error.Message);
+        public void InvalidArgumentsNameTheOptionAndStillLeaveAMarker(string[] arguments, string message) {
+            var output = new StringWriter();
+            var error = new StringWriter();
+            var command = new string[arguments.Length + 1];
+            command[0] = "prompt";
+            arguments.CopyTo(command, 1);
+
+            int code = CmonApp.Run(command, output, error, "cmon");
+
+            Assert.Equal((1, "> "), (code, output.ToString()));
+            Assert.StartsWith("cmon: ", error.ToString());
+            Assert.Contains(message, error.ToString());
         }
 
         [Fact]
         public void ShellValuesAreReadTheWayShellsWriteThem() {
-            PromptRequest request = PromptRequest.Parse(new[] { "--shell", "nushell", "--duration", "1234.567", "--width", "", "--shell-version", "5.2.21(1)-release" });
+            PromptRequest request = Parse("--shell", "nushell", "--duration", "1234.567", "--width", "", "--shell-version", "5.2.21(1)-release", "--status", "-1");
 
-            Assert.Equal((PromptShell.Nu, TimeSpan.FromMilliseconds(1234), (int?)null), (request.Shell, request.Duration, request.Width));
+            Assert.Equal((PromptShell.Nu, TimeSpan.FromMilliseconds(1234), (int?)null, (int?)-1), (request.Shell, request.Duration, request.Width, request.Status));
             Assert.Equal(new Version(5, 2, 21), request.ShellVersion);
             Assert.Equal(new Version(3, 0), PromptRequest.Version("3"));
             Assert.Null(PromptRequest.Version("unknown"));
         }
 
         [Theory]
-        [InlineData("full", "> ")]
-        [InlineData("split", "> \u001f")]
-        public void BrokenPromptStillLeavesAMarkerAndReportsTheProblem(string part, string marker) {
+        [InlineData(new[] { "init", "nushell" }, 0, "cmon_prompt")]
+        [InlineData(new[] { "init", "tcsh" }, 2, "")]
+        [InlineData(new[] { "init", "plain" }, 2, "")]
+        [InlineData(new[] { "init", "bash", "--config", "missing.prompt.json" }, 1, "")]
+        [InlineData(new[] { "--version", "prompt", "--status" }, 0, ".")]
+        public void InitReadsTheShellAndChecksTheThemeFile(string[] arguments, int expected, string script) {
             var output = new StringWriter();
             var error = new StringWriter();
 
-            int code = CmonApp.Run(new[] { "prompt", "--part", part, "--config", Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".prompt.json") }, output, error, "cmon");
+            int code = CmonApp.Run(arguments, output, error, "cmon");
+
+            Assert.Equal(expected, code);
+            if (expected == 0) { Assert.Contains(script, output.ToString()); } else { Assert.NotEqual(string.Empty, error.ToString()); }
+        }
+
+        [Theory]
+        [InlineData("--part=full", "--config", "> ")]
+        [InlineData("--part=split", "--config", "> \u001f")]
+        [InlineData("--part=split", "--jobs", "> \u001f")]
+        public void BrokenPromptStillLeavesAMarkerAndReportsTheProblem(string part, string broken, string marker) {
+            var output = new StringWriter();
+            var error = new StringWriter();
+            // A missing theme file fails while drawing; a negative job count fails while parsing.
+            string value = broken == "--config" ? Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".prompt.json") : "-1";
+
+            int code = CmonApp.Run(new[] { "prompt", part, broken, value }, output, error, "cmon");
 
             Assert.Equal((1, marker), (code, output.ToString()));
             Assert.StartsWith("cmon: ", error.ToString());
