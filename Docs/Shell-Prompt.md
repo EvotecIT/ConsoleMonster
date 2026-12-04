@@ -101,6 +101,24 @@ The Git segment keeps Git’s `safe.directory` ownership check and disables hook
 
 Use `BudgetMilliseconds` or `CacheMilliseconds` in a segment's option hashtable to change its probe deadline or refresh interval. Contextual hints use the first command word after Space. Compact prompts need VT cursor control to update hints while you type. Set a segment's `Commands` option to a comma-separated list of patterns to choose when its hint appears.
 
+## Other shells
+
+`cmon` draws the same prompt in bash, zsh, fish, nushell and cmd (through [Clink](https://chrisant996.github.io/clink/)). It reads the settings file's `Prompt` section, so a prompt saved with `Set-ConsolePrompt -Save` looks the same in every shell, or a prompt theme file given with `--config`. `cmon` is a Native AOT executable built from `ConsoleMonster.Cmon` in the repository; release downloads are not published yet.
+
+| Shell | Add to | Line |
+| --- | --- | --- |
+| bash | `~/.bashrc` | `eval "$(cmon init bash)"` |
+| zsh | `~/.zshrc` | `eval "$(cmon init zsh)"` |
+| fish | `~/.config/fish/config.fish` | `cmon init fish \| source` |
+| nushell | run once | `cmon init nu \| save -f ($nu.data-dir \| path join "vendor/autoload/cmon.nu")` |
+| cmd | run once | `cmon init cmd > "%LOCALAPPDATA%\clink\cmon.lua"` |
+
+Add `--config ./team.prompt.json` to `cmon init` to use a prompt theme file. The script calls the `cmon` it was created by, so run `cmon init` again after moving it.
+
+The shell passes the last exit code, the command's duration, the number of background jobs and the terminal width. bash measures durations with `EPOCHREALTIME` (bash 5) and a `DEBUG` trap, or with bash-preexec when it is loaded; an existing `DEBUG` trap is kept and the prompt then shows no durations. zsh, fish, nushell and Clink draw the compact layout's right segments as their own right prompt, and bash places them at the far edge as PowerShell does. Transient prompts work in nushell and Clink.
+
+Each prompt is a new process, so asynchronous segments such as Git and the toolchains run together and wait up to 400 ms each, unless their `BudgetMilliseconds` option sets another limit. A segment that misses its budget is left out of that prompt. `cmon prompt --explain` lists each segment's value and how long it took, on standard error. Command hints need PowerShell's editor and are not shown in other shells.
+
 ## Editing and terminal integration
 
 An empty transient list keeps only the input marker after Enter. Pass `-Transient $null` to disable transient prompts. Supported PSReadLine versions chain the existing key handlers. Older editors keep the full prompt and omit contextual hints. Plain and accessible modes keep editing undisturbed. Use `-ShellIntegration:$false` to disable terminal prompt marks and directory notifications.
