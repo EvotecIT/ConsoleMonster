@@ -1,11 +1,11 @@
 {
   "source": "CHANGELOG.MD",
-  "line": "3.1",
+  "line": "3.2",
   "releases": [
     {
-      "version": "Unreleased",
-      "unreleased": true,
-      "anchor": "unreleased",
+      "version": "3.2.0",
+      "unreleased": false,
+      "anchor": "v3-2-0",
       "sections": [
         {
           "title": "What's new",
@@ -32,7 +32,8 @@
             }
           ]
         }
-      ]
+      ],
+      "date": "2026-12-04"
     },
     {
       "version": "3.1.2",
@@ -2144,40 +2145,28 @@
   ],
   "highlights": [
     {
-      "version": "3.1.2",
-      "anchor": "v3-1-2",
-      "title": "Full-screen run board",
-      "url": "/docs/large-runs/#full-screen-run-board"
+      "version": "3.2.0",
+      "anchor": "v3-2-0",
+      "title": "Prompt themes",
+      "url": "/docs/prompt/#prompt-theme-files"
     },
     {
-      "version": "3.1.2",
-      "anchor": "v3-1-2",
-      "title": "Registry output that reads like regedit",
-      "url": "/docs/everyday-formatting/#registry-and-secrets"
+      "version": "3.2.0",
+      "anchor": "v3-2-0",
+      "title": "Reading oh-my-posh themes",
+      "url": "/docs/prompt/#reading-oh-my-posh-themes"
     },
     {
-      "version": "3.1.2",
-      "anchor": "v3-1-2",
-      "title": "Secrets masked in everyday output",
-      "url": "/docs/everyday-formatting/#registry-and-secrets"
+      "version": "3.2.0",
+      "anchor": "v3-2-0",
+      "title": "Prompt in other shells",
+      "url": "/docs/prompt/#other-shells"
     },
     {
-      "version": "3.1.2",
-      "anchor": "v3-1-2",
-      "title": "Rows drop panels by priority: Rows.DropByPriority shrinks Prioritized rows toward their minimum height and then removes…",
-      "url": "/docs/whats-new/#v3-1-2"
-    },
-    {
-      "version": "3.1.2",
-      "anchor": "v3-1-2",
-      "title": "Header bar subtitles: a subtitle that does not fit drops whole facts from the end (ad.adatum.com forest assessment &#183; 12…",
-      "url": "/docs/whats-new/#v3-1-2"
-    },
-    {
-      "version": "3.1.2",
-      "anchor": "v3-1-2",
-      "title": "Stacked bar options: StackedBar.ShowTotal, ShowSwatches and ColorPassing (New-ConsoleChart -Type Stacked -NoTotal…",
-      "url": "/docs/whats-new/#v3-1-2"
+      "version": "3.2.0",
+      "anchor": "v3-2-0",
+      "title": "Command-line parsing: the new ConsoleMonster.Commands package parses command lines with no dependency beyond…",
+      "url": "/docs/whats-new/#v3-2-0"
     }
   ]
 }
