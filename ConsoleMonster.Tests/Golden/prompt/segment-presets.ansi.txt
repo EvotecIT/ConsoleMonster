@@ -6,6 +6,20 @@ Dark Ascii Powerline
 Dark Ascii Diamond
 <ESC>[0;38;2;251;191;36madmin<ESC>[0m <ESC>[0;38;2;56;189;248msam@devbox<ESC>[0m <ESC>[0;38;2;96;165;250m~/projects/consolemonster<ESC>[0m <ESC>[0;38;2;248;113;113m8de3f605 !1 rebase<ESC>[0m    <ESC>[0;38;2;248;113;113mFAIL 7<ESC>[0m <ESC>[0;38;2;139;143;154m4.0s<ESC>[0m
 <ESC>[0;38;2;248;113;113m> <ESC>[0m
+Dark Ascii Minimal
+<ESC>[0;38;2;96;165;250mconsolemonster<ESC>[0m <ESC>[0;38;2;248;113;113m8de3f605 !1 rebase<ESC>[0m <ESC>[0;38;2;248;113;113m> <ESC>[0m
+Dark Ascii Focus
+<ESC>[0;38;2;251;191;36madmin<ESC>[0m <ESC>[0;38;2;56;189;248msam@devbox<ESC>[0m <ESC>[0;38;2;96;165;250m~/projects/consolemonster<ESC>[0m <ESC>[0;38;2;248;113;113m8de3f605 !1 rebase<ESC>[0m    <ESC>[0;38;2;248;113;113mFAIL 7<ESC>[0m <ESC>[0;38;2;139;143;154m4.0s<ESC>[0m
+<ESC>[0;38;2;248;113;113m> <ESC>[0m
+Dark Ascii Timeline
+<ESC>[0;38;2;139;143;154m14:25<ESC>[0m <ESC>[0;38;2;96;165;250mconsolemonster<ESC>[0m <ESC>[0;38;2;248;113;113m8de3f605 !1 rebase<ESC>[0m                          <ESC>[0;38;2;248;113;113mFAIL 7<ESC>[0m <ESC>[0;38;2;139;143;154m4.0s<ESC>[0m
+<ESC>[0;38;2;248;113;113m> <ESC>[0m
+Dark Ascii Developer
+<ESC>[0;38;2;251;191;36madmin<ESC>[0m <ESC>[0;38;2;96;165;250m~/projects/consolemonster<ESC>[0m <ESC>[0;38;2;248;113;113m8de3f605 !1 rebase<ESC>[0m         <ESC>[0;38;2;248;113;113mFAIL 7<ESC>[0m <ESC>[0;38;2;139;143;154m4.0s<ESC>[0m <ESC>[0;38;2;139;143;154m14:25<ESC>[0m
+<ESC>[0;38;2;248;113;113m> <ESC>[0m
+Dark Ascii Cloud
+<ESC>[0;38;2;251;191;36madmin<ESC>[0m <ESC>[0;38;2;96;165;250m~/projects/consolemonster<ESC>[0m               <ESC>[0;38;2;248;113;113m8de3f605 !1 rebase<ESC>[0m <ESC>[0;38;2;248;113;113mFAIL 7<ESC>[0m <ESC>[0;38;2;139;143;154m4.0s<ESC>[0m
+<ESC>[0;38;2;248;113;113m> <ESC>[0m
 Dark Basic Plain
 <ESC>[0;38;2;251;191;36madmin<ESC>[0m <ESC>[0;38;2;96;165;250m~/projects/consolemonster<ESC>[0m <ESC>[0;38;2;248;113;113mFAIL 7<ESC>[0m <ESC>[0;38;2;248;113;113m> <ESC>[0m
 Dark Basic Powerline
@@ -13,6 +27,20 @@ Dark Basic Powerline
 <ESC>[0;38;2;248;113;113m> <ESC>[0m
 Dark Basic Diamond
 <ESC>[0;38;2;251;191;36m▐<ESC>[0;38;2;31;42;60;48;2;251;191;36m admin <ESC>[0;38;2;251;191;36m▌<ESC>[0m <ESC>[0;38;2;96;165;250m▐<ESC>[0;38;2;31;42;60;48;2;96;165;250m ~/projects/consolemonster <ESC>[0;38;2;96;165;250m▌<ESC>[0m <ESC>[0;38;2;248;113;113m▐<ESC>[0;38;2;31;42;60;48;2;248;113;113m 8de3f605 !1 rebase <ESC>[0;38;2;248;113;113m▌<ESC>[0m
+<ESC>[0;38;2;248;113;113m> <ESC>[0m
+Dark Basic Minimal
+<ESC>[0;38;2;96;165;250mconsolemonster<ESC>[0m <ESC>[0;38;2;248;113;113m8de3f605 !1 rebase<ESC>[0m <ESC>[0;38;2;248;113;113m> <ESC>[0m
+Dark Basic Focus
+<ESC>[0;38;2;251;191;36madmin<ESC>[0m <ESC>[0;38;2;56;189;248msam@devbox<ESC>[0m <ESC>[0;38;2;96;165;250m~/projects/consolemonster<ESC>[0m <ESC>[0;38;2;248;113;113m8de3f605 !1 rebase<ESC>[0m    <ESC>[0;38;2;248;113;113mFAIL 7<ESC>[0m <ESC>[0;38;2;139;143;154m4.0s<ESC>[0m
+<ESC>[0;38;2;248;113;113m> <ESC>[0m
+Dark Basic Timeline
+<ESC>[0;38;2;31;42;60;48;2;139;143;154m 14:25 <ESC>[0;38;2;139;143;154;48;2;96;165;250m▌<ESC>[0;38;2;31;42;60;48;2;96;165;250m consolemonster <ESC>[0;38;2;96;165;250;48;2;248;113;113m▌<ESC>[0;38;2;31;42;60;48;2;248;113;113m 8de3f605 !1 rebase <ESC>[0;38;2;248;113;113m▌<ESC>[0m              <ESC>[0;38;2;248;113;113m▐<ESC>[0;38;2;31;42;60;48;2;248;113;113m FAIL 7 <ESC>[0;38;2;139;143;154;48;2;248;113;113m▐<ESC>[0;38;2;31;42;60;48;2;139;143;154m 4.0s <ESC>[0m
+<ESC>[0;38;2;248;113;113m> <ESC>[0m
+Dark Basic Developer
+<ESC>[0;38;2;31;42;60;48;2;251;191;36m admin <ESC>[0;38;2;251;191;36;48;2;96;165;250m▌<ESC>[0;38;2;31;42;60;48;2;96;165;250m ~/projects/consolemonster <ESC>[0;38;2;96;165;250;48;2;248;113;113m▌<ESC>[0;38;2;31;42;60;48;2;248;113;113m 8de3f605 !1 rebase <ESC>[0;38;2;248;113;113m▌<ESC>[0m   <ESC>[0;38;2;248;113;113m▐<ESC>[0;38;2;31;42;60;48;2;248;113;113m FAIL 7 <ESC>[0;38;2;139;143;154;48;2;248;113;113m▐<ESC>[0;38;2;31;42;60;48;2;139;143;154m 4.0s <ESC>[0m
+<ESC>[0;38;2;248;113;113m> <ESC>[0m
+Dark Basic Cloud
+<ESC>[0;38;2;251;191;36m▐<ESC>[0;38;2;31;42;60;48;2;251;191;36m admin <ESC>[0;38;2;251;191;36m▌<ESC>[0m <ESC>[0;38;2;96;165;250m▐<ESC>[0;38;2;31;42;60;48;2;96;165;250m ~/projects/consolemonster <ESC>[0;38;2;96;165;250m▌<ESC>[0m    <ESC>[0;38;2;248;113;113m▐<ESC>[0;38;2;31;42;60;48;2;248;113;113m 8de3f605 !1 rebase <ESC>[0;38;2;248;113;113m▌<ESC>[0m <ESC>[0;38;2;248;113;113m▐<ESC>[0;38;2;31;42;60;48;2;248;113;113m FAIL 7 <ESC>[0;38;2;248;113;113m▌<ESC>[0m
 <ESC>[0;38;2;248;113;113m> <ESC>[0m
 Dark Full Plain
 <ESC>[0;38;2;251;191;36madmin<ESC>[0m <ESC>[0;38;2;96;165;250m~/projects/consolemonster<ESC>[0m <ESC>[0;38;2;248;113;113mFAIL 7<ESC>[0m <ESC>[0;38;2;248;113;113m> <ESC>[0m
@@ -22,6 +50,20 @@ Dark Full Powerline
 Dark Full Diamond
 <ESC>[0;38;2;251;191;36m<ESC>[0;38;2;31;42;60;48;2;251;191;36m admin <ESC>[0;38;2;251;191;36m<ESC>[0m <ESC>[0;38;2;96;165;250m<ESC>[0;38;2;31;42;60;48;2;96;165;250m ~/projects/consolemonster <ESC>[0;38;2;96;165;250m<ESC>[0m <ESC>[0;38;2;248;113;113m<ESC>[0;38;2;31;42;60;48;2;248;113;113m 8de3f605 !1 rebase <ESC>[0;38;2;248;113;113m<ESC>[0m
 <ESC>[0;38;2;248;113;113m> <ESC>[0m
+Dark Full Minimal
+<ESC>[0;38;2;96;165;250mconsolemonster<ESC>[0m <ESC>[0;38;2;248;113;113m8de3f605 !1 rebase<ESC>[0m <ESC>[0;38;2;248;113;113m❯ <ESC>[0m
+Dark Full Focus
+<ESC>[0;38;2;251;191;36madmin<ESC>[0m <ESC>[0;38;2;56;189;248msam@devbox<ESC>[0m <ESC>[0;38;2;96;165;250m~/projects/consolemonster<ESC>[0m <ESC>[0;38;2;248;113;113m8de3f605 !1 rebase<ESC>[0m    <ESC>[0;38;2;248;113;113mFAIL 7<ESC>[0m <ESC>[0;38;2;139;143;154m4.0s<ESC>[0m
+<ESC>[0;38;2;248;113;113m❯ <ESC>[0m
+Dark Full Timeline
+<ESC>[0;38;2;31;42;60;48;2;139;143;154m 14:25 <ESC>[0;38;2;139;143;154;48;2;96;165;250m<ESC>[0;38;2;31;42;60;48;2;96;165;250m consolemonster <ESC>[0;38;2;96;165;250;48;2;248;113;113m<ESC>[0;38;2;31;42;60;48;2;248;113;113m 8de3f605 !1 rebase <ESC>[0;38;2;248;113;113m<ESC>[0m              <ESC>[0;38;2;248;113;113m<ESC>[0;38;2;31;42;60;48;2;248;113;113m FAIL 7 <ESC>[0;38;2;139;143;154;48;2;248;113;113m<ESC>[0;38;2;31;42;60;48;2;139;143;154m 4.0s <ESC>[0m
+<ESC>[0;38;2;248;113;113m> <ESC>[0m
+Dark Full Developer
+<ESC>[0;38;2;31;42;60;48;2;251;191;36m admin <ESC>[0;38;2;251;191;36;48;2;96;165;250m<ESC>[0;38;2;31;42;60;48;2;96;165;250m ~/projects/consolemonster <ESC>[0;38;2;96;165;250;48;2;248;113;113m<ESC>[0;38;2;31;42;60;48;2;248;113;113m 8de3f605 !1 rebase <ESC>[0;38;2;248;113;113m<ESC>[0m   <ESC>[0;38;2;248;113;113m<ESC>[0;38;2;31;42;60;48;2;248;113;113m FAIL 7 <ESC>[0;38;2;139;143;154;48;2;248;113;113m<ESC>[0;38;2;31;42;60;48;2;139;143;154m 4.0s <ESC>[0m
+<ESC>[0;38;2;248;113;113m> <ESC>[0m
+Dark Full Cloud
+<ESC>[0;38;2;251;191;36m<ESC>[0;38;2;31;42;60;48;2;251;191;36m admin <ESC>[0;38;2;251;191;36m<ESC>[0m <ESC>[0;38;2;96;165;250m<ESC>[0;38;2;31;42;60;48;2;96;165;250m ~/projects/consolemonster <ESC>[0;38;2;96;165;250m<ESC>[0m    <ESC>[0;38;2;248;113;113m<ESC>[0;38;2;31;42;60;48;2;248;113;113m 8de3f605 !1 rebase <ESC>[0;38;2;248;113;113m<ESC>[0m <ESC>[0;38;2;248;113;113m<ESC>[0;38;2;31;42;60;48;2;248;113;113m FAIL 7 <ESC>[0;38;2;248;113;113m<ESC>[0m
+<ESC>[0;38;2;248;113;113m> <ESC>[0m
 Light Ascii Plain
 <ESC>[0;38;2;180;83;9madmin<ESC>[0m <ESC>[0;38;2;37;99;235m~/projects/consolemonster<ESC>[0m <ESC>[0;38;2;185;28;28mFAIL 7<ESC>[0m <ESC>[0;38;2;185;28;28m> <ESC>[0m
 Light Ascii Powerline
@@ -29,6 +71,20 @@ Light Ascii Powerline
 <ESC>[0;38;2;185;28;28m> <ESC>[0m
 Light Ascii Diamond
 <ESC>[0;38;2;180;83;9madmin<ESC>[0m <ESC>[0;38;2;3;105;161msam@devbox<ESC>[0m <ESC>[0;38;2;37;99;235m~/projects/consolemonster<ESC>[0m <ESC>[0;38;2;185;28;28m8de3f605 !1 rebase<ESC>[0m    <ESC>[0;38;2;185;28;28mFAIL 7<ESC>[0m <ESC>[0;38;2;107;114;128m4.0s<ESC>[0m
+<ESC>[0;38;2;185;28;28m> <ESC>[0m
+Light Ascii Minimal
+<ESC>[0;38;2;37;99;235mconsolemonster<ESC>[0m <ESC>[0;38;2;185;28;28m8de3f605 !1 rebase<ESC>[0m <ESC>[0;38;2;185;28;28m> <ESC>[0m
+Light Ascii Focus
+<ESC>[0;38;2;180;83;9madmin<ESC>[0m <ESC>[0;38;2;3;105;161msam@devbox<ESC>[0m <ESC>[0;38;2;37;99;235m~/projects/consolemonster<ESC>[0m <ESC>[0;38;2;185;28;28m8de3f605 !1 rebase<ESC>[0m    <ESC>[0;38;2;185;28;28mFAIL 7<ESC>[0m <ESC>[0;38;2;107;114;128m4.0s<ESC>[0m
+<ESC>[0;38;2;185;28;28m> <ESC>[0m
+Light Ascii Timeline
+<ESC>[0;38;2;107;114;128m14:25<ESC>[0m <ESC>[0;38;2;37;99;235mconsolemonster<ESC>[0m <ESC>[0;38;2;185;28;28m8de3f605 !1 rebase<ESC>[0m                          <ESC>[0;38;2;185;28;28mFAIL 7<ESC>[0m <ESC>[0;38;2;107;114;128m4.0s<ESC>[0m
+<ESC>[0;38;2;185;28;28m> <ESC>[0m
+Light Ascii Developer
+<ESC>[0;38;2;180;83;9madmin<ESC>[0m <ESC>[0;38;2;37;99;235m~/projects/consolemonster<ESC>[0m <ESC>[0;38;2;185;28;28m8de3f605 !1 rebase<ESC>[0m         <ESC>[0;38;2;185;28;28mFAIL 7<ESC>[0m <ESC>[0;38;2;107;114;128m4.0s<ESC>[0m <ESC>[0;38;2;107;114;128m14:25<ESC>[0m
+<ESC>[0;38;2;185;28;28m> <ESC>[0m
+Light Ascii Cloud
+<ESC>[0;38;2;180;83;9madmin<ESC>[0m <ESC>[0;38;2;37;99;235m~/projects/consolemonster<ESC>[0m               <ESC>[0;38;2;185;28;28m8de3f605 !1 rebase<ESC>[0m <ESC>[0;38;2;185;28;28mFAIL 7<ESC>[0m <ESC>[0;38;2;107;114;128m4.0s<ESC>[0m
 <ESC>[0;38;2;185;28;28m> <ESC>[0m
 Light Basic Plain
 <ESC>[0;38;2;180;83;9madmin<ESC>[0m <ESC>[0;38;2;37;99;235m~/projects/consolemonster<ESC>[0m <ESC>[0;38;2;185;28;28mFAIL 7<ESC>[0m <ESC>[0;38;2;185;28;28m> <ESC>[0m
@@ -38,6 +94,20 @@ Light Basic Powerline
 Light Basic Diamond
 <ESC>[0;38;2;180;83;9m▐<ESC>[0;38;2;229;231;235;48;2;180;83;9m admin <ESC>[0;38;2;180;83;9m▌<ESC>[0m <ESC>[0;38;2;37;99;235m▐<ESC>[0;38;2;229;231;235;48;2;37;99;235m ~/projects/consolemonster <ESC>[0;38;2;37;99;235m▌<ESC>[0m <ESC>[0;38;2;185;28;28m▐<ESC>[0;38;2;229;231;235;48;2;185;28;28m 8de3f605 !1 rebase <ESC>[0;38;2;185;28;28m▌<ESC>[0m
 <ESC>[0;38;2;185;28;28m> <ESC>[0m
+Light Basic Minimal
+<ESC>[0;38;2;37;99;235mconsolemonster<ESC>[0m <ESC>[0;38;2;185;28;28m8de3f605 !1 rebase<ESC>[0m <ESC>[0;38;2;185;28;28m> <ESC>[0m
+Light Basic Focus
+<ESC>[0;38;2;180;83;9madmin<ESC>[0m <ESC>[0;38;2;3;105;161msam@devbox<ESC>[0m <ESC>[0;38;2;37;99;235m~/projects/consolemonster<ESC>[0m <ESC>[0;38;2;185;28;28m8de3f605 !1 rebase<ESC>[0m    <ESC>[0;38;2;185;28;28mFAIL 7<ESC>[0m <ESC>[0;38;2;107;114;128m4.0s<ESC>[0m
+<ESC>[0;38;2;185;28;28m> <ESC>[0m
+Light Basic Timeline
+<ESC>[0;38;2;229;231;235;48;2;107;114;128m 14:25 <ESC>[0;38;2;107;114;128;48;2;37;99;235m▌<ESC>[0;38;2;229;231;235;48;2;37;99;235m consolemonster <ESC>[0;38;2;37;99;235;48;2;185;28;28m▌<ESC>[0;38;2;229;231;235;48;2;185;28;28m 8de3f605 !1 rebase <ESC>[0;38;2;185;28;28m▌<ESC>[0m              <ESC>[0;38;2;185;28;28m▐<ESC>[0;38;2;229;231;235;48;2;185;28;28m FAIL 7 <ESC>[0;38;2;107;114;128;48;2;185;28;28m▐<ESC>[0;38;2;229;231;235;48;2;107;114;128m 4.0s <ESC>[0m
+<ESC>[0;38;2;185;28;28m> <ESC>[0m
+Light Basic Developer
+<ESC>[0;38;2;229;231;235;48;2;180;83;9m admin <ESC>[0;38;2;180;83;9;48;2;37;99;235m▌<ESC>[0;38;2;229;231;235;48;2;37;99;235m ~/projects/consolemonster <ESC>[0;38;2;37;99;235;48;2;185;28;28m▌<ESC>[0;38;2;229;231;235;48;2;185;28;28m 8de3f605 !1 rebase <ESC>[0;38;2;185;28;28m▌<ESC>[0m   <ESC>[0;38;2;185;28;28m▐<ESC>[0;38;2;229;231;235;48;2;185;28;28m FAIL 7 <ESC>[0;38;2;107;114;128;48;2;185;28;28m▐<ESC>[0;38;2;229;231;235;48;2;107;114;128m 4.0s <ESC>[0m
+<ESC>[0;38;2;185;28;28m> <ESC>[0m
+Light Basic Cloud
+<ESC>[0;38;2;180;83;9m▐<ESC>[0;38;2;229;231;235;48;2;180;83;9m admin <ESC>[0;38;2;180;83;9m▌<ESC>[0m <ESC>[0;38;2;37;99;235m▐<ESC>[0;38;2;229;231;235;48;2;37;99;235m ~/projects/consolemonster <ESC>[0;38;2;37;99;235m▌<ESC>[0m    <ESC>[0;38;2;185;28;28m▐<ESC>[0;38;2;229;231;235;48;2;185;28;28m 8de3f605 !1 rebase <ESC>[0;38;2;185;28;28m▌<ESC>[0m <ESC>[0;38;2;185;28;28m▐<ESC>[0;38;2;229;231;235;48;2;185;28;28m FAIL 7 <ESC>[0;38;2;185;28;28m▌<ESC>[0m
+<ESC>[0;38;2;185;28;28m> <ESC>[0m
 Light Full Plain
 <ESC>[0;38;2;180;83;9madmin<ESC>[0m <ESC>[0;38;2;37;99;235m~/projects/consolemonster<ESC>[0m <ESC>[0;38;2;185;28;28mFAIL 7<ESC>[0m <ESC>[0;38;2;185;28;28m> <ESC>[0m
 Light Full Powerline
@@ -45,6 +115,20 @@ Light Full Powerline
 <ESC>[0;38;2;185;28;28m> <ESC>[0m
 Light Full Diamond
 <ESC>[0;38;2;180;83;9m<ESC>[0;38;2;229;231;235;48;2;180;83;9m admin <ESC>[0;38;2;180;83;9m<ESC>[0m <ESC>[0;38;2;37;99;235m<ESC>[0;38;2;229;231;235;48;2;37;99;235m ~/projects/consolemonster <ESC>[0;38;2;37;99;235m<ESC>[0m <ESC>[0;38;2;185;28;28m<ESC>[0;38;2;229;231;235;48;2;185;28;28m 8de3f605 !1 rebase <ESC>[0;38;2;185;28;28m<ESC>[0m
+<ESC>[0;38;2;185;28;28m> <ESC>[0m
+Light Full Minimal
+<ESC>[0;38;2;37;99;235mconsolemonster<ESC>[0m <ESC>[0;38;2;185;28;28m8de3f605 !1 rebase<ESC>[0m <ESC>[0;38;2;185;28;28m❯ <ESC>[0m
+Light Full Focus
+<ESC>[0;38;2;180;83;9madmin<ESC>[0m <ESC>[0;38;2;3;105;161msam@devbox<ESC>[0m <ESC>[0;38;2;37;99;235m~/projects/consolemonster<ESC>[0m <ESC>[0;38;2;185;28;28m8de3f605 !1 rebase<ESC>[0m    <ESC>[0;38;2;185;28;28mFAIL 7<ESC>[0m <ESC>[0;38;2;107;114;128m4.0s<ESC>[0m
+<ESC>[0;38;2;185;28;28m❯ <ESC>[0m
+Light Full Timeline
+<ESC>[0;38;2;229;231;235;48;2;107;114;128m 14:25 <ESC>[0;38;2;107;114;128;48;2;37;99;235m<ESC>[0;38;2;229;231;235;48;2;37;99;235m consolemonster <ESC>[0;38;2;37;99;235;48;2;185;28;28m<ESC>[0;38;2;229;231;235;48;2;185;28;28m 8de3f605 !1 rebase <ESC>[0;38;2;185;28;28m<ESC>[0m              <ESC>[0;38;2;185;28;28m<ESC>[0;38;2;229;231;235;48;2;185;28;28m FAIL 7 <ESC>[0;38;2;107;114;128;48;2;185;28;28m<ESC>[0;38;2;229;231;235;48;2;107;114;128m 4.0s <ESC>[0m
+<ESC>[0;38;2;185;28;28m> <ESC>[0m
+Light Full Developer
+<ESC>[0;38;2;229;231;235;48;2;180;83;9m admin <ESC>[0;38;2;180;83;9;48;2;37;99;235m<ESC>[0;38;2;229;231;235;48;2;37;99;235m ~/projects/consolemonster <ESC>[0;38;2;37;99;235;48;2;185;28;28m<ESC>[0;38;2;229;231;235;48;2;185;28;28m 8de3f605 !1 rebase <ESC>[0;38;2;185;28;28m<ESC>[0m   <ESC>[0;38;2;185;28;28m<ESC>[0;38;2;229;231;235;48;2;185;28;28m FAIL 7 <ESC>[0;38;2;107;114;128;48;2;185;28;28m<ESC>[0;38;2;229;231;235;48;2;107;114;128m 4.0s <ESC>[0m
+<ESC>[0;38;2;185;28;28m> <ESC>[0m
+Light Full Cloud
+<ESC>[0;38;2;180;83;9m<ESC>[0;38;2;229;231;235;48;2;180;83;9m admin <ESC>[0;38;2;180;83;9m<ESC>[0m <ESC>[0;38;2;37;99;235m<ESC>[0;38;2;229;231;235;48;2;37;99;235m ~/projects/consolemonster <ESC>[0;38;2;37;99;235m<ESC>[0m    <ESC>[0;38;2;185;28;28m<ESC>[0;38;2;229;231;235;48;2;185;28;28m 8de3f605 !1 rebase <ESC>[0;38;2;185;28;28m<ESC>[0m <ESC>[0;38;2;185;28;28m<ESC>[0;38;2;229;231;235;48;2;185;28;28m FAIL 7 <ESC>[0;38;2;185;28;28m<ESC>[0m
 <ESC>[0;38;2;185;28;28m> <ESC>[0m
 ColorBlindSafe Ascii Plain
 <ESC>[0;1;38;2;240;228;66madmin<ESC>[0m <ESC>[0;1;38;2;108;182;255m~/projects/consolemonster<ESC>[0m <ESC>[0;1;4;38;2;238;102;119mFAIL 7<ESC>[0m <ESC>[0;1;4;38;2;238;102;119m> <ESC>[0m
@@ -54,6 +138,20 @@ ColorBlindSafe Ascii Powerline
 ColorBlindSafe Ascii Diamond
 <ESC>[0;1;38;2;240;228;66madmin<ESC>[0m <ESC>[0;38;2;108;182;255msam@devbox<ESC>[0m <ESC>[0;1;38;2;108;182;255m~/projects/consolemonster<ESC>[0m <ESC>[0;1;4;38;2;238;102;119m8de3f605 !1 rebase<ESC>[0m    <ESC>[0;1;4;38;2;238;102;119mFAIL 7<ESC>[0m <ESC>[0;38;2;181;181;189m4.0s<ESC>[0m
 <ESC>[0;1;4;38;2;238;102;119m> <ESC>[0m
+ColorBlindSafe Ascii Minimal
+<ESC>[0;1;38;2;108;182;255mconsolemonster<ESC>[0m <ESC>[0;1;4;38;2;238;102;119m8de3f605 !1 rebase<ESC>[0m <ESC>[0;1;4;38;2;238;102;119m> <ESC>[0m
+ColorBlindSafe Ascii Focus
+<ESC>[0;1;38;2;240;228;66madmin<ESC>[0m <ESC>[0;38;2;108;182;255msam@devbox<ESC>[0m <ESC>[0;1;38;2;108;182;255m~/projects/consolemonster<ESC>[0m <ESC>[0;1;4;38;2;238;102;119m8de3f605 !1 rebase<ESC>[0m    <ESC>[0;1;4;38;2;238;102;119mFAIL 7<ESC>[0m <ESC>[0;38;2;181;181;189m4.0s<ESC>[0m
+<ESC>[0;1;4;38;2;238;102;119m> <ESC>[0m
+ColorBlindSafe Ascii Timeline
+<ESC>[0;38;2;181;181;189m14:25<ESC>[0m <ESC>[0;1;38;2;108;182;255mconsolemonster<ESC>[0m <ESC>[0;1;4;38;2;238;102;119m8de3f605 !1 rebase<ESC>[0m                          <ESC>[0;1;4;38;2;238;102;119mFAIL 7<ESC>[0m <ESC>[0;38;2;181;181;189m4.0s<ESC>[0m
+<ESC>[0;1;4;38;2;238;102;119m> <ESC>[0m
+ColorBlindSafe Ascii Developer
+<ESC>[0;1;38;2;240;228;66madmin<ESC>[0m <ESC>[0;1;38;2;108;182;255m~/projects/consolemonster<ESC>[0m <ESC>[0;1;4;38;2;238;102;119m8de3f605 !1 rebase<ESC>[0m         <ESC>[0;1;4;38;2;238;102;119mFAIL 7<ESC>[0m <ESC>[0;38;2;181;181;189m4.0s<ESC>[0m <ESC>[0;38;2;181;181;189m14:25<ESC>[0m
+<ESC>[0;1;4;38;2;238;102;119m> <ESC>[0m
+ColorBlindSafe Ascii Cloud
+<ESC>[0;1;38;2;240;228;66madmin<ESC>[0m <ESC>[0;1;38;2;108;182;255m~/projects/consolemonster<ESC>[0m               <ESC>[0;1;4;38;2;238;102;119m8de3f605 !1 rebase<ESC>[0m <ESC>[0;1;4;38;2;238;102;119mFAIL 7<ESC>[0m <ESC>[0;38;2;181;181;189m4.0s<ESC>[0m
+<ESC>[0;1;4;38;2;238;102;119m> <ESC>[0m
 ColorBlindSafe Basic Plain
 <ESC>[0;1;38;2;240;228;66madmin<ESC>[0m <ESC>[0;1;38;2;108;182;255m~/projects/consolemonster<ESC>[0m <ESC>[0;1;4;38;2;238;102;119mFAIL 7<ESC>[0m <ESC>[0;1;4;38;2;238;102;119m> <ESC>[0m
 ColorBlindSafe Basic Powerline
@@ -62,6 +160,20 @@ ColorBlindSafe Basic Powerline
 ColorBlindSafe Basic Diamond
 <ESC>[0;38;2;240;228;66m▐<ESC>[0;1;38;2;31;42;60;48;2;240;228;66m admin <ESC>[0;38;2;240;228;66m▌<ESC>[0m <ESC>[0;38;2;108;182;255m▐<ESC>[0;1;38;2;31;42;60;48;2;108;182;255m ~/projects/consolemonster <ESC>[0;38;2;108;182;255m▌<ESC>[0m <ESC>[0;38;2;238;102;119m▐<ESC>[0;1;4;38;2;31;42;60;48;2;238;102;119m 8de3f605 !1 rebase <ESC>[0;38;2;238;102;119m▌<ESC>[0m
 <ESC>[0;1;4;38;2;238;102;119m> <ESC>[0m
+ColorBlindSafe Basic Minimal
+<ESC>[0;1;38;2;108;182;255mconsolemonster<ESC>[0m <ESC>[0;1;4;38;2;238;102;119m8de3f605 !1 rebase<ESC>[0m <ESC>[0;1;4;38;2;238;102;119m> <ESC>[0m
+ColorBlindSafe Basic Focus
+<ESC>[0;1;38;2;240;228;66madmin<ESC>[0m <ESC>[0;38;2;108;182;255msam@devbox<ESC>[0m <ESC>[0;1;38;2;108;182;255m~/projects/consolemonster<ESC>[0m <ESC>[0;1;4;38;2;238;102;119m8de3f605 !1 rebase<ESC>[0m    <ESC>[0;1;4;38;2;238;102;119mFAIL 7<ESC>[0m <ESC>[0;38;2;181;181;189m4.0s<ESC>[0m
+<ESC>[0;1;4;38;2;238;102;119m> <ESC>[0m
+ColorBlindSafe Basic Timeline
+<ESC>[0;38;2;31;42;60;48;2;181;181;189m 14:25 <ESC>[0;38;2;181;181;189;48;2;108;182;255m▌<ESC>[0;1;38;2;31;42;60;48;2;108;182;255m consolemonster <ESC>[0;38;2;108;182;255;48;2;238;102;119m▌<ESC>[0;1;4;38;2;31;42;60;48;2;238;102;119m 8de3f605 !1 rebase <ESC>[0;38;2;238;102;119m▌<ESC>[0m              <ESC>[0;38;2;238;102;119m▐<ESC>[0;1;4;38;2;31;42;60;48;2;238;102;119m FAIL 7 <ESC>[0;38;2;181;181;189;48;2;238;102;119m▐<ESC>[0;38;2;31;42;60;48;2;181;181;189m 4.0s <ESC>[0m
+<ESC>[0;1;4;38;2;238;102;119m> <ESC>[0m
+ColorBlindSafe Basic Developer
+<ESC>[0;1;38;2;31;42;60;48;2;240;228;66m admin <ESC>[0;38;2;240;228;66;48;2;108;182;255m▌<ESC>[0;1;38;2;31;42;60;48;2;108;182;255m ~/projects/consolemonster <ESC>[0;38;2;108;182;255;48;2;238;102;119m▌<ESC>[0;1;4;38;2;31;42;60;48;2;238;102;119m 8de3f605 !1 rebase <ESC>[0;38;2;238;102;119m▌<ESC>[0m   <ESC>[0;38;2;238;102;119m▐<ESC>[0;1;4;38;2;31;42;60;48;2;238;102;119m FAIL 7 <ESC>[0;38;2;181;181;189;48;2;238;102;119m▐<ESC>[0;38;2;31;42;60;48;2;181;181;189m 4.0s <ESC>[0m
+<ESC>[0;1;4;38;2;238;102;119m> <ESC>[0m
+ColorBlindSafe Basic Cloud
+<ESC>[0;38;2;240;228;66m▐<ESC>[0;1;38;2;31;42;60;48;2;240;228;66m admin <ESC>[0;38;2;240;228;66m▌<ESC>[0m <ESC>[0;38;2;108;182;255m▐<ESC>[0;1;38;2;31;42;60;48;2;108;182;255m ~/projects/consolemonster <ESC>[0;38;2;108;182;255m▌<ESC>[0m    <ESC>[0;38;2;238;102;119m▐<ESC>[0;1;4;38;2;31;42;60;48;2;238;102;119m 8de3f605 !1 rebase <ESC>[0;38;2;238;102;119m▌<ESC>[0m <ESC>[0;38;2;238;102;119m▐<ESC>[0;1;4;38;2;31;42;60;48;2;238;102;119m FAIL 7 <ESC>[0;38;2;238;102;119m▌<ESC>[0m
+<ESC>[0;1;4;38;2;238;102;119m> <ESC>[0m
 ColorBlindSafe Full Plain
 <ESC>[0;1;38;2;240;228;66madmin<ESC>[0m <ESC>[0;1;38;2;108;182;255m~/projects/consolemonster<ESC>[0m <ESC>[0;1;4;38;2;238;102;119mFAIL 7<ESC>[0m <ESC>[0;1;4;38;2;238;102;119m> <ESC>[0m
 ColorBlindSafe Full Powerline
@@ -69,4 +181,18 @@ ColorBlindSafe Full Powerline
 <ESC>[0;1;4;38;2;238;102;119m> <ESC>[0m
 ColorBlindSafe Full Diamond
 <ESC>[0;38;2;240;228;66m<ESC>[0;1;38;2;31;42;60;48;2;240;228;66m admin <ESC>[0;38;2;240;228;66m<ESC>[0m <ESC>[0;38;2;108;182;255m<ESC>[0;1;38;2;31;42;60;48;2;108;182;255m ~/projects/consolemonster <ESC>[0;38;2;108;182;255m<ESC>[0m <ESC>[0;38;2;238;102;119m<ESC>[0;1;4;38;2;31;42;60;48;2;238;102;119m 8de3f605 !1 rebase <ESC>[0;38;2;238;102;119m<ESC>[0m
+<ESC>[0;1;4;38;2;238;102;119m> <ESC>[0m
+ColorBlindSafe Full Minimal
+<ESC>[0;1;38;2;108;182;255mconsolemonster<ESC>[0m <ESC>[0;1;4;38;2;238;102;119m8de3f605 !1 rebase<ESC>[0m <ESC>[0;1;4;38;2;238;102;119m❯ <ESC>[0m
+ColorBlindSafe Full Focus
+<ESC>[0;1;38;2;240;228;66madmin<ESC>[0m <ESC>[0;38;2;108;182;255msam@devbox<ESC>[0m <ESC>[0;1;38;2;108;182;255m~/projects/consolemonster<ESC>[0m <ESC>[0;1;4;38;2;238;102;119m8de3f605 !1 rebase<ESC>[0m    <ESC>[0;1;4;38;2;238;102;119mFAIL 7<ESC>[0m <ESC>[0;38;2;181;181;189m4.0s<ESC>[0m
+<ESC>[0;1;4;38;2;238;102;119m❯ <ESC>[0m
+ColorBlindSafe Full Timeline
+<ESC>[0;38;2;31;42;60;48;2;181;181;189m 14:25 <ESC>[0;38;2;181;181;189;48;2;108;182;255m<ESC>[0;1;38;2;31;42;60;48;2;108;182;255m consolemonster <ESC>[0;38;2;108;182;255;48;2;238;102;119m<ESC>[0;1;4;38;2;31;42;60;48;2;238;102;119m 8de3f605 !1 rebase <ESC>[0;38;2;238;102;119m<ESC>[0m              <ESC>[0;38;2;238;102;119m<ESC>[0;1;4;38;2;31;42;60;48;2;238;102;119m FAIL 7 <ESC>[0;38;2;181;181;189;48;2;238;102;119m<ESC>[0;38;2;31;42;60;48;2;181;181;189m 4.0s <ESC>[0m
+<ESC>[0;1;4;38;2;238;102;119m> <ESC>[0m
+ColorBlindSafe Full Developer
+<ESC>[0;1;38;2;31;42;60;48;2;240;228;66m admin <ESC>[0;38;2;240;228;66;48;2;108;182;255m<ESC>[0;1;38;2;31;42;60;48;2;108;182;255m ~/projects/consolemonster <ESC>[0;38;2;108;182;255;48;2;238;102;119m<ESC>[0;1;4;38;2;31;42;60;48;2;238;102;119m 8de3f605 !1 rebase <ESC>[0;38;2;238;102;119m<ESC>[0m   <ESC>[0;38;2;238;102;119m<ESC>[0;1;4;38;2;31;42;60;48;2;238;102;119m FAIL 7 <ESC>[0;38;2;181;181;189;48;2;238;102;119m<ESC>[0;38;2;31;42;60;48;2;181;181;189m 4.0s <ESC>[0m
+<ESC>[0;1;4;38;2;238;102;119m> <ESC>[0m
+ColorBlindSafe Full Cloud
+<ESC>[0;38;2;240;228;66m<ESC>[0;1;38;2;31;42;60;48;2;240;228;66m admin <ESC>[0;38;2;240;228;66m<ESC>[0m <ESC>[0;38;2;108;182;255m<ESC>[0;1;38;2;31;42;60;48;2;108;182;255m ~/projects/consolemonster <ESC>[0;38;2;108;182;255m<ESC>[0m    <ESC>[0;38;2;238;102;119m<ESC>[0;1;4;38;2;31;42;60;48;2;238;102;119m 8de3f605 !1 rebase <ESC>[0;38;2;238;102;119m<ESC>[0m <ESC>[0;38;2;238;102;119m<ESC>[0;1;4;38;2;31;42;60;48;2;238;102;119m FAIL 7 <ESC>[0;38;2;238;102;119m<ESC>[0m
 <ESC>[0;1;4;38;2;238;102;119m> <ESC>[0m

@@ -77,6 +77,7 @@ namespace ConsoleMonster.Widgets {
             RenderContext context, int width, out int rightStart, out int leftEnd, bool transient = false, string? hint = null) {
             StyledLine[] lines = PromptRenderer.Build(snapshot, configuration, engine, context, width, transient, hint, out int rightIndex, out rightStart, out leftEnd);
             var result = new StringBuilder();
+            string marker = PromptRenderer.Marker(configuration, context, width);
             bool compactRight = !transient && configuration.Layout == PromptLayout.Compact
                 && snapshot.Terminal.Mode == OutputMode.Interactive && snapshot.Terminal.SupportsVirtualTerminal;
             for (int i = 0; i < lines.Length; i++) {
@@ -86,7 +87,7 @@ namespace ConsoleMonster.Widgets {
                     TextSpan span = lines[i][j];
                     AppendSpan(result, span, context);
                     // The padding immediately before the right area is where the compact input cursor waits.
-                    if (compactRight && i == 0 && rightIndex > 0 && span.Text == "> " && j < rightIndex) {
+                    if (compactRight && i == 0 && rightIndex > 0 && span.Text == marker && j < rightIndex) {
                         result.Append("\u001b[s");
                         restore = true;
                     }
