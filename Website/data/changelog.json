@@ -1,6 +1,6 @@
 {
   "source": "CHANGELOG.MD",
-  "line": "3.0",
+  "line": "3.1",
   "releases": [
     {
       "version": "Unreleased",
@@ -19,7 +19,19 @@
               "html": "<strong><a href=\"/docs/prompt/#reading-oh-my-posh-themes\">Reading oh-my-posh themes</a></strong>: <code>Import-ConsolePrompt</code> reads an oh-my-posh JSON theme as a prompt theme file (<code>PromptThemeImport.LoadOhMyPosh</code>). It keeps the segments that have an equivalent, along with their colours and common options, and lists in <code>Notes</code> everything it left out.",
               "summary": "<strong>Reading oh-my-posh themes</strong>: <code>Import-ConsolePrompt</code> reads an oh-my-posh JSON theme as a prompt theme file (<code>PromptThemeImport.LoadOhMyPosh</code>).",
               "text": "Reading oh-my-posh themes: Import-ConsolePrompt reads an oh-my-posh JSON theme as a prompt theme file (PromptThemeImport.LoadOhMyPosh). It keeps the segments that have an equivalent, along with their colours and common options, and lists in Notes everything it left out."
-            },
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "3.1.2",
+      "unreleased": false,
+      "anchor": "v3-1-2",
+      "sections": [
+        {
+          "title": "What's new",
+          "items": [
             {
               "html": "<strong><a href=\"/docs/prompt/#other-shells\">Prompt in other shells</a></strong>: <code>cmon</code>, a Native AOT command, draws the ConsoleMonster prompt in bash, zsh, fish, nushell and cmd through Clink. <code>cmon init &lt;shell&gt;</code> writes the shell&#39;s setup script, which passes the exit code, duration, jobs and width to <code>cmon prompt</code>. It reads the same settings and prompt theme files as <code>Set-ConsolePrompt</code>, and <code>--explain</code> lists each segment&#39;s value and time.",
               "summary": "<strong>Prompt in other shells</strong>: <code>cmon</code>, a Native AOT command, draws the ConsoleMonster prompt in bash, zsh, fish, nushell and cmd through Clink.",
@@ -136,6 +148,11 @@
           "title": "Fixed",
           "items": [
             {
+              "html": "PowerShell resolves <code>[ConsoleMonster.Text.Markup]</code> after importing the module, so scripts can call <code>Markup.Escape()</code> to keep brackets in alert messages and other text literal.",
+              "summary": "PowerShell resolves <code>[ConsoleMonster.Text.Markup]</code> after importing the module, so scripts can call <code>Markup.Escape()</code> to keep brackets in alert messages and other text literal.",
+              "text": "PowerShell resolves [ConsoleMonster.Text.Markup] after importing the module, so scripts can call Markup.Escape() to keep brackets in alert messages and other text literal."
+            },
+            {
               "html": "<code>Invoke-ConsoleRecording</code> never showed product default views: the child ran the whole script as one pipeline whose <code>Out-Default</code> was resolved before the script imported anything, and as script output it did not count as the host&#39;s own output. Each top-level statement now runs as its own submission, as at the prompt, so a recording shows what the console shows.",
               "summary": "<code>Invoke-ConsoleRecording</code> never showed product default views: the child ran the whole script as one pipeline whose <code>Out-Default</code> was resolved before the script imported anything, and as script output it did not count as the host&#39;s own output.",
               "text": "Invoke-ConsoleRecording never showed product default views: the child ran the whole script as one pipeline whose Out-Default was resolved before the script imported anything, and as script output it did not count as the host's own output. Each top-level statement now runs as its own submission, as at the prompt, so a recording shows what the console shows."
@@ -162,7 +179,8 @@
             }
           ]
         }
-      ]
+      ],
+      "date": "2026-12-04"
     },
     {
       "version": "3.0.3",
@@ -2121,40 +2139,40 @@
   ],
   "highlights": [
     {
-      "version": "3.0.3",
-      "anchor": "v3-0-3",
-      "title": "Shell prompt with presets, hints and transient prompts",
-      "url": "/docs/prompt/"
+      "version": "3.1.2",
+      "anchor": "v3-1-2",
+      "title": "Full-screen run board",
+      "url": "/docs/large-runs/#full-screen-run-board"
     },
     {
-      "version": "3.0.3",
-      "anchor": "v3-0-3",
-      "title": "Run dashboard with busy workers and a check map",
-      "url": "/live/"
+      "version": "3.1.2",
+      "anchor": "v3-1-2",
+      "title": "Registry output that reads like regedit",
+      "url": "/docs/everyday-formatting/#registry-and-secrets"
     },
     {
-      "version": "3.0.3",
-      "anchor": "v3-0-3",
-      "title": "Error, Investigate and NotRun outcomes",
-      "url": "/docs/large-runs/"
+      "version": "3.1.2",
+      "anchor": "v3-1-2",
+      "title": "Secrets masked in everyday output",
+      "url": "/docs/everyday-formatting/#registry-and-secrets"
     },
     {
-      "version": "3.0.3",
-      "anchor": "v3-0-3",
-      "title": "A heartbeat for long CI runs",
-      "url": "/docs/ci-integration/"
+      "version": "3.1.2",
+      "anchor": "v3-1-2",
+      "title": "Rows drop panels by priority: Rows.DropByPriority shrinks Prioritized rows toward their minimum height and then removes…",
+      "url": "/docs/whats-new/#v3-1-2"
     },
     {
-      "version": "3.0.3",
-      "anchor": "v3-0-3",
-      "title": "Code frames for slides, with help and indentation guides",
-      "url": "/docs/talks-and-demos/"
+      "version": "3.1.2",
+      "anchor": "v3-1-2",
+      "title": "Header bar subtitles: a subtitle that does not fit drops whole facts from the end (ad.adatum.com forest assessment &#183; 12…",
+      "url": "/docs/whats-new/#v3-1-2"
     },
     {
-      "version": "3.0.3",
-      "anchor": "v3-0-3",
-      "title": "Toolchain, cloud and battery prompt segments",
-      "url": "/docs/prompt/#optional-segments"
+      "version": "3.1.2",
+      "anchor": "v3-1-2",
+      "title": "Stacked bar options: StackedBar.ShowTotal, ShowSwatches and ColorPassing (New-ConsoleChart -Type Stacked -NoTotal…",
+      "url": "/docs/whats-new/#v3-1-2"
     }
   ]
 }

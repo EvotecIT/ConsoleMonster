@@ -69,6 +69,7 @@ namespace ConsoleMonster.Prompts {
             private readonly Dictionary<string, Dictionary<string, string>> _options = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
             private readonly Dictionary<PromptStyle, int> _styles = new Dictionary<PromptStyle, int>();
             private readonly SortedSet<string> _unmapped = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+            private readonly SortedSet<string> _repeated = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
             private readonly SortedSet<string> _unresolved = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
             private bool _templates;
             private bool _conditional;
@@ -124,6 +125,7 @@ namespace ConsoleMonster.Prompts {
                 }
 
                 if (_unmapped.Count > 0) { _notes.Add("Segments without a ConsoleMonster equivalent were left out: " + string.Join(", ", _unmapped) + "."); }
+                if (_repeated.Count > 0) { _notes.Add("A segment appears once; later copies of " + string.Join(", ", _repeated) + " and their colours were left out."); }
                 if (_templates) { _notes.Add("Segment text templates are not read; each segment shows its standard text."); }
                 if (_conditional) { _notes.Add("Conditional colours are not read; each segment keeps its base colour."); }
                 if (_separators) { _notes.Add("Custom separators and caps use the glyphs of the chosen style."); }
@@ -144,7 +146,9 @@ namespace ConsoleMonster.Prompts {
             private void Segment(IDictionary segment, List<string> side) {
                 string type = segment["type"] as string ?? string.Empty;
                 if (!Types.TryGetValue(type, out string? name)) { _unmapped.Add(type.Length == 0 ? "(no type)" : type); return; }
-                if (!side.Contains(name) && !_left.Contains(name) && !_right.Contains(name)) { side.Add(name); }
+                // A segment shows once, so a later copy (a second path on the right) would only overwrite the first one's colours.
+                if (_left.Contains(name) || _right.Contains(name)) { _repeated.Add(type); return; }
+                side.Add(name);
                 PromptStyle style = (segment["style"] as string ?? "plain").ToLowerInvariant() switch {
                     "powerline" => PromptStyle.Powerline,
                     "accordion" => PromptStyle.Powerline,
@@ -259,8 +263,15 @@ namespace ConsoleMonster.Prompts {
                 Flush();
                 string format = result.ToString();
                 if (format.Length == 0) { return null; }
-                string plain = format.Replace("%", string.Empty);
-                return plain.Length == 1 ? "%" + plain : plain;
+                // Drop the % before single-letter tokens, but keep a % inside a quoted literal ("15%" stays HH'%').
+                var plain = new StringBuilder(format.Length);
+                bool quoted = false;
+                foreach (char c in format) {
+                    if (c == '\'') { quoted = !quoted; }
+                    if (c == '%' && !quoted) { continue; }
+                    plain.Append(c);
+                }
+                return plain.Length == 1 ? "%" + plain : plain.ToString();
 
                 void Flush() {
                     if (literal.Length == 0) { return; }

@@ -81,7 +81,7 @@ Segments with a ConsoleMonster equivalent keep their side, order and colours, in
 
 ## Optional segments
 
-Add optional segments to either side. The built-in presets leave them off.
+Add optional segments to either side. Developer and Cloud already include some of them; the other presets leave them off.
 
 ```powershell
 Set-ConsolePrompt -Preset Powerline -Left admin,session,path,git,dotnet -Right status,kubectl,battery -Hints

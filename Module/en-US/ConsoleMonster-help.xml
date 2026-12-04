@@ -5398,7 +5398,7 @@ Get-ConsoleSetting @settingOptions</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OutFile</maml:name>
           <maml:description>
-            <maml:para>The destination prompt theme. Defaults to the source directory and base name with .prompt.json. The source file cannot be overwritten.</maml:para>
+            <maml:para>The destination prompt theme. Defaults to the source directory and base name with .prompt.json, dropping a trailing .omp: mytheme.omp.json becomes mytheme.prompt.json. The source file cannot be overwritten.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -5437,7 +5437,7 @@ Get-ConsoleSetting @settingOptions</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>OutFile</maml:name>
         <maml:description>
-          <maml:para>The destination prompt theme. Defaults to the source directory and base name with .prompt.json. The source file cannot be overwritten.</maml:para>
+          <maml:para>The destination prompt theme. Defaults to the source directory and base name with .prompt.json, dropping a trailing .omp: mytheme.omp.json becomes mytheme.prompt.json. The source file cannot be overwritten.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>

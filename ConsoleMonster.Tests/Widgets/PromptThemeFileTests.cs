@@ -133,11 +133,41 @@ namespace ConsoleMonster.Tests.Widgets {
             Assert.Equal(configuration.Left, PromptThemeFile.Parse(result.Theme.ToJson()).Configuration.Left);
         }
 
+        [Fact]
+        public void SavingOverAThemeReplacesItAndLeavesNoTemporaryFile() {
+            string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "cmon-theme-" + Guid.NewGuid().ToString("N"));
+            System.IO.Directory.CreateDirectory(folder);
+            try {
+                string path = System.IO.Path.Combine(folder, "mine.prompt.json");
+                PromptThemeFile.FromConfiguration("first", new PromptConfiguration()).Save(path);
+                PromptThemeFile.FromConfiguration("second", new PromptConfiguration()).Save(path);
+
+                Assert.Equal("second", PromptThemeFile.Load(path).Name);
+                Assert.Equal(new[] { path }, System.IO.Directory.GetFiles(folder));
+            } finally {
+                System.IO.Directory.Delete(folder, true);
+            }
+        }
+
+        [Fact]
+        public void ARepeatedSegmentKeepsItsFirstCopyAndSaysSo() {
+            const string json = "{\"blocks\":[{\"segments\":[{\"type\":\"path\",\"foreground\":\"red\"}]},"
+                + "{\"type\":\"rprompt\",\"segments\":[{\"type\":\"path\",\"foreground\":\"blue\"}]}]}";
+
+            PromptThemeImport result = PromptThemeImport.FromOhMyPosh(json, "twice"); // red reads as palette colour 1, blue as 4
+
+            Assert.Equal(new[] { "path" }, result.Theme.Configuration.Left);
+            Assert.Equal("1", result.Theme.Configuration.Segments["path"].Get("Foreground"));
+            Assert.Empty(result.Theme.Configuration.Right);
+            Assert.Contains("A segment appears once; later copies of path and their colours were left out.", result.Notes);
+        }
+
         [Theory]
         [InlineData("15:04", "HH':'mm")]
         [InlineData("3:04 PM", "h':'mm' 'tt")]
         [InlineData("Monday 02 Jan 2006", "dddd' 'dd' 'MMM' 'yyyy")]
         [InlineData("15", "HH")]
+        [InlineData("15%", "HH'%'")]
         [InlineData("MST 15:04", null)]
         public void GoTimeLayoutsBecomeDotNetFormats(string layout, string? expected) {
             string json = "{\"blocks\":[{\"segments\":[{\"type\":\"time\",\"properties\":{\"time_format\":\"" + layout + "\"}}]}]}";

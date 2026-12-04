@@ -23,6 +23,7 @@ namespace ConsoleMonster.Prompts {
             PromptStyle style = plain || context.Glyphs.Tier == GlyphTier.Ascii || context.Depth == ColorDepth.None
                 ? PromptStyle.Plain : configuration.Style;
             string marker = Marker(configuration, context, width);
+            int markerCells = Cells(marker, context);
             var input = new TextSpan(marker, context.Style(snapshot.Succeeded ? ThemeToken.Accent : ThemeToken.Fail));
             if (width <= 2) { return new[] { new StyledLine(new[] { input }) }; }
 
@@ -33,7 +34,7 @@ namespace ConsoleMonster.Prompts {
                 right.AddRange(Resolve(new[] { hint }));
             }
             bool twoLine = !transient && configuration.Layout == PromptLayout.TwoLine;
-            int inputWidth = twoLine ? 0 : Math.Max(width / 2, marker.Length + 1);
+            int inputWidth = twoLine ? 0 : Math.Max(width / 2, markerCells + 1);
             int limit = width - inputWidth;
             while (right.Count > 0 && Width(left, style) + Width(right, style) + (left.Count == 0 ? 0 : 1) > limit) { Drop(right, false); }
             while (left.Count > 1 && Width(left, style) + Width(right, style) > limit) { Drop(left, true); }
@@ -65,7 +66,7 @@ namespace ConsoleMonster.Prompts {
                 // Keep the marker contiguous in the data frame. ANSI moves back to it after painting the right side.
                 if (spans.Count != 0) { spans.Add(new TextSpan(" ")); }
                 spans.Add(input);
-                int tail = width - Width(left, style) - Width(right, style) - marker.Length - (left.Count > 0 ? 1 : 0);
+                int tail = width - Width(left, style) - Width(right, style) - markerCells - (left.Count > 0 ? 1 : 0);
                 if (tail > 0) { spans.Add(new TextSpan(new string(' ', tail))); }
                 rightIndex = spans.Count;
                 rightStart = width - Width(right, style);

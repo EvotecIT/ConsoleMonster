@@ -88,7 +88,7 @@ try {
                                 $ModuleAssembly,
                                 [IO.Path]::GetDirectoryName($PowerForgeDevelopmentBinaryPath),
                                 'AllowList',
-                                [string[]]@('ConsoleMonster.Terminal', 'ConsoleMonster.Layout.IWidget', 'ConsoleMonster.Styling.Color', 'ConsoleMonster.Styling.RichColor', 'ConsoleMonster.Styling.Style', 'ConsoleMonster.Styling.RichStyle', 'ConsoleMonster.Styling.Theme', 'ConsoleMonster.Styling.ThemeToken', 'ConsoleMonster.Styling.StatusKind', 'ConsoleMonster.Text.RichText', 'ConsoleMonster.Interactive.InteractionMode', 'ConsoleMonster.Interactive.CommandLine', 'ConsoleMonster.Live.SimulatedClock', 'ConsoleMonster.Live.LiveEvent', 'ConsoleMonster.Capabilities.GlyphTier', 'ConsoleMonster.Capabilities.ColorDepth'),
+                                [string[]]@('ConsoleMonster.Terminal', 'ConsoleMonster.Layout.IWidget', 'ConsoleMonster.Styling.Color', 'ConsoleMonster.Styling.RichColor', 'ConsoleMonster.Styling.Style', 'ConsoleMonster.Styling.RichStyle', 'ConsoleMonster.Styling.Theme', 'ConsoleMonster.Styling.ThemeToken', 'ConsoleMonster.Styling.StatusKind', 'ConsoleMonster.Text.Markup', 'ConsoleMonster.Text.RichText', 'ConsoleMonster.Interactive.InteractionMode', 'ConsoleMonster.Interactive.CommandLine', 'ConsoleMonster.Live.SimulatedClock', 'ConsoleMonster.Live.LiveEvent', 'ConsoleMonster.Capabilities.GlyphTier', 'ConsoleMonster.Capabilities.ColorDepth'),
                                 [string[]]@(),
                                 $PowerForgeModuleName,
                                 $PSScriptRoot)
@@ -211,7 +211,7 @@ try {
                             $PowerForgeTypeAcceleratorRegistration = [PowerForge.ModuleLoader.V1.TypeAcceleratorRegistration]::RegisterFromDirectory(
                                 ([IO.Path]::GetDirectoryName($PowerForgeDevelopmentBinaryPath)),
                                 'AllowList',
-                                [string[]]@('ConsoleMonster.Terminal', 'ConsoleMonster.Layout.IWidget', 'ConsoleMonster.Styling.Color', 'ConsoleMonster.Styling.RichColor', 'ConsoleMonster.Styling.Style', 'ConsoleMonster.Styling.RichStyle', 'ConsoleMonster.Styling.Theme', 'ConsoleMonster.Styling.ThemeToken', 'ConsoleMonster.Styling.StatusKind', 'ConsoleMonster.Text.RichText', 'ConsoleMonster.Interactive.InteractionMode', 'ConsoleMonster.Interactive.CommandLine', 'ConsoleMonster.Live.SimulatedClock', 'ConsoleMonster.Live.LiveEvent', 'ConsoleMonster.Capabilities.GlyphTier', 'ConsoleMonster.Capabilities.ColorDepth'),
+                                [string[]]@('ConsoleMonster.Terminal', 'ConsoleMonster.Layout.IWidget', 'ConsoleMonster.Styling.Color', 'ConsoleMonster.Styling.RichColor', 'ConsoleMonster.Styling.Style', 'ConsoleMonster.Styling.RichStyle', 'ConsoleMonster.Styling.Theme', 'ConsoleMonster.Styling.ThemeToken', 'ConsoleMonster.Styling.StatusKind', 'ConsoleMonster.Text.Markup', 'ConsoleMonster.Text.RichText', 'ConsoleMonster.Interactive.InteractionMode', 'ConsoleMonster.Interactive.CommandLine', 'ConsoleMonster.Live.SimulatedClock', 'ConsoleMonster.Live.LiveEvent', 'ConsoleMonster.Capabilities.GlyphTier', 'ConsoleMonster.Capabilities.ColorDepth'),
                                 [string[]]@(),
                                 [string[]]@(),
                                 $PowerForgeModuleName,

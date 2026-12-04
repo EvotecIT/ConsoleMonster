@@ -64,7 +64,7 @@ namespace ConsoleMonster.PowerShell {
     public sealed class CmdletImportConsolePrompt : NoPipelineInputCmdlet {
         /// <summary><para type="description">A literal oh-my-posh .json theme file. YAML and TOML themes are not read.</para></summary>
         [Parameter(Position = 0, Mandatory = true), ValidateNotNullOrEmpty] public string Path { get; set; } = string.Empty;
-        /// <summary><para type="description">The destination prompt theme. Defaults to the source directory and base name with .prompt.json. The source file cannot be overwritten.</para></summary>
+        /// <summary><para type="description">The destination prompt theme. Defaults to the source directory and base name with .prompt.json, dropping a trailing .omp: mytheme.omp.json becomes mytheme.prompt.json. The source file cannot be overwritten.</para></summary>
         [Parameter, ValidateNotNullOrEmpty] public string? OutFile { get; set; }
         /// <summary><para type="description">The theme name stored in the file. Defaults to the source file name.</para></summary>
         [Parameter, ValidateNotNullOrEmpty] public string? Title { get; set; }
