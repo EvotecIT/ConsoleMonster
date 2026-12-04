@@ -1,5 +1,8 @@
 ### Unreleased
 
+#### What's new
+- **Command-line parsing:** the new `ConsoleMonster.Commands` package parses command lines with no dependency beyond ConsoleMonster and works with trimming and native AOT. `CommandApp`, `Command`, `Option<T>`, `ListOption<T>`, `Argument<T>` and `ListArgument<T>` describe a tool; values convert without reflection (numbers, enumerations in kebab case, durations such as `1h30m`, dates, paths and arrays). It reads `--name value`, `--name=value` and `--name:value`, `--`, negative numbers and `@file` response files, suggests the nearest name for a typo, and runs value checks, required values and command-wide checks in one pass. Help is a `HelpTopic` drawn by `HelpView`, errors go to standard error, and exit codes are 0, 1, 2 for usage errors and 130 for Ctrl+C. `ValueSource` fills values from a configuration file, `Use` adds middleware, `Complete` returns completions and `CommandBinding<TSettings>` binds a settings class. See [Usage](Docs/Usage.md#command-line-tools).
+
 ### 3.1.2 - 2026-12-04
 
 #### What's new

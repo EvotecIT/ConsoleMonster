@@ -1,13 +1,12 @@
 # Proposal: a command-line layer for ConsoleMonster
 
-**Declined (October 2026).** Our command-line tools parse with System.CommandLine and write their output with
-ConsoleMonster; ConsoleMonster does not build its own command-line layer while Microsoft maintains System.CommandLine.
-See `ROADMAP.md` and the "Command-line tools with System.CommandLine" section of `Docs/Usage.md`. The paper is kept for
-the record.
+**Built as `ConsoleMonster.Commands` (December 2026).** The parser, help, errors, completion and exit codes are in the
+package; `Docs/Usage.md` (Command-line tools) describes them. The package uses an explicit object model rather than the
+attribute model sketched below, so it works with AOT without a generator. The source generator, completion scripts and
+the interactive form for missing values remain future work, listed in `ROADMAP.md`. The paper is kept for the record;
+it was declined in October 2026 and reopened once our products showed what they needed from a parser.
 
-Status: decision paper. Nothing in this document is built. It describes what a command-line layer would look like,
-how much of it ConsoleMonster already has, what it would cost to own, and what products would gain, so the decision
-can be made on facts.
+Status at the time of writing: decision paper.
 
 ## The idea in one paragraph
 

@@ -100,12 +100,17 @@ Next:
 
 ConsoleMonster owns terminal views and their text, HTML and SVG exports. The core never emits Markdown; the `ConsoleMonster.Markdown` add-on owns Markdown display and export. Markdown belongs to OfficeIMO: the add-on uses OfficeIMO.Markdown for reading and document blocks, with widget-specific presenter output kept in the bridge. Raster and PNG rendering live in `ConsoleMonster.Graphics`, backed by ChartForgeX. Full document authoring belongs to OfficeIMO, and application HTML belongs to HtmlForgeX.
 
-## Decided: command-line parsing
+## Command-line parsing
 
-Our command-line tools parse with System.CommandLine and write their output with ConsoleMonster. ConsoleMonster does not
-build its own command-line layer while Microsoft maintains System.CommandLine. The decision paper
-(`Docs/Proposals/Command-Line-Layer.md`) is kept, marked declined; `Docs/Usage.md` (Command-line tools with
-System.CommandLine) and `ConsoleMonster.Examples.Extensions cli` show the pairing.
+`ConsoleMonster.Commands` is our command-line parser: dependency-free apart from ConsoleMonster, AOT-compatible, with
+help, errors and completion drawn by ConsoleMonster. It covers what our tools use today: subcommands, typed options and
+arguments, response files, value sources for configuration files, command-wide checks, middleware and one set of exit
+codes. TestimoX, ADPlayground and CertNoob are the first products on it. `Docs/Usage.md` (Command-line tools) and
+`ConsoleMonster.Examples.Extensions cli` show it in use.
+
+Next for the package, when a product needs it: completion scripts for PowerShell, bash and zsh, an interactive form for
+values the line left out (the form and its equivalent-command review already exist), and attribute definitions turned
+into code by a source generator. `cmon` moves onto it as well, and later the file manager and PowerForge.
 
 ## Backlog
 
@@ -131,5 +136,3 @@ Grouped under the step they would join; the rest stays unscheduled.
 ## Not planned
 
 - A full windowing framework.
-- Our own command-line parser: System.CommandLine is maintained by Microsoft and covers parsing, help and completion;
-  ConsoleMonster pairs with it for output.

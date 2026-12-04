@@ -7,7 +7,9 @@ plus logging/hosting extensions and the consolemonster.dev website.
 ## Layout
 
 - `ConsoleMonster/`: the core library. `ConsoleMonster.Graphics/`,
-  `ConsoleMonster.Markdown/`, `ConsoleMonster.Hosting/` and
+  `ConsoleMonster.Markdown/`, `ConsoleMonster.Commands/` (command-line
+  parser, tests in `ConsoleMonster.Extensions.Tests/Commands`),
+  `ConsoleMonster.Hosting/` and
   `ConsoleMonster.Extensions.Logging|NLog|Serilog/` are add-on packages.
 - `ConsoleMonster.Generators/`: source generator for the fluent API.
 - `ConsoleMonster.PowerShell/` and `ConsoleMonster.PowerShell.Display/`: the

@@ -3,7 +3,7 @@
         <OutputType>Exe</OutputType>
         <AssemblyName>ConsoleMonster.Examples.Extensions</AssemblyName>
         <AssemblyTitle>ConsoleMonster Extensions Examples</AssemblyTitle>
-        <Description>Runnable examples for ConsoleMonster.Extensions.Logging (logging), ConsoleMonster.Hosting (a generic host with the console dashboard) and a System.CommandLine tool that writes with ConsoleMonster (cli).</Description>
+        <Description>Runnable examples for ConsoleMonster.Extensions.Logging (logging), ConsoleMonster.Hosting (a generic host with the console dashboard) and a ConsoleMonster.Commands tool (cli).</Description>
         <TargetFrameworks>net8.0</TargetFrameworks>
         <IsPackable>false</IsPackable>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
@@ -11,13 +11,13 @@
     <ItemGroup>
         <ProjectReference Include="../ConsoleMonster.Examples/ConsoleMonster.Examples.csproj" />
         <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
-        <PackageReference Include="System.CommandLine" Version="2.0.14" />
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\ConsoleMonster.Extensions.Logging\ConsoleMonster.Extensions.Logging.csproj" />
         <ProjectReference Include="../ConsoleMonster.Extensions.Serilog/ConsoleMonster.Extensions.Serilog.csproj" />
         <ProjectReference Include="../ConsoleMonster.Extensions.NLog/ConsoleMonster.Extensions.NLog.csproj" />
         <ProjectReference Include="..\ConsoleMonster.Hosting\ConsoleMonster.Hosting.csproj" />
+        <ProjectReference Include="..\ConsoleMonster.Commands\ConsoleMonster.Commands.csproj" />
         <ProjectReference Include="..\ConsoleMonster.Graphics\ConsoleMonster.Graphics.csproj" />
     </ItemGroup>
 </Project>

@@ -1363,52 +1363,59 @@ topic.Parameters.Add(new HelpParameter("-rule") { Syntax = "--rule <name>[,<name
 Terminal.Write(new HelpView(topic));
 ```
 
-## Command-line tools with System.CommandLine
+## Command-line tools
 
-ConsoleMonster does not parse command lines. Pair it with [System.CommandLine](https://learn.microsoft.com/dotnet/standard/commandline/):
-System.CommandLine parses the arguments, validates them and prints help and errors; the command's action writes its
-output with ConsoleMonster. A redirected or CI run gets plain lines, as everywhere else.
-`ConsoleMonster.Examples.Extensions cli --servers 4` runs this example (`CommandLineExample.cs`):
+`ConsoleMonster.Commands` parses command lines and draws their help, errors and completions with ConsoleMonster. It
+depends on nothing but ConsoleMonster, runs on .NET Framework 4.7.2, .NET Standard 2.0, .NET 8 and .NET 10, and works
+with trimming and native AOT. `ConsoleMonster.Examples.Extensions cli --servers 4` runs this example
+(`CommandLineExample.cs`):
 
 ```csharp
-Option<int> servers = new Option<int>("--servers") {
+Option<int> servers = new Option<int>("--servers", "-s") {
     Description = "How many servers to check (1–100).",
-    DefaultValueFactory = _ => 3
-};
-servers.Validators.Add(result => {
-    int count = result.GetValueOrDefault<int>();
-    if (count < 1 || count > 100) { result.AddError("The server count must be between 1 and 100."); }
-});
-RootCommand root = new RootCommand("Checks a few servers and prints what it found.");
-root.Options.Add(servers);
-root.SetAction(parseResult => {
-    int count = parseResult.GetValue(servers);
-    string[] names = new string[count];
-    for (int i = 0; i < count; i++) { names[i] = "SRV" + (i + 1); }
-
-    StatusList checks = new StatusList("checks");                 // a live status list while it works
-    foreach (string name in names) { checks.Set(name, name, StatusKind.Pending); }
-    using (LiveSession session = new LiveSession(checks, new LiveSessionOptions { Mode = LiveMode.Inline })) {
-        session.Run(s => {
-            StatusListHandle handle = checks.Handle(s);
-            foreach (string name in names) { handle.Set(name, StatusKind.Running); /* ... */ handle.Set(name, StatusKind.Pass); }
-        });
-    }
-
-    Table table = new Table();                                    // then the result as a table
-    table.Column(new TableColumn("Server") { IsKey = true });
-    table.Column(new TableColumn("Status") { Presenter = CellPresenters.Status });
-    foreach (string name in names) { table.Values(name, StatusKind.Pass); }
-    Terminal.Write(table);
+    DefaultValue = 3
+}.Validate(count => count < 1 || count > 100 ? "The server count must be between 1 and 100." : null);
+CommandApp app = new CommandApp("cli", "Checks a few servers and prints what it found.") { servers };
+app.SetAction(context => {
+    int count = context.GetValue(servers);
+    // ... a live status list while it works, then a table
     return 0;
 });
-return root.Parse(args).Invoke();
+return app.Run(args);
 ```
 
-An optional option uses its configured default, or the value type's default when none is configured. Here, omitting
-`--servers` uses `3` and does not prompt. To ask for missing input, use an option without a configured default, check
-whether it was supplied, and open a ConsoleMonster prompt or form; on a target that cannot answer, the prompt uses its default (see
-[When nobody can answer](#when-nobody-can-answer)).
+A command is a tree: `CommandApp` is the root and is named as the executable, `Command` adds subcommands, and each
+command holds `Option<T>`, `ListOption<T>`, `Argument<T>` and `ListArgument<T>` values. Values convert without
+reflection: strings, numbers, `bool`, enumerations (written in kebab case, `dry-run`; `[Flags]` enumerations also take
+`read,write` and numbers), `TimeSpan` (`30s`, `1h30m` or `00:05:00`), dates, `Guid`, `Version`, `Uri`, `FileInfo`,
+`DirectoryInfo` and one-dimensional arrays of these. Anything else takes a `Parser`.
+
+What the parser accepts:
+
+- `--name value`, `--name=value` and `--name:value`; a flag may be followed by `true` or `false`.
+- `--` ends the options; negative numbers are values, not options.
+- `@file` reads more arguments from a response file, one or more per line, `#` for comments.
+- `--help`, `-h`, `-?`, `/?` and `help <command>` show help; `--version` shows `CommandApp.Version` when it is set.
+- `IgnoreCase` matches names and listed values in any case.
+- A mistyped name gets a suggestion: `Unknown option '--dpeth'. Did you mean '--depth'?`
+
+Exit codes follow one rule everywhere: `ExitCode.Success` (0), `Failure` (1, an unhandled exception, drawn with
+`ExceptionView`), `Usage` (2, a parse error or a prompt nobody can answer) and `Cancelled` (130, Ctrl+C). Errors go to
+standard error with a pointer to the command's help.
+
+Checks run in order once the line has been read: each value's `AcceptOnly` list and `Validate` callbacks, required
+options and arguments, then each command's own `Validate(check => ...)` for rules that span options. `CommandApp.ValueSource`
+supplies values the line left out, such as defaults read from a configuration file; a supplied value counts as given.
+`app.Use((context, next) => ...)` wraps every action, for output policy, transcripts or timing.
+
+Help is a `HelpTopic` drawn with `HelpView`, so it follows the theme and the terminal, and `CommandHelp.CreateTopic`
+returns the same topic for other renderers. Options show their groups, defaults and accepted values
+(`--mode <fast|thorough>`); `HelpTopicCreated` lets a product add groups, families or examples. `app.Complete(words)`
+returns completions for the word being typed: subcommands, option names, listed values and each value's own
+`Completions`.
+
+For settings classes, `CommandBinding<TSettings>` declares options that read their defaults from a new instance and
+assign the parsed value back, so a command's action receives a filled settings object.
 
 ## Culture
 
