@@ -321,6 +321,13 @@
           "body": "Prompts, menus, forms and the grid, by keyboard or mouse."
         },
         {
+          "title": "Shell prompt",
+          "url": "/prompt/",
+          "visual": "prompt",
+          "key": 4,
+          "body": "One themed prompt for PowerShell, bash, zsh, fish, nushell and cmd."
+        },
+        {
           "title": "Diagrams",
           "url": "/docs/diagrams/",
           "visual": "diagrams",
@@ -1004,7 +1011,7 @@
       {
         "id": "apps",
         "title": "Applications",
-        "body": "Interactive apps and their parts, forms and dialogs, help and error views, logging, a project template and headless tests.",
+        "body": "Interactive apps and their parts, forms and dialogs, help and error views, command-line parsing, logging, a project template and headless tests.",
         "key": 5,
         "from": 40
       },

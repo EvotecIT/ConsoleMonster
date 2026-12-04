@@ -19,7 +19,8 @@ namespace SiteFrames {
         /// <summary>Repository documents the site publishes, so changelog links stay on the site.</summary>
         internal static readonly IReadOnlyDictionary<string, string> Published = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
             ["Docs/Migrating-to-3.0.md"] = "/guides/migrating-to-3/",
-            ["Docs/Shell-Prompt.md"] = "/docs/prompt/"
+            ["Docs/Shell-Prompt.md"] = "/docs/prompt/",
+            ["Docs/Usage.md#command-line-tools"] = "/docs/commands/"
         };
 
         private static readonly Regex Heading = new Regex(@"^### (?<v>Unreleased|\d+\.\d+\.\d+)(?:\s*-\s*(?<rest>.*))?$", RegexOptions.CultureInvariant);
@@ -244,6 +245,8 @@ namespace SiteFrames {
             const string site = "https://consolemonster.dev/";
             if (url.StartsWith(site, StringComparison.OrdinalIgnoreCase)) { return "/" + url.Substring(site.Length); }
             if (url.Contains("://", StringComparison.Ordinal) || url.StartsWith("#", StringComparison.Ordinal) || url.StartsWith("/", StringComparison.Ordinal)) { return url; }
+            // A published section of a document (Docs/Usage.md#command-line-tools) has a page of its own.
+            if (Published.TryGetValue(url, out string? section)) { return section; }
             string path = url.Split('#')[0];
             string fragment = url.Length > path.Length ? url.Substring(path.Length) : string.Empty;
             return Published.TryGetValue(path, out string? page) ? page + fragment : Repository + url;

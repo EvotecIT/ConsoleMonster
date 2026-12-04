@@ -45,4 +45,4 @@ values (`--mode <fast|thorough>`), and examples. `dnscheck scan example.org --dp
 - `Complete(words)` for shell completion and `CommandHelp.CreateTopic` for the help page as data.
 - `CommandBinding<TSettings>` for tools that keep their settings in a class.
 
-[Usage](https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/Usage.md#command-line-tools) has the full guide.
+[Command-line tools](https://consolemonster.dev/docs/commands/) has the full guide, with the help it draws.
