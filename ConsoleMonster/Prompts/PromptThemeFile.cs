@@ -161,12 +161,19 @@ namespace ConsoleMonster.Prompts {
 #if NET
                 File.Move(temporary, full, overwrite: true);
 #else
-                if (File.Exists(full)) { File.Delete(full); }
-                File.Move(temporary, full);
+                if (!File.Exists(full)) {
+                    File.Move(temporary, full);
+                } else if ((File.GetAttributes(full) & FileAttributes.ReparsePoint) != 0) {
+                    // A link is removed, not followed; the theme it pointed to stays as it was.
+                    File.Delete(full);
+                    File.Move(temporary, full);
+                } else {
+                    // Replaces the existing document in one step, so a stop part-way leaves the old one.
+                    File.Replace(temporary, full, null);
+                }
 #endif
-            } catch {
-                File.Delete(temporary);
-                throw;
+            } finally {
+                if (File.Exists(temporary)) { File.Delete(temporary); }
             }
         }
 

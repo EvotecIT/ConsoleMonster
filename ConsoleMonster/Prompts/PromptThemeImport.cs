@@ -263,8 +263,15 @@ namespace ConsoleMonster.Prompts {
                 Flush();
                 string format = result.ToString();
                 if (format.Length == 0) { return null; }
-                string plain = format.Replace("%", string.Empty);
-                return plain.Length == 1 ? "%" + plain : plain;
+                // Drop the % before single-letter tokens, but keep a % inside a quoted literal ("15%" stays HH'%').
+                var plain = new StringBuilder(format.Length);
+                bool quoted = false;
+                foreach (char c in format) {
+                    if (c == '\'') { quoted = !quoted; }
+                    if (c == '%' && !quoted) { continue; }
+                    plain.Append(c);
+                }
+                return plain.Length == 1 ? "%" + plain : plain.ToString();
 
                 void Flush() {
                     if (literal.Length == 0) { return; }
