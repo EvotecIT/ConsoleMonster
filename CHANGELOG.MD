@@ -3,6 +3,7 @@
 #### What's new
 - **[Prompt themes](https://consolemonster.dev/docs/prompt/#prompt-theme-files)**: five new prompt presets: Minimal, Focus, Timeline, Developer and Cloud. `Export-ConsolePrompt` writes the prompt, or a preset, as a JSON prompt theme file that `Set-ConsolePrompt -Path` and `Show-ConsolePrompt -Path` read (`PromptThemeFile` in C#). Segments can have their own `Background` and `Foreground` colours, and `Set-ConsolePrompt -Marker` changes the input marker. Terminals that cannot draw the marker show `>`.
 - **[Reading oh-my-posh themes](https://consolemonster.dev/docs/prompt/#reading-oh-my-posh-themes)**: `Import-ConsolePrompt` reads an oh-my-posh JSON theme as a prompt theme file (`PromptThemeImport.LoadOhMyPosh`). It keeps the segments that have an equivalent, along with their colours and common options, and lists in `Notes` everything it left out.
+- **[Prompt in other shells](https://consolemonster.dev/docs/prompt/#other-shells)**: `cmon`, a Native AOT command, draws the ConsoleMonster prompt in bash, zsh, fish, nushell and cmd through Clink. `cmon init <shell>` writes the shell's setup script, which passes the exit code, duration, jobs and width to `cmon prompt`. It reads the same settings and prompt theme files as `Set-ConsolePrompt`, and `--explain` lists each segment's value and time.
 
 ### 3.1.2 - 2026-12-04
 

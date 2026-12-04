@@ -418,6 +418,14 @@ jobs:
         run: |
           ./Artefacts/AotSmoke/AotSmoke
           LANG=C ./Artefacts/AotSmoke/AotSmoke
+      - name: Publish cmon (trim and AOT warnings are errors)
+        run: dotnet publish ConsoleMonster.Cmon/ConsoleMonster.Cmon.csproj --configuration Release --runtime linux-x64 --output Artefacts/Cmon
+      - name: Run cmon in bash
+        run: |
+          ./Artefacts/Cmon/cmon prompt --shell bash --status 1 --duration 2500 --width 80 --explain
+          ./Artefacts/Cmon/cmon init bash > Artefacts/Cmon/init.bash
+          bash -n Artefacts/Cmon/init.bash
+          printf 'source Artefacts/Cmon/init.bash\nfalse\nexit\n' | COLUMNS=200 bash --norc -i 2>&1 | grep -F 'FAIL 1'
 
   pester-linux:
     needs: changes
