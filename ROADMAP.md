@@ -120,7 +120,8 @@ Grouped under the step they would join; the rest stays unscheduled.
   `Watch-ConsoleSession` to attach from another terminal, including over SSH; per-log highlighting in log regions.
 - With better defaults (step 3): collapsing long JSON arrays; one shared highlighting engine for tools that keep their
   own today (PSPublishModule could consume ConsoleMonster's).
-- With .NET (step 4): a possible AOT-compiled `cmon` command-line tool; no tool is shipped today.
+- With .NET (step 4): `cmon`, a Native AOT command that draws the shell prompt in bash, zsh, fish, nushell and cmd, is built
+  from the repository; release downloads and further commands are not shipped yet.
 - Commander phase 3: a two-panel file manager built on the existing file operations and panel model. The application and host are not shipped.
 - Raster output is available through the optional ConsoleMonster.Graphics package: PNG, GIF and APNG. Further ChartForgeX integration remains a separate proposal.
 
