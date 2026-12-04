@@ -10,13 +10,13 @@ namespace ConsoleMonster.CLI.Prompt {
     /// </summary>
     internal sealed class CmonCommandLine {
         private readonly Option<PromptShell> _shell = new Option<PromptShell>("--shell") {
-            Description = "The shell that shows the prompt, which decides how the text is escaped.",
+            Description = "The shell that shows the prompt, which decides how the text is escaped: plain, bash, zsh, fish, nu or cmd.",
             ValueName = "name",
             Parser = PromptRequest.ParseShell,
             DefaultValue = PromptShell.Plain
         };
         private readonly Option<PromptPart> _part = new Option<PromptPart>("--part") {
-            Description = "Which part to write: the full prompt, the left or right side, or both sides split by U+001F.",
+            Description = "Which part to write: full, left, right, or split for both sides separated by U+001F.",
             ValueName = "part",
             Parser = PromptRequest.Choice<PromptPart>,
             DefaultValue = PromptPart.Full
