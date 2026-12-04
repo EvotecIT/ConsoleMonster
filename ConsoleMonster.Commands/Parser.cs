@@ -237,7 +237,7 @@ namespace ConsoleMonster.Commands {
             return false;
         }
 
-        private static bool IsNumber(string token) => double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out _);
+        internal static bool IsNumber(string token) => double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out _);
 
         // "--depth", "--depth=3" and "--depth:3". A command's own options win over the recursive options of its parents.
         internal Option? Match(Command command, string token, out string? attached) {
@@ -332,11 +332,19 @@ namespace ConsoleMonster.Commands {
             }
         }
 
-        internal static IEnumerable<string> SplitLine(string line) {
+        // Splits on whitespace outside quotes. With escapes, a backslash keeps the next character the way a POSIX shell does
+        // (inside double quotes only before \, ", $ and `); response files leave backslashes alone, so Windows paths survive.
+        internal static IEnumerable<string> SplitLine(string line, bool escapes = false) {
             var token = new StringBuilder();
             char quote = '\0';
             bool any = false;
-            foreach (char c in line) {
+            for (int i = 0; i < line.Length; i++) {
+                char c = line[i];
+                if (escapes && c == '\\' && quote != '\'' && i + 1 < line.Length && (quote == '\0' || "\\\"$`".IndexOf(line[i + 1]) >= 0)) {
+                    token.Append(line[++i]);
+                    any = true;
+                    continue;
+                }
                 if (quote != '\0') {
                     if (c == quote) { quote = '\0'; } else { token.Append(c); }
                     continue;

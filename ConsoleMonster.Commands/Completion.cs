@@ -56,7 +56,7 @@ namespace ConsoleMonster.Commands {
             // "--format=" completes the value in the same word.
             Option? valueFor = reading.Pending;
             // Inside a list that already has values, a dash starts the next option rather than another value.
-            if (valueFor != null && word.StartsWith("-", StringComparison.Ordinal) && reading.Options.TryGetValue(valueFor, out List<string>? given) && given.Count > 0) {
+            if (valueFor != null && word.StartsWith("-", StringComparison.Ordinal) && !Parser.IsNumber(word) && reading.Options.TryGetValue(valueFor, out List<string>? given) && given.Count > 0) {
                 valueFor = null;
             }
             string prefix = word;
@@ -86,7 +86,7 @@ namespace ConsoleMonster.Commands {
                 return items;
             }
 
-            if (reading.Positionals.Count == 0) {
+            if (reading.Positionals.Count == 0 && !reading.EndOfOptions) {
                 foreach (Command sub in reading.Command.Subcommands.Where(c => !c.Hidden)) {
                     if (sub.Name.StartsWith(word, comparison)) { items.Add(new CompletionItem(sub.Name, null, sub.Description)); }
                 }

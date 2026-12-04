@@ -121,7 +121,7 @@ namespace ConsoleMonster.Commands {
         /// <summary>Parses a line written as one string, split the way a POSIX shell splits words. Mainly for tests.</summary>
         /// <param name="commandLine">The command line, without the program name.</param>
         /// <returns>The parsed line.</returns>
-        public ParseResult Parse(string commandLine) => Parse(Parser.SplitLine(commandLine ?? string.Empty).ToList());
+        public ParseResult Parse(string commandLine) => Parse(Parser.SplitLine(commandLine ?? string.Empty, escapes: true).ToList());
 
         /// <summary>Runs the command line and returns the exit code.</summary>
         /// <param name="arguments">The arguments.</param>

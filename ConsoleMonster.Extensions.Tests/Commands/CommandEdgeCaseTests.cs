@@ -178,5 +178,30 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
 
             Assert.Equal("How to run. Values: fast, safe.", parameter.Description);
         }
+
+        [Fact]
+        public void AStringLineKeepsBackslashEscapesTheWayAShellDoes() {
+            var name = new Option<string>("--name");
+            var app = new CommandApp("tool") { name };
+
+            Assert.Equal("hello world", app.Parse(@"--name hello\ world").GetValue(name));
+            Assert.Equal("say \"hi\"", app.Parse(@"--name ""say \""hi\""""").GetValue(name));
+            Assert.Equal(@"a\b", app.Parse(@"--name 'a\b'").GetValue(name));
+        }
+
+        [Fact]
+        public void CompletionKeepsNegativeNumbersInAList() {
+            var steps = new ListOption<string>("--step") { TakesFollowingValues = true }.AcceptOnly("-1", "-2");
+            var app = new CommandApp("tool") { steps };
+
+            Assert.Equal(new[] { "-2" }, app.Complete(new[] { "--step", "-1", "-2" }).Select(item => item.Label));
+        }
+
+        [Fact]
+        public void CompletionOffersNoSubcommandsAfterTheOptionTerminator() {
+            var app = new CommandApp("tool") { new Command("scan") };
+
+            Assert.Empty(app.Complete(new[] { "--", "sc" }));
+        }
     }
 }
