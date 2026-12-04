@@ -22,7 +22,8 @@ namespace ConsoleMonster.Prompts {
             bool plain = snapshot.Terminal.IsAccessible || snapshot.Terminal.Mode == OutputMode.Plain;
             PromptStyle style = plain || context.Glyphs.Tier == GlyphTier.Ascii || context.Depth == ColorDepth.None
                 ? PromptStyle.Plain : configuration.Style;
-            string marker = width == 1 ? ">" : "> ";
+            string marker = Marker(configuration, context, width);
+            int markerCells = Cells(marker, context);
             var input = new TextSpan(marker, context.Style(snapshot.Succeeded ? ThemeToken.Accent : ThemeToken.Fail));
             if (width <= 2) { return new[] { new StyledLine(new[] { input }) }; }
 
@@ -33,7 +34,7 @@ namespace ConsoleMonster.Prompts {
                 right.AddRange(Resolve(new[] { hint }));
             }
             bool twoLine = !transient && configuration.Layout == PromptLayout.TwoLine;
-            int inputWidth = twoLine ? 0 : Math.Max(width / 2, marker.Length + 1);
+            int inputWidth = twoLine ? 0 : Math.Max(width / 2, markerCells + 1);
             int limit = width - inputWidth;
             while (right.Count > 0 && Width(left, style) + Width(right, style) + (left.Count == 0 ? 0 : 1) > limit) { Drop(right, false); }
             while (left.Count > 1 && Width(left, style) + Width(right, style) > limit) { Drop(left, true); }
@@ -42,7 +43,7 @@ namespace ConsoleMonster.Prompts {
                 int overhead = style == PromptStyle.Plain ? 0 : style == PromptStyle.Powerline ? 3 : 4;
                 string shortened = DisplayPath.Fit(part.Text, Math.Max(0, limit - overhead), context.Profile.WidthProfile, context.Ellipsis);
                 if (shortened.Length == 0) { left.Clear(); }
-                else { left[0] = new Part(part.Name, shortened, part.Style, part.Priority, Cells(shortened, context)); }
+                else { left[0] = new Part(part.Name, shortened, part.Style, part.Priority, Cells(shortened, context), part.Ink); }
             }
 
             leftEnd = Width(left, style);
@@ -65,7 +66,7 @@ namespace ConsoleMonster.Prompts {
                 // Keep the marker contiguous in the data frame. ANSI moves back to it after painting the right side.
                 if (spans.Count != 0) { spans.Add(new TextSpan(" ")); }
                 spans.Add(input);
-                int tail = width - Width(left, style) - Width(right, style) - marker.Length - (left.Count > 0 ? 1 : 0);
+                int tail = width - Width(left, style) - Width(right, style) - markerCells - (left.Count > 0 ? 1 : 0);
                 if (tail > 0) { spans.Add(new TextSpan(new string(' ', tail))); }
                 rightIndex = spans.Count;
                 rightStart = width - Width(right, style);
@@ -97,15 +98,53 @@ namespace ConsoleMonster.Prompts {
                         && (character < '\u202a' || character > '\u202e') && (character < '\u2066' || character > '\u2069')).ToArray());
                     if (text.Length == 0) { continue; }
                     if (!plain && value.Icon != null) { text = context.Glyphs.Icon(Icon.Named(value.Icon)) + " " + text; }
-                    Style tone = context.Style(observed?.IsStale == true ? ThemeToken.Muted : value.Role);
+                    bool stale = observed?.IsStale == true;
+                    Style tone = context.Style(stale ? ThemeToken.Muted : value.Role);
+                    // A stale value keeps the muted role even when the theme gives the segment its own colours.
+                    Color? fill = stale ? null : SegmentColor(options.Get("Background"), context);
+                    Color? ink = stale ? null : SegmentColor(options.Get("Foreground"), context);
+                    if (style == PromptStyle.Plain) {
+                        if (ink.HasValue) { tone = tone.WithColor(ink.Value); }
+                        if (fill.HasValue) { tone = tone.WithBackgroundColor(fill.Value); }
+                        ink = null;
+                    } else if (fill.HasValue) {
+                        tone = tone.WithColor(fill.Value);
+                    }
                     if (configuration.ShellIntegration && snapshot.Terminal.SupportsHyperlinks && !plain && value.Link != null) { tone = tone.WithLink(value.Link); }
-                    values.Add(new Part(name, text, tone, value.Priority, Cells(text, context)));
+                    values.Add(new Part(name, text, tone, value.Priority, Cells(text, context), ink));
                 }
                 return values;
             }
         }
 
         private static int Cells(string value, RenderContext context) => DisplayWidth.Measure(value, context.Profile.WidthProfile);
+
+        // The configured marker, or > where the glyph tier cannot draw it or the width leaves no room for it.
+        internal static string Marker(PromptConfiguration configuration, RenderContext context, int width) {
+            if (width <= 1) { return ">"; }
+            string marker = configuration.Marker;
+            if (!Drawable(marker, context.Glyphs.Tier) || Cells(marker + " ", context) >= width) { marker = ">"; }
+            return marker + " ";
+        }
+
+        private static bool Drawable(string text, GlyphTier tier) {
+            if (tier == GlyphTier.Full) { return true; }
+            for (int i = 0; i < text.Length; i++) {
+                int scalar = char.IsSurrogatePair(text, i) ? char.ConvertToUtf32(text, i++) : text[i];
+                if (tier == GlyphTier.Ascii ? scalar > 0x7e : !Wgl4Repertoire.Contains(scalar)) { return false; }
+            }
+            return true;
+        }
+
+        // A segment colour option names a theme role (Accent, Info) or a colour (#61afef, orange1, 208).
+        internal static Color? SegmentColor(string value, RenderContext? context) {
+            if (string.IsNullOrWhiteSpace(value)) { return null; }
+            if (Theme.TryParseToken(value.Trim(), out ThemeToken token)) { return context?.Style(token).Color ?? Color.Default; }
+            if (Color.TryParse(value, out Color color)) { return color; }
+            return null;
+        }
+
+        internal static bool IsSegmentColor(string value) => Theme.TryParseToken(value.Trim(), out _) || Color.TryParse(value, out _);
 
         private static int Width(List<Part> parts, PromptStyle style) {
             if (parts.Count == 0) { return 0; }
@@ -134,7 +173,7 @@ namespace ConsoleMonster.Prompts {
                 }
 
                 Color background = part.Style.Color;
-                Color ink = context.Style(ThemeToken.Surface).BackgroundColor;
+                Color ink = part.Ink ?? context.Style(ThemeToken.Surface).BackgroundColor;
                 if (ink.IsDefault) { ink = context.Profile.DefaultBackground; }
                 if (ink.IsDefault) { ink = Color.FromRgb(16, 16, 16); }
                 bool diamond = style == PromptStyle.Diamond;
@@ -152,14 +191,15 @@ namespace ConsoleMonster.Prompts {
         }
 
         private readonly struct Part {
-            internal Part(string name, string text, Style style, int priority, int cells) {
-                Name = name; Text = text; Style = style; Priority = priority; Cells = cells;
+            internal Part(string name, string text, Style style, int priority, int cells, Color? ink = null) {
+                Name = name; Text = text; Style = style; Priority = priority; Cells = cells; Ink = ink;
             }
             internal string Name { get; }
             internal string Text { get; }
             internal Style Style { get; }
             internal int Priority { get; }
             internal int Cells { get; }
+            internal Color? Ink { get; }
         }
     }
 }

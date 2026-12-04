@@ -19,33 +19,18 @@ namespace ConsoleMonster.PowerShell {
                 return new PromptConfiguration();
             }
             try {
-                if (!(stored is IDictionary section)) { throw new ArgumentException("Expected a JSON object."); }
-                return Parse(section);
-            } catch (ArgumentException error) {
+                if (!(stored is IDictionary section)) { throw new FormatException("Expected a JSON object."); }
+                return Validate(PromptThemeFile.ReadSettings(section));
+            } catch (Exception error) when (error is ArgumentException || error is FormatException) {
                 warning("Settings file: Prompt: " + error.Message);
                 return new PromptConfiguration();
             }
         }
 
-        private static PromptConfiguration Parse(IDictionary section) {
-            var defaults = new PromptConfiguration();
-            return Validate(new PromptConfiguration(
-                Choice(section, "Style", defaults.Style), Choice(section, "Layout", defaults.Layout),
-                List(section, "Left"), List(section, "Right"), List(section, "Transient"),
-                Flag(section, "Hints", defaults.Hints), Flag(section, "ShellIntegration", defaults.ShellIntegration),
-                section["Segments"] is IDictionary segments ? Options(segments) : null));
-        }
-
         internal static PromptConfiguration Validate(PromptConfiguration configuration) {
-            foreach (string name in configuration.Left.Concat(configuration.Right).Concat(configuration.Transient ?? Array.Empty<string>()).Concat(configuration.Segments.Keys)) {
-                if (!PromptEngine.SegmentNames.Contains(name, StringComparer.OrdinalIgnoreCase)) { throw new ArgumentException("Unknown prompt segment '" + name + "'."); }
-            }
+            PromptThemeFile.Validate(configuration);
             foreach (KeyValuePair<string, PromptSegmentOptions> segment in configuration.Segments) {
                 _ = CommandPatterns(segment.Key, segment.Value.Get("Commands"));
-            }
-            if (configuration.Segments.TryGetValue("time", out PromptSegmentOptions? time)) {
-                try { new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero).ToString(time.Get("Format", "t"), CultureInfo.InvariantCulture); }
-                catch (FormatException error) { throw new ArgumentException("The time segment has an invalid .NET format.", error); }
             }
             return configuration;
         }
@@ -84,41 +69,10 @@ namespace ConsoleMonster.PowerShell {
         }
 
         internal static void Save(PromptConfiguration configuration) {
-            var sections = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-            foreach (KeyValuePair<string, PromptSegmentOptions> segment in configuration.Segments) {
-                var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-                foreach (KeyValuePair<string, string> option in segment.Value.Values) {
-                    values[option.Key] = option.Value;
-                }
-                sections[segment.Key] = values;
-            }
-            ConsoleSettings.SaveSection("Prompt", new Dictionary<string, object?> {
-                ["Style"] = configuration.Style.ToString(), ["Layout"] = configuration.Layout.ToString(),
-                ["Left"] = configuration.Left.Cast<object?>().ToList(), ["Right"] = configuration.Right.Cast<object?>().ToList(),
-                ["Transient"] = configuration.Transient?.Cast<object?>().ToList(),
-                ["Hints"] = configuration.Hints, ["ShellIntegration"] = configuration.ShellIntegration, ["Segments"] = sections
-            });
-        }
-
-        private static T Choice<T>(IDictionary source, string key, T fallback) where T : struct {
-            if (!source.Contains(key)) { return fallback; }
-            if (source[key] is string name && Enum.TryParse(name, true, out T value) && Enum.IsDefined(typeof(T), value)) { return value; }
-            throw new ArgumentException(key + " has an invalid value.");
-        }
-
-        private static bool Flag(IDictionary source, string key, bool fallback) {
-            if (!source.Contains(key)) { return fallback; }
-            return source[key] is bool value ? value : throw new ArgumentException(key + " must be true or false.");
-        }
-
-        private static string[]? List(IDictionary source, string key) {
-            if (source[key] == null) { return null; }
-            if (!(source[key] is IList values)) { throw new ArgumentException(key + " must be a list of segment names."); }
-            var result = new string[values.Count];
-            for (int i = 0; i < values.Count; i++) {
-                result[i] = values[i] as string ?? throw new ArgumentException(key + " must contain only segment names.");
-            }
-            return result;
+            IDictionary<string, object?> data = PromptThemeFile.FromConfiguration("Settings", configuration).ToData();
+            foreach (string header in new[] { "SchemaVersion", "Name", "Description" }) { data.Remove(header); }
+            if (!data.ContainsKey("Transient")) { data["Transient"] = null; }
+            ConsoleSettings.SaveSection("Prompt", new Dictionary<string, object?>(data, StringComparer.OrdinalIgnoreCase));
         }
     }
 }

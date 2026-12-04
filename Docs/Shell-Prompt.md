@@ -7,7 +7,7 @@ Set-ConsolePrompt -Preset Powerline -Left admin,session,path,git -Right status,d
 Enable-ConsoleFormatting -Include Prompt
 ```
 
-Use `Show-ConsolePrompt -Preset *` to preview Plain, Powerline, and Diamond, each under its name, or add `-AsWidget` to export the preview. Omit `-Preset` to preview your current configuration, including its optional segments. Previews use sample values. Use `Get-ConsolePrompt` to inspect the effective configuration and `Get-ConsolePrompt -Segment` to see the last values, timings, and cache ages. After a command, the prompt shows each cached value normally while the provider checks it, and repaints once if the value changed. A value uses the muted theme role only when no fresh answer is available: the check failed or missed its time budget, or the value outlived its cache lifetime without a check in progress.
+Use `Show-ConsolePrompt -Preset *` to preview the eight presets (Plain, Powerline, Diamond, Minimal, Focus, Timeline, Developer, and Cloud), each under its name, or add `-AsWidget` to export the preview. Omit `-Preset` to preview your current configuration, including its optional segments. Previews use sample values. Use `Get-ConsolePrompt` to inspect the effective configuration and `Get-ConsolePrompt -Segment` to see the last values, timings, and cache ages. After a command, the prompt shows each cached value normally while the provider checks it, and repaints once if the value changed. A value uses the muted theme role only when no fresh answer is available: the check failed or missed its time budget, or the value outlived its cache lifetime without a check in progress.
 
 Add `-Save` to `Set-ConsolePrompt` to store the configuration in the settings file's `Prompt` section. `Enable-ConsoleFormatting -Save` still remembers which formatting features to install. If an older settings file contains `Formatting.PromptLayout` or `Formatting.PromptSegments`, the prompt warns and points to `Set-ConsolePrompt -Save`. `Disable-ConsoleFormatting -Feature Prompt` restores the previous PowerShell prompt and editor settings.
 
@@ -27,9 +27,61 @@ Set-ConsolePrompt -Segments $segments -Transient time -Hints
 
 Path styles include Full, Folder, Agnoster, and Unique. Unique uses cached directory information to distinguish sibling names. Duration reports only times above the threshold. Give the threshold in whole seconds or as a time span such as `00:00:02`. Git refreshes asynchronously and can show tracking, working tree changes, stash count, and in-progress operations. An idle prompt waits 75 ms after the first background result to combine nearby updates into one repaint. It keeps the original display while input is being edited. Later results appear at the next prompt.
 
+## Colours and marker
+
+Segments take their colours from the active theme, so `Set-ConsoleTheme` recolours the prompt too. To give a segment its own colours, set `Background` and `Foreground` in its options to a theme role such as `Accent` or `Info`, or to a colour such as `#61afef`, `orange1` or `208`. In Powerline and Diamond styles the background fills the segment. In Plain style the foreground colours the text. A value whose refresh failed keeps the muted role. `-Marker` sets the input marker, up to eight characters. Terminals and glyph tiers that cannot draw it show `>`.
+
+```powershell
+$segments = @{
+    path = @{ Background = '#61afef'; Foreground = '#282c34' }
+    git  = @{ Background = '#98c379'; Foreground = '#282c34' }
+}
+Set-ConsolePrompt -Preset Diamond -Segments $segments -Marker '❯'
+```
+
+## Prompt theme files
+
+A prompt theme file is a JSON document holding a whole prompt configuration, which you can share with a team or keep with your dotfiles. `Export-ConsolePrompt` writes the current configuration, or a preset with `-Preset`. `Show-ConsolePrompt -Path` previews a file, and `Set-ConsolePrompt -Path` starts from it. Other `Set-ConsolePrompt` parameters change only what they name.
+
+```powershell
+Export-ConsolePrompt -Path ./team.prompt.json -Description 'Team prompt'
+Show-ConsolePrompt -Path ./team.prompt.json
+Set-ConsolePrompt -Path ./team.prompt.json -Save
+```
+
+The file has `SchemaVersion` (1), `Name`, an optional `Description`, and the same settings as the settings file's `Prompt` section: `Style`, `Layout`, `Marker`, `Left`, `Right`, `Transient`, `Hints`, `ShellIntegration` and `Segments`. Keys are case-insensitive. An unknown key, segment, colour or time format is rejected, with the setting it names, before anything changes. An omitted `Transient` turns transient prompts off.
+
+```json
+{
+  "SchemaVersion": 1,
+  "Name": "Team",
+  "Style": "Diamond",
+  "Layout": "TwoLine",
+  "Marker": "❯",
+  "Left": [ "admin", "path", "git" ],
+  "Right": [ "status", "duration" ],
+  "Transient": [],
+  "Segments": { "git": { "Background": "#98c379", "Stash": "true" } }
+}
+```
+
+## Reading oh-my-posh themes
+
+`Import-ConsolePrompt` reads an oh-my-posh JSON theme and writes it as a prompt theme file next to it (`mytheme.omp.json` becomes `mytheme.prompt.json`). Use `-OutFile` to choose another destination. The command does not change the session.
+
+```powershell
+$result = Import-ConsolePrompt -Path ./mytheme.omp.json
+$result.Notes
+Show-ConsolePrompt -Path $result.Path
+```
+
+Segments with a ConsoleMonster equivalent keep their side, order and colours, including palette references. Their options also carry over: the path style, Git counts and stash, the duration threshold, the time format and the status segment's `always_enabled`. A trailing line that holds only literal text becomes the input marker, a transient prompt keeps the marker, and tooltips become command hints. The most common segment style is used for every segment.
+
+`Notes` lists everything left out or approximated: segments without an equivalent, text templates (each segment shows its standard text), conditional colours, custom separators, unresolved colours and settings such as the console title. YAML and TOML themes are not read; convert them to JSON first.
+
 ## Optional segments
 
-Add optional segments to either side. The built-in presets leave them off.
+Add optional segments to either side. Developer and Cloud already include some of them; the other presets leave them off.
 
 ```powershell
 Set-ConsolePrompt -Preset Powerline -Left admin,session,path,git,dotnet -Right status,kubectl,battery -Hints

@@ -99,6 +99,20 @@ namespace ConsoleMonster.Tests.Widgets {
             Assert.EndsWith(width == 1 ? ">" : "> ", text);
         }
 
+        [Fact]
+        public void CompactPromptMeasuresAWideMarkerInCells() {
+            var terminal = TerminalProfile.Fixed(30, 24, ColorDepth.None, GlyphTier.Full);
+            var configuration = new PromptConfiguration(PromptStyle.Plain, PromptLayout.Compact, new[] { "path" }, new[] { "time" }, null, false, true,
+                new Dictionary<string, PromptSegmentOptions> { ["time"] = new PromptSegmentOptions(new Dictionary<string, string> { ["Format"] = "'RIGHT'" }) }, "界");
+
+            StyledLine line = Assert.Single(PromptRenderer.Build(new PromptContext("/x", terminal, Theme.Dark, Now), configuration, null,
+                new RenderContext(terminal, Theme.Dark), 30, false, null, out _, out int rightStart, out _));
+
+            string text = line.PlainText;
+            Assert.Equal(30, DisplayWidth.Measure(text));
+            Assert.Equal((25, "界 "), (rightStart, text.Substring(text.IndexOf('界'), 2)));
+        }
+
         [Theory]
         [InlineData("5", true)]
         [InlineData("00:00:05", true)]

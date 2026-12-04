@@ -9,9 +9,14 @@ schema: 2.0.0
 Previews the ConsoleMonster shell prompt without installing it.
 
 ## SYNTAX
-### __AllParameterSets
+### Preset (Default)
 ```powershell
 Show-ConsolePrompt [-Preset <string>] [-Width <int>] [-AsWidget] [<CommonParameters>]
+```
+
+### Path
+```powershell
+Show-ConsolePrompt -Path <string> [-Width <int>] [-AsWidget] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -26,6 +31,14 @@ Show-ConsolePrompt -Preset *
 
 Preview all built-in prompt presets
 
+### EXAMPLE 2
+```powershell
+# Requires a prompt theme file, such as one written by Import-ConsolePrompt.
+Show-ConsolePrompt -Path ./imported.prompt.json
+```
+
+Preview a prompt theme file before using it
+
 ## PARAMETERS
 
 ### -AsWidget
@@ -33,11 +46,27 @@ Return the prompt widgets for composition or export.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: __AllParameterSets
+Parameter Sets: Preset, Path
 Aliases: None
 Possible values:
 
 Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Path
+A literal prompt theme JSON file to preview.
+
+```yaml
+Type: String
+Parameter Sets: Path
+Aliases: None
+Possible values:
+
+Required: True
 Position: named
 Default value: None
 Accept pipeline input: False
@@ -49,9 +78,9 @@ A built-in preset. Use * to preview all presets, each under its name, or omit it
 
 ```yaml
 Type: String
-Parameter Sets: __AllParameterSets
+Parameter Sets: Preset
 Aliases: None
-Possible values: Plain, Powerline, Diamond, *
+Possible values: Plain, Powerline, Diamond, Minimal, Focus, Timeline, Developer, Cloud, *
 
 Required: False
 Position: named
@@ -65,7 +94,7 @@ The preview width in terminal columns. Zero uses the current output width.
 
 ```yaml
 Type: Int32
-Parameter Sets: __AllParameterSets
+Parameter Sets: Preset, Path
 Aliases: None
 Possible values:
 

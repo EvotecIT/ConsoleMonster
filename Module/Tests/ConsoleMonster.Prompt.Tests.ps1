@@ -319,13 +319,38 @@ try {
 $env:CONSOLEMONSTER_GLYPHS = 'Basic'
 Show-ConsolePrompt -Preset * -Width 120
 $widgets = @(Show-ConsolePrompt -Preset * -AsWidget)
-if ($widgets.Count -ne 3 -or @($widgets | Where-Object { $_.GetType().FullName -cne 'ConsoleMonster.Widgets.ShellPrompt' }).Count -ne 0) { throw 'AsWidget did not return only the three previews' }
+if ($widgets.Count -ne 8 -or @($widgets | Where-Object { $_.GetType().FullName -cne 'ConsoleMonster.Widgets.ShellPrompt' }).Count -ne 0) { throw 'AsWidget did not return only the preset previews' }
 'LABELS_OK'
 '@
         $lines = @(($output -replace "\x1b\[[0-9;]*m", '') -split "\r?\n" | ForEach-Object { $_.TrimEnd() })
-        $labels = @($lines | Where-Object { $_ -in 'Plain', 'Powerline', 'Diamond' })
-        $labels | Should -Be @('Plain', 'Powerline', 'Diamond')
+        $presets = @('Plain', 'Powerline', 'Diamond', 'Minimal', 'Focus', 'Timeline', 'Developer', 'Cloud')
+        $labels = @($lines | Where-Object { $_ -in $presets })
+        $labels | Should -Be $presets
         $lines[[array]::IndexOf($lines, 'Powerline') + 1] | Should -Match 'admin.*sam@devbox'
         $output | Should -Match 'LABELS_OK'
+    }
+
+    It 'shares a prompt through a theme file and reports what an oh-my-posh theme loses' {
+        $source = @'
+$folder = '__FOLDER__'
+Set-ConsolePrompt -Preset Developer -Marker '$' -Segments @{ git = @{ Background = '#ff9248' } }
+Export-ConsolePrompt -Path (Join-Path $folder 'team.prompt.json') -Description 'Team prompt'
+Set-ConsolePrompt -Preset Plain
+Set-ConsolePrompt -Path (Join-Path $folder 'team.prompt.json')
+$shared = Get-ConsolePrompt
+if ($shared.Marker -cne '$' -or $shared.Style -ne 'Powerline' -or -not $shared.Hints -or $shared.Segments['git'].Get('Background') -ne '#ff9248') { throw 'The theme file lost settings' }
+'{"Name":"x","Left":["nope"]}' | Set-Content -LiteralPath (Join-Path $folder 'bad.prompt.json')
+try { Set-ConsolePrompt -Path (Join-Path $folder 'bad.prompt.json'); throw 'Invalid theme accepted' }
+catch { if ("$_" -notmatch "Unknown prompt segment 'nope'") { throw } }
+if ((Get-ConsolePrompt).Marker -cne '$') { throw 'A rejected theme changed the session' }
+'{"blocks":[{"segments":[{"type":"path","style":"diamond","background":"blue"},{"type":"spotify"}]}]}' | Set-Content -LiteralPath (Join-Path $folder 'mine.omp.json')
+$imported = Import-ConsolePrompt -Path (Join-Path $folder 'mine.omp.json')
+if ($imported.Path -ne (Join-Path $folder 'mine.prompt.json') -or $imported.Name -cne 'mine') { throw 'Wrong destination or name' }
+if (-not ($imported.Notes -match 'spotify')) { throw 'The unmapped segment was not reported' }
+if ($imported.Configuration.Style -ne 'Diamond' -or $imported.Configuration.Segments['path'].Get('Background') -ne '4') { throw 'Mapped settings were lost' }
+Show-ConsolePrompt -Path $imported.Path -Width 80 | Out-Null
+'THEME_FILES_OK'
+'@
+        Invoke-PromptChild $source.Replace('__FOLDER__', "$TestDrive".Replace("'", "''")) | Should -Match 'THEME_FILES_OK'
     }
 }

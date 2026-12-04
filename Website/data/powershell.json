@@ -871,12 +871,17 @@
     },
     {
       "verb": "Export",
-      "count": 3,
+      "count": 4,
       "commands": [
         {
           "name": "Export-ConsoleFrame",
           "synopsis": "Exports a widget, a rendered frame or a live-session snapshot to PNG, HTML, SVG, Markdown or text.",
           "url": "/powershell/commands/export-consoleframe/"
+        },
+        {
+          "name": "Export-ConsolePrompt",
+          "synopsis": "Writes the prompt configuration or a built-in preset as a prompt theme file to share.",
+          "url": "/powershell/commands/export-consoleprompt/"
         },
         {
           "name": "Export-ConsoleRecording",
@@ -1041,12 +1046,17 @@
     },
     {
       "verb": "Import",
-      "count": 2,
+      "count": 3,
       "commands": [
         {
           "name": "Import-ConsoleCodeFrame",
           "synopsis": "Recovers the embedded source from a ConsoleMonster SVG code frame.",
           "url": "/powershell/commands/import-consolecodeframe/"
+        },
+        {
+          "name": "Import-ConsolePrompt",
+          "synopsis": "Reads an oh-my-posh JSON theme and writes it as a ConsoleMonster prompt theme file.",
+          "url": "/powershell/commands/import-consoleprompt/"
         },
         {
           "name": "Import-ConsoleTheme",

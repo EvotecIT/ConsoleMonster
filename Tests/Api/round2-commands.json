@@ -1,6 +1,6 @@
 {
   "BaselineCount": 144,
-  "ExpectedCount": 122,
+  "ExpectedCount": 124,
   "Commands": [
     "Add-ConsoleRecordingMarker",
     "Assert-ConsoleOutput",
@@ -10,6 +10,7 @@
     "Disable-ConsoleFormatting",
     "Enable-ConsoleFormatting",
     "Export-ConsoleFrame",
+    "Export-ConsolePrompt",
     "Export-ConsoleRecording",
     "Export-ConsoleTheme",
     "Get-ConsoleCapability",
@@ -118,6 +119,7 @@
     "Use-ConsoleGroup",
     "Write-ConsoleAnnotation",
     "Import-ConsoleCodeFrame",
+    "Import-ConsolePrompt",
     "Import-ConsoleTheme",
     "ConvertTo-ConsoleView",
     "New-ConsoleFacts",
