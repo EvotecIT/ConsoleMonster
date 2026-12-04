@@ -41,12 +41,13 @@ function cmon_filter:filter()
     local output = cmon_run("--part split --status " .. status .. " --duration " .. cmon_duration .. " --width " .. console.getwidth())
     if not output then return nil end
     local separator = output:find("\31", 1, true)
+    -- Returning false here would stop Clink before it asks for the right side; rightfilter stops it instead.
     if separator then
         cmon_right = output:sub(separator + 1)
-        return output:sub(1, separator - 1), false
+        return output:sub(1, separator - 1)
     end
     cmon_right = ""
-    return output, false
+    return output
 end
 
 function cmon_filter:rightfilter()

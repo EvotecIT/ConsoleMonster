@@ -12,8 +12,11 @@ __cmon_precmd() {
         cmon_duration=$(( int((EPOCHREALTIME - __cmon_start) * 1000) ))
     fi
     unset __cmon_start
+    # zsh does not split an unquoted expansion into words, so the option and its value go in an array.
+    local -a cmon_timing
+    [[ -n $cmon_duration ]] && cmon_timing=(--duration $cmon_duration)
     local cmon_output
-    cmon_output="$(::CMON:: prompt --shell zsh --part split --status $cmon_status ${cmon_duration:+--duration $cmon_duration} --jobs ${#jobstates} --width "$COLUMNS" --shell-version "$ZSH_VERSION"::CONFIG::)"
+    cmon_output="$(::CMON:: prompt --shell zsh --part split --status $cmon_status "${cmon_timing[@]}" --jobs ${#jobstates} --width "$COLUMNS" --shell-version "$ZSH_VERSION"::CONFIG::)"
     CMON_PROMPT="${cmon_output%%$'\x1f'*}"
     CMON_RPROMPT="${cmon_output#*$'\x1f'}"
 }

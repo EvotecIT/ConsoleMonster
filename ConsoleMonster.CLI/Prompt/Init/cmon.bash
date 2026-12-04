@@ -20,6 +20,14 @@ __cmon_precmd() {
     __cmon_start=""
     local cmon_jobs=( $(jobs -p) )
     CMON_PS1="$(::CMON:: prompt --shell bash --status "$cmon_status" ${cmon_duration:+--duration "$cmon_duration"} --jobs "${#cmon_jobs[@]}" --width "${COLUMNS:-}" --shell-version "$BASH_VERSION"::CONFIG::)"
+    # bash-preexec calls the preexec hook only before commands; the DEBUG trap also fires for the prompt hooks after
+    # this one, so it waits for __cmon_ready at the end of PROMPT_COMMAND.
+    [ -n "${bash_preexec_imported:-}" ] && __cmon_drawing=""
+    return $cmon_status
+}
+
+__cmon_ready() {
+    local cmon_status=$?
     __cmon_drawing=""
     return $cmon_status
 }
@@ -31,9 +39,9 @@ else
     # Durations need the DEBUG trap; an existing trap is kept and the prompt shows no durations.
     [ -z "$(trap -p DEBUG)" ] && trap '__cmon_preexec' DEBUG
     if [[ "$(declare -p PROMPT_COMMAND 2>/dev/null)" == "declare -a"* ]]; then
-        PROMPT_COMMAND=(__cmon_precmd "${PROMPT_COMMAND[@]}")
+        PROMPT_COMMAND=(__cmon_precmd "${PROMPT_COMMAND[@]}" __cmon_ready)
     else
-        PROMPT_COMMAND="__cmon_precmd${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
+        PROMPT_COMMAND="__cmon_precmd${PROMPT_COMMAND:+;$PROMPT_COMMAND};__cmon_ready"
     fi
 fi
 shopt -s checkwinsize promptvars
