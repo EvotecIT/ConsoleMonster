@@ -1,0 +1,115 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace ConsoleMonster.Commands {
+    /// <summary>One shell completion suggestion.</summary>
+    public sealed class CompletionItem {
+        /// <summary>Creates a suggestion.</summary>
+        /// <param name="label">The text inserted.</param>
+        /// <param name="detail">A short note shown beside it, where the shell shows one.</param>
+        /// <param name="documentation">A longer description.</param>
+        public CompletionItem(string label, string? detail = null, string? documentation = null) {
+            Label = label ?? throw new ArgumentNullException(nameof(label));
+            Detail = detail;
+            Documentation = documentation;
+        }
+
+        /// <summary>The text inserted.</summary>
+        public string Label { get; }
+
+        /// <summary>A short note.</summary>
+        public string? Detail { get; }
+
+        /// <summary>A longer description.</summary>
+        public string? Documentation { get; }
+
+        /// <inheritdoc />
+        public override string ToString() => Label;
+    }
+
+    /// <summary>What a completion source knows: the line so far and the word being completed.</summary>
+    public sealed class CompletionContext {
+        internal CompletionContext(ParseResult result, string word) {
+            ParseResult = result;
+            WordToComplete = word;
+        }
+
+        /// <summary>The words before the one being completed, parsed. It usually has errors, because the line is unfinished.</summary>
+        public ParseResult ParseResult { get; }
+
+        /// <summary>The partly typed word; empty at the start of a new word.</summary>
+        public string WordToComplete { get; }
+    }
+
+    internal static class Completion {
+        internal static IReadOnlyList<CompletionItem> Complete(CommandApp app, IReadOnlyList<string> arguments) {
+            string word = arguments.Count == 0 ? string.Empty : arguments[arguments.Count - 1];
+            List<string> before = arguments.Take(Math.Max(0, arguments.Count - 1)).ToList();
+            var parser = new Parser(app);
+            Parser.Reading reading = parser.Read(before);
+            ParseResult result = app.Parse(before);
+            var context = new CompletionContext(result, word);
+            StringComparison comparison = StringComparison.OrdinalIgnoreCase;
+            var items = new List<CompletionItem>();
+
+            // "--format=" completes the value in the same word.
+            Option? valueFor = reading.Pending;
+            string prefix = word;
+            string lead = string.Empty;
+            if (valueFor == null && word.Length > 1 && word[0] == '-') {
+                Option? attachedTo = parser.Match(reading.Command, word, out string? attached);
+                if (attachedTo != null && attached != null) {
+                    valueFor = attachedTo;
+                    prefix = attached;
+                    lead = word.Substring(0, word.Length - attached.Length);
+                }
+            }
+            if (valueFor != null) {
+                if (valueFor.IsFlag) { return items; }
+                Add(items, Values(valueFor.AllowedValues, valueFor.Completions, context), prefix, lead, comparison);
+                return items;
+            }
+
+            if (word.StartsWith("-", StringComparison.Ordinal)) {
+                foreach (Option option in reading.Command.AvailableOptions.Where(o => !o.Hidden)) {
+                    if (!option.AllowsMultiple && reading.Options.ContainsKey(option)) { continue; }
+                    foreach (string name in option.Names) {
+                        if (name.StartsWith(word, comparison)) { items.Add(new CompletionItem(name, option.IsFlag ? null : "<" + option.Placeholder + ">", option.Description)); }
+                    }
+                }
+                if ("--help".StartsWith(word, comparison)) { items.Add(new CompletionItem("--help", null, "Show help for this command.")); }
+                return items;
+            }
+
+            if (reading.Positionals.Count == 0) {
+                foreach (Command sub in reading.Command.Subcommands.Where(c => !c.Hidden)) {
+                    if (sub.Name.StartsWith(word, comparison)) { items.Add(new CompletionItem(sub.Name, null, sub.Description)); }
+                }
+            }
+            int index = 0;
+            foreach (Argument argument in reading.Command.Arguments) {
+                if (argument.TakesRemaining || index == reading.Positionals.Count) {
+                    Add(items, Values(argument.AllowedValues, argument.Completions, context), word, string.Empty, comparison);
+                    break;
+                }
+                index++;
+            }
+            return items;
+        }
+
+        private static IEnumerable<CompletionItem> Values(IReadOnlyList<string>? allowed, Func<CompletionContext, IEnumerable<CompletionItem>>? source, CompletionContext context) {
+            IEnumerable<CompletionItem> listed = allowed == null ? Enumerable.Empty<CompletionItem>() : allowed.Select(value => new CompletionItem(value));
+            return source == null ? listed : listed.Concat(source(context) ?? Enumerable.Empty<CompletionItem>());
+        }
+
+        private static void Add(List<CompletionItem> items, IEnumerable<CompletionItem> candidates, string prefix, string lead, StringComparison comparison) {
+            var seen = new HashSet<string>(items.Select(item => item.Label), StringComparer.Ordinal);
+            foreach (CompletionItem candidate in candidates) {
+                if (!candidate.Label.StartsWith(prefix, comparison)) { continue; }
+                string label = lead + candidate.Label;
+                if (seen.Add(label)) { items.Add(lead.Length == 0 ? candidate : new CompletionItem(label, candidate.Detail, candidate.Documentation)); }
+            }
+        }
+    }
+}

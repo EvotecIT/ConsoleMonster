@@ -36,6 +36,7 @@ internal static class Program {
         Require(ConsoleExporter.ToHtml(table), "web-01");
         Require(ConsoleExporter.ToSvg(table), "web-01");
         GraphicsSmoke.Run();
+        CommandsSmoke.Run();
         int previews = 0;
         var question = new SelectQuestionOptions().PreviewBy(_ => { previews++; return new TextBlock("Preview"); });
         if (previews != 0 || question.Preview == null) { throw new InvalidOperationException("Fluent callback configuration invoked or lost the delegate."); }
@@ -90,7 +91,7 @@ internal static class Program {
             Require(File.ReadAllText(path), "Build", "All checks passed");
         } finally { File.Delete(path); }
         RecordingSmoke.Run();
-        Console.WriteLine("Native AOT smoke passed: typed and inferred tables, inspection, validated live updates, queued cell capacity, fluent content, Show/Export endings, text/HTML/SVG and PNG/GIF/APNG exports, long recording and secret redaction.");
+        Console.WriteLine("Native AOT smoke passed: typed and inferred tables, inspection, validated live updates, queued cell capacity, fluent content, Show/Export endings, text/HTML/SVG and PNG/GIF/APNG exports, long recording, secret redaction and command-line parsing.");
         return 0;
     }
 

@@ -11,5 +11,6 @@
   <ItemGroup>
     <ProjectReference Include="../../ConsoleMonster/ConsoleMonster.csproj" />
     <ProjectReference Include="../../ConsoleMonster.Graphics/ConsoleMonster.Graphics.csproj" />
+    <ProjectReference Include="../../ConsoleMonster.Commands/ConsoleMonster.Commands.csproj" />
   </ItemGroup>
 </Project>
