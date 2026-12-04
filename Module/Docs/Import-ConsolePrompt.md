@@ -32,7 +32,7 @@ Read an oh-my-posh theme, check what changed and preview it
 ## PARAMETERS
 
 ### -OutFile
-The destination prompt theme. Defaults to the source directory and base name with .prompt.json. The source file cannot be overwritten.
+The destination prompt theme. Defaults to the source directory and base name with .prompt.json, dropping a trailing .omp: mytheme.omp.json becomes mytheme.prompt.json. The source file cannot be overwritten.
 
 ```yaml
 Type: String

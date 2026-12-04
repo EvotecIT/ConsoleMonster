@@ -133,6 +133,19 @@ namespace ConsoleMonster.Tests.Widgets {
             Assert.Equal(configuration.Left, PromptThemeFile.Parse(result.Theme.ToJson()).Configuration.Left);
         }
 
+        [Fact]
+        public void ARepeatedSegmentKeepsItsFirstCopyAndSaysSo() {
+            const string json = "{\"blocks\":[{\"segments\":[{\"type\":\"path\",\"foreground\":\"red\"}]},"
+                + "{\"type\":\"rprompt\",\"segments\":[{\"type\":\"path\",\"foreground\":\"blue\"}]}]}";
+
+            PromptThemeImport result = PromptThemeImport.FromOhMyPosh(json, "twice"); // red reads as palette colour 1, blue as 4
+
+            Assert.Equal(new[] { "path" }, result.Theme.Configuration.Left);
+            Assert.Equal("1", result.Theme.Configuration.Segments["path"].Get("Foreground"));
+            Assert.Empty(result.Theme.Configuration.Right);
+            Assert.Contains("A segment appears once; later copies of path and their colours were left out.", result.Notes);
+        }
+
         [Theory]
         [InlineData("15:04", "HH':'mm")]
         [InlineData("3:04 PM", "h':'mm' 'tt")]
