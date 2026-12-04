@@ -1,10 +1,12 @@
 ### Unreleased
 
-### 3.1.2 - 2026-12-04
-
 #### What's new
 - **[Prompt themes](https://consolemonster.dev/docs/prompt/#prompt-theme-files)**: five new prompt presets: Minimal, Focus, Timeline, Developer and Cloud. `Export-ConsolePrompt` writes the prompt, or a preset, as a JSON prompt theme file that `Set-ConsolePrompt -Path` and `Show-ConsolePrompt -Path` read (`PromptThemeFile` in C#). Segments can have their own `Background` and `Foreground` colours, and `Set-ConsolePrompt -Marker` changes the input marker. Terminals that cannot draw the marker show `>`.
 - **[Reading oh-my-posh themes](https://consolemonster.dev/docs/prompt/#reading-oh-my-posh-themes)**: `Import-ConsolePrompt` reads an oh-my-posh JSON theme as a prompt theme file (`PromptThemeImport.LoadOhMyPosh`). It keeps the segments that have an equivalent, along with their colours and common options, and lists in `Notes` everything it left out.
+
+### 3.1.2 - 2026-12-04
+
+#### What's new
 - **[Full-screen run board](https://consolemonster.dev/docs/large-runs/#full-screen-run-board)**: `Start-ConsoleRun -Layout Board` (`LiveRunOptions.Layout = RunLayout.Board`) gives a long run the whole screen as a `RunBoard`: the product's wordmark with a histogram of item durations, the stage track, one lane per group with counts in shared columns, one cell per item, the running items with their full titles, a rail of boxed panels (results, failures by severity, fix first, slowest so far) and a row of charts (pass rate so far, time per item). Hosts add any widget as a panel in the rail or the chart row; panels fit the height by priority and drop out whole. The board adapts at 140, 100 and 80 columns and draws the existing dashboard below 80 × 24. Finished items still reach the scrollback when the run ends. Live widgets in the board's stage track and panels take updates through `LiveRun.Dispatcher`, from any thread.
 - **Rows drop panels by priority:** `Rows.DropByPriority` shrinks `Prioritized` rows toward their minimum height and then removes the lowest priorities whole when the height is short, instead of cutting the last rows. `Dashboard.FooterSegments` adds links and other segments to a dashboard's footer, which now shows when it has only segments.
 - **Header bar subtitles:** a subtitle that does not fit drops whole facts from the end (`ad.adatum.com forest assessment · 12 targets` instead of `… · 332…`); an ellipsis is used only when the first fact alone is too long.
