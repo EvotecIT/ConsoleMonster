@@ -158,7 +158,7 @@ Use `BudgetMilliseconds` or `CacheMilliseconds` in a segment's option hashtable 
 | bash | `~/.bashrc` | `eval "$(cmon init bash)"` |
 | zsh | `~/.zshrc` | `eval "$(cmon init zsh)"` |
 | fish | `~/.config/fish/config.fish` | `cmon init fish \| source` |
-| nushell | run once | `cmon init nu \| save -f ($nu.data-dir \| path join "vendor/autoload/cmon.nu")` |
+| nushell | run once | `mkdir ($nu.data-dir \| path join "vendor/autoload"); cmon init nu \| save -f ($nu.data-dir \| path join "vendor/autoload/cmon.nu")` |
 | cmd | run once | `cmon init cmd > "%LOCALAPPDATA%\clink\cmon.lua"` |
 
 Add `--config ./team.prompt.json` to `cmon init` to use a prompt theme file. The script calls the `cmon` it was created by, so run `cmon init` again after moving it.

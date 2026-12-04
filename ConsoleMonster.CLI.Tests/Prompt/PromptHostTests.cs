@@ -116,14 +116,16 @@ namespace ConsoleMonster.CLI.Tests.Prompt {
             Assert.Null(PromptRequest.Version("unknown"));
         }
 
-        [Fact]
-        public void BrokenPromptStillLeavesAMarkerAndReportsTheProblem() {
+        [Theory]
+        [InlineData("full", "> ")]
+        [InlineData("split", "> \u001f")]
+        public void BrokenPromptStillLeavesAMarkerAndReportsTheProblem(string part, string marker) {
             var output = new StringWriter();
             var error = new StringWriter();
 
-            int code = CmonApp.Run(new[] { "prompt", "--config", Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".prompt.json") }, output, error, "cmon");
+            int code = CmonApp.Run(new[] { "prompt", "--part", part, "--config", Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".prompt.json") }, output, error, "cmon");
 
-            Assert.Equal((1, "> "), (code, output.ToString()));
+            Assert.Equal((1, marker), (code, output.ToString()));
             Assert.StartsWith("cmon: ", error.ToString());
         }
 
@@ -159,6 +161,27 @@ namespace ConsoleMonster.CLI.Tests.Prompt {
                 string errors = process!.StandardError.ReadToEnd();
                 process.WaitForExit();
                 Assert.True(process.ExitCode == 0, errors);
+            } finally {
+                File.Delete(file);
+            }
+        }
+
+        [Fact]
+        public void BashKeepsAnExistingPromptCommandThatEndsWithASeparator() {
+            string? path = FindShell("bash");
+            if (path == null) { return; } // bash is not installed on this machine.
+            string name = "cmon-init-" + Guid.NewGuid().ToString("N");
+            string file = Path.Combine(Path.GetTempPath(), name);
+            File.WriteAllText(file, "PROMPT_COMMAND='history -a;'\n" + ShellInit.Script(PromptShell.Bash, "/opt/cmon", null)
+                + "\neval \"__cmon_check() { $PROMPT_COMMAND\n}\" && printf '%s' \"$PROMPT_COMMAND\"\n");
+            try {
+                Process? process = Process.Start(new ProcessStartInfo(path, name) { WorkingDirectory = Path.GetTempPath(), UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true });
+                Assert.NotNull(process);
+                string text = process!.StandardOutput.ReadToEnd();
+                string errors = process.StandardError.ReadToEnd();
+                process.WaitForExit();
+                Assert.True(process.ExitCode == 0, errors);
+                Assert.Equal("__cmon_precmd\nhistory -a\n__cmon_ready", text);
             } finally {
                 File.Delete(file);
             }

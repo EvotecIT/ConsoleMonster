@@ -6,6 +6,7 @@ local cmon_config = ::CONFIG::
 local cmon_started = nil
 local cmon_duration = 0
 local cmon_right = ""
+local cmon_status = 0
 
 local function cmon_quote(text)
     return '"' .. text:gsub('"', '""') .. '"'
@@ -37,8 +38,8 @@ end)
 local cmon_filter = clink.promptfilter(1)
 
 function cmon_filter:filter()
-    local status = os.geterrorlevel and os.geterrorlevel() or 0
-    local output = cmon_run("--part split --status " .. status .. " --duration " .. cmon_duration .. " --width " .. console.getwidth())
+    cmon_status = os.geterrorlevel and os.geterrorlevel() or 0
+    local output = cmon_run("--part split --status " .. cmon_status .. " --duration " .. cmon_duration .. " --width " .. console.getwidth())
     if not output then return nil end
     local separator = output:find("\31", 1, true)
     -- Returning false here would stop Clink before it asks for the right side; rightfilter stops it instead.
@@ -55,7 +56,8 @@ function cmon_filter:rightfilter()
 end
 
 function cmon_filter:transientfilter()
-    return cmon_run("--part left --transient --width " .. console.getwidth()), false
+    -- The transient prompt describes the same finished command as the prompt it replaces.
+    return cmon_run("--part left --transient --status " .. cmon_status .. " --duration " .. cmon_duration .. " --width " .. console.getwidth()), false
 end
 
 function cmon_filter:transientrightfilter()
