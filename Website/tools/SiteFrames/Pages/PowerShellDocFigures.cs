@@ -26,10 +26,12 @@ namespace SiteFrames.Pages {
 
         private static IEnumerable<Figure> All() {
             // The shell prompt page: every preset on each glyph tier, and a configured session's preview.
-            yield return new Figure("prompt-presets", null, "full", "Show-ConsolePrompt -Preset *", "Plain, Powerline and Diamond with the preview's sample values.");
+            yield return new Figure("prompt-presets", null, "full", "Show-ConsolePrompt -Preset *", "Every built-in preset with the preview's sample values.");
             yield return new Figure("prompt-presets", "basic", "basic", "Show-ConsolePrompt -Preset *", "The presets on the Basic glyph tier.");
             yield return new Figure("prompt-presets", "ascii", "ascii", "Show-ConsolePrompt -Preset *", "The presets on the ASCII glyph tier.");
             yield return new Figure("prompt-segments", null, "full", "Show-ConsolePrompt", "A compact Powerline prompt with optional segments, previewed with sample values.");
+            yield return new Figure("prompt-schemes", null, "full", "Show-ConsolePrompt -Preset Developer", "One preset under six colour schemes.");
+            yield return new Figure("prompt-colours", null, "full", "Show-ConsolePrompt", "A Diamond prompt with its own segment colours and input marker.");
             // Talks and demos: a function with its help as it goes on a slide, and the source an exported SVG carries.
             yield return new Figure("code-frame", null, "full", "Show-Console -View Code", "A function with its comment-based help, line numbers and indentation guides.");
             yield return new Figure("code-frame-source", null, "full", "Import-ConsoleCodeFrame", "The source, language and line range read back from an exported SVG.");

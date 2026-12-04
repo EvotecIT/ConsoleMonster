@@ -1,7 +1,7 @@
 # Proposal: a shell prompt people don't need a second tool for
 
-Status: phase 1 (PowerShell) has shipped; [Shell prompt](../Shell-Prompt.md) documents it. Phases 2 to 4 have not
-started. They are outlined so the phase 1 design does not block them.
+Status: phase 1 (PowerShell) and phase 2 (prompt themes) have shipped; [Shell prompt](../Shell-Prompt.md) documents
+them. The placeholder syntax from phase 2 is still deferred. Phases 3 and 4 have not started.
 
 ## Why
 
@@ -264,6 +264,12 @@ trying the ConsoleMonster prompt is one command and undoing it is `Disable-Conso
 - Reading oh-my-posh theme files: segments that map to ConsoleMonster segments are converted, colours map to the
   nearest theme roles or stay literal, and anything that does not map is listed in the result so the user knows what
   changed. Public text describes this as reading those theme files, without comparisons.
+
+Shipped: eight presets whose colours follow the active theme, with a website gallery across colour schemes;
+`PromptThemeFile` with `Export-ConsolePrompt` and `-Path` on `Set-ConsolePrompt` and `Show-ConsolePrompt`; per-segment
+`Background` and `Foreground` options and a configurable input marker; `Import-ConsolePrompt` for oh-my-posh JSON themes.
+Colours are kept literal rather than matched to the nearest theme role, so an imported theme looks the way its author
+chose. YAML and TOML themes are not read.
 - A small placeholder syntax for segment text (`{branch}`, `{ahead}`, conditional parts) if phase 1 options prove too
   narrow. Decide from real configurations, not up front.
 

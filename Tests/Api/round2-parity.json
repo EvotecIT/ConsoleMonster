@@ -25771,7 +25771,7 @@
           "Default": null,
           "Sets": [
             {
-              "Name": "__AllParameterSets",
+              "Name": "Preset",
               "Position": -2147483648,
               "Mandatory": false
             }
@@ -25889,6 +25889,43 @@
           "Argument": "transient",
           "Conversion": "Identity",
           "CSharpTypeName": "System.Collections.Generic.IEnumerable`1[System.String]"
+        },
+        {
+          "Parameter": "Path",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "Path",
+              "Position": -2147483648,
+              "Mandatory": true
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Prompts.PromptThemeFile",
+          "Member": "Load",
+          "MemberKind": "Method",
+          "Argument": "path",
+          "CSharpTypeName": "System.String",
+          "Conversion": "PromptThemeFilePath",
+          "Reason": "Reads a validated prompt theme file as the starting configuration."
+        },
+        {
+          "Parameter": "Marker",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Prompts.PromptConfiguration",
+          "Member": ".ctor",
+          "MemberKind": "Constructor",
+          "Argument": "marker",
+          "CSharpTypeName": "System.String",
+          "Conversion": "Identity"
         }
       ]
     },
@@ -25970,7 +26007,7 @@
           "Default": null,
           "Sets": [
             {
-              "Name": "__AllParameterSets",
+              "Name": "Preset",
               "Position": -2147483648,
               "Mandatory": false
             }
@@ -25997,6 +26034,216 @@
           "MemberKind": "HostPolicy",
           "Conversion": "ShellOutputPolicy",
           "Reason": "Supplies the display width to the same ShellPrompt preview renderer."
+        },
+        {
+          "Parameter": "Path",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "Path",
+              "Position": -2147483648,
+              "Mandatory": true
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Prompts.PromptThemeFile",
+          "Member": "Load",
+          "MemberKind": "Method",
+          "Argument": "path",
+          "CSharpTypeName": "System.String",
+          "Conversion": "PromptThemeFilePath",
+          "Reason": "Reads a validated prompt theme file as the starting configuration."
+        }
+      ]
+    },
+    {
+      "Command": "Export-ConsolePrompt",
+      "Job": "Export-ConsolePrompt",
+      "CSharpType": "ConsoleMonster.Prompts.PromptThemeFile",
+      "Bindings": [
+        {
+          "Parameter": "PipelineInput",
+          "ParameterType": "System.Management.Automation.PSObject",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "PipelineInputPolicy",
+          "Reason": "Rejects unsupported pipeline objects once at the PowerShell boundary."
+        },
+        {
+          "Parameter": "PassThru",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "ShellOutputPolicy",
+          "Reason": "Returns the command result or original input through the PowerShell pipeline; C# already returns or retains that value."
+        },
+        {
+          "Parameter": "Path",
+          "ParameterType": "System.String",
+          "Default": "",
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": 0,
+              "Mandatory": true
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Prompts.PromptThemeFile",
+          "Member": "Save",
+          "MemberKind": "Method",
+          "Argument": "path",
+          "CSharpTypeName": "System.String",
+          "Conversion": "PromptThemeFilePath",
+          "Reason": "Writes the validated document as UTF-8 JSON after ShouldProcess approval."
+        },
+        {
+          "Parameter": "Preset",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Prompts.PromptThemeFile",
+          "Member": "FromPreset",
+          "MemberKind": "Method",
+          "Argument": "preset",
+          "CSharpTypeName": "System.String",
+          "Conversion": "TypedOptions",
+          "Reason": "Exports one built-in preset instead of the effective session configuration."
+        },
+        {
+          "Parameter": "Title",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Prompts.PromptThemeFile",
+          "Member": "FromConfiguration",
+          "MemberKind": "Method",
+          "Argument": "name",
+          "CSharpTypeName": "System.String",
+          "Conversion": "Identity",
+          "Reason": "Title names the stored theme; the module keeps -Name for help entries and setting names."
+        },
+        {
+          "Parameter": "Description",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Prompts.PromptThemeFile",
+          "Member": "FromConfiguration",
+          "MemberKind": "Method",
+          "Argument": "description",
+          "CSharpTypeName": "System.String",
+          "Conversion": "Identity"
+        }
+      ]
+    },
+    {
+      "Command": "Import-ConsolePrompt",
+      "Job": "Import-ConsolePrompt",
+      "CSharpType": "ConsoleMonster.Prompts.PromptThemeImport",
+      "Bindings": [
+        {
+          "Parameter": "PipelineInput",
+          "ParameterType": "System.Management.Automation.PSObject",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "PipelineInputPolicy",
+          "Reason": "Rejects unsupported pipeline objects once at the PowerShell boundary."
+        },
+        {
+          "Parameter": "Path",
+          "ParameterType": "System.String",
+          "Default": "",
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": 0,
+              "Mandatory": true
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Prompts.PromptThemeImport",
+          "Member": "LoadOhMyPosh",
+          "MemberKind": "Method",
+          "Argument": "path",
+          "CSharpTypeName": "System.String",
+          "Conversion": "SchemeFilePath",
+          "Reason": "Reads an oh-my-posh JSON theme and reports what could not be carried over."
+        },
+        {
+          "Parameter": "OutFile",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Prompts.PromptThemeFile",
+          "Member": "Save",
+          "MemberKind": "Method",
+          "Argument": "path",
+          "CSharpTypeName": "System.String",
+          "Conversion": "DestinationPath",
+          "Reason": "Defaults the destination beside the source and writes the prompt theme before returning its notes."
+        },
+        {
+          "Parameter": "Title",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Prompts.PromptThemeFile",
+          "Member": "FromConfiguration",
+          "MemberKind": "Method",
+          "Argument": "name",
+          "CSharpTypeName": "System.String",
+          "Conversion": "Identity",
+          "Reason": "Title names the stored theme; the module keeps -Name for help entries and setting names."
         }
       ]
     }
@@ -30551,7 +30798,7 @@
   ],
   "SchemaVersion": 2,
   "BaselineCount": 144,
-  "ExpectedCount": 122,
+  "ExpectedCount": 124,
   "ConfigurableRoots": [
     "ConsoleMonster.Interactive.BrowserGridOptions",
     "ConsoleMonster.Capabilities.CapabilityDetector",
@@ -30775,7 +31022,9 @@
     "ConsoleMonster.Prompts.PromptEngine",
     "ConsoleMonster.Prompts.PromptSegmentOptions",
     "ConsoleMonster.Widgets.RunBoard",
-    "ConsoleMonster.Widgets.ScatterPlot"
+    "ConsoleMonster.Widgets.ScatterPlot",
+    "ConsoleMonster.Prompts.PromptThemeFile",
+    "ConsoleMonster.Prompts.PromptThemeImport"
   ],
   "ConfigurableTypes": [
     "ConsoleMonster.Interactive.BrowserGridOptions",
@@ -31184,7 +31433,9 @@
     "ConsoleMonster.Widgets.RunBoardParts",
     "ConsoleMonster.Widgets.RunBoardPlacement",
     "ConsoleMonster.Widgets.ScatterPlot",
-    "ConsoleMonster.Widgets.ScatterPoint"
+    "ConsoleMonster.Widgets.ScatterPoint",
+    "ConsoleMonster.Prompts.PromptThemeFile",
+    "ConsoleMonster.Prompts.PromptThemeImport"
   ],
   "RelatedBindings": [
     {

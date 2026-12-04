@@ -3198,6 +3198,206 @@ New-ConsoleText @textOptions | Export-ConsoleFrame @frameOptions</dev:code>
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
+      <command:name>Export-ConsolePrompt</command:name>
+      <command:verb>Export</command:verb>
+      <command:noun>ConsolePrompt</command:noun>
+      <maml:description>
+        <maml:para>Writes the prompt configuration or a built-in preset as a prompt theme file to share.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Writes JSON that Set-ConsolePrompt -Path and Show-ConsolePrompt -Path read. Without Preset, the file holds the effective configuration of this session. The parent directory must already exist; an existing file is replaced after ShouldProcess approval.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Export-ConsolePrompt</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Description</maml:name>
+          <maml:description>
+            <maml:para>A one-line description stored in the file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Returns the written file as a FileInfo. Without this switch the command produces no pipeline output.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>The literal .json destination.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Preset</maml:name>
+          <maml:description>
+            <maml:para>A built-in preset to export instead of the current configuration.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Powerline</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Diamond</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Minimal</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Focus</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Timeline</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Developer</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Cloud</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Title</maml:name>
+          <maml:description>
+            <maml:para>The theme name stored in the file. Defaults to the preset name or the file name.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Description</maml:name>
+        <maml:description>
+          <maml:para>A one-line description stored in the file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PassThru</maml:name>
+        <maml:description>
+          <maml:para>Returns the written file as a FileInfo. Without this switch the command produces no pipeline output.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Path</maml:name>
+        <maml:description>
+          <maml:para>The literal .json destination.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Preset</maml:name>
+        <maml:description>
+          <maml:para>A built-in preset to export instead of the current configuration.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Powerline</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Diamond</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Minimal</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Focus</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Timeline</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Developer</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Cloud</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Title</maml:name>
+        <maml:description>
+          <maml:para>The theme name stored in the file. Defaults to the preset name or the file name.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes />
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.IO.FileInfo</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>EXAMPLE 1</maml:title>
+        <dev:code>Export-ConsolePrompt -Path ./team.prompt.json -WhatIf</dev:code>
+        <dev:remarks>
+          <maml:para>Preview exporting the current prompt</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>EXAMPLE 2</maml:title>
+        <dev:code>$promptOptions = @{&#xD;
+    Preset = 'Developer'&#xD;
+    Path = './developer.prompt.json'&#xD;
+    WhatIf = $true&#xD;
+}&#xD;
+Export-ConsolePrompt @promptOptions</dev:code>
+        <dev:remarks>
+          <maml:para>Preview exporting a preset as a starting point</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks>
+      <maml:navigationLink>
+        <maml:linkText />
+        <maml:uri>https://consolemonster.dev/powershell/commands/export-consoleprompt/</maml:uri>
+      </maml:navigationLink>
+    </command:relatedLinks>
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
       <command:name>Export-ConsoleRecording</command:name>
       <command:verb>Export</command:verb>
       <command:noun>ConsoleRecording</command:noun>
@@ -5177,6 +5377,129 @@ Get-ConsoleSetting @settingOptions</dev:code>
       <maml:navigationLink>
         <maml:linkText />
         <maml:uri>https://consolemonster.dev/powershell/commands/import-consolecodeframe/</maml:uri>
+      </maml:navigationLink>
+    </command:relatedLinks>
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Import-ConsolePrompt</command:name>
+      <command:verb>Import</command:verb>
+      <command:noun>ConsolePrompt</command:noun>
+      <maml:description>
+        <maml:para>Reads an oh-my-posh JSON theme and writes it as a ConsoleMonster prompt theme file.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Segments with a ConsoleMonster equivalent keep their side, order and colours, along with the options that map: path style, Git counts and stash, the duration threshold and the time format. A trailing line holding only literal text becomes the input marker, and tooltips become command hints. The result lists in Notes everything that was left out or approximated, such as segment text templates and segments without an equivalent. The command does not change the session; use Show-ConsolePrompt -Path to preview the result and Set-ConsolePrompt -Path to use it.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Import-ConsolePrompt</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OutFile</maml:name>
+          <maml:description>
+            <maml:para>The destination prompt theme. Defaults to the source directory and base name with .prompt.json, dropping a trailing .omp: mytheme.omp.json becomes mytheme.prompt.json. The source file cannot be overwritten.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>A literal oh-my-posh .json theme file. YAML and TOML themes are not read.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Title</maml:name>
+          <maml:description>
+            <maml:para>The theme name stored in the file. Defaults to the source file name.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>OutFile</maml:name>
+        <maml:description>
+          <maml:para>The destination prompt theme. Defaults to the source directory and base name with .prompt.json, dropping a trailing .omp: mytheme.omp.json becomes mytheme.prompt.json. The source file cannot be overwritten.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Path</maml:name>
+        <maml:description>
+          <maml:para>A literal oh-my-posh .json theme file. YAML and TOML themes are not read.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Title</maml:name>
+        <maml:description>
+          <maml:para>The theme name stored in the file. Defaults to the source file name.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes />
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.Management.Automation.PSObject</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>EXAMPLE 1</maml:title>
+        <dev:code># Requires an oh-my-posh JSON theme file.&#xD;
+$result = Import-ConsolePrompt -Path ./mytheme.omp.json&#xD;
+$result.Notes&#xD;
+Show-ConsolePrompt -Path $result.Path</dev:code>
+        <dev:remarks>
+          <maml:para>Read an oh-my-posh theme, check what changed and preview it</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks>
+      <maml:navigationLink>
+        <maml:linkText />
+        <maml:uri>https://consolemonster.dev/powershell/commands/import-consoleprompt/</maml:uri>
       </maml:navigationLink>
     </command:relatedLinks>
   </command:command>
@@ -32903,10 +33226,10 @@ if ($last) {&#xD;
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Changes the effective settings for this PowerShell session. Enable-ConsoleFormatting -Include Prompt installs the prompt. With Save, the configuration is also written to the Prompt section of the settings file.</maml:para>
+      <maml:para>Changes the effective settings for this PowerShell session. Enable-ConsoleFormatting -Include Prompt installs the prompt. With Save, the configuration is also written to the Prompt section of the settings file. Start from a built-in preset or a prompt theme file; other parameters change only what they name.</maml:para>
     </maml:description>
     <command:syntax>
-      <command:syntaxItem parameterSetName="__AllParameterSets">
+      <command:syntaxItem parameterSetName="Preset">
         <maml:name>Set-ConsolePrompt</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Hints</maml:name>
@@ -32949,16 +33272,177 @@ if ($last) {&#xD;
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Marker</maml:name>
+          <maml:description>
+            <maml:para>The input marker, up to eight characters. Terminals that cannot draw it show &gt;.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Preset</maml:name>
           <maml:description>
-            <maml:para>Use Plain, Powerline or Diamond as the starting configuration.</maml:para>
+            <maml:para>A built-in preset to start from. Every preset takes its colours from the active theme.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Powerline</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Diamond</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Minimal</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Focus</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Timeline</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Developer</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Cloud</command:parameterValue>
           </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Right</maml:name>
+          <maml:description>
+            <maml:para>The names of segments on the right.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Save</maml:name>
+          <maml:description>
+            <maml:para>Save the prompt configuration to the ConsoleMonster settings file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Segments</maml:name>
+          <maml:description>
+            <maml:para>A hashtable of segment names and their option hashtables.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+          <dev:type>
+            <maml:name>Hashtable</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ShellIntegration</maml:name>
+          <maml:description>
+            <maml:para>Enable or disable terminal marks and current-directory integration.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Style</maml:name>
+          <maml:description>
+            <maml:para>Presentation of the selected segments.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PromptStyle</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Powerline</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Diamond</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>PromptStyle</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Transient</maml:name>
+          <maml:description>
+            <maml:para>Segments to keep after accepting input. An empty array keeps only the input marker. Null disables transient prompts.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="Path">
+        <maml:name>Set-ConsolePrompt</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Hints</maml:name>
+          <maml:description>
+            <maml:para>Enable or disable contextual command hints.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Layout</maml:name>
+          <maml:description>
+            <maml:para>Whether the input marker shares the first line.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PromptLayout</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Compact</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TwoLine</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>PromptLayout</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Left</maml:name>
+          <maml:description>
+            <maml:para>The names of segments on the left.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Marker</maml:name>
+          <maml:description>
+            <maml:para>The input marker, up to eight characters. Terminals that cannot draw it show &gt;.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>A literal prompt theme JSON file to start from.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
             <maml:uri />
@@ -33086,15 +33570,44 @@ if ($last) {&#xD;
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Marker</maml:name>
+        <maml:description>
+          <maml:para>The input marker, up to eight characters. Terminals that cannot draw it show &gt;.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Path</maml:name>
+        <maml:description>
+          <maml:para>A literal prompt theme JSON file to start from.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Preset</maml:name>
         <maml:description>
-          <maml:para>Use Plain, Powerline or Diamond as the starting configuration.</maml:para>
+          <maml:para>A built-in preset to start from. Every preset takes its colours from the active theme.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Powerline</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Diamond</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Minimal</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Focus</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Timeline</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Developer</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Cloud</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>String</maml:name>
@@ -33199,6 +33712,14 @@ if ($last) {&#xD;
         <dev:code>Set-ConsolePrompt -Preset Powerline -Save</dev:code>
         <dev:remarks>
           <maml:para>Use a two-line prompt preset</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>EXAMPLE 2</maml:title>
+        <dev:code># Requires a prompt theme file, such as one written by Export-ConsolePrompt or Import-ConsolePrompt.&#xD;
+Set-ConsolePrompt -Path ./team.prompt.json -Marker '$'</dev:code>
+        <dev:remarks>
+          <maml:para>Use a shared prompt theme file with a different marker</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -39585,7 +40106,7 @@ Show-ConsolePresentation @presentationOptions</dev:code>
       <maml:para>Previews the ConsoleMonster shell prompt without installing it.</maml:para>
     </maml:description>
     <command:syntax>
-      <command:syntaxItem parameterSetName="__AllParameterSets">
+      <command:syntaxItem parameterSetName="Preset">
         <maml:name>Show-ConsolePrompt</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>AsWidget</maml:name>
@@ -39609,8 +40130,52 @@ Show-ConsolePresentation @presentationOptions</dev:code>
             <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Powerline</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Diamond</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Minimal</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Focus</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Timeline</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Developer</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Cloud</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">*</command:parameterValue>
           </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Width</maml:name>
+          <maml:description>
+            <maml:para>The preview width in terminal columns. Zero uses the current output width.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="Path">
+        <maml:name>Show-ConsolePrompt</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AsWidget</maml:name>
+          <maml:description>
+            <maml:para>Return the prompt widgets for composition or export.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>A literal prompt theme JSON file to preview.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
             <maml:uri />
@@ -39644,6 +40209,18 @@ Show-ConsolePresentation @presentationOptions</dev:code>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Path</maml:name>
+        <maml:description>
+          <maml:para>A literal prompt theme JSON file to preview.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Preset</maml:name>
         <maml:description>
@@ -39654,6 +40231,11 @@ Show-ConsolePresentation @presentationOptions</dev:code>
           <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Powerline</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Diamond</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Minimal</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Focus</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Timeline</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Developer</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Cloud</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">*</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
@@ -39700,6 +40282,14 @@ Show-ConsolePresentation @presentationOptions</dev:code>
         <dev:code>Show-ConsolePrompt -Preset *</dev:code>
         <dev:remarks>
           <maml:para>Preview all built-in prompt presets</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>EXAMPLE 2</maml:title>
+        <dev:code># Requires a prompt theme file, such as one written by Import-ConsolePrompt.&#xD;
+Show-ConsolePrompt -Path ./imported.prompt.json</dev:code>
+        <dev:remarks>
+          <maml:para>Preview a prompt theme file before using it</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>

@@ -3,6 +3,28 @@
   "line": "3.1",
   "releases": [
     {
+      "version": "Unreleased",
+      "unreleased": true,
+      "anchor": "unreleased",
+      "sections": [
+        {
+          "title": "What's new",
+          "items": [
+            {
+              "html": "<strong><a href=\"/docs/prompt/#prompt-theme-files\">Prompt themes</a></strong>: five new prompt presets: Minimal, Focus, Timeline, Developer and Cloud. <code>Export-ConsolePrompt</code> writes the prompt, or a preset, as a JSON prompt theme file that <code>Set-ConsolePrompt -Path</code> and <code>Show-ConsolePrompt -Path</code> read (<code>PromptThemeFile</code> in C#). Segments can have their own <code>Background</code> and <code>Foreground</code> colours, and <code>Set-ConsolePrompt -Marker</code> changes the input marker. Terminals that cannot draw the marker show <code>&gt;</code>.",
+              "summary": "<strong>Prompt themes</strong>: five new prompt presets: Minimal, Focus, Timeline, Developer and Cloud.",
+              "text": "Prompt themes: five new prompt presets: Minimal, Focus, Timeline, Developer and Cloud. Export-ConsolePrompt writes the prompt, or a preset, as a JSON prompt theme file that Set-ConsolePrompt -Path and Show-ConsolePrompt -Path read (PromptThemeFile in C#). Segments can have their own Background and Foreground colours, and Set-ConsolePrompt -Marker changes the input marker. Terminals that cannot draw the marker show >."
+            },
+            {
+              "html": "<strong><a href=\"/docs/prompt/#reading-oh-my-posh-themes\">Reading oh-my-posh themes</a></strong>: <code>Import-ConsolePrompt</code> reads an oh-my-posh JSON theme as a prompt theme file (<code>PromptThemeImport.LoadOhMyPosh</code>). It keeps the segments that have an equivalent, along with their colours and common options, and lists in <code>Notes</code> everything it left out.",
+              "summary": "<strong>Reading oh-my-posh themes</strong>: <code>Import-ConsolePrompt</code> reads an oh-my-posh JSON theme as a prompt theme file (<code>PromptThemeImport.LoadOhMyPosh</code>).",
+              "text": "Reading oh-my-posh themes: Import-ConsolePrompt reads an oh-my-posh JSON theme as a prompt theme file (PromptThemeImport.LoadOhMyPosh). It keeps the segments that have an equivalent, along with their colours and common options, and lists in Notes everything it left out."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "3.1.2",
       "unreleased": false,
       "anchor": "v3-1-2",

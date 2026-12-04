@@ -40,6 +40,9 @@ Enables the everyday console views, native format commands and theme colours.
 ### [Export-ConsoleFrame](Export-ConsoleFrame.md)
 Exports a widget, a rendered frame or a live-session snapshot to PNG, HTML, SVG, Markdown or text.
 
+### [Export-ConsolePrompt](Export-ConsolePrompt.md)
+Writes the prompt configuration or a built-in preset as a prompt theme file to share.
+
 ### [Export-ConsoleRecording](Export-ConsoleRecording.md)
 Exports a terminal session or dashboard recording to slide images, animations, video, a player or asciicast.
 
@@ -63,6 +66,9 @@ Shows ConsoleMonster's settings: the value of each and where it came from.
 
 ### [Import-ConsoleCodeFrame](Import-ConsoleCodeFrame.md)
 Recovers the embedded source from a ConsoleMonster SVG code frame.
+
+### [Import-ConsolePrompt](Import-ConsolePrompt.md)
+Reads an oh-my-posh JSON theme and writes it as a ConsoleMonster prompt theme file.
 
 ### [Import-ConsoleTheme](Import-ConsoleTheme.md)
 Imports a terminal colour scheme as a version 3 ConsoleMonster theme.

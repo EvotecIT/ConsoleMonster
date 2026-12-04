@@ -52,12 +52,12 @@ namespace SiteFrames.Pages {
 
             Page prompt = new Page("Docs/Shell-Prompt.md", "content/docs/prompt.md",
                 "title: Shell prompt\n" +
-                "description: \"A themed PowerShell prompt with Plain, Powerline and Diamond presets, Git and toolchain segments, transient prompts and hints as you type.\"\n" +
+                "description: \"A themed PowerShell prompt with eight presets, shareable prompt theme files, Git and toolchain segments, transient prompts and hints as you type.\"\n" +
                 "slug: prompt\n" +
                 "card: prompt-presets\n" +
                 "order: 56\n" +
                 "group: shells\n" +
-                "apis: [Set-ConsolePrompt, Show-ConsolePrompt, Get-ConsolePrompt, ShellPrompt]\n" +
+                "apis: [Set-ConsolePrompt, Show-ConsolePrompt, Get-ConsolePrompt, Export-ConsolePrompt, Import-ConsolePrompt, ShellPrompt]\n" +
                 "chips: [PowerShell, prompt, Git]\n" +
                 "summary: \"Configure the prompt's segments and style, preview the presets, and keep only what you need in scrollback.\"\n",
                 "- [Everyday formatting](/docs/everyday-formatting/): the other features `Enable-ConsoleFormatting` installs.\n" +
@@ -75,9 +75,13 @@ namespace SiteFrames.Pages {
                 "   ```\n\n" +
                 "3. Open a new PowerShell window. `Disable-ConsoleFormatting -Feature Prompt` puts your previous prompt back.\n\n" +
                 "## Presets and styles\n\n" +
-                "`Show-ConsolePrompt -Preset *` draws every built-in preset with sample values, so you can compare them before you choose. Each preset is a style: Plain spaces its segments, Powerline joins solid segments with triangular separators, and Diamond rounds their caps. Fonts without Powerline symbols get the same layout from the Basic and ASCII glyph tiers.\n\n" +
+                "`Show-ConsolePrompt -Preset *` draws every built-in preset with sample values, so you can compare them before you choose. Plain, Powerline and Diamond show the three styles: Plain spaces its segments, Powerline joins solid segments with triangular separators, and Diamond rounds their caps. Minimal keeps only the folder and Git, Focus moves everything about the last command to the far edge, Timeline starts each prompt with the time, Developer adds toolchain versions in project folders, and Cloud leads with the active Kubernetes and Azure contexts and shows AWS and Google Cloud as you type their commands. Fonts without Powerline symbols get the same layout from the Basic and ASCII glyph tiers.\n\n" +
                 "{{< cm-frame id=\"prompt-presets\" caption=\"Show-ConsolePrompt -Preset * in PowerShell 7, 100 columns, Full glyphs.\" >}}\n\n" +
                 "{{< cm-frame ids=\"prompt-presets-basic,prompt-presets-ascii\" script=\"false\" caption=\"The same presets with CONSOLEMONSTER_GLYPHS=basic and ascii, for fonts without Powerline symbols.\" >}}\n\n" +
+                "## Colours\n\n" +
+                "Presets take their colours from the active theme, so `Set-ConsoleTheme` recolours the prompt along with tables, errors and everything else. A segment can also have its own `Background` and `Foreground`, and the input marker can be any short text.\n\n" +
+                "{{< cm-frame id=\"prompt-schemes\" caption=\"The Developer preset under six colour schemes.\" >}}\n\n" +
+                "{{< cm-frame id=\"prompt-colours\" caption=\"A Diamond prompt with its own segment colours and input marker.\" >}}\n\n" +
                 "## Configure segments\n\n" +
                 "`Set-ConsolePrompt` without `-Save` changes the current session, and `Show-ConsolePrompt` without `-Preset` previews it.\n\n" +
                 "{{< cm-frame id=\"prompt-segments\" caption=\"A compact Powerline prompt with optional .NET, Kubernetes and battery segments, previewed with sample values.\" >}}\n";
