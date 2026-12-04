@@ -121,6 +121,11 @@
           "title": "Fixed",
           "items": [
             {
+              "html": "PowerShell resolves <code>[ConsoleMonster.Text.Markup]</code> after importing the module, so scripts can call <code>Markup.Escape()</code> to keep brackets in alert messages and other text literal.",
+              "summary": "PowerShell resolves <code>[ConsoleMonster.Text.Markup]</code> after importing the module, so scripts can call <code>Markup.Escape()</code> to keep brackets in alert messages and other text literal.",
+              "text": "PowerShell resolves [ConsoleMonster.Text.Markup] after importing the module, so scripts can call Markup.Escape() to keep brackets in alert messages and other text literal."
+            },
+            {
               "html": "<code>Invoke-ConsoleRecording</code> never showed product default views: the child ran the whole script as one pipeline whose <code>Out-Default</code> was resolved before the script imported anything, and as script output it did not count as the host&#39;s own output. Each top-level statement now runs as its own submission, as at the prompt, so a recording shows what the console shows.",
               "summary": "<code>Invoke-ConsoleRecording</code> never showed product default views: the child ran the whole script as one pipeline whose <code>Out-Default</code> was resolved before the script imported anything, and as script output it did not count as the host&#39;s own output.",
               "text": "Invoke-ConsoleRecording never showed product default views: the child ran the whole script as one pipeline whose Out-Default was resolved before the script imported anything, and as script output it did not count as the host's own output. Each top-level statement now runs as its own submission, as at the prompt, so a recording shows what the console shows."
