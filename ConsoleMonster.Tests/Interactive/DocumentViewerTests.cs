@@ -330,6 +330,16 @@ namespace ConsoleMonster.Tests.Interactive {
             Send(InputEvent.Press(ConsoleKey.Tab));
             Assert.Same(next, app.Focus.Current);
             Assert.Equal(new object?[] { "Install", "Welcome", "Install" }, changes);
+
+            Send(InputEvent.Press(ConsoleKey.Tab, KeyModifiers.Shift));
+            Send(InputEvent.Press(ConsoleKey.UpArrow, KeyModifiers.Alt));
+            Send(InputEvent.Press(ConsoleKey.End));
+            string? lastHeading = viewer.SectionTitle;
+            Assert.NotEqual("Install", lastHeading);
+            Send(InputEvent.Press(ConsoleKey.LeftArrow, KeyModifiers.Alt));
+            Assert.Equal("Welcome", viewer.SectionTitle);
+            Send(InputEvent.Character('2'));
+            Assert.Equal(lastHeading, viewer.SectionTitle);
         }
 
         [Fact]

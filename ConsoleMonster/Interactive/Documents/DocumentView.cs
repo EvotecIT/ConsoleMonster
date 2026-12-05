@@ -121,8 +121,7 @@ namespace ConsoleMonster.Interactive {
         protected override IWidget Build(ViewFrame frame) {
             _modals.RemoveAll(m => m.IsClosed);
             int previousWidth = _docWidth, previousRows = _pageRows;
-            int readingSection = _embedded && _outlinePage != null ? CurrentSection() : -1;
-            int sectionOffset = readingSection >= 0 ? State.Top - FirstRow(Layout(), readingSection) : 0;
+            ReadingPosition? reading = _embedded && _outlinePage != null ? Reading() : (ReadingPosition?)null;
             _page.Refresh(frame.Context);
             Rows rows = new Rows();
             bool showFind = _find.Open && (!_embedded || _embeddedFocused);
@@ -141,9 +140,7 @@ namespace ConsoleMonster.Interactive {
             _pinned = HasHeadings(Part);
             _pageRows = Math.Max(1, bodyRows - (_pinned ? 1 : 0));
             DocumentLayout layout = Layout();
-            if (readingSection >= 0 && (previousWidth != _docWidth || previousRows != _pageRows)) {
-                PreserveReadingSection(layout, readingSection, sectionOffset, previousWidth != _docWidth);
-            }
+            if (reading.HasValue && (previousWidth != _docWidth || previousRows != _pageRows)) { RestoreReading(layout, reading.Value); }
             // Matches belong to one layout: a fold, a resize or a new part re-searches, keeping the current match where it can;
             // an ordinary redraw keeps the match the reader moved to.
             if (_find.Active && !ReferenceEquals(layout, _searched)) { Rescan(layout); }
@@ -343,20 +340,20 @@ namespace ConsoleMonster.Interactive {
             layout.HeadingRows[section] >= 0 ? layout.HeadingRows[section] : Array.IndexOf(layout.RowSections, section);
 
         // A resize should leave the reader in the same section, even when the new viewport fits earlier headings.
-        private void PreserveReadingSection(DocumentLayout layout, int section, int offset, bool reflowed) {
-            int row = FirstRow(layout, section);
+        private void RestoreReading(DocumentLayout layout, ReadingPosition reading) {
+            int row = FirstRow(layout, reading.Section);
             if (row < 0) { return; }
-            if (reflowed) {
-                int top = row + Math.Max(0, Math.Min(layout.Height - row - 1, offset));
-                State.Top = layout.RowSections[top] == section ? top : row;
+            if (reading.Width != _docWidth) {
+                int top = row + Math.Max(0, Math.Min(layout.Height - row - 1, reading.Offset));
+                State.Top = layout.RowSections[top] == reading.Section ? top : row;
             }
             Move(0);
-            if (CurrentSection() == section) { return; }
+            if (CurrentSection() == reading.Section) { return; }
             if (row < State.Top || row >= State.Top + _pageRows) {
                 State.Top = row;
                 Move(0);
             }
-            _jumped = section;
+            _jumped = reading.Section;
         }
 
         // The outline lists the current part's headings and follows the reading position; the breadcrumb follows the outline.
@@ -413,21 +410,24 @@ namespace ConsoleMonster.Interactive {
             int count = _page.Model.Parts.Count;
             int target = ((part % count) + count) % count;
             if (target == _page.Part) { return; }
-            if (_embedded) {
-                int section = CurrentSection();
-                State.ReadingSection = section;
-                State.ReadingWidth = _docWidth;
-                State.ReadingOffset = State.Top - FirstRow(Layout(), section);
-            }
+            SaveReadingPosition();
             _page.Part = target;
             _followed = -1;
             _jumped = -1;
             if (_find.Active) { _find.Close(false); }
             if (_embedded) {
-                if (State.ReadingSection >= 0) {
-                    PreserveReadingSection(Layout(), State.ReadingSection, State.ReadingOffset, State.ReadingWidth != _docWidth);
-                } else { Move(0); }
+                if (State.Reading.HasValue) { RestoreReading(Layout(), State.Reading.Value); }
+                else { Move(0); }
             }
+        }
+
+        private void SaveReadingPosition() {
+            if (_embedded) { State.Reading = Reading(); }
+        }
+
+        private ReadingPosition Reading() {
+            int section = CurrentSection();
+            return new ReadingPosition(section, State.Top - FirstRow(Layout(), section), _docWidth);
         }
 
         private void CyclePane(int delta) {
@@ -532,21 +532,24 @@ namespace ConsoleMonster.Interactive {
         }
 
         private void Remember() {
-            _history.Visit(new Location(_page, _page.Part, State.Top, _jumped));
+            _history.Visit(Here());
         }
 
         private void Back() { if (_history.TryBack(Here(), out Location place)) { Go(place); } }
 
         private void Forward() { if (_history.TryForward(Here(), out Location place)) { Go(place); } }
 
-        private Location Here() => new Location(_page, _page.Part, State.Top, _jumped);
+        private Location Here() => new Location(_page, _page.Part, State.Top, _jumped,
+            _embedded ? Reading() : (ReadingPosition?)null);
 
         private void Go(Location place) {
+            SaveReadingPosition();
             _page = place.Page;
             _page.Part = place.Part;
             State.Top = place.Top;
             _followed = -1;
             _jumped = place.Section;
+            if (place.Reading.HasValue) { RestoreReading(Layout(), place.Reading.Value); }
             _outlinePart = null;
             if (_find.Active) { _find.Close(false); }
         }
@@ -757,20 +760,28 @@ namespace ConsoleMonster.Interactive {
             internal PartState(bool[] folded) { Folded = folded; }
             internal bool[] Folded { get; }
             internal int Top { get; set; }
-            internal int ReadingSection { get; set; } = -1;
-            internal int ReadingWidth { get; set; }
-            internal int ReadingOffset { get; set; }
+            internal ReadingPosition? Reading { get; set; }
             internal int Link { get; set; } = -1;
             // Sections find unfolded, which it folds again when the query stops matching inside them.
             internal HashSet<int> FindOpened { get; } = new HashSet<int>();
         }
 
+        private readonly struct ReadingPosition {
+            internal ReadingPosition(int section, int offset, int width) { Section = section; Offset = offset; Width = width; }
+            internal int Section { get; }
+            internal int Offset { get; }
+            internal int Width { get; }
+        }
+
         private readonly struct Location {
-            internal Location(Page page, int part, int top, int section) { Page = page; Part = part; Top = top; Section = section; }
+            internal Location(Page page, int part, int top, int section, ReadingPosition? reading) {
+                Page = page; Part = part; Top = top; Section = section; Reading = reading;
+            }
             internal Page Page { get; }
             internal int Part { get; }
             internal int Top { get; }
             internal int Section { get; }
+            internal ReadingPosition? Reading { get; }
         }
 
         // --- Panes ---------------------------------------------------------------------------------------------------

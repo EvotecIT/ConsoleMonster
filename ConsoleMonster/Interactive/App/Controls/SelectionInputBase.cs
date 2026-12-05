@@ -223,8 +223,8 @@ namespace ConsoleMonster.Interactive {
             if (_multiple) { keys.Add(new KeyBinding(labels.KeyClose, () => { }, new KeyChord(ConsoleKey.Escape)) { InFooter = false }); }
         }
 
-        private void RefreshFind() {
-            if (_find.Open) { _find.Refresh(_list.FindRowCount, _list.FindCursor, _list.MatchesFind); }
+        private void RefreshFind(bool contentChanged = true) {
+            if (_find.Open) { _find.Refresh(_list.FindRowCount, _list.FindCursor, _list.MatchesFind, contentChanged); }
         }
 
         private bool Point(InputEvent input) {
@@ -267,6 +267,7 @@ namespace ConsoleMonster.Interactive {
             Configure(context);
             if (!Dropdown) {
                 _pane.Caret.Clear();
+                RefreshFind(contentChanged: false);
                 _pane.Render(_find.ReserveRow(region, context, Focused), context);
                 return;
             }
@@ -332,8 +333,10 @@ namespace ConsoleMonster.Interactive {
             private readonly SelectionInputBase _owner;
             internal PopupContent(SelectionInputBase owner) { _owner = owner; }
             public Size Measure(Constraints constraints, RenderContext context) => _owner._pane.Measure(constraints, context);
-            public void Render(Region region, RenderContext context) =>
+            public void Render(Region region, RenderContext context) {
+                _owner.RefreshFind(contentChanged: false);
                 _owner._pane.Render(_owner._find.ReserveRow(region, context, _owner.Focused), context);
+            }
         }
 
         private Choice? FindEnabled(object? value) {

@@ -12,6 +12,8 @@ namespace ConsoleMonster.Interactive {
         private static readonly KeyChord Previous = new KeyChord('N');
         private static readonly KeyChord Escape = new KeyChord(ConsoleKey.Escape);
         private readonly FindBar _bar = new FindBar();
+        private int _scannedCursor = -1;
+        private int _scannedCount;
 
         internal bool Enabled { get; set; }
         internal bool Open => Enabled && _bar.Open;
@@ -45,6 +47,8 @@ namespace ConsoleMonster.Interactive {
                 return false;
             }
             int row = _bar.SearchRows(count, matches, cursor, direction);
+            _scannedCursor = row >= 0 ? row : cursor;
+            _scannedCount = count;
             if (row >= 0) { select(row); }
             return true;
         }
@@ -67,8 +71,12 @@ namespace ConsoleMonster.Interactive {
             return false;
         }
 
-        internal void Refresh(int count, int cursor, Func<int, string, bool> matches) {
-            if (Open) { _bar.SearchRows(count, matches, cursor, 0); }
+        internal void Refresh(int count, int cursor, Func<int, string, bool> matches, bool contentChanged = false) {
+            if (!Open) { return; }
+            if (contentChanged || count != _scannedCount) { _bar.SearchRows(count, matches, cursor, 0); }
+            else if (cursor != _scannedCursor) { _bar.AnchorRow(cursor); }
+            _scannedCursor = cursor;
+            _scannedCount = count;
         }
 
         internal void Draw(Region row, RenderContext context) => _bar.Draw(row, context, PromptLabels.For(context.Profile.Language));

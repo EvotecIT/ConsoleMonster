@@ -33,6 +33,10 @@ namespace ConsoleMonster.Tests.Interactive.App {
             Send(app, InputEvent.Press(ConsoleKey.F, KeyModifiers.Control));
             Assert.Contains("1 of 2", Send(app, InputEvent.Paste("KB")));
             Assert.Equal(1, grid.SelectedIndex);
+            grid.Move(1);
+            app.Refresh(null);
+            Assert.Contains("2 of 2", app.PrepareFrame(100, 20).ToPlainText());
+            grid.Move(-1);
             string find = Send(app, InputEvent.Press(ConsoleKey.F5));
             Assert.DoesNotContain("Open row", find, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("Archive row", find, StringComparison.OrdinalIgnoreCase);

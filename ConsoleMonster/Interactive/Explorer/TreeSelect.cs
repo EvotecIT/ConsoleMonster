@@ -66,8 +66,10 @@ namespace ConsoleMonster.Interactive {
         /// <inheritdoc />
         protected override Size MeasureContent(Constraints constraints, RenderContext context) => new Size(constraints.MaxWidth, Math.Min(constraints.MaxHeight, Math.Max(1, Height)));
         /// <inheritdoc />
-        protected override void RenderContent(Region region, RenderContext context) =>
+        protected override void RenderContent(Region region, RenderContext context) {
+            if (_find.Open) { _find.Refresh(_visible.Count, _cursor, MatchesFind); }
             RenderBody(_find.ReserveRow(region, context, Focused), context);
+        }
         /// <inheritdoc />
         protected override bool HandleInputCore(InputEvent input, RenderContext context) {
             if (Find && _find.Handle(input, _visible.Count, _cursor, MatchesFind, index => _cursor = index)) { return true; }
@@ -147,7 +149,7 @@ namespace ConsoleMonster.Interactive {
             _cursor = Math.Max(0, Math.Min(_cursor, _visible.Count - 1));
             if (_cursor < _top) { _top = _cursor; }
             if (_cursor >= _top + _pageRows) { _top = _cursor - _pageRows + 1; }
-            if (!arranging) { _find.Refresh(_visible.Count, _cursor, MatchesFind); }
+            if (!arranging && _find.Open) { _find.Refresh(_visible.Count, _cursor, MatchesFind, contentChanged: true); }
         }
         private void Add(ExplorerNode parent, int depth, ref int position) {
             foreach (ExplorerNode node in parent.Children) {

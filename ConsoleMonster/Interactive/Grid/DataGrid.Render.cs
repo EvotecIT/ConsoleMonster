@@ -30,9 +30,8 @@ namespace ConsoleMonster.Interactive {
             int oldTop = _top;
             RenderRows(body, context);
             if (findRows == 0) { return; }
-            if (Interlocked.Exchange(ref _findDirty, 0) != 0 || resized || oldTop != _top) {
-                _find.Refresh(_visible.Count, _cursor, FindMatcher(context));
-            }
+            bool contentChanged = Interlocked.Exchange(ref _findDirty, 0) != 0 || resized || oldTop != _top;
+            _find.Refresh(_visible.Count, _cursor, FindMatcher(context), contentChanged);
             _find.Draw(region.Sub(0, body.Height, region.Width, 1), context);
         }
 

@@ -105,6 +105,11 @@ namespace ConsoleMonster.Interactive {
             return _matches[Current].Line;
         }
 
+        internal void AnchorRow(int cursor) {
+            Current = _matches.FindIndex(match => match.Line >= cursor);
+            if (Current < 0 && _matches.Count > 0) { Current = 0; }
+        }
+
         /// <summary>Moves to the next (1) or previous (-1) match, wrapping; false when there are none.</summary>
         internal bool Step(int delta) {
             if (_matches.Count == 0) { return false; }
