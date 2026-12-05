@@ -125,6 +125,13 @@ namespace ConsoleMonster.Tests.Widgets {
                 throw new InvalidOperationException("A pinned version needs no probe.");
             Assert.Equal("Ruby 3.2.2", PromptSegments.Ruby(files.Context(""), new PromptSegmentOptions(), refuse)?.Text);
             Assert.Equal("Java temurin-21.0.2+13.0.LTS", PromptSegments.Java(files.Context(""), new PromptSegmentOptions(), refuse)?.Text);
+            files.Write("service/pom.xml", "<project />");
+            files.Write("service/.tool-versions", "nodejs 22.16.0");
+            Assert.Equal("Java temurin-21.0.2+13.0.LTS", PromptSegments.Java(files.Context("service"), new PromptSegmentOptions(), refuse)?.Text);
+            files.Write("installed/pom.xml", "<project />");
+            files.Write("installed/.tool-versions", "java system");
+            Assert.Equal("Java 21.0.2", PromptSegments.Java(files.Context("installed"), new PromptSegmentOptions(),
+                (_, __, ___, ____) => "openjdk 21.0.2 2024-01-16")?.Text);
             files.Write(".tool-versions", "ruby system");
             Assert.Equal("Ruby 3.3.0", PromptSegments.Ruby(files.Context(""), new PromptSegmentOptions(),
                 (_, __, ___, ____) => "ruby 3.3.0 (2023-12-25 revision 5124f9ac75) [x64-mingw-ucrt]")?.Text);
@@ -149,8 +156,11 @@ namespace ConsoleMonster.Tests.Widgets {
             Assert.Equal("Docker desktop-linux", Probe("docker", files.Context(""))?.Text);
             Assert.Null(Probe("docker", files.Context("", new Dictionary<string, string> { ["DOCKER_CONFIG"] = "other" })));
             Assert.Equal("Docker build-farm", Probe("docker", files.Context("", new Dictionary<string, string> { ["DOCKER_CONTEXT"] = "build-farm" }))?.Text);
-            Assert.Equal("Docker tcp://10.0.0.5:2376", Probe("docker", files.Context("", new Dictionary<string, string> {
+            Assert.Equal("Docker build-farm", Probe("docker", files.Context("", new Dictionary<string, string> {
                 ["DOCKER_CONTEXT"] = "build-farm", ["DOCKER_HOST"] = "tcp://10.0.0.5:2376"
+            }))?.Text);
+            Assert.Equal("Docker tcp://10.0.0.5:2376", Probe("docker", files.Context("", new Dictionary<string, string> {
+                ["DOCKER_HOST"] = "tcp://10.0.0.5:2376"
             }))?.Text);
         }
 

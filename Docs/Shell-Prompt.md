@@ -89,12 +89,12 @@ Set-ConsolePrompt -Preset Powerline -Left admin,session,path,git,dotnet -Right s
 
 | Segment | Source |
 | --- | --- |
-| `dotnet`, `node`, `python`, `go`, `rust`, `java`, `ruby` | Project files, pins, and the active Python environment. Java and Ruby also read `.tool-versions` (asdf and mise), `JENV_VERSION` or `RBENV_VERSION`, and Java the `release` file under `JAVA_HOME`. Installed-tool version checks run only when nothing is pinned, and start in the home directory. A .NET SDK or Rust toolchain pin that supplies only a path does not trigger a version check. Project detection stops at the repository root. |
+| `dotnet`, `node`, `python`, `go`, `rust`, `java`, `ruby` | Project files, pins, and the active Python environment. Java and Ruby also read `.tool-versions` (asdf and mise), `JENV_VERSION` or `RBENV_VERSION`, and Java the `release` file under `JAVA_HOME`; they run `java --version` or `ruby --version` only when none of these names a version. Installed-tool version checks start in the home directory. A .NET SDK or Rust toolchain pin that supplies only a path does not trigger a version check. Project detection stops at the repository root. |
 | `terraform` | The workspace from `TF_WORKSPACE` or the `.terraform` folder (`TF_DATA_DIR` when set), shown in folders with `.tf` files. The version appears when `.terraform-version` or `.tool-versions` pins one; Terraform itself is never run, because its version command checks for updates online. |
 | `kubectl` | The active context and namespace from `KUBECONFIG` or the default kubeconfig. |
 | `azure` | The active subscription in a loaded Az.Accounts session, a saved Az context, or the Azure CLI profile. |
 | `aws`, `gcloud` | The active AWS profile or Google Cloud project from configuration and environment variables. |
-| `docker` | The Docker context in the CLI's own order: `DOCKER_HOST`, `DOCKER_CONTEXT`, then the context saved by `docker context use` in `config.json` (under `DOCKER_CONFIG` when set). Hidden while the context is `default`. |
+| `docker` | The Docker context in the CLI's own order: `DOCKER_CONTEXT`, `DOCKER_HOST`, then the context saved by `docker context use` in `config.json` (under `DOCKER_CONFIG` when set). Hidden while the context is `default`. |
 | `battery` | System charge and state on Windows, Linux, and macOS, shown while discharging or at or below `Threshold` (20% by default). |
 
 `KUBECONFIG`, `AWS_CONFIG_FILE`, `CLOUDSDK_CONFIG`, and `DOCKER_CONFIG` accept absolute paths or paths relative to your home directory. The prompt uses an active Azure subscription only when `Az.Accounts` is already loaded. Otherwise it reads the saved Az or Azure CLI profile.

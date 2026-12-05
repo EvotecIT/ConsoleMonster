@@ -150,13 +150,23 @@ namespace ConsoleMonster.Prompts {
             return false;
         }
 
-        // The version asdf and mise select from the nearest .tool-versions: "ruby 3.3.0 3.2.2" picks 3.3.0.
+        // The version asdf and mise select: the nearest .tool-versions with an entry for the tool, so a file that pins only
+        // other tools is passed over. "ruby 3.2.2 3.3.0" picks 3.2.2, and "ruby system" means the installed Ruby.
         private static string? ToolVersions(PromptContext context, string tool, CancellationToken cancellation) {
-            string? text = ReadSmall(ProjectFile(context, "tool-versions", cancellation, ".tool-versions"), cancellation);
+            string? version = null;
+            ProjectMatch match = Project(context, "tool-versions:" + tool, directory =>
+                (version = ToolVersionEntry(System.IO.Path.Combine(directory, ".tool-versions"), tool, cancellation)) != null, cancellation);
+            if (!match.Found) { return null; }
+            version ??= ToolVersionEntry(System.IO.Path.Combine(match.Directory!, ".tool-versions"), tool, cancellation);
+            return version == "system" ? null : version;
+        }
+
+        private static string? ToolVersionEntry(string file, string tool, CancellationToken cancellation) {
+            string? text = ReadSmall(file, cancellation);
             if (text == null) { return null; }
             foreach (string line in Lines(text)) {
                 string[] parts = line.Split('#')[0].Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-                if (parts.Length > 1 && parts[0] == tool) { return parts[1] == "system" ? null : parts[1]; }
+                if (parts.Length > 1 && parts[0] == tool) { return parts[1]; }
             }
             return null;
         }
