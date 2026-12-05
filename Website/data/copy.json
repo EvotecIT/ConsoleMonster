@@ -578,7 +578,7 @@
           "figure": "app-find",
           "anchor": "the-find-bar",
           "api": "New-ConsoleLogRegion, New-ConsoleDataGrid -Find",
-          "body": "`/` opens the find bar in a log, a document, and a grid, list or tree with `-Find`: every match is counted and Enter and Shift+Enter step through them. In a log, `n` and `N` keep going after the bar closes."
+          "body": "`/` opens the find bar in a log, a document, and a grid, list or tree with `-Find`. Logs and documents count every match, grids, lists and trees count the matching rows, and Enter and Shift+Enter step through them. In a log, `n` and `N` keep going after the bar closes."
         }
       ],
       "moreTitle": "More apps built from these parts",
