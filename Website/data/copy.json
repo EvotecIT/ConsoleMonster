@@ -358,6 +358,122 @@
       ]
     }
   },
+  "prompt": {
+    "start": {
+      "title": "Start in PowerShell",
+      "body": "Install the module once, add three lines to your profile (`notepad $PROFILE`) and open a new window.",
+      "points": [
+        "`-Preset Powerline` picks one of the eight presets below.",
+        "`-Transient time` keeps only the time in the scrollback after Enter.",
+        "`-Hints` shows a hint while a command is typed, such as the SDK version for `dotnet`.",
+        "`Enable-ConsoleFormatting -Include Prompt` turns it on. `Disable-ConsoleFormatting -Feature Prompt` puts your previous prompt back."
+      ],
+      "recordingTitle": "The prompt in the recording",
+      "recordingBody": "The recording above ran this script at a real PowerShell 7 prompt with PSReadLine, in a throwaway Git repository."
+    },
+    "presets": {
+      "title": "Eight presets",
+      "body": "Plain, Powerline and Diamond are the three styles. Minimal, Focus, Timeline, Developer and Cloud arrange the segments for a purpose: Developer adds toolchain versions in project folders, and Cloud leads with the Kubernetes and Azure contexts. `Show-ConsolePrompt -Preset *` draws them all with sample values, so you can compare before you choose.",
+      "tiersNote": "Fonts without Powerline symbols get the same layout from the Basic and ASCII glyph tiers, so the prompt doesn't need a patched font."
+    },
+    "colours": {
+      "title": "Your colours",
+      "body": "Presets take their colours from the active theme, so `Set-ConsoleTheme` recolours the prompt along with tables and errors. A segment can also have its own background and foreground."
+    },
+    "segments": {
+      "title": "What it shows",
+      "body": "A compact Powerline prompt with the optional .NET, Kubernetes and battery segments, previewed with sample values.",
+      "points": [
+        "Built in: the path, Git, the last command's status and duration, the time, an elevated shell and SSH sessions.",
+        "Toolchains: .NET, Node, Python, Go and Rust versions, read from the project files in the folder.",
+        "Cloud: the Kubernetes context, the Azure subscription, the AWS profile and the Google Cloud project.",
+        "Git and the toolchain checks run in the background with a time budget and a cache, so typing never waits. The prompt repaints once if a value changed.",
+        "`Get-ConsolePrompt -Segment` lists each segment's last value, how long it took and how old its cache is."
+      ]
+    },
+    "shells": {
+      "title": "Every shell",
+      "body": "`cmon` draws the same prompt in bash, zsh, fish, nushell and cmd through Clink. It reads the prompt you saved with `Set-ConsolePrompt -Save`, so it looks the same everywhere, or a prompt theme file given with `--config`.",
+      "note": "`cmon` is a Native AOT executable built from `ConsoleMonster.Cmon` in the repository; release downloads are not published yet.",
+      "items": [
+        {
+          "id": "pwsh",
+          "label": "PowerShell",
+          "where": "Add to your profile ($PROFILE)",
+          "lang": "powershell",
+          "code": "Import-Module ConsoleMonster\nSet-ConsolePrompt -Preset Powerline -Transient time -Hints\nEnable-ConsoleFormatting -Include Prompt",
+          "notes": [
+            "Windows PowerShell 5.1 and PowerShell 7.",
+            "Command hints and transient prompts through PSReadLine.",
+            "Run `Set-ConsolePrompt -Save` once to keep the prompt for `cmon` in the other shells."
+          ]
+        },
+        {
+          "id": "bash",
+          "label": "bash",
+          "where": "Add to ~/.bashrc",
+          "lang": "bash",
+          "code": "eval \"$(cmon init bash)\"",
+          "notes": [
+            "Durations need bash 5 (`EPOCHREALTIME`) or bash-preexec.",
+            "Right segments sit at the far edge, as in PowerShell."
+          ]
+        },
+        {
+          "id": "zsh",
+          "label": "zsh",
+          "where": "Add to ~/.zshrc",
+          "lang": "bash",
+          "code": "eval \"$(cmon init zsh)\"",
+          "notes": [
+            "Right segments become zsh's own right prompt."
+          ]
+        },
+        {
+          "id": "fish",
+          "label": "fish",
+          "where": "Add to ~/.config/fish/config.fish",
+          "lang": "bash",
+          "code": "cmon init fish | source",
+          "notes": [
+            "Right segments become fish's own right prompt."
+          ]
+        },
+        {
+          "id": "nu",
+          "label": "nushell",
+          "where": "Run once",
+          "lang": "bash",
+          "code": "mkdir ($nu.data-dir | path join \"vendor/autoload\")\ncmon init nu | save -f ($nu.data-dir | path join \"vendor/autoload/cmon.nu\")",
+          "notes": [
+            "Right segments become nushell's own right prompt.",
+            "Transient prompts work."
+          ]
+        },
+        {
+          "id": "cmd",
+          "label": "cmd",
+          "where": "Run once, with Clink installed",
+          "lang": "bash",
+          "code": "cmon init cmd > \"%LOCALAPPDATA%\\clink\\cmon.lua\"",
+          "notes": [
+            "Right segments become Clink's right prompt.",
+            "Transient prompts work."
+          ]
+        }
+      ]
+    },
+    "share": {
+      "title": "Share a prompt",
+      "body": "A prompt theme file is a JSON document with a whole prompt in it, ready to keep with your dotfiles or hand to a team. `Export-ConsolePrompt` writes one, `Show-ConsolePrompt -Path` previews it and `Set-ConsolePrompt -Path` uses it.",
+      "code": "Export-ConsolePrompt -Path ./team.prompt.json -Description 'Team prompt'\nSet-ConsolePrompt -Path ./team.prompt.json -Save"
+    },
+    "import": {
+      "title": "Coming from oh-my-posh",
+      "body": "`Import-ConsolePrompt` reads an oh-my-posh JSON theme and writes it as a prompt theme file. Segments with an equivalent keep their side, order, colours and options, and `Notes` lists everything left out or approximated.",
+      "code": "$result = Import-ConsolePrompt -Path ./mytheme.omp.json\n$result.Notes\nShow-ConsolePrompt -Path $result.Path"
+    }
+  },
   "live": {
     "stressNote": "Recorded from a real run of the program below in a 120×40 window. The session drew 15 frames a second; this replay samples {fps} of them per second to keep the file small.",
     "stress": {
