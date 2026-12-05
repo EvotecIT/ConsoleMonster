@@ -18,7 +18,7 @@
 - [Widgets](https://consolemonster.dev/widgets/index.md): Rendered widgets with matching C# and PowerShell source.
 - [Tables](https://consolemonster.dev/tables/index.md): Width negotiation, cards, presenters and totals.
 - [Live dashboards](https://consolemonster.dev/live/index.md): Recorded dashboard runs and playback.
-- [Interactive screens](https://consolemonster.dev/interactive/index.md): Prompts, menus, forms and grids.
+- [Interactive screens](https://consolemonster.dev/interactive/index.md): Prompts, menus, forms, grids and apps built from panes, charts and folding sections.
 - [PowerShell](https://consolemonster.dev/powershell/index.md): Module examples and real console output.
 - [Live runs](https://consolemonster.dev/docs/live-runs/index.md): Invoke-ConsoleRun in parallel, Watch-Console and Invoke-ConsolePester, recorded.
 - [Help, errors and progress](https://consolemonster.dev/docs/help-and-defaults/index.md): Show-ConsoleHelp, the error view and the progress area.

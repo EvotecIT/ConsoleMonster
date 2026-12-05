@@ -1,0 +1,19 @@
+{{~ ## One interactive story: its recording with the keys that drove it, beside the program in PowerShell, C# and C# fluent.
+     Set story to an entry of data.interactive.stories before including it. ## ~}}
+  <section class="cm-showcase cm-story" id="{{ story.id }}" aria-labelledby="{{ story.id }}-title">
+    <div class="cm-showcase__head">
+      <h3 id="{{ story.id }}-title">{{ story.title }}</h3>
+      <p>{{ story.summary }}</p>
+    </div>
+    <div class="cm-story__body">
+      <div class="cm-story__screen">
+        {{~ player_data = story.player; player_title = story.title; player_meta = [story.player.w + "×" + story.player.h, "24-bit", "Full"]; player_label = story.title + ", driven by scripted input"; player_class = null; player_autoplay = false ~}}
+        {{ include "player" }}
+        <p class="cm-story__keys"><span>Input</span> <code>{{ story.keys | html.escape }}</code></p>
+      </div>
+      <div class="cm-story__code">
+        {{~ style_entry = story ~}}{{ include "source-styles" }}
+        {{~ if story.parity ~}}<p class="cm-story__parity">PowerShell 7 draws the same screens for the same keys.</p>{{~ end ~}}
+      </div>
+    </div>
+  </section>

@@ -176,6 +176,12 @@
 .cm-story__keys span { font-family: var(--cm-mono); font-weight: 600; color: var(--cm-ink-2); margin-right: 6px; }
 .cm-story__keys code { font-size: 12.5px; color: var(--cm-ink); }
 @media (max-width: 1080px) { .cm-story__body { grid-template-columns: minmax(0, 1fr); } }
+.cm-story-group { display: grid; gap: var(--cm-space-6); padding-top: var(--cm-section); scroll-margin-top: var(--cm-space-6); }
+.cm-story-group > .cm-showcase { margin-bottom: 0; }
+.cm-story-group__head { display: grid; gap: 10px; max-width: 72ch; padding-bottom: var(--cm-space-3); border-bottom: 1px solid var(--cm-line); }
+.cm-story-group__head h2 { font-size: clamp(28px, 3vw, 38px); font-weight: 700; }
+.cm-story-group__head p { margin: 0; color: var(--cm-ink-2); }
+.cm-story-group .cm-showcase__head h3 { font-family: var(--cm-display); font-size: clamp(20px, 2.2vw, 26px); font-weight: 700; }
 
 /* PowerShell page. */
 .cm-quad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--cm-space-5); }
@@ -270,8 +276,8 @@ html:not(.cm-js) .cm-try__scenarios { display: none; }
 .cm-demos code { display: block; padding-top: var(--cm-space-2); border-top: 1px solid var(--cm-line); font-size: 12.5px; color: var(--cm-muted); overflow-wrap: anywhere; }
 
 /* Without JavaScript the switch cannot work: every path and source panel shows, one under the other. */
-html:not(.cm-js) .cm-paths [role="tabpanel"][hidden], html:not(.cm-js) .cm-demo [role="tabpanel"][hidden], html:not(.cm-js) .cm-prompt-shells [role="tabpanel"][hidden] { display: grid !important; gap: var(--cm-space-3); margin-top: var(--cm-space-6); }
-html:not(.cm-js) .cm-paths [role="tablist"], html:not(.cm-js) .cm-demo [role="tablist"], html:not(.cm-js) .cm-prompt-shells [role="tablist"] { display: none; }
+html:not(.cm-js) .cm-paths [role="tabpanel"][hidden], html:not(.cm-js) .cm-demo [role="tabpanel"][hidden], html:not(.cm-js) .cm-prompt-shells [role="tabpanel"][hidden], html:not(.cm-js) .cm-parts [role="tabpanel"][hidden] { display: grid !important; gap: var(--cm-space-3); margin-top: var(--cm-space-6); }
+html:not(.cm-js) .cm-paths [role="tablist"], html:not(.cm-js) .cm-demo [role="tablist"], html:not(.cm-js) .cm-prompt-shells [role="tablist"], html:not(.cm-js) .cm-parts [role="tablist"] { display: none; }
 
 /* Chapter marks under a replay's position bar (player.js markers). */
 .cm-replay .cm-controls .cm-track { position: relative; display: flex; align-items: center; flex: 1; min-width: 0; }
