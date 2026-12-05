@@ -90,6 +90,8 @@ namespace ConsoleMonster.Interactive {
             }
         }
 
+        internal void RefreshModel(RenderContext context) => _page.Refresh(context);
+
         internal IWidget BuildEmbedded(ViewFrame frame, bool focused) {
             Labels = PromptLabels.For(frame.Context.Profile.Language);
             _embeddedFocused = focused;
@@ -110,6 +112,8 @@ namespace ConsoleMonster.Interactive {
         internal bool EmbeddedTakes(KeyChord chord) =>
             TakesEditingKey(chord) || EmbeddedBindings().Exists(binding => binding.Binds(chord));
 
+        internal void CloseFind() { if (_find.Open) { _find.Close(true); } }
+
         internal void CancelDrag() => ((IAppInputContainer)_splitter).HandleContainerInput(InputEvent.Focus(false), null);
 
         internal List<KeyBinding> EmbeddedBindings() {
@@ -122,7 +126,7 @@ namespace ConsoleMonster.Interactive {
             _modals.RemoveAll(m => m.IsClosed);
             int previousWidth = _docWidth, previousRows = _pageRows;
             ReadingPosition? reading = _embedded && _outlinePage != null ? Reading() : (ReadingPosition?)null;
-            _page.Refresh(frame.Context);
+            RefreshModel(frame.Context);
             Rows rows = new Rows();
             bool showFind = _find.Open && (!_embedded || _embeddedFocused);
             bool showToast = _embedded && CurrentToast != null;
@@ -244,7 +248,7 @@ namespace ConsoleMonster.Interactive {
                 bindings.Add(new KeyBinding(Labels.KeyResize, () => Resize(-0.03), new KeyChord(ConsoleKey.LeftArrow, KeyModifiers.Control | KeyModifiers.Shift)) { KeyText = "ctrl+shift+←/→", Order = 60, InFooter = _embedded });
                 bindings.Add(new KeyBinding(string.Empty, () => Resize(0.03), new KeyChord(ConsoleKey.RightArrow, KeyModifiers.Control | KeyModifiers.Shift)) { InFooter = false });
             }
-            if (_find.Active) { bindings.Add(new KeyBinding(string.Empty, () => _find.Close(false), new KeyChord(ConsoleKey.Escape)) { InFooter = false }); }
+            if (_find.Active) { bindings.Add(new KeyBinding(string.Empty, _find.Clear, new KeyChord(ConsoleKey.Escape)) { InFooter = false }); }
             if (!_embedded) {
                 bindings.Add(new KeyBinding(Labels.KeyClose, () => IsDone = true, new KeyChord(ConsoleKey.Escape), new KeyChord('q')) { KeyText = "esc/q", Order = 22 });
                 bindings.Add(HelpBinding());
@@ -260,7 +264,7 @@ namespace ConsoleMonster.Interactive {
                 case FindKey.Edited: Search(); return true;
                 case FindKey.Next: StepMatch(1); return true;
                 case FindKey.Previous: StepMatch(-1); return true;
-                case FindKey.Closed: _find.Close(true); return true;
+                case FindKey.Closed: CloseFind(); return true;
                 case FindKey.Kept: return true;
                 default: return !_embedded && input.Kind == InputEventKind.Key && !input.Is(ConsoleKey.UpArrow) && !input.Is(ConsoleKey.DownArrow) && !input.Is(ConsoleKey.PageUp) && !input.Is(ConsoleKey.PageDown);
             }

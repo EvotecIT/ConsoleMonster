@@ -34,11 +34,13 @@ namespace ConsoleMonster.Interactive {
         private bool _containerCapture;
         private readonly ClickCounter _clicks = new ClickCounter();
         private volatile bool _tooSmall;
+        private bool _modalActive;
         private AppScreens? _screens;
         private readonly AppKeyMap _keys;
         private readonly AppOverlay _overlay;
         private readonly FooterBar? _defaultFooter;
         private readonly List<ILinkedSelection> _linked = new List<ILinkedSelection>();
+        private readonly List<DocumentViewer> _documentViewers = new List<DocumentViewer>();
         // The control whose selection is being written to state: it already shows it, so it does not follow its own write.
         private ILinkedSelection? _sharing;
         // Keys written while one input event is handled, including by the control's own Changed handlers: a selection
@@ -63,6 +65,10 @@ namespace ConsoleMonster.Interactive {
                 _actions = new AppCommandHost(commands, () => options?.CaptureSelection(_state) ?? Array.Empty<object?>(), PromptLabels.For(context.Profile.Language), cancellationToken, dispatcher: options?.Dispatcher, actionClock: actionClock, keys: _options.Keys, dialogs: _options.Dialogs, actions: _options.Actions);
                 foreach (InputControl control in _focus.Controls) {
                     _inputs.Add(control.Key, control);
+                    if (control is DocumentViewer viewer) {
+                        viewer.InitializeLayoutValue(context);
+                        _documentViewers.Add(viewer);
+                    }
                     state[control.Key] = control.CurrentValue;
                     control.ValueCommitted += Commit;
                     control.Invalidated += Invalidate;
@@ -99,6 +105,12 @@ namespace ConsoleMonster.Interactive {
         internal FocusManager Focus => _focus;
 
         internal CellBuffer PrepareFrame(int width, int height) => Rendering.FrameComposer.Compose(Root, width, height, _context);
+
+        internal bool CommitLayoutValues() {
+            bool changed = false;
+            foreach (DocumentViewer viewer in _documentViewers) { changed |= viewer.CommitLayoutValue(); }
+            return changed;
+        }
 
         internal void Handle(InputEvent input, bool mouse) {
             bool reachedKeys = false;
@@ -237,10 +249,17 @@ namespace ConsoleMonster.Interactive {
 
         private bool ResizeKeyClaimed(KeyChord chord) => _keys.Claims(chord) || HostFirst().Contains(chord) || Equals(_options.Keys.Exit, chord);
 
-        internal void Refresh(LiveSession? session) {
+        internal void Refresh(LiveSession? session, bool processEvents = false) {
+            if (CommitLayoutValues() || processEvents) { _options.ProcessEvents?.Invoke(_state); }
             if (_actions.Poll()) { Invalidate(); }
             if (_overlay.Expire()) { Invalidate(); }
             if (session != null) { _session = session; }
+            bool modal = _actions.HasModal;
+            if (modal != _modalActive) {
+                _modalActive = modal;
+                if (modal) { _focus.Current?.CloseFind(); }
+                Invalidate();
+            }
             if (Interlocked.Exchange(ref _dirty, 0) == 0) { return; }
             _screens?.ApplyRequested();
             // Bindings on screens that are not shown are rebuilt when their screen opens.

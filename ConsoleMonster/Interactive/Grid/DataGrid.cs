@@ -183,11 +183,13 @@ namespace ConsoleMonster.Interactive {
         protected override object? ReadValueCore() => SelectionCore();
         /// <inheritdoc />
         protected override Size MeasureContent(Constraints constraints, RenderContext context) => new Size(constraints.MaxWidth, Math.Min(constraints.MaxHeight, Math.Max(1, Height)));
+        internal override void CloseFindCore() => _find.Close();
+
         internal override bool TakesEditingKey(KeyChord chord) => Read(() => _find.TakesEditingKey(chord));
 
         internal override bool Takes(KeyChord chord, RenderContext context) => Read(() => {
             if (_find.Open) { return _find.TakesEditingKey(chord); }
-            if (_find.Takes(chord)) { return true; }
+            if (_find.Takes(chord, QuickSearch)) { return true; }
             switch (chord.Key) {
                 case ConsoleKey.UpArrow: case ConsoleKey.DownArrow: case ConsoleKey.PageUp: case ConsoleKey.PageDown: case ConsoleKey.Home: case ConsoleKey.End:
                     return true;
@@ -202,7 +204,7 @@ namespace ConsoleMonster.Interactive {
         // Sorting is the keyboard path of a header click, so the app footer lists it.
         internal override void AddOwnKeys(List<KeyBinding> keys, RenderContext context) {
             PromptLabels labels = PromptLabels.For(context.Profile.Language);
-            if (Read(() => _find.AddKeys(keys, labels))) { return; }
+            if (Read(() => _find.AddKeys(keys, labels, QuickSearch))) { return; }
             keys.Add(new KeyBinding(labels.KeySort, () => { }, new KeyChord(ConsoleKey.F3)) { KeyText = "f3", Order = 32 });
             keys.Add(new KeyBinding(string.Empty, () => { }, new KeyChord(ConsoleKey.F3, KeyModifiers.Shift)) { InFooter = false });
             keys.Add(new KeyBinding(labels.KeyOrder, () => { }, new KeyChord(ConsoleKey.F4)) { KeyText = "f4", Order = 33, InFooter = false });

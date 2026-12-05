@@ -89,7 +89,9 @@ New-ConsoleBinding -Content {
 
 ### DocumentViewer
 
-Put a runbook, release notes or a settings guide next to the controls that use it. The viewer keeps the current heading path pinned while you read. Its outline appears beside the text when there is room. Press Alt+Down or Alt+Up to move between panes, and Tab to move to the next control in the app. Use Left/Right to fold or unfold a heading, or click it. With named parts, use the number keys or click a tab. When the tab strip has focus, Left/Right moves through every part. Use `[` and `]` to select anchor links, Enter to follow them, and Alt+Left/Right to retrace the visit.
+Put a runbook, release notes or a settings guide next to the controls that use it. The viewer keeps the current heading path pinned while you read. Its outline appears beside the text when there is room. Press Alt+Down or Alt+Up to move between panes, and Tab to move to the next control in the app. In macOS Terminal, turn on **Use Option as Meta key** for your profile to send Alt+Up and Alt+Down. [Apple Terminal profile settings](https://support.apple.com/guide/terminal/trmlkbrd/mac)
+
+Use Left/Right to fold or unfold a heading, or click it. With named parts, use the number keys or click a tab. When the tab strip has focus, Left/Right moves through every part. Use `[` and `]` to select anchor links, Enter to follow them, and Alt+Left/Right to retrace the visit.
 
 ```powershell
 Show-ConsoleApp -Content {
@@ -114,7 +116,9 @@ Show-ConsoleApp -Content {
 }
 ```
 
-For grids and selectors, opt in with `New-ConsoleDataGrid -Find`, `New-ConsoleSelect -Find` (also with `-Multiple`), or `New-ConsoleTreeSelect -Find`. Set `Find = true` on the C# controls or their fluent definitions. Use `/` or Ctrl+F to open the bar, Enter or Shift+Enter to jump, Escape to close, and `n` or `N` to repeat. While a query is retained, `n` and `N` repeat it. Press Escape again to clear the query and return those keys to normal typing. Each matching row counts once. Grid find uses displayed cell text in shown columns. Choice find searches visible items by label, badge or description and moves the highlight without committing a choice. Tree find searches the names and displayed values of the nodes in the current filtered, expanded view. The document viewer also supports `/`, Ctrl+F, and repeating a search after closing its find bar.
+For grids and selectors, opt in with `New-ConsoleDataGrid -Find`, `New-ConsoleSelect -Find` (also with `-Multiple`), or `New-ConsoleTreeSelect -Find`. Set `Find = true` on the C# controls or their fluent definitions. Use `/` or Ctrl+F to open the bar and Enter or Shift+Enter to move between matches. Escape or moving focus closes the bar. A second Escape clears the query. Typing clears the retained query and goes to the control's quick search, filter or hotkeys. In a grid with quick search disabled (`-NoQuickSearch` or `QuickSearch = false`), or in the document viewer, `n` and `N` repeat the retained query.
+
+Each matching row counts once. Grid find searches every column configured to be shown, including columns clipped by the terminal width. Choice find searches enabled, visible items by label, badge or description and moves the highlight without committing a choice. Tree find searches names and displayed values in the current filtered, expanded view.
 
 Inside `Show-ConsoleApp` content, `New-ConsoleLogRegion` makes the retained, scrollable log (`LogViewport` in C#, `Ui.LogViewport()` in fluent C#), and `Write-ConsoleLogEntry -WidgetId deploy.log` adds lines while the app runs. `Watch-ConsoleLog` and a multiline text input (`New-ConsoleTextInput -Multiline`) have the same find bar.
 

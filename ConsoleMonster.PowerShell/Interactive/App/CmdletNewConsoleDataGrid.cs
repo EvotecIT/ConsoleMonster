@@ -61,7 +61,7 @@ namespace ConsoleMonster.PowerShell {
         public SwitchParameter NoQuickSearch { get; set; }
         /// <summary><para type="description">The state key shared with linked controls (New-ConsoleChartView, New-ConsoleSelect, another grid): the selected row's position in the listing. A position it cannot show is ignored.</para></summary>
         [Parameter] public string? LinkKey { get; set; }
-        /// <summary><para type="description">Enables the find bar on / and Ctrl+F. Escape closes it; n and N repeat the search.</para></summary>
+        /// <summary><para type="description">Enables the find bar on / and Ctrl+F. Enter and Shift+Enter move through matches. Escape closes the bar. Typing starts a quick search, or n and N repeat find when quick search is disabled.</para></summary>
         [Parameter, PSDefaultValue(Help = "$false")]
         public SwitchParameter Find { get; set; }
         /// <inheritdoc />

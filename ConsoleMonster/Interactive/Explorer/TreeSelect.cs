@@ -72,7 +72,7 @@ namespace ConsoleMonster.Interactive {
         }
         /// <inheritdoc />
         protected override bool HandleInputCore(InputEvent input, RenderContext context) {
-            if (Find && _find.Handle(input, _visible.Count, _cursor, MatchesFind, index => _cursor = index)) { return true; }
+            if (Find && _find.Handle(input, _visible.Count, _cursor, MatchesFind, index => _cursor = index, typeAhead: true)) { return true; }
             if (_find.Open) { return false; }
             if (input.Is(ConsoleKey.UpArrow)) { MoveCore(-1); }
             else if (input.Is(ConsoleKey.DownArrow)) { MoveCore(1); }
@@ -87,11 +87,13 @@ namespace ConsoleMonster.Interactive {
             else { return false; }
             return true;
         }
+        internal override void CloseFindCore() => _find.Close();
+
         internal override bool TakesEditingKey(KeyChord chord) => Read(() => _find.TakesEditingKey(chord));
 
         internal override bool Takes(KeyChord chord, RenderContext context) => Read(() => {
             if (_find.Open) { return _find.TakesEditingKey(chord); }
-            if (LineEditor.Takes(chord) || _find.Takes(chord)) { return true; }
+            if (LineEditor.Takes(chord) || _find.Takes(chord, typeAhead: true)) { return true; }
             switch (chord.Key) {
                 case ConsoleKey.UpArrow: case ConsoleKey.DownArrow: case ConsoleKey.PageUp: case ConsoleKey.PageDown: case ConsoleKey.Enter:
                     return true;
@@ -110,7 +112,7 @@ namespace ConsoleMonster.Interactive {
         internal override bool OpensOnDoubleClick => true;
 
         internal override void AddOwnKeys(List<KeyBinding> keys, RenderContext context) =>
-            Read(() => _find.AddKeys(keys, PromptLabels.For(context.Profile.Language)));
+            Read(() => _find.AddKeys(keys, PromptLabels.For(context.Profile.Language), typeAhead: true));
 
         private bool MatchesFind(int index, string query) {
             ExplorerNode node = _visible[index].Node;

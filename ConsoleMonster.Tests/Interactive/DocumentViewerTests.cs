@@ -342,13 +342,28 @@ namespace ConsoleMonster.Tests.Interactive {
             Assert.Equal(lastHeading, viewer.SectionTitle);
         }
 
-        [Fact]
-        public void EmbeddedLinksPreferTheirOwnTabWhenHeadingsHaveTheSameAnchor() {
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void LinksPreferTheirOwnTabWhenHeadingsHaveTheSameAnchor(bool embedded) {
             var first = new MarkdownView().Heading(RichText.Plain("Setup"));
             var second = new MarkdownView()
                 .Heading(RichText.Plain("Overview"))
                 .Paragraph(new RichTextBuilder().AppendLink("Local setup", "#setup").Build())
                 .Heading(RichText.Plain("Setup"), 2);
+            if (!embedded) {
+                var model = new DocumentModel("Runbook");
+                model.Parts.Add(DocumentModel.From(first, "Server", Context, false)!.Parts[0]);
+                model.Parts.Add(DocumentModel.From(second, "Client", Context, false)!.Parts[0]);
+                var pager = new DocumentView(first, "Runbook", model, PromptLabels.Default);
+                Draw(pager);
+                Type(pager, "2");
+                Draw(pager);
+                Type(pager, "]");
+                Press(pager, ConsoleKey.Enter);
+                Assert.Contains("Client › Overview › Setup", Draw(pager));
+                return;
+            }
             var viewer = new DocumentViewer("doc", new[] {
                 new DocumentViewerPart("Server", first), new DocumentViewerPart("Client", second)
             });
@@ -361,6 +376,169 @@ namespace ConsoleMonster.Tests.Interactive {
             string frame = app.PrepareFrame(100, 24).ToPlainText();
             Assert.Contains("Client › Overview › Setup", frame);
             Assert.Equal("Setup", viewer.SectionTitle);
+        }
+
+        [Fact]
+        public void EmbeddedFindKeepsControlFAndUsesThreeEscapesToExit() {
+            var viewer = new DocumentViewer("Runbook", Guide());
+            var state = new AppState();
+            var options = new ConsoleAppOptions();
+            int appSearches = 0;
+            var controlF = new KeyChord(ConsoleKey.F, KeyModifiers.Control);
+            options.KeyBindings.Add(new KeyBinding("App search", () => appSearches++, controlF));
+            using var app = new AppController(viewer, state, Context, 60, options);
+            app.PrepareFrame(100, 24);
+
+            SendEmbedded(app, InputEvent.Character('/'));
+            Assert.Contains("of 20", SendEmbedded(app, InputEvent.Paste("windows line")));
+            Assert.Contains("of 20", SendEmbedded(app, InputEvent.Press(ConsoleKey.F, KeyModifiers.Control)));
+            Assert.Equal(0, appSearches);
+            Assert.DoesNotContain("of 20", SendEmbedded(app, InputEvent.Press(ConsoleKey.Escape)));
+            Assert.False(state.ExitRequested);
+            Assert.Contains("of 20", SendEmbedded(app, InputEvent.Character('/')));
+            SendEmbedded(app, InputEvent.Press(ConsoleKey.Escape));
+            SendEmbedded(app, InputEvent.Press(ConsoleKey.Escape));
+            Assert.False(state.ExitRequested);
+            Assert.DoesNotContain("of 20", SendEmbedded(app, InputEvent.Character('/')));
+            SendEmbedded(app, InputEvent.Paste("install line"));
+            SendEmbedded(app, InputEvent.Press(ConsoleKey.Escape));
+            SendEmbedded(app, InputEvent.Press(ConsoleKey.Escape));
+            SendEmbedded(app, InputEvent.Press(ConsoleKey.Escape));
+            Assert.True(state.ExitRequested);
+        }
+
+        [Fact]
+        public void TabReturnsToTheEmbeddedViewerWithItsFindBarClosed() {
+            var viewer = new DocumentViewer("Runbook", Guide()) { Height = 14 };
+            var next = new TextInput("Endpoint");
+            using var app = new AppController(new Rows(viewer, next), new AppState(), Context, 60);
+            app.PrepareFrame(100, 24);
+
+            SendEmbedded(app, InputEvent.Character('/'));
+            Assert.Contains("of 20", SendEmbedded(app, InputEvent.Paste("windows line")));
+            SendEmbedded(app, InputEvent.Press(ConsoleKey.Tab));
+            Assert.Same(next, app.Focus.Current);
+            string returned = SendEmbedded(app, InputEvent.Press(ConsoleKey.Tab, KeyModifiers.Shift));
+            Assert.Same(viewer, app.Focus.Current);
+            Assert.DoesNotContain("of 20", returned);
+            Assert.Contains("of 20", SendEmbedded(app, InputEvent.Character('/')));
+        }
+
+        [Fact]
+        public void EmbeddedWheelUsesTheTextPaneAndLeavesTheTabStripAlone() {
+            var viewer = new DocumentViewer("Runbook", new[] {
+                new DocumentViewerPart("Procedures", Guide()),
+                new DocumentViewerPart("Notes", TextBlock.Plain("Small print"))
+            });
+            using var app = new AppController(viewer, new AppState(), Context, 60);
+            string initial = app.PrepareFrame(100, 24).ToPlainText();
+            string[] rows = Rows(initial);
+            int strip = Array.FindIndex(rows, row => row.Contains("Procedures") && row.Contains("Notes"));
+            int body = Array.FindIndex(rows, row => row.Contains("Read this first."));
+            Assert.True(strip >= 0);
+            Assert.True(body > strip);
+
+            string outside = SendEmbedded(app, InputEvent.Pointer(25, strip, MouseAction.Wheel, wheelDelta: -120));
+            Assert.Contains("Read this first.", outside);
+            Assert.Equal("Guide", viewer.SectionTitle);
+            int column = rows[body].IndexOf("Read this first.", StringComparison.Ordinal);
+            string inside = SendEmbedded(app, InputEvent.Pointer(column, body, MouseAction.Wheel, wheelDelta: -120));
+            Assert.DoesNotContain("Read this first.", inside);
+            Assert.Equal("Install", viewer.SectionTitle);
+        }
+
+        [Fact]
+        public void ADialogClosesFindAndReturnsFocusToTheViewer() {
+            var viewer = new DocumentViewer("Runbook", Guide());
+            var dialogs = new AppDialogs();
+            var options = new ConsoleAppOptions { Dialogs = dialogs };
+            options.KeyBindings.Add(new KeyBinding("Options", () =>
+                dialogs.Show(new FormDialog<bool>("Options", TextBlock.Plain("Dialog body"), _ => true), _ => { }),
+                new KeyChord(ConsoleKey.F2)));
+            using var app = new AppController(viewer, new AppState(), Context, 60, options);
+            app.PrepareFrame(100, 24);
+
+            SendEmbedded(app, InputEvent.Character('/'));
+            Assert.Contains("of 20", SendEmbedded(app, InputEvent.Paste("windows line")));
+            Assert.Contains("Dialog body", SendEmbedded(app, InputEvent.Press(ConsoleKey.F2)));
+            Assert.DoesNotContain("of 20", SendEmbedded(app, InputEvent.Press(ConsoleKey.Escape)));
+            Assert.Same(viewer, app.Focus.Current);
+        }
+
+        [Fact]
+        public void SnapshotBindingsUseTheHeadingFromTheInitialLayout() {
+            var topic = new HelpTopic(string.Empty);
+            topic.Examples.Add(new HelpExample("Deploy", "Invoke-Deploy"));
+            var viewer = new DocumentViewer("Runbook", new HelpView(topic));
+            topic.Examples[0] = new HelpExample("Roll back", "Undo-Deploy");
+
+            var summary = new AppBinding(state => TextBlock.Plain("Reading: " + state.Get<string>("Runbook")));
+            ConsoleAppOptions options = App.AppTestHarness.Options("Escape", out ScreenCapture capture);
+            options.Interactive!.Mode = InteractionMode.Snapshot;
+            AppState state = ConsoleApp.Run(new Rows(viewer, summary), options: options);
+            Assert.Equal("1. Roll back", state["Runbook"]);
+            Assert.Contains("Reading: 1. Roll back", Assert.Single(capture.Frames).ToPlainText());
+        }
+
+        [Fact]
+        public void ADialogAcceptsTheHeadingItIsDisplayingAfterARebuild() {
+            var topic = new HelpTopic(string.Empty);
+            topic.Examples.Add(new HelpExample("Deploy", "Invoke-Deploy"));
+            var viewer = new DocumentViewer("Runbook", new HelpView(topic));
+            var dialog = new FormDialog<string>("Runbook", viewer, state => state.Get<string>("Runbook"));
+            var dialogs = new AppDialogs();
+            DialogResult<string>? result = null;
+            var options = new ConsoleAppOptions { Dialogs = dialogs };
+            options.KeyBindings.Add(new KeyBinding("Read", () => dialogs.Show(dialog, answer => result = answer), new KeyChord(ConsoleKey.F2)));
+            using var app = new AppController(new TextInput("Endpoint"), new AppState(), Context, 60, options);
+
+            app.PrepareFrame(100, 24);
+            Assert.Contains("1. Deploy", SendEmbedded(app, InputEvent.Press(ConsoleKey.F2)));
+            topic.Examples[0] = new HelpExample("Roll back", "Undo-Deploy");
+            var context = new RenderContext(Context.Profile, Theme.Light);
+            Assert.Contains("1. Roll back", FrameComposer.Compose(app.Root, 100, 24, context).ToPlainText());
+            app.Handle(InputEvent.Press(ConsoleKey.Enter, KeyModifiers.Control), true);
+
+            Assert.NotNull(result);
+            Assert.Equal("1. Roll back", result!.Value);
+        }
+
+        [Fact]
+        public void AModelRebuildPublishesTheHeadingOnTheAppThread() {
+            var topic = new HelpTopic(string.Empty);
+            topic.Examples.Add(new HelpExample("Deploy", "Invoke-Deploy"));
+            var viewer = new DocumentViewer("Runbook", new HelpView(topic));
+            var state = new AppState();
+            var changes = new System.Collections.Generic.List<object?>();
+            viewer.Changed += (_, change) => changes.Add(change.Value);
+            using var app = new AppController(viewer, state, Context, 60);
+            app.PrepareFrame(100, 24);
+            Assert.Equal("1. Deploy", state["Runbook"]);
+
+            // A new theme rebuilds the model on the renderer. Only the app dispatch publishes values.
+            topic.Examples[0] = new HelpExample("Roll back", "Undo-Deploy");
+            var context = new RenderContext(Context.Profile, Theme.Light);
+            string rebuilt = FrameComposer.Compose(app.Root, 100, 24, context).ToPlainText();
+            Assert.Contains("1. Roll back", rebuilt);
+            Assert.Equal("1. Roll back", viewer.SectionTitle);
+            Assert.Empty(changes);
+            app.Refresh(null);
+            Assert.Equal("1. Roll back", viewer.CurrentValue);
+            Assert.Equal("1. Roll back", state["Runbook"]);
+            Assert.Equal(new object?[] { "1. Roll back" }, changes);
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("  ")]
+        public void DocumentPartsRequireANonBlankTitle(string title) {
+            Assert.Throws<ArgumentException>("title", () => new DocumentViewerPart(title, TextBlock.Plain("Notes")));
+        }
+
+        private static string SendEmbedded(AppController app, InputEvent input) {
+            app.Handle(input, true);
+            app.Refresh(null);
+            return app.PrepareFrame(100, 24).ToPlainText();
         }
 
         [Fact]

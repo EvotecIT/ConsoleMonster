@@ -121,7 +121,7 @@ Accept wildcard characters: False
 ```
 
 ### -Find
-Enables the find bar on / and Ctrl+F. Escape closes it; n and N repeat the search.
+Enables the find bar on / and Ctrl+F. Enter and Shift+Enter move through matches. Escape closes the bar and typing resumes the choice filter and hotkeys.
 
 ```yaml
 Type: SwitchParameter

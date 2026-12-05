@@ -8,7 +8,9 @@ namespace ConsoleMonster.Interactive {
         /// <param name="title">The visible tab title.</param>
         /// <param name="widget">The content to browse.</param>
         public DocumentViewerPart(string title, IWidget widget) {
-            Title = title ?? throw new ArgumentNullException(nameof(title));
+            if (title == null) { throw new ArgumentNullException(nameof(title)); }
+            if (string.IsNullOrWhiteSpace(title)) { throw new ArgumentException("Supply a title for the document part.", nameof(title)); }
+            Title = title;
             Widget = widget ?? throw new ArgumentNullException(nameof(widget));
         }
 

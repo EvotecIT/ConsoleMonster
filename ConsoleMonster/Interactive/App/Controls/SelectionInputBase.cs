@@ -132,7 +132,7 @@ namespace ConsoleMonster.Interactive {
         protected override bool HandleInputCore(InputEvent input, RenderContext context) {
             Configure(context);
             if (Find && (!Dropdown || _open || CollectionFind.IsOpenKey(input))
-                && _find.Handle(input, _list.FindRowCount, _list.FindCursor, _list.MatchesFind, _list.FocusFindRow)) {
+                && _find.Handle(input, _list.FindRowCount, _list.FindCursor, _list.MatchesFind, _list.FocusFindRow, typeAhead: true)) {
                 if (Dropdown) { _open = true; }
                 _pane.InvalidatePreview();
                 return true;
@@ -190,14 +190,15 @@ namespace ConsoleMonster.Interactive {
             return _open && Point(input);
         }
 
-        internal override void ClosePopupCore() { _open = false; _find.Close(); CancelPointer(); }
+        internal override void ClosePopupCore() { _open = false; CloseFindCore(); CancelPointer(); }
+        internal override void CloseFindCore() => _find.Close();
 
         internal override bool TakesEditingKey(KeyChord chord) => Read(() => _find.TakesEditingKey(chord));
 
         internal override bool Takes(KeyChord chord, RenderContext context) => Read(() => {
             Configure(context);
             if (_find.Open) { return _find.TakesEditingKey(chord); }
-            if (_find.Takes(chord) && (!Dropdown || _open || CollectionFind.IsOpenKey(chord))) { return true; }
+            if (_find.Takes(chord, typeAhead: true) && (!Dropdown || _open || CollectionFind.IsOpenKey(chord))) { return true; }
             bool plain = chord.Modifiers == KeyModifiers.None;
             if (Dropdown && !_open) {
                 return plain && (chord.Key == ConsoleKey.Enter || chord.Key == ConsoleKey.Spacebar || chord.Key == ConsoleKey.DownArrow)
@@ -212,7 +213,7 @@ namespace ConsoleMonster.Interactive {
         });
         internal override void AddOwnKeys(List<KeyBinding> keys, RenderContext context) {
             PromptLabels labels = PromptLabels.For(context.Profile.Language);
-            if (Read(() => _find.AddKeys(keys, labels, repeat: !Dropdown || _open)) || !Dropdown) { return; }
+            if (Read(() => _find.AddKeys(keys, labels, typeAhead: true)) || !Dropdown) { return; }
             if (!Read(() => _open)) {
                 keys.Add(new KeyBinding(labels.KeyOpen, () => { }, new KeyChord(ConsoleKey.Enter), new KeyChord(ConsoleKey.Spacebar), new KeyChord(ConsoleKey.DownArrow)) { Order = 1 });
                 return;

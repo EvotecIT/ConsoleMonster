@@ -22,7 +22,7 @@ namespace ConsoleMonster.Interactive {
 
         internal static bool IsOpenKey(KeyChord chord) => chord.Equals(Slash) || chord.Equals(ControlF);
 
-        internal bool Handle(InputEvent input, int count, int cursor, Func<int, string, bool> matches, Action<int> select) {
+        internal bool Handle(InputEvent input, int count, int cursor, Func<int, string, bool> matches, Action<int> select, bool typeAhead) {
             if (!Enabled) { return false; }
             int direction = 0;
             if (_bar.Open) {
@@ -37,8 +37,12 @@ namespace ConsoleMonster.Interactive {
             } else if (IsOpenKey(input)) {
                 _bar.Start();
             } else if (_bar.Active && Escape.Matches(input)) {
-                _bar.Close(false);
+                _bar.Clear();
                 return true;
+            } else if (_bar.Active && typeAhead && (input.IsText || input.Kind == InputEventKind.Paste)) {
+                // The first keystroke of a new filter belongs to the control, even if it is n or N.
+                _bar.Clear();
+                return false;
             } else if (_bar.Active && Next.Matches(input)) {
                 direction = 1;
             } else if (_bar.Active && Previous.Matches(input)) {
@@ -55,18 +59,17 @@ namespace ConsoleMonster.Interactive {
 
         internal bool TakesEditingKey(KeyChord chord) => Open && (FindBar.TakesEditingKey(chord) || chord.Equals(ControlF));
 
-        internal bool Takes(KeyChord chord) => Enabled && (Open ? TakesEditingKey(chord)
-            : IsOpenKey(chord) || (_bar.Active && (chord.Equals(Next) || chord.Equals(Previous) || chord.Equals(Escape))));
+        internal bool Takes(KeyChord chord, bool typeAhead) => Enabled && (Open ? TakesEditingKey(chord)
+            : IsOpenKey(chord) || (_bar.Active && (chord.Equals(Escape) || !typeAhead && (chord.Equals(Next) || chord.Equals(Previous)))));
 
         // Returns whether the find editor owns the footer.
-        internal bool AddKeys(List<KeyBinding> keys, PromptLabels labels, bool repeat = true) {
+        internal bool AddKeys(List<KeyBinding> keys, PromptLabels labels, bool typeAhead) {
             if (!Enabled) { return false; }
             if (_bar.Open) { FindBar.AddKeys(keys, labels); return true; }
             keys.Add(new KeyBinding(labels.KeySearch, () => { }, Slash, ControlF) { KeyText = "/", Order = 30 });
-            if (repeat && _bar.Active) {
+            if (!typeAhead && _bar.Active) {
                 keys.Add(new KeyBinding(labels.KeyNext, () => { }, Next) { Order = 31 });
                 keys.Add(new KeyBinding(labels.KeyPrevious, () => { }, Previous) { Order = 32 });
-                keys.Add(new KeyBinding(labels.KeyClose, () => { }, Escape) { InFooter = false });
             }
             return false;
         }

@@ -158,8 +158,8 @@ namespace ConsoleMonster.Interactive {
             Row row = _rows[index];
             if (row.Kind != RowKind.Item) { return false; }
             Choice choice = _choices[row.Choice];
-            return FindBar.Contains(choice.Label, query) || FindBar.Contains(choice.Badge?.PlainText ?? string.Empty, query)
-                || FindBar.Contains(choice.Description ?? string.Empty, query);
+            return choice.IsEnabled && (FindBar.Contains(choice.Label, query) || FindBar.Contains(choice.Badge?.PlainText ?? string.Empty, query)
+                || FindBar.Contains(choice.Description ?? string.Empty, query));
         }
 
         internal void FocusFindRow(int index) {

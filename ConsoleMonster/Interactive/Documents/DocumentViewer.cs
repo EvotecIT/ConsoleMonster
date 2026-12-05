@@ -12,6 +12,7 @@ namespace ConsoleMonster.Interactive {
         private readonly DocumentView _view;
         private string? _section;
         private bool _arranged;
+        private bool _footerPending;
 
         /// <summary>Creates a viewer over a widget. A Markdown or help widget supplies its heading structure.</summary>
         /// <param name="key">The application-state key.</param>
@@ -33,7 +34,7 @@ namespace ConsoleMonster.Interactive {
         public int Height { get; set; } = 20;
 
         /// <summary>The current heading, or null in an unheaded part of the document.</summary>
-        public string? SectionTitle => Read(() => _section);
+        public string? SectionTitle => Read(() => _view.SectionTitle);
 
         /// <inheritdoc />
         protected override object? ReadValueCore() => _section;
@@ -49,11 +50,8 @@ namespace ConsoleMonster.Interactive {
                 var frame = new ViewFrame(context, region.Width, region.Height, true, context.Elapsed);
                 _view.BuildEmbedded(frame, Focused && Enabled).Render(region, context);
             }
-            if (!_arranged) {
-                _arranged = true;
-                // The first footer snapshot predates the viewer's geometry and active panes.
-                Invalidate();
-            }
+            // Let the input thread publish layout changes after releasing the render lock.
+            if (!_arranged) { _arranged = _footerPending = true; }
         }
 
         /// <inheritdoc />
@@ -62,6 +60,29 @@ namespace ConsoleMonster.Interactive {
         /// <inheritdoc />
         protected override bool HandlePointerCore(InputEvent input, RenderContext context) => Navigate(input);
 
+        // Seed the app's initial state and bindings from its actual rendering profile.
+        internal void InitializeLayoutValue(RenderContext context) => Read(() => {
+            _view.RefreshModel(context);
+            _arranged = _footerPending = false;
+            return _section = _view.SectionTitle;
+        });
+
+        // Reflow can move the reading position. Publish the layout's value on the input thread.
+        internal bool CommitLayoutValue() {
+            bool footer = Read(() => {
+                bool pending = _footerPending;
+                _footerPending = false;
+                return pending;
+            });
+            if (Read(() => _section != _view.SectionTitle)) {
+                Change(() => _section = _view.SectionTitle);
+                return true;
+            }
+            if (footer) { Invalidate(); }
+            return false;
+        }
+
+        internal override void CloseFindCore() => _view.CloseFind();
         internal override bool TakesWheel => true;
 
         internal override void CancelPointer() => _view.CancelDrag();

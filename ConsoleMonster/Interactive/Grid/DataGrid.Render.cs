@@ -36,7 +36,7 @@ namespace ConsoleMonster.Interactive {
         }
 
         private bool HandleFind(InputEvent input, RenderContext context) =>
-            _find.Handle(input, _visible.Count, _cursor, FindMatcher(context), index => _cursor = index);
+            _find.Handle(input, _visible.Count, _cursor, FindMatcher(context), index => _cursor = index, QuickSearch);
 
         private Func<int, string, bool> FindMatcher(RenderContext context) {
             List<(int Source, PresenterContext Presentation)>? shown = null;
@@ -58,19 +58,12 @@ namespace ConsoleMonster.Interactive {
 
         private List<(int Source, PresenterContext Presentation)> FindColumns(RenderContext context) {
             var result = new List<(int, PresenterContext)>();
-            List<int> shown = ShownColumns();
-            if (_page == null || !_page.WindowHeader(out _, out _, out int[] columns, out _, out _)) {
-                PresenterContext presentation = _grid.Presentation.CreateContext(context);
-                foreach (int column in shown) { result.Add((column, presentation)); }
-                return result;
-            }
-            int gutter = _grid.OutputMode == GridSelection.Multiple ? 2 : 1;
-            PresenterContext[] contexts = _page.WindowColumnContexts(context);
-            foreach (int column in columns) {
-                int index = column - gutter;
-                if (index >= 0 && index < _pageColumns.Count && shown.Contains(_pageColumns[index])) {
-                    result.Add((_pageColumns[index], contexts[column]));
-                }
+            PresenterContext fallback = _grid.Presentation.CreateContext(context);
+            PresenterContext[]? contexts = _page?.WindowColumnContexts(context);
+            int gutter = contexts?.Length - _pageColumns.Count ?? 0;
+            foreach (int column in ShownColumns()) {
+                int index = _pageColumns.IndexOf(column);
+                result.Add((column, index >= 0 && contexts != null ? contexts[index + gutter] : fallback));
             }
             return result;
         }

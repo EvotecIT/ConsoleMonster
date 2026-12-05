@@ -88,9 +88,8 @@ namespace ConsoleMonster.Interactive {
                     try {
                         AppEventLoop.Run(lease.Source, () => values.ExitRequested || !session.IsRunning, () => {
                             using IDisposable frameUpdate = session.UpdateFrame();
-                            if (!eventsProcessed) { settings.ProcessEvents?.Invoke(values); }
+                            app.Refresh(session, processEvents: !eventsProcessed);
                             eventsProcessed = false;
-                            app.Refresh(session);
                         }, input => {
                                 using IDisposable frameUpdate = session.UpdateFrame();
 
@@ -103,16 +102,16 @@ namespace ConsoleMonster.Interactive {
                                     int[] window = Volatile.Read(ref captureWindow);
                                     app.PrepareFrame(window[2], window[3]);
                                 }
+                                // A redraw can publish a different heading between keys in the same burst.
+                                if (app.CommitLayoutValues()) { settings.ProcessEvents?.Invoke(values); }
                                 app.Handle(input, pointer);
                                 // Drain pipeline-owned callbacks before another event can capture an action's selection.
-                                settings.ProcessEvents?.Invoke(values);
-                                app.Refresh(session);
+                                app.Refresh(session, processEvents: true);
                                 eventsProcessed = true;
                         }, cancellationToken, endOnInputClosed: true);
                         if (session.Failure == null) {
                             using IDisposable frameUpdate = session.UpdateFrame();
-                            if (!eventsProcessed) { settings.ProcessEvents?.Invoke(values); }
-                            app.Refresh(session);
+                            app.Refresh(session, processEvents: !eventsProcessed);
                         }
                     } finally {
                         session.Dispose();

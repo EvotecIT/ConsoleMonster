@@ -48,7 +48,7 @@ namespace ConsoleMonster.PowerShell {
         /// <summary><para type="description">Natural visible content rows.</para></summary>
         [Parameter, ValidateRange(1, 10000)] [PSDefaultValue(Help = "20")]
         public int Height { get; set; } = 20;
-        /// <summary><para type="description">Enables the find bar on / and Ctrl+F. Escape closes it; n and N repeat the search.</para></summary>
+        /// <summary><para type="description">Enables the find bar on / and Ctrl+F. Enter and Shift+Enter move through matches. Escape closes the bar and typing resumes the tree filter.</para></summary>
         [Parameter, PSDefaultValue(Help = "$false")]
         public SwitchParameter Find { get; set; }
         /// <summary><para type="description">App-state key shared by linked controls. Positions are in the expanded subtree before filtering.</para></summary>

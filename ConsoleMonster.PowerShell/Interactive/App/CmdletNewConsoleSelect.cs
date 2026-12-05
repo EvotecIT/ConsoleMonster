@@ -56,7 +56,7 @@ namespace ConsoleMonster.PowerShell {
         /// <summary><para type="description">The state key shared with linked controls (New-ConsoleDataGrid, New-ConsoleChartView, another select): the highlighted choice's position. A position it cannot show is ignored.</para></summary>
         [Parameter] public string? LinkKey { get; set; }
 
-        /// <summary><para type="description">Enables the find bar on / and Ctrl+F. Escape closes it; n and N repeat the search.</para></summary>
+        /// <summary><para type="description">Enables the find bar on / and Ctrl+F. Enter and Shift+Enter move through matches. Escape closes the bar and typing resumes the choice filter and hotkeys.</para></summary>
         [Parameter, PSDefaultValue(Help = "$false")]
         public SwitchParameter Find { get; set; }
         /// <inheritdoc />

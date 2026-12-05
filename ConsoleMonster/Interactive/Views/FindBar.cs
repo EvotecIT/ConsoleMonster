@@ -43,6 +43,11 @@ namespace ConsoleMonster.Interactive {
             if (!Active) { _matches.Clear(); Current = -1; }
         }
 
+        internal void Clear() {
+            _editor.Text = string.Empty;
+            Close(false);
+        }
+
         /// <summary>Keys while the bar is open: typing edits the query, Enter and Shift+Enter move, Escape closes.</summary>
         internal FindKey Handle(InputEvent input) {
             if (input.Is(ConsoleKey.Escape)) { return FindKey.Closed; }

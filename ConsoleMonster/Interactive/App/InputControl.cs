@@ -58,7 +58,14 @@ namespace ConsoleMonster.Interactive {
         /// <summary>Whether this control owns keyboard focus.</summary>
         public bool Focused {
             get { lock (_gate) { return _focused; } }
-            internal set { lock (_gate) { _focused = value; } Invalidate(); }
+            internal set {
+                lock (_gate) {
+                    bool blurred = _focused && !value;
+                    _focused = value;
+                    if (blurred) { CloseFindCore(); }
+                }
+                Invalidate();
+            }
         }
 
         /// <summary>Keys that apply while this control has focus. They reach the control before its own keys (so Enter can open the selected row) and feed the app footer.</summary>
@@ -178,6 +185,12 @@ namespace ConsoleMonster.Interactive {
         // Text the app footer shows while this control has focus, such as the values under a chart's crosshair.
         internal virtual StyledLine? FooterStatus(RenderContext context) => null;
 
+        internal void CloseFind() {
+            lock (_gate) { CloseFindCore(); }
+            Invalidate();
+        }
+
+        internal virtual void CloseFindCore() { }
         internal virtual void ClosePopupCore() { }
 
         /// <summary>Measures the existing control content without its border.</summary>
