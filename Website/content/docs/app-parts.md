@@ -1,10 +1,10 @@
 ---
 title: App parts, one by one
-description: Explore panes, folding sections, outlines, tabs, linked charts, trees and searchable logs in small PowerShell, C# and C# fluent apps.
+description: Explore panes, folding sections, outlines, tabs, linked charts, trees, documents and searchable logs in small PowerShell, C# and C# fluent apps.
 slug: app-parts
 order: 41
 group: apps
-summary: "Panes, folding sections, outlines, tabs, linked charts, trees and the find bar, each on its own."
+summary: "Panes, folding sections, outlines, tabs, linked charts, trees, documents and the find bar, each on its own."
 apis: [New-ConsoleSplitter, New-ConsoleAccordion, New-ConsoleCollapsible, New-ConsoleOutline, New-ConsoleBreadcrumb, New-ConsoleTabs, New-ConsoleChartView, New-ConsoleTreeSelect, New-ConsoleDocumentViewer, New-ConsoleLogRegion]
 chips: [Apps, Mouse, PowerShell, C#]
 card: app-chartview
@@ -16,7 +16,7 @@ The [incident workbench](/demos/incident-workbench/) and the other app demos are
 
 Pick a part, then a language. The frame under the code is what that program drew; the three languages draw the same cells.
 
-{{< cm-try key="parts" scenarios="Splitter:app-splitter|Accordion:app-accordion|Outline:app-outline|Tabs:app-tabs|ChartView:app-chartview|TreeSelect:tree|Find bar:app-find" project="AppParts" >}}
+{{< cm-try key="parts" scenarios="Splitter:app-splitter|Accordion:app-accordion|Outline:app-outline|Tabs:app-tabs|ChartView:app-chartview|TreeSelect:tree|DocumentViewer:app-document|Find bar:app-find" project="AppParts" >}}
 
 ## How each part works
 
@@ -91,7 +91,7 @@ New-ConsoleBinding -Content {
 
 Put a runbook, release notes or a settings guide next to the controls that use it. The viewer keeps the current heading path pinned while you read. Its outline appears beside the text when there is room. Press Alt+Down or Alt+Up to move between panes, and Tab to move to the next control in the app. In macOS Terminal, turn on **Use Option as Meta key** for your profile to send Alt+Up and Alt+Down. [Apple Terminal profile settings](https://support.apple.com/guide/terminal/trmlkbrd/mac)
 
-Use Left/Right to fold or unfold a heading, or click it. With named parts, use the number keys or click a tab. When the tab strip has focus, Left/Right moves through every part. Use `[` and `]` to select anchor links, Enter to follow them, and Alt+Left/Right to retrace the visit.
+Use Left/Right to fold or unfold a heading, or click it. With named parts, use the number keys or click a tab. When the tab strip has focus, Left/Right moves through every part. Use `[` and `]` to select anchor links, Enter to follow them, and Alt+Left/Right to retrace the visit. The frame is after Alt+Up to the outline, Down twice and Enter: the pinned path reads Service health › Verification.
 
 ```powershell
 Show-ConsoleApp -Content {

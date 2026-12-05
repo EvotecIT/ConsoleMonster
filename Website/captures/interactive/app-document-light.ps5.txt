@@ -1,0 +1,39 @@
+source 05a29965230403ee88ab77c1a7f05d87
+╭─ › On-call runbook ──────────────────────────────────────────────────────────╮
+│ ▌ Service health     │Service health                                         │
+│     Recovery         │› ▾ Service health                                     │
+│     Verification     │    Check the dashboard before restarting a node.      │
+│                      │                                                       │
+│                      │    ▾ Recovery                                         │
+│                      │      Drain traffic before restarting.                 │
+│                      │                                                       │
+│                      │    ▾ Verification                                     │
+│                      │      Wait for three consecutive healthy checks.       │
+│                      │                                                       │
+│                      │                                                       │
+│                      │                                                       │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭─ Refresh status ─────────────────────────────────────────────────────────────╮
+│  Refresh status                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+ tab next  shift+tab back  esc quit090df20d354cfce5
+╭─ › On-call runbook ──────────────────────────────────────────────────────────╮
+│   Service health     │Service health › Verification                          │
+│     Recovery         │  ▾ Service health                                     │
+│ ›   Verification     │    Check the dashboard before restarting a node.      │
+│                      │                                                       │
+│                      │    ▾ Recovery                                         │
+│                      │      Drain traffic before restarting.                 │
+│                      │                                                       │
+│                      │    ▾ Verification                                     │
+│                      │      Wait for three consecutive healthy checks.       │
+│                      │                                                       │
+│                      │                                                       │
+│                      │                                                       │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭─ Refresh status ─────────────────────────────────────────────────────────────╮
+│  Refresh status                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+ ↑↓ move  enter open  alt+↑↓ switch pane  / search  o outline  tab next
