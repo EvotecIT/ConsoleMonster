@@ -1,6 +1,6 @@
 ---
 title: Command-line tools
-description: "ConsoleMonster.Commands parses command lines with no dependency beyond ConsoleMonster: subcommands, typed options and arguments, themed help, suggestions for typos, completions and fixed exit codes. Trimming and native AOT work."
+description: "Parse command lines with ConsoleMonster.Commands: subcommands, typed options, themed help, typo suggestions and fixed exit codes. Works with native AOT."
 slug: commands
 lang: csharp
 card: commands-help

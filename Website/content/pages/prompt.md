@@ -1,9 +1,9 @@
 ---
 title: Shell prompt
-description: One themed prompt for PowerShell, bash, zsh, fish, nushell and cmd. Eight presets, shareable theme files, Git and toolchain segments, transient prompts and oh-my-posh theme import.
+description: One themed prompt for PowerShell, bash, zsh, fish, nushell and cmd, with eight presets, shareable theme files and oh-my-posh import.
 slug: prompt
 layout: page
-meta.seo_title: A themed shell prompt for PowerShell, bash, zsh and fish | ConsoleMonster
+meta.seo_title: Shell prompt for PowerShell and bash | ConsoleMonster
 ---
 
 The prompt is part of the ConsoleMonster module, so it uses the same themes, glyph tiers and colour handling as everything else it draws. Save it once from PowerShell with `Set-ConsolePrompt -Save` and `cmon` draws it in your other shells.
