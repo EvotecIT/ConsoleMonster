@@ -1,6 +1,6 @@
 ---
 title: Prompts, menus, forms and apps
-description: Questions, menus, wizards, a grid and apps built from panes, charts and folding sections, for Windows PowerShell 5.1 and PowerShell 7, by keyboard or mouse. Every screen was drawn by scripted keys and clicks.
+description: Questions, menus, wizards, a grid and apps built from panes, charts and folding sections, for PowerShell 5.1 and 7, by keyboard or mouse.
 slug: interactive
 layout: interactive
 meta.seo_title: Console prompts, menus, forms and apps | ConsoleMonster
