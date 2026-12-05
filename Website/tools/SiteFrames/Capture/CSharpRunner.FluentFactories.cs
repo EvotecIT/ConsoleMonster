@@ -54,7 +54,7 @@ namespace SiteFrames.Capture {
                 if (type.Name == "Histogram") { noun = "Chart"; }
 
                 bool options = type.Name.EndsWith("Options", StringComparison.Ordinal);
-                bool input = type.Name is "TextInput" or "Select" or "MultiSelect" or "Toggle" or "Button" or "Collapsible" or "Outline" or "Breadcrumb" or "ChartView" or "DataGrid" or "DatePicker" or "TreeSelect";
+                bool input = type.Name is "TextInput" or "Select" or "MultiSelect" or "Toggle" or "Button" or "Collapsible" or "Outline" or "Breadcrumb" or "ChartView" or "DataGrid" or "DatePicker" or "TreeSelect" or "DocumentViewer";
                 if (type.Name == "MultiSelect") { noun = "Select"; }
                 string? question = QuestionNoun(type);
                 if (question != null) { noun = question; }
@@ -220,7 +220,7 @@ namespace SiteFrames.Capture {
                 if (factory.ArgumentList.Arguments.Count > 0) {
                     return visited.WithExpression(((MemberAccessExpressionSyntax)visited.Expression).WithName(SyntaxFactory.IdentifierName(noun)));
                 }
-                bool definition = noun is "Chart" or "Progress" or "Select" or "TextInput" or "Button" or "Toggle" or "Collapsible" or "Outline" or "Breadcrumb" or "Binding" or "ChartView" or "DataGrid" or "DatePicker" or "TreeSelect";
+                bool definition = noun is "Chart" or "Progress" or "Select" or "TextInput" or "Button" or "Toggle" or "Collapsible" or "Outline" or "Breadcrumb" or "Binding" or "ChartView" or "DataGrid" or "DatePicker" or "TreeSelect" or "DocumentViewer";
                 ExpressionSyntax unwrapped = value is ParenthesizedExpressionSyntax { Expression: CastExpressionSyntax cast } ? cast.Expression : value;
                 bool endsWithBuild = unwrapped is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Build" } };
                 if (definition && !endsWithBuild) {

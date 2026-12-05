@@ -11,7 +11,7 @@ Creates an outline for Show-ConsoleApp: a list of headings to jump between, such
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-New-ConsoleOutline [-Key] <string> [-Items] <Object[]> [-SelectedIndex <int>] [-Disabled] [-TabIndex <int>] [-OnChange <scriptblock>] [<CommonParameters>]
+New-ConsoleOutline [-Key] <string> [-Items] <Object[]> [-SelectedIndex <int>] [-Disabled] [-TabIndex <int>] [-OnChange <scriptblock>] [-LinkKey <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -126,6 +126,22 @@ Possible values:
 
 Required: True
 Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -LinkKey
+App-state key shared by linked controls. It tracks the highlighted entry in declaration order; Enter still opens the entry.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

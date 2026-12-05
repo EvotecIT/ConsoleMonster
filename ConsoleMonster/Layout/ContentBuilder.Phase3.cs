@@ -16,6 +16,10 @@ namespace ConsoleMonster.Layout {
         public ContentBuilder TreeSelect(Action<TreeSelectInputOptions> configure) { var definition = Ui.TreeSelect(); configure(definition); return TreeSelect(definition); }
         /// <summary>Adds a materialized tree definition.</summary><param name="definition">The definition.</param><returns>This builder.</returns>
         public ContentBuilder TreeSelect(TreeSelectInputOptions definition) => Add(definition.Build());
+        /// <summary>Adds a configured document viewer.</summary><param name="configure">Definition settings.</param><returns>This builder.</returns>
+        public ContentBuilder DocumentViewer(Action<DocumentViewerInputOptions> configure) { var definition = Ui.DocumentViewer(); configure(definition); return DocumentViewer(definition); }
+        /// <summary>Adds a materialized document viewer definition.</summary><param name="definition">The definition.</param><returns>This builder.</returns>
+        public ContentBuilder DocumentViewer(DocumentViewerInputOptions definition) => Add(definition.Build());
         /// <summary>Adds a configured date-picker definition.</summary><param name="configure">Definition settings.</param><returns>This builder.</returns>
         public ContentBuilder DatePicker(Action<DatePickerInputOptions> configure) { var definition = Ui.DatePicker(); configure(definition); return DatePicker(definition); }
         /// <summary>Adds a materialized date-picker definition.</summary><param name="definition">The definition.</param><returns>This builder.</returns>

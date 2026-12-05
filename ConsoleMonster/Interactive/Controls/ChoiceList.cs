@@ -149,6 +149,25 @@ namespace ConsoleMonster.Interactive {
             }
         }
 
+        // The layout selection's find bar traverses the same item rows the user can navigate.
+        internal int FindRowCount { get { EnsureRows(); return _rows.Count; } }
+
+        internal int FindCursor { get { EnsureRows(); return _focus; } }
+
+        internal bool MatchesFind(int index, string query) {
+            Row row = _rows[index];
+            if (row.Kind != RowKind.Item) { return false; }
+            Choice choice = _choices[row.Choice];
+            return FindBar.Contains(choice.Label, query) || FindBar.Contains(choice.Badge?.PlainText ?? string.Empty, query)
+                || FindBar.Contains(choice.Description ?? string.Empty, query);
+        }
+
+        internal void FocusFindRow(int index) {
+            _focus = index;
+            _focusPlaced = true;
+            EnsureVisible();
+        }
+
         public bool IsFiltering => Filter.Text.Trim().Length > 0;
 
         public Choice? FocusedChoice {

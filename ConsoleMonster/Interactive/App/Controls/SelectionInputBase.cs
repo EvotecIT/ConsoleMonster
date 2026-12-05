@@ -15,6 +15,7 @@ namespace ConsoleMonster.Interactive {
         private bool _dragged;
         private Choice? _pointerOrigin;
         private bool _open;
+        private readonly CollectionFind _find = new CollectionFind();
 
         /// <summary>Creates a selection input backed by the canonical choice editor.</summary>
         /// <param name="key">The application-state key.</param>
@@ -47,6 +48,9 @@ namespace ConsoleMonster.Interactive {
         /// choosing (or Enter for several choices) closes it, and so do Escape, Tab and a click elsewhere.
         /// </summary>
         public bool Dropdown { get; set; }
+
+        /// <summary>Enables the find bar on / and Ctrl+F. Find moves the highlight and keeps committed choices.</summary>
+        public bool Find { get => _find.Enabled; set => _find.Enabled = value; }
 
         /// <summary>
         /// The frame around the control and its label. <see cref="Glyphs.BoxStyle.None"/> draws the choices alone (a dropdown
@@ -124,6 +128,13 @@ namespace ConsoleMonster.Interactive {
         /// <inheritdoc />
         protected override bool HandleInputCore(InputEvent input, RenderContext context) {
             Configure(context);
+            if (Find && (!Dropdown || _open || CollectionFind.IsOpenKey(input))
+                && _find.Handle(input, _list.FindRowCount, _list.FindCursor, _list.MatchesFind, _list.FocusFindRow)) {
+                if (Dropdown) { _open = true; }
+                _pane.InvalidatePreview();
+                return true;
+            }
+            if (_find.Open) { return false; }
             if (Dropdown && !_open) {
                 if (!input.Is(ConsoleKey.Enter) && !input.Is(ConsoleKey.Spacebar) && !input.Is(ConsoleKey.DownArrow) && !input.Is(ConsoleKey.DownArrow, KeyModifiers.Alt)) { return false; }
                 _open = true;
@@ -165,6 +176,7 @@ namespace ConsoleMonster.Interactive {
                 Rect bounds = Bounds;
                 if (input.Column < bounds.X || input.Column >= bounds.Right || input.Row < bounds.Y || input.Row >= bounds.Bottom) { return false; }
                 _open = !_open;
+                if (!_open) { _find.Close(); }
                 return true;
             }
             return Point(input);
@@ -175,10 +187,14 @@ namespace ConsoleMonster.Interactive {
             return _open && Point(input);
         }
 
-        internal override void ClosePopupCore() { _open = false; CancelPointer(); }
+        internal override void ClosePopupCore() { _open = false; _find.Close(); CancelPointer(); }
+
+        internal override bool TakesEditingKey(KeyChord chord) => Read(() => _find.TakesEditingKey(chord));
 
         internal override bool Takes(KeyChord chord, RenderContext context) => Read(() => {
             Configure(context);
+            if (_find.Open) { return _find.TakesEditingKey(chord); }
+            if (_find.Takes(chord) && (!Dropdown || _open || CollectionFind.IsOpenKey(chord))) { return true; }
             bool plain = chord.Modifiers == KeyModifiers.None;
             if (Dropdown && !_open) {
                 return plain && (chord.Key == ConsoleKey.Enter || chord.Key == ConsoleKey.Spacebar || chord.Key == ConsoleKey.DownArrow)
@@ -192,8 +208,8 @@ namespace ConsoleMonster.Interactive {
             return bindings.Exists(binding => binding.Binds(chord));
         });
         internal override void AddOwnKeys(List<KeyBinding> keys, RenderContext context) {
-            if (!Dropdown) { return; }
             PromptLabels labels = PromptLabels.For(context.Profile.Language);
+            if (Read(() => _find.AddKeys(keys, labels, repeat: !Dropdown || _open)) || !Dropdown) { return; }
             if (!Read(() => _open)) {
                 keys.Add(new KeyBinding(labels.KeyOpen, () => { }, new KeyChord(ConsoleKey.Enter), new KeyChord(ConsoleKey.Spacebar), new KeyChord(ConsoleKey.DownArrow)) { Order = 1 });
                 return;
@@ -241,7 +257,7 @@ namespace ConsoleMonster.Interactive {
             Configure(context);
             if (!Dropdown) {
                 _pane.Caret.Clear();
-                _pane.Render(region, context);
+                _pane.Render(_find.ReserveRow(region, context, Focused), context);
                 return;
             }
             DrawSummary(region, context);
@@ -264,10 +280,10 @@ namespace ConsoleMonster.Interactive {
             region.Write(Math.Max(x, region.Width - Text.DisplayWidth.Measure(mark)), 0, mark, context.Style(Focused ? Styling.ThemeToken.Accent : Styling.ThemeToken.Subtle));
         }
 
-        private void Close(bool accepted) { if (accepted) { _open = false; } }
+        private void Close(bool accepted) { if (accepted) { _open = false; if (Dropdown) { _find.Close(); } } }
 
         private void Configure(RenderContext context) {
-            if (!Focused || !Enabled) { _open = false; }
+            if (Dropdown && (!Focused || !Enabled)) { _open = false; _find.Close(); }
             _list.Labels = PromptLabels.For(context.Profile.Language);
             _list.Focused = Focused && Enabled;
             _list.Radio = Radio && !_multiple;
@@ -290,15 +306,24 @@ namespace ConsoleMonster.Interactive {
             internal Popup(SelectionInputBase owner) { _owner = owner; }
             public Size Measure(Constraints constraints, RenderContext context) => _owner.Read(() => {
                 _owner.Configure(context);
-                Size pane = _owner._pane.Measure(constraints.Shrink(4, 2), context);
-                return new Size(constraints.MaxWidth, Math.Min(constraints.MaxHeight, pane.Height + 2));
+                int chrome = _owner._find.Open ? 3 : 2;
+                Size pane = _owner._pane.Measure(constraints.Shrink(4, chrome), context);
+                return new Size(constraints.MaxWidth, Math.Min(constraints.MaxHeight, pane.Height + chrome));
             });
             public void Render(Region region, RenderContext context) => _owner.Read(() => {
                 _owner.Configure(context);
                 _owner._pane.Caret.Clear();
-                new Panel(_owner._pane) { BorderRole = Styling.ThemeToken.Accent }.Render(region, context);
+                new Panel(new PopupContent(_owner)) { BorderRole = Styling.ThemeToken.Accent }.Render(region, context);
                 return true;
             });
+        }
+
+        private sealed class PopupContent : IWidget {
+            private readonly SelectionInputBase _owner;
+            internal PopupContent(SelectionInputBase owner) { _owner = owner; }
+            public Size Measure(Constraints constraints, RenderContext context) => _owner._pane.Measure(constraints, context);
+            public void Render(Region region, RenderContext context) =>
+                _owner._pane.Render(_owner._find.ReserveRow(region, context, _owner.Focused), context);
         }
 
         private Choice? FindEnabled(object? value) {

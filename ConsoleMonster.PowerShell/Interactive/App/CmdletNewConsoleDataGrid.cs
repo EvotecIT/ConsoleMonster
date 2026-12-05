@@ -61,6 +61,9 @@ namespace ConsoleMonster.PowerShell {
         public SwitchParameter NoQuickSearch { get; set; }
         /// <summary><para type="description">The state key shared with linked controls (New-ConsoleChartView, New-ConsoleSelect, another grid): the selected row's position in the listing. A position it cannot show is ignored.</para></summary>
         [Parameter] public string? LinkKey { get; set; }
+        /// <summary><para type="description">Enables the find bar on / and Ctrl+F. Escape closes it; n and N repeat the search.</para></summary>
+        [Parameter, PSDefaultValue(Help = "$false")]
+        public SwitchParameter Find { get; set; }
         /// <inheritdoc />
         protected override void EndProcessing() {
             Grid grid = Grid;
@@ -68,7 +71,7 @@ namespace ConsoleMonster.PowerShell {
                 grid = new Grid(Label ?? Key);
                 PSGridListing.Build(InputObject.Where(item => item != null), Property, null, this, grid, out _);
             }
-            Emit(new DataGridInputOptions { Key = Key, Grid = grid, Height = Height, QuickSearch = !NoQuickSearch.IsPresent, LinkKey = LinkKey }.Build());
+            Emit(new DataGridInputOptions { Key = Key, Grid = grid, Height = Height, QuickSearch = !NoQuickSearch.IsPresent, Find = Find.IsPresent, LinkKey = LinkKey }.Build());
         }
     }
 }

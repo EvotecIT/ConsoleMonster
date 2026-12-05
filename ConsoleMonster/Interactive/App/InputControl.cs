@@ -170,6 +170,8 @@ namespace ConsoleMonster.Interactive {
         // Whether the focused control would take this key itself, so the app footer does not list a binding it hides.
         // Kept next to each control's key handling.
         internal virtual bool Takes(KeyChord chord, RenderContext context) => false;
+        // An open editor takes its editing keys even if the control has a custom action on the same key.
+        internal virtual bool TakesEditingKey(KeyChord chord) => false;
         internal virtual bool HandlePopupPointerCore(InputEvent input, RenderContext context) => false;
         // The wheel over a focused control that zooms (a chart) reaches it before a scroll view around it scrolls.
         internal virtual bool TakesWheel => false;

@@ -27,6 +27,7 @@ namespace ConsoleMonster.Interactive {
             if (options.PageSize.HasValue) { ((SelectionInputBase)control).PageSize = options.PageSize.Value; }
             ((SelectionInputBase)control).Radio = options.Radio;
             ((SelectionInputBase)control).Dropdown = options.Dropdown;
+            ((SelectionInputBase)control).Find = options.Find;
             ((SelectionInputBase)control).LinkKey = options.LinkKey;
             Configure(control, options.Label, options.Disabled, options.TabIndex, options.ValidationMessage, options.OnChange);
             return control;
@@ -83,7 +84,7 @@ namespace ConsoleMonster.Interactive {
         /// <returns>The persistent outline.</returns>
         public static Outline Outline(OutlineInputOptions options) {
             if (options == null) { throw new ArgumentNullException(nameof(options)); }
-            var outline = new Outline(options.Key);
+            var outline = new Outline(options.Key) { LinkKey = options.LinkKey };
             foreach (OutlineItem item in options.Items) { outline.Items.Add(item); }
             outline.SelectedIndex = options.SelectedIndex;
             Configure(outline, options.Label, options.Disabled, options.TabIndex, options.ValidationMessage, options.OnChange);

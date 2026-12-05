@@ -5,6 +5,7 @@ using ConsoleMonster.Capabilities;
 using ConsoleMonster.Help;
 using ConsoleMonster.Input;
 using ConsoleMonster.Interactive;
+using ConsoleMonster.Layout;
 using ConsoleMonster.Rendering;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Text;
@@ -289,6 +290,81 @@ namespace ConsoleMonster.Tests.Interactive {
             int at = rows[0].IndexOf(" Logging", StringComparison.Ordinal);
             Assert.Equal(1, at);
             Assert.Equal("=========", rows[1].Substring(at, 9));
+        }
+
+        [Fact]
+        public void EmbeddedViewerFollowsLinksAcrossTabsAndLeavesAppFocusTraversalAvailable() {
+            var quickStart = new MarkdownView()
+                .Heading(RichText.Plain("Welcome"))
+                .Paragraph(new RichTextBuilder().AppendLink("Install steps", "#install").Build());
+            var viewer = new DocumentViewer("runbook", new[] {
+                new DocumentViewerPart("Overview", quickStart), new DocumentViewerPart("Procedures", Guide())
+            }) { Height = 14 };
+            var changes = new System.Collections.Generic.List<object?>();
+            viewer.Changed += (_, change) => changes.Add(change.Value);
+            var next = new TextInput("Endpoint");
+            var state = new AppState();
+            using var app = new AppController(new Rows(viewer, next), state, Context, 60);
+
+            string Send(InputEvent input) {
+                app.Handle(input, true);
+                app.Refresh(null);
+                return app.PrepareFrame(100, 24).ToPlainText();
+            }
+
+            app.PrepareFrame(100, 24);
+            Assert.Equal("Welcome", state["runbook"]);
+            Send(InputEvent.Character(']'));
+            string installed = Send(InputEvent.Press(ConsoleKey.Enter));
+            Assert.Contains("Procedures › Guide › Install", installed);
+            Assert.Equal("Install", state["runbook"]);
+            Send(InputEvent.Press(ConsoleKey.LeftArrow, KeyModifiers.Alt));
+            Assert.Equal("Welcome", state["runbook"]);
+            Send(InputEvent.Press(ConsoleKey.RightArrow, KeyModifiers.Alt));
+            Assert.Equal("Install", state["runbook"]);
+            Assert.Contains("alt+↑↓ switch pane", installed);
+            Send(InputEvent.Press(ConsoleKey.DownArrow, KeyModifiers.Alt));
+            Assert.Same(viewer, app.Focus.Current);
+            Send(InputEvent.Press(ConsoleKey.Tab));
+            Assert.Same(next, app.Focus.Current);
+            Assert.Equal(new object?[] { "Install", "Welcome", "Install" }, changes);
+        }
+
+        [Fact]
+        public void EmbeddedLinksPreferTheirOwnTabWhenHeadingsHaveTheSameAnchor() {
+            var first = new MarkdownView().Heading(RichText.Plain("Setup"));
+            var second = new MarkdownView()
+                .Heading(RichText.Plain("Overview"))
+                .Paragraph(new RichTextBuilder().AppendLink("Local setup", "#setup").Build())
+                .Heading(RichText.Plain("Setup"), 2);
+            var viewer = new DocumentViewer("doc", new[] {
+                new DocumentViewerPart("Server", first), new DocumentViewerPart("Client", second)
+            });
+            using var app = new AppController(viewer, new AppState(), Context, 60);
+            app.PrepareFrame(100, 24);
+            app.Handle(InputEvent.Press(ConsoleKey.PageDown, KeyModifiers.Alt), true);
+            app.PrepareFrame(100, 24);
+            app.Handle(InputEvent.Character(']'), true);
+            app.Handle(InputEvent.Press(ConsoleKey.Enter), true);
+            string frame = app.PrepareFrame(100, 24).ToPlainText();
+            Assert.Contains("Client › Overview › Setup", frame);
+            Assert.Equal("Setup", viewer.SectionTitle);
+        }
+
+        [Fact]
+        public void GrowingTheEmbeddedViewportKeepsTheCurrentSectionEvenWhenEarlierHeadingsFit() {
+            var widget = new MarkdownView().Heading(RichText.Plain("Start")).Heading(RichText.Plain("Recovery"), 2);
+            for (int i = 0; i < 10; i++) { widget.Paragraph(RichText.Plain("Recovery step " + i)); }
+            var viewer = new DocumentViewer("doc", widget) { Height = 50 };
+            var state = new AppState();
+            using var app = new AppController(viewer, state, Context, 60);
+            app.PrepareFrame(100, 10);
+            app.Handle(InputEvent.Press(ConsoleKey.End), true);
+            Assert.Equal("Recovery", state["doc"]);
+            app.Handle(InputEvent.Resized(110, 40), true);
+            string resized = app.PrepareFrame(110, 40).ToPlainText();
+            Assert.Contains("Start › Recovery", resized);
+            Assert.Equal("Recovery", state["doc"]);
         }
 
         // A guide long enough to scroll: Install with a nested Windows section, then Usage with a link back to Install.

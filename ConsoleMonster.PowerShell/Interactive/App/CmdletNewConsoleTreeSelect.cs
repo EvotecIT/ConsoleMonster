@@ -48,10 +48,18 @@ namespace ConsoleMonster.PowerShell {
         /// <summary><para type="description">Natural visible content rows.</para></summary>
         [Parameter, ValidateRange(1, 10000)] [PSDefaultValue(Help = "20")]
         public int Height { get; set; } = 20;
+        /// <summary><para type="description">Enables the find bar on / and Ctrl+F. Escape closes it; n and N repeat the search.</para></summary>
+        [Parameter, PSDefaultValue(Help = "$false")]
+        public SwitchParameter Find { get; set; }
+        /// <summary><para type="description">App-state key shared by linked controls. Positions are in the expanded subtree before filtering.</para></summary>
+        [Parameter] public string? LinkKey { get; set; }
         /// <inheritdoc />
         protected override void EndProcessing() {
             var options = PSFormatting.InspectorOptions(Depth, MaxItems, null, null, MaxNodes, InputObject);
-            Emit(new TreeSelect(Key, new ObjectExplorer(InputObject, options, RootPath)) { Height = Height });
+            Emit(new TreeSelectInputOptions {
+                Key = Key, Explorer = new ObjectExplorer(InputObject, options, RootPath),
+                Height = Height, Find = Find.IsPresent, LinkKey = LinkKey
+            }.Build());
         }
     }
 }

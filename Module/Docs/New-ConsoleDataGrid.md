@@ -11,12 +11,12 @@ Creates a named, embeddable data grid for Show-ConsoleApp.
 ## SYNTAX
 ### Grid (Default)
 ```powershell
-New-ConsoleDataGrid [-Key] <string> [[-Label] <string>] -Grid <Grid> [-Height <int>] [-NoQuickSearch] [-LinkKey <string>] [-Disabled] [-TabIndex <int>] [-OnChange <scriptblock>] [-ValidationMessage <string>] [<CommonParameters>]
+New-ConsoleDataGrid [-Key] <string> [[-Label] <string>] -Grid <Grid> [-Height <int>] [-NoQuickSearch] [-LinkKey <string>] [-Find] [-Disabled] [-TabIndex <int>] [-OnChange <scriptblock>] [-ValidationMessage <string>] [<CommonParameters>]
 ```
 
 ### Objects
 ```powershell
-New-ConsoleDataGrid [-Key] <string> [[-Label] <string>] -InputObject <psobject[]> [-Property <Object[]>] [-Height <int>] [-NoQuickSearch] [-LinkKey <string>] [-Disabled] [-TabIndex <int>] [-OnChange <scriptblock>] [-ValidationMessage <string>] [<CommonParameters>]
+New-ConsoleDataGrid [-Key] <string> [[-Label] <string>] -InputObject <psobject[]> [-Property <Object[]>] [-Height <int>] [-NoQuickSearch] [-LinkKey <string>] [-Find] [-Disabled] [-TabIndex <int>] [-OnChange <scriptblock>] [-ValidationMessage <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -69,6 +69,22 @@ Read any of these gallery scripts to see New-ConsoleDataGrid in a complete examp
 
 ### -Disabled
 Disables editing and removes the input from keyboard focus traversal.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Grid, Objects
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: $false
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Find
+Enables the find bar on / and Ctrl+F. Escape closes it; n and N repeat the search.
 
 ```yaml
 Type: SwitchParameter

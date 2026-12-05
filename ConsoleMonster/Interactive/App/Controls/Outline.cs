@@ -37,7 +37,7 @@ namespace ConsoleMonster.Interactive {
     /// selection, and Enter or a click opens it. Opening makes the entry current, which is the control's value (so
     /// <see cref="InputControl.Changed"/> and OnChange report it), and leads to its <see cref="OutlineItem.Target"/> when it has one.
     /// </summary>
-    public sealed class Outline : InputControl {
+    public sealed class Outline : InputControl, ILinkedSelection {
         private readonly List<OutlineItem> _items = new List<OutlineItem>();
         private int _current = -1;
         private int _selected = -1;
@@ -78,6 +78,15 @@ namespace ConsoleMonster.Interactive {
                 if (!Focused || _selected < 0) { _selected = _current; }
             });
         }
+
+        /// <summary>The app-state key shared with linked controls. Linking moves the highlight in declaration order.</summary>
+        public string? LinkKey { get; set; }
+
+        int? ILinkedSelection.LinkIndex => Read(() => _selected < 0 ? (int?)null : _selected);
+
+        void ILinkedSelection.FollowLink(int? index) => Change(() => {
+            if (index.HasValue && index.Value >= 0 && index.Value < _items.Count) { _selected = index.Value; }
+        });
 
         // The selected entry, which Enter opens, or -1.
         internal int HighlightedIndex {
@@ -167,7 +176,7 @@ namespace ConsoleMonster.Interactive {
         protected override void RenderContent(Region region, RenderContext context) {
             if (region.Width <= 0 || region.Height <= 0) { return; }
             _rows = region.Height;
-            int anchor = Focused ? _selected : _current;
+            int anchor = Focused || !string.IsNullOrEmpty(LinkKey) ? _selected : _current;
             if (anchor >= 0 && (anchor != _anchor || region.Height != _anchorRows)) {
                 if (anchor < _top) { _top = anchor; }
                 if (anchor >= _top + region.Height) { _top = anchor - region.Height + 1; }
@@ -183,12 +192,14 @@ namespace ConsoleMonster.Interactive {
                 int index = _top + y;
                 OutlineItem item = _items[index];
                 bool selected = focused && index == _selected;
+                bool linked = Enabled && !focused && index == _selected && !string.IsNullOrEmpty(LinkKey);
                 bool current = index == _current;
                 int indent = 2 + (item.Level - minimum) * 2;
                 Style style = selected ? context.Style(ThemeToken.Focus).With(TextDecoration.Bold)
                     : current ? context.Style(ThemeToken.Accent).With(TextDecoration.Bold)
                     : context.Style(item.Level == minimum ? ThemeToken.Text : ThemeToken.Muted);
                 if (selected) { region.Write(0, y, glyphs.Pointer, context.Style(ThemeToken.Focus)); }
+                else if (linked) { region.Write(0, y, glyphs.Pointer, context.Style(ThemeToken.Muted)); }
                 else if (current) { region.Write(0, y, glyphs.FocusBar, context.Style(ThemeToken.Accent)); }
                 if (indent < region.Width) {
                     string title = Glyphs.SymbolFallback.Constrain(item.Title, context.Glyphs.Tier);

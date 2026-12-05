@@ -5,7 +5,7 @@ slug: app-parts
 order: 41
 group: apps
 summary: "Panes, folding sections, outlines, tabs, linked charts, trees and the find bar, each on its own."
-apis: [New-ConsoleSplitter, New-ConsoleAccordion, New-ConsoleCollapsible, New-ConsoleOutline, New-ConsoleBreadcrumb, New-ConsoleTabs, New-ConsoleChartView, New-ConsoleTreeSelect, New-ConsoleLogRegion]
+apis: [New-ConsoleSplitter, New-ConsoleAccordion, New-ConsoleCollapsible, New-ConsoleOutline, New-ConsoleBreadcrumb, New-ConsoleTabs, New-ConsoleChartView, New-ConsoleTreeSelect, New-ConsoleDocumentViewer, New-ConsoleLogRegion]
 chips: [Apps, Mouse, PowerShell, C#]
 card: app-chartview
 ---
@@ -87,6 +87,23 @@ New-ConsoleBinding -Content {
 }
 ```
 
+### DocumentViewer
+
+Put a runbook, release notes or a settings guide next to the controls that use it. The viewer keeps the current heading path pinned while you read. Its outline appears beside the text when there is room. Press Alt+Down or Alt+Up to move between panes, and Tab to move to the next control in the app. Use Left/Right to fold or unfold a heading, or click it. With named parts, use the number keys, Alt+PageDown/Up or click a tab. Use `[` and `]` to select anchor links, Enter to follow them, and Alt+Left/Right to retrace the visit.
+
+```powershell
+Show-ConsoleApp -Content {
+    New-ConsoleDocumentViewer -Key Runbook -Label 'Recovery' -Markdown $runbook -Height 12
+    New-ConsoleButton -Key Refresh -Label 'Refresh status'
+}
+```
+
+Pass a widget with `-Widget`, or supply `-Parts` with an ordered dictionary from tab title to Markdown text or widget. In C#, construct `DocumentViewer` with the widget or a sequence of `DocumentViewerPart` objects. Use `MarkdownConsole.Parse(markdown)` from the Markdown add-on when starting from text. In fluent C#, set `Widget` or `Parts` on `Ui.DocumentViewer()` or in a `ContentBuilder.DocumentViewer(...)` block. The state value and change callback report the current heading title, with null for unheaded content.
+
+### Link an outline or tree
+
+Set `-LinkKey` on `New-ConsoleOutline` or `New-ConsoleTreeSelect` to share a position with another control. Use `LinkKey` in C# and on the corresponding fluent definition. An outline shares the highlighted entry's zero-based position in declaration order. Enter or a click opens the entry and updates its title in app state. A tree shares the position in its expanded subtree before filtering. The tree follows a linked position when that node is visible. Use lists with corresponding positions, since expanding branches and drilling into a subtree can change what a tree position identifies.
+
 ### The find bar
 
 `LogViewport`, a multiline text input and the document pager have a find bar. Press `/` in a log or the pager, or Ctrl+F in a text input where `/` is typing, then type: every match is highlighted and the bar counts them. Enter and Shift+Enter move to the next and previous match and Escape closes the bar; in a log or the pager the matches stay highlighted, so `n` and `N` keep moving, and a second Escape clears them. A query with a capital letter matches case. The frame is after `/`, `timeout` and Enter.
@@ -96,6 +113,8 @@ Show-ConsoleApp -Content {
     New-ConsoleLogRegion -WidgetId deploy.log -NoElapsed -Height 8 -Content { $lines }
 }
 ```
+
+For grids and selectors, opt in with `New-ConsoleDataGrid -Find`, `New-ConsoleSelect -Find` (also with `-Multiple`), or `New-ConsoleTreeSelect -Find`. Set `Find = true` on the C# controls or their fluent definitions. Use `/` or Ctrl+F to open the bar, Enter or Shift+Enter to jump, Escape to close, and `n` or `N` to repeat. A second Escape clears the find session. Each matching row counts once. Grid find uses displayed cell text in shown columns. Choice find searches visible items by label, badge or description and moves the highlight without committing a choice. Tree find searches the names and displayed values of the nodes in the current filtered, expanded view. The document viewer also supports `/`, Ctrl+F, and repeating a search after closing its find bar.
 
 Inside `Show-ConsoleApp` content, `New-ConsoleLogRegion` makes the retained, scrollable log (`LogViewport` in C#, `Ui.LogViewport()` in fluent C#), and `Write-ConsoleLogEntry -WidgetId deploy.log` adds lines while the app runs. `Watch-ConsoleLog` and a multiline text input (`New-ConsoleTextInput -Multiline`) have the same find bar.
 

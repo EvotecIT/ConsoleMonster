@@ -20,6 +20,8 @@ namespace ConsoleMonster.Interactive {
         private const int CardMinimumHeight = 18;
         private const int OutlineMinimumWidth = 72;
         private readonly int? _contentWidth;
+        private readonly bool _embedded;
+        private bool _embeddedFocused;
         private readonly Func<string, IWidget?>? _open;
         private readonly FindBar _find = new FindBar();
         private readonly List<Modal> _modals = new List<Modal>();
@@ -54,10 +56,19 @@ namespace ConsoleMonster.Interactive {
 
         private enum Pane { Strip, Outline, Document }
 
-        internal DocumentView(IWidget content, string title, DocumentModel model, PromptLabels labels, int? contentWidth = null, Func<string, IWidget?>? open = null) : base(labels) {
+        internal DocumentView(IWidget content, string title, DocumentModel model, PromptLabels labels,
+            int? contentWidth = null, Func<string, IWidget?>? open = null)
+            : this(new Page(title, model, context => DocumentModel.From(content, title, context, open != null)), labels, contentWidth, open) { }
+
+        internal DocumentView(DocumentModel model, PromptLabels labels, Func<RenderContext, DocumentModel> refresh)
+            : this(new Page(model.Title, model, refresh), labels, embedded: true) { }
+
+        private DocumentView(Page page, PromptLabels labels, int? contentWidth = null,
+            Func<string, IWidget?>? open = null, bool embedded = false) : base(labels) {
+            _embedded = embedded;
             _contentWidth = contentWidth;
             _open = open;
-            _page = new Page(content, title, model);
+            _page = page;
             _splitter = new Splitter(new OutlinePane(this), new DocumentPane(this)) { Ratio = 0.28 };
             _crumb.Outline = _outline;
             // The outline asks for focus when clicked; in the viewer that makes it the pane the keys go to.
@@ -72,11 +83,52 @@ namespace ConsoleMonster.Interactive {
 
         private PartState State => _page.States[_page.Part];
 
+        internal string? SectionTitle {
+            get {
+                DocumentSection section = Part.Sections[LastFrame == null ? 0 : CurrentSection()];
+                return section.Level > 0 ? section.Title : null;
+            }
+        }
+
+        internal IWidget BuildEmbedded(ViewFrame frame, bool focused) {
+            Labels = PromptLabels.For(frame.Context.Profile.Language);
+            _embeddedFocused = focused;
+            Poll(frame.Now);
+            return BuildFrame(frame);
+        }
+
+        internal bool HandleEmbedded(InputEvent input) {
+            if (LastFrame == null) { return false; }
+            if (input.Kind == InputEventKind.Mouse) { return Pointer(input); }
+            if (HandlePriorityInput(input)) { return true; }
+            return input.Kind == InputEventKind.Key && KeyFooter.Dispatch(EmbeddedBindings(), input);
+        }
+
+        internal bool TakesEditingKey(KeyChord chord) =>
+            _find.Open && (FindBar.Takes(chord) || chord.Equals(new KeyChord(ConsoleKey.F, KeyModifiers.Control)));
+
+        internal bool EmbeddedTakes(KeyChord chord) =>
+            TakesEditingKey(chord) || EmbeddedBindings().Exists(binding => binding.Binds(chord));
+
+        internal void CancelDrag() => ((IAppInputContainer)_splitter).HandleContainerInput(InputEvent.Focus(false), null);
+
+        internal List<KeyBinding> EmbeddedBindings() {
+            List<KeyBinding> bindings = new List<KeyBinding>();
+            if (LastFrame != null) { AddBindings(bindings, LastFrame); }
+            return bindings;
+        }
+
         protected override IWidget Build(ViewFrame frame) {
             _modals.RemoveAll(m => m.IsClosed);
-            _page.Refresh(frame.Context, _open != null);
+            bool samePart = _embedded && ReferenceEquals(_outlinePage, _page) && _outlinePartIndex == _page.Part;
+            int previousWidth = _docWidth, previousRows = _pageRows;
+            int readingSection = samePart ? CurrentSection() : -1;
+            int sectionOffset = samePart ? State.Top - FirstRow(Layout(), readingSection) : 0;
+            _page.Refresh(frame.Context);
             Rows rows = new Rows();
-            int fixedRows = 2;
+            bool showFind = _find.Open && (!_embedded || _embeddedFocused);
+            bool showToast = _embedded && CurrentToast != null;
+            int fixedRows = _embedded ? (showFind || showToast ? 1 : 0) : 2;
             IWidget? card = _page.Model.Header != null && frame.Height >= CardMinimumHeight ? _page.Model.Header : null;
             int cardRows = card == null ? 0 : Math.Min(6, card.Measure(new Constraints(frame.Width, frame.Height), frame.Context).Height);
             bool tabs = _page.Model.Parts.Count > 1;
@@ -90,23 +142,26 @@ namespace ConsoleMonster.Interactive {
             _pinned = HasHeadings(Part);
             _pageRows = Math.Max(1, bodyRows - (_pinned ? 1 : 0));
             DocumentLayout layout = Layout();
+            if (readingSection >= 0 && (previousWidth != _docWidth || previousRows != _pageRows)) {
+                PreserveReadingSection(layout, readingSection, sectionOffset, previousWidth != _docWidth);
+            }
             // Matches belong to one layout: a fold, a resize or a new part re-searches, keeping the current match where it can;
             // an ordinary redraw keeps the match the reader moved to.
             if (_find.Active && !ReferenceEquals(layout, _searched)) { Rescan(layout); }
             Move(0);
             TrackOutline();
-            rows.Add(new HeaderBar(Markup.Escape(_page.Title)) {
+            if (!_embedded) { rows.Add(new HeaderBar(Markup.Escape(_page.Title)) {
                 HeaderRight = (State.Top + 1).ToString(CultureInfo.InvariantCulture) + "–"
                     + Math.Min(layout.Height, State.Top + _pageRows).ToString(CultureInfo.InvariantCulture)
                     + " / " + layout.Height.ToString(CultureInfo.InvariantCulture)
-            }, LayoutSize.Fixed(1));
+            }, LayoutSize.Fixed(1)); }
             if (card != null) { rows.Add(card, LayoutSize.Fixed(cardRows)); }
             if (tabs) { rows.Add(new StripWidget(this), LayoutSize.Fixed(TabStrip.Height)); }
             rows.Add(_outlineShown ? (IWidget)_splitter : new DocumentPane(this), LayoutSize.Fraction());
-            if (_find.Open) { rows.Add(_find.Widget(Labels, screenBottom: true), LayoutSize.Fixed(1)); }
-            else {
+            if (showFind) { rows.Add(_find.Widget(Labels, screenBottom: !_embedded), LayoutSize.Fixed(1)); }
+            else if (!_embedded || showToast) {
                 List<KeyBinding> bindings = new List<KeyBinding>();
-                AddBindings(bindings, frame);
+                if (!_embedded) { AddBindings(bindings, frame); }
                 rows.Add(new KeyFooter(bindings) { Toast = CurrentToast }, LayoutSize.Fixed(1));
             }
             if (_modals.Count > 0) {
@@ -149,7 +204,7 @@ namespace ConsoleMonster.Interactive {
                         bindings.Add(new KeyBinding(Labels.KeyFollow, Activate, new KeyChord(ConsoleKey.Enter)) { KeyText = glyphs.Enter, Order = 15 });
                     }
                     if (HasHeadings(Part)) {
-                        bindings.Add(new KeyBinding(Labels.KeyExpand, () => Fold(CurrentSection(), true), new KeyChord(ConsoleKey.LeftArrow)) { KeyText = glyphs.KeyLeftRight, InFooter = false });
+                        bindings.Add(new KeyBinding(Labels.KeyExpand, () => Fold(CurrentSection(), true), new KeyChord(ConsoleKey.LeftArrow)) { KeyText = glyphs.KeyLeftRight, InFooter = _embedded });
                         bindings.Add(new KeyBinding(string.Empty, () => Fold(CurrentSection(), false), new KeyChord(ConsoleKey.RightArrow)) { InFooter = false });
                     }
                     if (Layout().Links.Count > 0) {
@@ -159,50 +214,58 @@ namespace ConsoleMonster.Interactive {
                     break;
             }
             if (PaneCount() > 1) {
-                bindings.Add(new KeyBinding(Labels.KeyPane, () => CyclePane(1), new KeyChord(ConsoleKey.Tab)) { KeyText = "tab", Order = 25 });
-                bindings.Add(new KeyBinding(string.Empty, () => CyclePane(-1), new KeyChord(ConsoleKey.Tab, KeyModifiers.Shift)) { InFooter = false });
+                KeyChord next = _embedded ? new KeyChord(ConsoleKey.DownArrow, KeyModifiers.Alt) : new KeyChord(ConsoleKey.Tab);
+                KeyChord previous = _embedded ? new KeyChord(ConsoleKey.UpArrow, KeyModifiers.Alt) : new KeyChord(ConsoleKey.Tab, KeyModifiers.Shift);
+                bindings.Add(new KeyBinding(Labels.KeyPane, () => CyclePane(1), next) {
+                    KeyText = _embedded ? "alt+" + glyphs.KeyUpDown : "tab", Order = 25
+                });
+                bindings.Add(new KeyBinding(string.Empty, () => CyclePane(-1), previous) { InFooter = false });
             }
             if (parts > 1) {
                 for (int i = 0; i < Math.Min(9, parts); i++) {
                     int part = i;
                     bindings.Add(new KeyBinding(i == 0 ? Labels.KeyOpenTab : string.Empty, () => SelectPart(part), new KeyChord((char)('1' + i))) { KeyText = Tabs.DigitKeys(parts), Order = 26, InFooter = i == 0 });
                 }
-                bindings.Add(new KeyBinding(string.Empty, () => SelectPart(_page.Part + 1), new KeyChord(ConsoleKey.PageDown, KeyModifiers.Control)) { InFooter = false });
-                bindings.Add(new KeyBinding(string.Empty, () => SelectPart(_page.Part - 1), new KeyChord(ConsoleKey.PageUp, KeyModifiers.Control)) { InFooter = false });
+                KeyModifiers modifier = _embedded ? KeyModifiers.Alt : KeyModifiers.Control;
+                bindings.Add(new KeyBinding(string.Empty, () => SelectPart(_page.Part + 1), new KeyChord(ConsoleKey.PageDown, modifier)) { InFooter = false });
+                bindings.Add(new KeyBinding(string.Empty, () => SelectPart(_page.Part - 1), new KeyChord(ConsoleKey.PageUp, modifier)) { InFooter = false });
             }
             bindings.Add(new KeyBinding(Labels.KeySearch, OpenFind, new KeyChord('/'), new KeyChord(ConsoleKey.F, KeyModifiers.Control)) { KeyText = "/", Order = 30 });
             if (_find.Active) {
-                bindings.Add(new KeyBinding(Labels.KeyNext, () => StepMatch(1), new KeyChord('n')) { Order = 31, InFooter = false });
-                bindings.Add(new KeyBinding(Labels.KeyPrevious, () => StepMatch(-1), new KeyChord('N')) { Order = 32, InFooter = false });
+                bindings.Add(new KeyBinding(Labels.KeyNext, () => StepMatch(1), new KeyChord('n')) { Order = 31, InFooter = _embedded });
+                bindings.Add(new KeyBinding(Labels.KeyPrevious, () => StepMatch(-1), new KeyChord('N')) { Order = 32, InFooter = _embedded });
             }
-            bindings.Add(new KeyBinding(Labels.KeyGoTo, OpenPalette, new KeyChord(ConsoleKey.K, KeyModifiers.Control)) { KeyText = "ctrl+k", Order = 33 });
+            if (!_embedded) { bindings.Add(new KeyBinding(Labels.KeyGoTo, OpenPalette, new KeyChord(ConsoleKey.K, KeyModifiers.Control)) { KeyText = "ctrl+k", Order = 33 }); }
             if (_history.CanGoBack || _history.CanGoForward) {
                 bindings.Add(new KeyBinding(Labels.KeyBackForward, Back, new KeyChord(ConsoleKey.LeftArrow, KeyModifiers.Alt), new KeyChord(ConsoleKey.Backspace)) { KeyText = "alt+←/→", Order = 34 });
                 bindings.Add(new KeyBinding(string.Empty, Forward, new KeyChord(ConsoleKey.RightArrow, KeyModifiers.Alt)) { InFooter = false });
             }
             if (Outline().Count > 1) {
-                bindings.Add(new KeyBinding(Labels.KeyOutline, () => { _outlineChoice = !_outlineShown; }, new KeyChord('o')) { KeyText = "o", Order = 36, InFooter = false });
+                bindings.Add(new KeyBinding(Labels.KeyOutline, () => { _outlineChoice = !_outlineShown; }, new KeyChord('o')) { KeyText = "o", Order = 36, InFooter = _embedded });
             }
             if (_outlineShown) {
-                bindings.Add(new KeyBinding(Labels.KeyResize, () => Resize(-0.03), new KeyChord(ConsoleKey.LeftArrow, KeyModifiers.Control | KeyModifiers.Shift)) { KeyText = "ctrl+shift+←/→", Order = 60, InFooter = false });
+                bindings.Add(new KeyBinding(Labels.KeyResize, () => Resize(-0.03), new KeyChord(ConsoleKey.LeftArrow, KeyModifiers.Control | KeyModifiers.Shift)) { KeyText = "ctrl+shift+←/→", Order = 60, InFooter = _embedded });
                 bindings.Add(new KeyBinding(string.Empty, () => Resize(0.03), new KeyChord(ConsoleKey.RightArrow, KeyModifiers.Control | KeyModifiers.Shift)) { InFooter = false });
             }
             if (_find.Active) { bindings.Add(new KeyBinding(string.Empty, () => _find.Close(false), new KeyChord(ConsoleKey.Escape)) { InFooter = false }); }
-            bindings.Add(new KeyBinding(Labels.KeyClose, () => IsDone = true, new KeyChord(ConsoleKey.Escape), new KeyChord('q')) { KeyText = "esc/q", Order = 22 });
-            bindings.Add(HelpBinding());
+            if (!_embedded) {
+                bindings.Add(new KeyBinding(Labels.KeyClose, () => IsDone = true, new KeyChord(ConsoleKey.Escape), new KeyChord('q')) { KeyText = "esc/q", Order = 22 });
+                bindings.Add(HelpBinding());
+            }
         }
 
         protected override bool HandlePriorityInput(InputEvent input) {
             if (_modals.Count > 0) { return false; }
             if (input.Kind == InputEventKind.Mouse) { return Pointer(input); }
             if (!_find.Open) { return false; }
+            if (_embedded && input.Is(ConsoleKey.F, KeyModifiers.Control)) { return true; }
             switch (_find.Handle(input)) {
                 case FindKey.Edited: Search(); return true;
                 case FindKey.Next: StepMatch(1); return true;
                 case FindKey.Previous: StepMatch(-1); return true;
                 case FindKey.Closed: _find.Close(true); return true;
                 case FindKey.Kept: return true;
-                default: return input.Kind == InputEventKind.Key && !input.Is(ConsoleKey.UpArrow) && !input.Is(ConsoleKey.DownArrow) && !input.Is(ConsoleKey.PageUp) && !input.Is(ConsoleKey.PageDown);
+                default: return !_embedded && input.Kind == InputEventKind.Key && !input.Is(ConsoleKey.UpArrow) && !input.Is(ConsoleKey.DownArrow) && !input.Is(ConsoleKey.PageUp) && !input.Is(ConsoleKey.PageDown);
             }
         }
 
@@ -222,7 +285,8 @@ namespace ConsoleMonster.Interactive {
             if (input.MouseAction == MouseAction.Wheel && input.WheelDelta != 0) {
                 int rows = -Math.Sign(input.WheelDelta) * 3;
                 if (_outlineShown && Inside(_outlineArea, input)) { _outline.HandleInput(input, LastFrame!.Context); }
-                else { Move(rows); }
+                else if (!_embedded || Inside(_docArea, input)) { Move(rows); }
+                else { return false; }
                 return true;
             }
             if (!press) { return false; }
@@ -269,10 +333,25 @@ namespace ConsoleMonster.Interactive {
             DocumentLayout layout = Layout();
             if (layout.RowSections.Length == 0) { return 0; }
             if (_jumped >= 0 && _jumped < layout.HeadingRows.Length) {
-                int heading = layout.HeadingRows[_jumped];
+                int heading = FirstRow(layout, _jumped);
                 if (heading >= State.Top && heading < State.Top + _pageRows) { return _jumped; }
             }
             return layout.RowSections[Math.Max(0, Math.Min(layout.RowSections.Length - 1, State.Top))];
+        }
+
+        private static int FirstRow(DocumentLayout layout, int section) =>
+            layout.HeadingRows[section] >= 0 ? layout.HeadingRows[section] : Array.IndexOf(layout.RowSections, section);
+
+        // A resize should leave the reader in the same section, even when the new viewport fits earlier headings.
+        private void PreserveReadingSection(DocumentLayout layout, int section, int offset, bool reflowed) {
+            int row = FirstRow(layout, section);
+            if (row < 0) { return; }
+            if (reflowed) {
+                int top = row + Math.Max(0, Math.Min(layout.Height - row - 1, offset));
+                State.Top = layout.RowSections[top] == section ? top : row;
+            }
+            Move(0);
+            if (CurrentSection() != section && row >= State.Top && row < State.Top + _pageRows) { _jumped = section; }
         }
 
         // The outline lists the current part's headings and follows the reading position; the breadcrumb follows the outline.
@@ -289,7 +368,7 @@ namespace ConsoleMonster.Interactive {
                 if (_page.Model.Parts.Count > 1) { _crumb.Ancestors.Add(Part.Title); }
                 _followed = -1;
             }
-            _outline.Focused = _focus == Pane.Outline;
+            _outline.Focused = _focus == Pane.Outline && (!_embedded || _embeddedFocused);
             int current = CurrentSection();
             if (current == _followed) { return; }
             _followed = current;
@@ -406,9 +485,10 @@ namespace ConsoleMonster.Interactive {
             string target = link.Target;
             if (target.StartsWith("#", StringComparison.Ordinal)) {
                 string anchor = target.Substring(1);
+                int active = _page.Part;
+                if (FollowAnchor(active, anchor)) { return; }
                 for (int p = 0; p < _page.Model.Parts.Count; p++) {
-                    int found = _page.Model.Parts[p].Sections.FindIndex(section => section.Level > 0 && string.Equals(section.Anchor, anchor, StringComparison.OrdinalIgnoreCase));
-                    if (found >= 0) { JumpTo(p, found, true, true); return; }
+                    if (p != active && FollowAnchor(p, anchor)) { return; }
                 }
             } else if (target.StartsWith(DocumentModel.HelpScheme, StringComparison.Ordinal) && _open != null) {
                 string name = target.Substring(DocumentModel.HelpScheme.Length);
@@ -416,9 +496,9 @@ namespace ConsoleMonster.Interactive {
                 if (content != null && LastFrame != null) {
                     Remember();
                     DocumentModel model = DocumentModel.From(content, name, LastFrame.Context, true) ?? DocumentModel.Plain(content, name);
-                    _page = new Page(content, name, model);
+                    _page = new Page(name, model, context => DocumentModel.From(content, name, context, true));
                     _followed = -1;
-                            _focus = Pane.Document;
+                    _focus = Pane.Document;
                     if (_find.Active) { _find.Close(false); }
                     return;
                 }
@@ -427,22 +507,30 @@ namespace ConsoleMonster.Interactive {
             ShowToast(new Toast(PromptLabels.Format(Labels.LinkUnavailable, target), StatusKind.Warn));
         }
 
+        private bool FollowAnchor(int part, string anchor) {
+            int section = _page.Model.Parts[part].Sections.FindIndex(candidate => candidate.Level > 0
+                && string.Equals(candidate.Anchor, anchor, StringComparison.OrdinalIgnoreCase));
+            if (section < 0) { return false; }
+            JumpTo(part, section, true, true);
+            return true;
+        }
+
         private void Remember() {
-            _history.Visit(new Location(_page, _page.Part, State.Top));
+            _history.Visit(new Location(_page, _page.Part, State.Top, _jumped));
         }
 
         private void Back() { if (_history.TryBack(Here(), out Location place)) { Go(place); } }
 
         private void Forward() { if (_history.TryForward(Here(), out Location place)) { Go(place); } }
 
-        private Location Here() => new Location(_page, _page.Part, State.Top);
+        private Location Here() => new Location(_page, _page.Part, State.Top, _jumped);
 
         private void Go(Location place) {
             _page = place.Page;
             _page.Part = place.Part;
             State.Top = place.Top;
             _followed = -1;
-            _jumped = -1;
+            _jumped = place.Section;
             _outlinePart = null;
             if (_find.Active) { _find.Close(false); }
         }
@@ -526,7 +614,7 @@ namespace ConsoleMonster.Interactive {
 
         private void DrawStrip(Region region, RenderContext context) {
             List<string> labels = _page.Model.Parts.ConvertAll(part => part.Title);
-            _tabHeaders = TabStrip.Draw(region, labels, _page.Part, _focus == Pane.Strip, context);
+            _tabHeaders = TabStrip.Draw(region, labels, _page.Part, _focus == Pane.Strip && (!_embedded || _embeddedFocused), context);
         }
 
         private void DrawOutline(Region region, RenderContext context) {
@@ -559,7 +647,7 @@ namespace ConsoleMonster.Interactive {
                         if (!cell.IsContinuation) { region.Put(x, y + offset, cell.Glyph, cell.Style.With(TextDecoration.Reverse), Math.Max(1, (int)cell.Width)); }
                     }
                 }
-                if (_focus == Pane.Document && layout.HeadingRows[layout.RowSections[line]] == line && layout.RowSections[line] == current) {
+                if (_focus == Pane.Document && (!_embedded || _embeddedFocused) && layout.HeadingRows[layout.RowSections[line]] == line && layout.RowSections[line] == current) {
                     int indent = DocumentLayout.HeadingIndent(Part, Part.Sections[current]);
                     if (indent < region.Width) { region.Write(indent, y + offset, glyphs.Pointer, context.Style(ThemeToken.Focus)); }
                 }
@@ -571,15 +659,15 @@ namespace ConsoleMonster.Interactive {
 
         /// <summary>One document in the history: its model, the open part and each part's folds and position.</summary>
         private sealed class Page {
-            private readonly IWidget _content;
+            private readonly Func<RenderContext, DocumentModel?> _refresh;
             private RenderContext? _context;
             private DocumentLayout? _layout;
             private int _layoutWidth = -1;
             private int _layoutPart = -1;
             private List<Collapsible>[] _headings;
 
-            internal Page(IWidget content, string title, DocumentModel model) {
-                _content = content;
+            internal Page(string title, DocumentModel model, Func<RenderContext, DocumentModel?> refresh) {
+                _refresh = refresh;
                 Title = title;
                 Model = model;
                 States = new PartState[model.Parts.Count];
@@ -599,12 +687,12 @@ namespace ConsoleMonster.Interactive {
             /// Rebuilds the model when the terminal profile, theme or glyphs change, keeping folds when the shape matches.
             /// Each frame brings a context with a new clock; that alone keeps the model, the layout and the outline as they are.
             /// </summary>
-            internal void Refresh(RenderContext context, bool openCommands) {
+            internal void Refresh(RenderContext context) {
                 RenderContext? previous = _context;
                 _context = context;
                 if (previous != null && ReferenceEquals(previous.Profile, context.Profile) && ReferenceEquals(previous.Theme, context.Theme)
                     && ReferenceEquals(previous.Glyphs, context.Glyphs)) { return; }
-                DocumentModel? model = DocumentModel.From(_content, Title, context, openCommands);
+                DocumentModel? model = _refresh(context);
                 if (model != null && Same(model, Model)) { Model = model; Headings(model); }
                 Invalidate();
             }
@@ -659,10 +747,11 @@ namespace ConsoleMonster.Interactive {
         }
 
         private readonly struct Location {
-            internal Location(Page page, int part, int top) { Page = page; Part = part; Top = top; }
+            internal Location(Page page, int part, int top, int section) { Page = page; Part = part; Top = top; Section = section; }
             internal Page Page { get; }
             internal int Part { get; }
             internal int Top { get; }
+            internal int Section { get; }
         }
 
         // --- Panes ---------------------------------------------------------------------------------------------------

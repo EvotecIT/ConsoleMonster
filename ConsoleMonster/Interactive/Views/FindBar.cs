@@ -55,7 +55,9 @@ namespace ConsoleMonster.Interactive {
         }
 
         /// <summary>Whether an open bar takes the key itself (for the footer).</summary>
-        internal static bool Takes(KeyChord chord) => chord.Key == ConsoleKey.Enter || chord.Key == ConsoleKey.Escape || LineEditor.Takes(chord);
+        internal static bool Takes(KeyChord chord) => chord.Equals(new KeyChord(ConsoleKey.Enter))
+            || chord.Equals(new KeyChord(ConsoleKey.Enter, KeyModifiers.Shift))
+            || chord.Equals(new KeyChord(ConsoleKey.Escape)) || LineEditor.Takes(chord);
 
         /// <summary>The keys an open bar lists in a footer.</summary>
         internal static void AddKeys(List<KeyBinding> keys, PromptLabels labels) {
@@ -79,6 +81,25 @@ namespace ConsoleMonster.Interactive {
                 }
             }
             if (Current < 0 && _matches.Count > 0) { Current = 0; }
+        }
+
+        // Collections have one match per row. Rescan against the current ordering so sorting, filtering and row
+        // replacement cannot leave stale offsets behind. A jump starts strictly after/before the current cursor.
+        internal int SearchRows(int count, Func<int, string, bool> matches, int cursor, int direction) {
+            _matches.Clear();
+            Current = -1;
+            string query = _editor.Text;
+            if (query.Length == 0) { return -1; }
+            for (int row = 0; row < count; row++) {
+                if (!matches(row, query)) { continue; }
+                if (direction < 0 ? row < cursor : Current < 0 && row >= (long)cursor + direction) {
+                    Current = _matches.Count;
+                }
+                _matches.Add(new Match(row, 0, query.Length));
+            }
+            if (_matches.Count == 0) { return -1; }
+            if (Current < 0) { Current = direction < 0 ? _matches.Count - 1 : 0; }
+            return _matches[Current].Line;
         }
 
         /// <summary>Moves to the next (1) or previous (-1) match, wrapping; false when there are none.</summary>

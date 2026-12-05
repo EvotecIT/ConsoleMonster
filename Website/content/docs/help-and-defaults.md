@@ -49,6 +49,8 @@ These features change how PowerShell's own output looks for the session, never w
 
 Typed at an interactive prompt, help longer than the screen opens in the document viewer. A card at the top holds the synopsis with the module, version and `-WhatIf` badges, and tabs split the help into Overview, Parameters, Examples and Related. Each parameter is one row with its type, default and summary that unfolds to its details, each example is folded under its title, and related commands open their own help, with Backspace or Alt+← to return. An outline follows the reading position, `/` finds text and opens the sections that hold it, and Ctrl+K goes straight to a section or parameter. Every key has a mouse equivalent: click a tab, a heading, an outline entry or a link, and drag the divider. `-NoPager` prints the help instead; piped and redirected output is unchanged.
 
+To put a guide alongside app controls, use `New-ConsoleDocumentViewer` with Markdown or a widget. The embedded viewer shares the pager's outline, heading path, folds, tabs, find and anchor history. See [DocumentViewer in app parts](/docs/app-parts/#documentviewer).
+
 ### Use the view for native help
 
 ```powershell

@@ -6201,6 +6201,26 @@
           "Static": false
         },
         {
+          "Parameter": "Find",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.DataGridInputOptions",
+          "Member": "Find",
+          "MemberKind": "Property",
+          "Conversion": "SwitchToBoolean",
+          "CSharpTypeName": "System.Boolean",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
           "Parameter": "Grid",
           "ParameterType": "ConsoleMonster.Interactive.Grid",
           "Default": null,
@@ -10004,6 +10024,26 @@
           "CSharpTypeName": "System.String"
         },
         {
+          "Parameter": "LinkKey",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.OutlineInputOptions",
+          "Member": "LinkKey",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.String",
+          "Nullable": "Nullable",
+          "Writable": true,
+          "Static": false
+        },
+        {
           "Parameter": "OnChange",
           "ParameterType": "System.Management.Automation.ScriptBlock",
           "Default": null,
@@ -11403,6 +11443,26 @@
           "Member": "Dropdown",
           "MemberKind": "Property",
           "Conversion": "Identity",
+          "CSharpTypeName": "System.Boolean",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "Find",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.SelectInputOptions",
+          "Member": "Find",
+          "MemberKind": "Property",
+          "Conversion": "SwitchToBoolean",
           "CSharpTypeName": "System.Boolean",
           "Nullable": "NotNull",
           "Writable": true,
@@ -14070,6 +14130,26 @@
           "Static": false
         },
         {
+          "Parameter": "Find",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.TreeSelectInputOptions",
+          "Member": "Find",
+          "MemberKind": "Property",
+          "Conversion": "SwitchToBoolean",
+          "CSharpTypeName": "System.Boolean",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
           "Parameter": "Height",
           "ParameterType": "System.Int32",
           "Default": 20,
@@ -14167,6 +14247,26 @@
           "Writable": true,
           "Static": false,
           "Reason": "PowerShell uses Depth for bounded traversal, as in ConvertTo-Json, Format-Custom and Get-ChildItem; the C# options retain MaxDepth."
+        },
+        {
+          "Parameter": "LinkKey",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.TreeSelectInputOptions",
+          "Member": "LinkKey",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.String",
+          "Nullable": "Nullable",
+          "Writable": true,
+          "Static": false
         },
         {
           "Parameter": "MaxItems",
@@ -25655,6 +25755,230 @@
       ]
     },
     {
+      "Command": "New-ConsoleDocumentViewer",
+      "Job": "New-ConsoleDocumentViewer",
+      "CSharpType": "ConsoleMonster.Interactive.DocumentViewerInputOptions",
+      "Bindings": [
+        {
+          "Parameter": "Disabled",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.DocumentViewerInputOptions",
+          "Member": "Disabled",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Boolean",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "Height",
+          "ParameterType": "System.Int32",
+          "Default": 20,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.DocumentViewerInputOptions",
+          "Member": "Height",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Int32",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "Key",
+          "ParameterType": "System.String",
+          "Default": "",
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": 0,
+              "Mandatory": true
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.DocumentViewerInputOptions",
+          "Member": "Key",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.String",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "Label",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": 1,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.DocumentViewerInputOptions",
+          "Member": "Label",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.String",
+          "Nullable": "Nullable",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "Markdown",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "Markdown",
+              "Position": -2147483648,
+              "Mandatory": true
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.DocumentViewerInputOptions",
+          "Member": "Widget",
+          "MemberKind": "Property",
+          "Conversion": "ParseMarkdown",
+          "CSharpTypeName": "ConsoleMonster.Layout.IWidget",
+          "Nullable": "Nullable",
+          "Writable": true,
+          "Static": false,
+          "Reason": "MarkdownConsole.Parse converts source text to a MarkdownView widget."
+        },
+        {
+          "Parameter": "OnChange",
+          "ParameterType": "System.Management.Automation.ScriptBlock",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.DocumentViewerInputOptions",
+          "Member": "OnChange",
+          "MemberKind": "Property",
+          "Conversion": "ScriptBlockCallback",
+          "CSharpTypeName": "System.EventHandler`1[ConsoleMonster.Interactive.AppValueChangedEventArgs]",
+          "Nullable": "Nullable",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "Parts",
+          "ParameterType": "System.Collections.IDictionary",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "Parts",
+              "Position": -2147483648,
+              "Mandatory": true
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.DocumentViewerInputOptions",
+          "Member": "Parts",
+          "MemberKind": "Property",
+          "Conversion": "NamedDocumentParts",
+          "CSharpTypeName": "System.Collections.Generic.IEnumerable`1[ConsoleMonster.Interactive.DocumentViewerPart]",
+          "Nullable": "Nullable",
+          "Writable": true,
+          "Static": false,
+          "Reason": "Each dictionary entry supplies a tab title and Markdown text or a widget."
+        },
+        {
+          "Parameter": "PipelineInput",
+          "ParameterType": "System.Management.Automation.PSObject",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "PipelineInputPolicy",
+          "Reason": "Rejects unsupported pipeline objects once at the PowerShell boundary."
+        },
+        {
+          "Parameter": "TabIndex",
+          "ParameterType": "System.Int32",
+          "Default": 0,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.DocumentViewerInputOptions",
+          "Member": "TabIndex",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Int32",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "ValidationMessage",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.DocumentViewerInputOptions",
+          "Member": "ValidationMessage",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.String",
+          "Nullable": "Nullable",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "Widget",
+          "ParameterType": "ConsoleMonster.Layout.IWidget",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "Widget",
+              "Position": -2147483648,
+              "Mandatory": true
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.DocumentViewerInputOptions",
+          "Member": "Widget",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "ConsoleMonster.Layout.IWidget",
+          "Nullable": "Nullable",
+          "Writable": true,
+          "Static": false
+        }
+      ]
+    },
+    {
       "Command": "New-ConsoleFacts",
       "Job": "New-ConsoleFacts",
       "CSharpType": "ConsoleMonster.Widgets.ViewFacts",
@@ -30814,7 +31138,7 @@
   ],
   "SchemaVersion": 2,
   "BaselineCount": 144,
-  "ExpectedCount": 124,
+  "ExpectedCount": 125,
   "ConfigurableRoots": [
     "ConsoleMonster.Interactive.BrowserGridOptions",
     "ConsoleMonster.Capabilities.CapabilityDetector",
@@ -30867,6 +31191,8 @@
     "ConsoleMonster.Interactive.DatePickerInputOptions",
     "ConsoleMonster.Interactive.DatePrompt",
     "ConsoleMonster.Interactive.DateSelectionOptions",
+    "ConsoleMonster.Interactive.DocumentViewer",
+    "ConsoleMonster.Interactive.DocumentViewerInputOptions",
     "ConsoleMonster.Interactive.Field",
     "ConsoleMonster.Interactive.Form",
     "ConsoleMonster.Interactive.FormDialogOptions",
@@ -31160,6 +31486,9 @@
     "ConsoleMonster.Interactive.DatePickerInputOptions",
     "ConsoleMonster.Interactive.DatePrompt",
     "ConsoleMonster.Interactive.DateSelectionOptions",
+    "ConsoleMonster.Interactive.DocumentViewer",
+    "ConsoleMonster.Interactive.DocumentViewerInputOptions",
+    "ConsoleMonster.Interactive.DocumentViewerPart",
     "ConsoleMonster.Interactive.ExplorerNode",
     "ConsoleMonster.Interactive.Field",
     "ConsoleMonster.Interactive.FieldKind",
@@ -34125,6 +34454,60 @@
       "Command": "New-ConsoleFacts",
       "Parameter": "InputObject",
       "Reason": "Fact records supply values, labels, captions, presenters, roles and line breaks to the shared widget."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.DataGrid",
+      "Member": "Find",
+      "MemberId": "ConsoleMonster.Interactive.DataGrid.Find",
+      "CSharpTypeName": "System.Boolean",
+      "Command": "New-ConsoleDataGrid",
+      "Parameter": "Find",
+      "Reason": "Enables the find bar on the retained control."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.SelectionInputBase",
+      "Member": "Find",
+      "MemberId": "ConsoleMonster.Interactive.SelectionInputBase.Find",
+      "CSharpTypeName": "System.Boolean",
+      "Command": "New-ConsoleSelect",
+      "Parameter": "Find",
+      "Reason": "Enables the find bar on the retained control."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.TreeSelect",
+      "Member": "Find",
+      "MemberId": "ConsoleMonster.Interactive.TreeSelect.Find",
+      "CSharpTypeName": "System.Boolean",
+      "Command": "New-ConsoleTreeSelect",
+      "Parameter": "Find",
+      "Reason": "Enables the find bar on the retained control."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.Outline",
+      "Member": "LinkKey",
+      "MemberId": "ConsoleMonster.Interactive.Outline.LinkKey",
+      "CSharpTypeName": "System.String",
+      "Command": "New-ConsoleOutline",
+      "Parameter": "LinkKey",
+      "Reason": "Shares the highlighted position through the named app-state key."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.TreeSelect",
+      "Member": "LinkKey",
+      "MemberId": "ConsoleMonster.Interactive.TreeSelect.LinkKey",
+      "CSharpTypeName": "System.String",
+      "Command": "New-ConsoleTreeSelect",
+      "Parameter": "LinkKey",
+      "Reason": "Shares the highlighted position through the named app-state key."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.DocumentViewer",
+      "Member": "Height",
+      "MemberId": "ConsoleMonster.Interactive.DocumentViewer.Height",
+      "CSharpTypeName": "System.Int32",
+      "Command": "New-ConsoleDocumentViewer",
+      "Parameter": "Height",
+      "Reason": "The named viewer uses the same content height as its PowerShell constructor."
     }
   ],
   "Endings": [
@@ -34788,6 +35171,18 @@
           "Pattern": "Ui.DataGrid()",
           "InitializerTypes": [
             "ConsoleMonster.Interactive.DataGridInputOptions"
+          ],
+          "Materialize": "Build"
+        },
+        {
+          "Command": "New-ConsoleDocumentViewer",
+          "Noun": "DocumentViewer",
+          "ReturnType": "ConsoleMonster.Interactive.DocumentViewerInputOptions",
+          "ContentBuilder": true,
+          "Pattern": "Ui.DocumentViewer()",
+          "InitializerTypes": [
+            "ConsoleMonster.Interactive.DocumentViewer",
+            "ConsoleMonster.Interactive.DocumentViewerInputOptions"
           ],
           "Materialize": "Build"
         },

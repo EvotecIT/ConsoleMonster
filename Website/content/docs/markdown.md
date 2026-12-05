@@ -32,11 +32,15 @@ Use `Show-Console -View Markdown -Path .\README.md` to read a file. Paths are li
 
 When a document is taller than a rich interactive screen, the shared pager opens automatically. Use the arrows to move, Space or Page Down to advance, Page Up to go back, Home or End to jump, and q or Escape to close. Its header shows the visible line range and total. Resizing reflows the document and keeps the viewport within its new bounds. A document with headings opens as a navigable document: an outline beside the text that follows your position, the current section pinned above it, Enter or a click to fold a heading, `/` to find (folded sections holding a match open), `]` and `[` to select links, which `#anchor` links follow with Alt+←/→ to go back and forward, and Ctrl+K to go to any heading.
 
+Use `New-ConsoleDocumentViewer -Markdown $source` inside `Show-ConsoleApp` to keep the reader alongside other controls. It uses the same outline, folds, pinned path and anchor links as the pager. Named document parts give the viewer its own tabs. See [DocumentViewer in app parts](/docs/app-parts/#documentviewer).
+
 Piped, redirected, transcribed, job, remoting, CI and non-interactive output never opens the pager. The static path prints the complete document. The exporter captures widget output on either PowerShell runtime.
 
 ## In C#
 
 Install the optional `ConsoleMonster.Markdown` package. `MarkdownConsole.Show(content)` writes with automatic interactive paging. `MarkdownConsole.Parse(content)` returns a `MarkdownView` that can be placed in a layout, written through `Terminal.Write`, exported, or passed to `WidgetPager.TryShow` with scripted input and screen capture options.
+
+Pass the parsed widget to `new DocumentViewer("guide", widget)`, or set `Widget` on `Ui.DocumentViewer()` or a `ContentBuilder.DocumentViewer(...)` definition, to embed the reader in an app.
 
 Markdown display and export live in the add-on and use OfficeIMO.Markdown. The ConsoleMonster core stays dependency-free. Links follow the terminal capability profile: OSC 8 when supported, a muted URL otherwise. Unsupported or unsafe link schemes remain visible as text. Raw HTML is literal, images become labelled links, and neither scripts nor remote content are executed or fetched.
 

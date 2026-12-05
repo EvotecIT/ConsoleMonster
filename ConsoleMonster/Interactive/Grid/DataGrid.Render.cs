@@ -20,7 +20,44 @@ namespace ConsoleMonster.Interactive {
         internal bool StatusPresenters { get; set; }
 
         /// <inheritdoc />
-        protected override void RenderContent(Region region, RenderContext context) => RenderRows(region, context);
+        protected override void RenderContent(Region region, RenderContext context) =>
+            RenderRows(_find.ReserveRow(region, context, Focused), context);
+
+        private bool HandleFind(InputEvent input, RenderContext context) {
+            List<int>? shown = null;
+            PresenterContext? presentation = null;
+            return _find.Handle(input, _visible.Count, _cursor, (index, query) => {
+                if (shown == null) {
+                    shown = ShownColumns();
+                    if (_page != null && _page.WindowHeader(out _, out _, out int[] columns, out _, out _)) {
+                        int gutter = _grid.OutputMode == GridSelection.Multiple ? 2 : 1;
+                        List<int> source = shown;
+                        shown = new List<int>();
+                        foreach (int column in columns) {
+                            if (column >= gutter && column - gutter < source.Count) { shown.Add(source[column - gutter]); }
+                        }
+                    }
+                    presentation = _grid.Presentation.CreateContext(context);
+                }
+                GridRow row = _rows[_visible[index]];
+                foreach (int column in shown) {
+                    TableColumn definition = _grid.Columns[column];
+                    // Inspect the current display value without starting deferred cell work for offscreen rows.
+                    var cell = TableCell.FromValue(Value(row, column));
+                    CellContent content = CellRendering.Content(cell, PresenterFor(column), (IReadOnlyList<RoleRule>)definition.RoleRules, presentation!);
+                    foreach (StyledLine line in content.Lines) {
+                        if (FindBar.Contains(line.PlainText, query)) { return true; }
+                    }
+                }
+                return false;
+            }, index => _cursor = index);
+        }
+
+        private ICellPresenter? PresenterFor(int column) {
+            TableColumn definition = _grid.Columns[column];
+            return definition.Presenter ?? (StatusPresenters && _rows.Count > 0
+                ? CellPresenters.ForStatus(definition.Key ?? Markup.Strip(definition.Header), Value(_rows[0], column)) : null);
+        }
 
         internal void RenderRows(Region region, RenderContext context) {
             _bodyBounds = region.Bounds;
@@ -85,7 +122,7 @@ namespace ConsoleMonster.Interactive {
                 TableColumn source = _grid.Columns[c];
                 var column = new TableColumn(source.Header) {
                     Key = source.Key, Alignment = source.Alignment,
-                    Presenter = source.Presenter ?? (StatusPresenters && _rows.Count > 0 ? CellPresenters.ForStatus(source.Key ?? Markup.Strip(source.Header), Value(_rows[0], c)) : null),
+                    Presenter = PresenterFor(c),
                     Priority = source.Priority, IsKey = source.IsKey, Flexible = source.Flexible, Weight = source.Weight,
                     MinWidth = source.MinWidth, MaxWidth = source.MaxWidth, Width = source.Width,
                     Overflow = snapshot ? source.Overflow : ColumnOverflow.Truncate, MaxLines = snapshot ? source.MaxLines : 1

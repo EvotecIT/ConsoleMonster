@@ -96,9 +96,12 @@ namespace ConsoleMonster.PowerShell {
         [Parameter]
         public ScriptBlock? OnChange { get; set; }
 
+        /// <summary><para type="description">App-state key shared by linked controls. It tracks the highlighted entry in declaration order; Enter still opens the entry.</para></summary>
+        [Parameter] public string? LinkKey { get; set; }
+
         /// <inheritdoc />
         protected override void EndProcessing() {
-            OutlineInputOptions options = new OutlineInputOptions { Key = Key, SelectedIndex = SelectedIndex, Disabled = Disabled.IsPresent, TabIndex = TabIndex };
+            OutlineInputOptions options = new OutlineInputOptions { Key = Key, LinkKey = LinkKey, SelectedIndex = SelectedIndex, Disabled = Disabled.IsPresent, TabIndex = TabIndex };
             foreach (object? entry in Items) { options.Items.Add(ToItem(entry)); }
             Outline outline = AppInput.Outline(options);
             PSAppCallbacks.Register(outline, OnChange);
