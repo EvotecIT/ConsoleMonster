@@ -442,7 +442,7 @@
         {
           "id": "nu",
           "label": "nushell",
-          "where": "Run once",
+          "where": "nushell: run once",
           "lang": "bash",
           "code": "mkdir ($nu.data-dir | path join \"vendor/autoload\")\ncmon init nu | save -f ($nu.data-dir | path join \"vendor/autoload/cmon.nu\")",
           "notes": [
@@ -453,7 +453,7 @@
         {
           "id": "cmd",
           "label": "cmd",
-          "where": "Run once, with Clink installed",
+          "where": "cmd with Clink: run once",
           "lang": "bash",
           "code": "cmon init cmd > \"%LOCALAPPDATA%\\clink\\cmon.lua\"",
           "notes": [

@@ -77,7 +77,7 @@
       {{~ end ~}}
     </div>
     <p class="cm-section__source">{{ md copy.presets.tiersNote }}</p>
-    <details class="cm-source"><summary>The script that drew it</summary>{{~ style_entry = data.figures["prompt-presets"] ~}}{{ include "source-styles" }}</details>
+    <details class="cm-source"><summary>The script that drew it</summary><div class="cm-langpair">{{~ style_entry = data.figures["prompt-presets"] ~}}{{ include "source-styles" }}</div></details>
   </section>
 
   {{~ ## One preset under six colour schemes, and a prompt with its own segment colours. ## ~}}
@@ -89,7 +89,7 @@
     {{~ for id in ["prompt-schemes", "prompt-colours"]; fig = data.figures[id] ~}}
     {{~ screen_frame = fig.frame; screen_title = fig.title; screen_meta = [fig.frame.w + "×" + fig.frame.h, "24-bit", "Full"]; screen_label = fig.label; screen_dark = true; screen_class = null; screen_max = null ~}}
     {{ include "screen" }}
-    <details class="cm-source"><summary>The script that drew it</summary>{{~ style_entry = fig ~}}{{ include "source-styles" }}</details>
+    <details class="cm-source"><summary>The script that drew it</summary><div class="cm-langpair">{{~ style_entry = fig ~}}{{ include "source-styles" }}</div></details>
     {{~ end ~}}
   </section>
 
@@ -104,7 +104,7 @@
       <div class="cm-prompt__segments">
         {{~ screen_frame = fig.frame; screen_title = fig.title; screen_meta = [fig.frame.w + "×" + fig.frame.h, "24-bit", "Full"]; screen_label = fig.label; screen_dark = true; screen_class = null; screen_max = 18 ~}}
         {{ include "screen" }}
-        <details class="cm-source"><summary>The script that drew it</summary>{{~ style_entry = fig ~}}{{ include "source-styles" }}</details>
+        <details class="cm-source"><summary>The script that drew it</summary><div class="cm-langpair">{{~ style_entry = fig ~}}{{ include "source-styles" }}</div></details>
       </div>
       <div class="cm-table-showcase__side">
         <ul class="cm-points">
@@ -115,7 +115,7 @@
   </section>
 
   {{~ ## The line for each shell, one tab each. ## ~}}
-  <section class="cm-showcase" id="shells" aria-labelledby="shells-title">
+  <section class="cm-showcase cm-prompt-shells" id="shells" aria-labelledby="shells-title">
     <div class="cm-showcase__head">
       <h2 id="shells-title">{{ copy.shells.title }}</h2>
       <p>{{ md copy.shells.body }}</p>
