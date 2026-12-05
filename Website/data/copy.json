@@ -321,7 +321,7 @@
           "body": "Prompts, menus, forms and the grid, by keyboard or mouse."
         },
         {
-          "title": "Shell prompt",
+          "title": "Prompt for any shell",
           "url": "/prompt/",
           "visual": "prompt",
           "key": 4,
@@ -535,7 +535,7 @@
         "label": "PowerShell 5.1 and 7",
         "install": "Install-Module ConsoleMonster -Scope CurrentUser\n# Put the script's lines in your profile (notepad $PROFILE), then open a new window",
         "links": [
-          { "title": "Shell prompt", "url": "/docs/prompt/" },
+          { "title": "Prompt", "url": "/docs/prompt/" },
           { "title": "Set-ConsolePrompt", "url": "/powershell/commands/set-consoleprompt/" }
         ]
       }

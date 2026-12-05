@@ -479,7 +479,7 @@
               },
               {
                 "Id": "prompt",
-                "Title": "Shell prompt",
+                "Title": "Prompt for any shell",
                 "Url": "/prompt/",
                 "Meta": { "key": 4 },
                 "Description": "One themed prompt for PowerShell, bash, zsh, fish and more."
@@ -553,7 +553,7 @@
           { "Title": "Demos", "Url": "/demos/" },
           { "Title": "Live runs", "Url": "/docs/live-runs/" },
           { "Title": "Interactive", "Url": "/interactive/" },
-          { "Title": "Shell prompt", "Url": "/prompt/" },
+          { "Title": "Prompt for any shell", "Url": "/prompt/" },
           { "Title": "Diagrams", "Url": "/docs/diagrams/" },
           { "Title": "PowerShell", "Url": "/powershell/" }
         ]
