@@ -30,6 +30,7 @@ namespace SiteFrames.Pages {
             new("app-find", "Find bar", "Slash, a query and Enter: the second of two matches", "/ \"timeout\" Enter Escape Escape Escape", 70, 12, "2 of 2") {
                 Steps = new[] { ("Deploy complete", "/ \"timeout\" Enter"), ("2 of 2", "Escape Escape Escape") }
             },
+            new("app-document", "DocumentViewer", "Alt+Up to the outline, Down twice and Enter: the pinned path follows to Verification", "Alt+UpArrow Down Down Enter Escape", 80, 19),
             new("tree", "TreeSelect", "Right expands, typing filters, a double-click opens SQL11 and Down picks Patched", "Right Down*4 Right \"sql\" dclick:8,3 Down Down Escape", 90, 16, Area: "interactive") {
                 Steps = InteractivePage.TreeSteps
             }

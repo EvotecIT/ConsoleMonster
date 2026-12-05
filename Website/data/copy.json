@@ -565,12 +565,20 @@
           "body": "A line chart as a control, with a crosshair, a legend that hides series and zoom. Give it and a grid the same `LinkKey`, and moving one moves the other."
         },
         {
+          "id": "document",
+          "label": "Document viewer",
+          "figure": "app-document",
+          "anchor": "documentviewer",
+          "api": "New-ConsoleDocumentViewer",
+          "body": "A runbook or a guide next to the controls that use it, with an outline, folding headings and the current heading path pinned on top. Links and find work inside it, and its value is the heading being read."
+        },
+        {
           "id": "find",
           "label": "Find",
           "figure": "app-find",
           "anchor": "the-find-bar",
-          "api": "New-ConsoleLogRegion",
-          "body": "`/` in a log opens the find bar: every match is highlighted and counted, Enter and Shift+Enter step through them, and `n` and `N` keep going after the bar closes."
+          "api": "New-ConsoleLogRegion, New-ConsoleDataGrid -Find",
+          "body": "`/` opens the find bar in a log, a document, and a grid, list or tree with `-Find`: every match is counted and Enter and Shift+Enter step through them. In a log, `n` and `N` keep going after the bar closes."
         }
       ],
       "moreTitle": "More apps built from these parts",
