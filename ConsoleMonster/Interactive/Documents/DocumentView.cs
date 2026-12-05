@@ -226,9 +226,10 @@ namespace ConsoleMonster.Interactive {
                     int part = i;
                     bindings.Add(new KeyBinding(i == 0 ? Labels.KeyOpenTab : string.Empty, () => SelectPart(part), new KeyChord((char)('1' + i))) { KeyText = Tabs.DigitKeys(parts), Order = 26, InFooter = i == 0 });
                 }
-                KeyModifiers modifier = _embedded ? KeyModifiers.Alt : KeyModifiers.Control;
-                bindings.Add(new KeyBinding(string.Empty, () => SelectPart(_page.Part + 1), new KeyChord(ConsoleKey.PageDown, modifier)) { InFooter = false });
-                bindings.Add(new KeyBinding(string.Empty, () => SelectPart(_page.Part - 1), new KeyChord(ConsoleKey.PageUp, modifier)) { InFooter = false });
+                if (!_embedded) {
+                    bindings.Add(new KeyBinding(string.Empty, () => SelectPart(_page.Part + 1), new KeyChord(ConsoleKey.PageDown, KeyModifiers.Control)) { InFooter = false });
+                    bindings.Add(new KeyBinding(string.Empty, () => SelectPart(_page.Part - 1), new KeyChord(ConsoleKey.PageUp, KeyModifiers.Control)) { InFooter = false });
+                }
             }
             bindings.Add(new KeyBinding(Labels.KeySearch, OpenFind, new KeyChord('/'), new KeyChord(ConsoleKey.F, KeyModifiers.Control)) { KeyText = "/", Order = 30 });
             if (_find.Active) {
@@ -351,7 +352,12 @@ namespace ConsoleMonster.Interactive {
                 State.Top = layout.RowSections[top] == section ? top : row;
             }
             Move(0);
-            if (CurrentSection() != section && row >= State.Top && row < State.Top + _pageRows) { _jumped = section; }
+            if (CurrentSection() == section) { return; }
+            if (row < State.Top || row >= State.Top + _pageRows) {
+                State.Top = row;
+                Move(0);
+            }
+            _jumped = section;
         }
 
         // The outline lists the current part's headings and follows the reading position; the breadcrumb follows the outline.

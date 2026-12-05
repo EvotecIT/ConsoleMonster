@@ -89,7 +89,7 @@ New-ConsoleBinding -Content {
 
 ### DocumentViewer
 
-Put a runbook, release notes or a settings guide next to the controls that use it. The viewer keeps the current heading path pinned while you read. Its outline appears beside the text when there is room. Press Alt+Down or Alt+Up to move between panes, and Tab to move to the next control in the app. Use Left/Right to fold or unfold a heading, or click it. With named parts, use the number keys, Alt+PageDown/Up or click a tab. Use `[` and `]` to select anchor links, Enter to follow them, and Alt+Left/Right to retrace the visit.
+Put a runbook, release notes or a settings guide next to the controls that use it. The viewer keeps the current heading path pinned while you read. Its outline appears beside the text when there is room. Press Alt+Down or Alt+Up to move between panes, and Tab to move to the next control in the app. Use Left/Right to fold or unfold a heading, or click it. With named parts, use the number keys or click a tab. When the tab strip has focus, Left/Right moves through every part. Use `[` and `]` to select anchor links, Enter to follow them, and Alt+Left/Right to retrace the visit.
 
 ```powershell
 Show-ConsoleApp -Content {

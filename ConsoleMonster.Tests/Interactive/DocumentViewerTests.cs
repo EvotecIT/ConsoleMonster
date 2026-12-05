@@ -342,7 +342,7 @@ namespace ConsoleMonster.Tests.Interactive {
             });
             using var app = new AppController(viewer, new AppState(), Context, 60);
             app.PrepareFrame(100, 24);
-            app.Handle(InputEvent.Press(ConsoleKey.PageDown, KeyModifiers.Alt), true);
+            app.Handle(InputEvent.Character('2'), true);
             app.PrepareFrame(100, 24);
             app.Handle(InputEvent.Character(']'), true);
             app.Handle(InputEvent.Press(ConsoleKey.Enter), true);
@@ -352,8 +352,10 @@ namespace ConsoleMonster.Tests.Interactive {
         }
 
         [Fact]
-        public void GrowingTheEmbeddedViewportKeepsTheCurrentSectionEvenWhenEarlierHeadingsFit() {
-            var widget = new MarkdownView().Heading(RichText.Plain("Start")).Heading(RichText.Plain("Recovery"), 2);
+        public void GrowingAndShrinkingTheEmbeddedViewportKeepTheCurrentSection() {
+            var widget = new MarkdownView().Heading(RichText.Plain("Start"));
+            for (int i = 0; i < 10; i++) { widget.Paragraph(RichText.Plain("Setup step " + i)); }
+            widget.Heading(RichText.Plain("Recovery"), 2);
             for (int i = 0; i < 10; i++) { widget.Paragraph(RichText.Plain("Recovery step " + i)); }
             var viewer = new DocumentViewer("doc", widget) { Height = 50 };
             var state = new AppState();
@@ -364,6 +366,10 @@ namespace ConsoleMonster.Tests.Interactive {
             app.Handle(InputEvent.Resized(110, 40), true);
             string resized = app.PrepareFrame(110, 40).ToPlainText();
             Assert.Contains("Start › Recovery", resized);
+            Assert.Equal("Recovery", state["doc"]);
+            app.Handle(InputEvent.Resized(110, 10), true);
+            string narrowed = app.PrepareFrame(110, 10).ToPlainText();
+            Assert.Contains("Start › Recovery", narrowed);
             Assert.Equal("Recovery", state["doc"]);
         }
 
