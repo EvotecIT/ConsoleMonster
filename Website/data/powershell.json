@@ -441,7 +441,7 @@
     },
     {
       "verb": "New",
-      "count": 55,
+      "count": 56,
       "commands": [
         {
           "name": "New-ConsoleAccordion",
@@ -557,6 +557,11 @@
           "name": "New-ConsoleDialog",
           "synopsis": "Creates a typed modal form for the running app's dialog service.",
           "url": "/powershell/commands/new-consoledialog/"
+        },
+        {
+          "name": "New-ConsoleDocumentViewer",
+          "synopsis": "Creates a document viewer for a region of Show-ConsoleApp.",
+          "url": "/powershell/commands/new-consoledocumentviewer/"
         },
         {
           "name": "New-ConsoleFacts",
