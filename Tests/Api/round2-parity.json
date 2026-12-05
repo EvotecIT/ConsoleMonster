@@ -26898,6 +26898,22 @@
       "Disposition": "RuntimeModel"
     },
     {
+      "CSharpType": "ConsoleMonster.Help.HelpValue",
+      "Member": "Required",
+      "CSharpTypeName": "System.Boolean",
+      "Reason": "PowerShell reads Required from native Get-Help/command metadata; C# application hosts construct their own help model.",
+      "Alternative": "Show-ConsoleHelp reads the actual native command/help topic.",
+      "Disposition": "RuntimeModel"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Help.HelpValue",
+      "Member": "Default",
+      "CSharpTypeName": "System.String",
+      "Reason": "PowerShell reads Default from native Get-Help/command metadata; C# application hosts construct their own help model.",
+      "Alternative": "Show-ConsoleHelp reads the actual native command/help topic.",
+      "Disposition": "RuntimeModel"
+    },
+    {
       "CSharpType": "ConsoleMonster.Interactive.AppScreens",
       "Member": "BackKeys",
       "CSharpTypeName": "System.Collections.Generic.IList`1[ConsoleMonster.Input.KeyChord]",

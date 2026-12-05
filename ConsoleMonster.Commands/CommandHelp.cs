@@ -38,15 +38,14 @@ namespace ConsoleMonster.Commands {
                 string placeholder = "<" + argument.Name + ">" + (argument.TakesRemaining ? "..." : string.Empty);
                 usage.Add(argument.Required ? placeholder : "[" + placeholder + "]");
                 syntax.Parameters.Add(new HelpSyntaxParameter(argument.Name) { Named = false, Positional = true, Required = argument.Required });
-                topic.Parameters.Add(new HelpParameter(argument.Name) {
-                    Named = false,
+                // Arguments get their own section, so a positional value is not listed among the options.
+                // The renderer adds the localized required and default labels.
+                topic.CommandLine.Values.Add(new HelpValue(placeholder, WithValues(argument.Description, argument.AllowedValues, inline: false)) {
                     Required = argument.Required,
-                    Position = topic.Parameters.Count.ToString(CultureInfo.InvariantCulture),
-                    Default = DefaultText(argument.DefaultText, argument.HasDefaultValue, argument.GetDefaultValue),
-                    Description = WithValues(argument.Description, argument.AllowedValues, inline: false),
-                    Syntax = placeholder
+                    Default = DefaultText(argument.DefaultText, argument.HasDefaultValue, argument.GetDefaultValue)
                 });
             }
+            if (topic.CommandLine.Values.Count > 0) { topic.CommandLine.ValuesHeading = "Arguments"; }
 
             List<Option> options = command.AvailableOptions.Where(o => !o.Hidden).ToList();
             foreach (Option option in options) {

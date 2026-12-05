@@ -30,6 +30,12 @@
       "dark": "/site/nav/diagrams-dark.svg",
       "light": "/site/nav/diagrams-light.svg"
     },
+    "prompt": {
+      "w": 96,
+      "h": 60,
+      "dark": "/site/nav/prompt-dark.svg",
+      "light": "/site/nav/prompt-light.svg"
+    },
     "powershell": {
       "w": 96,
       "h": 60,
@@ -349,6 +355,9 @@
     },
     "scheme-dracula": {
       "src": "/site/cards/scheme-dracula.svg"
+    },
+    "commands-help": {
+      "src": "/site/cards/commands-help.svg"
     },
     "module-views": {
       "src": "/site/cards/module-views.svg"

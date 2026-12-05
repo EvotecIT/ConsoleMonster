@@ -321,6 +321,13 @@
           "body": "Prompts, menus, forms and the grid, by keyboard or mouse."
         },
         {
+          "title": "Prompt for any shell",
+          "url": "/prompt/",
+          "visual": "prompt",
+          "key": 4,
+          "body": "One themed prompt for PowerShell, bash, zsh, fish, nushell and cmd."
+        },
+        {
           "title": "Diagrams",
           "url": "/docs/diagrams/",
           "visual": "diagrams",
@@ -528,7 +535,7 @@
         "label": "PowerShell 5.1 and 7",
         "install": "Install-Module ConsoleMonster -Scope CurrentUser\n# Put the script's lines in your profile (notepad $PROFILE), then open a new window",
         "links": [
-          { "title": "Shell prompt", "url": "/docs/prompt/" },
+          { "title": "Prompt", "url": "/docs/prompt/" },
           { "title": "Set-ConsolePrompt", "url": "/powershell/commands/set-consoleprompt/" }
         ]
       }
@@ -1004,7 +1011,7 @@
       {
         "id": "apps",
         "title": "Applications",
-        "body": "Interactive apps and their parts, forms and dialogs, help and error views, logging, a project template and headless tests.",
+        "body": "Interactive apps and their parts, forms and dialogs, help and error views, command-line parsing, logging, a project template and headless tests.",
         "key": 5,
         "from": 40
       },

@@ -51,6 +51,9 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
             }
             Assert.DoesNotContain("--internal", text);
             Assert.DoesNotContain("--version", text);
+            // The positional argument has its own section ahead of the options.
+            Assert.True(text.IndexOf("Arguments", StringComparison.Ordinal) is int arguments && arguments >= 0
+                && arguments < text.IndexOf("<domain>  ", StringComparison.Ordinal) && text.IndexOf("<domain>  ", StringComparison.Ordinal) < text.IndexOf("Options", StringComparison.Ordinal), text);
             Assert.Equal(string.Empty, run.Error.ToString());
         }
 
@@ -190,7 +193,9 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
             Assert.Equal("dnscheck scan", topic.Name);
             Assert.Equal("dnscheck", topic.CommandLine!.Program);
             // Renderers put one dash before a named parameter, so --mode is stored as -mode.
-            Assert.Equal(new[] { "domain", "-mode", "-no-color", "-help" }, topic.Parameters.Select(p => p.Name));
+            Assert.Equal(new[] { "-mode", "-no-color", "-help" }, topic.Parameters.Select(p => p.Name));
+            HelpValue domain = topic.CommandLine.Values.Single();
+            Assert.Equal(("Arguments", "<domain>", "The domain to check.", true), (topic.CommandLine.ValuesHeading, domain.Name, domain.Description, domain.Required));
             Assert.Equal("Seen scan", topic.Notes.Single());
         }
     }

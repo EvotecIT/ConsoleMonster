@@ -87,6 +87,28 @@ namespace SiteFrames.Pages {
                 "{{< cm-frame id=\"prompt-segments\" caption=\"A compact Powerline prompt with optional .NET, Kubernetes and battery segments, previewed with sample values.\" >}}\n";
             yield return prompt;
 
+            Page commands = new Page("Docs/Usage.md", "content/docs/commands.md",
+                "title: Command-line tools\n" +
+                "description: \"Parse command lines with ConsoleMonster.Commands: subcommands, typed options, themed help, typo suggestions and fixed exit codes. Works with native AOT.\"\n" +
+                "slug: commands\n" +
+                "lang: csharp\n" +
+                "card: commands-help\n" +
+                "order: 47\n" +
+                "group: apps\n" +
+                "apis: [CommandApp, Command, Option<T>, Argument<T>, CommandBinding<TSettings>]\n" +
+                "chips: [NuGet, CLI, AOT]\n" +
+                "summary: \"Describe a tool's commands, options and arguments in code; ConsoleMonster draws the help and the errors.\"\n",
+                "- [Help and defaults](/docs/help-and-defaults/): the help and exception views the parser draws with.\n" +
+                "- [Project template](/docs/template/): a console app that starts with ConsoleMonster.\n" +
+                "- [Coming from System.CommandLine.Rendering](/guides/system-commandline-rendering/): replace the retired rendering package.\n") {
+                Section = "Command-line tools",
+                LeadFirst = true
+            };
+            commands.Lead =
+                "{{< cm-frame id=\"commands-help\" caption=\"audit scan --help at 90 columns, drawn by the program shown with it.\" >}}\n\n" +
+                "Add it with `dotnet add package ConsoleMonster.Commands`. The package brings ConsoleMonster with it and nothing else.\n";
+            yield return commands;
+
             Page views = new Page("Docs/Module-Views.md", "content/docs/product-views.md",
                 "title: Product module views\n" +
                 "description: \"One generic console view for every type a compiled PowerShell module returns: tables or cards chosen from the records, row limits, units and sentinels.\"\n" +

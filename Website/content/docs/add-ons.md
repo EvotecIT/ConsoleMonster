@@ -6,10 +6,10 @@ order: 2
 group: start
 card: formatting
 chips: [NuGet, Markdown, Graphics]
-summary: "Choose the bridge for documents, images, hosting or logging."
+summary: "Choose the bridge for documents, images, command lines, hosting or logging."
 ---
 
-Optional packages add Markdown, image export, hosting and logging. The `ConsoleMonster` core has no dependencies, so each add-on brings its own: Markdown comes from OfficeIMO and image rendering from ChartForgeX. The PowerShell module includes the Markdown and Graphics add-ons.
+Optional packages add Markdown, image export, command-line parsing, hosting and logging. The `ConsoleMonster` core has no dependencies, so each add-on brings its own: Markdown comes from OfficeIMO and image rendering from ChartForgeX. The PowerShell module includes the Markdown and Graphics add-ons.
 
 ## Markdown
 
@@ -24,6 +24,10 @@ The PowerShell module includes the add-on and loads it when Markdown is requeste
 ## Hosting and logging
 
 `ConsoleMonster.Hosting` integrates hosted services with a dashboard. `ConsoleMonster.Extensions.Logging` sends structured log entries to a dashboard region. Their dependencies stay in those packages; the core has none. See [Hosting](/docs/hosting/), [Logging](/docs/logging/) and the [dependency list](/docs/install/#optional-add-ons-and-dependencies).
+
+## Command-line parsing
+
+`ConsoleMonster.Commands` parses a tool's command line: subcommands, typed options and arguments, response files, value checks and completions. Help and errors are drawn with ConsoleMonster, and exit codes follow one rule. It depends on nothing but ConsoleMonster and works with trimming and native AOT. See [Command-line tools](/docs/commands/).
 
 ## PowerShell output from your own cmdlets
 

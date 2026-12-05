@@ -18,5 +18,9 @@ namespace ConsoleMonster.Help {
         public string? Group { get; }
         /// <summary>An optional dim note displayed separately after the description.</summary>
         public string? Note { get; set; }
+        /// <summary>Whether the value must be given; help prefixes the description with the localized required label.</summary>
+        public bool Required { get; set; }
+        /// <summary>The value used when none is given, shown with the localized default label.</summary>
+        public string? Default { get; set; }
     }
 }

@@ -31,6 +31,7 @@ namespace SiteFrames.Pages {
                 ["live"] = theme => LivePage.FrameAt(site, "assessment", 1.0),
                 ["interactive"] = theme => InteractivePage.Thumbnail(site, theme),
                 ["diagrams"] = theme => DiagramLadderFigures.Frame(site, 4, theme),
+                ["prompt"] = theme => Capture.CSharpRunner.Run(Path.Combine(site.Website, "examples", "docs", "shell-prompt.cs"), 80, ColorDepth.TrueColor, GlyphTier.Full, theme),
                 ["powershell"] = theme => HomePage.Run(site, 80, theme),
                 ["docs"] = theme => Site.Render(Profile(), 80, ColorDepth.TrueColor, GlyphTier.Full, theme),
                 ["guides"] = theme => Site.Render(Migration(), 80, ColorDepth.TrueColor, GlyphTier.Full, theme),

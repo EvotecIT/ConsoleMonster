@@ -120,6 +120,7 @@ The package targets netstandard2.0, net472, net8.0 and net10.0 and has no packag
 | `ConsoleMonster` | Terminal rendering and text/HTML/SVG/asciicast output | None |
 | `ConsoleMonster.Markdown` | Markdown display and widget/frame/recording export | `OfficeIMO.Markdown` |
 | `ConsoleMonster.Graphics` | PNG, GIF and APNG rendering | `ChartForgeX` 3.1.0 |
+| `ConsoleMonster.Commands` | Command-line parsing, help and completions | None beyond `ConsoleMonster` |
 | `ConsoleMonster.Hosting` | Hosted-service dashboard | `Microsoft.Extensions.Hosting.Abstractions` |
 | `ConsoleMonster.Extensions.Logging` | Dashboard logging provider | `Microsoft.Extensions.Logging.Abstractions` |
 
