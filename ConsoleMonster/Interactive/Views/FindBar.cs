@@ -43,6 +43,11 @@ namespace ConsoleMonster.Interactive {
             if (!Active) { _matches.Clear(); Current = -1; }
         }
 
+        internal void Clear() {
+            _editor.Text = string.Empty;
+            Close(false);
+        }
+
         /// <summary>Keys while the bar is open: typing edits the query, Enter and Shift+Enter move, Escape closes.</summary>
         internal FindKey Handle(InputEvent input) {
             if (input.Is(ConsoleKey.Escape)) { return FindKey.Closed; }
@@ -55,7 +60,12 @@ namespace ConsoleMonster.Interactive {
         }
 
         /// <summary>Whether an open bar takes the key itself (for the footer).</summary>
-        internal static bool Takes(KeyChord chord) => chord.Key == ConsoleKey.Enter || chord.Key == ConsoleKey.Escape || LineEditor.Takes(chord);
+        internal static bool Takes(KeyChord chord) => chord.Equals(new KeyChord(ConsoleKey.Enter))
+            || chord.Equals(new KeyChord(ConsoleKey.Enter, KeyModifiers.Shift))
+            || chord.Equals(new KeyChord(ConsoleKey.Escape)) || LineEditor.Takes(chord);
+
+        // These hosts allow custom key bindings on a named key as well as a typed character.
+        internal static bool TakesEditingKey(KeyChord chord) => chord.CanTypeText || Takes(chord);
 
         /// <summary>The keys an open bar lists in a footer.</summary>
         internal static void AddKeys(List<KeyBinding> keys, PromptLabels labels) {
@@ -78,6 +88,30 @@ namespace ConsoleMonster.Interactive {
                     if (Current < 0 && (line > anchor || (line == anchor && at >= column))) { Current = _matches.Count - 1; }
                 }
             }
+            if (Current < 0 && _matches.Count > 0) { Current = 0; }
+        }
+
+        // Collections have one match per row. Rescan against the current ordering so sorting, filtering and row
+        // replacement cannot leave stale offsets behind. A jump starts strictly after/before the current cursor.
+        internal int SearchRows(int count, Func<int, string, bool> matches, int cursor, int direction) {
+            _matches.Clear();
+            Current = -1;
+            string query = _editor.Text;
+            if (query.Length == 0) { return -1; }
+            for (int row = 0; row < count; row++) {
+                if (!matches(row, query)) { continue; }
+                if (direction < 0 ? row < cursor : Current < 0 && row >= (long)cursor + direction) {
+                    Current = _matches.Count;
+                }
+                _matches.Add(new Match(row, 0, query.Length));
+            }
+            if (_matches.Count == 0) { return -1; }
+            if (Current < 0) { Current = direction < 0 ? _matches.Count - 1 : 0; }
+            return _matches[Current].Line;
+        }
+
+        internal void AnchorRow(int cursor) {
+            Current = _matches.FindIndex(match => match.Line >= cursor);
             if (Current < 0 && _matches.Count > 0) { Current = 0; }
         }
 

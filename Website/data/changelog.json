@@ -8,6 +8,21 @@
       "anchor": "unreleased",
       "sections": [
         {
+          "title": "What's new",
+          "items": [
+            {
+              "html": "<strong><a href=\"/docs/app-parts/#documentviewer\">Document viewer in apps</a></strong>: <code>New-ConsoleDocumentViewer</code> and <code>DocumentViewer</code> put Markdown or another widget beside app controls. The viewer shares the pager&#39;s outline, pinned heading path, folds, tabs, find and anchor history. Its state value reports the heading being read.",
+              "summary": "<strong>Document viewer in apps</strong>: <code>New-ConsoleDocumentViewer</code> and <code>DocumentViewer</code> put Markdown or another widget beside app controls.",
+              "text": "Document viewer in apps: New-ConsoleDocumentViewer and DocumentViewer put Markdown or another widget beside app controls. The viewer shares the pager's outline, pinned heading path, folds, tabs, find and anchor history. Its state value reports the heading being read."
+            },
+            {
+              "html": "<strong><a href=\"/docs/app-parts/#the-find-bar\">Find and linked selection</a></strong>: <code>-Find</code> adds a find bar to grids, single and multiple choice lists, and object trees. <code>-LinkKey</code> connects <code>TreeSelect</code> and <code>Outline</code> to other controls through app state.",
+              "summary": "<strong>Find and linked selection</strong>: <code>-Find</code> adds a find bar to grids, single and multiple choice lists, and object trees.",
+              "text": "Find and linked selection: -Find adds a find bar to grids, single and multiple choice lists, and object trees. -LinkKey connects TreeSelect and Outline to other controls through app state."
+            }
+          ]
+        },
+        {
           "title": "Fixed",
           "items": [
             {

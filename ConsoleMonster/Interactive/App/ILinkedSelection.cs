@@ -4,7 +4,7 @@ namespace ConsoleMonster.Interactive {
     /// Controls with the same <see cref="LinkKey"/> are linked without referring to each other: when the user moves
     /// one, the app writes its <see cref="LinkIndex"/> to that state key, and every control with the key that can show
     /// that position follows it, as it does when a callback writes the key; a position a control cannot show leaves it as
-    /// it is. <see cref="DataGrid"/>, <see cref="ChartView"/>, <see cref="Select"/> and <see cref="MultiSelect"/> take part;
+    /// it is. <see cref="DataGrid"/>, <see cref="ChartView"/>, <see cref="Select"/> and <see cref="MultiSelect"/>, <see cref="TreeSelect"/> and <see cref="Outline"/> take part;
     /// implement it on a custom <see cref="InputControl"/> to link it the same way.
     /// </summary>
     public interface ILinkedSelection {

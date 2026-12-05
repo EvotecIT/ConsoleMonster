@@ -306,6 +306,11 @@ BeforeAll {
 
     # How each example runs headless: arguments that skip prompts or shorten waits, scripted keys for menus, a time limit.
     $script:ExampleCases = @{
+        'Website/examples/docs/app-document.ps1'   = @{
+            Input = 'Alt+Down Down Enter Escape'
+            Screen = '100x20'
+            Expect = @("Service health $([char]0x203a) Recovery", 'Refresh status')
+        }
         # Restoring and building the hosting project can take minutes on a cold runner.
         'Website/examples/demos/hosting/Run.ps1' = @{ ProjectLauncher = $true; TimeoutSeconds = 300 }
         'Website/examples/demos/logging/Run.ps1' = @{ ProjectLauncher = $true }

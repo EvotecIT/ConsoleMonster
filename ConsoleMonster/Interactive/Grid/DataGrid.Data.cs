@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using ConsoleMonster.Presenters;
 
 namespace ConsoleMonster.Interactive {
@@ -23,6 +24,7 @@ namespace ConsoleMonster.Interactive {
             _cursor = keep < 0 ? Clamp(_cursor) : keep;
             _emptyFilterFocus = _visible.Count == 0 ? focused : null;
             _dragAnchor = -1;
+            Interlocked.Exchange(ref _findDirty, 1);
         }
 
         private List<int> Sorted(IEnumerable<int> rows) {

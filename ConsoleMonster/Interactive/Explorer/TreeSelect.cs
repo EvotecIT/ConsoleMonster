@@ -9,10 +9,11 @@ using ConsoleMonster.Widgets;
 
 namespace ConsoleMonster.Interactive {
     /// <summary>An embeddable, budgeted object tree using the explorer's lazy nodes, cycle guards and expansion limits.</summary>
-    public sealed class TreeSelect : InputControl {
+    public sealed class TreeSelect : InputControl, ILinkedSelection {
         private readonly ObjectExplorer _explorer;
         private readonly HashSet<ExplorerNode> _expanded = new HashSet<ExplorerNode>();
-        private readonly List<(ExplorerNode Node, int Depth)> _visible = new List<(ExplorerNode, int)>();
+        private readonly List<(ExplorerNode Node, int Depth, int Position)> _visible = new List<(ExplorerNode, int, int)>();
+        private readonly CollectionFind _find = new CollectionFind();
         private readonly Stack<(ExplorerNode Root, int Cursor)> _history = new Stack<(ExplorerNode, int)>();
         private readonly LineEditor _search = new LineEditor();
         private ExplorerNode _root;
@@ -32,6 +33,19 @@ namespace ConsoleMonster.Interactive {
         public ExplorerNode Selected => Read(() => _visible.Count == 0 ? _root : _visible[Math.Min(_cursor, _visible.Count - 1)].Node);
         /// <summary>The number of currently visible nodes, bounded by InspectorOptions.MaxNodes.</summary>
         public int VisibleCount => Read(() => _visible.Count);
+        /// <summary>The app-state key shared with linked controls. Positions are in the expanded subtree before filtering.</summary>
+        public string? LinkKey { get; set; }
+        /// <summary>Enables the find bar on / and Ctrl+F over the visible nodes.</summary>
+        public bool Find { get => _find.Enabled; set => _find.Enabled = value; }
+
+        int? ILinkedSelection.LinkIndex => Read(() => _visible.Count == 0 ? (int?)null : _visible[_cursor].Position);
+
+        void ILinkedSelection.FollowLink(int? index) => Change(() => {
+            if (!index.HasValue) { return; }
+            int target = _visible.FindIndex(row => row.Position == index.Value);
+            if (target >= 0) { _cursor = target; }
+        });
+
         internal bool HasHistory => _history.Count > 0;
         /// <summary>Natural viewport rows.</summary>
         public int Height { get; set; } = 20;
@@ -52,9 +66,14 @@ namespace ConsoleMonster.Interactive {
         /// <inheritdoc />
         protected override Size MeasureContent(Constraints constraints, RenderContext context) => new Size(constraints.MaxWidth, Math.Min(constraints.MaxHeight, Math.Max(1, Height)));
         /// <inheritdoc />
-        protected override void RenderContent(Region region, RenderContext context) => RenderBody(region, context);
+        protected override void RenderContent(Region region, RenderContext context) {
+            if (_find.Open) { _find.Refresh(_visible.Count, _cursor, MatchesFind); }
+            RenderBody(_find.ReserveRow(region, context, Focused), context);
+        }
         /// <inheritdoc />
         protected override bool HandleInputCore(InputEvent input, RenderContext context) {
+            if (Find && _find.Handle(input, _visible.Count, _cursor, MatchesFind, index => _cursor = index, typeAhead: true)) { return true; }
+            if (_find.Open) { return false; }
             if (input.Is(ConsoleKey.UpArrow)) { MoveCore(-1); }
             else if (input.Is(ConsoleKey.DownArrow)) { MoveCore(1); }
             else if (input.Is(ConsoleKey.PageUp)) { MoveCore(-_pageRows); }
@@ -68,15 +87,20 @@ namespace ConsoleMonster.Interactive {
             else { return false; }
             return true;
         }
-        internal override bool Takes(KeyChord chord, RenderContext context) {
-            if (LineEditor.Takes(chord)) { return true; }
+        internal override void CloseFindCore() => _find.Close();
+
+        internal override bool TakesEditingKey(KeyChord chord) => Read(() => _find.TakesEditingKey(chord));
+
+        internal override bool Takes(KeyChord chord, RenderContext context) => Read(() => {
+            if (_find.Open) { return _find.TakesEditingKey(chord); }
+            if (LineEditor.Takes(chord) || _find.Takes(chord, typeAhead: true)) { return true; }
             switch (chord.Key) {
                 case ConsoleKey.UpArrow: case ConsoleKey.DownArrow: case ConsoleKey.PageUp: case ConsoleKey.PageDown: case ConsoleKey.Enter:
                     return true;
-                case ConsoleKey.Escape: return Read(() => !_search.IsEmpty);
+                case ConsoleKey.Escape: return !_search.IsEmpty;
             }
             return false;
-        }
+        });
         /// <inheritdoc />
         protected override bool HandlePointerCore(InputEvent input, RenderContext context) {
             if (input.Column < _body.X || input.Column >= _body.Right || input.Row < _body.Y || input.Row >= _body.Bottom) { return false; }
@@ -86,6 +110,14 @@ namespace ConsoleMonster.Interactive {
             return false;
         }
         internal override bool OpensOnDoubleClick => true;
+
+        internal override void AddOwnKeys(List<KeyBinding> keys, RenderContext context) =>
+            Read(() => _find.AddKeys(keys, PromptLabels.For(context.Profile.Language), typeAhead: true));
+
+        private bool MatchesFind(int index, string query) {
+            ExplorerNode node = _visible[index].Node;
+            return FindBar.Contains(node.Name, query) || FindBar.Contains(node.DisplayValue().Text, query);
+        }
         private void MoveCore(int amount) { _cursor = Math.Max(0, Math.Min(_visible.Count - 1, _cursor + amount)); }
         private void ExpandCore() { if (Selected.CanExpand) { _expanded.Add(Selected); Refresh(); } }
         private void CollapseCore() {
@@ -111,20 +143,23 @@ namespace ConsoleMonster.Interactive {
             _search.Text = string.Empty;
             Refresh();
         }
-        private void Refresh() {
+        private void Refresh(bool arranging = false) {
             _visible.Clear();
-            Add(_root, 0);
-            if (_visible.Count == 0 && _search.Text.Length == 0 && !_root.CanExpand) { _visible.Add((_root, 0)); }
+            int position = 0;
+            Add(_root, 0, ref position);
+            if (_visible.Count == 0 && _search.Text.Length == 0 && !_root.CanExpand) { _visible.Add((_root, 0, 0)); }
             _cursor = Math.Max(0, Math.Min(_cursor, _visible.Count - 1));
             if (_cursor < _top) { _top = _cursor; }
             if (_cursor >= _top + _pageRows) { _top = _cursor - _pageRows + 1; }
+            if (!arranging && _find.Open) { _find.Refresh(_visible.Count, _cursor, MatchesFind, contentChanged: true); }
         }
-        private void Add(ExplorerNode parent, int depth) {
+        private void Add(ExplorerNode parent, int depth, ref int position) {
             foreach (ExplorerNode node in parent.Children) {
                 if (_visible.Count >= Math.Max(1, _explorer.Options.MaxNodes)) { break; }
+                int index = position++;
                 string filter = _search.Text;
-                if (filter.Length == 0 || node.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0 || node.DisplayValue().Text.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0) { _visible.Add((node, depth)); }
-                if (_expanded.Contains(node)) { Add(node, depth + 1); }
+                if (filter.Length == 0 || node.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0 || node.DisplayValue().Text.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0) { _visible.Add((node, depth, index)); }
+                if (_expanded.Contains(node)) { Add(node, depth + 1, ref position); }
             }
         }
 
@@ -133,19 +168,20 @@ namespace ConsoleMonster.Interactive {
                 bool limited = _root.HasMore;
                 int memberRows = Math.Max(0, region.Height - (limited ? 1 : 0));
                 _pageRows = Math.Max(1, memberRows);
-                Refresh();
+                Refresh(arranging: true);
                 if (_visible.Count == 0) { region.Write(0, 0, TextBlockLine(limited ? "… member limit reached" : "No matching members", context, ThemeToken.Muted)); return; }
                 int keyWidth = 0;
-                foreach ((ExplorerNode node, int depth) in _visible) {
+                foreach ((ExplorerNode node, int depth, int _) in _visible) {
                     keyWidth = Math.Max(keyWidth, 4 + depth * 2 + DisplayWidth.Measure(node.Name));
                 }
                 keyWidth = Math.Min(keyWidth, Math.Max(1, region.Width * 2 / 3));
                 for (int row = 0; row < memberRows && row + _top < _visible.Count; row++) {
                     int index = row + _top;
-                    (ExplorerNode node, int depth) = _visible[index];
+                    (ExplorerNode node, int depth, int _) = _visible[index];
                     bool focused = Focused && index == _cursor;
                     string marker = node.CanExpand ? (_expanded.Contains(node) ? "- " : "+ ") : "  ";
-                    string key = (focused ? "> " : "  ") + new string(' ', depth * 2) + marker + node.Name;
+                    bool linked = Enabled && !string.IsNullOrEmpty(LinkKey) && index == _cursor;
+                    string key = (focused || linked ? "> " : "  ") + new string(' ', depth * 2) + marker + node.Name;
                     Style style = context.Style(focused ? ThemeToken.Focus : node.Error != null ? ThemeToken.Fail : ThemeToken.Text);
                     (string value, bool descriptor) = node.DisplayValue();
                     Style valueStyle = context.Style(node.Error != null ? ThemeToken.Fail : descriptor ? ThemeToken.Muted : ThemeToken.Text);

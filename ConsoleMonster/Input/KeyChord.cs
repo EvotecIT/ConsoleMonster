@@ -38,6 +38,14 @@ namespace ConsoleMonster.Input {
         /// <summary>Whether this is a character chord.</summary>
         public bool IsCharacter => Char != '\0';
 
+        // A physical key can be bound by name even though the terminal reports it with a printable character.
+        internal bool CanTypeText => IsCharacter || (Modifiers & (KeyModifiers.Control | KeyModifiers.Alt)) == 0
+            && ((Key >= ConsoleKey.A && Key <= ConsoleKey.Z) || (Key >= ConsoleKey.D0 && Key <= ConsoleKey.D9)
+                || (Key >= ConsoleKey.NumPad0 && Key <= ConsoleKey.Divide) || (Key >= ConsoleKey.Oem1 && Key <= ConsoleKey.Oem3)
+                || (Key >= ConsoleKey.Oem4 && Key <= ConsoleKey.Oem8) || Key == ConsoleKey.Oem102
+                || Key == ConsoleKey.OemPlus || Key == ConsoleKey.OemComma || Key == ConsoleKey.OemMinus
+                || Key == ConsoleKey.OemPeriod);
+
         /// <summary>
         /// Whether an event is this chord. A Latin letter or digit chord also matches the same key on another layout: a
         /// Cyrillic layout typing <c>й</c> on the Q key matches <c>q</c>, and a French layout typing <c>&amp;</c> on the 1 key

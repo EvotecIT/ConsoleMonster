@@ -24,6 +24,8 @@ namespace ConsoleMonster.Interactive {
         internal bool DispatchFocused(InputEvent input) {
             InputControl? focused = Focused();
             if (focused == null) { return false; }
+            if (input.Kind == InputEventKind.Key && (focused.TakesEditingKey(new KeyChord(input.Key, input.Modifiers))
+                || (input.IsText && focused.TakesEditingKey(new KeyChord(input.Char))))) { return false; }
             foreach (KeyBinding binding in focused.Bindings) {
                 if (binding.TryInvoke(input)) { ForgetPending(binding); return true; }
             }
@@ -77,10 +79,11 @@ namespace ConsoleMonster.Interactive {
             HashSet<KeyChord> claimed = new HashSet<KeyChord>();
             List<Entry> shown = new List<Entry>();
             InputControl? focused = scoped ? Focused() : null;
-            void Consider(KeyBinding binding, bool hostOwned, bool beforeInput) {
+            void Consider(KeyBinding binding, bool hostOwned, bool beforeInput, bool customFocused = false) {
                 List<KeyChord> claims = binding.Claims.ToList();
                 List<KeyChord> free = claims.Where(chord => !claimed.Contains(chord)
                     && (hostOwned || !hostFirst.Contains(chord))
+                    && (!customFocused || focused == null || !focused.TakesEditingKey(chord))
                     && (beforeInput || focused == null || (hostOwned && hostFirst.Contains(chord)) || !focused.Takes(chord, _context))).ToList();
                 foreach (KeyChord chord in free) { claimed.Add(chord); }
                 if ((free.Count == 0 && binding.Chords.Count > 0) || (footer && !binding.InFooter) || string.IsNullOrEmpty(binding.Label)) { return; }
@@ -88,7 +91,7 @@ namespace ConsoleMonster.Interactive {
                 shown.Add(new Entry(binding, keys, free.Count > 0 ? free[0] : (KeyChord?)null));
             }
             if (focused != null) {
-                foreach (KeyBinding binding in focused.Bindings) { Consider(binding, false, true); }
+                foreach (KeyBinding binding in focused.Bindings) { Consider(binding, false, true, customFocused: true); }
                 List<KeyBinding> own = new List<KeyBinding>();
                 focused.AddOwnKeys(own, _context);
                 foreach (KeyBinding binding in own) { Consider(binding, false, true); }

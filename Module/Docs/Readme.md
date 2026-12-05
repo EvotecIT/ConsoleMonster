@@ -157,6 +157,9 @@ Builds a playable sequence of diagram interactions.
 ### [New-ConsoleDialog](New-ConsoleDialog.md)
 Creates a typed modal form for the running app's dialog service.
 
+### [New-ConsoleDocumentViewer](New-ConsoleDocumentViewer.md)
+Creates a document viewer for a region of Show-ConsoleApp.
+
 ### [New-ConsoleFacts](New-ConsoleFacts.md)
 Creates a facts line with bold counts, semantic colours and shared separators.
 

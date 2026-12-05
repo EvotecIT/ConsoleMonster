@@ -66,6 +66,9 @@ namespace ConsoleMonster.Interactive {
         private void Accept() {
             T value;
             try {
+                foreach (InputControl field in _fields) {
+                    if (field is DocumentViewer viewer) { viewer.CommitLayoutValue(); }
+                }
                 _error = _dialog.Validator?.Invoke(_values);
                 if (_error != null) { return; }
                 value = _dialog.Result(_values);

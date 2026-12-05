@@ -173,7 +173,8 @@ namespace ConsoleMonster.Interactive {
         }
 
         // A click outside the find bar closes it; the matches stay highlighted for n and N.
-        internal override void ClosePopupCore() { if (_find.Bar.Open) { _find.Bar.Close(true); } }
+        internal override void ClosePopupCore() => CloseFindCore();
+        internal override void CloseFindCore() { if (_find.Bar.Open) { _find.Bar.Close(true); } }
 
         // Appends, capacity eviction and filtering change the search document even when the query stays the same.
         private void ChangeLog(Action edit) => Change(() => _find.Edit(edit));

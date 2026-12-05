@@ -311,6 +311,10 @@ namespace ConsoleMonster.Tests.Rendering {
             ["date picker"] = () => new DatePicker("date", new DateTime(2026, 11, 2)),
             ["tree select"] = () => new TreeSelect("tree", new ObjectExplorer(new { Name = CallerText })),
             ["log viewport"] = () => { var log = new LogViewport("log"); log.Write(CallerText); return log; },
+            ["document viewer"] = () => new DocumentViewer("document", new[] {
+                new DocumentViewerPart(CallerText, new MarkdownView().Heading(RichText.Plain(CallerText))),
+                new DocumentViewerPart("Notes", TextBlock.Plain(CallerText))
+            }),
             ["text area"] = () => new TextArea("area") { Value = CallerText },
             ["matrix"] = () => new Matrix(new[] { new MatrixLabel(CallerText) }, new[] { new MatrixLabel(CallerText) }).Cell(0, 0, StatusKind.Pass, CallerText),
             ["paths"] = () => new PathSet(new PathHop("origin", CallerText)).Add(new PathHop("next", CallerText)),

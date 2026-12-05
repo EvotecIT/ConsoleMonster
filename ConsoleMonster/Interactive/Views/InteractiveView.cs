@@ -43,7 +43,7 @@ namespace ConsoleMonster.Interactive {
             Labels = labels ?? throw new ArgumentNullException(nameof(labels));
         }
 
-        public PromptLabels Labels { get; }
+        public PromptLabels Labels { get; protected set; }
 
         public CaretSlot Caret { get; } = new CaretSlot();
 

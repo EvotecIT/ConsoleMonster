@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Glyphs;
 using ConsoleMonster.Input;
@@ -13,6 +14,8 @@ namespace ConsoleMonster.Interactive {
     public sealed partial class DataGrid {
         private Rect _bodyBounds;
         private Table? _page;
+        private List<int> _pageColumns = new List<int>();
+        private int _findDirty;
         private List<int> _rowLines = new List<int>();
         private List<int> _rowEnds = new List<int>();
         private int _positionLine = -1;
@@ -20,7 +23,56 @@ namespace ConsoleMonster.Interactive {
         internal bool StatusPresenters { get; set; }
 
         /// <inheritdoc />
-        protected override void RenderContent(Region region, RenderContext context) => RenderRows(region, context);
+        protected override void RenderContent(Region region, RenderContext context) {
+            int findRows = _find.Open && Focused && region.Height > 0 ? 1 : 0;
+            Region body = region.Sub(0, 0, region.Width, region.Height - findRows);
+            bool resized = _bodyBounds.Width != body.Width || _bodyBounds.Height != body.Height;
+            int oldTop = _top;
+            RenderRows(body, context);
+            if (findRows == 0) { return; }
+            bool contentChanged = Interlocked.Exchange(ref _findDirty, 0) != 0 || resized || oldTop != _top;
+            _find.Refresh(_visible.Count, _cursor, FindMatcher(context), contentChanged);
+            _find.Draw(region.Sub(0, body.Height, region.Width, 1), context);
+        }
+
+        private bool HandleFind(InputEvent input, RenderContext context) =>
+            _find.Handle(input, _visible.Count, _cursor, FindMatcher(context), index => _cursor = index, QuickSearch);
+
+        private Func<int, string, bool> FindMatcher(RenderContext context) {
+            List<(int Source, PresenterContext Presentation)>? shown = null;
+            return (index, query) => {
+                shown ??= FindColumns(context);
+                GridRow row = _rows[_visible[index]];
+                foreach ((int column, PresenterContext presentation) in shown) {
+                    TableColumn definition = _grid.Columns[column];
+                    // Inspect the current display value without starting deferred cell work for offscreen rows.
+                    var cell = TableCell.FromValue(Value(row, column));
+                    CellContent content = CellRendering.Content(cell, PresenterFor(column), (IReadOnlyList<RoleRule>)definition.RoleRules, presentation);
+                    foreach (StyledLine line in content.Lines) {
+                        if (FindBar.Contains(line.PlainText, query)) { return true; }
+                    }
+                }
+                return false;
+            };
+        }
+
+        private List<(int Source, PresenterContext Presentation)> FindColumns(RenderContext context) {
+            var result = new List<(int, PresenterContext)>();
+            PresenterContext fallback = _grid.Presentation.CreateContext(context);
+            PresenterContext[]? contexts = _page?.WindowColumnContexts(context);
+            int gutter = contexts?.Length - _pageColumns.Count ?? 0;
+            foreach (int column in ShownColumns()) {
+                int index = _pageColumns.IndexOf(column);
+                result.Add((column, index >= 0 && contexts != null ? contexts[index + gutter] : fallback));
+            }
+            return result;
+        }
+
+        private ICellPresenter? PresenterFor(int column) {
+            TableColumn definition = _grid.Columns[column];
+            return definition.Presenter ?? (StatusPresenters && _rows.Count > 0
+                ? CellPresenters.ForStatus(definition.Key ?? Markup.Strip(definition.Header), Value(_rows[0], column)) : null);
+        }
 
         internal void RenderRows(Region region, RenderContext context) {
             _bodyBounds = region.Bounds;
@@ -36,7 +88,8 @@ namespace ConsoleMonster.Interactive {
             // The table negotiates columns over at most 128 sample rows plus this page. Pending sample
             // cells stay placeholders: only visible cells start work. No full-list presentation or layout.
             int sample = _visible.Count <= 128 ? 0 : Math.Min(128, _visible.Count);
-            Table table = BuildPage(context, sample, count);
+            _pageColumns = ShownColumns();
+            Table table = BuildPage(context, sample, count, columns: _pageColumns);
             _page = table;
             int start = sample == 0 ? _top : sample;
             CellBuffer buffer = table.RenderWindow(region.Width, start, count, context, out int head, out _rowLines, out string? hidden);
@@ -74,18 +127,18 @@ namespace ConsoleMonster.Interactive {
             return table;
         }
 
-        private Table BuildPage(RenderContext context, int sample, int count, bool snapshot = false) {
+        private Table BuildPage(RenderContext context, int sample, int count, bool snapshot = false, List<int>? columns = null) {
             var table = new Table { Border = TableBorder.Minimal, CardsBelow = 0, RecordViewRows = 0, Presentation = _grid.Presentation, StableWidths = false };
             bool focusGutter = !snapshot;
             if (focusGutter) { table.Column(new TableColumn(" ") { IsKey = true, Width = 1, Priority = int.MaxValue, HeaderSeparator = false }); }
             bool marks = !snapshot && _grid.OutputMode == GridSelection.Multiple;
             if (marks) { table.Column(new TableColumn(StatusPresenters ? context.Glyphs.Get(Glyph.Check) : " ") { IsKey = true, Width = 1, Alignment = HorizontalAlignment.Left, HeaderSeparator = false }); }
-            List<int> shown = ShownColumns();
+            List<int> shown = columns ?? ShownColumns();
             foreach (int c in shown) {
                 TableColumn source = _grid.Columns[c];
                 var column = new TableColumn(source.Header) {
                     Key = source.Key, Alignment = source.Alignment,
-                    Presenter = source.Presenter ?? (StatusPresenters && _rows.Count > 0 ? CellPresenters.ForStatus(source.Key ?? Markup.Strip(source.Header), Value(_rows[0], c)) : null),
+                    Presenter = PresenterFor(c),
                     Priority = source.Priority, IsKey = source.IsKey, Flexible = source.Flexible, Weight = source.Weight,
                     MinWidth = source.MinWidth, MaxWidth = source.MaxWidth, Width = source.Width,
                     Overflow = snapshot ? source.Overflow : ColumnOverflow.Truncate, MaxLines = snapshot ? source.MaxLines : 1

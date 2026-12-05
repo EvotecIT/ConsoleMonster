@@ -17,6 +17,8 @@ namespace ConsoleMonster {
         public static ChartViewInputOptions ChartView() => new ChartViewInputOptions();
         /// <summary>A budgeted, lazy object-tree input definition.</summary>
         public static TreeSelectInputOptions TreeSelect() => new TreeSelectInputOptions();
+        /// <summary>A document viewer definition for an application layout.</summary>
+        public static DocumentViewerInputOptions DocumentViewer() => new DocumentViewerInputOptions();
         /// <summary>A persistent civil-date or range picker definition.</summary>
         public static DatePickerInputOptions DatePicker() => new DatePickerInputOptions();
         /// <summary>A date or inclusive date-range question.</summary>

@@ -144,7 +144,8 @@ namespace ConsoleMonster.Interactive {
             else { keys.Add(new KeyBinding(labels.KeySearch, () => { }, new Input.KeyChord(ConsoleKey.F, Input.KeyModifiers.Control)) { Order = 70 }); }
         }
 
-        internal override void ClosePopupCore() { if (_find != null && _find.Open) { _find.Close(false); } }
+        internal override void ClosePopupCore() => CloseFindCore();
+        internal override void CloseFindCore() { if (_find != null && _find.Open) { _find.Close(false); } }
 
         private List<string> Lines() => new List<string>(_editor.Text.Split('\n'));
 

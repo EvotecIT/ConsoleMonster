@@ -46,6 +46,11 @@ namespace ConsoleMonster.Interactive {
         public int Height { get; set; } = 20;
         /// <summary>Whether unbound text performs prefix search. Disable when an app registry owns search.</summary>
         public bool QuickSearch { get; set; } = true;
+
+        private readonly CollectionFind _find = new CollectionFind();
+
+        /// <summary>Enables the find bar on / and Ctrl+F alongside any quick prefix search.</summary>
+        public bool Find { get => _find.Enabled; set => _find.Enabled = value; }
         /// <summary>The focused source row, or null for an empty view.</summary>
         public GridRow? CurrentRow => Read(() => CurrentRowCore);
         /// <summary>The focused row's position among the rows shown (after sorting and filtering).</summary>
@@ -178,7 +183,13 @@ namespace ConsoleMonster.Interactive {
         protected override object? ReadValueCore() => SelectionCore();
         /// <inheritdoc />
         protected override Size MeasureContent(Constraints constraints, RenderContext context) => new Size(constraints.MaxWidth, Math.Min(constraints.MaxHeight, Math.Max(1, Height)));
+        internal override void CloseFindCore() => _find.Close();
+
+        internal override bool TakesEditingKey(KeyChord chord) => Read(() => _find.TakesEditingKey(chord));
+
         internal override bool Takes(KeyChord chord, RenderContext context) => Read(() => {
+            if (_find.Open) { return _find.TakesEditingKey(chord); }
+            if (_find.Takes(chord, QuickSearch)) { return true; }
             switch (chord.Key) {
                 case ConsoleKey.UpArrow: case ConsoleKey.DownArrow: case ConsoleKey.PageUp: case ConsoleKey.PageDown: case ConsoleKey.Home: case ConsoleKey.End:
                     return true;
@@ -193,6 +204,7 @@ namespace ConsoleMonster.Interactive {
         // Sorting is the keyboard path of a header click, so the app footer lists it.
         internal override void AddOwnKeys(List<KeyBinding> keys, RenderContext context) {
             PromptLabels labels = PromptLabels.For(context.Profile.Language);
+            if (Read(() => _find.AddKeys(keys, labels, QuickSearch))) { return; }
             keys.Add(new KeyBinding(labels.KeySort, () => { }, new KeyChord(ConsoleKey.F3)) { KeyText = "f3", Order = 32 });
             keys.Add(new KeyBinding(string.Empty, () => { }, new KeyChord(ConsoleKey.F3, KeyModifiers.Shift)) { InFooter = false });
             keys.Add(new KeyBinding(labels.KeyOrder, () => { }, new KeyChord(ConsoleKey.F4)) { KeyText = "f4", Order = 33, InFooter = false });
@@ -208,6 +220,8 @@ namespace ConsoleMonster.Interactive {
         }
         /// <inheritdoc />
         protected override bool HandleInputCore(InputEvent input, RenderContext context) {
+            if (Find && HandleFind(input, context)) { return true; }
+            if (_find.Open) { return false; }
             if (input.Is(ConsoleKey.UpArrow)) { _cursor = Clamp(_cursor - 1); }
             else if (input.Is(ConsoleKey.DownArrow)) { _cursor = Clamp(_cursor + 1); }
             else if (input.Is(ConsoleKey.PageUp)) { _cursor = Clamp(_cursor - _pageRows); }
@@ -244,6 +258,10 @@ namespace ConsoleMonster.Interactive {
             _lifetime.Cancel(); _lifetime.Dispose();
             _lifetime = new CancellationTokenSource();
         }
-        private void CellChanged() { if (!_disposed) { Invalidate(); } }
+        private void CellChanged() {
+            if (_disposed) { return; }
+            System.Threading.Interlocked.Exchange(ref _findDirty, 1);
+            Invalidate();
+        }
     }
 }

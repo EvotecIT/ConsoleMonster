@@ -11,7 +11,7 @@ Creates an embeddable, lazy object tree for Show-ConsoleApp.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-New-ConsoleTreeSelect [-Key] <string> [[-Label] <string>] -InputObject <psobject> [-Depth <int>] [-MaxItems <int>] [-MaxNodes <int>] [-RootPath <string>] [-Height <int>] [-Disabled] [-TabIndex <int>] [-OnChange <scriptblock>] [-ValidationMessage <string>] [<CommonParameters>]
+New-ConsoleTreeSelect [-Key] <string> [[-Label] <string>] -InputObject <psobject> [-Depth <int>] [-MaxItems <int>] [-MaxNodes <int>] [-RootPath <string>] [-Height <int>] [-Find] [-LinkKey <string>] [-Disabled] [-TabIndex <int>] [-OnChange <scriptblock>] [-ValidationMessage <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -66,6 +66,22 @@ Accept wildcard characters: False
 
 ### -Disabled
 Disables editing and removes the input from keyboard focus traversal.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: $false
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Find
+Enables the find bar on / and Ctrl+F. Enter and Shift+Enter move through matches. Escape closes the bar and typing resumes the tree filter.
 
 ```yaml
 Type: SwitchParameter
@@ -139,6 +155,22 @@ Possible values:
 
 Required: False
 Position: 1
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -LinkKey
+App-state key shared by linked controls. Positions are in the expanded subtree before filtering.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

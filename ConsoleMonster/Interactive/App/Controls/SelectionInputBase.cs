@@ -15,6 +15,7 @@ namespace ConsoleMonster.Interactive {
         private bool _dragged;
         private Choice? _pointerOrigin;
         private bool _open;
+        private readonly CollectionFind _find = new CollectionFind();
 
         /// <summary>Creates a selection input backed by the canonical choice editor.</summary>
         /// <param name="key">The application-state key.</param>
@@ -48,6 +49,9 @@ namespace ConsoleMonster.Interactive {
         /// </summary>
         public bool Dropdown { get; set; }
 
+        /// <summary>Enables the find bar on / and Ctrl+F. Find moves the highlight and keeps committed choices.</summary>
+        public bool Find { get => _find.Enabled; set => _find.Enabled = value; }
+
         /// <summary>
         /// The frame around the control and its label. <see cref="Glyphs.BoxStyle.None"/> draws the choices alone (a dropdown
         /// takes one row), so a surrounding layout can label and frame it.
@@ -75,6 +79,7 @@ namespace ConsoleMonster.Interactive {
             if (!index.HasValue || index.Value < 0 || index.Value >= _list.Choices.Count) { return; }
             _list.ClearFilter();
             _list.FocusChoice(_list.Choices[index.Value]);
+            RefreshFind();
             _pane.InvalidatePreview();
         });
 
@@ -92,6 +97,7 @@ namespace ConsoleMonster.Interactive {
                 _value = choice?.Value;
                 _list.ClearFilter();
                 _list.FocusChoice(choice);
+                RefreshFind();
                 _pane.InvalidatePreview();
             });
         }
@@ -114,6 +120,7 @@ namespace ConsoleMonster.Interactive {
                     selected.Add(choice);
                 }
                 foreach (Choice choice in _list.Choices) { _list.SetSelected(choice, selected.Contains(choice)); }
+                RefreshFind();
                 _pane.InvalidatePreview();
             });
         }
@@ -124,6 +131,13 @@ namespace ConsoleMonster.Interactive {
         /// <inheritdoc />
         protected override bool HandleInputCore(InputEvent input, RenderContext context) {
             Configure(context);
+            if (Find && (!Dropdown || _open || CollectionFind.IsOpenKey(input))
+                && _find.Handle(input, _list.FindRowCount, _list.FindCursor, _list.MatchesFind, _list.FocusFindRow, typeAhead: true)) {
+                if (Dropdown) { _open = true; }
+                _pane.InvalidatePreview();
+                return true;
+            }
+            if (_find.Open) { return false; }
             if (Dropdown && !_open) {
                 if (!input.Is(ConsoleKey.Enter) && !input.Is(ConsoleKey.Spacebar) && !input.Is(ConsoleKey.DownArrow) && !input.Is(ConsoleKey.DownArrow, KeyModifiers.Alt)) { return false; }
                 _open = true;
@@ -133,9 +147,10 @@ namespace ConsoleMonster.Interactive {
             bool handled;
             if (input.Is(ConsoleKey.Escape)) {
                 handled = _list.ClearFilter();
-                if (!handled && _open) { _open = false; handled = true; }
+                if (!handled && _open) { _open = false; _find.Discard(); handled = true; }
             } else if (_open && _multiple && input.Is(ConsoleKey.Enter)) {
                 _open = false;
+                _find.Discard();
                 handled = true;
             } else if (input.Is(ConsoleKey.Enter) || (!_multiple && input.Is(ConsoleKey.Spacebar))) {
                 if (_multiple) { _list.ToggleFocused(); }
@@ -165,6 +180,7 @@ namespace ConsoleMonster.Interactive {
                 Rect bounds = Bounds;
                 if (input.Column < bounds.X || input.Column >= bounds.Right || input.Row < bounds.Y || input.Row >= bounds.Bottom) { return false; }
                 _open = !_open;
+                if (!_open) { _find.Discard(); }
                 return true;
             }
             return Point(input);
@@ -175,10 +191,15 @@ namespace ConsoleMonster.Interactive {
             return _open && Point(input);
         }
 
-        internal override void ClosePopupCore() { _open = false; CancelPointer(); }
+        internal override void ClosePopupCore() { _open = false; _find.Discard(); CancelPointer(); }
+        internal override void CloseFindCore() => _find.Close();
+
+        internal override bool TakesEditingKey(KeyChord chord) => Read(() => _find.TakesEditingKey(chord));
 
         internal override bool Takes(KeyChord chord, RenderContext context) => Read(() => {
             Configure(context);
+            if (_find.Open) { return _find.TakesEditingKey(chord); }
+            if (_find.Takes(chord, typeAhead: true) && (!Dropdown || _open || CollectionFind.IsOpenKey(chord))) { return true; }
             bool plain = chord.Modifiers == KeyModifiers.None;
             if (Dropdown && !_open) {
                 return plain && (chord.Key == ConsoleKey.Enter || chord.Key == ConsoleKey.Spacebar || chord.Key == ConsoleKey.DownArrow)
@@ -192,8 +213,8 @@ namespace ConsoleMonster.Interactive {
             return bindings.Exists(binding => binding.Binds(chord));
         });
         internal override void AddOwnKeys(List<KeyBinding> keys, RenderContext context) {
-            if (!Dropdown) { return; }
             PromptLabels labels = PromptLabels.For(context.Profile.Language);
+            if (Read(() => _find.AddKeys(keys, labels, typeAhead: true)) || !Dropdown) { return; }
             if (!Read(() => _open)) {
                 keys.Add(new KeyBinding(labels.KeyOpen, () => { }, new KeyChord(ConsoleKey.Enter), new KeyChord(ConsoleKey.Spacebar), new KeyChord(ConsoleKey.DownArrow)) { Order = 1 });
                 return;
@@ -202,6 +223,10 @@ namespace ConsoleMonster.Interactive {
             keys.Add(new KeyBinding(_multiple ? labels.KeyToggle : labels.KeySelect, () => { }, _multiple ? new KeyChord(ConsoleKey.Spacebar) : new KeyChord(ConsoleKey.Enter)) { Order = 2 });
             keys.Add(new KeyBinding(_multiple ? labels.KeyDone : labels.KeyClose, () => { }, _multiple ? new KeyChord(ConsoleKey.Enter) : new KeyChord(ConsoleKey.Escape)) { Order = 3 });
             if (_multiple) { keys.Add(new KeyBinding(labels.KeyClose, () => { }, new KeyChord(ConsoleKey.Escape)) { InFooter = false }); }
+        }
+
+        private void RefreshFind(bool contentChanged = true) {
+            if (_find.Open) { _find.Refresh(_list.FindRowCount, _list.FindCursor, _list.MatchesFind, contentChanged); }
         }
 
         private bool Point(InputEvent input) {
@@ -233,7 +258,10 @@ namespace ConsoleMonster.Interactive {
         /// <inheritdoc />
         protected override Size MeasureContent(Constraints constraints, RenderContext context) {
             Configure(context);
-            return Dropdown ? new Size(constraints.MaxWidth, Math.Min(1, constraints.MaxHeight)) : _pane.Measure(constraints, context);
+            if (Dropdown) { return new Size(constraints.MaxWidth, Math.Min(1, constraints.MaxHeight)); }
+            int findRows = _find.Open && Focused ? 1 : 0;
+            Size pane = _pane.Measure(constraints.Shrink(0, findRows), context);
+            return new Size(pane.Width, Math.Min(constraints.MaxHeight, pane.Height + findRows));
         }
 
         /// <inheritdoc />
@@ -241,7 +269,8 @@ namespace ConsoleMonster.Interactive {
             Configure(context);
             if (!Dropdown) {
                 _pane.Caret.Clear();
-                _pane.Render(region, context);
+                RefreshFind(contentChanged: false);
+                _pane.Render(_find.ReserveRow(region, context, Focused), context);
                 return;
             }
             DrawSummary(region, context);
@@ -264,10 +293,10 @@ namespace ConsoleMonster.Interactive {
             region.Write(Math.Max(x, region.Width - Text.DisplayWidth.Measure(mark)), 0, mark, context.Style(Focused ? Styling.ThemeToken.Accent : Styling.ThemeToken.Subtle));
         }
 
-        private void Close(bool accepted) { if (accepted) { _open = false; } }
+        private void Close(bool accepted) { if (accepted) { _open = false; if (Dropdown) { _find.Discard(); } } }
 
         private void Configure(RenderContext context) {
-            if (!Focused || !Enabled) { _open = false; }
+            if (Dropdown && (!Focused || !Enabled)) { _open = false; _find.Discard(); }
             _list.Labels = PromptLabels.For(context.Profile.Language);
             _list.Focused = Focused && Enabled;
             _list.Radio = Radio && !_multiple;
@@ -290,15 +319,26 @@ namespace ConsoleMonster.Interactive {
             internal Popup(SelectionInputBase owner) { _owner = owner; }
             public Size Measure(Constraints constraints, RenderContext context) => _owner.Read(() => {
                 _owner.Configure(context);
-                Size pane = _owner._pane.Measure(constraints.Shrink(4, 2), context);
-                return new Size(constraints.MaxWidth, Math.Min(constraints.MaxHeight, pane.Height + 2));
+                int chrome = _owner._find.Open ? 3 : 2;
+                Size pane = _owner._pane.Measure(constraints.Shrink(4, chrome), context);
+                return new Size(constraints.MaxWidth, Math.Min(constraints.MaxHeight, pane.Height + chrome));
             });
             public void Render(Region region, RenderContext context) => _owner.Read(() => {
                 _owner.Configure(context);
                 _owner._pane.Caret.Clear();
-                new Panel(_owner._pane) { BorderRole = Styling.ThemeToken.Accent }.Render(region, context);
+                new Panel(new PopupContent(_owner)) { BorderRole = Styling.ThemeToken.Accent }.Render(region, context);
                 return true;
             });
+        }
+
+        private sealed class PopupContent : IWidget {
+            private readonly SelectionInputBase _owner;
+            internal PopupContent(SelectionInputBase owner) { _owner = owner; }
+            public Size Measure(Constraints constraints, RenderContext context) => _owner._pane.Measure(constraints, context);
+            public void Render(Region region, RenderContext context) {
+                _owner.RefreshFind(contentChanged: false);
+                _owner._pane.Render(_owner._find.ReserveRow(region, context, _owner.Focused), context);
+            }
         }
 
         private Choice? FindEnabled(object? value) {

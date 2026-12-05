@@ -50,6 +50,13 @@ namespace ConsoleMonster.Interactive {
             for (int i = _containers.Count - 1; i >= 0; i--) { if (_containers[i].HandleContainerInput(input, focused)) { return true; } }
             return false;
         }
+        // An embedded viewer owns its internal hit testing, including its splitter and outline.
+        internal static IDisposable? Suspend() {
+            Scope? previous = _current;
+            if (previous == null) { return null; }
+            _current = null;
+            return new Restore(() => _current = previous);
+        }
         internal static IDisposable? Translate(int x, int y, Rect viewport) {
             Scope? parent = _current;
             return parent == null ? null : new Scope(parent.Owner, parent.X + x, parent.Y + y,

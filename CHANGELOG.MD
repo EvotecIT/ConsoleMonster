@@ -1,5 +1,9 @@
 ### Unreleased
 
+#### What's new
+- **[Document viewer in apps](https://consolemonster.dev/docs/app-parts/#documentviewer)**: `New-ConsoleDocumentViewer` and `DocumentViewer` put Markdown or another widget beside app controls. The viewer shares the pager's outline, pinned heading path, folds, tabs, find and anchor history. Its state value reports the heading being read.
+- **[Find and linked selection](https://consolemonster.dev/docs/app-parts/#the-find-bar)**: `-Find` adds a find bar to grids, single and multiple choice lists, and object trees. `-LinkKey` connects `TreeSelect` and `Outline` to other controls through app state.
+
 #### Fixed
 - **[Command-line help](https://consolemonster.dev/docs/commands/)**: help pages from `ConsoleMonster.Commands` list positional arguments in their own Arguments section instead of among the options. `CommandHelp.CreateTopic` puts them in `CommandLine.Values`, so `HelpTopic.Parameters` holds only options. `HelpValue` has `Required` and `Default`, drawn with the localized labels.
 
