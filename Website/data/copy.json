@@ -385,8 +385,8 @@
       "body": "A compact Powerline prompt with the optional .NET, Kubernetes and battery segments, previewed with sample values.",
       "points": [
         "Built in: the path, Git, the last command's status and duration, the time, an elevated shell and SSH sessions.",
-        "Toolchains: .NET, Node, Python, Go and Rust versions, read from the project files in the folder.",
-        "Cloud: the Kubernetes context, the Azure subscription, the AWS profile and the Google Cloud project.",
+        "Toolchains: .NET, Node, Python, Go, Rust, Java, Ruby and Terraform, read from the project files in the folder.",
+        "Cloud and containers: the Kubernetes context, the Azure subscription, the AWS profile, the Google Cloud project and the Docker context.",
         "Git and the toolchain checks run in the background with a time budget and a cache, so typing never waits. The prompt repaints once if a value changed.",
         "`Get-ConsolePrompt -Segment` lists each segment's last value, how long it took and how old its cache is."
       ]

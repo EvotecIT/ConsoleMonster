@@ -14,7 +14,8 @@ namespace ConsoleMonster.PowerShell {
     internal sealed class PromptHostSnapshot {
         private static readonly string[] Variables = { "VIRTUAL_ENV", "CONDA_DEFAULT_ENV", "PYENV_VERSION", "AWS_PROFILE", "AWS_DEFAULT_PROFILE",
             "AWS_CONFIG_FILE", "CLOUDSDK_CONFIG", "CLOUDSDK_CORE_PROJECT", "CLOUDSDK_ACTIVE_CONFIG_NAME", "AZURE_CONFIG_DIR", "KUBECONFIG",
-            "SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY", "LOGNAME", "APPDATA", "RUSTUP_TOOLCHAIN" };
+            "SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY", "LOGNAME", "APPDATA", "RUSTUP_TOOLCHAIN",
+            "JAVA_HOME", "JENV_VERSION", "RBENV_VERSION", "TF_WORKSPACE", "TF_DATA_DIR", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG" };
         private static readonly bool Elevated = IsElevated();
         private readonly SessionState _session;
         private readonly Runspace? _runspace;

@@ -51,7 +51,8 @@ namespace ConsoleMonster.Prompts {
                 ["path"] = "path", ["git"] = "git", ["root"] = "admin", ["session"] = "session", ["executiontime"] = "duration",
                 ["status"] = "status", ["exit"] = "status", ["time"] = "time", ["shell"] = "shell", ["dotnet"] = "dotnet",
                 ["node"] = "node", ["python"] = "python", ["go"] = "go", ["rust"] = "rust", ["kubectl"] = "kubectl",
-                ["az"] = "azure", ["aws"] = "aws", ["gcp"] = "gcloud", ["battery"] = "battery"
+                ["az"] = "azure", ["aws"] = "aws", ["gcp"] = "gcloud", ["battery"] = "battery",
+                ["java"] = "java", ["ruby"] = "ruby", ["terraform"] = "terraform", ["docker"] = "docker"
             };
 
             private static readonly string[] Ansi = {

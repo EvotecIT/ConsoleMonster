@@ -48,6 +48,9 @@ namespace ConsoleMonster.Tests.Widgets {
         [InlineData("python", "Python 3.13.4 (fixture-venv)")]
         [InlineData("go", "Go 1.24.4")]
         [InlineData("rust", "Rust 1.87.0")]
+        [InlineData("java", "Java 21.0.2")]
+        [InlineData("ruby", "Ruby 3.3.0")]
+        [InlineData("terraform", "Terraform 1.9.5 (staging)")]
         public void ProjectToolsPreferFilesAndFindPinsAboveTheCurrentProject(string segment, string expected) {
             using var files = new Fixture();
             files.Write("project/.git", "gitdir: ../external-git");
@@ -58,6 +61,13 @@ namespace ConsoleMonster.Tests.Widgets {
             files.Write("project/src/go.mod", "module fixture.test/x\n\ngo 1.24.0\ntoolchain go1.24.4\n");
             files.Write("project/src/Cargo.toml", "[package]\nname = 'fixture'");
             files.Write("project/rust-toolchain.toml", "[toolchain]\nchannel = \"1.87.0\" # note");
+            files.Write("project/src/pom.xml", "<project />");
+            files.Write("project/.java-version", "21.0.2");
+            files.Write("project/src/Gemfile", "source 'https://rubygems.org'");
+            files.Write("project/.ruby-version", "ruby-3.3.0");
+            files.Write("project/src/main.tf", "terraform {}");
+            files.Write("project/src/.terraform/environment", "staging");
+            files.Write("project/.terraform-version", "1.9.5");
             files.Write("fixture-venv/pyvenv.cfg", "version = 3.13.4");
             var snapshot = files.Context("project/src", new Dictionary<string, string> {
                 ["VIRTUAL_ENV"] = files.At("fixture-venv")
@@ -82,12 +92,66 @@ namespace ConsoleMonster.Tests.Widgets {
         [InlineData("node", "package.json", "{}")]
         [InlineData("go", "go.mod", "module fixture.test\n\ngo 1.24.4")]
         [InlineData("rust", "Cargo.toml", "[package]\nname = 'fixture'")]
+        [InlineData("java", ".java-version", "21.0.2")]
+        [InlineData("ruby", ".ruby-version", "3.3.0")]
+        [InlineData("terraform", "main.tf", "terraform {}")]
         public void DoesNotInheritProjectMarkersFromAboveTheRepository(string segment, string marker, string content) {
             using var files = new Fixture();
             files.Write(marker, content);
             files.Write("foreign/.git", "gitdir: ../other");
             files.Write("foreign/src/.keep", "");
             Assert.Null(Probe(segment, files.Context("foreign/src")));
+        }
+
+        [Fact]
+        public void JavaReadsTheJdkReleaseFileBeforeRunningJava() {
+            using var files = new Fixture();
+            files.Write("build.gradle.kts", "plugins {}");
+            files.Write("jdk/release", "IMPLEMENTOR=\"Eclipse Adoptium\"\nJAVA_VERSION=\"17.0.11\"");
+            var withHome = new Dictionary<string, string> { ["JAVA_HOME"] = files.At("jdk") };
+            Assert.Equal("Java 17.0.11", PromptSegments.Java(files.Context("", withHome), new PromptSegmentOptions(),
+                (_, __, ___, ____) => throw new InvalidOperationException("The JDK release file names the version."))?.Text);
+            Assert.Equal("Java 21.0.2", PromptSegments.Java(files.Context(""), new PromptSegmentOptions(),
+                (executable, args, _, __) => executable == "java" && args == "--version" ? "openjdk 21.0.2 2024-01-16" : null)?.Text);
+        }
+
+        [Fact]
+        public void RubyAndJavaReadAsdfToolVersions() {
+            using var files = new Fixture();
+            files.Write("Gemfile", "source 'https://rubygems.org'");
+            files.Write("pom.xml", "<project />");
+            files.Write(".tool-versions", "# pinned tools\nnodejs 22.16.0\nruby 3.2.2 3.3.0\njava temurin-21.0.2+13.0.LTS # LTS");
+            Func<string, string, PromptContext, PromptSegmentOptions, string?> refuse = (_, __, ___, ____) =>
+                throw new InvalidOperationException("A pinned version needs no probe.");
+            Assert.Equal("Ruby 3.2.2", PromptSegments.Ruby(files.Context(""), new PromptSegmentOptions(), refuse)?.Text);
+            Assert.Equal("Java temurin-21.0.2+13.0.LTS", PromptSegments.Java(files.Context(""), new PromptSegmentOptions(), refuse)?.Text);
+            files.Write(".tool-versions", "ruby system");
+            Assert.Equal("Ruby 3.3.0", PromptSegments.Ruby(files.Context(""), new PromptSegmentOptions(),
+                (_, __, ___, ____) => "ruby 3.3.0 (2023-12-25 revision 5124f9ac75) [x64-mingw-ucrt]")?.Text);
+        }
+
+        [Fact]
+        public void TerraformShowsTheWorkspaceAndOnlyAConcretePinnedVersion() {
+            using var files = new Fixture();
+            files.Write("main.tf", "terraform {}");
+            Assert.Equal("Terraform default", Probe("terraform", files.Context(""))?.Text);
+            files.Write(".terraform-version", "latest:^1.9");
+            files.Write("state/environment", "prod");
+            Assert.Equal("Terraform prod", Probe("terraform", files.Context("", new Dictionary<string, string> { ["TF_DATA_DIR"] = "state" }))?.Text);
+            Assert.Equal("Terraform ops", Probe("terraform", files.Context("", new Dictionary<string, string> { ["TF_WORKSPACE"] = "ops" }))?.Text);
+        }
+
+        [Fact]
+        public void DockerFollowsTheCliOrderAndHidesTheDefaultContext() {
+            using var files = new Fixture();
+            files.Write(".docker/config.json", """{"auths":{},"currentContext":"desktop-linux"}""");
+            files.Write("other/config.json", """{"currentContext":"default"}""");
+            Assert.Equal("Docker desktop-linux", Probe("docker", files.Context(""))?.Text);
+            Assert.Null(Probe("docker", files.Context("", new Dictionary<string, string> { ["DOCKER_CONFIG"] = "other" })));
+            Assert.Equal("Docker build-farm", Probe("docker", files.Context("", new Dictionary<string, string> { ["DOCKER_CONTEXT"] = "build-farm" }))?.Text);
+            Assert.Equal("Docker tcp://10.0.0.5:2376", Probe("docker", files.Context("", new Dictionary<string, string> {
+                ["DOCKER_CONTEXT"] = "build-farm", ["DOCKER_HOST"] = "tcp://10.0.0.5:2376"
+            }))?.Text);
         }
 
         [Fact]

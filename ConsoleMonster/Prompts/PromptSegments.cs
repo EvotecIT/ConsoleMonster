@@ -26,10 +26,14 @@ namespace ConsoleMonster.Prompts {
             new Segment("python", Python, PromptSegmentKind.Async),
             new Segment("go", Go, PromptSegmentKind.Async),
             new Segment("rust", (context, options) => Rust(context, options, VersionLine), PromptSegmentKind.Async),
+            new Segment("java", (context, options) => Java(context, options, VersionLine), PromptSegmentKind.Async),
+            new Segment("ruby", (context, options) => Ruby(context, options, VersionLine), PromptSegmentKind.Async),
+            new Segment("terraform", Terraform, PromptSegmentKind.Async),
             new Segment("kubectl", Kubernetes, PromptSegmentKind.Async),
             new Segment("azure", Azure, PromptSegmentKind.Async),
             new Segment("aws", Aws, PromptSegmentKind.Async),
             new Segment("gcloud", Gcloud, PromptSegmentKind.Async),
+            new Segment("docker", Docker, PromptSegmentKind.Async),
             new Segment("battery", Battery, PromptSegmentKind.Async)
         };
 

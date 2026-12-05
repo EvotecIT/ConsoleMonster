@@ -99,10 +99,14 @@ namespace ConsoleMonster.PowerShell {
                 new PreviewSegment("python", "Python 3.13.4 (.venv)", ThemeToken.Info, 38),
                 new PreviewSegment("go", "Go 1.24.4", ThemeToken.Info, 38),
                 new PreviewSegment("rust", "Rust 1.87.0", ThemeToken.Info, 38),
+                new PreviewSegment("java", "Java 21.0.2", ThemeToken.Info, 38),
+                new PreviewSegment("ruby", "Ruby 3.3.0", ThemeToken.Info, 38),
+                new PreviewSegment("terraform", "Terraform 1.9.5 (staging)", ThemeToken.Info, 38),
                 new PreviewSegment("kubectl", "K8s staging/ops", ThemeToken.Warn, 68),
                 new PreviewSegment("azure", "Azure Development", ThemeToken.Warn, 67),
                 new PreviewSegment("aws", "AWS staging", ThemeToken.Warn, 67),
                 new PreviewSegment("gcloud", "GCP example-project", ThemeToken.Warn, 67),
+                new PreviewSegment("docker", "Docker desktop-linux", ThemeToken.Warn, 66),
                 new PreviewSegment("battery", "Battery 19% discharging", ThemeToken.Warn, 53)
             }));
 

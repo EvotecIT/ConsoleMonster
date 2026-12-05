@@ -110,7 +110,7 @@ namespace ConsoleMonster.Prompts {
                     new[] { "status", "duration" }, new[] { "time" }, false, true, Folder, null);
                 // Toolchains appear in project folders, and as hints when their command is typed.
                 case "Developer": return new PromptConfiguration(PromptStyle.Powerline, PromptLayout.TwoLine,
-                    new[] { "admin", "path", "git", "dotnet", "node", "python", "go", "rust" }, right, Array.Empty<string>(), true, true, null, null);
+                    new[] { "admin", "path", "git", "dotnet", "node", "python", "go", "rust", "java", "ruby", "terraform" }, right, Array.Empty<string>(), true, true, null, null);
                 // The Kubernetes and Azure contexts lead the line so a narrow terminal drops Git before them;
                 // AWS and Google Cloud appear as hints while their commands are typed.
                 case "Cloud": return new PromptConfiguration(PromptStyle.Diamond, PromptLayout.TwoLine, new[] { "admin", "kubectl", "azure", "path" },

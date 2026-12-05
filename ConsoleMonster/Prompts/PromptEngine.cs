@@ -200,14 +200,14 @@ namespace ConsoleMonster.Prompts {
 
         private static bool TracksEnvironment(string segment) {
             switch (segment) {
-                case "python": case "rust": case "kubectl": case "azure": case "aws": case "gcloud": return true;
+                case "python": case "rust": case "java": case "ruby": case "terraform": case "kubectl": case "azure": case "aws": case "gcloud": case "docker": return true;
                 default: return false;
             }
         }
 
         private static int DefaultBudget(string segment) {
             switch (segment) {
-                case "git": case "dotnet": case "node": case "python": case "go": case "rust": return 100;
+                case "git": case "dotnet": case "node": case "python": case "go": case "rust": case "java": case "ruby": return 100;
                 case "battery": return System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.OSX) ? 100 : 20;
                 default: return 20;
             }
