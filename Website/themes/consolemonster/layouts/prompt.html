@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+{{ include "head" }}
+  {{ assets.preloads_html }}
+  {{ assets.critical_css_html }}
+  {{ include "theme-tokens" }}
+  {{ extra_css_html }}
+  {{ assets.css_html }}
+  {{ opengraph_html }}
+  {{ structured_data_html }}
+  {{ head_html }}
+</head><body class="cm-body cm-body--prompt{{ if body_class != "" }} {{ body_class }}{{ end }}">
+{{ include "site-header" }}
+<main id="main" class="cm-main">
+{{~ ## The shell prompt's product page: the recorded session up top, then the presets on each glyph tier, colours,
+     segments, the line for each shell, theme files and oh-my-posh import. Frames come from data/figures.json and the
+     recording from data/demos.json (both written by the site tool); the words from data/copy.json (prompt). ## ~}}
+{{~ copy = data.copy.prompt; demo = data.demos.prompt; demo_copy = data.copy.demos.prompt ~}}
+{{~ func md(text); ret text | html.escape | regex.replace "`([^`]+)`" "<code>$1</code>"; end ~}}
+{{~ capture art ~}}
+{{~ player_data = demo; player_title = demo.title; player_meta = [demo.w + "×" + demo.h, "24-bit", "Full"]; player_label = demo_copy.label; player_class = "cm-window--center"; player_max = 19; player_autoplay = true ~}}
+{{ include "player" }}
+<p class="cm-stage__note">{{ demo_copy.body }}</p>
+{{~ end ~}}
+{{~ capture side ~}}
+<p class="cm-stage__small"><a href="#start">Start in PowerShell</a> · <a href="#presets">Presets</a> · <a href="#shells">Every shell</a> · <a href="/docs/prompt/">Reference</a></p>
+{{~ end ~}}
+{{~ stage_title = page.title; stage_lede = page.description; stage_side = side; stage_art = art; stage_wide = true ~}}
+{{ include "stage" }}
+
+<div class="cm-wrap cm-page">
+  <section class="cm-showcase" id="start" aria-labelledby="start-title">
+    <div class="cm-showcase__head">
+      <h2 id="start-title">{{ copy.start.title }}</h2>
+      <p>{{ md copy.start.body }}</p>
+    </div>
+    <div class="cm-steps">
+      <div>
+        {{~ code_lang = "powershell"; code_label = "Once"; code_file = null; code_repo = null; code_full = null; code_text = "Install-Module ConsoleMonster -Scope CurrentUser" ~}}
+        {{ include "code" }}
+        {{~ code_lang = "powershell"; code_label = "In your profile"; code_file = null; code_repo = null; code_full = null; code_text = copy.shells.items[0].code ~}}
+        {{ include "code" }}
+      </div>
+      <div>
+        <ul class="cm-points">
+          {{~ for p in copy.start.points ~}}<li>{{ md p }}</li>{{~ end ~}}
+        </ul>
+      </div>
+    </div>
+    <details class="cm-source">
+      <summary>{{ copy.start.recordingTitle }}</summary>
+      <p>{{ copy.start.recordingBody }}</p>
+      {{~ code_lang = "powershell"; code_label = "PowerShell"; code_file = null; code_repo = demo.powershellRepo; code_full = demo.powershellFull; code_text = demo.powershell ~}}
+      {{ include "code" }}
+    </details>
+  </section>
+
+  {{~ ## Every preset, with a tab for each glyph tier. ## ~}}
+  <section class="cm-showcase" id="presets" aria-labelledby="presets-title">
+    <div class="cm-showcase__head">
+      <h2 id="presets-title">{{ copy.presets.title }}</h2>
+      <p>{{ md copy.presets.body }}</p>
+    </div>
+    <div data-cm-tabs class="cm-tabset">
+      <div class="cm-seg" role="tablist" aria-label="Glyph tier">
+        <span class="cm-seg__label" aria-hidden="true">Glyphs</span>
+        {{~ for t in [["full", "Full", "prompt-presets"], ["basic", "Basic", "prompt-presets-basic"], ["ascii", "ASCII", "prompt-presets-ascii"]] ~}}
+        <button type="button" role="tab" id="presets-{{ t[0] }}-tab" aria-controls="presets-{{ t[0] }}" aria-selected="{{ if for.first }}true{{ else }}false{{ end }}"{{ if !for.first }} tabindex="-1"{{ end }}>{{ t[1] }}</button>
+        {{~ end ~}}
+      </div>
+      {{~ for t in [["full", "Full", "prompt-presets"], ["basic", "Basic", "prompt-presets-basic"], ["ascii", "ASCII", "prompt-presets-ascii"]]; fig = data.figures[t[2]] ~}}
+      <div id="presets-{{ t[0] }}" role="tabpanel" aria-labelledby="presets-{{ t[0] }}-tab"{{ if !for.first }} hidden{{ end }}>
+        {{~ screen_frame = fig.frame; screen_title = fig.title; screen_meta = [fig.frame.w + "×" + fig.frame.h, "24-bit", t[1]]; screen_label = "Every prompt preset on the " + t[1] + " glyph tier"; screen_dark = true; screen_class = null; screen_max = null ~}}
+        {{ include "screen" }}
+      </div>
+      {{~ end ~}}
+    </div>
+    <p class="cm-section__source">{{ md copy.presets.tiersNote }}</p>
+    <details class="cm-source"><summary>The script that drew it</summary><div class="cm-langpair">{{~ style_entry = data.figures["prompt-presets"] ~}}{{ include "source-styles" }}</div></details>
+  </section>
+
+  {{~ ## One preset under six colour schemes, and a prompt with its own segment colours. ## ~}}
+  <section class="cm-showcase" id="colours" aria-labelledby="colours-title">
+    <div class="cm-showcase__head">
+      <h2 id="colours-title">{{ copy.colours.title }}</h2>
+      <p>{{ md copy.colours.body }}</p>
+    </div>
+    {{~ for id in ["prompt-schemes", "prompt-colours"]; fig = data.figures[id] ~}}
+    {{~ screen_frame = fig.frame; screen_title = fig.title; screen_meta = [fig.frame.w + "×" + fig.frame.h, "24-bit", "Full"]; screen_label = fig.label; screen_dark = true; screen_class = null; screen_max = null ~}}
+    {{ include "screen" }}
+    <details class="cm-source"><summary>The script that drew it</summary><div class="cm-langpair">{{~ style_entry = fig ~}}{{ include "source-styles" }}</div></details>
+    {{~ end ~}}
+  </section>
+
+  {{~ ## The optional segments, previewed, beside the list of what the prompt can show. ## ~}}
+  <section class="cm-showcase cm-table-showcase" id="segments" aria-labelledby="segments-title">
+    <div class="cm-showcase__head">
+      <h2 id="segments-title">{{ copy.segments.title }}</h2>
+      <p>{{ md copy.segments.body }}</p>
+    </div>
+    {{~ fig = data.figures["prompt-segments"] ~}}
+    <div class="cm-table-showcase__body">
+      <div class="cm-prompt__segments">
+        {{~ screen_frame = fig.frame; screen_title = fig.title; screen_meta = [fig.frame.w + "×" + fig.frame.h, "24-bit", "Full"]; screen_label = fig.label; screen_dark = true; screen_class = null; screen_max = 18 ~}}
+        {{ include "screen" }}
+        <details class="cm-source"><summary>The script that drew it</summary><div class="cm-langpair">{{~ style_entry = fig ~}}{{ include "source-styles" }}</div></details>
+      </div>
+      <div class="cm-table-showcase__side">
+        <ul class="cm-points">
+          {{~ for p in copy.segments.points ~}}<li>{{ md p }}</li>{{~ end ~}}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  {{~ ## The line for each shell, one tab each. ## ~}}
+  <section class="cm-showcase cm-prompt-shells" id="shells" aria-labelledby="shells-title">
+    <div class="cm-showcase__head">
+      <h2 id="shells-title">{{ copy.shells.title }}</h2>
+      <p>{{ md copy.shells.body }}</p>
+    </div>
+    <div data-cm-tabs class="cm-tabset">
+      <div class="cm-seg" role="tablist" aria-label="Shell">
+        {{~ for s in copy.shells.items ~}}
+        <button type="button" role="tab" id="shell-{{ s.id }}-tab" aria-controls="shell-{{ s.id }}" aria-selected="{{ if for.first }}true{{ else }}false{{ end }}"{{ if !for.first }} tabindex="-1"{{ end }} style="--key: var(--cm-s{{ (for.index % 6) + 1 }})">{{ s.label }}</button>
+        {{~ end ~}}
+      </div>
+      {{~ for s in copy.shells.items ~}}
+      <div id="shell-{{ s.id }}" role="tabpanel" aria-labelledby="shell-{{ s.id }}-tab" class="cm-steps"{{ if !for.first }} hidden{{ end }}>
+        <div>
+          {{~ code_lang = s.lang; code_label = s.where; code_file = null; code_repo = null; code_full = null; code_text = s.code ~}}
+          {{ include "code" }}
+        </div>
+        <div>
+          <ul class="cm-points">
+            {{~ for n in s.notes ~}}<li>{{ md n }}</li>{{~ end ~}}
+          </ul>
+        </div>
+      </div>
+      {{~ end ~}}
+    </div>
+    <p class="cm-section__source">{{ md copy.shells.note }} <a href="/docs/prompt/#other-shells">Other shells</a> covers durations, right prompts and time budgets in each one.</p>
+  </section>
+
+  {{~ ## Theme files and oh-my-posh import, side by side. ## ~}}
+  <section class="cm-showcase" id="share" aria-labelledby="share-title">
+    <div class="cm-steps">
+      <div>
+        <h2 id="share-title">{{ copy.share.title }}</h2>
+        <p>{{ md copy.share.body }}</p>
+        {{~ code_lang = "powershell"; code_label = "PowerShell"; code_file = null; code_repo = null; code_full = null; code_text = copy.share.code ~}}
+        {{ include "code" }}
+      </div>
+      <div>
+        <h2 id="import-title">{{ copy.import.title }}</h2>
+        <p>{{ md copy.import.body }}</p>
+        {{~ code_lang = "powershell"; code_label = "PowerShell"; code_file = null; code_repo = null; code_full = null; code_text = copy.import.code ~}}
+        {{ include "code" }}
+      </div>
+    </div>
+  </section>
+
+  <div class="cm-prose">
+{{ content }}
+  </div>
+</div>
+</main>{{ include "site-footer" }}
+{{ assets.js_html }}
+{{ extra_scripts_html }}
+</body>
+</html>

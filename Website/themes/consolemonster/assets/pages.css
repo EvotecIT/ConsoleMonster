@@ -270,8 +270,8 @@ html:not(.cm-js) .cm-try__scenarios { display: none; }
 .cm-demos code { display: block; padding-top: var(--cm-space-2); border-top: 1px solid var(--cm-line); font-size: 12.5px; color: var(--cm-muted); overflow-wrap: anywhere; }
 
 /* Without JavaScript the switch cannot work: every path and source panel shows, one under the other. */
-html:not(.cm-js) .cm-paths [role="tabpanel"][hidden], html:not(.cm-js) .cm-demo [role="tabpanel"][hidden] { display: grid !important; gap: var(--cm-space-3); margin-top: var(--cm-space-6); }
-html:not(.cm-js) .cm-paths [role="tablist"], html:not(.cm-js) .cm-demo [role="tablist"] { display: none; }
+html:not(.cm-js) .cm-paths [role="tabpanel"][hidden], html:not(.cm-js) .cm-demo [role="tabpanel"][hidden], html:not(.cm-js) .cm-prompt-shells [role="tabpanel"][hidden] { display: grid !important; gap: var(--cm-space-3); margin-top: var(--cm-space-6); }
+html:not(.cm-js) .cm-paths [role="tablist"], html:not(.cm-js) .cm-demo [role="tablist"], html:not(.cm-js) .cm-prompt-shells [role="tablist"] { display: none; }
 
 /* Chapter marks under a replay's position bar (player.js markers). */
 .cm-replay .cm-controls .cm-track { position: relative; display: flex; align-items: center; flex: 1; min-width: 0; }
