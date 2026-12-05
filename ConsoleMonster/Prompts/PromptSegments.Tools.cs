@@ -94,6 +94,88 @@ namespace ConsoleMonster.Prompts {
             return Tool("Rust", version, 38);
         }
 
+        internal static PromptSegmentValue? Java(PromptContext context, PromptSegmentOptions options,
+            Func<string, string, PromptContext, PromptSegmentOptions, string?> probe) {
+            if (ProjectFile(context, "java", options.Cancellation, "pom.xml", "build.gradle", "build.gradle.kts",
+                "settings.gradle", "settings.gradle.kts", ".java-version") == null) { return null; }
+            string? version = EnvironmentValue(context, "JENV_VERSION")
+                ?? FirstLine(ReadSmall(ProjectFile(context, "java:pin", options.Cancellation, ".java-version"), options.Cancellation))
+                ?? ToolVersions(context, "java", options.Cancellation);
+            if (version == null && EnvironmentValue(context, "JAVA_HOME") is string home && PromptProcess.IsFullyQualified(home)) {
+                // Every JDK since 9 (and most 8 builds) describes itself in a release file: JAVA_VERSION="21.0.2".
+                version = Nonempty(ConfigValue(ReadSmall(System.IO.Path.Combine(home, "release"), options.Cancellation), null, "JAVA_VERSION")?.Trim('"'));
+            }
+            // java --version writes to standard output from Java 9 on: "openjdk 21.0.2 2024-01-16".
+            if (version == null) { version = Word(probe("java", "--version", context, options), 1); }
+            return Tool("Java", version, 38);
+        }
+
+        internal static PromptSegmentValue? Ruby(PromptContext context, PromptSegmentOptions options,
+            Func<string, string, PromptContext, PromptSegmentOptions, string?> probe) {
+            if (ProjectFile(context, "ruby", options.Cancellation, "Gemfile", "gems.rb", "Rakefile", ".ruby-version") == null) { return null; }
+            string? version = EnvironmentValue(context, "RBENV_VERSION")
+                ?? FirstLine(ReadSmall(ProjectFile(context, "ruby:pin", options.Cancellation, ".ruby-version"), options.Cancellation))
+                ?? ToolVersions(context, "ruby", options.Cancellation);
+            // "ruby 3.3.0 (2023-12-25 revision 5124f9ac75) [x64-mingw-ucrt]"
+            if (version == null) { version = Word(probe("ruby", "--version", context, options), 1); }
+            return Tool("Ruby", After(version, "ruby-"), 38);
+        }
+
+        // Terraform is never run: its version command checks for updates over the network. The version shows when it is pinned.
+        private static PromptSegmentValue? Terraform(PromptContext context, PromptSegmentOptions options) {
+            ProjectMatch project = Project(context, "terraform", directory =>
+                Directory.Exists(System.IO.Path.Combine(directory, ".terraform")) || File.Exists(System.IO.Path.Combine(directory, ".terraform-version"))
+                || HasExtension(directory, ".tf", options.Cancellation), options.Cancellation);
+            if (!project.Found) { return null; }
+            string? data = EnvironmentValue(context, "TF_DATA_DIR");
+            string dataDirectory;
+            try { dataDirectory = data == null ? System.IO.Path.Combine(project.Directory!, ".terraform") : System.IO.Path.Combine(project.Directory!, data); }
+            catch (ArgumentException) { return null; }
+            string workspace = EnvironmentValue(context, "TF_WORKSPACE")
+                ?? FirstLine(ReadSmall(System.IO.Path.Combine(dataDirectory, "environment"), options.Cancellation)) ?? "default";
+            string? version = FirstLine(ReadSmall(ProjectFile(context, "terraform:pin", options.Cancellation, ".terraform-version"), options.Cancellation))
+                ?? ToolVersions(context, "terraform", options.Cancellation);
+            // tfenv also accepts "latest" and "min-required", which name no version.
+            if (version != null && !char.IsDigit(version.TrimStart('v').FirstOrDefault())) { version = null; }
+            return Tool("Terraform", version == null ? workspace : version.TrimStart('v') + " (" + workspace + ")", 38);
+        }
+
+        private static bool HasExtension(string directory, string extension, CancellationToken cancellation) {
+            try {
+                foreach (string file in Directory.EnumerateFiles(directory, "*" + extension)) {
+                    cancellation.ThrowIfCancellationRequested();
+                    if (string.Equals(System.IO.Path.GetExtension(file), extension, StringComparison.OrdinalIgnoreCase)) { return true; }
+                }
+            } catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { }
+            return false;
+        }
+
+        // The version asdf and mise select: the nearest .tool-versions with an entry for the tool, so a file that pins only
+        // other tools is passed over. "ruby 3.2.2 3.3.0" picks 3.2.2, and "ruby system" means the installed Ruby.
+        private static string? ToolVersions(PromptContext context, string tool, CancellationToken cancellation) {
+            string? version = null;
+            ProjectMatch match = Project(context, "tool-versions:" + tool, directory =>
+                (version = ToolVersionEntry(System.IO.Path.Combine(directory, ".tool-versions"), tool, cancellation)) != null, cancellation);
+            if (!match.Found) { return null; }
+            version ??= ToolVersionEntry(System.IO.Path.Combine(match.Directory!, ".tool-versions"), tool, cancellation);
+            return version == "system" ? null : version;
+        }
+
+        private static string? ToolVersionEntry(string file, string tool, CancellationToken cancellation) {
+            string? text = ReadSmall(file, cancellation);
+            if (text == null) { return null; }
+            foreach (string line in Lines(text)) {
+                string[] parts = line.Split('#')[0].Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length > 1 && parts[0] == tool) { return parts[1]; }
+            }
+            return null;
+        }
+
+        private static string? Word(string? line, int index) {
+            string[]? parts = line?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            return parts != null && parts.Length > index ? parts[index] : null;
+        }
+
         private static PromptSegmentValue? Tool(string name, string? value, int priority) =>
             Nonempty(value) is string text ? Value(name + " " + text, ThemeToken.Info, priority) : null;
 

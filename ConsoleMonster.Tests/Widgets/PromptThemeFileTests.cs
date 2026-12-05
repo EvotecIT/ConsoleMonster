@@ -121,9 +121,10 @@ namespace ConsoleMonster.Tests.Widgets {
             Assert.Equal("00:00:00.5000000", configuration.Segments["duration"].Get("Threshold"));
             Assert.Equal("HH':'mm':'ss", configuration.Segments["time"].Get("Format"));
             Assert.Equal("aws,terraform", configuration.Segments["aws"].Get("Commands"));
+            Assert.Equal("docker", configuration.Segments["docker"].Get("Commands"));
             Assert.Equal(new[] {
                 "Setting 'console_title_template' is not read.",
-                "Segments without a ConsoleMonster equivalent were left out: docker, spotify.",
+                "Segments without a ConsoleMonster equivalent were left out: spotify.",
                 "Segment text templates are not read; each segment shows its standard text.",
                 "Conditional colours are not read; each segment keeps its base colour.",
                 "Custom separators and caps use the glyphs of the chosen style.",

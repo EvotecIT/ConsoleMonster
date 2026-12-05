@@ -159,7 +159,7 @@ namespace ConsoleMonster.PowerShell {
 
         private static string DefaultCommands(string segment) {
             switch (segment) {
-                case "git": case "dotnet": case "aws": case "gcloud": return segment;
+                case "git": case "dotnet": case "aws": case "gcloud": case "docker": case "terraform": return segment;
                 case "azure": return "az,Connect-AzAccount";
                 case "kubectl": return "kubectl,helm";
                 default: return string.Empty;
