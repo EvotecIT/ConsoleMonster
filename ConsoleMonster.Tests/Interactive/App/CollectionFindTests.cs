@@ -115,6 +115,13 @@ namespace ConsoleMonster.Tests.Interactive.App {
             Send(app, InputEvent.Press(ConsoleKey.Escape));
             Send(app, InputEvent.Press(ConsoleKey.Enter));
             Assert.DoesNotContain("of 2", Send(app, InputEvent.Character('/')));
+
+            // A click outside closes the dropdown the same way.
+            Assert.Contains("1 of 2", Send(app, InputEvent.Paste("storage")));
+            Send(app, InputEvent.Press(ConsoleKey.Escape));
+            Send(app, InputEvent.Mouse(99, 19));
+            Assert.True(select.Focused);
+            Assert.DoesNotContain("of 2", Send(app, InputEvent.Character('/')));
         }
 
         [Fact]

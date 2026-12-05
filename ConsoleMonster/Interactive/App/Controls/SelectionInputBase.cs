@@ -191,7 +191,7 @@ namespace ConsoleMonster.Interactive {
             return _open && Point(input);
         }
 
-        internal override void ClosePopupCore() { _open = false; CloseFindCore(); CancelPointer(); }
+        internal override void ClosePopupCore() { _open = false; _find.Discard(); CancelPointer(); }
         internal override void CloseFindCore() => _find.Close();
 
         internal override bool TakesEditingKey(KeyChord chord) => Read(() => _find.TakesEditingKey(chord));
