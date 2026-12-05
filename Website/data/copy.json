@@ -318,7 +318,7 @@
           "url": "/interactive/",
           "visual": "interactive",
           "key": 6,
-          "body": "Prompts, menus, forms and the grid, by keyboard or mouse."
+          "body": "Prompts, menus, forms, the grid and apps built from parts, by keyboard or mouse."
         },
         {
           "title": "Prompt for any shell",
@@ -472,6 +472,113 @@
       "title": "Coming from oh-my-posh",
       "body": "`Import-ConsolePrompt` reads an oh-my-posh JSON theme and writes it as a prompt theme file. Segments with an equivalent keep their side, order, colours and options, and `Notes` lists everything left out or approximated.",
       "code": "$result = Import-ConsolePrompt -Path ./mytheme.omp.json\n$result.Notes\nShow-ConsolePrompt -Path $result.Path"
+    }
+  },
+  "interactive": {
+    "groups": [
+      {
+        "id": "prompts",
+        "title": "Prompts",
+        "ids": [
+          "select",
+          "multi",
+          "text",
+          "typed"
+        ],
+        "body": "One question at a time, inline in the console: pick from a list, type an answer or confirm a risky step. The answer comes back typed, or as the object you chose."
+      },
+      {
+        "id": "apps",
+        "title": "Menus, forms and screens",
+        "ids": [
+          "shell",
+          "wizard",
+          "screens",
+          "controls"
+        ],
+        "body": "Whole programs in the terminal: a menu that runs as an app, a form that becomes a wizard, screens with their own keys, and controls that keep their state."
+      },
+      {
+        "id": "data",
+        "title": "Grid and tree",
+        "ids": [
+          "grid",
+          "grid-mouse",
+          "tree"
+        ],
+        "body": "Browse objects. The grid filters, sorts and returns the rows you mark, and the tree opens nested objects one branch at a time."
+      }
+    ],
+    "parts": {
+      "title": "Apps from parts",
+      "body": "The incident workbench is one script: a grid of samples linked to a chart, a split you can drag and a runbook that folds. Each of its parts works in any `Show-ConsoleApp` layout, with the same names in PowerShell, C# and C# fluent, and with the keyboard or the mouse.",
+      "workbenchTitle": "Incident workbench",
+      "workbenchLabel": "The incident workbench, driven by clicks, drags and the wheel",
+      "workbenchPoints": [
+        "A click on a sample moves the chart's crosshair to it, because the grid and the chart share a `LinkKey`.",
+        "The divider between the panes drags, and the wheel zooms the chart.",
+        "The runbook is an outline of folding sections with toggles in them."
+      ],
+      "partsTitle": "Each part on its own",
+      "partsBody": "Every part below is a small app of its own, and each screen is what it drew after the keys in its caption.",
+        "partsLink": "App parts, one by one",
+        "partsLinkBody": "explains each part with its options, in PowerShell, C# and C# fluent.",
+      "items": [
+        {
+          "id": "splitter",
+          "label": "Splitter",
+          "figure": "app-splitter",
+          "anchor": "splitter",
+          "api": "New-ConsoleSplitter",
+          "body": "Two panes, side by side or stacked. Drag the divider, or press Ctrl+Shift+Left/Right. With a `Key`, the ratio survives when a binding rebuilds the screen."
+        },
+        {
+          "id": "accordion",
+          "label": "Folding sections",
+          "figure": "app-accordion",
+          "anchor": "accordion-and-collapsible",
+          "api": "New-ConsoleCollapsible, New-ConsoleAccordion",
+          "body": "Sections fold with Enter, Space or a click. A folded section shows its summary and its inputs leave the focus order, and an accordion keeps one section open."
+        },
+        {
+          "id": "outline",
+          "label": "Outline",
+          "figure": "app-outline",
+          "anchor": "outline-and-breadcrumb",
+          "api": "New-ConsoleOutline, New-ConsoleBreadcrumb",
+          "body": "Headings to jump between, with a breadcrumb that follows the current one. An entry with a target opens that control, and unfolds it when it is a folding section."
+        },
+        {
+          "id": "tabs",
+          "label": "Tabs",
+          "figure": "app-tabs",
+          "anchor": "tabs",
+          "api": "New-ConsoleTabs",
+          "body": "Pages under a strip of titles. Left/Right, a number key or a click change page, and each page keeps its own state and focus."
+        },
+        {
+          "id": "chart",
+          "label": "Linked chart",
+          "figure": "app-chartview",
+          "anchor": "chartview-with-linkkey",
+          "api": "New-ConsoleChartView -LinkKey",
+          "body": "A line chart as a control, with a crosshair, a legend that hides series and zoom. Give it and a grid the same `LinkKey`, and moving one moves the other."
+        },
+        {
+          "id": "find",
+          "label": "Find",
+          "figure": "app-find",
+          "anchor": "the-find-bar",
+          "api": "New-ConsoleLogRegion",
+          "body": "`/` in a log opens the find bar: every match is highlighted and counted, Enter and Shift+Enter step through them, and `n` and `N` keep going after the bar closes."
+        }
+      ],
+      "moreTitle": "More apps built from these parts",
+      "more": [
+        "chart-table",
+        "help-sections",
+        "settings-tabs"
+      ]
     }
   },
   "live": {

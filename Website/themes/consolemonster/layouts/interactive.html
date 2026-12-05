@@ -18,31 +18,95 @@
 {{~ player_data = shell.player; player_title = "Server toolbox"; player_meta = [shell.player.w + "×" + shell.player.h, "24-bit", "Full"]; player_label = "The server toolbox menu in the Shell layout, driven by scripted keys"; player_autoplay = true; player_class = "cm-window--center" ~}}
 {{ include "player" }}
 {{~ end ~}}
-{{~ stage_title = page.title; stage_lede = page.description; stage_side = ""; stage_art = art; stage_wide = true ~}}
+{{~ copy = data.copy.interactive; parts = copy.parts
+    func md(text); ret text | html.escape | regex.replace "`([^`]+)`" "<code>$1</code>"; end
+    grouped = []; for g in copy.groups; for id in g.ids; grouped = grouped | array.add id; end; end
+    rest = []; for s in it.stories; if !(grouped | array.contains s.id); rest = rest | array.add s; end; end ~}}
+{{~ capture side ~}}
+<p class="cm-stage__small">{{ for g in copy.groups }}<a href="#{{ g.id }}">{{ g.title }}</a> · {{ end }}<a href="#parts">{{ parts.title }}</a></p>
+{{~ end ~}}
+{{~ stage_title = page.title; stage_lede = page.description; stage_side = side; stage_art = art; stage_wide = true ~}}
 {{ include "stage" }}
 <div class="cm-wrap cm-page">
   <div class="cm-prose cm-page__intro">
 {{ content }}
   </div>
-  {{~ for s in it.stories ~}}
-  <section class="cm-showcase cm-story" id="{{ s.id }}" aria-labelledby="{{ s.id }}-title">
-    <div class="cm-showcase__head">
-      <h2 id="{{ s.id }}-title">{{ s.title }}</h2>
-      <p>{{ s.summary }}</p>
-    </div>
-    <div class="cm-story__body">
-      <div class="cm-story__screen">
-        {{~ player_data = s.player; player_title = s.title; player_meta = [s.player.w + "×" + s.player.h, "24-bit", "Full"]; player_label = s.title + ", driven by scripted input" ~}}
-        {{ include "player" }}
-        <p class="cm-story__keys"><span>Input</span> <code>{{ s.keys | html.escape }}</code></p>
-      </div>
-      <div class="cm-story__code">
-        {{~ style_entry = s ~}}{{ include "source-styles" }}
-        {{~ if s.parity ~}}<p class="cm-story__parity">PowerShell 7 draws the same screens for the same keys.</p>{{~ end ~}}
-      </div>
-    </div>
-  </section>
+  {{~ ## The stories, grouped; a story no group names still shows, after the groups. ## ~}}
+  {{~ for g in copy.groups ~}}
+  <div class="cm-story-group" id="{{ g.id }}">
+    <header class="cm-story-group__head">
+      <h2>{{ g.title }}</h2>
+      <p>{{ md g.body }}</p>
+    </header>
+    {{~ for id in g.ids; for s in it.stories; if s.id == id ~}}
+    {{~ story = s ~}}{{ include "interactive-story" }}
+    {{~ end; end; end ~}}
+  </div>
   {{~ end ~}}
+  {{~ for s in rest; story = s ~}}{{ include "interactive-story" }}{{~ end ~}}
+
+  {{~ ## Apps built from parts: the workbench recording, then each part as its own small app. ## ~}}
+  <div class="cm-story-group" id="parts">
+    <header class="cm-story-group__head">
+      <h2>{{ parts.title }}</h2>
+      <p>{{ md parts.body }}</p>
+    </header>
+    {{~ wb = null; for d in data.gallery.demos; if d.slug == "incident-workbench"; wb = d; end; end ~}}
+    {{~ if wb ~}}
+    <section class="cm-showcase" id="workbench" aria-labelledby="workbench-title">
+      <div class="cm-showcase__head">
+        <h3 id="workbench-title"><a href="/demos/{{ wb.slug }}/">{{ parts.workbenchTitle }}</a></h3>
+      </div>
+      {{~ player_data = wb.replay; player_title = wb.title; player_meta = [wb.replay.w + "×" + wb.replay.h, "24-bit", "Full"]; player_label = parts.workbenchLabel; player_class = "cm-window--center"; player_autoplay = false ~}}
+      {{ include "player" }}
+      <div class="cm-steps">
+        <ul class="cm-points">
+          {{~ for p in parts.workbenchPoints ~}}<li>{{ md p }}</li>{{~ end ~}}
+        </ul>
+        <p><a href="/demos/{{ wb.slug }}/#build">How it's built</a>, in PowerShell, C# and C# fluent, with the line that runs it.</p>
+      </div>
+    </section>
+    {{~ end ~}}
+
+    <section class="cm-showcase cm-parts" id="each-part" aria-labelledby="each-part-title">
+      <div class="cm-showcase__head">
+        <h3 id="each-part-title">{{ parts.partsTitle }}</h3>
+        <p>{{ md parts.partsBody }} <a href="/docs/app-parts/">{{ parts.partsLink }}</a> {{ parts.partsLinkBody }}</p>
+      </div>
+      <div data-cm-tabs class="cm-tabset">
+        <div class="cm-seg" role="tablist" aria-label="App part">
+          {{~ for p in parts.items ~}}
+          <button type="button" role="tab" id="part-{{ p.id }}-tab" aria-controls="part-{{ p.id }}" aria-selected="{{ if for.first }}true{{ else }}false{{ end }}"{{ if !for.first }} tabindex="-1"{{ end }}>{{ p.label }}</button>
+          {{~ end ~}}
+        </div>
+        {{~ for p in parts.items; fig = data.figures[p.figure] ~}}
+        <div id="part-{{ p.id }}" role="tabpanel" aria-labelledby="part-{{ p.id }}-tab"{{ if !for.first }} hidden{{ end }}>
+          <div class="cm-story__body">
+            <div class="cm-story__screen">
+              {{~ screen_frame = fig.frame; screen_title = fig.title; screen_meta = [fig.frame.w + "×" + fig.frame.h, "24-bit", "Full"]; screen_label = fig.label; screen_dark = false; screen_class = null; screen_max = null ~}}
+              {{ include "screen" }}
+              <details class="cm-source"><summary>The app that drew it</summary><div class="cm-langpair">{{~ style_entry = fig ~}}{{ include "source-styles" }}</div></details>
+            </div>
+            <div class="cm-story__code">
+              <p>{{ md p.body }}</p>
+              <p class="cm-story__keys"><span>Shown</span> {{ fig.label }}</p>
+              <p><code>{{ p.api }}</code> · <a href="/docs/app-parts/#{{ p.anchor }}">How it works</a></p>
+            </div>
+          </div>
+        </div>
+        {{~ end ~}}
+      </div>
+    </section>
+
+    <section class="cm-showcase" id="more-apps" aria-labelledby="more-apps-title">
+      <div class="cm-showcase__head"><h3 id="more-apps-title">{{ parts.moreTitle }}</h3></div>
+      <ul class="cm-reels__grid">
+        {{~ for slug in parts.more; for d in data.gallery.demos; if d.slug == slug ~}}
+        <li>{{~ reel = d ~}}{{ include "reel-card" }}</li>
+        {{~ end; end; end ~}}
+      </ul>
+    </section>
+  </div>
 </div>
 </main>{{ include "site-footer" }}
 {{ assets.js_html }}

@@ -475,7 +475,7 @@
                 "Title": "Interactive",
                 "Url": "/interactive/",
                 "Meta": { "key": 5 },
-                "Description": "Prompts, menus, forms and the grid, by keyboard or mouse."
+                "Description": "Prompts, menus, forms, the grid and apps from parts, by keyboard or mouse."
               },
               {
                 "Id": "prompt",

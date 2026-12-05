@@ -144,6 +144,7 @@ All parameters are in the [New-ConsoleChart reference](/powershell/commands/new-
 
 ## Next
 
+- [ChartView in an app](/docs/app-parts/#chartview-with-linkkey): the same charts as a control, with a crosshair, zoom and a grid linked to it.
 - [Markdown display and export](/docs/markdown/): documents and exports built from the same widgets.
 - [Facts, bars and hierarchy](/docs/facts-and-bars/): what each bar shape means in a report.
 - [Dashboard frames](/docs/dashboard-frames/): put a chart in a summary section.
