@@ -156,11 +156,8 @@ namespace ConsoleMonster.Tests.Widgets {
             Assert.Equal("Docker desktop-linux", Probe("docker", files.Context(""))?.Text);
             Assert.Null(Probe("docker", files.Context("", new Dictionary<string, string> { ["DOCKER_CONFIG"] = "other" })));
             Assert.Equal("Docker build-farm", Probe("docker", files.Context("", new Dictionary<string, string> { ["DOCKER_CONTEXT"] = "build-farm" }))?.Text);
-            Assert.Equal("Docker build-farm", Probe("docker", files.Context("", new Dictionary<string, string> {
-                ["DOCKER_CONTEXT"] = "build-farm", ["DOCKER_HOST"] = "tcp://10.0.0.5:2376"
-            }))?.Text);
             Assert.Equal("Docker tcp://10.0.0.5:2376", Probe("docker", files.Context("", new Dictionary<string, string> {
-                ["DOCKER_HOST"] = "tcp://10.0.0.5:2376"
+                ["DOCKER_CONTEXT"] = "build-farm", ["DOCKER_HOST"] = "tcp://10.0.0.5:2376"
             }))?.Text);
         }
 

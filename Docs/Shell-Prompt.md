@@ -94,7 +94,7 @@ Set-ConsolePrompt -Preset Powerline -Left admin,session,path,git,dotnet -Right s
 | `kubectl` | The active context and namespace from `KUBECONFIG` or the default kubeconfig. |
 | `azure` | The active subscription in a loaded Az.Accounts session, a saved Az context, or the Azure CLI profile. |
 | `aws`, `gcloud` | The active AWS profile or Google Cloud project from configuration and environment variables. |
-| `docker` | The Docker context in the CLI's own order: `DOCKER_CONTEXT`, `DOCKER_HOST`, then the context saved by `docker context use` in `config.json` (under `DOCKER_CONFIG` when set). Hidden while the context is `default`. |
+| `docker` | The Docker context in the CLI's own order: `DOCKER_HOST`, `DOCKER_CONTEXT`, then the context saved by `docker context use` in `config.json` (under `DOCKER_CONFIG` when set). Hidden while the context is `default`. |
 | `battery` | System charge and state on Windows, Linux, and macOS, shown while discharging or at or below `Threshold` (20% by default). |
 
 `KUBECONFIG`, `AWS_CONFIG_FILE`, `CLOUDSDK_CONFIG`, and `DOCKER_CONFIG` accept absolute paths or paths relative to your home directory. The prompt uses an active Azure subscription only when `Az.Accounts` is already loaded. Otherwise it reads the saved Az or Azure CLI profile.

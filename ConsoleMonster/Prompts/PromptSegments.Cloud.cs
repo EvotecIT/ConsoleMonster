@@ -212,10 +212,11 @@ namespace ConsoleMonster.Prompts {
             return project == null ? null : Value("GCP " + project, ThemeToken.Warn, 67);
         }
 
-        // The Docker CLI's own order: DOCKER_CONTEXT, then DOCKER_HOST, then the context saved by "docker context use".
+        // The Docker CLI's own order (resolveContextName in docker/cli): DOCKER_HOST, then DOCKER_CONTEXT, then the context
+        // saved by "docker context use".
         private static PromptSegmentValue? Docker(PromptContext context, PromptSegmentOptions options) {
+            if (EnvironmentValue(context, "DOCKER_HOST") is string host) { return Value("Docker " + host, ThemeToken.Warn, 66); }
             string? name = EnvironmentValue(context, "DOCKER_CONTEXT");
-            if (name == null && EnvironmentValue(context, "DOCKER_HOST") is string host) { return Value("Docker " + host, ThemeToken.Warn, 66); }
             if (name == null) {
                 string? configured = EnvironmentValue(context, "DOCKER_CONFIG");
                 string? directory = configured == null ? HomePath(context, ".docker") : ResolveFile(context, configured);
