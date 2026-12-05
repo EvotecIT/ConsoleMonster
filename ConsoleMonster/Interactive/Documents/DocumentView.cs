@@ -105,7 +105,7 @@ namespace ConsoleMonster.Interactive {
         }
 
         internal bool TakesEditingKey(KeyChord chord) =>
-            _find.Open && (FindBar.Takes(chord) || chord.Equals(new KeyChord(ConsoleKey.F, KeyModifiers.Control)));
+            _find.Open && (FindBar.TakesEditingKey(chord) || chord.Equals(new KeyChord(ConsoleKey.F, KeyModifiers.Control)));
 
         internal bool EmbeddedTakes(KeyChord chord) =>
             TakesEditingKey(chord) || EmbeddedBindings().Exists(binding => binding.Binds(chord));
@@ -120,10 +120,9 @@ namespace ConsoleMonster.Interactive {
 
         protected override IWidget Build(ViewFrame frame) {
             _modals.RemoveAll(m => m.IsClosed);
-            bool samePart = _embedded && ReferenceEquals(_outlinePage, _page) && _outlinePartIndex == _page.Part;
             int previousWidth = _docWidth, previousRows = _pageRows;
-            int readingSection = samePart ? CurrentSection() : -1;
-            int sectionOffset = samePart ? State.Top - FirstRow(Layout(), readingSection) : 0;
+            int readingSection = _embedded && _outlinePage != null ? CurrentSection() : -1;
+            int sectionOffset = readingSection >= 0 ? State.Top - FirstRow(Layout(), readingSection) : 0;
             _page.Refresh(frame.Context);
             Rows rows = new Rows();
             bool showFind = _find.Open && (!_embedded || _embeddedFocused);
@@ -414,10 +413,21 @@ namespace ConsoleMonster.Interactive {
             int count = _page.Model.Parts.Count;
             int target = ((part % count) + count) % count;
             if (target == _page.Part) { return; }
+            if (_embedded) {
+                int section = CurrentSection();
+                State.ReadingSection = section;
+                State.ReadingWidth = _docWidth;
+                State.ReadingOffset = State.Top - FirstRow(Layout(), section);
+            }
             _page.Part = target;
             _followed = -1;
             _jumped = -1;
             if (_find.Active) { _find.Close(false); }
+            if (_embedded) {
+                if (State.ReadingSection >= 0) {
+                    PreserveReadingSection(Layout(), State.ReadingSection, State.ReadingOffset, State.ReadingWidth != _docWidth);
+                } else { Move(0); }
+            }
         }
 
         private void CyclePane(int delta) {
@@ -747,6 +757,9 @@ namespace ConsoleMonster.Interactive {
             internal PartState(bool[] folded) { Folded = folded; }
             internal bool[] Folded { get; }
             internal int Top { get; set; }
+            internal int ReadingSection { get; set; } = -1;
+            internal int ReadingWidth { get; set; }
+            internal int ReadingOffset { get; set; }
             internal int Link { get; set; } = -1;
             // Sections find unfolded, which it folds again when the query stops matching inside them.
             internal HashSet<int> FindOpened { get; } = new HashSet<int>();

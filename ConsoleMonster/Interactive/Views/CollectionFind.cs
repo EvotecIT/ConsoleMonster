@@ -49,7 +49,7 @@ namespace ConsoleMonster.Interactive {
             return true;
         }
 
-        internal bool TakesEditingKey(KeyChord chord) => Open && (FindBar.Takes(chord) || chord.Equals(ControlF));
+        internal bool TakesEditingKey(KeyChord chord) => Open && (FindBar.TakesEditingKey(chord) || chord.Equals(ControlF));
 
         internal bool Takes(KeyChord chord) => Enabled && (Open ? TakesEditingKey(chord)
             : IsOpenKey(chord) || (_bar.Active && (chord.Equals(Next) || chord.Equals(Previous) || chord.Equals(Escape))));
@@ -67,12 +67,18 @@ namespace ConsoleMonster.Interactive {
             return false;
         }
 
+        internal void Refresh(int count, int cursor, Func<int, string, bool> matches) {
+            if (Open) { _bar.SearchRows(count, matches, cursor, 0); }
+        }
+
+        internal void Draw(Region row, RenderContext context) => _bar.Draw(row, context, PromptLabels.For(context.Profile.Language));
+
         internal void Close() { if (_bar.Open) { _bar.Close(true); } }
 
         internal Region ReserveRow(Region region, RenderContext context, bool focused) {
             if (!Open || !focused || region.Height < 1) { return region; }
             int height = region.Height - 1;
-            _bar.Draw(region.Sub(0, height, region.Width, 1), context, PromptLabels.For(context.Profile.Language));
+            Draw(region.Sub(0, height, region.Width, 1), context);
             return region.Sub(0, 0, region.Width, height);
         }
     }

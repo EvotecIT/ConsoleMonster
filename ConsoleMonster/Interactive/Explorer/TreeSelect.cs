@@ -139,7 +139,7 @@ namespace ConsoleMonster.Interactive {
             _search.Text = string.Empty;
             Refresh();
         }
-        private void Refresh() {
+        private void Refresh(bool arranging = false) {
             _visible.Clear();
             int position = 0;
             Add(_root, 0, ref position);
@@ -147,6 +147,7 @@ namespace ConsoleMonster.Interactive {
             _cursor = Math.Max(0, Math.Min(_cursor, _visible.Count - 1));
             if (_cursor < _top) { _top = _cursor; }
             if (_cursor >= _top + _pageRows) { _top = _cursor - _pageRows + 1; }
+            if (!arranging) { _find.Refresh(_visible.Count, _cursor, MatchesFind); }
         }
         private void Add(ExplorerNode parent, int depth, ref int position) {
             foreach (ExplorerNode node in parent.Children) {
@@ -163,7 +164,7 @@ namespace ConsoleMonster.Interactive {
                 bool limited = _root.HasMore;
                 int memberRows = Math.Max(0, region.Height - (limited ? 1 : 0));
                 _pageRows = Math.Max(1, memberRows);
-                Refresh();
+                Refresh(arranging: true);
                 if (_visible.Count == 0) { region.Write(0, 0, TextBlockLine(limited ? "… member limit reached" : "No matching members", context, ThemeToken.Muted)); return; }
                 int keyWidth = 0;
                 foreach ((ExplorerNode node, int depth, int _) in _visible) {

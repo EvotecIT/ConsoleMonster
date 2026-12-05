@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Glyphs;
 using ConsoleMonster.Input;
@@ -13,6 +14,8 @@ namespace ConsoleMonster.Interactive {
     public sealed partial class DataGrid {
         private Rect _bodyBounds;
         private Table? _page;
+        private List<int> _pageColumns = new List<int>();
+        private int _findDirty;
         private List<int> _rowLines = new List<int>();
         private List<int> _rowEnds = new List<int>();
         private int _positionLine = -1;
@@ -20,37 +23,57 @@ namespace ConsoleMonster.Interactive {
         internal bool StatusPresenters { get; set; }
 
         /// <inheritdoc />
-        protected override void RenderContent(Region region, RenderContext context) =>
-            RenderRows(_find.ReserveRow(region, context, Focused), context);
+        protected override void RenderContent(Region region, RenderContext context) {
+            int findRows = _find.Open && Focused && region.Height > 0 ? 1 : 0;
+            Region body = region.Sub(0, 0, region.Width, region.Height - findRows);
+            bool resized = _bodyBounds.Width != body.Width || _bodyBounds.Height != body.Height;
+            int oldTop = _top;
+            RenderRows(body, context);
+            if (findRows == 0) { return; }
+            if (Interlocked.Exchange(ref _findDirty, 0) != 0 || resized || oldTop != _top) {
+                _find.Refresh(_visible.Count, _cursor, FindMatcher(context));
+            }
+            _find.Draw(region.Sub(0, body.Height, region.Width, 1), context);
+        }
 
-        private bool HandleFind(InputEvent input, RenderContext context) {
-            List<int>? shown = null;
-            PresenterContext? presentation = null;
-            return _find.Handle(input, _visible.Count, _cursor, (index, query) => {
-                if (shown == null) {
-                    shown = ShownColumns();
-                    if (_page != null && _page.WindowHeader(out _, out _, out int[] columns, out _, out _)) {
-                        int gutter = _grid.OutputMode == GridSelection.Multiple ? 2 : 1;
-                        List<int> source = shown;
-                        shown = new List<int>();
-                        foreach (int column in columns) {
-                            if (column >= gutter && column - gutter < source.Count) { shown.Add(source[column - gutter]); }
-                        }
-                    }
-                    presentation = _grid.Presentation.CreateContext(context);
-                }
+        private bool HandleFind(InputEvent input, RenderContext context) =>
+            _find.Handle(input, _visible.Count, _cursor, FindMatcher(context), index => _cursor = index);
+
+        private Func<int, string, bool> FindMatcher(RenderContext context) {
+            List<(int Source, PresenterContext Presentation)>? shown = null;
+            return (index, query) => {
+                shown ??= FindColumns(context);
                 GridRow row = _rows[_visible[index]];
-                foreach (int column in shown) {
+                foreach ((int column, PresenterContext presentation) in shown) {
                     TableColumn definition = _grid.Columns[column];
                     // Inspect the current display value without starting deferred cell work for offscreen rows.
                     var cell = TableCell.FromValue(Value(row, column));
-                    CellContent content = CellRendering.Content(cell, PresenterFor(column), (IReadOnlyList<RoleRule>)definition.RoleRules, presentation!);
+                    CellContent content = CellRendering.Content(cell, PresenterFor(column), (IReadOnlyList<RoleRule>)definition.RoleRules, presentation);
                     foreach (StyledLine line in content.Lines) {
                         if (FindBar.Contains(line.PlainText, query)) { return true; }
                     }
                 }
                 return false;
-            }, index => _cursor = index);
+            };
+        }
+
+        private List<(int Source, PresenterContext Presentation)> FindColumns(RenderContext context) {
+            var result = new List<(int, PresenterContext)>();
+            List<int> shown = ShownColumns();
+            if (_page == null || !_page.WindowHeader(out _, out _, out int[] columns, out _, out _)) {
+                PresenterContext presentation = _grid.Presentation.CreateContext(context);
+                foreach (int column in shown) { result.Add((column, presentation)); }
+                return result;
+            }
+            int gutter = _grid.OutputMode == GridSelection.Multiple ? 2 : 1;
+            PresenterContext[] contexts = _page.WindowColumnContexts(context);
+            foreach (int column in columns) {
+                int index = column - gutter;
+                if (index >= 0 && index < _pageColumns.Count && shown.Contains(_pageColumns[index])) {
+                    result.Add((_pageColumns[index], contexts[column]));
+                }
+            }
+            return result;
         }
 
         private ICellPresenter? PresenterFor(int column) {
@@ -73,7 +96,8 @@ namespace ConsoleMonster.Interactive {
             // The table negotiates columns over at most 128 sample rows plus this page. Pending sample
             // cells stay placeholders: only visible cells start work. No full-list presentation or layout.
             int sample = _visible.Count <= 128 ? 0 : Math.Min(128, _visible.Count);
-            Table table = BuildPage(context, sample, count);
+            _pageColumns = ShownColumns();
+            Table table = BuildPage(context, sample, count, columns: _pageColumns);
             _page = table;
             int start = sample == 0 ? _top : sample;
             CellBuffer buffer = table.RenderWindow(region.Width, start, count, context, out int head, out _rowLines, out string? hidden);
@@ -111,13 +135,13 @@ namespace ConsoleMonster.Interactive {
             return table;
         }
 
-        private Table BuildPage(RenderContext context, int sample, int count, bool snapshot = false) {
+        private Table BuildPage(RenderContext context, int sample, int count, bool snapshot = false, List<int>? columns = null) {
             var table = new Table { Border = TableBorder.Minimal, CardsBelow = 0, RecordViewRows = 0, Presentation = _grid.Presentation, StableWidths = false };
             bool focusGutter = !snapshot;
             if (focusGutter) { table.Column(new TableColumn(" ") { IsKey = true, Width = 1, Priority = int.MaxValue, HeaderSeparator = false }); }
             bool marks = !snapshot && _grid.OutputMode == GridSelection.Multiple;
             if (marks) { table.Column(new TableColumn(StatusPresenters ? context.Glyphs.Get(Glyph.Check) : " ") { IsKey = true, Width = 1, Alignment = HorizontalAlignment.Left, HeaderSeparator = false }); }
-            List<int> shown = ShownColumns();
+            List<int> shown = columns ?? ShownColumns();
             foreach (int c in shown) {
                 TableColumn source = _grid.Columns[c];
                 var column = new TableColumn(source.Header) {

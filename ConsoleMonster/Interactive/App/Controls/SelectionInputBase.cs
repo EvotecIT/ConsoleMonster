@@ -79,6 +79,7 @@ namespace ConsoleMonster.Interactive {
             if (!index.HasValue || index.Value < 0 || index.Value >= _list.Choices.Count) { return; }
             _list.ClearFilter();
             _list.FocusChoice(_list.Choices[index.Value]);
+            RefreshFind();
             _pane.InvalidatePreview();
         });
 
@@ -96,6 +97,7 @@ namespace ConsoleMonster.Interactive {
                 _value = choice?.Value;
                 _list.ClearFilter();
                 _list.FocusChoice(choice);
+                RefreshFind();
                 _pane.InvalidatePreview();
             });
         }
@@ -118,6 +120,7 @@ namespace ConsoleMonster.Interactive {
                     selected.Add(choice);
                 }
                 foreach (Choice choice in _list.Choices) { _list.SetSelected(choice, selected.Contains(choice)); }
+                RefreshFind();
                 _pane.InvalidatePreview();
             });
         }
@@ -220,6 +223,10 @@ namespace ConsoleMonster.Interactive {
             if (_multiple) { keys.Add(new KeyBinding(labels.KeyClose, () => { }, new KeyChord(ConsoleKey.Escape)) { InFooter = false }); }
         }
 
+        private void RefreshFind() {
+            if (_find.Open) { _find.Refresh(_list.FindRowCount, _list.FindCursor, _list.MatchesFind); }
+        }
+
         private bool Point(InputEvent input) {
             bool handled = _list.HandlePointer(input);
             if (input.MouseAction == MouseAction.Down && input.MouseButton == 1) {
@@ -249,7 +256,10 @@ namespace ConsoleMonster.Interactive {
         /// <inheritdoc />
         protected override Size MeasureContent(Constraints constraints, RenderContext context) {
             Configure(context);
-            return Dropdown ? new Size(constraints.MaxWidth, Math.Min(1, constraints.MaxHeight)) : _pane.Measure(constraints, context);
+            if (Dropdown) { return new Size(constraints.MaxWidth, Math.Min(1, constraints.MaxHeight)); }
+            int findRows = _find.Open && Focused ? 1 : 0;
+            Size pane = _pane.Measure(constraints.Shrink(0, findRows), context);
+            return new Size(pane.Width, Math.Min(constraints.MaxHeight, pane.Height + findRows));
         }
 
         /// <inheritdoc />

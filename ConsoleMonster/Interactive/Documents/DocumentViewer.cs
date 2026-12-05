@@ -11,6 +11,7 @@ namespace ConsoleMonster.Interactive {
     public sealed class DocumentViewer : InputControl {
         private readonly DocumentView _view;
         private string? _section;
+        private bool _arranged;
 
         /// <summary>Creates a viewer over a widget. A Markdown or help widget supplies its heading structure.</summary>
         /// <param name="key">The application-state key.</param>
@@ -47,6 +48,11 @@ namespace ConsoleMonster.Interactive {
             using (InputArrangement.Suspend()) {
                 var frame = new ViewFrame(context, region.Width, region.Height, true, context.Elapsed);
                 _view.BuildEmbedded(frame, Focused && Enabled).Render(region, context);
+            }
+            if (!_arranged) {
+                _arranged = true;
+                // The first footer snapshot predates the viewer's geometry and active panes.
+                Invalidate();
             }
         }
 

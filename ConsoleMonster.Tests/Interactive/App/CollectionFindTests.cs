@@ -25,6 +25,7 @@ namespace ConsoleMonster.Tests.Interactive.App {
             grid.SetHidden(1, true);
             int opened = 0, refreshed = 0;
             grid.Bindings.Add(new KeyBinding("Open row", () => opened++, new KeyChord(ConsoleKey.Enter)));
+            grid.Bindings.Add(new KeyBinding("Archive row", () => opened++, new KeyChord(ConsoleKey.A)));
             var options = new ConsoleAppOptions();
             options.KeyBindings.Add(new KeyBinding("Refresh grid", () => refreshed++, new KeyChord(ConsoleKey.F5)));
             using var app = new AppController(grid, new AppState(), Context, 60, options);
@@ -34,6 +35,9 @@ namespace ConsoleMonster.Tests.Interactive.App {
             Assert.Equal(1, grid.SelectedIndex);
             string find = Send(app, InputEvent.Press(ConsoleKey.F5));
             Assert.DoesNotContain("Open row", find, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Archive row", find, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("Archive row", Send(app, InputEvent.Press(ConsoleKey.Escape)), StringComparison.OrdinalIgnoreCase);
+            Send(app, InputEvent.Press(ConsoleKey.F, KeyModifiers.Control));
             Assert.Equal(1, refreshed);
             Send(app, InputEvent.Press(ConsoleKey.Enter));
             Assert.Equal(0, opened);
@@ -45,6 +49,24 @@ namespace ConsoleMonster.Tests.Interactive.App {
             Assert.Equal(2, grid.SelectedIndex);
             Send(app, InputEvent.Press(ConsoleKey.Enter));
             Assert.Equal(1, opened);
+        }
+
+        [Fact]
+        public void GridFindUsesColumnPrecisionAndRefreshesTheCountWithoutMovingTheCursor() {
+            var model = new Grid("Files").Column("Seconds").Row("first", 7).Row("second", 11.7);
+            using var grid = new DataGrid("files", model) { Find = true, SelectedIndex = 1 };
+            var context = Terminal.CreateContext(TerminalProfile.Fixed(100, 20)
+                .WithCulture(System.Globalization.CultureInfo.GetCultureInfo("en-US")));
+            using var app = new AppController(grid, new AppState(), context, 60);
+            app.PrepareFrame(100, 20);
+            Send(app, InputEvent.Character('/'));
+            Assert.Contains("1 of 1", Send(app, InputEvent.Paste("7.0")));
+            Assert.Equal(0, grid.SelectedIndex);
+
+            grid.SetRows(new[] { new GridRow("first", new object?[] { 8 }), new GridRow("third", new object?[] { 9.01 }) });
+            app.Refresh(null);
+            Assert.DoesNotContain("1 of 1", app.PrepareFrame(100, 20).ToPlainText());
+            Assert.Equal(0, grid.SelectedIndex);
         }
 
         [Theory]

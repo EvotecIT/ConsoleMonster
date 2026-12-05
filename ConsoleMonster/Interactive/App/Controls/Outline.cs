@@ -199,7 +199,7 @@ namespace ConsoleMonster.Interactive {
                     : current ? context.Style(ThemeToken.Accent).With(TextDecoration.Bold)
                     : context.Style(item.Level == minimum ? ThemeToken.Text : ThemeToken.Muted);
                 if (selected) { region.Write(0, y, glyphs.Pointer, context.Style(ThemeToken.Focus)); }
-                else if (linked) { region.Write(0, y, glyphs.Pointer, context.Style(ThemeToken.Muted)); }
+                else if (linked) { region.Write(0, y, context.Glyphs.Get(Glyphs.Glyph.Bullet), context.Style(ThemeToken.Muted)); }
                 else if (current) { region.Write(0, y, glyphs.FocusBar, context.Style(ThemeToken.Accent)); }
                 if (indent < region.Width) {
                     string title = Glyphs.SymbolFallback.Constrain(item.Title, context.Glyphs.Tier);

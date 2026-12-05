@@ -313,6 +313,8 @@ namespace ConsoleMonster.Tests.Interactive {
             }
 
             app.PrepareFrame(100, 24);
+            app.Refresh(null);
+            Assert.Contains("search", app.PrepareFrame(100, 24).ToPlainText());
             Assert.Equal("Welcome", state["runbook"]);
             Send(InputEvent.Character(']'));
             string installed = Send(InputEvent.Press(ConsoleKey.Enter));
@@ -352,18 +354,25 @@ namespace ConsoleMonster.Tests.Interactive {
         }
 
         [Fact]
-        public void GrowingAndShrinkingTheEmbeddedViewportKeepTheCurrentSection() {
+        public void GrowingAndShrinkingTheEmbeddedViewportKeepTheCurrentSectionAcrossTabs() {
             var widget = new MarkdownView().Heading(RichText.Plain("Start"));
             for (int i = 0; i < 10; i++) { widget.Paragraph(RichText.Plain("Setup step " + i)); }
             widget.Heading(RichText.Plain("Recovery"), 2);
             for (int i = 0; i < 10; i++) { widget.Paragraph(RichText.Plain("Recovery step " + i)); }
-            var viewer = new DocumentViewer("doc", widget) { Height = 50 };
+            var viewer = new DocumentViewer("doc", new[] {
+                new DocumentViewerPart("Overview", new MarkdownView().Heading(RichText.Plain("Summary"))),
+                new DocumentViewerPart("Procedures", widget)
+            }) { Height = 50 };
             var state = new AppState();
             using var app = new AppController(viewer, state, Context, 60);
             app.PrepareFrame(100, 10);
+            app.Handle(InputEvent.Character('2'), true);
+            app.PrepareFrame(100, 10);
             app.Handle(InputEvent.Press(ConsoleKey.End), true);
             Assert.Equal("Recovery", state["doc"]);
+            app.Handle(InputEvent.Character('1'), true);
             app.Handle(InputEvent.Resized(110, 40), true);
+            app.Handle(InputEvent.Character('2'), true);
             string resized = app.PrepareFrame(110, 40).ToPlainText();
             Assert.Contains("Start › Recovery", resized);
             Assert.Equal("Recovery", state["doc"]);

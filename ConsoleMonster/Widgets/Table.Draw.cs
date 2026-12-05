@@ -162,6 +162,10 @@ namespace ConsoleMonster.Widgets {
             return true;
         }
 
+        // Find in an interactive grid uses the same per-column decimal precision as its drawn window.
+        internal PresenterContext[] WindowColumnContexts(RenderContext context) =>
+            ColumnContexts(Presentation.CreateContext(context));
+
         private int HeadHeight(TableLayout layout, bool mergeFirstGroup) {
             bool boxed = IsBoxed;
             // Without a header, the first group heading is drawn as the top rule.

@@ -59,6 +59,9 @@ namespace ConsoleMonster.Interactive {
             || chord.Equals(new KeyChord(ConsoleKey.Enter, KeyModifiers.Shift))
             || chord.Equals(new KeyChord(ConsoleKey.Escape)) || LineEditor.Takes(chord);
 
+        // These hosts allow custom key bindings on a named key as well as a typed character.
+        internal static bool TakesEditingKey(KeyChord chord) => chord.CanTypeText || Takes(chord);
+
         /// <summary>The keys an open bar lists in a footer.</summary>
         internal static void AddKeys(List<KeyBinding> keys, PromptLabels labels) {
             keys.Add(new KeyBinding(labels.KeyNext, () => { }, new KeyChord(ConsoleKey.Enter)) { Order = 1 });

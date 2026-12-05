@@ -256,6 +256,10 @@ namespace ConsoleMonster.Interactive {
             _lifetime.Cancel(); _lifetime.Dispose();
             _lifetime = new CancellationTokenSource();
         }
-        private void CellChanged() { if (!_disposed) { Invalidate(); } }
+        private void CellChanged() {
+            if (_disposed) { return; }
+            System.Threading.Interlocked.Exchange(ref _findDirty, 1);
+            Invalidate();
+        }
     }
 }
