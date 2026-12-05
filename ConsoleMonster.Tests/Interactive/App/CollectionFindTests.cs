@@ -100,6 +100,23 @@ namespace ConsoleMonster.Tests.Interactive.App {
             else { Assert.Equal(0, state["pick"]); }
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ClosingADropdownForgetsItsFindQuery(bool multiple) {
+            var items = new[] { new Choice(0, "Primary"), new Choice(1, "Backup storage"), new Choice(2, "Archive storage") };
+            SelectionInputBase select = multiple ? new MultiSelect("pick", items) : new Select("pick", items);
+            select.Find = true;
+            select.Dropdown = true;
+            using var app = new AppController(new Rows(select, TextBlock.Plain("Details")), new AppState(), Context, 60);
+            app.PrepareFrame(100, 20);
+            Send(app, InputEvent.Character('/'));
+            Assert.Contains("1 of 2", Send(app, InputEvent.Paste("storage")));
+            Send(app, InputEvent.Press(ConsoleKey.Escape));
+            Send(app, InputEvent.Press(ConsoleKey.Enter));
+            Assert.DoesNotContain("of 2", Send(app, InputEvent.Character('/')));
+        }
+
         [Fact]
         public void GridFindSearchesColumnsClippedByTheWindow() {
             var model = new Grid("Files")

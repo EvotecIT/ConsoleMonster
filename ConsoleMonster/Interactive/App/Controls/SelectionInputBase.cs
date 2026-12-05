@@ -147,9 +147,10 @@ namespace ConsoleMonster.Interactive {
             bool handled;
             if (input.Is(ConsoleKey.Escape)) {
                 handled = _list.ClearFilter();
-                if (!handled && _open) { _open = false; handled = true; }
+                if (!handled && _open) { _open = false; _find.Discard(); handled = true; }
             } else if (_open && _multiple && input.Is(ConsoleKey.Enter)) {
                 _open = false;
+                _find.Discard();
                 handled = true;
             } else if (input.Is(ConsoleKey.Enter) || (!_multiple && input.Is(ConsoleKey.Spacebar))) {
                 if (_multiple) { _list.ToggleFocused(); }
@@ -179,7 +180,7 @@ namespace ConsoleMonster.Interactive {
                 Rect bounds = Bounds;
                 if (input.Column < bounds.X || input.Column >= bounds.Right || input.Row < bounds.Y || input.Row >= bounds.Bottom) { return false; }
                 _open = !_open;
-                if (!_open) { _find.Close(); }
+                if (!_open) { _find.Discard(); }
                 return true;
             }
             return Point(input);
@@ -292,10 +293,10 @@ namespace ConsoleMonster.Interactive {
             region.Write(Math.Max(x, region.Width - Text.DisplayWidth.Measure(mark)), 0, mark, context.Style(Focused ? Styling.ThemeToken.Accent : Styling.ThemeToken.Subtle));
         }
 
-        private void Close(bool accepted) { if (accepted) { _open = false; if (Dropdown) { _find.Close(); } } }
+        private void Close(bool accepted) { if (accepted) { _open = false; if (Dropdown) { _find.Discard(); } } }
 
         private void Configure(RenderContext context) {
-            if (Dropdown && (!Focused || !Enabled)) { _open = false; _find.Close(); }
+            if (Dropdown && (!Focused || !Enabled)) { _open = false; _find.Discard(); }
             _list.Labels = PromptLabels.For(context.Profile.Language);
             _list.Focused = Focused && Enabled;
             _list.Radio = Radio && !_multiple;

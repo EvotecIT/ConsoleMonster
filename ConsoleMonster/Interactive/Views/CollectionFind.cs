@@ -86,6 +86,9 @@ namespace ConsoleMonster.Interactive {
 
         internal void Close() { if (_bar.Open) { _bar.Close(true); } }
 
+        // Closes the bar and forgets the query, for a dropdown that closes and has no n or N to repeat it.
+        internal void Discard() => _bar.Clear();
+
         internal Region ReserveRow(Region region, RenderContext context, bool focused) {
             if (!Open || !focused || region.Height < 1) { return region; }
             int height = region.Height - 1;
