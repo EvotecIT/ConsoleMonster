@@ -61,8 +61,8 @@ namespace ConsoleMonster.CLI.Prompt {
                 captured.ConsoleFontIsRaster, request.Width ?? captured.WindowWidth, captured.WindowHeight, true);
             TerminalProfile profile = new CapabilityDetector(environment).Detect();
             if (request.Width.HasValue) { profile = profile.WithSize(request.Width.Value, Math.Max(1, profile.Height)); }
-            // As in PowerShell: Powerline symbols need a font that is known to have them.
-            if (profile.Glyphs == GlyphTier.Full && ConsoleSettings.Get("Glyphs").Value == "Auto") { profile = profile.WithGlyphs(GlyphTier.Basic); }
+            // As in PowerShell: Powerline symbols only where the font is known to have them, half blocks elsewhere.
+            profile = PowerlineGlyphs.ForPrompt(profile, ConsoleSettings.Get("Glyphs").Value);
             return profile;
         }
 

@@ -307,6 +307,23 @@ namespace ConsoleMonster.Capabilities {
             return copy;
         }
 
+        /// <summary>
+        /// Whether the terminal's font draws the Powerline separators (U+E0B0 to U+E0B7), which the prompt's Powerline and
+        /// Diamond styles use on the Full glyph tier. Detection sets it where that is known (<c>CONSOLEMONSTER_POWERLINE</c>,
+        /// a terminal that draws them itself, or a font that has them); without them the prompt uses half blocks. Null, as
+        /// on a profile built in code or for export, means the Full glyph tier has them. Set with <see cref="WithPowerlineGlyphs"/>.
+        /// </summary>
+        public bool? PowerlineGlyphs { get; private set; }
+
+        /// <summary>Returns a copy that says whether the font draws the Powerline separators (see <see cref="PowerlineGlyphs"/>).</summary>
+        /// <param name="available">True or false, or null to follow the glyph tier.</param>
+        /// <returns>The copy.</returns>
+        public TerminalProfile WithPowerlineGlyphs(bool? available) {
+            TerminalProfile copy = Copy();
+            copy.PowerlineGlyphs = available;
+            return copy;
+        }
+
         /// <summary>Whether accessible interaction and append-only live narration were requested.</summary>
         public bool IsAccessible { get; private set; }
 
@@ -386,7 +403,7 @@ namespace ConsoleMonster.Capabilities {
             return new TerminalProfile(ColorDepth, Glyphs, Mode, Width, Height, Kind, SupportsVirtualTerminal, IsOutputRedirected,
                 IsConsoleHandle, IsContinuousIntegration, FontFace, _decisions, WidthProfile, ProbeWidths, ThemeMode, culture, _supportsHyperlinks) {
                 Language = Language, DefaultForeground = DefaultForeground, DefaultBackground = DefaultBackground, WidthFromColumns = WidthFromColumns, WidthIsDefault = WidthIsDefault,
-                ImageSupport = ImageSupport, ImageSource = ImageSource, IsAccessible = IsAccessible, ReducedMotion = ReducedMotion, MotionOverride = MotionOverride, Border = Border, StatusMarkers = StatusMarkers, Density = Density, Palette = Palette,
+                ImageSupport = ImageSupport, ImageSource = ImageSource, IsAccessible = IsAccessible, ReducedMotion = ReducedMotion, MotionOverride = MotionOverride, Border = Border, StatusMarkers = StatusMarkers, PowerlineGlyphs = PowerlineGlyphs, Density = Density, Palette = Palette,
                 TextCodePage = TextCodePage
             };
         }
@@ -483,7 +500,7 @@ namespace ConsoleMonster.Capabilities {
                 Culture, supportsHyperlinks ?? _supportsHyperlinks) {
                 Language = Language, DefaultForeground = DefaultForeground, DefaultBackground = DefaultBackground,
                 WidthFromColumns = WidthFromColumns && (width ?? Width) == Width && redirected == null,
-                WidthIsDefault = redirected == true || (!width.HasValue && WidthIsDefault), ImageSupport = ImageSupport, ImageSource = ImageSource, IsAccessible = IsAccessible, ReducedMotion = ReducedMotion, MotionOverride = MotionOverride, Border = Border, StatusMarkers = StatusMarkers, Density = Density, Palette = Palette,
+                WidthIsDefault = redirected == true || (!width.HasValue && WidthIsDefault), ImageSupport = ImageSupport, ImageSource = ImageSource, IsAccessible = IsAccessible, ReducedMotion = ReducedMotion, MotionOverride = MotionOverride, Border = Border, StatusMarkers = StatusMarkers, PowerlineGlyphs = PowerlineGlyphs, Density = Density, Palette = Palette,
                 // A chosen glyph tier, plain mode or double-width ambiguous characters transliterate caller text again.
                 TextCodePage = glyphs.HasValue || (mode ?? Mode) == OutputMode.Plain || (widthProfile ?? WidthProfile).AmbiguousWidth == 2 ? 0 : TextCodePage
             };

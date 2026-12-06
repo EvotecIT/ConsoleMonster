@@ -163,6 +163,14 @@ namespace ConsoleMonster.Prompts {
             parts.RemoveAt(chosen);
         }
 
+        // A segment edge: the Powerline glyph where the font has it, otherwise the half block the Basic tier draws, which
+        // every font has (see TerminalProfile.PowerlineGlyphs).
+        private static string Separator(string key, RenderContext context) {
+            bool halfBlock = context.Glyphs.Tier == GlyphTier.Full && context.Profile.PowerlineGlyphs == false;
+            if (!halfBlock) { return context.Glyphs.Icon(Icon.Named(key)); }
+            return key.EndsWith("-start", StringComparison.Ordinal) ? "▐" : "▌";
+        }
+
         private static void Append(List<TextSpan> spans, List<Part> parts, PromptStyle style, RenderContext context, bool right = false) {
             for (int i = 0; i < parts.Count; i++) {
                 Part part = parts[i];
@@ -180,12 +188,12 @@ namespace ConsoleMonster.Prompts {
                 if (diamond && i > 0) { spans.Add(new TextSpan(" ")); }
                 if (diamond || right) {
                     Color previous = !diamond && i > 0 ? parts[i - 1].Style.Color : Color.Default;
-                    spans.Add(new TextSpan(context.Glyphs.Icon(Icon.Named(diamond ? "prompt-diamond-start" : "prompt-powerline-start")), new Style(background, previous)));
+                    spans.Add(new TextSpan(Separator(diamond ? "prompt-diamond-start" : "prompt-powerline-start", context), new Style(background, previous)));
                 }
                 spans.Add(new TextSpan(" " + part.Text + " ", new Style(ink, background, part.Style.Decoration, part.Style.Link)));
                 if (diamond || !right) {
                     Color next = !diamond && i + 1 < parts.Count ? parts[i + 1].Style.Color : Color.Default;
-                    spans.Add(new TextSpan(context.Glyphs.Icon(Icon.Named(diamond ? "prompt-diamond-end" : "prompt-powerline-end")), new Style(background, next)));
+                    spans.Add(new TextSpan(Separator(diamond ? "prompt-diamond-end" : "prompt-powerline-end", context), new Style(background, next)));
                 }
             }
         }

@@ -1,0 +1,191 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Text;
+using ConsoleMonster.Serialization;
+
+namespace ConsoleMonster.Capabilities {
+    /// <summary>
+    /// Whether the terminal can draw the Powerline separators (U+E0B0 to U+E0B7). They sit in the Unicode private use area,
+    /// so only fonts made for them have them, and a terminal never reports its font. The prompt draws them where that is
+    /// known: <c>CONSOLEMONSTER_POWERLINE</c> says so, the terminal draws them itself (VS Code, WezTerm, kitty, Ghostty), the
+    /// console font is one that has them, or the Windows Terminal profile's font is (Cascadia Mono when none is set).
+    /// Everywhere else the prompt's Powerline and Diamond styles use half blocks, which every font has.
+    /// </summary>
+    internal static class PowerlineGlyphs {
+        // Font families that ship the Powerline separators; a Nerd Font or a "Powerline" build has them too.
+        private static readonly string[] Fonts = { "Cascadia", "Fira Code", "Hack", "Iosevka", "Nerd Font", "Powerline" };
+
+        private static readonly object Gate = new object();
+        private static string? _profileId;
+        private static string? _profileFont;
+        private static bool _profileRead;
+
+        /// <summary>The decision, from the terminal kind, the console font, the override and the Windows Terminal font.</summary>
+        /// <param name="kind">The detected terminal.</param>
+        /// <param name="consoleFont">The console font face, when known (conhost).</param>
+        /// <param name="setting">The value of <c>CONSOLEMONSTER_POWERLINE</c>: 1, true, on or yes; 0, false, off or no.</param>
+        /// <param name="windowsTerminalFont">Reads the Windows Terminal profile's font; called only in Windows Terminal.</param>
+        /// <param name="reason">Why.</param>
+        internal static bool Decide(TerminalKind kind, string? consoleFont, string? setting, Func<string?> windowsTerminalFont, out string reason) {
+            switch ((setting ?? string.Empty).Trim().ToLowerInvariant()) {
+                case "1": case "true": case "on": case "yes":
+                    reason = "CONSOLEMONSTER_POWERLINE";
+                    return true;
+                case "0": case "false": case "off": case "no":
+                    reason = "CONSOLEMONSTER_POWERLINE";
+                    return false;
+            }
+            switch (kind) {
+                case TerminalKind.VisualStudioCode:
+                case TerminalKind.WezTerm:
+                case TerminalKind.Kitty:
+                case TerminalKind.Ghostty:
+                    reason = kind + " draws them";
+                    return true;
+                case TerminalKind.WindowsTerminal:
+                    string font = windowsTerminalFont() ?? "Cascadia Mono";
+                    reason = "Windows Terminal font '" + font + "'";
+                    return HasThem(font);
+            }
+            if (!string.IsNullOrEmpty(consoleFont)) {
+                reason = "console font '" + consoleFont + "'";
+                return HasThem(consoleFont!);
+            }
+            reason = "font unknown";
+            return false;
+        }
+
+        /// <summary>
+        /// The profile a shell prompt draws with. Glyphs set to Full (the setting or <c>CONSOLEMONSTER_GLYPHS</c>) also says
+        /// the font has the Powerline symbols, unless <c>CONSOLEMONSTER_POWERLINE</c> says otherwise.
+        /// </summary>
+        /// <param name="profile">The detected profile.</param>
+        /// <param name="glyphSetting">The effective Glyphs setting: Auto, Full, Basic or Ascii.</param>
+        internal static TerminalProfile ForPrompt(TerminalProfile profile, string? glyphSetting) {
+            if (profile.Glyphs == GlyphTier.Full && string.Equals(glyphSetting, "Full", StringComparison.OrdinalIgnoreCase)
+                && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CONSOLEMONSTER_POWERLINE"))) {
+                return profile.WithPowerlineGlyphs(true);
+            }
+            return profile;
+        }
+
+        /// <summary>Whether a font family is one that has the separators.</summary>
+        internal static bool HasThem(string font) {
+            foreach (string known in Fonts) {
+                if (font.IndexOf(known, StringComparison.OrdinalIgnoreCase) >= 0) { return true; }
+            }
+            foreach (string word in font.Split(new[] { ' ', '-', '_' }, StringSplitOptions.RemoveEmptyEntries)) {
+                if (string.Equals(word, "NF", StringComparison.OrdinalIgnoreCase) || string.Equals(word, "NFM", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(word, "NFP", StringComparison.OrdinalIgnoreCase)) { return true; }
+            }
+            return false;
+        }
+
+        // The font of the Windows Terminal profile this process runs in (WT_PROFILE_ID), read once per profile from the
+        // first settings file that has the profile: the Store build, Preview, then the unpackaged one. Null when no file
+        // can be read, or the profile and its defaults set no font, which means the default Cascadia Mono.
+        internal static string? WindowsTerminalFont(string localAppData, string? profileId) {
+            string? id = string.IsNullOrEmpty(profileId) ? null : profileId;
+            lock (Gate) {
+                if (_profileRead && string.Equals(_profileId, id, StringComparison.OrdinalIgnoreCase)) { return _profileFont; }
+                _profileId = id;
+                _profileFont = null;
+                _profileRead = true;
+                string local = localAppData ?? string.Empty;
+                if (local.Length == 0) { return null; }
+                string[] paths = {
+                    Path.Combine(local, "Packages", "Microsoft.WindowsTerminal_8wekyb3d8bbwe", "LocalState", "settings.json"),
+                    Path.Combine(local, "Packages", "Microsoft.WindowsTerminalPreview_8wekyb3d8bbwe", "LocalState", "settings.json"),
+                    Path.Combine(local, "Microsoft", "Windows Terminal", "settings.json")
+                };
+                foreach (string path in paths) {
+                    try {
+                        if (!File.Exists(path)) { continue; }
+                        if (FontIn(File.ReadAllText(path, Encoding.UTF8), id, out string? font)) {
+                            _profileFont = font;
+                            return font;
+                        }
+                    } catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is FormatException) {
+                        // An unreadable file says nothing about the font; try the next one.
+                    }
+                }
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Finds the font face for a profile in Windows Terminal settings text: the profile's <c>font.face</c> (or the older
+        /// <c>fontFace</c>), else the defaults'. Returns false when the profile is not in the file; a found profile with no
+        /// font gives a null face. Comments and trailing commas, which Windows Terminal accepts, are allowed.
+        /// </summary>
+        internal static bool FontIn(string settings, string? profileId, out string? font) {
+            font = null;
+            if (!(MiniJson.Read(Relax(settings)) is IDictionary root)) { return false; }
+            IDictionary? defaults = null;
+            IList? list = null;
+            object? profiles = root["profiles"];
+            if (profiles is IDictionary grouped) {
+                defaults = grouped["defaults"] as IDictionary;
+                list = grouped["list"] as IList;
+            } else {
+                list = profiles as IList;
+            }
+            IDictionary? profile = null;
+            string? wanted = profileId ?? root["defaultProfile"] as string;
+            if (list != null && wanted != null) {
+                foreach (object? item in list) {
+                    if (item is IDictionary candidate && string.Equals(candidate["guid"] as string, wanted, StringComparison.OrdinalIgnoreCase)) {
+                        profile = candidate;
+                        break;
+                    }
+                }
+            }
+            if (profile == null) { return false; }
+            font = Face(profile) ?? (defaults == null ? null : Face(defaults));
+            return true;
+        }
+
+        private static string? Face(IDictionary settings) {
+            if (settings["font"] is IDictionary font && font["face"] is string face && face.Trim().Length > 0) { return face.Trim(); }
+            return settings["fontFace"] is string legacy && legacy.Trim().Length > 0 ? legacy.Trim() : null;
+        }
+
+        // Removes // and /* */ comments and commas before a closing bracket, outside strings.
+        private static string Relax(string text) {
+            var result = new StringBuilder(text.Length);
+            int pendingComma = -1;
+            for (int i = 0; i < text.Length; i++) {
+                char c = text[i];
+                if (c == '"') {
+                    pendingComma = -1;
+                    int start = i++;
+                    while (i < text.Length && text[i] != '"') { i += text[i] == '\\' ? 2 : 1; }
+                    result.Append(text, start, Math.Min(i, text.Length - 1) - start + 1);
+                    continue;
+                }
+                if (c == '/' && i + 1 < text.Length && text[i + 1] == '/') {
+                    while (i < text.Length && text[i] != '\n') { i++; }
+                    result.Append('\n');
+                    continue;
+                }
+                if (c == '/' && i + 1 < text.Length && text[i + 1] == '*') {
+                    int end = text.IndexOf("*/", i + 2, StringComparison.Ordinal);
+                    i = end < 0 ? text.Length : end + 1;
+                    result.Append(' ');
+                    continue;
+                }
+                if (c == ',') {
+                    pendingComma = result.Length;
+                } else if ((c == '}' || c == ']') && pendingComma >= 0) {
+                    result[pendingComma] = ' ';
+                    pendingComma = -1;
+                } else if (!char.IsWhiteSpace(c)) {
+                    pendingComma = -1;
+                }
+                result.Append(c);
+            }
+            return result.ToString();
+        }
+    }
+}

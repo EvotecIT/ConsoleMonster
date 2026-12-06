@@ -65,7 +65,8 @@ namespace ConsoleMonster.PowerShell {
                 if (activeSubscription != null) { environment["AZURE_POWERSHELL_SUBSCRIPTION"] = activeSubscription; }
             }
             var version = _session.PSVariable.GetValue("PSVersionTable") as IDictionary;
-            if (profile.Glyphs == GlyphTier.Full && ConsoleSettings.Get("Glyphs").Value == "Auto") { profile = profile.WithGlyphs(GlyphTier.Basic); }
+            // Powerline symbols only where the font is known to have them; half blocks elsewhere (TerminalProfile.PowerlineGlyphs).
+            profile = PowerlineGlyphs.ForPrompt(profile, ConsoleSettings.Get("Glyphs").Value);
             return new PromptContext(location.Path, profile, Terminal.Theme, DateTimeOffset.Now,
                 location.ProviderPath, location.Provider.Name, Convert.ToString(_session.PSVariable.GetValue("HOME")), succeeded,
                 _nativeExit, error?.CategoryInfo.Category.ToString(), error?.Exception.GetType().FullName,
