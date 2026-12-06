@@ -37,6 +37,19 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
 
             Assert.Contains(CommandHelp.CreateTopic(app).Parameters, parameter => parameter.Syntax == "--level [<number>]");
             Assert.Throws<InvalidOperationException>(() => new Option<string[]>("--tag") { ImplicitValue = new[] { "a" } });
+            Assert.Throws<InvalidOperationException>(() => new Option<bool>("--color") { ImplicitValue = false });
+        }
+
+        private enum Format { Text, DryRun }
+
+        [Fact]
+        public void AnEnumerationWithAnImplicitValueTakesEverySpellingItConverts() {
+            var format = new Option<Format>("--format") { ImplicitValue = Format.Text };
+            var app = new CommandApp("tool") { format };
+
+            Assert.Equal(Format.DryRun, app.Parse("--format DryRun").GetValue(format));
+            Assert.Equal(Format.DryRun, app.Parse("--format 1").GetValue(format));
+            Assert.Equal(Format.Text, app.Parse("--format").GetValue(format));
         }
 
         [Fact]
@@ -57,6 +70,14 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
 
             Assert.Equal("Unknown option '-xq'. Did you mean '-x'?", Assert.Single(app.Parse("-xq").Errors).Message);
             Assert.Equal(-12, app.Parse("-12").GetValue(number));
+
+            // Separators belong to the value after the option that takes it.
+            Assert.Equal((true, "https://example.test"), (app.Parse("-vfhttps://example.test").GetValue(verbose), app.Parse("-vfhttps://example.test").GetValue(file)));
+
+            // A bundle is options, never the value of the option before it.
+            ParseResult missing = app.Parse("--file -xv");
+            Assert.Equal("--file needs a value.", Assert.Single(missing.Errors).Message);
+            Assert.True(missing.GetValue(extract) && missing.GetValue(verbose));
         }
 
         [Fact]

@@ -103,8 +103,8 @@ namespace ConsoleMonster.Commands {
         /// <summary>Where errors are written. Defaults to standard error.</summary>
         public ITerminalTarget? ErrorOutput { get; set; }
 
-        // Parse errors follow the language of the error output, as help follows the language of the output.
-        internal WidgetLabels Labels => WidgetLabels.For((ErrorOutput ?? Terminal.Target).Profile.Language);
+        // Parse errors follow the language of where they are written, as help follows the language of the output.
+        internal WidgetLabels Labels => WidgetLabels.For((ErrorOutput ?? Terminal.ErrorTarget).Profile.Language);
 
         /// <summary>
         /// Handles an exception an action threw, returning the exit code. By default <see cref="PromptUnavailableException"/>

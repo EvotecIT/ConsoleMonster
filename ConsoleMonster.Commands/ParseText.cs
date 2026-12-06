@@ -24,6 +24,15 @@ namespace ConsoleMonster.Commands {
             return restore;
         }
 
+        // Messages written while trying a value that may be rejected without being shown.
+        internal static IDisposable Probe() {
+            var restore = new Restore(_app, _labels);
+            _labels = Unshown;
+            return restore;
+        }
+
+        private static readonly WidgetLabels Unshown = new WidgetLabels();
+
         internal static string HelpHint(string command) => Format(Labels.CommandHelpHint, command);
         internal static string RequiredOption(string name) => Format(Labels.CommandRequiredOption, name);
         internal static string RequiredArgument(string name) => Format(Labels.CommandRequiredArgument, name);

@@ -165,7 +165,9 @@ namespace ConsoleMonster.Commands {
                 else { given.Add("true"); }
                 return;
             }
-            bool next = i + 1 < tokens.Count && tokens[i + 1] != "--" && !IsOptionName(reading.Command, tokens[i + 1]) && !IsBuiltIn(reading.Command, tokens[i + 1]);
+            // A word that reads as options, "-xv" included, is never taken as a value.
+            bool next = i + 1 < tokens.Count && tokens[i + 1] != "--" && !IsOptionName(reading.Command, tokens[i + 1]) && !IsBuiltIn(reading.Command, tokens[i + 1])
+                && Bundle(reading.Command, tokens[i + 1]) == null;
             if (attached != null) {
                 given.Add(attached);
             } else if (option.HasImplicitValue) {
@@ -199,7 +201,7 @@ namespace ConsoleMonster.Commands {
         // "-xvf" is "-x -v -f" when each letter is a one-letter option. Letters up to the first option that takes a value
         // must be switches; the rest of the word is that option's value ("-ofile"), or it takes the next word.
         internal List<KeyValuePair<Option, string?>>? Bundle(Command command, string token) {
-            if (token.Length < 3 || token[0] != '-' || token[1] == '-' || token.IndexOfAny(new[] { '=', ':' }) >= 0) { return null; }
+            if (token.Length < 3 || token[0] != '-' || token[1] == '-' || IsNumber(token)) { return null; }
             var parts = new List<KeyValuePair<Option, string?>>();
             for (int at = 1; at < token.Length; at++) {
                 Option? option = Match(command, "-" + token[at], out _);

@@ -1,6 +1,6 @@
 ---
 title: Coming from System.CommandLine
-description: Move a command-line parser from System.CommandLine to ConsoleMonster.Commands, with the same tree of commands, options and arguments and a side-by-side map of the API.
+description: Move a parser from System.CommandLine to ConsoleMonster.Commands, keeping its commands, options and arguments, with a side-by-side map of the API.
 slug: system-commandline
 lang: csharp
 order: 10
@@ -99,8 +99,8 @@ The action keeps its `(parseResult, cancellationToken)` signature, so action bod
 | --- | --- | --- |
 | `RootCommand` | `CommandApp(name, description)` | The root is named as the executable, for help and completion scripts. |
 | `Command`, `Option<T>`, `Argument<T>` | `Command`, `Option<T>`, `Argument<T>` | Same names and collection initialisers; aliases follow the name. |
-| `Arity = ArgumentArity.ZeroOrMore` | `ListOption<T>`, `ListArgument<T>` or an array type | `Separator` and `TakesFollowingValues` read `--tag a,b` and `--tag a b`. |
-| `Arity = ArgumentArity.ZeroOrOne` with a `CustomParser` for the bare option | `ImplicitValue` | `--log` gives the implicit value, `--log warn` and `--log=warn` the given one. |
+| `Arity = ArgumentArity.ZeroOrMore` | `ListOption<T>`, `ListArgument<T>` or an array type | A list argument needs `Optional = true` to allow none; a list option given on the line needs a value. `Separator` and `TakesFollowingValues` read `--tag a,b` and `--tag a b`. |
+| `Arity = ArgumentArity.ZeroOrOne` with a `CustomParser` for the bare option | `ImplicitValue` | `--log` gives the implicit value and `--log=warn` the given one. `--log warn` works when `warn` is a listed value or converts to the type; a string option without listed values needs the `=`. |
 | `DefaultValueFactory = _ => value` | `DefaultValue` or `DefaultValueFactory` | The factory takes no argument. |
 | `Required = true` | `Required = true`; an argument is required unless `Optional` or it has a default | |
 | `AcceptOnlyFromAmong(...)` | `AcceptOnly(...)` | Listed values show in help as `--mode <fast\|thorough>`. |

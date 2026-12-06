@@ -162,6 +162,7 @@ namespace ConsoleMonster.Commands {
             get => _implicitValue;
             set {
                 if (typeof(T).IsArray) { throw new InvalidOperationException("An option that collects values cannot leave its value out."); }
+                if (IsFlag) { throw new InvalidOperationException("A switch is true when written alone; give it a DefaultValue instead."); }
                 _implicitValue = value;
                 _hasImplicitValue = true;
             }
@@ -171,14 +172,17 @@ namespace ConsoleMonster.Commands {
         public override bool HasImplicitValue => _hasImplicitValue;
 
         internal override bool TakesAsValue(string token, StringComparison comparison) {
-            IReadOnlyList<string>? allowed = AllowedValues;
-            if (allowed != null) { return allowed.Any(value => string.Equals(value, token, comparison)); }
+            if (_rules.Allowed != null) { return _rules.Allowed.Any(value => string.Equals(value, token, comparison)); }
             if (_rules.Parser != null || typeof(T) == typeof(string) || !ValueConverter.IsSupported(typeof(T))) { return false; }
-            try {
-                _rules.Read(token, comparison);
-                return true;
-            } catch (FormatException) {
-                return false;
+            // Every form the conversion takes counts (an enumeration's numbers and other spellings too); the message of
+            // a failed try is never shown, so it is not looked up in the error output's language.
+            using (ParseText.Probe()) {
+                try {
+                    _rules.Read(token, comparison);
+                    return true;
+                } catch (FormatException) {
+                    return false;
+                }
             }
         }
 
