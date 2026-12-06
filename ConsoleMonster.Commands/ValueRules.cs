@@ -38,7 +38,7 @@ namespace ConsoleMonster.Commands {
         internal T Read(string text, StringComparison comparison) {
             if (_allowed != null) {
                 string? match = _allowed.FirstOrDefault(value => string.Equals(value, text, comparison));
-                if (match == null) { throw new FormatException("'" + text + "' is not one of: " + string.Join(", ", _allowed) + "."); }
+                if (match == null) { throw new FormatException(ParseText.NotOneOf(text, string.Join(", ", _allowed))); }
                 text = match;
             }
             if (Parser != null) {
@@ -64,7 +64,7 @@ namespace ConsoleMonster.Commands {
                     string typed = token;
                     if (_allowed != null) {
                         typed = _allowed.FirstOrDefault(value => string.Equals(value, token, comparison))
-                            ?? throw new FormatException("'" + token + "' is not one of: " + string.Join(", ", _allowed) + ".");
+                            ?? throw new FormatException(ParseText.NotOneOf(token, string.Join(", ", _allowed)));
                     }
                     Array parsed;
                     try {
@@ -80,7 +80,7 @@ namespace ConsoleMonster.Commands {
                     string text = part;
                     if (_allowed != null) {
                         text = _allowed.FirstOrDefault(value => string.Equals(value, part, comparison))
-                            ?? throw new FormatException("'" + part + "' is not one of: " + string.Join(", ", _allowed) + ".");
+                            ?? throw new FormatException(ParseText.NotOneOf(part, string.Join(", ", _allowed)));
                     }
                     items.Add(ValueConverter.ConvertElement(element, text));
                 }

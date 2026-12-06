@@ -3,7 +3,7 @@ title: Restyle any command's output
 description: "Give another module's commands, or PowerShell's own, readable views: find the type name, pick columns and presenters, add a summary line and keep it."
 slug: restyle-commands
 card: formatting
-order: 12
+order: 22
 group: tasks
 ---
 

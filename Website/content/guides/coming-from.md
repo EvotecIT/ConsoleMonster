@@ -20,6 +20,7 @@ Choose the tool you use today. Each guide maps familiar commands to ConsoleMonst
 | Format-Table, Format-List and Format-Wide | [Tables and records](/guides/format-table/) | Keep typing them with `Enable-ConsoleFormatting`, or use `Show-ConsoleTable` for column options. |
 | Out-GridView, GraphicalTools or ConsoleGuiTools | [Grids and object exploration](/guides/microsoft-grid-tools/) | Keep selection in the terminal and pass ordinary objects onward. |
 | Show-Command | [Forms and command previews](/guides/show-command/) | Define the questions explicitly; decide separately whether to execute. |
+| System.CommandLine | [C# command-line parser](/guides/system-commandline/) | Keep the command tree; rename a few members and get themed help and completion scripts. |
 | System.CommandLine.Rendering | [C# rendering migration](/guides/system-commandline-rendering/) | Replace the retired rendering package while retaining your command-line parser. |
 
 </div>

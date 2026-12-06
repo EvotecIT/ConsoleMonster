@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using ConsoleMonster.Localization;
 
 namespace ConsoleMonster.Commands {
     /// <summary>
@@ -53,7 +54,7 @@ namespace ConsoleMonster.Commands {
             if (type == typeof(string)) { return text; }
             if (type.IsEnum) { return ParseEnum(type, text); }
             try {
-                if (type == typeof(bool)) { return ParseBool(text) ?? throw Invalid(text, "true or false"); }
+                if (type == typeof(bool)) { return ParseBool(text) ?? throw Invalid(text, ParseText.Labels.CommandTrueOrFalse); }
                 if (type == typeof(int)) { return int.Parse(text, NumberStyles.Integer, culture); }
                 if (type == typeof(long)) { return long.Parse(text, NumberStyles.Integer, culture); }
                 if (type == typeof(short)) { return short.Parse(text, NumberStyles.Integer, culture); }
@@ -63,7 +64,7 @@ namespace ConsoleMonster.Commands {
                 if (type == typeof(double)) { return double.Parse(text, NumberStyles.Float, culture); }
                 if (type == typeof(float)) { return float.Parse(text, NumberStyles.Float, culture); }
                 if (type == typeof(decimal)) { return decimal.Parse(text, NumberStyles.Number, culture); }
-                if (type == typeof(char)) { return text.Length == 1 ? text[0] : throw Invalid(text, "a single character"); }
+                if (type == typeof(char)) { return text.Length == 1 ? text[0] : throw Invalid(text, ParseText.Labels.CommandCharacter); }
                 if (type == typeof(Guid)) { return Guid.Parse(text); }
                 if (type == typeof(TimeSpan)) { return ParseTimeSpan(text); }
                 if (type == typeof(DateTime)) { return DateTime.Parse(text, culture, DateTimeStyles.RoundtripKind); }
@@ -81,26 +82,32 @@ namespace ConsoleMonster.Commands {
         }
 
         private static FormatException Invalid(string text, string expected) {
-            var problem = new FormatException("'" + text + "' is not " + expected + ".");
+            return Marked(new FormatException(ParseText.NotA(text, expected)));
+        }
+
+        private static FormatException NotOneOf(string text, Type type) => Marked(new FormatException(ParseText.NotOneOf(text, string.Join(", ", EnumNames(type)))));
+
+        private static FormatException Marked(FormatException problem) {
             problem.Data[typeof(ValueConverter)] = true;
             return problem;
         }
 
         /// <summary>What a value of the type looks like, for messages.</summary>
         internal static string Describe(Type type) {
+            WidgetLabels labels = ParseText.Labels;
             type = Nullable.GetUnderlyingType(type) ?? type;
             if (type == typeof(int) || type == typeof(long) || type == typeof(short) || type == typeof(byte) || type == typeof(uint) || type == typeof(ulong)) {
-                return "a whole number";
+                return labels.CommandWholeNumber;
             }
-            if (type == typeof(double) || type == typeof(float) || type == typeof(decimal)) { return "a number"; }
-            if (type == typeof(bool)) { return "true or false"; }
-            if (type == typeof(TimeSpan)) { return "a duration such as 30s, 5m, 1h30m or 00:05:00"; }
-            if (type == typeof(DateTime) || type == typeof(DateTimeOffset)) { return "a date such as 2026-12-04 or 2026-12-04T10:30:00"; }
-            if (type == typeof(Guid)) { return "a GUID"; }
-            if (type == typeof(Version)) { return "a version such as 1.2.3"; }
-            if (type == typeof(Uri)) { return "a URI"; }
-            if (type == typeof(FileInfo) || type == typeof(DirectoryInfo)) { return "a valid path"; }
-            return "a valid " + type.Name;
+            if (type == typeof(double) || type == typeof(float) || type == typeof(decimal)) { return labels.CommandNumber; }
+            if (type == typeof(bool)) { return labels.CommandTrueOrFalse; }
+            if (type == typeof(TimeSpan)) { return labels.CommandDuration; }
+            if (type == typeof(DateTime) || type == typeof(DateTimeOffset)) { return labels.CommandDate; }
+            if (type == typeof(Guid)) { return labels.CommandGuid; }
+            if (type == typeof(Version)) { return labels.CommandVersion; }
+            if (type == typeof(Uri)) { return labels.CommandUri; }
+            if (type == typeof(FileInfo) || type == typeof(DirectoryInfo)) { return labels.CommandPath; }
+            return string.Format(CultureInfo.InvariantCulture, labels.CommandOtherType, type.Name);
         }
 
         /// <summary>The placeholder shown in help for a value of the type.</summary>
@@ -140,7 +147,7 @@ namespace ConsoleMonster.Commands {
             var resolved = new List<string>(parts.Length);
             foreach (string part in parts) {
                 string? name = DeclaredName(type, part.Trim());
-                if (name == null) { throw Invalid(text, "one of: " + string.Join(", ", EnumNames(type))); }
+                if (name == null) { throw NotOneOf(text, type); }
                 resolved.Add(name);
             }
             object value;
@@ -148,9 +155,9 @@ namespace ConsoleMonster.Commands {
                 value = Enum.Parse(type, string.Join(", ", resolved));
             } catch (Exception problem) when (problem is OverflowException || problem is ArgumentException) {
                 // A number outside the enumeration's underlying type (256 for a byte enumeration).
-                throw Invalid(text, "one of: " + string.Join(", ", EnumNames(type)));
+                throw NotOneOf(text, type);
             }
-            if (!flags && !Enum.IsDefined(type, value)) { throw Invalid(text, "one of: " + string.Join(", ", EnumNames(type))); }
+            if (!flags && !Enum.IsDefined(type, value)) { throw NotOneOf(text, type); }
             return value;
         }
 

@@ -43,6 +43,10 @@ namespace ConsoleMonster.Commands {
         }
 
         internal ParseResult Parse(IReadOnlyList<string> arguments) {
+            using (ParseText.Use(_app)) { return ParseInLanguage(arguments); }
+        }
+
+        private ParseResult ParseInLanguage(IReadOnlyList<string> arguments) {
             Reading reading = Read(arguments);
             var options = new Dictionary<Option, object?>();
             var values = new Dictionary<Argument, object?>();
@@ -60,7 +64,7 @@ namespace ConsoleMonster.Commands {
                     } catch (Exception problem) when (problem is FormatException || problem is ArgumentException || problem is IOException
                         || problem is UnauthorizedAccessException || problem is InvalidOperationException) {
                         // A source's message may quote the value; a sensitive one is never repeated.
-                        reading.Errors.Add(new ParseError(option.Sensitive ? "The value supplied for " + option.Name + " is not valid." : problem.Message, option: option));
+                        reading.Errors.Add(new ParseError(option.Sensitive ? ParseText.InvalidSecret(option.Name) : problem.Message, option: option));
                         break;
                     }
                     if (supplied == null || supplied.Count == 0) { continue; }
@@ -71,12 +75,12 @@ namespace ConsoleMonster.Commands {
             if (!reading.Help && !reading.Version) {
                 foreach (Option option in reading.Command.AvailableOptions) {
                     if (option.Required && !options.ContainsKey(option) && !reading.MissingValue.Contains(option) && !option.HasDefaultValue) {
-                        reading.Errors.Add(new ParseError(option.Name + " is required.", option: option));
+                        reading.Errors.Add(new ParseError(ParseText.RequiredOption(option.Name), option: option));
                     }
                 }
                 foreach (Argument argument in reading.Command.Arguments) {
                     if (argument.Required && !values.ContainsKey(argument) && !reading.Errors.Any(e => e.Argument == argument)) {
-                        reading.Errors.Add(new ParseError("The <" + argument.Name + "> argument is required.", argument: argument));
+                        reading.Errors.Add(new ParseError(ParseText.RequiredArgument(argument.Name), argument: argument));
                     }
                 }
             }
@@ -95,6 +99,10 @@ namespace ConsoleMonster.Commands {
         }
 
         internal Reading Read(IReadOnlyList<string> arguments) {
+            using (ParseText.Use(_app)) { return ReadInLanguage(arguments); }
+        }
+
+        private Reading ReadInLanguage(IReadOnlyList<string> arguments) {
             var reading = new Reading { Command = _app };
             // A completion request carries the words as typed: the last one may be an unfinished "@file".
             if (_asTyped || (_app.ShellCompletion && arguments.Count > 0 && arguments[0] == CompletionScripts.Directive)) {
@@ -124,47 +132,88 @@ namespace ConsoleMonster.Commands {
                 }
                 if (!endOfOptions && LooksLikeOption(token, reading.Command)) {
                     Option? option = Match(reading.Command, token, out string? attached);
-                    if (option == null) {
-                        if (IsNumber(token)) { AddPositional(reading, token, i); }
-                        else if (reading.Command.AllowUnmatchedTokens) { reading.UnmatchedAt.Add(new KeyValuePair<int, string>(i, token)); }
-                        else { reading.Errors.Add(new ParseError(UnknownOption(reading.Command, token), token)); }
+                    if (option != null) {
+                        TakeOption(reading, ref i, option, attached, token);
                         continue;
                     }
-                    if (!reading.Options.TryGetValue(option, out List<string>? given)) {
-                        given = new List<string>();
-                        reading.Options[option] = given;
-                    }
-                    if (option.IsFlag) {
-                        if (attached != null) { given.Add(attached); }
-                        else if (i + 1 < tokens.Count && ValueConverter.ParseBool(tokens[i + 1]) != null && IsBoolLiteral(tokens[i + 1])) { given.Add(tokens[++i]); }
-                        else { given.Add("true"); }
-                        continue;
-                    }
-                    if (attached != null) {
-                        given.Add(attached);
-                    } else if (i + 1 < tokens.Count && tokens[i + 1] != "--" && !IsOptionName(reading.Command, tokens[i + 1])
-                        && !IsBuiltIn(reading.Command, tokens[i + 1])) {
-                        given.Add(tokens[++i]);
+                    if (IsNumber(token)) { AddPositional(reading, token, i); continue; }
+                    List<KeyValuePair<Option, string?>>? bundle = Bundle(reading.Command, token);
+                    if (bundle != null) {
+                        foreach (KeyValuePair<Option, string?> part in bundle) { TakeOption(reading, ref i, part.Key, part.Value, token); }
+                    } else if (reading.Command.AllowUnmatchedTokens) {
+                        reading.UnmatchedAt.Add(new KeyValuePair<int, string>(i, token));
                     } else {
-                        if (i + 1 >= tokens.Count) { reading.Pending = option; }
-                        reading.MissingValue.Add(option);
-                        reading.Errors.Add(new ParseError(option.Name + " needs a value.", token, option));
-                        continue;
-                    }
-                    if (option.AllowsMultiple && option.TakesFollowingValues) {
-                        while (i + 1 < tokens.Count && tokens[i + 1] != "--" && !IsBuiltIn(reading.Command, tokens[i + 1])
-                            && (!LooksLikeOption(tokens[i + 1], reading.Command) || IsNumber(tokens[i + 1]))
-                            && reading.Command.FindCommand(tokens[i + 1], _app.IgnoreCase) == null) {
-                            given.Add(tokens[++i]);
-                        }
-                        // The line ends inside the list, so the next word would be another value.
-                        if (i + 1 >= tokens.Count) { reading.Pending = option; }
+                        reading.Errors.Add(new ParseError(UnknownOption(reading.Command, token), token));
                     }
                     continue;
                 }
                 AddPositional(reading, token, i);
             }
             return reading;
+        }
+
+        // Reads one option at tokens[i] and its value: the attached text, or the tokens after it.
+        private void TakeOption(Reading reading, ref int i, Option option, string? attached, string token) {
+            List<string> tokens = reading.Tokens;
+            if (!reading.Options.TryGetValue(option, out List<string>? given)) {
+                given = new List<string>();
+                reading.Options[option] = given;
+            }
+            if (option.IsFlag) {
+                if (attached != null) { given.Add(attached); }
+                else if (i + 1 < tokens.Count && ValueConverter.ParseBool(tokens[i + 1]) != null && IsBoolLiteral(tokens[i + 1])) { given.Add(tokens[++i]); }
+                else { given.Add("true"); }
+                return;
+            }
+            // A word that reads as options, "-xv" included, is never taken as a value.
+            bool next = i + 1 < tokens.Count && tokens[i + 1] != "--" && !IsOptionName(reading.Command, tokens[i + 1]) && !IsBuiltIn(reading.Command, tokens[i + 1])
+                && Bundle(reading.Command, tokens[i + 1]) == null;
+            if (attached != null) {
+                given.Add(attached);
+            } else if (option.HasImplicitValue) {
+                // The value may be left out, so the next word is taken only when it is one the option accepts.
+                if (next && option.TakesAsValue(tokens[i + 1], _comparison)) {
+                    given.Add(tokens[++i]);
+                } else {
+                    if (i + 1 >= tokens.Count) { reading.Pending = option; }
+                    given.Add(Option.Bare);
+                }
+                return;
+            } else if (next) {
+                given.Add(tokens[++i]);
+            } else {
+                if (i + 1 >= tokens.Count) { reading.Pending = option; }
+                reading.MissingValue.Add(option);
+                reading.Errors.Add(new ParseError(ParseText.NeedsValue(option.Name), token, option));
+                return;
+            }
+            if (option.AllowsMultiple && option.TakesFollowingValues) {
+                while (i + 1 < tokens.Count && tokens[i + 1] != "--" && !IsBuiltIn(reading.Command, tokens[i + 1])
+                    && (!LooksLikeOption(tokens[i + 1], reading.Command) || IsNumber(tokens[i + 1]))
+                    && reading.Command.FindCommand(tokens[i + 1], _app.IgnoreCase) == null) {
+                    given.Add(tokens[++i]);
+                }
+                // The line ends inside the list, so the next word would be another value.
+                if (i + 1 >= tokens.Count) { reading.Pending = option; }
+            }
+        }
+
+        // "-xvf" is "-x -v -f" when each letter is a one-letter option. Letters up to the first option that takes a value
+        // must be switches; the rest of the word is that option's value ("-ofile"), or it takes the next word.
+        internal List<KeyValuePair<Option, string?>>? Bundle(Command command, string token) {
+            if (token.Length < 3 || token[0] != '-' || token[1] == '-' || IsNumber(token)) { return null; }
+            var parts = new List<KeyValuePair<Option, string?>>();
+            for (int at = 1; at < token.Length; at++) {
+                Option? option = Match(command, "-" + token[at], out _);
+                if (option == null) { return null; }
+                if (!option.IsFlag) {
+                    parts.Add(new KeyValuePair<Option, string?>(option, at + 1 < token.Length ? token.Substring(at + 1) : null));
+                    return parts;
+                }
+                // The last switch may still take a following true or false, as it would on its own.
+                parts.Add(new KeyValuePair<Option, string?>(option, at + 1 < token.Length ? "true" : null));
+            }
+            return parts;
         }
 
         // The built-in help and version names end a value list and are never taken as an option's value.
@@ -199,7 +248,7 @@ namespace ConsoleMonster.Commands {
                 try {
                     values[argument] = argument.Convert(taken, _comparison);
                 } catch (FormatException problem) {
-                    reading.Errors.Add(new ParseError("Invalid <" + argument.Name + ">: " + problem.Message, taken[0], argument: argument));
+                    reading.Errors.Add(new ParseError(ParseText.InvalidArgument(argument.Name, problem.Message), taken[0], argument: argument));
                 }
             }
             for (; position < reading.Positionals.Count; position++) {
@@ -210,7 +259,7 @@ namespace ConsoleMonster.Commands {
                     reading.Errors.Add(new ParseError(UnknownCommand(command, extra), extra));
                     break;
                 } else {
-                    reading.Errors.Add(new ParseError("Unexpected argument '" + extra + "'.", extra));
+                    reading.Errors.Add(new ParseError(ParseText.UnexpectedArgument(extra), extra));
                 }
             }
             // Unknown options and the values after them are forwarded in the order they were typed.
@@ -223,8 +272,8 @@ namespace ConsoleMonster.Commands {
                 options[option] = option.Convert(tokens, _comparison);
             } catch (FormatException problem) {
                 string message = option.Sensitive
-                    ? "The value given for " + option.Name + " is not valid."
-                    : "Invalid value for " + option.Name + ": " + problem.Message;
+                    ? ParseText.InvalidSecret(option.Name)
+                    : ParseText.InvalidValue(option.Name, problem.Message);
                 errors.Add(new ParseError(message, option.Sensitive ? null : tokens[tokens.Count - 1], option));
             }
         }
@@ -276,12 +325,12 @@ namespace ConsoleMonster.Commands {
             int split = token.IndexOfAny(new[] { '=', ':' }, 1);
             string name = split > 0 ? token.Substring(0, split) : token;
             string? suggestion = Suggest(name, command.AvailableOptions.Where(option => !option.Hidden).SelectMany(option => option.Names));
-            return "Unknown option '" + name + "'." + (suggestion == null ? string.Empty : " Did you mean '" + suggestion + "'?");
+            return ParseText.UnknownOption(name, suggestion);
         }
 
         private string UnknownCommand(Command command, string token) {
             string? suggestion = Suggest(token, command.Subcommands.Where(sub => !sub.Hidden).SelectMany(sub => new[] { sub.Name }.Concat(sub.Aliases)));
-            return "Unknown command '" + token + "'." + (suggestion == null ? string.Empty : " Did you mean '" + suggestion + "'?");
+            return ParseText.UnknownCommand(token, suggestion);
         }
 
         // The closest name within two edits, or one that the token starts.
@@ -335,7 +384,7 @@ namespace ConsoleMonster.Commands {
                         }
                     }
                 } catch (Exception problem) when (problem is IOException || problem is UnauthorizedAccessException || problem is ArgumentException || problem is NotSupportedException) {
-                    reading.Errors.Add(new ParseError("Could not read the response file '" + path + "': " + problem.Message, argument));
+                    reading.Errors.Add(new ParseError(ParseText.ResponseFile(path, problem.Message), argument));
                 }
             }
         }

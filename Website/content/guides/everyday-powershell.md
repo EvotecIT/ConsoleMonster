@@ -3,7 +3,7 @@ title: Everyday PowerShell output
 description: "Enable-ConsoleFormatting makes everyday output readable and sums it up: folder trees, processes, services, events, JSON, history, jobs, drives and certificates."
 slug: everyday-powershell
 card: formatting
-order: 13
+order: 23
 group: tasks
 ---
 

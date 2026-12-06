@@ -1267,7 +1267,7 @@
       {
         "id": "from",
         "title": "Coming from another tool",
-        "body": "Move scripts and programs from Spectre.Console, PwshSpectreConsole, Write-Color, Format-Table, the Microsoft grid tools, Show-Command or System.CommandLine.Rendering.",
+        "body": "Move scripts and programs from Spectre.Console, PwshSpectreConsole, Write-Color, Format-Table, the Microsoft grid tools, Show-Command, System.CommandLine or System.CommandLine.Rendering.",
         "key": 4,
         "from": 1
       },
@@ -1276,7 +1276,7 @@
         "title": "Do a task",
         "body": "One job from start to finish, with the code to paste at each step.",
         "key": 1,
-        "from": 10
+        "from": 20
       }
     ]
   }

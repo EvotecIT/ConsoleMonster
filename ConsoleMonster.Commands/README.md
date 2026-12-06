@@ -37,6 +37,8 @@ values (`--mode <fast|thorough>`), and examples. `dnscheck scan example.org --dp
   subcommand (`Recursive`).
 - `--name value`, `--name=value`, `--name:value`, `--` and `@file` response files; `IgnoreCase` for tools that match
   names in any case.
+- Combined one-letter switches (`-xvf archive.tar`) and options whose value may be left out (`ImplicitValue`).
+- Errors in the terminal's language: English, Polish, German, Spanish, French or Italian.
 - Typed values without reflection: strings, numbers, `bool`, enumerations, `TimeSpan` (`30s`, `1h30m`), dates, `Guid`,
   `Version`, `Uri`, `FileInfo`, `DirectoryInfo` and arrays of them; a `Parser` for anything else.
 - `AcceptOnly`, `Validate` per value and `Command.Validate` for rules across options.

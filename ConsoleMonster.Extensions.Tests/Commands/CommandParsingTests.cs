@@ -92,7 +92,7 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
         [InlineData("scan", "The <domain> argument is required.")]
         [InlineData("scna example.org", "Unknown command 'scna'. Did you mean 'scan'?")]
         [InlineData("zone export 1 2", "Unexpected argument '2'.")]
-        [InlineData("scan example.org --password hunter2", "The value given for --password is not valid.")]
+        [InlineData("scan example.org --password hunter2", "The value for --password is not valid.")]
         public void ProblemsAreReportedInTermsOfWhatWasTyped(string line, string message) {
             ParseResult result = new Tool().App.Parse(line);
 

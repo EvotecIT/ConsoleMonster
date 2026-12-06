@@ -3,7 +3,8 @@
 **Built as `ConsoleMonster.Commands` (December 2026).** The parser, help, errors, completion and exit codes are in the
 package; `Docs/Usage.md` (Command-line tools) describes them. The package uses an explicit object model rather than the
 attribute model sketched below, so it works with AOT without a generator. Completion scripts for bash, zsh, fish and
-PowerShell followed. The source generator and the interactive form for missing values remain future work, listed in
+PowerShell followed, then combined one-letter switches, optional option values and parse errors in the
+labels' languages. The source generator and the interactive form for missing values remain future work, listed in
 `ROADMAP.md`. The paper is kept for the record;
 it was declined in October 2026 and reopened once our products showed what they needed from a parser.
 
