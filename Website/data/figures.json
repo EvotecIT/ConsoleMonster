@@ -4435,7 +4435,7 @@
         "csharp": "KeyValueList.Add(…)",
         "fluent": "KeyValueList.Add(…)",
         "memberId": "A:ConsoleMonster.Widgets.KeyValueList.Add.value",
-        "note": "Parses the supplied values as RichText instead of literal text. The value argument receives true."
+        "note": "Parses the supplied values as RichText instead of literal text. In C# the value argument is markup already, so pass the text with its tags."
       },
       {
         "powershell": "New-ConsoleChart -Height …",
@@ -4497,7 +4497,7 @@
         "csharp": "KeyValueList.Add(…)",
         "fluent": "KeyValueList.Add(…)",
         "memberId": "A:ConsoleMonster.Widgets.KeyValueList.Add.value",
-        "note": "Parses the supplied values as RichText instead of literal text. The value argument receives true."
+        "note": "Parses the supplied values as RichText instead of literal text. In C# the value argument is markup already, so pass the text with its tags."
       },
       {
         "powershell": "New-ConsoleChart -Height …",
@@ -4559,7 +4559,7 @@
         "csharp": "KeyValueList.Add(…)",
         "fluent": "KeyValueList.Add(…)",
         "memberId": "A:ConsoleMonster.Widgets.KeyValueList.Add.value",
-        "note": "Parses the supplied values as RichText instead of literal text. The value argument receives true."
+        "note": "Parses the supplied values as RichText instead of literal text. In C# the value argument is markup already, so pass the text with its tags."
       },
       {
         "powershell": "New-ConsoleChart -Height …",
@@ -6589,6 +6589,296 @@
         "csharp": "new Rows(widgets)",
         "fluent": ".Content(c => { … })",
         "memberId": "M:ConsoleMonster.Layout.RowsFluent.Content"
+      }
+    ],
+    "parity": {
+      "powershell": {
+        "ps7": {
+          "host": "PowerShell 7.6",
+          "version": "7.6",
+          "identical": true
+        },
+        "ps5": {
+          "host": "Windows PowerShell 5.1",
+          "version": "5.1",
+          "identical": true
+        }
+      },
+      "fluent": true
+    }
+  },
+  "status-results-80": {
+    "title": "Show-Console",
+    "label": "Five invented nightly checks as status lines: two passed, one warning, one failed, one skipped",
+    "meta": [
+      "80×5",
+      "24-bit",
+      "Full"
+    ],
+    "frame": {
+      "w": 80,
+      "h": 5,
+      "dark": "<i class=\"n f4ade80\">✓</i><span class=c66> Backups completed                                                </span><span class=f8b8f9a>02:10 <i class=n>·</i> 41 GB</span>\n<i class=\"n f4ade80\">✓</i><span class=c57> Certificates                                            </span><span class=f8b8f9a>next expiry in 64 days</span>\n<i class=\"n ffbbf24\">▲</i><span class=c67> Disk space                                                        </span><span class=f8b8f9a>sql01 at 81%</span>\n<i class=\"n ff87171\">✗</i><span class=c55> Replication                                           </span><span class=f8b8f9a>dc02 last synced 3 h ago</span>\n<i class=\"n fa1a1aa\">–</i><span class=c58> Patch window                                             </span><span class=f8b8f9a>not scheduled tonight</span>",
+      "light": "<i class=\"n f15803d\">✓</i><span class=c66> Backups completed                                                </span><span class=f6b7280>02:10 <i class=n>·</i> 41 GB</span>\n<i class=\"n f15803d\">✓</i><span class=c57> Certificates                                            </span><span class=f6b7280>next expiry in 64 days</span>\n<i class=\"n fb45309\">▲</i><span class=c67> Disk space                                                        </span><span class=f6b7280>sql01 at 81%</span>\n<i class=\"n fb91c1c\">✗</i><span class=c55> Replication                                           </span><span class=f6b7280>dc02 last synced 3 h ago</span>\n<i class=\"n f71717a\">–</i><span class=c58> Patch window                                             </span><span class=f6b7280>not scheduled tonight</span>"
+    },
+    "csharp": "// Show check results as status lines: a symbol and colour per result, the name, then a detail.\nusing ConsoleMonster;\nusing ConsoleMonster.Styling;\nusing ConsoleMonster.Widgets;\n\n// Data: invented nightly checks; nothing is queried or changed.\nvar checks = new Check[]\n{\n    new(\"Backups completed\", StatusKind.Pass, \"02:10 · 41 GB\"),\n    new(\"Certificates\", StatusKind.Pass, \"next expiry in 64 days\"),\n    new(\"Disk space\", StatusKind.Warn, \"sql01 at 81%\"),\n    new(\"Replication\", StatusKind.Fail, \"dc02 last synced 3 h ago\"),\n    new(\"Patch window\", StatusKind.Skip, \"not scheduled tonight\")\n};\n\n// Layout: one line per check, with its status and detail.\nStatusList list = new StatusList();\nforeach (var check in checks)\n    list.Add(check.Name, check.Result, check.Note);\n\n// Behaviour: print once.\nTerminal.Write(list);\n\nrecord Check(string Name, StatusKind Result, string Note);",
+    "csharpFull": "// Show check results as status lines: a symbol and colour per result, the name, then a detail.\nusing ConsoleMonster;\nusing ConsoleMonster.Styling;\nusing ConsoleMonster.Widgets;\n\n// Data: invented nightly checks; nothing is queried or changed.\nvar checks = new Check[]\n{\n    new(\"Backups completed\", StatusKind.Pass, \"02:10 · 41 GB\"),\n    new(\"Certificates\", StatusKind.Pass, \"next expiry in 64 days\"),\n    new(\"Disk space\", StatusKind.Warn, \"sql01 at 81%\"),\n    new(\"Replication\", StatusKind.Fail, \"dc02 last synced 3 h ago\"),\n    new(\"Patch window\", StatusKind.Skip, \"not scheduled tonight\")\n};\n\n// Layout: one line per check, with its status and detail.\nStatusList list = new StatusList();\nforeach (var check in checks)\n    list.Add(check.Name, check.Result, check.Note);\n\n// Behaviour: print once.\nTerminal.Write(list);\n\nrecord Check(string Name, StatusKind Result, string Note);",
+    "csharpRepo": "Website/examples/guides/status-results.cs",
+    "powershell": "# Show check results as status lines: a symbol and colour per result, the name, then a detail.\nImport-Module -Name ConsoleMonster\n\n# Data: invented nightly checks; nothing is queried or changed.\n$checks = @(\n    [pscustomobject] @{ Name = 'Backups completed'; Result = 'Pass'; Note = '02:10 · 41 GB' }\n    [pscustomobject] @{ Name = 'Certificates'; Result = 'Pass'; Note = 'next expiry in 64 days' }\n    [pscustomobject] @{ Name = 'Disk space'; Result = 'Warn'; Note = 'sql01 at 81%' }\n    [pscustomobject] @{ Name = 'Replication'; Result = 'Fail'; Note = 'dc02 last synced 3 h ago' }\n    [pscustomobject] @{ Name = 'Patch window'; Result = 'Skip'; Note = 'not scheduled tonight' }\n)\n\n# Layout: one line per check. Label, Status and Detail are the properties the list reads.\n$list = $checks | ForEach-Object {\n    [pscustomobject] @{ Label = $_.Name; Status = $_.Result; Detail = $_.Note }\n} | New-ConsoleStatusList\n\n# Behaviour: print once.\n$list | Show-Console",
+    "powershellFull": "# Show check results as status lines: a symbol and colour per result, the name, then a detail.\nImport-Module -Name ConsoleMonster\n\n# Data: invented nightly checks; nothing is queried or changed.\n$checks = @(\n    [pscustomobject] @{ Name = 'Backups completed'; Result = 'Pass'; Note = '02:10 · 41 GB' }\n    [pscustomobject] @{ Name = 'Certificates'; Result = 'Pass'; Note = 'next expiry in 64 days' }\n    [pscustomobject] @{ Name = 'Disk space'; Result = 'Warn'; Note = 'sql01 at 81%' }\n    [pscustomobject] @{ Name = 'Replication'; Result = 'Fail'; Note = 'dc02 last synced 3 h ago' }\n    [pscustomobject] @{ Name = 'Patch window'; Result = 'Skip'; Note = 'not scheduled tonight' }\n)\n\n# Layout: one line per check. Label, Status and Detail are the properties the list reads.\n$list = $checks | ForEach-Object {\n    [pscustomobject] @{ Label = $_.Name; Status = $_.Result; Detail = $_.Note }\n} | New-ConsoleStatusList\n\n# Behaviour: print once.\n$list | Show-Console",
+    "powershellFile": "status-results.ps1",
+    "script": "# Show check results as status lines: a symbol and colour per result, the name, then a detail.\nImport-Module -Name ConsoleMonster\n\n# Data: invented nightly checks; nothing is queried or changed.\n$checks = @(\n    [pscustomobject] @{ Name = 'Backups completed'; Result = 'Pass'; Note = '02:10 · 41 GB' }\n    [pscustomobject] @{ Name = 'Certificates'; Result = 'Pass'; Note = 'next expiry in 64 days' }\n    [pscustomobject] @{ Name = 'Disk space'; Result = 'Warn'; Note = 'sql01 at 81%' }\n    [pscustomobject] @{ Name = 'Replication'; Result = 'Fail'; Note = 'dc02 last synced 3 h ago' }\n    [pscustomobject] @{ Name = 'Patch window'; Result = 'Skip'; Note = 'not scheduled tonight' }\n)\n\n# Layout: one line per check. Label, Status and Detail are the properties the list reads.\n$list = $checks | ForEach-Object {\n    [pscustomobject] @{ Label = $_.Name; Status = $_.Result; Detail = $_.Note }\n} | New-ConsoleStatusList\n\n# Behaviour: print once.\n$list | Show-Console",
+    "scriptFull": "# Show check results as status lines: a symbol and colour per result, the name, then a detail.\nImport-Module -Name ConsoleMonster\n\n# Data: invented nightly checks; nothing is queried or changed.\n$checks = @(\n    [pscustomobject] @{ Name = 'Backups completed'; Result = 'Pass'; Note = '02:10 · 41 GB' }\n    [pscustomobject] @{ Name = 'Certificates'; Result = 'Pass'; Note = 'next expiry in 64 days' }\n    [pscustomobject] @{ Name = 'Disk space'; Result = 'Warn'; Note = 'sql01 at 81%' }\n    [pscustomobject] @{ Name = 'Replication'; Result = 'Fail'; Note = 'dc02 last synced 3 h ago' }\n    [pscustomobject] @{ Name = 'Patch window'; Result = 'Skip'; Note = 'not scheduled tonight' }\n)\n\n# Layout: one line per check. Label, Status and Detail are the properties the list reads.\n$list = $checks | ForEach-Object {\n    [pscustomobject] @{ Label = $_.Name; Status = $_.Result; Detail = $_.Note }\n} | New-ConsoleStatusList\n\n# Behaviour: print once.\n$list | Show-Console",
+    "file": "status-results.ps1",
+    "csharpFluent": "// Show check results as status lines: a symbol and colour per result, the name, then a detail.\nusing ConsoleMonster;\nusing ConsoleMonster.Styling;\nusing ConsoleMonster.Widgets;\n\n// Data: invented nightly checks; nothing is queried or changed.\nvar checks = new Check[]\n{\n    new(\"Backups completed\", StatusKind.Pass, \"02:10 · 41 GB\"),\n    new(\"Certificates\", StatusKind.Pass, \"next expiry in 64 days\"),\n    new(\"Disk space\", StatusKind.Warn, \"sql01 at 81%\"),\n    new(\"Replication\", StatusKind.Fail, \"dc02 last synced 3 h ago\"),\n    new(\"Patch window\", StatusKind.Skip, \"not scheduled tonight\")\n};\n\n// Layout: one line per check, with its status and detail.\nStatusList list = Ui.StatusList();\nforeach (var check in checks)\n    list.Add(check.Name, check.Result, check.Note);\n\n// Behaviour: print once.\nlist.Show();\n\nrecord Check(string Name, StatusKind Result, string Note);\n",
+    "csharpFluentFull": "// Show check results as status lines: a symbol and colour per result, the name, then a detail.\nusing ConsoleMonster;\nusing ConsoleMonster.Styling;\nusing ConsoleMonster.Widgets;\n\n// Data: invented nightly checks; nothing is queried or changed.\nvar checks = new Check[]\n{\n    new(\"Backups completed\", StatusKind.Pass, \"02:10 · 41 GB\"),\n    new(\"Certificates\", StatusKind.Pass, \"next expiry in 64 days\"),\n    new(\"Disk space\", StatusKind.Warn, \"sql01 at 81%\"),\n    new(\"Replication\", StatusKind.Fail, \"dc02 last synced 3 h ago\"),\n    new(\"Patch window\", StatusKind.Skip, \"not scheduled tonight\")\n};\n\n// Layout: one line per check, with its status and detail.\nStatusList list = Ui.StatusList();\nforeach (var check in checks)\n    list.Add(check.Name, check.Result, check.Note);\n\n// Behaviour: print once.\nlist.Show();\n\nrecord Check(string Name, StatusKind Result, string Note);\n",
+    "csharpFluentFile": "Program.cs",
+    "apiMap": [
+      {
+        "powershell": "New-ConsoleStatusList",
+        "csharp": "new StatusList(…)",
+        "fluent": "Ui.StatusList()",
+        "memberId": "M:ConsoleMonster.Ui.StatusList",
+        "note": "Inside Content: c.StatusList(statusList => …)."
+      },
+      {
+        "powershell": "| Show-Console",
+        "csharp": "Terminal.Write(widget)",
+        "fluent": ".Show()",
+        "memberId": "M:ConsoleMonster.Terminal.Write"
+      }
+    ],
+    "parity": {
+      "powershell": {
+        "ps7": {
+          "host": "PowerShell 7.6",
+          "version": "7.6",
+          "identical": true
+        },
+        "ps5": {
+          "host": "Windows PowerShell 5.1",
+          "version": "5.1",
+          "identical": true
+        }
+      },
+      "fluent": true
+    }
+  },
+  "bar-chart-80": {
+    "title": "Show-Console",
+    "label": "Disk use for five invented servers as bars, one amber above 80% and one red above 90%",
+    "meta": [
+      "80×5",
+      "24-bit",
+      "Full"
+    ],
+    "frame": {
+      "w": 80,
+      "h": 5,
+      "dark": "<span class=\"f8b8f9a c4\">fs01</span><span class=c2>  </span><i class=\"g2501 c42 f60a5fa\">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</i><i class=\"g2500 c26 f3a3d45\">──────────────────────────</i>   62%\n<span class=\"f8b8f9a c4\">fs02</span><span class=c2>  </span><i class=\"g2501 c55 ffbbf24\">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</i><i class=\"g2500 c13 f3a3d45\">─────────────</i><span class=c1> </span><span class=ffbbf24><i class=n>▲</i> 81%</span>\n<span class=\"f8b8f9a c5\">sql01</span><span class=c1> </span><i class=\"g2501 c63 ff87171\">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</i><i class=\"g2500 c5 f3a3d45\">─────</i><span class=c1> </span><span class=ff87171><i class=n>✗</i> 93%</span>\n<span class=\"f8b8f9a c5\">web01</span><span class=c1> </span><i class=\"g2501 c27 f60a5fa\">━━━━━━━━━━━━━━━━━━━━━━━━━━━</i><i class=\"g2500 c41 f3a3d45\">─────────────────────────────────────────</i>   40%\n<span class=\"f8b8f9a c5\">web02</span><span class=c1> </span><i class=\"g2501 c39 f60a5fa\">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</i><i class=\"g2500 c29 f3a3d45\">─────────────────────────────</i>   57%",
+      "light": "<span class=\"f6b7280 c4\">fs01</span><span class=c2>  </span><i class=\"g2501 c42 f2563eb\">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</i><i class=\"g2500 c26 fd4d4d8\">──────────────────────────</i>   62%\n<span class=\"f6b7280 c4\">fs02</span><span class=c2>  </span><i class=\"g2501 c55 fb45309\">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</i><i class=\"g2500 c13 fd4d4d8\">─────────────</i><span class=c1> </span><span class=fb45309><i class=n>▲</i> 81%</span>\n<span class=\"f6b7280 c5\">sql01</span><span class=c1> </span><i class=\"g2501 c63 fb91c1c\">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</i><i class=\"g2500 c5 fd4d4d8\">─────</i><span class=c1> </span><span class=fb91c1c><i class=n>✗</i> 93%</span>\n<span class=\"f6b7280 c5\">web01</span><span class=c1> </span><i class=\"g2501 c27 f2563eb\">━━━━━━━━━━━━━━━━━━━━━━━━━━━</i><i class=\"g2500 c41 fd4d4d8\">─────────────────────────────────────────</i>   40%\n<span class=\"f6b7280 c5\">web02</span><span class=c1> </span><i class=\"g2501 c39 f2563eb\">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</i><i class=\"g2500 c29 fd4d4d8\">─────────────────────────────</i>   57%"
+    },
+    "csharp": "// Draw a bar per value, coloured where it crosses a warning or critical threshold.\nusing ConsoleMonster;\nusing ConsoleMonster.Widgets;\n\n// Data: invented disk use per server, in percent of capacity.\nvar disks = new Disk[]\n{\n    new(\"fs01\", 62),\n    new(\"fs02\", 81),\n    new(\"sql01\", 93),\n    new(\"web01\", 40),\n    new(\"web02\", 57)\n};\n\n// Layout: one bar per server; Maximum makes each bar a share of 100.\nBarChart chart = new BarChart\n{\n    Unit = \"%\",\n    Maximum = 100,\n    Warning = 80,\n    Critical = 90\n};\nforeach (var disk in disks)\n    chart.Add(disk.Server, disk.Used);\n\n// Behaviour: print once.\nTerminal.Write(chart);\n\nrecord Disk(string Server, int Used);",
+    "csharpFull": "// Draw a bar per value, coloured where it crosses a warning or critical threshold.\nusing ConsoleMonster;\nusing ConsoleMonster.Widgets;\n\n// Data: invented disk use per server, in percent of capacity.\nvar disks = new Disk[]\n{\n    new(\"fs01\", 62),\n    new(\"fs02\", 81),\n    new(\"sql01\", 93),\n    new(\"web01\", 40),\n    new(\"web02\", 57)\n};\n\n// Layout: one bar per server; Maximum makes each bar a share of 100.\nBarChart chart = new BarChart\n{\n    Unit = \"%\",\n    Maximum = 100,\n    Warning = 80,\n    Critical = 90\n};\nforeach (var disk in disks)\n    chart.Add(disk.Server, disk.Used);\n\n// Behaviour: print once.\nTerminal.Write(chart);\n\nrecord Disk(string Server, int Used);",
+    "csharpRepo": "Website/examples/guides/bar-chart.cs",
+    "powershell": "# Draw a bar per value, coloured where it crosses a warning or critical threshold.\nImport-Module -Name ConsoleMonster\n\n# Data: invented disk use per server, in percent of capacity.\n$disks = @(\n    [pscustomobject] @{ Server = 'fs01'; Used = 62 }\n    [pscustomobject] @{ Server = 'fs02'; Used = 81 }\n    [pscustomobject] @{ Server = 'sql01'; Used = 93 }\n    [pscustomobject] @{ Server = 'web01'; Used = 40 }\n    [pscustomobject] @{ Server = 'web02'; Used = 57 }\n)\n\n# Layout: Property picks the value, Label the name; Maximum makes each bar a share of 100.\n$chartOptions = @{\n    Property = 'Used'\n    Label = 'Server'\n    Unit = '%'\n    Maximum = 100\n    Warning = 80\n    Critical = 90\n}\n$chart = $disks | New-ConsoleChart @chartOptions\n\n# Behaviour: print once.\n$chart | Show-Console",
+    "powershellFull": "# Draw a bar per value, coloured where it crosses a warning or critical threshold.\nImport-Module -Name ConsoleMonster\n\n# Data: invented disk use per server, in percent of capacity.\n$disks = @(\n    [pscustomobject] @{ Server = 'fs01'; Used = 62 }\n    [pscustomobject] @{ Server = 'fs02'; Used = 81 }\n    [pscustomobject] @{ Server = 'sql01'; Used = 93 }\n    [pscustomobject] @{ Server = 'web01'; Used = 40 }\n    [pscustomobject] @{ Server = 'web02'; Used = 57 }\n)\n\n# Layout: Property picks the value, Label the name; Maximum makes each bar a share of 100.\n$chartOptions = @{\n    Property = 'Used'\n    Label = 'Server'\n    Unit = '%'\n    Maximum = 100\n    Warning = 80\n    Critical = 90\n}\n$chart = $disks | New-ConsoleChart @chartOptions\n\n# Behaviour: print once.\n$chart | Show-Console",
+    "powershellFile": "bar-chart.ps1",
+    "script": "# Draw a bar per value, coloured where it crosses a warning or critical threshold.\nImport-Module -Name ConsoleMonster\n\n# Data: invented disk use per server, in percent of capacity.\n$disks = @(\n    [pscustomobject] @{ Server = 'fs01'; Used = 62 }\n    [pscustomobject] @{ Server = 'fs02'; Used = 81 }\n    [pscustomobject] @{ Server = 'sql01'; Used = 93 }\n    [pscustomobject] @{ Server = 'web01'; Used = 40 }\n    [pscustomobject] @{ Server = 'web02'; Used = 57 }\n)\n\n# Layout: Property picks the value, Label the name; Maximum makes each bar a share of 100.\n$chartOptions = @{\n    Property = 'Used'\n    Label = 'Server'\n    Unit = '%'\n    Maximum = 100\n    Warning = 80\n    Critical = 90\n}\n$chart = $disks | New-ConsoleChart @chartOptions\n\n# Behaviour: print once.\n$chart | Show-Console",
+    "scriptFull": "# Draw a bar per value, coloured where it crosses a warning or critical threshold.\nImport-Module -Name ConsoleMonster\n\n# Data: invented disk use per server, in percent of capacity.\n$disks = @(\n    [pscustomobject] @{ Server = 'fs01'; Used = 62 }\n    [pscustomobject] @{ Server = 'fs02'; Used = 81 }\n    [pscustomobject] @{ Server = 'sql01'; Used = 93 }\n    [pscustomobject] @{ Server = 'web01'; Used = 40 }\n    [pscustomobject] @{ Server = 'web02'; Used = 57 }\n)\n\n# Layout: Property picks the value, Label the name; Maximum makes each bar a share of 100.\n$chartOptions = @{\n    Property = 'Used'\n    Label = 'Server'\n    Unit = '%'\n    Maximum = 100\n    Warning = 80\n    Critical = 90\n}\n$chart = $disks | New-ConsoleChart @chartOptions\n\n# Behaviour: print once.\n$chart | Show-Console",
+    "file": "bar-chart.ps1",
+    "csharpFluent": "// Draw a bar per value, coloured where it crosses a warning or critical threshold.\nusing ConsoleMonster;\nusing ConsoleMonster.Widgets;\n\n// Data: invented disk use per server, in percent of capacity.\nvar disks = new Disk[]\n{\n    new(\"fs01\", 62),\n    new(\"fs02\", 81),\n    new(\"sql01\", 93),\n    new(\"web01\", 40),\n    new(\"web02\", 57)\n};\n\n// Layout: one bar per server; Maximum makes each bar a share of 100.\nBarChart chart = Ui.BarChart().Unit(\"%\").Maximum(100).Warning(80).Critical(90);\nforeach (var disk in disks)\n    chart.Add(disk.Server, disk.Used);\n\n// Behaviour: print once.\nchart.Show();\n\nrecord Disk(string Server, int Used);\n",
+    "csharpFluentFull": "// Draw a bar per value, coloured where it crosses a warning or critical threshold.\nusing ConsoleMonster;\nusing ConsoleMonster.Widgets;\n\n// Data: invented disk use per server, in percent of capacity.\nvar disks = new Disk[]\n{\n    new(\"fs01\", 62),\n    new(\"fs02\", 81),\n    new(\"sql01\", 93),\n    new(\"web01\", 40),\n    new(\"web02\", 57)\n};\n\n// Layout: one bar per server; Maximum makes each bar a share of 100.\nBarChart chart = Ui.BarChart().Unit(\"%\").Maximum(100).Warning(80).Critical(90);\nforeach (var disk in disks)\n    chart.Add(disk.Server, disk.Used);\n\n// Behaviour: print once.\nchart.Show();\n\nrecord Disk(string Server, int Used);\n",
+    "csharpFluentFile": "Program.cs",
+    "apiMap": [
+      {
+        "powershell": "New-ConsoleChart -Type Bar",
+        "csharp": "new BarChart(…)",
+        "fluent": "Ui.BarChart()",
+        "memberId": "M:ConsoleMonster.Ui.BarChart",
+        "note": "Creates the concrete BarChart directly; generated setters retain its type without Build or a cast. Inside Content: c.BarChart(barChart => …)."
+      },
+      {
+        "powershell": "New-ConsoleChart -Unit …",
+        "csharp": "Unit = …",
+        "fluent": ".Unit(…)",
+        "memberId": "ConsoleMonster.Widgets.BarChart.Unit",
+        "note": "The shared factory/view adapter applies this option to the resulting BarChart."
+      },
+      {
+        "powershell": "New-ConsoleChart -Maximum …",
+        "csharp": "Maximum = …",
+        "fluent": ".Maximum(…)",
+        "memberId": "ConsoleMonster.Widgets.BarChart.Maximum",
+        "note": "The shared factory/view adapter applies this option to the resulting BarChart."
+      },
+      {
+        "powershell": "New-ConsoleChart -Warning …",
+        "csharp": "Warning = …",
+        "fluent": ".Warning(…)",
+        "memberId": "ConsoleMonster.Widgets.BarChart.Warning",
+        "note": "The shared factory/view adapter applies this option to the resulting BarChart."
+      },
+      {
+        "powershell": "New-ConsoleChart -Critical …",
+        "csharp": "Critical = …",
+        "fluent": ".Critical(…)",
+        "memberId": "ConsoleMonster.Widgets.BarChart.Critical",
+        "note": "The shared factory/view adapter applies this option to the resulting BarChart."
+      },
+      {
+        "powershell": "| Show-Console",
+        "csharp": "Terminal.Write(widget)",
+        "fluent": ".Show()",
+        "memberId": "M:ConsoleMonster.Terminal.Write"
+      }
+    ],
+    "parity": {
+      "powershell": {
+        "ps7": {
+          "host": "PowerShell 7.6",
+          "version": "7.6",
+          "identical": true
+        },
+        "ps5": {
+          "host": "Windows PowerShell 5.1",
+          "version": "5.1",
+          "identical": true
+        }
+      },
+      "fluent": true
+    }
+  },
+  "nested-tree-80": {
+    "title": "Show-Console",
+    "label": "An invented domain as a tree of three sites and their servers, with a status and a detail where they have one",
+    "meta": [
+      "80×10",
+      "24-bit",
+      "Full"
+    ],
+    "frame": {
+      "w": 80,
+      "h": 10,
+      "dark": "<span class=B>contoso.example</span>\n<span class=\"f4b5060 c4\"><i class=g251c>├</i><i class=\"g2500 c2\">──</i> </span><i class=\"n f4ade80\">✓</i><span class=c9> Warsaw  </span><span class=f8b8f9a>2 servers</span>\n<span class=\"f4b5060 c8\"><i class=g2502>│</i>   <i class=g251c>├</i><i class=\"g2500 c2\">──</i> </span><i class=\"n f4ade80\">✓</i><span class=c7> dc01  </span><span class=f8b8f9a>domain controller</span>\n<span class=\"f4b5060 c8\"><i class=g2502>│</i>   <i class=g2514>└</i><i class=\"g2500 c2\">──</i> </span><i class=\"n f4ade80\">✓</i><span class=c7> fs01  </span><span class=f8b8f9a>file server</span>\n<span class=\"f4b5060 c4\"><i class=g251c>├</i><i class=\"g2500 c2\">──</i> </span><i class=\"n ffbbf24\">▲</i><span class=c9> Berlin  </span><span class=f8b8f9a>3 servers</span>\n<span class=\"f4b5060 c8\"><i class=g2502>│</i>   <i class=g251c>├</i><i class=\"g2500 c2\">──</i> </span><i class=\"n ff87171\">✗</i><span class=c7> dc02  </span><span class=f8b8f9a>replication 3 h behind</span>\n<span class=\"f4b5060 c8\"><i class=g2502>│</i>   <i class=g251c>├</i><i class=\"g2500 c2\">──</i> </span><i class=\"n ffbbf24\">▲</i><span class=c8> sql01  </span><span class=f8b8f9a>disk at 81%</span>\n<span class=\"f4b5060 c8\"><i class=g2502>│</i>   <i class=g2514>└</i><i class=\"g2500 c2\">──</i> </span><i class=\"n f4ade80\">✓</i><span class=c8> web01  </span><span class=f8b8f9a>web server</span>\n<span class=\"f4b5060 c4\"><i class=g2514>└</i><i class=\"g2500 c2\">──</i> </span><span class=c8>Lisbon  </span><span class=f8b8f9a>planned</span>\n<span class=\"f4b5060 c8\">    <i class=g2514>└</i><i class=\"g2500 c2\">──</i> </span>no servers yet",
+      "light": "<span class=B>contoso.example</span>\n<span class=\"f8a8a94 c4\"><i class=g251c>├</i><i class=\"g2500 c2\">──</i> </span><i class=\"n f15803d\">✓</i><span class=c9> Warsaw  </span><span class=f6b7280>2 servers</span>\n<span class=\"f8a8a94 c8\"><i class=g2502>│</i>   <i class=g251c>├</i><i class=\"g2500 c2\">──</i> </span><i class=\"n f15803d\">✓</i><span class=c7> dc01  </span><span class=f6b7280>domain controller</span>\n<span class=\"f8a8a94 c8\"><i class=g2502>│</i>   <i class=g2514>└</i><i class=\"g2500 c2\">──</i> </span><i class=\"n f15803d\">✓</i><span class=c7> fs01  </span><span class=f6b7280>file server</span>\n<span class=\"f8a8a94 c4\"><i class=g251c>├</i><i class=\"g2500 c2\">──</i> </span><i class=\"n fb45309\">▲</i><span class=c9> Berlin  </span><span class=f6b7280>3 servers</span>\n<span class=\"f8a8a94 c8\"><i class=g2502>│</i>   <i class=g251c>├</i><i class=\"g2500 c2\">──</i> </span><i class=\"n fb91c1c\">✗</i><span class=c7> dc02  </span><span class=f6b7280>replication 3 h behind</span>\n<span class=\"f8a8a94 c8\"><i class=g2502>│</i>   <i class=g251c>├</i><i class=\"g2500 c2\">──</i> </span><i class=\"n fb45309\">▲</i><span class=c8> sql01  </span><span class=f6b7280>disk at 81%</span>\n<span class=\"f8a8a94 c8\"><i class=g2502>│</i>   <i class=g2514>└</i><i class=\"g2500 c2\">──</i> </span><i class=\"n f15803d\">✓</i><span class=c8> web01  </span><span class=f6b7280>web server</span>\n<span class=\"f8a8a94 c4\"><i class=g2514>└</i><i class=\"g2500 c2\">──</i> </span><span class=c8>Lisbon  </span><span class=f6b7280>planned</span>\n<span class=\"f8a8a94 c8\">    <i class=g2514>└</i><i class=\"g2500 c2\">──</i> </span>no servers yet"
+    },
+    "csharp": "// Show nested data as a tree, with a status and a detail on any node.\nusing ConsoleMonster;\nusing ConsoleMonster.Styling;\nusing ConsoleMonster.Widgets;\n\n// Layout: the title is the root; Add returns the new node, so its children hang from it.\nTree tree = new Tree(\"[bold]contoso.example[/]\");\n\nTreeNode warsaw = tree.Add(\"Warsaw\", StatusKind.Pass, \"2 servers\");\nwarsaw.Add(\"dc01\", StatusKind.Pass, \"domain controller\");\nwarsaw.Add(\"fs01\", StatusKind.Pass, \"file server\");\n\nTreeNode berlin = tree.Add(\"Berlin\", StatusKind.Warn, \"3 servers\");\nberlin.Add(\"dc02\", StatusKind.Fail, \"replication 3 h behind\");\nberlin.Add(\"sql01\", StatusKind.Warn, \"disk at 81%\");\nberlin.Add(\"web01\", StatusKind.Pass, \"web server\");\n\nTreeNode lisbon = tree.Add(\"Lisbon\", null, \"planned\");\nlisbon.Add(\"no servers yet\");\n\n// Behaviour: print once.\nTerminal.Write(tree);",
+    "csharpFull": "// Show nested data as a tree, with a status and a detail on any node.\nusing ConsoleMonster;\nusing ConsoleMonster.Styling;\nusing ConsoleMonster.Widgets;\n\n// Layout: the title is the root; Add returns the new node, so its children hang from it.\nTree tree = new Tree(\"[bold]contoso.example[/]\");\n\nTreeNode warsaw = tree.Add(\"Warsaw\", StatusKind.Pass, \"2 servers\");\nwarsaw.Add(\"dc01\", StatusKind.Pass, \"domain controller\");\nwarsaw.Add(\"fs01\", StatusKind.Pass, \"file server\");\n\nTreeNode berlin = tree.Add(\"Berlin\", StatusKind.Warn, \"3 servers\");\nberlin.Add(\"dc02\", StatusKind.Fail, \"replication 3 h behind\");\nberlin.Add(\"sql01\", StatusKind.Warn, \"disk at 81%\");\nberlin.Add(\"web01\", StatusKind.Pass, \"web server\");\n\nTreeNode lisbon = tree.Add(\"Lisbon\", null, \"planned\");\nlisbon.Add(\"no servers yet\");\n\n// Behaviour: print once.\nTerminal.Write(tree);",
+    "csharpRepo": "Website/examples/guides/nested-tree.cs",
+    "powershell": "# Show nested data as a tree, with a status and a detail on any node.\nImport-Module -Name ConsoleMonster\n\n# Data: an invented site layout; Children holds the next level, as objects or plain strings.\n$sites = @(\n    [pscustomobject] @{ Label = 'Warsaw'; Status = 'Pass'; Detail = '2 servers'; Children = @(\n            [pscustomobject] @{ Label = 'dc01'; Status = 'Pass'; Detail = 'domain controller' }\n            [pscustomobject] @{ Label = 'fs01'; Status = 'Pass'; Detail = 'file server' }\n        ) }\n    [pscustomobject] @{ Label = 'Berlin'; Status = 'Warn'; Detail = '3 servers'; Children = @(\n            [pscustomobject] @{ Label = 'dc02'; Status = 'Fail'; Detail = 'replication 3 h behind' }\n            [pscustomobject] @{ Label = 'sql01'; Status = 'Warn'; Detail = 'disk at 81%' }\n            [pscustomobject] @{ Label = 'web01'; Status = 'Pass'; Detail = 'web server' }\n        ) }\n    [pscustomobject] @{ Label = 'Lisbon'; Detail = 'planned'; Children = @('no servers yet') }\n)\n\n# Layout: the title is the root; each object's Label, Status, Detail and Children shape its branch.\n$tree = New-ConsoleTree -Title '[bold]contoso.example[/]' -InputObject $sites\n\n# Behaviour: print once.\n$tree | Show-Console",
+    "powershellFull": "# Show nested data as a tree, with a status and a detail on any node.\nImport-Module -Name ConsoleMonster\n\n# Data: an invented site layout; Children holds the next level, as objects or plain strings.\n$sites = @(\n    [pscustomobject] @{ Label = 'Warsaw'; Status = 'Pass'; Detail = '2 servers'; Children = @(\n            [pscustomobject] @{ Label = 'dc01'; Status = 'Pass'; Detail = 'domain controller' }\n            [pscustomobject] @{ Label = 'fs01'; Status = 'Pass'; Detail = 'file server' }\n        ) }\n    [pscustomobject] @{ Label = 'Berlin'; Status = 'Warn'; Detail = '3 servers'; Children = @(\n            [pscustomobject] @{ Label = 'dc02'; Status = 'Fail'; Detail = 'replication 3 h behind' }\n            [pscustomobject] @{ Label = 'sql01'; Status = 'Warn'; Detail = 'disk at 81%' }\n            [pscustomobject] @{ Label = 'web01'; Status = 'Pass'; Detail = 'web server' }\n        ) }\n    [pscustomobject] @{ Label = 'Lisbon'; Detail = 'planned'; Children = @('no servers yet') }\n)\n\n# Layout: the title is the root; each object's Label, Status, Detail and Children shape its branch.\n$tree = New-ConsoleTree -Title '[bold]contoso.example[/]' -InputObject $sites\n\n# Behaviour: print once.\n$tree | Show-Console",
+    "powershellFile": "nested-tree.ps1",
+    "script": "# Show nested data as a tree, with a status and a detail on any node.\nImport-Module -Name ConsoleMonster\n\n# Data: an invented site layout; Children holds the next level, as objects or plain strings.\n$sites = @(\n    [pscustomobject] @{ Label = 'Warsaw'; Status = 'Pass'; Detail = '2 servers'; Children = @(\n            [pscustomobject] @{ Label = 'dc01'; Status = 'Pass'; Detail = 'domain controller' }\n            [pscustomobject] @{ Label = 'fs01'; Status = 'Pass'; Detail = 'file server' }\n        ) }\n    [pscustomobject] @{ Label = 'Berlin'; Status = 'Warn'; Detail = '3 servers'; Children = @(\n            [pscustomobject] @{ Label = 'dc02'; Status = 'Fail'; Detail = 'replication 3 h behind' }\n            [pscustomobject] @{ Label = 'sql01'; Status = 'Warn'; Detail = 'disk at 81%' }\n            [pscustomobject] @{ Label = 'web01'; Status = 'Pass'; Detail = 'web server' }\n        ) }\n    [pscustomobject] @{ Label = 'Lisbon'; Detail = 'planned'; Children = @('no servers yet') }\n)\n\n# Layout: the title is the root; each object's Label, Status, Detail and Children shape its branch.\n$tree = New-ConsoleTree -Title '[bold]contoso.example[/]' -InputObject $sites\n\n# Behaviour: print once.\n$tree | Show-Console",
+    "scriptFull": "# Show nested data as a tree, with a status and a detail on any node.\nImport-Module -Name ConsoleMonster\n\n# Data: an invented site layout; Children holds the next level, as objects or plain strings.\n$sites = @(\n    [pscustomobject] @{ Label = 'Warsaw'; Status = 'Pass'; Detail = '2 servers'; Children = @(\n            [pscustomobject] @{ Label = 'dc01'; Status = 'Pass'; Detail = 'domain controller' }\n            [pscustomobject] @{ Label = 'fs01'; Status = 'Pass'; Detail = 'file server' }\n        ) }\n    [pscustomobject] @{ Label = 'Berlin'; Status = 'Warn'; Detail = '3 servers'; Children = @(\n            [pscustomobject] @{ Label = 'dc02'; Status = 'Fail'; Detail = 'replication 3 h behind' }\n            [pscustomobject] @{ Label = 'sql01'; Status = 'Warn'; Detail = 'disk at 81%' }\n            [pscustomobject] @{ Label = 'web01'; Status = 'Pass'; Detail = 'web server' }\n        ) }\n    [pscustomobject] @{ Label = 'Lisbon'; Detail = 'planned'; Children = @('no servers yet') }\n)\n\n# Layout: the title is the root; each object's Label, Status, Detail and Children shape its branch.\n$tree = New-ConsoleTree -Title '[bold]contoso.example[/]' -InputObject $sites\n\n# Behaviour: print once.\n$tree | Show-Console",
+    "file": "nested-tree.ps1",
+    "csharpFluent": "// Show nested data as a tree, with a status and a detail on any node.\nusing ConsoleMonster;\nusing ConsoleMonster.Styling;\nusing ConsoleMonster.Widgets;\n\n// Layout: the title is the root; Add returns the new node, so its children hang from it.\nTree tree = Ui.Tree().Title(\"[bold]contoso.example[/]\");\n\nTreeNode warsaw = tree.Add(\"Warsaw\", StatusKind.Pass, \"2 servers\");\nwarsaw.Add(\"dc01\", StatusKind.Pass, \"domain controller\");\nwarsaw.Add(\"fs01\", StatusKind.Pass, \"file server\");\n\nTreeNode berlin = tree.Add(\"Berlin\", StatusKind.Warn, \"3 servers\");\nberlin.Add(\"dc02\", StatusKind.Fail, \"replication 3 h behind\");\nberlin.Add(\"sql01\", StatusKind.Warn, \"disk at 81%\");\nberlin.Add(\"web01\", StatusKind.Pass, \"web server\");\n\nTreeNode lisbon = tree.Add(\"Lisbon\", null, \"planned\");\nlisbon.Add(\"no servers yet\");\n\n// Behaviour: print once.\ntree.Show();\n",
+    "csharpFluentFull": "// Show nested data as a tree, with a status and a detail on any node.\nusing ConsoleMonster;\nusing ConsoleMonster.Styling;\nusing ConsoleMonster.Widgets;\n\n// Layout: the title is the root; Add returns the new node, so its children hang from it.\nTree tree = Ui.Tree().Title(\"[bold]contoso.example[/]\");\n\nTreeNode warsaw = tree.Add(\"Warsaw\", StatusKind.Pass, \"2 servers\");\nwarsaw.Add(\"dc01\", StatusKind.Pass, \"domain controller\");\nwarsaw.Add(\"fs01\", StatusKind.Pass, \"file server\");\n\nTreeNode berlin = tree.Add(\"Berlin\", StatusKind.Warn, \"3 servers\");\nberlin.Add(\"dc02\", StatusKind.Fail, \"replication 3 h behind\");\nberlin.Add(\"sql01\", StatusKind.Warn, \"disk at 81%\");\nberlin.Add(\"web01\", StatusKind.Pass, \"web server\");\n\nTreeNode lisbon = tree.Add(\"Lisbon\", null, \"planned\");\nlisbon.Add(\"no servers yet\");\n\n// Behaviour: print once.\ntree.Show();\n",
+    "csharpFluentFile": "Program.cs",
+    "apiMap": [
+      {
+        "powershell": "New-ConsoleTree",
+        "csharp": "new Tree(…)",
+        "fluent": "Ui.Tree()",
+        "memberId": "M:ConsoleMonster.Ui.Tree",
+        "note": "Inside Content: c.Tree(tree => …)."
+      },
+      {
+        "powershell": "New-ConsoleTree -Title …",
+        "csharp": "Title = …",
+        "fluent": ".Title(…)",
+        "memberId": "ConsoleMonster.Widgets.Tree.Title",
+        "note": null
+      },
+      {
+        "powershell": "| Show-Console",
+        "csharp": "Terminal.Write(widget)",
+        "fluent": ".Show()",
+        "memberId": "M:ConsoleMonster.Terminal.Write"
+      }
+    ],
+    "parity": {
+      "powershell": {
+        "ps7": {
+          "host": "PowerShell 7.6",
+          "version": "7.6",
+          "identical": true
+        },
+        "ps5": {
+          "host": "Windows PowerShell 5.1",
+          "version": "5.1",
+          "identical": true
+        }
+      },
+      "fluent": true
+    }
+  },
+  "settings-summary-80": {
+    "title": "Show-Console",
+    "label": "A Deployment panel of key and value pairs, the last two with a pass and a warning mark",
+    "meta": [
+      "80×8",
+      "24-bit",
+      "Full"
+    ],
+    "frame": {
+      "w": 80,
+      "h": 8,
+      "dark": "<span class=\"f4b5060 c2\"><i class=g256d>╭</i><i class=g2500>─</i></span><span class=c1> </span><span class=\"B c10\">Deployment</span><span class=c1> </span><span class=f4b5060><i class=\"g2500 c65\">─────────────────────────────────────────────────────────────────</i><i class=g256e>╮</i></span>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"f8b8f9a c11\">Application</span><span class=c66>   Orders API                                                     </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"f8b8f9a c7\">Version</span><span class=c70>       4.2.1                                                          </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"f8b8f9a c11\">Environment</span><span class=c66>   staging                                                        </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"f8b8f9a c6\">Region</span><span class=c71>        westeurope                                                     </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"f8b8f9a c12\">Health check</span><span class=c2>  </span><span class=\"f4ade80 c2\"><i class=n>✓</i> </span><span class=c61>passing                                                      </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"f8b8f9a c9\">Migration</span><span class=c5>     </span><span class=\"ffbbf24 c2\"><i class=n>▲</i> </span><span class=c61>waiting for approval                                         </span><i class=\"g2502 f4b5060\">│</i>\n<span class=f4b5060><i class=g2570>╰</i><i class=\"g2500 c78\">──────────────────────────────────────────────────────────────────────────────</i><i class=g256f>╯</i></span>",
+      "light": "<span class=\"f8a8a94 c2\"><i class=g256d>╭</i><i class=g2500>─</i></span><span class=c1> </span><span class=\"f111827 B c10\">Deployment</span><span class=c1> </span><span class=f8a8a94><i class=\"g2500 c65\">─────────────────────────────────────────────────────────────────</i><i class=g256e>╮</i></span>\n<i class=\"g2502 f8a8a94\">│</i><span class=c1> </span><span class=\"f6b7280 c11\">Application</span><span class=c66>   Orders API                                                     </span><i class=\"g2502 f8a8a94\">│</i>\n<i class=\"g2502 f8a8a94\">│</i><span class=c1> </span><span class=\"f6b7280 c7\">Version</span><span class=c70>       4.2.1                                                          </span><i class=\"g2502 f8a8a94\">│</i>\n<i class=\"g2502 f8a8a94\">│</i><span class=c1> </span><span class=\"f6b7280 c11\">Environment</span><span class=c66>   staging                                                        </span><i class=\"g2502 f8a8a94\">│</i>\n<i class=\"g2502 f8a8a94\">│</i><span class=c1> </span><span class=\"f6b7280 c6\">Region</span><span class=c71>        westeurope                                                     </span><i class=\"g2502 f8a8a94\">│</i>\n<i class=\"g2502 f8a8a94\">│</i><span class=c1> </span><span class=\"f6b7280 c12\">Health check</span><span class=c2>  </span><span class=\"f15803d c2\"><i class=n>✓</i> </span><span class=c61>passing                                                      </span><i class=\"g2502 f8a8a94\">│</i>\n<i class=\"g2502 f8a8a94\">│</i><span class=c1> </span><span class=\"f6b7280 c9\">Migration</span><span class=c5>     </span><span class=\"fb45309 c2\"><i class=n>▲</i> </span><span class=c61>waiting for approval                                         </span><i class=\"g2502 f8a8a94\">│</i>\n<span class=f8a8a94><i class=g2570>╰</i><i class=\"g2500 c78\">──────────────────────────────────────────────────────────────────────────────</i><i class=g256f>╯</i></span>"
+    },
+    "csharp": "// Show a summary of settings as aligned key and value pairs in a panel.\nusing ConsoleMonster;\nusing ConsoleMonster.Layout;\nusing ConsoleMonster.Styling;\nusing ConsoleMonster.Widgets;\n\n// Layout: plain pairs first; a status adds a mark to its value.\nKeyValueList pairs = new KeyValueList()\n    .Add(\"Application\", \"Orders API\")\n    .Add(\"Version\", \"4.2.1\")\n    .Add(\"Environment\", \"staging\")\n    .Add(\"Region\", \"westeurope\")\n    .Add(\"Health check\", \"passing\", StatusKind.Pass)\n    .Add(\"Migration\", \"waiting for approval\", StatusKind.Warn);\nPanel summary = new Panel(pairs, \"Deployment\");\n\n// Behaviour: print once.\nTerminal.Write(summary);",
+    "csharpFull": "// Show a summary of settings as aligned key and value pairs in a panel.\nusing ConsoleMonster;\nusing ConsoleMonster.Layout;\nusing ConsoleMonster.Styling;\nusing ConsoleMonster.Widgets;\n\n// Layout: plain pairs first; a status adds a mark to its value.\nKeyValueList pairs = new KeyValueList()\n    .Add(\"Application\", \"Orders API\")\n    .Add(\"Version\", \"4.2.1\")\n    .Add(\"Environment\", \"staging\")\n    .Add(\"Region\", \"westeurope\")\n    .Add(\"Health check\", \"passing\", StatusKind.Pass)\n    .Add(\"Migration\", \"waiting for approval\", StatusKind.Warn);\nPanel summary = new Panel(pairs, \"Deployment\");\n\n// Behaviour: print once.\nTerminal.Write(summary);",
+    "csharpRepo": "Website/examples/guides/settings-summary.cs",
+    "powershell": "# Show a summary of settings as aligned key and value pairs in a panel.\nImport-Module -Name ConsoleMonster\n\n# Layout: an ordered hashtable gives plain pairs; objects with a Status add a mark to their value.\n$summary = New-ConsolePanel -Title 'Deployment' -Content {\n    $keyValueOptions = @{\n        InputObject = [ordered] @{\n            Application = 'Orders API'\n            Version = '4.2.1'\n            Environment = 'staging'\n            Region = 'westeurope'\n        }\n        Content = {\n            [pscustomobject] @{ Key = 'Health check'; Value = 'passing'; Status = 'Pass' }\n            [pscustomobject] @{ Key = 'Migration'; Value = 'waiting for approval'; Status = 'Warn' }\n        }\n    }\n    New-ConsoleKeyValue @keyValueOptions\n}\n\n# Behaviour: print once.\n$summary | Show-Console",
+    "powershellFull": "# Show a summary of settings as aligned key and value pairs in a panel.\nImport-Module -Name ConsoleMonster\n\n# Layout: an ordered hashtable gives plain pairs; objects with a Status add a mark to their value.\n$summary = New-ConsolePanel -Title 'Deployment' -Content {\n    $keyValueOptions = @{\n        InputObject = [ordered] @{\n            Application = 'Orders API'\n            Version = '4.2.1'\n            Environment = 'staging'\n            Region = 'westeurope'\n        }\n        Content = {\n            [pscustomobject] @{ Key = 'Health check'; Value = 'passing'; Status = 'Pass' }\n            [pscustomobject] @{ Key = 'Migration'; Value = 'waiting for approval'; Status = 'Warn' }\n        }\n    }\n    New-ConsoleKeyValue @keyValueOptions\n}\n\n# Behaviour: print once.\n$summary | Show-Console",
+    "powershellFile": "settings-summary.ps1",
+    "script": "# Show a summary of settings as aligned key and value pairs in a panel.\nImport-Module -Name ConsoleMonster\n\n# Layout: an ordered hashtable gives plain pairs; objects with a Status add a mark to their value.\n$summary = New-ConsolePanel -Title 'Deployment' -Content {\n    $keyValueOptions = @{\n        InputObject = [ordered] @{\n            Application = 'Orders API'\n            Version = '4.2.1'\n            Environment = 'staging'\n            Region = 'westeurope'\n        }\n        Content = {\n            [pscustomobject] @{ Key = 'Health check'; Value = 'passing'; Status = 'Pass' }\n            [pscustomobject] @{ Key = 'Migration'; Value = 'waiting for approval'; Status = 'Warn' }\n        }\n    }\n    New-ConsoleKeyValue @keyValueOptions\n}\n\n# Behaviour: print once.\n$summary | Show-Console",
+    "scriptFull": "# Show a summary of settings as aligned key and value pairs in a panel.\nImport-Module -Name ConsoleMonster\n\n# Layout: an ordered hashtable gives plain pairs; objects with a Status add a mark to their value.\n$summary = New-ConsolePanel -Title 'Deployment' -Content {\n    $keyValueOptions = @{\n        InputObject = [ordered] @{\n            Application = 'Orders API'\n            Version = '4.2.1'\n            Environment = 'staging'\n            Region = 'westeurope'\n        }\n        Content = {\n            [pscustomobject] @{ Key = 'Health check'; Value = 'passing'; Status = 'Pass' }\n            [pscustomobject] @{ Key = 'Migration'; Value = 'waiting for approval'; Status = 'Warn' }\n        }\n    }\n    New-ConsoleKeyValue @keyValueOptions\n}\n\n# Behaviour: print once.\n$summary | Show-Console",
+    "file": "settings-summary.ps1",
+    "csharpFluent": "// Show a summary of settings as aligned key and value pairs in a panel.\nusing ConsoleMonster;\nusing ConsoleMonster.Layout;\nusing ConsoleMonster.Styling;\nusing ConsoleMonster.Widgets;\n\n// Layout: plain pairs first; a status adds a mark to its value.\nKeyValueList pairs = Ui.KeyValue()\n    .Add(\"Application\", \"Orders API\")\n    .Add(\"Version\", \"4.2.1\")\n    .Add(\"Environment\", \"staging\")\n    .Add(\"Region\", \"westeurope\")\n    .Add(\"Health check\", \"passing\", StatusKind.Pass)\n    .Add(\"Migration\", \"waiting for approval\", StatusKind.Warn);\nPanel summary = Ui.Panel().Title(\"Deployment\").Content(panelContent =>\n{\n    panelContent.Add(pairs);\n});\n\n// Behaviour: print once.\nsummary.Show();\n",
+    "csharpFluentFull": "// Show a summary of settings as aligned key and value pairs in a panel.\nusing ConsoleMonster;\nusing ConsoleMonster.Layout;\nusing ConsoleMonster.Styling;\nusing ConsoleMonster.Widgets;\n\n// Layout: plain pairs first; a status adds a mark to its value.\nKeyValueList pairs = Ui.KeyValue()\n    .Add(\"Application\", \"Orders API\")\n    .Add(\"Version\", \"4.2.1\")\n    .Add(\"Environment\", \"staging\")\n    .Add(\"Region\", \"westeurope\")\n    .Add(\"Health check\", \"passing\", StatusKind.Pass)\n    .Add(\"Migration\", \"waiting for approval\", StatusKind.Warn);\nPanel summary = Ui.Panel().Title(\"Deployment\").Content(panelContent =>\n{\n    panelContent.Add(pairs);\n});\n\n// Behaviour: print once.\nsummary.Show();\n",
+    "csharpFluentFile": "Program.cs",
+    "apiMap": [
+      {
+        "powershell": "New-ConsoleKeyValue",
+        "csharp": "new KeyValueList(…)",
+        "fluent": "Ui.KeyValue()",
+        "memberId": "M:ConsoleMonster.Ui.KeyValue",
+        "note": "Inside Content: c.KeyValue(kv => …)."
+      },
+      {
+        "powershell": "New-ConsoleKeyValue -Markup",
+        "csharp": "KeyValueList.Add(…)",
+        "fluent": "KeyValueList.Add(…)",
+        "memberId": "A:ConsoleMonster.Widgets.KeyValueList.Add.value",
+        "note": "Parses the supplied values as RichText instead of literal text. In C# the value argument is markup already, so pass the text with its tags."
+      },
+      {
+        "powershell": "New-ConsolePanel",
+        "csharp": "new Panel(…)",
+        "fluent": "Ui.Panel()",
+        "memberId": "M:ConsoleMonster.Ui.Panel",
+        "note": "Inside Content: c.Panel(p => …)."
+      },
+      {
+        "powershell": "New-ConsolePanel -Title …",
+        "csharp": "Title = …",
+        "fluent": ".Title(…)",
+        "memberId": "ConsoleMonster.Layout.Panel.Title",
+        "note": null
+      },
+      {
+        "powershell": "New-ConsolePanel -Content { … }",
+        "csharp": "Content = widget",
+        "fluent": ".Content(c => { … })",
+        "memberId": "M:ConsoleMonster.Layout.PanelFluent.Content"
+      },
+      {
+        "powershell": "| Show-Console",
+        "csharp": "Terminal.Write(widget)",
+        "fluent": ".Show()",
+        "memberId": "M:ConsoleMonster.Terminal.Write"
       }
     ],
     "parity": {

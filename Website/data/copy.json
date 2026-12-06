@@ -1277,6 +1277,13 @@
         "body": "One job from start to finish, with the code to paste at each step.",
         "key": 1,
         "from": 20
+      },
+      {
+        "id": "howto",
+        "title": "How-to",
+        "body": "One question each, answered with a short script and what it prints.",
+        "key": 2,
+        "from": 40
       }
     ]
   }

@@ -25,7 +25,15 @@ namespace SiteFrames.Pages {
             new("docs", "layout", 80, "Show-Console",
                 "Two panels side by side, the first twice as wide, above a three-column grid of six hosts"),
             new("guides", "first-report", 80, "Show-Console",
-                "An invented nightly server report: title rule, facts, a table with status and disk bars")
+                "An invented nightly server report: title rule, facts, a table with status and disk bars"),
+            new("guides", "status-results", 80, "Show-Console",
+                "Five invented nightly checks as status lines: two passed, one warning, one failed, one skipped"),
+            new("guides", "bar-chart", 80, "Show-Console",
+                "Disk use for five invented servers as bars, one amber above 80% and one red above 90%"),
+            new("guides", "nested-tree", 80, "Show-Console",
+                "An invented domain as a tree of three sites and their servers, with a status and a detail where they have one"),
+            new("guides", "settings-summary", 80, "Show-Console",
+                "A Deployment panel of key and value pairs, the last two with a pass and a warning mark")
         };
 
         private static string ProgramPath(Site site, Entry entry) => Path.Combine(site.Website, "examples", entry.Area, entry.Id + ".cs");
