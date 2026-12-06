@@ -227,7 +227,7 @@ to run.
 - `content/docs/` and `content/guides/`: docs say what a feature does and its options; guides do one task from start to
   finish, or move a reader from another tool. Docs groups and their `order` bands: `start` (Get started, 1-19), `build`
   (Build output, 20-29), `live` (Live output, 30-39), `apps` (Applications, 40-49), `shells` (PowerShell, CI and hosts,
-  50-89), `reference` (90 and up); guides: `from` (Coming from another tool, 1-19) `tasks` (Do a task, 20-39) and `howto` (How-to, 40 and up).
+  50-89), `reference` (90 and up); guides: `from` (Coming from another tool, 1-19), `tasks` (Do a task, 20-39), and `howto` (How-to, 40 and up).
   Each page has a `group` and a unique `order` inside its group's band. The catalogues on `/docs/` and `/guides/` place
   pages by `group`; the sidebar and the Previous/Next pager place them by `order`, because navigation items carry the
   order but not the group, so a page whose order is outside its band shows up in the wrong sidebar section. Frames go in with the `cm-frame`
