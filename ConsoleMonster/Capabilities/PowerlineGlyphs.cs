@@ -112,17 +112,24 @@ namespace ConsoleMonster.Capabilities {
             lock (Gate) {
                 if (_cacheKey == key.ToString()) { return _cached; }
                 var found = new System.Collections.Generic.List<TerminalFont>();
+                bool readFailed = false;
                 foreach (string path in paths) {
                     try {
                         if (!File.Exists(path)) { continue; }
                         if (FontIn(File.ReadAllText(path, Encoding.UTF8), id, out TerminalFont? font)) { found.Add(font!); }
-                    } catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is FormatException) {
-                        // An unreadable file says nothing about the font; try the next one.
+                    } catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) {
+                        // A file held open by another process may read later without changing; do not keep this answer.
+                        readFailed = true;
+                    } catch (FormatException) {
+                        // Malformed settings say nothing about the font; fixing them changes the write time.
                     }
                 }
-                _cacheKey = key.ToString();
-                _cached = Choose(found);
-                return _cached;
+                TerminalFont? result = Choose(found);
+                if (!readFailed) {
+                    _cacheKey = key.ToString();
+                    _cached = result;
+                }
+                return result;
             }
         }
 
