@@ -31,7 +31,7 @@ namespace SiteFrames.Pages {
             new("guides", "bar-chart", 80, "Show-Console",
                 "Disk use for five invented servers as bars, one amber above 80% and one red above 90%"),
             new("guides", "nested-tree", 80, "Show-Console",
-                "An invented domain as a tree of three sites and their servers, each with a status and a detail"),
+                "An invented domain as a tree of three sites and their servers, with a status and a detail where they have one"),
             new("guides", "settings-summary", 80, "Show-Console",
                 "A Deployment panel of key and value pairs, the last two with a pass and a warning mark")
         };

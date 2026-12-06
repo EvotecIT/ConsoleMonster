@@ -3247,7 +3247,7 @@
           "csharp": "KeyValueList.Add(…)",
           "fluent": "KeyValueList.Add(…)",
           "memberId": "A:ConsoleMonster.Widgets.KeyValueList.Add.value",
-          "note": "Parses the supplied values as RichText instead of literal text. The value argument receives true."
+          "note": "Parses the supplied values as RichText instead of literal text. In C# the value argument is markup already, so pass the text with its tags."
         },
         {
           "powershell": "New-ConsoleProgress",
@@ -3938,7 +3938,7 @@
           "csharp": "KeyValueList.Add(…)",
           "fluent": "KeyValueList.Add(…)",
           "memberId": "A:ConsoleMonster.Widgets.KeyValueList.Add.value",
-          "note": "Parses the supplied values as RichText instead of literal text. The value argument receives true."
+          "note": "Parses the supplied values as RichText instead of literal text. In C# the value argument is markup already, so pass the text with its tags."
         },
         {
           "powershell": "New-ConsoleTable -InputObject $rows -Property …",
@@ -6367,7 +6367,7 @@
           "csharp": "KeyValueList.Add(…)",
           "fluent": "KeyValueList.Add(…)",
           "memberId": "A:ConsoleMonster.Widgets.KeyValueList.Add.value",
-          "note": "Parses the supplied values as RichText instead of literal text. The value argument receives true."
+          "note": "Parses the supplied values as RichText instead of literal text. In C# the value argument is markup already, so pass the text with its tags."
         },
         {
           "powershell": "New-ConsoleRows",

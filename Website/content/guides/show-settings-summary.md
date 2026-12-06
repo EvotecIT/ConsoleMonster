@@ -12,7 +12,7 @@ A key and value list aligns the keys in a column and the values beside them. Use
 {{< cm-try key="settings-summary" ids="settings-summary-80" project="DeploymentSummary" caption="A deployment summary in a panel at 80 columns." >}}
 
 - `-InputObject` takes an ordered hashtable of plain pairs. `-Content` adds objects with `Key`, `Value` and optionally `Status`, which puts a status mark before the value. Both can be used together, in that order.
-- A value can use markup when its object has `Markup = $true`, for example `'1.4 [muted]→[/] [bold]2.0[/]'`.
+- A value can use markup when its object has `Markup = $true`, for example `'1.4 [muted]→[/] [bold]2.0[/]'`. In C# the value is always markup.
 - `-Columns 2` lays the pairs out in two columns when the window is wide enough.
 - In C#, `KeyValueList.Add` takes the key, the value and an optional `StatusKind`. A `Panel` with a title frames it.
 

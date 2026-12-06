@@ -238,7 +238,10 @@ namespace SiteFrames.Pages {
                         ["csharp"] = call,
                         ["fluent"] = call,
                         ["memberId"] = key,
-                        ["note"] = (binding["Reason"]?.GetValue<string>() ?? string.Empty) + " The " + argument + " argument receives " + value + "."
+                        // A switch that turns on markup has no C# value: the C# argument takes markup already.
+                        ["note"] = (binding["Reason"]?.GetValue<string>() ?? string.Empty) + (conversion == "RichTextAdaptation"
+                            ? " In C# the " + argument + " argument is markup already, so pass the text with its tags."
+                            : " The " + argument + " argument receives " + value + ".")
                     });
                 }
             }

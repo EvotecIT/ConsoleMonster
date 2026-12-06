@@ -14,7 +14,7 @@ A tree draws each level under its parent with connecting lines. Any node can car
 - In PowerShell, objects with `Label`, `Status`, `Detail` and `Children` shape the tree. A child can be another object or a plain string. `-LabelProperty`, `-StatusProperty`, `-DetailProperty` and `-ChildrenProperty` map other names.
 - For data that is already a hierarchy, such as folders, `-Children` takes a script block that returns the children of `$_`, with `-Depth` to stop. `Get-Item . | New-ConsoleTree -Children { if ($_.PSIsContainer) { Get-ChildItem $_.FullName } } -Depth 2` draws a folder.
 - In C#, `Tree.Add` and `TreeNode.Add` return the new node, so its children hang from it.
-- A long tree stays readable: `-MaxItems` and `-MaxNodes` cut it with a count of what was left out.
+- A long tree stays readable: `-MaxItems` lists that many children per node and ends with `+N more`, and `-MaxNodes` stops the whole tree at that many nodes with a note that the limit was reached.
 
 ## Next
 

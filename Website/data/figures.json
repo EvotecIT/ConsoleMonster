@@ -4435,7 +4435,7 @@
         "csharp": "KeyValueList.Add(…)",
         "fluent": "KeyValueList.Add(…)",
         "memberId": "A:ConsoleMonster.Widgets.KeyValueList.Add.value",
-        "note": "Parses the supplied values as RichText instead of literal text. The value argument receives true."
+        "note": "Parses the supplied values as RichText instead of literal text. In C# the value argument is markup already, so pass the text with its tags."
       },
       {
         "powershell": "New-ConsoleChart -Height …",
@@ -4497,7 +4497,7 @@
         "csharp": "KeyValueList.Add(…)",
         "fluent": "KeyValueList.Add(…)",
         "memberId": "A:ConsoleMonster.Widgets.KeyValueList.Add.value",
-        "note": "Parses the supplied values as RichText instead of literal text. The value argument receives true."
+        "note": "Parses the supplied values as RichText instead of literal text. In C# the value argument is markup already, so pass the text with its tags."
       },
       {
         "powershell": "New-ConsoleChart -Height …",
@@ -4559,7 +4559,7 @@
         "csharp": "KeyValueList.Add(…)",
         "fluent": "KeyValueList.Add(…)",
         "memberId": "A:ConsoleMonster.Widgets.KeyValueList.Add.value",
-        "note": "Parses the supplied values as RichText instead of literal text. The value argument receives true."
+        "note": "Parses the supplied values as RichText instead of literal text. In C# the value argument is markup already, so pass the text with its tags."
       },
       {
         "powershell": "New-ConsoleChart -Height …",
@@ -6751,7 +6751,7 @@
   },
   "nested-tree-80": {
     "title": "Show-Console",
-    "label": "An invented domain as a tree of three sites and their servers, each with a status and a detail",
+    "label": "An invented domain as a tree of three sites and their servers, with a status and a detail where they have one",
     "meta": [
       "80×10",
       "24-bit",
@@ -6852,7 +6852,7 @@
         "csharp": "KeyValueList.Add(…)",
         "fluent": "KeyValueList.Add(…)",
         "memberId": "A:ConsoleMonster.Widgets.KeyValueList.Add.value",
-        "note": "Parses the supplied values as RichText instead of literal text. The value argument receives true."
+        "note": "Parses the supplied values as RichText instead of literal text. In C# the value argument is markup already, so pass the text with its tags."
       },
       {
         "powershell": "New-ConsolePanel",
