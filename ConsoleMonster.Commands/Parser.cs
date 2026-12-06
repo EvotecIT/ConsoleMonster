@@ -43,7 +43,7 @@ namespace ConsoleMonster.Commands {
         }
 
         internal ParseResult Parse(IReadOnlyList<string> arguments) {
-            using (ParseText.Use(_app.Labels)) { return ParseInLanguage(arguments); }
+            using (ParseText.Use(_app)) { return ParseInLanguage(arguments); }
         }
 
         private ParseResult ParseInLanguage(IReadOnlyList<string> arguments) {
@@ -99,7 +99,7 @@ namespace ConsoleMonster.Commands {
         }
 
         internal Reading Read(IReadOnlyList<string> arguments) {
-            using (ParseText.Use(_app.Labels)) { return ReadInLanguage(arguments); }
+            using (ParseText.Use(_app)) { return ReadInLanguage(arguments); }
         }
 
         private Reading ReadInLanguage(IReadOnlyList<string> arguments) {

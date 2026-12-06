@@ -245,7 +245,7 @@ namespace ConsoleMonster.Commands {
             var list = new StatusList();
             foreach (ParseError error in result.Errors) { list.Add(Markup.Escape(error.Message), StatusKind.Fail); }
             WriteErrorWidget(list);
-            using (ParseText.Use(Labels)) { WriteErrorWidget(TextBlock.Plain(ParseText.HelpHint(result.Command.ToString()))); }
+            using (ParseText.Use(this)) { WriteErrorWidget(TextBlock.Plain(ParseText.HelpHint(result.Command.ToString()))); }
         }
 
         /// <summary>Writes one error message to <see cref="ErrorOutput"/>, the way parse errors are written.</summary>

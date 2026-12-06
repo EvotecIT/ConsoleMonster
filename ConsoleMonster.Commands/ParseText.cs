@@ -4,19 +4,24 @@ using ConsoleMonster.Localization;
 
 namespace ConsoleMonster.Commands {
     /// <summary>
-    /// The parse error messages, in the language of the application's error output. The parser sets the labels for the
-    /// thread while it reads a line, so the value conversions below it write in the same language.
+    /// The parse error messages, in the language of the application's error output. The parser names the application
+    /// for the thread while it reads a line, so the value conversions below it write in the same language.
     /// </summary>
     internal static class ParseText {
         [ThreadStatic]
+        private static CommandApp? _app;
+
+        [ThreadStatic]
         private static WidgetLabels? _labels;
 
-        internal static WidgetLabels Labels => _labels ?? WidgetLabels.Current;
+        // Looked up on the first message, so a line that parses cleanly never resolves the terminal.
+        internal static WidgetLabels Labels => _labels ??= _app?.Labels ?? WidgetLabels.Current;
 
-        internal static IDisposable Use(WidgetLabels labels) {
-            WidgetLabels? previous = _labels;
-            _labels = labels;
-            return new Restore(previous);
+        internal static IDisposable Use(CommandApp app) {
+            var restore = new Restore(_app, _labels);
+            _app = app;
+            _labels = null;
+            return restore;
         }
 
         internal static string HelpHint(string command) => Format(Labels.CommandHelpHint, command);
@@ -39,9 +44,18 @@ namespace ConsoleMonster.Commands {
         private static string Format(string format, params object[] values) => string.Format(CultureInfo.InvariantCulture, format, values);
 
         private sealed class Restore : IDisposable {
-            private readonly WidgetLabels? _previous;
-            internal Restore(WidgetLabels? previous) { _previous = previous; }
-            public void Dispose() => _labels = _previous;
+            private readonly CommandApp? _previousApp;
+            private readonly WidgetLabels? _previousLabels;
+
+            internal Restore(CommandApp? app, WidgetLabels? labels) {
+                _previousApp = app;
+                _previousLabels = labels;
+            }
+
+            public void Dispose() {
+                _app = _previousApp;
+                _labels = _previousLabels;
+            }
         }
     }
 }
