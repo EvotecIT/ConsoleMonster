@@ -435,11 +435,13 @@ jobs:
           zsh -n Artefacts/Cmon/completion.zsh
           fish --no-execute Artefacts/Cmon/completion.fish
           # bash splits "--shell=b" at the equals sign; the script joins it again and offers only the value.
-          bash --norc -c 'source Artefacts/Cmon/completion.bash; COMP_WORDS=(cmon prompt --shell = b); COMP_CWORD=4; _cmon_complete; [ "${COMPREPLY[*]}" = bash ]'
+          bash --norc -c 'source Artefacts/Cmon/completion.bash; COMP_LINE="cmon prompt --shell=b"; COMP_POINT=${#COMP_LINE}; COMP_WORDS=(cmon prompt --shell = b); COMP_CWORD=4; _cmon_complete; [ "${COMPREPLY[*]}" = bash ]'
           fish --no-config -c 'source Artefacts/Cmon/completion.fish; complete -C "cmon init z"' | grep -x zsh
           # An empty word being started, and one with an opening quote.
           fish --no-config -c 'source Artefacts/Cmon/completion.fish; complete -C "cmon init "' | grep -x zsh
           fish --no-config -c "source Artefacts/Cmon/completion.fish; complete -C \"cmon init 'z\"" | grep -x "'*zsh'*"
+          # A quote inside the word, after an option's equals sign.
+          fish --no-config -c "source Artefacts/Cmon/completion.fish; complete -C \"cmon prompt --shell='b\"" | grep "bash"
 
   pester-linux:
     needs: changes

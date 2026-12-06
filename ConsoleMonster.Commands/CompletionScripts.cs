@@ -133,8 +133,8 @@ compdef ::FUNCTION:: ::NAME::
 function ::FUNCTION::
     set -l words (commandline -opc)
     set -e words[1]
-    # The word being typed keeps an opening quote, and an empty one must still be passed.
-    set -l current (commandline -ct | string replace -r '^[\'""]' '')
+    # The word being typed keeps its quotes, anywhere in it (--shell='b), and an empty one must still be passed.
+    set -l current (commandline -ct | string replace -a -r '[\'""]' '')
     ::EXE:: __complete $words ""$current"" 2>/dev/null
 end
 complete -c ::NAME:: -f -a '(::FUNCTION::)'
