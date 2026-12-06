@@ -65,6 +65,14 @@ namespace ConsoleMonster.Tests.Capabilities {
         }
 
         [Fact]
+        public void InstallationsThatDisagreeGiveTheFontWithoutTheSymbols() {
+            Assert.Equal("Consolas", PowerlineGlyphs.Choose(new[] { null, "Consolas" }));
+            Assert.Equal("Consolas", PowerlineGlyphs.Choose(new[] { "Consolas", "Cascadia Code" }));
+            Assert.Equal("Cascadia Code", PowerlineGlyphs.Choose(new[] { "Cascadia Code", null }));
+            Assert.Null(PowerlineGlyphs.Choose(new string?[0]));
+        }
+
+        [Fact]
         public void ProfileWithoutAFontLeavesTheDefault() {
             Assert.True(PowerlineGlyphs.FontIn(@"{ ""profiles"": [ { ""guid"": ""{a}"" } ] }", "{a}", out string? font));
             Assert.Null(font);

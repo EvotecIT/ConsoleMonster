@@ -82,9 +82,10 @@ namespace ConsoleMonster.Capabilities {
             return false;
         }
 
-        // The font of the Windows Terminal profile this process runs in (WT_PROFILE_ID), read once per profile from the
-        // first settings file that has the profile: the Store build, Preview, then the unpackaged one. Null when no file
-        // can be read, or the profile and its defaults set no font, which means the default Cascadia Mono.
+        // The font of the Windows Terminal profile this process runs in (WT_PROFILE_ID), read once per profile from every
+        // settings file that has the profile: the Store build, Preview and the unpackaged one. Nothing says which of them
+        // is running, so when they differ the answer is a font without the symbols, if any has one (see Choose). Null when
+        // no file can be read, or the profile and its defaults set no font, which means the default Cascadia Mono.
         internal static string? WindowsTerminalFont(string localAppData, string? profileId) {
             string? id = string.IsNullOrEmpty(profileId) ? null : profileId;
             lock (Gate) {
@@ -99,19 +100,30 @@ namespace ConsoleMonster.Capabilities {
                     Path.Combine(local, "Packages", "Microsoft.WindowsTerminalPreview_8wekyb3d8bbwe", "LocalState", "settings.json"),
                     Path.Combine(local, "Microsoft", "Windows Terminal", "settings.json")
                 };
+                var found = new System.Collections.Generic.List<string?>();
                 foreach (string path in paths) {
                     try {
                         if (!File.Exists(path)) { continue; }
-                        if (FontIn(File.ReadAllText(path, Encoding.UTF8), id, out string? font)) {
-                            _profileFont = font;
-                            return font;
-                        }
+                        if (FontIn(File.ReadAllText(path, Encoding.UTF8), id, out string? font)) { found.Add(font); }
                     } catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is FormatException) {
                         // An unreadable file says nothing about the font; try the next one.
                     }
                 }
-                return null;
+                _profileFont = Choose(found);
+                return _profileFont;
             }
+        }
+
+        /// <summary>
+        /// The font to decide by when several Windows Terminal installations have the profile: the first that lacks the
+        /// symbols, so an installation that cannot draw them never gets them, otherwise the first found. A null entry is
+        /// the default Cascadia Mono.
+        /// </summary>
+        internal static string? Choose(System.Collections.Generic.IList<string?> found) {
+            foreach (string? font in found) {
+                if (!HasThem(font ?? "Cascadia Mono")) { return font; }
+            }
+            return found.Count > 0 ? found[0] : null;
         }
 
         /// <summary>
