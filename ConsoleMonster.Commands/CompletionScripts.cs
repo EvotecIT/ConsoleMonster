@@ -51,9 +51,20 @@ namespace ConsoleMonster.Commands {
         private static string PowerShellQuote(string text) => "'" + text.Replace("'", "''") + "'";
 
         // bash splits "--format=json" at the "=", so the words are joined again before asking, and the part before the
-        // "=" is taken off the answers because readline replaces only the text after it.
+        // "=" is taken off the answers because readline replaces only the text after it. Quotes and backslashes are
+        // taken off the words as the shell would, without running anything, and an answer is escaped unless the word
+        // being typed opened a quote.
         private const string Bash = @"# bash completion for ::NAME::. Add this line to ~/.bashrc:
 #   source <(::NAME:: completion bash)
+::FUNCTION::_word() {
+    local word=""$1""
+    case ""$word"" in
+        \'*) word=""${word#\'}""; word=""${word%\'}"" ;;
+        \""*) word=""${word#\""}""; word=""${word%\""}"" ;;
+        *) word=""${word//\\/}"" ;;
+    esac
+    printf '%s' ""$word""
+}
 ::FUNCTION::() {
     local i word
     local -a words=()
@@ -65,19 +76,21 @@ namespace ConsoleMonster.Commands {
             words+=(""$word"")
         fi
     done
-    local current=""${words[${#words[@]}-1]}"" line
+    local typed=""${words[${#words[@]}-1]}"" current line
+    for ((i = 0; i < ${#words[@]}; i++)); do words[i]=""$(::FUNCTION::_word ""${words[i]}"")""; done
+    current=""${words[${#words[@]}-1]}""
     COMPREPLY=()
     # Line by line, so an answer such as server[1] is never matched against file names.
     while IFS= read -r line; do
         line=""${line%%$'\t'*}""
         [[ -z ""$line"" ]] && continue
         [[ ""$current"" == *=* ]] && line=""${line#""${current%%=*}=""}""
+        [[ ""$typed"" == [\'\""]* ]] || printf -v line '%q' ""$line""
         COMPREPLY+=(""$line"")
     done < <(::EXE:: __complete ""${words[@]}"" 2>/dev/null)
 }
 complete -o default -F ::FUNCTION:: ::NAME::
 ";
-
         private const string Zsh = @"#compdef ::NAME::
 # zsh completion for ::NAME::. Add this line to ~/.zshrc, after compinit:
 #   source <(::NAME:: completion zsh)
@@ -127,7 +140,13 @@ Register-ArgumentCompleter -Native -CommandName ::EXE::, ::EXEFILE:: -ScriptBloc
         if ($element.Extent.EndOffset -ge $cursorPosition) { break }
         if ($element -is [System.Management.Automation.Language.StringConstantExpressionAst] -or $element -is [System.Management.Automation.Language.ExpandableStringExpressionAst]) { $element.Value } else { $element.Extent.Text }
     })
-    $current = $wordToComplete -replace '^[''""]', ''
+    # PowerShell hands over a quoted word with its quotes, closing one it adds itself.
+    $current = $wordToComplete
+    if ($current.Length -gt 0 -and ($current[0] -eq [char]39 -or $current[0] -eq [char]34)) {
+        $quote = $current[0]
+        $current = $current.Substring(1)
+        if ($current.EndsWith([string]$quote)) { $current = $current.Substring(0, $current.Length - 1) }
+    }
     $words += $(if ($current -eq '') { '""""' } else { $current })
     & ::EXE:: __complete @words 2>$null | ForEach-Object {
         $label, $description = $_ -split ""`t"", 2

@@ -242,13 +242,14 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
                     + "dnscheck() { printf '%s\\n' \"$@\" > \"" + folder + "/asked\"; printf -- '--mode=thorough\\tLook everywhere\\n--mode=server[1]\\n'; }\n"
                     + "COMP_WORDS=(dnscheck scan --mode = th); COMP_CWORD=4; _dnscheck_complete; printf '%s\\n' \"${COMPREPLY[@]}\"\n");
                 // A file the second answer would match as a pattern; the answer must stay as written.
-                File.WriteAllText(Path.Combine(folder, "server1"), string.Empty);
+                File.WriteAllText(Path.Combine(folder, "--mode=server1"), string.Empty);
                 var start = new System.Diagnostics.ProcessStartInfo("bash", "--norc --noprofile \"" + script + "\"") { RedirectStandardOutput = true, UseShellExecute = false, WorkingDirectory = folder };
                 using var process = System.Diagnostics.Process.Start(start)!;
                 string offered = process.StandardOutput.ReadToEnd();
                 process.WaitForExit();
 
-                Assert.Equal("thorough\nserver[1]\n", offered);
+                // Escaped for the command line, so accepting it keeps it one word.
+                Assert.Equal("thorough\nserver\\[1\\]\n", offered);
                 Assert.Equal("__complete\nscan\n--mode=th\n", File.ReadAllText(Path.Combine(folder, "asked")));
             } finally {
                 Directory.Delete(folder, true);
@@ -266,6 +267,19 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
 
             Assert.Equal("@missing-seen\n", run.Out.ToString());
             Assert.Equal(string.Empty, run.Error.ToString());
+        }
+
+        [Fact]
+        public void CompletionDoesNotReadAResponseFileEarlierOnTheLine() {
+            string file = Path.Combine(Path.GetTempPath(), "cm-response-" + Guid.NewGuid().ToString("N") + ".rsp");
+            File.WriteAllText(file, "--force");
+            try {
+                var app = new CommandApp("tool") { new Command("load") { new Option<bool>("--force") } };
+
+                Assert.Contains("--force", app.Complete(new[] { "load", "@" + file, "--" }).Select(c => c.Label));
+            } finally {
+                File.Delete(file);
+            }
         }
     }
 }

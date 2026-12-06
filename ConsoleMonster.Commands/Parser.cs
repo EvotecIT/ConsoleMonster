@@ -14,9 +14,12 @@ namespace ConsoleMonster.Commands {
     internal sealed class Parser {
         private readonly CommandApp _app;
         private readonly StringComparison _comparison;
+        private readonly bool _asTyped;
 
-        internal Parser(CommandApp app) {
+        // asTyped reads the words without response-file expansion, as completion sees them on the command line.
+        internal Parser(CommandApp app, bool asTyped = false) {
             _app = app;
+            _asTyped = asTyped;
             _comparison = app.IgnoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         }
 
@@ -94,7 +97,7 @@ namespace ConsoleMonster.Commands {
         internal Reading Read(IReadOnlyList<string> arguments) {
             var reading = new Reading { Command = _app };
             // A completion request carries the words as typed: the last one may be an unfinished "@file".
-            if (_app.ShellCompletion && arguments.Count > 0 && arguments[0] == CompletionScripts.Directive) {
+            if (_asTyped || (_app.ShellCompletion && arguments.Count > 0 && arguments[0] == CompletionScripts.Directive)) {
                 reading.Tokens.AddRange(arguments);
             } else {
                 Expand(arguments, reading);

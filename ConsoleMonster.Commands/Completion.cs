@@ -46,9 +46,10 @@ namespace ConsoleMonster.Commands {
         internal static IReadOnlyList<CompletionItem> Complete(CommandApp app, IReadOnlyList<string> arguments) {
             string word = arguments.Count == 0 ? string.Empty : arguments[arguments.Count - 1];
             List<string> before = arguments.Take(Math.Max(0, arguments.Count - 1)).ToList();
-            var parser = new Parser(app);
+            // The suggestions follow the line as typed: an "@file" word is not read.
+            var parser = new Parser(app, asTyped: true);
             Parser.Reading reading = parser.Read(before);
-            ParseResult result = app.Parse(before);
+            ParseResult result = parser.Parse(before);
             var context = new CompletionContext(result, word);
             StringComparison comparison = StringComparison.OrdinalIgnoreCase;
             var items = new List<CompletionItem>();
