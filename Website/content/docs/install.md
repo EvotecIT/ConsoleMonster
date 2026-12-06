@@ -115,7 +115,7 @@ The package targets netstandard2.0, net472, net8.0 and net10.0 and has no packag
 
 ## The prompt in other shells
 
-`cmon` draws the [ConsoleMonster prompt](/docs/prompt/) in bash, zsh, fish, nushell and cmd. Download the archive for your platform from the [latest release](https://github.com/EvotecIT/ConsoleMonster/releases/latest) and put `cmon` on your `PATH`, or install it as a .NET tool:
+`cmon` draws the [ConsoleMonster prompt](/docs/prompt/) in bash, zsh, fish, nushell and cmd. Download the archive for your platform from the [latest release](https://github.com/EvotecIT/ConsoleMonster/releases/latest) (releases after 3.2.0 have them) and put `cmon` on your `PATH`, or install it as a .NET tool:
 
 ```terminal
 dotnet tool install --global ConsoleMonster.Cmon

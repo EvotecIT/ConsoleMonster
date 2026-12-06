@@ -17,6 +17,6 @@ Then add the line for your shell to its profile:
 | fish | `~/.config/fish/config.fish` | `cmon init fish \| source` |
 
 `cmon init nu` and `cmon init cmd` write the scripts for nushell and Clink. The .NET tool installs with the .NET 8 SDK or later. The
-archives on each GitHub release (zip for Windows, tar.gz for Linux and macOS) hold a native executable that starts faster and needs no .NET at all.
+archives on each GitHub release after 3.2.0 (zip for Windows, tar.gz for Linux and macOS) hold a native executable that starts faster and needs no .NET at all.
 
 [Shell prompt](https://consolemonster.dev/docs/prompt/#other-shells) has the details.
