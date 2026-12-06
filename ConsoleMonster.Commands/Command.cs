@@ -150,6 +150,10 @@ namespace ConsoleMonster.Commands {
             _commands.Add(command);
         }
 
+        internal void RemoveCommand(Command command) {
+            if (_commands.Remove(command)) { command.Parent = null; }
+        }
+
         private void EnsureFreeCommandName(string name, Command command) {
             if (_commands.Any(existing => existing != command && (string.Equals(existing.Name, name, StringComparison.OrdinalIgnoreCase)
                 || existing._aliases.Contains(name, StringComparer.OrdinalIgnoreCase)))) {

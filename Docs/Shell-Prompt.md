@@ -121,6 +121,8 @@ The shell passes the last exit code, the command's duration, the number of backg
 
 Each prompt is a new process, so asynchronous segments such as Git and the toolchains run together and wait up to 400 ms each, unless their `BudgetMilliseconds` option sets another limit. A segment that misses its budget is left out of that prompt. `cmon prompt --explain` lists each segment's value and how long it took, on standard error. Command hints need PowerShell's editor and are not shown in other shells.
 
+`cmon completion bash` (or `zsh`, `fish`, `pwsh`) writes a script that completes cmon's own commands, options and shell names. Load it the same way as the init script, for example `source <(cmon completion bash)`.
+
 ## Editing and terminal integration
 
 An empty transient list keeps only the input marker after Enter. Pass `-Transient $null` to disable transient prompts. Supported PSReadLine versions chain the existing key handlers. Older editors keep the full prompt and omit contextual hints. Plain and accessible modes keep editing undisturbed. Use `-ShellIntegration:$false` to disable terminal prompt marks and directory notifications.

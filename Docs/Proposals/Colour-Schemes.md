@@ -1,7 +1,8 @@
 # Proposal: colour schemes as the source of themes
 
 Status: PRs 1 and 2 implement the checker, scheme derivation, accessible variants, terminal palette and version 3 imports.
-PR 3's library catalogue, named settings, pairing and named BaseScheme references are implemented; picker groups and the site gallery remain. This design replaces "A theme that follows the terminal", "Importing colour schemes" and the scheme parts of
+PR 3 is implemented as well: the library catalogue, named settings, pairing, named BaseScheme references, the picker's
+groups and the site's [colour schemes](https://consolemonster.dev/docs/colour-schemes/) page. This design replaces "A theme that follows the terminal", "Importing colour schemes" and the scheme parts of
 "Checking a theme" in [Settings-And-Themes.md](Settings-And-Themes.md) with one design, and adds a curated catalogue.
 
 ## Why

@@ -1414,6 +1414,23 @@ returns the same topic for other renderers. Options show their groups, defaults 
 returns completions for the word being typed: subcommands, option names, listed values and each value's own
 `Completions`.
 
+Set `ShellCompletion = true` and the tool gets a `completion` command that writes a completion script for bash, zsh,
+fish or PowerShell. Users add one line to their shell's profile, and Tab then completes subcommands, options and values
+in that shell, with each one's description where the shell shows it:
+
+```bash
+source <(dnscheck completion bash)                          # ~/.bashrc
+source <(dnscheck completion zsh)                           # ~/.zshrc, after compinit
+dnscheck completion fish | source                           # ~/.config/fish/config.fish
+```
+
+```powershell
+dnscheck completion pwsh | Out-String | Invoke-Expression    # $PROFILE
+```
+
+The scripts call the tool by name, so it must be on the path. `CompletionScript(shell)` returns the same script for a
+tool that installs it another way.
+
 For settings classes, `CommandBinding<TSettings>` declares options that read their defaults from a new instance and
 assign the parsed value back, so a command's action receives a filled settings object.
 

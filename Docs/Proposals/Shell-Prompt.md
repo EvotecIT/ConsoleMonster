@@ -1,7 +1,8 @@
 # Proposal: a shell prompt people don't need a second tool for
 
-Status: phase 1 (PowerShell) and phase 2 (prompt themes) have shipped; [Shell prompt](../Shell-Prompt.md) documents
-them. The placeholder syntax from phase 2 is still deferred. Phases 3 and 4 have not started.
+Status: phases 1 to 3 have shipped: the PowerShell prompt, prompt themes, and `cmon` for bash, zsh, fish, nushell and
+cmd. [Shell prompt](../Shell-Prompt.md) documents them. The placeholder syntax from phase 2 stays deferred until a real
+configuration needs it, and phase 4 has not started.
 
 ## Why
 

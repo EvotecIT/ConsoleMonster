@@ -1,8 +1,8 @@
 # Proposal: a design pass for data, hierarchy and layout
 
-Status: implemented; visual review pending. Sections 1–7 are implemented in the library and gallery. Their current
-rules live in [Design-System.md](../Design-System.md), under Hierarchy, Bars, Charts and Layout. This proposal records
-the agreed scope. The contact sheet and running gallery await Przemek's review before merge.
+Status: implemented. Sections 1–7 are in the library and the gallery. Their current rules live in
+[Design-System.md](../Design-System.md), under Hierarchy, Bars, Charts and Layout, and the website gallery shows every
+demo drawn by them. This proposal records the agreed scope.
 
 ## Principles
 

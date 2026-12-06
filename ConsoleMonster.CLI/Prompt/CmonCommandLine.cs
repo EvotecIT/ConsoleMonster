@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using ConsoleMonster.Commands;
 using ConsoleMonster.Output;
 
@@ -13,13 +15,15 @@ namespace ConsoleMonster.CLI.Prompt {
             Description = "The shell that shows the prompt, which decides how the text is escaped: plain, bash, zsh, fish, nu or cmd.",
             ValueName = "name",
             Parser = PromptRequest.ParseShell,
-            DefaultValue = PromptShell.Plain
+            DefaultValue = PromptShell.Plain,
+            Completions = _ => Names("plain", "bash", "zsh", "fish", "nu", "cmd")
         };
         private readonly Option<PromptPart> _part = new Option<PromptPart>("--part") {
             Description = "Which part to write: full, left, right, or split for both sides separated by U+001F.",
             ValueName = "part",
             Parser = PromptRequest.Choice<PromptPart>,
-            DefaultValue = PromptPart.Full
+            DefaultValue = PromptPart.Full,
+            Completions = _ => Names("full", "left", "right", "split")
         };
         private readonly Option<int?> _status = new Option<int?>("--status") {
             Description = "The exit status of the last command.",
@@ -70,8 +74,11 @@ namespace ConsoleMonster.CLI.Prompt {
                 PromptShell shell = PromptRequest.ParseShell(text);
                 if (shell == PromptShell.Plain) { throw new FormatException("'" + text + "' is not one of: bash, zsh, fish, nu, cmd."); }
                 return shell;
-            }
+            },
+            Completions = _ => Names("bash", "zsh", "fish", "nu", "cmd")
         };
+
+        private static IEnumerable<CompletionItem> Names(params string[] names) => names.Select(name => new CompletionItem(name));
         private readonly Option<string?> _initConfig = new Option<string?>("--config") {
             Description = "A prompt theme file for the script to use.",
             ValueName = "file.prompt.json",
@@ -107,6 +114,7 @@ namespace ConsoleMonster.CLI.Prompt {
 
             App = new CommandApp("cmon", "The ConsoleMonster prompt for bash, zsh, fish, nushell and cmd.") { Prompt, Init };
             App.Version = CmonApp.Version;
+            App.ShellCompletion = true;
             // A prompt runs before every command line: it must not read files named by @ or stop on Ctrl+C.
             App.ResponseFiles = false;
             App.HandleCancelKey = false;

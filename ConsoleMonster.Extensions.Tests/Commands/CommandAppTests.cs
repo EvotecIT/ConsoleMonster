@@ -198,5 +198,59 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
             Assert.Equal(("Arguments", "<domain>", "The domain to check.", true), (topic.CommandLine.ValuesHeading, domain.Name, domain.Description, domain.Required));
             Assert.Equal("Seen scan", topic.Notes.Single());
         }
+
+        [Fact]
+        public async Task ShellCompletionAnswersTheScriptsAndWritesEachShellsScript() {
+            var (app, _, run) = Tool();
+
+            Assert.Equal(ExitCode.Usage, await app.RunAsync(new[] { "__complete", "sc" }));
+            app.ShellCompletion = true;
+            run.Out.GetStringBuilder().Clear();
+
+            Assert.Equal(ExitCode.Success, await app.RunAsync(new[] { "__complete", "scan", "x", "--m" }));
+            Assert.Equal("--mode\tHow hard to look.\n", run.Out.ToString());
+            run.Out.GetStringBuilder().Clear();
+            Assert.Equal(ExitCode.Success, await app.RunAsync(new[] { "__complete", "co" }));
+            Assert.Equal("completion\tWrites the script that completes this command's names and values in a shell.\n", run.Out.ToString());
+
+            foreach ((string shell, string registers) in new[] {
+                ("bash", "complete -o default -F _dnscheck_complete dnscheck"),
+                ("zsh", "compdef _dnscheck_complete dnscheck"),
+                ("fish", "complete -c dnscheck -f -a '(_dnscheck_complete)'"),
+                ("pwsh", "Register-ArgumentCompleter -Native -CommandName 'dnscheck', 'dnscheck.exe'") }) {
+                run.Out.GetStringBuilder().Clear();
+                Assert.Equal(ExitCode.Success, await app.RunAsync(new[] { "completion", shell }));
+                Assert.Contains(registers, run.Out.ToString());
+                Assert.Contains("__complete", run.Out.ToString());
+                Assert.DoesNotContain("\r", run.Out.ToString());
+            }
+
+            app.ShellCompletion = false;
+            Assert.Equal(new[] { "scan" }, app.Subcommands.Where(c => !c.Hidden).Select(c => c.Name));
+        }
+
+        [Fact]
+        public void BashCompletionJoinsAnOptionValueSplitAtTheEqualsSign() {
+            if (System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows)) { return; }
+            var (app, _, _) = Tool();
+            string folder = Path.Combine(Path.GetTempPath(), "cm-completion-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try {
+                string script = Path.Combine(folder, "test.bash");
+                // A stand-in for the program records what the script asked and answers like "__complete" does.
+                File.WriteAllText(script, app.CompletionScript(CompletionShell.Bash) + "\n"
+                    + "dnscheck() { printf '%s\\n' \"$@\" > \"" + folder + "/asked\"; printf -- '--mode=thorough\\tLook everywhere\\n'; }\n"
+                    + "COMP_WORDS=(dnscheck scan --mode = th); COMP_CWORD=4; _dnscheck_complete; printf '%s\\n' \"${COMPREPLY[@]}\"\n");
+                var start = new System.Diagnostics.ProcessStartInfo("bash", "--norc --noprofile \"" + script + "\"") { RedirectStandardOutput = true, UseShellExecute = false };
+                using var process = System.Diagnostics.Process.Start(start)!;
+                string offered = process.StandardOutput.ReadToEnd();
+                process.WaitForExit();
+
+                Assert.Equal("thorough\n", offered);
+                Assert.Equal("__complete\nscan\n--mode=th\n", File.ReadAllText(Path.Combine(folder, "asked")));
+            } finally {
+                Directory.Delete(folder, true);
+            }
+        }
     }
 }

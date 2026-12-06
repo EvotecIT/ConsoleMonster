@@ -1,0 +1,137 @@
+using System;
+using System.Linq;
+using System.Text;
+
+namespace ConsoleMonster.Commands {
+    /// <summary>A shell that <see cref="CommandApp.CompletionScript"/> writes a completion script for.</summary>
+    public enum CompletionShell {
+        /// <summary>bash 4 or later.</summary>
+        Bash,
+        /// <summary>zsh, with the completion system loaded (<c>compinit</c>).</summary>
+        Zsh,
+        /// <summary>fish 3 or later.</summary>
+        Fish,
+        /// <summary>PowerShell: Windows PowerShell 5.1 and PowerShell 7.</summary>
+        Pwsh
+    }
+
+    // Each script hands the words typed so far to "<app> __complete" and offers what comes back: one suggestion a line,
+    // with an optional tab and description.
+    internal static class CompletionScripts {
+        internal const string Directive = "__complete";
+
+        internal static string Script(CompletionShell shell, string executable) {
+            string function = "_" + new string(executable.Select(c => char.IsLetterOrDigit(c) ? c : '_').ToArray()) + "_complete";
+            string template = shell switch {
+                CompletionShell.Bash => Bash,
+                CompletionShell.Zsh => Zsh,
+                CompletionShell.Fish => Fish,
+                CompletionShell.Pwsh => Pwsh,
+                _ => throw new ArgumentOutOfRangeException(nameof(shell))
+            };
+            string quoted = shell == CompletionShell.Pwsh ? PowerShellQuote(executable) : PosixQuote(executable);
+            return template.Replace("::FUNCTION::", function).Replace("::EXEFILE::", shell == CompletionShell.Pwsh ? PowerShellQuote(executable + ".exe") : string.Empty).Replace("::EXE::", quoted).Replace("::NAME::", executable).Replace("\r\n", "\n");
+        }
+
+        internal static string Lines(System.Collections.Generic.IEnumerable<CompletionItem> items) {
+            var text = new StringBuilder();
+            foreach (CompletionItem item in items) {
+                text.Append(OneLine(item.Label));
+                string? description = item.Documentation ?? item.Detail;
+                if (!string.IsNullOrEmpty(description)) { text.Append('\t').Append(OneLine(description!)); }
+                text.Append('\n');
+            }
+            return text.ToString();
+        }
+
+        private static string OneLine(string text) => text.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
+
+        private static string PosixQuote(string text) => "'" + text.Replace("'", "'\\''") + "'";
+
+        private static string PowerShellQuote(string text) => "'" + text.Replace("'", "''") + "'";
+
+        // bash splits "--format=json" at the "=", so the words are joined again before asking, and the part before the
+        // "=" is taken off the answers because readline replaces only the text after it.
+        private const string Bash = @"# bash completion for ::NAME::. Add this line to ~/.bashrc:
+#   source <(::NAME:: completion bash)
+::FUNCTION::() {
+    local i word
+    local -a words=()
+    for ((i = 1; i <= COMP_CWORD; i++)); do
+        word=""${COMP_WORDS[i]}""
+        if (( ${#words[@]} > 0 )) && [[ ""$word"" == ""="" || ""${COMP_WORDS[i-1]}"" == ""="" ]]; then
+            words[${#words[@]}-1]+=""$word""
+        else
+            words+=(""$word"")
+        fi
+    done
+    local current=""${words[${#words[@]}-1]}""
+    local IFS=$'\n'
+    COMPREPLY=($(::EXE:: __complete ""${words[@]}"" 2>/dev/null | cut -f1))
+    if [[ ""$current"" == *=* ]]; then
+        COMPREPLY=(""${COMPREPLY[@]#""${current%%=*}=""}"")
+    fi
+}
+complete -o default -F ::FUNCTION:: ::NAME::
+";
+
+        private const string Zsh = @"#compdef ::NAME::
+# zsh completion for ::NAME::. Add this line to ~/.zshrc, after compinit:
+#   source <(::NAME:: completion zsh)
+::FUNCTION::() {
+    local -a candidates
+    local line label
+    while IFS= read -r line; do
+        [[ -z ""$line"" ]] && continue
+        label=""${line%%$'\t'*}""
+        if [[ ""$line"" == *$'\t'* ]]; then
+            candidates+=(""${label//:/\\:}:${line#*$'\t'}"")
+        else
+            candidates+=(""${label//:/\\:}"")
+        fi
+    done < <(::EXE:: __complete ""${(@)words[2,CURRENT]}"" 2>/dev/null)
+    if (( ${#candidates} )); then
+        _describe -t values '::NAME::' candidates
+    else
+        _files
+    fi
+}
+compdef ::FUNCTION:: ::NAME::
+";
+
+        private const string Fish = @"# fish completion for ::NAME::. Add this line to ~/.config/fish/config.fish:
+#   ::NAME:: completion fish | source
+function ::FUNCTION::
+    set -l words (commandline -opc)
+    set -e words[1]
+    ::EXE:: __complete $words (commandline -ct) 2>/dev/null
+end
+complete -c ::NAME:: -f -a '(::FUNCTION::)'
+complete -c ::NAME:: -n 'not ::FUNCTION:: | string length -q' -F
+";
+
+        // Windows PowerShell drops an empty argument, so the word being started is passed as "" with legacy argument
+        // passing, which every version turns into an empty argument.
+        private const string Pwsh = @"# PowerShell completion for ::NAME::. Add this line to $PROFILE:
+#   ::NAME:: completion pwsh | Out-String | Invoke-Expression
+Register-ArgumentCompleter -Native -CommandName ::EXE::, ::EXEFILE:: -ScriptBlock {
+    param($wordToComplete, $commandAst, $cursorPosition)
+    $PSNativeCommandArgumentPassing = 'Legacy'
+    $words = @(foreach ($element in @($commandAst.CommandElements | Select-Object -Skip 1)) {
+        if ($element.Extent.StartOffset -ge $cursorPosition) { break }
+        $text = $element.Extent.Text
+        if ($element.Extent.EndOffset -gt $cursorPosition) { $text = $text.Substring(0, $cursorPosition - $element.Extent.StartOffset) }
+        $text
+    })
+    if ($wordToComplete -eq '') { $words += '""""' }
+    & ::EXE:: __complete @words 2>$null | ForEach-Object {
+        $label, $description = $_ -split ""`t"", 2
+        if (-not $label) { return }
+        $text = if ($label -match '\s') { ""'"" + ($label -replace ""'"", ""''"") + ""'"" } else { $label }
+        $type = if ($label.StartsWith('-')) { 'ParameterName' } else { 'ParameterValue' }
+        [System.Management.Automation.CompletionResult]::new($text, $label, $type, $(if ($description) { $description } else { $label }))
+    }
+}
+";
+    }
+}
