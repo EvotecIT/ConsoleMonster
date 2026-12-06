@@ -50,10 +50,10 @@ namespace ConsoleMonster.Commands {
 
         private static string PowerShellQuote(string text) => "'" + text.Replace("'", "''") + "'";
 
-        // bash splits "--format=json" and "--format:json" at the "=" or ":", so the words are joined again before asking,
-        // and the part up to the separator is taken off the answers because readline replaces only the text after it. Quotes and backslashes are
-        // taken off the words as the shell would, without running anything, and an answer is escaped unless the word
-        // being typed opened a quote.
+        // bash splits "--format=json" and "host:port" at the "=" or ":", so fragments that touch on the command line
+        // are joined again before asking, and the part before the last fragment is taken off the answers because
+        // readline replaces only that fragment. Quotes and backslashes are taken off the words as the shell would,
+        // without running anything, and an answer is escaped unless the word being typed opened a quote.
         private const string Bash = @"# bash completion for ::NAME::. Add this line to ~/.bashrc:
 #   source <(::NAME:: completion bash)
 ::FUNCTION::_word() {
@@ -68,32 +68,36 @@ namespace ConsoleMonster.Commands {
     printf '%s' ""$word""
 }
 ::FUNCTION::() {
-    local i word joined=0 sep=
-    local -a words=()
-    for ((i = 1; i <= COMP_CWORD; i++)); do
+    # bash breaks a word at ""="" and "":"", so fragments that touch on the command line are joined again.
+    local i word at rest pos=0 end=-1 tail=""""
+    local -a words=() parts=()
+    for ((i = 0; i <= COMP_CWORD; i++)); do
         word=""${COMP_WORDS[i]}""
-        if (( joined == 1 )) && [[ ""${COMP_WORDS[i-1]}"" == [=:] ]]; then
+        rest=""${COMP_LINE:pos}""
+        if [[ -z ""$word"" ]]; then at=${#COMP_LINE}; else rest=""${rest%%""$word""*}""; at=$((pos + ${#rest})); fi
+        if (( i > 1 && at == end )) && [[ ""$word"" == [=:] || ""${COMP_WORDS[i-1]}"" == [=:] ]]; then
             words[${#words[@]}-1]+=""$word""
-            joined=2
-        elif (( ${#words[@]} > 0 )) && [[ ""$word"" == [=:] ]] && [[ ""${words[${#words[@]}-1]}"" == -* || ""${words[${#words[@]}-1]}"" == [\'\""]-* ]]; then
-            words[${#words[@]}-1]+=""$word""
-            joined=1
-            sep=""$word""
-        else
+            parts[${#parts[@]}-1]+=1
+        elif (( i > 0 )); then
             words+=(""$word"")
-            joined=0
+            parts+=(1)
         fi
+        pos=$((at + ${#word})); end=$pos
     done
-    local typed=""${words[${#words[@]}-1]}"" current line
+    # readline replaces only the last fragment, or nothing after a separator, so the joined part before it is
+    # taken off each answer.
+    local joined=$(( ${parts[${#parts[@]}-1]} > 1 ))
+    [[ ""${COMP_WORDS[COMP_CWORD]}"" == [=:] ]] || tail=""$(::FUNCTION::_word ""${COMP_WORDS[COMP_CWORD]}"")""
+    local typed=""${words[${#words[@]}-1]}"" current line prefix
     for ((i = 0; i < ${#words[@]}; i++)); do words[i]=""$(::FUNCTION::_word ""${words[i]}"")""; done
     current=""${words[${#words[@]}-1]}""
+    prefix=""${current%""$tail""}""
     COMPREPLY=()
     # Line by line, so an answer such as server[1] is never matched against file names.
     while IFS= read -r line; do
         line=""${line%%$'\t'*}""
         [[ -z ""$line"" ]] && continue
-        # readline replaces only the text after the ""="" or "":"" it split the word at.
-        (( joined )) && line=""${line#""${current%%""$sep""*}$sep""}""
+        (( joined )) && line=""${line#""$prefix""}""
         [[ ""$typed"" == [\'\""]* ]] || printf -v line '%q' ""$line""
         COMPREPLY+=(""$line"")
     done < <(::EXE:: __complete ""${words[@]}"" 2>/dev/null)

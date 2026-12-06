@@ -240,10 +240,13 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
                 // A stand-in for the program records what the script asked and answers like "__complete" does.
                 File.WriteAllText(script, app.CompletionScript(CompletionShell.Bash) + "\n"
                     + "dnscheck() { printf '%s\\n' \"$@\" > \"" + folder + "/asked\"; printf -- '--mode=thorough\\tLook everywhere\\n--mode=server[1]\\n'; }\n"
-                    + "COMP_WORDS=(dnscheck scan --mode = th); COMP_CWORD=4; _dnscheck_complete; printf '%s\\n' \"${COMPREPLY[@]}\"\n"
-                    // The same option split at a colon.
+                    + "complete_line() { COMP_LINE=\"$1\"; COMP_POINT=${#1}; shift; COMP_WORDS=(\"$@\"); COMP_CWORD=$(($# - 1)); _dnscheck_complete; printf '%s\\n' \"${COMPREPLY[@]}\"; }\n"
+                    + "complete_line 'dnscheck scan --mode=th' dnscheck scan --mode = th\n"
+                    // The same option split at a colon, and a value with a colon of its own.
                     + "dnscheck() { printf -- '--mode:thorough\\n'; }\n"
-                    + "COMP_WORDS=(dnscheck scan --mode : th); COMP_CWORD=4; _dnscheck_complete; printf '%s\\n' \"${COMPREPLY[@]}\"\n");
+                    + "complete_line 'dnscheck scan --mode:th' dnscheck scan --mode : th\n"
+                    + "dnscheck() { printf -- 'server:8080\\n'; }\n"
+                    + "complete_line 'dnscheck scan server:80' dnscheck scan server : 80\n");
                 // A file the second answer would match as a pattern; the answer must stay as written.
                 File.WriteAllText(Path.Combine(folder, "--mode=server1"), string.Empty);
                 var start = new System.Diagnostics.ProcessStartInfo("bash", "--norc --noprofile \"" + script + "\"") { RedirectStandardOutput = true, UseShellExecute = false, WorkingDirectory = folder };
@@ -252,7 +255,7 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
                 process.WaitForExit();
 
                 // Escaped for the command line, so accepting it keeps it one word.
-                Assert.Equal("thorough\nserver\\[1\\]\nthorough\n", offered);
+                Assert.Equal("thorough\nserver\\[1\\]\nthorough\n8080\n", offered);
                 Assert.Equal("__complete\nscan\n--mode=th\n", File.ReadAllText(Path.Combine(folder, "asked")));
             } finally {
                 Directory.Delete(folder, true);
