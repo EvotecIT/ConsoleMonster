@@ -9,7 +9,7 @@ card: settings-summary-80
 
 A key and value list aligns the keys in a column and the values beside them. Use it for the header of a report, the settings a script runs with, or a summary of what it changed.
 
-{{< cm-frame ids="settings-summary-80" caption="A deployment summary in a panel at 80 columns, with the script that drew it." >}}
+{{< cm-try key="settings-summary" ids="settings-summary-80" project="DeploymentSummary" caption="A deployment summary in a panel at 80 columns." >}}
 
 - `-InputObject` takes an ordered hashtable of plain pairs. `-Content` adds objects with `Key`, `Value` and optionally `Status`, which puts a status mark before the value. Both can be used together, in that order.
 - A value can use markup when its object has `Markup = $true`, for example `'1.4 [muted]→[/] [bold]2.0[/]'`.

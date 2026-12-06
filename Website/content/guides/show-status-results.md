@@ -9,7 +9,7 @@ card: status-results-80
 
 A status list prints one line per result: the symbol and colour of its status, the name, then a detail in a muted column. Use it for checks, build steps or anything else that ends in pass, warn or fail.
 
-{{< cm-frame ids="status-results-80" caption="Five invented checks at 80 columns, with the script that printed them." >}}
+{{< cm-try key="status-results" ids="status-results-80" project="StatusResults" caption="Five invented checks at 80 columns." >}}
 
 - In PowerShell each item needs `Label` and `Status`, and may have `Detail`. Map your own property names with a `ForEach-Object`, as above, or pass an ordered hashtable of `name = status` with `-InputObject`.
 - The statuses include `Pass`, `Warn`, `Fail`, `Skip`, `Info`, `Running` and `Pending`, in any letter case. Each has its own symbol, so the list still reads in a terminal without colour.

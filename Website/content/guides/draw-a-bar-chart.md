@@ -9,7 +9,7 @@ card: bar-chart-80
 
 A bar chart puts one bar per value beside its label, with the value on the right. Set a maximum to draw each bar as a share of it, and thresholds to colour the bars that cross them.
 
-{{< cm-frame ids="bar-chart-80" caption="Disk use for five invented servers at 80 columns, with the script that drew it." >}}
+{{< cm-try key="bar-chart" ids="bar-chart-80" project="DiskChart" caption="Disk use for five invented servers at 80 columns." >}}
 
 - `-Property` names the numeric property and `-Label` the one that names each bar. An ordered hashtable of `label = value` works too, with `-InputObject`.
 - Without `-Maximum` the longest bar fills the width. With it, `100` with `-Unit '%'` reads as a percentage of capacity.
