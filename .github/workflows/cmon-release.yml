@@ -16,8 +16,9 @@ on:
       - 'Build/New-CmonWingetManifest.ps1'
       - '.github/workflows/cmon-release.yml'
 
+# Runs for the same release wait for each other, so the checksums always describe the archives beside them.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.event.release.tag_name || inputs.tag }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -118,7 +119,9 @@ jobs:
         run: |
           $version = (Get-ChildItem files/cmon-*-win-x64.zip).Name -replace '^cmon-(.+)-win-x64\.zip$', '$1'
           Push-Location files
-          sha256sum * | Set-Content -Path ../cmon-SHA256SUMS.txt
+          $archives = (Get-ChildItem -File).Name | Sort-Object
+          sha256sum $archives | Set-Content -Path ../cmon-SHA256SUMS.txt
+          if ($LASTEXITCODE -ne 0) { throw "sha256sum exited with $LASTEXITCODE" }
           Pop-Location
           Move-Item cmon-SHA256SUMS.txt files/
           ./Build/New-CmonWingetManifest.ps1 -Version $version -Folder files -Tag "ConsoleMonster-v$version" -OutputPath winget

@@ -16,7 +16,7 @@ Then add the line for your shell to its profile:
 | zsh | `~/.zshrc` | `eval "$(cmon init zsh)"` |
 | fish | `~/.config/fish/config.fish` | `cmon init fish \| source` |
 
-`cmon init nu` and `cmon init cmd` write the scripts for nushell and Clink. The .NET tool needs .NET 8 or later. The
-zip files on each GitHub release hold a native executable that starts faster and needs no .NET at all.
+`cmon init nu` and `cmon init cmd` write the scripts for nushell and Clink. The .NET tool installs with the .NET 8 SDK or later. The
+archives on each GitHub release (zip for Windows, tar.gz for Linux and macOS) hold a native executable that starts faster and needs no .NET at all.
 
 [Shell prompt](https://consolemonster.dev/docs/prompt/#other-shells) has the details.

@@ -88,6 +88,7 @@ ManifestVersion: $manifestVersion
 "@
 }
 
+$OutputPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)
 $target = Join-Path $OutputPath "manifests/e/EvotecIT/ConsoleMonster/Cmon/$Version"
 New-Item -ItemType Directory -Path $target -Force | Out-Null
 foreach ($entry in $files.GetEnumerator()) {
