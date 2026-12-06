@@ -42,7 +42,8 @@ values (`--mode <fast|thorough>`), and examples. `dnscheck scan example.org --dp
 - `AcceptOnly`, `Validate` per value and `Command.Validate` for rules across options.
 - `ValueSource` for values from a configuration file, `Use` for middleware, `ExceptionHandler`, Ctrl+C cancellation.
 - Exit codes: 0 success, 1 failure, 2 usage error, 130 cancelled.
-- `Complete(words)` for shell completion and `CommandHelp.CreateTopic` for the help page as data.
+- Shell completion for bash, zsh, fish and PowerShell (`ShellCompletion`, `CompletionScript`), `Complete(words)` for
+  other hosts and `CommandHelp.CreateTopic` for the help page as data.
 - `CommandBinding<TSettings>` for tools that keep their settings in a class.
 
 [Command-line tools](https://consolemonster.dev/docs/commands/) has the full guide, with the help it draws.

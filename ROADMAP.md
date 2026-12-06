@@ -108,9 +108,10 @@ arguments, response files, value sources for configuration files, command-wide c
 codes. TestimoX, ADPlayground and CertNoob are the first products on it. `Docs/Usage.md` (Command-line tools) and
 `ConsoleMonster.Examples.Extensions cli` show it in use.
 
-Next for the package, when a product needs it: completion scripts for PowerShell, bash and zsh, an interactive form for
-values the line left out (the form and its equivalent-command review already exist), and attribute definitions turned
-into code by a source generator. `cmon` moves onto it as well, and later the file manager and PowerForge.
+Completion scripts for bash, zsh, fish and PowerShell come with `ShellCompletion`, and `cmon` uses the package. Next,
+when a product needs it: an interactive form for values the line left out (the form and its equivalent-command review
+already exist), and attribute definitions turned into code by a source generator. The file manager and PowerForge
+follow.
 
 ## Backlog
 

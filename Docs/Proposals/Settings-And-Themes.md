@@ -1,11 +1,14 @@
 # Proposal: one settings model and themes that cover style
 
-Status: the settings core (section 1, without `Get-ConsoleCapability -Explain`), the settings picker (section 2),
+Status: built. The settings core (section 1), the settings picker (section 2),
 the theme style (section 3: `Border`, `Density`, `StatusMarkers` and `Background`) and exports of the theme in use
 (section 5, through `ExportTheme.Current` and `Export-ConsoleFrame`'s default) are built. Compact density covers
 default table padding, panel padding, list gaps and layout tile gaps; explicit spacing stays as authored.
 The checker (section 4), including the picker summary, is implemented through `ThemeCheck.Run` and
-`Test-ConsoleTheme`. `HeaderDecoration` and the terminal palette and import are still proposals. The document
+`Test-ConsoleTheme`. The terminal palette and importing are built through [Colour-Schemes.md](Colour-Schemes.md).
+Two parts were dropped: `Get-ConsoleSetting` already lists every effective setting with its source, so
+`Get-ConsoleCapability` needs no `-Explain`, and a theme file already sets a `Decoration` on the `Header` token, so
+`HeaderDecoration` would be a second way to say the same thing. The document
 describes how a user would set up ConsoleMonster once, see the result while choosing, and keep it in every session
 and every tool built on ConsoleMonster.
 
@@ -92,8 +95,7 @@ From strongest to weakest:
 5. detection and built-in defaults.
 
 Environment variables stay above the file so CI and one-off runs (`CONSOLEMONSTER_COLOR=none`) keep working without
-touching a user's file. `Get-ConsoleCapability -Explain` lists each effective setting and which of the five it came
-from.
+touching a user's file. `Get-ConsoleSetting` lists each effective setting and where it came from.
 
 ### Commands
 
@@ -152,7 +154,6 @@ Schema version 2 adds an optional `Style` section to theme files. Version 1 file
     "Border": "Single",
     "Density": "Compact",
     "StatusMarkers": "Words",
-    "HeaderDecoration": "Underline",
     "Background": "Dark"
   },
   "Tokens": { }
@@ -166,7 +167,6 @@ Schema version 2 adds an optional `Style` section to theme files. Version 1 file
   and larger default gaps shrink by one; explicit spacing stays as authored).
 - `StatusMarkers`: `Symbols` (✓ ✗ ▲, today), `Words` (`[PASS]`, `[FAIL]`, the ASCII forms at any glyph tier) or `Both`.
   Words help screen-reader users and people who find small symbols hard to tell apart.
-- `HeaderDecoration`: how table and section headers are emphasised when the token's decoration is not enough.
 - `Background`: `Dark` or `Light`, the background the theme is made for. Presets set it; a custom theme inherits it
   from `BaseTheme` or states it, and the checker and exports use it to pick a default page background.
 
@@ -262,7 +262,7 @@ Change:
 One PR per phase, each usable on its own:
 
 1. **Settings core.** The file, precedence, `Get-`/`Set-`/`Reset-ConsoleSetting`, `-Save` on `Set-ConsoleTheme` and
-   `Enable-ConsoleFormatting`, `Get-ConsoleCapability -Explain`, the C# `ConsoleSettings` API and the opt-out.
+   `Enable-ConsoleFormatting`, the C# `ConsoleSettings` API and the opt-out.
 2. **Theme v2 and exports.** The `Style` section, `Density` and `StatusMarkers` in the widgets that draw borders,
    spacing and status, and exports that follow the active theme.
 3. **Picker and checker.** `Show-ConsoleSetting` and `Test-ConsoleTheme`.

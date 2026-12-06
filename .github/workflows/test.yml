@@ -426,6 +426,22 @@ jobs:
           ./Artefacts/Cmon/cmon init bash > Artefacts/Cmon/init.bash
           bash -n Artefacts/Cmon/init.bash
           printf 'source Artefacts/Cmon/init.bash\nfalse\nexit\n' | COLUMNS=200 bash --norc -i 2>&1 | grep -F 'FAIL 1'
+      - name: Complete cmon in bash, zsh and fish
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends zsh fish > /dev/null
+          export PATH="$PWD/Artefacts/Cmon:$PATH"
+          for shell in bash zsh fish; do cmon completion $shell > Artefacts/Cmon/completion.$shell; done
+          bash -n Artefacts/Cmon/completion.bash
+          zsh -n Artefacts/Cmon/completion.zsh
+          fish --no-execute Artefacts/Cmon/completion.fish
+          # bash splits "--shell=b" at the equals sign; the script joins it again and offers only the value.
+          bash --norc -c 'source Artefacts/Cmon/completion.bash; COMP_LINE="cmon prompt --shell=b"; COMP_POINT=${#COMP_LINE}; COMP_WORDS=(cmon prompt --shell = b); COMP_CWORD=4; _cmon_complete; [ "${COMPREPLY[*]}" = bash ]'
+          fish --no-config -c 'source Artefacts/Cmon/completion.fish; complete -C "cmon init z"' | grep -x zsh
+          # An empty word being started, and one with an opening quote.
+          fish --no-config -c 'source Artefacts/Cmon/completion.fish; complete -C "cmon init "' | grep -x zsh
+          fish --no-config -c "source Artefacts/Cmon/completion.fish; complete -C \"cmon init 'z\"" | grep -x "'*zsh'*"
+          # A quote inside the word, after an option's equals sign.
+          fish --no-config -c "source Artefacts/Cmon/completion.fish; complete -C \"cmon prompt --shell='b\"" | grep "bash"
 
   pester-linux:
     needs: changes

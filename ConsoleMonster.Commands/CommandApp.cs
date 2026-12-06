@@ -56,6 +56,34 @@ namespace ConsoleMonster.Commands {
         public bool HandleCancelKey { get; set; } = true;
 
         /// <summary>
+        /// Adds a <c>completion</c> command that writes the shell completion script for bash, zsh, fish or PowerShell
+        /// (<see cref="CompletionScript"/>), and answers the <c>__complete</c> calls those scripts make. Off by default.
+        /// </summary>
+        public bool ShellCompletion {
+            get => _completionCommand != null;
+            set {
+                if (value == ShellCompletion) { return; }
+                if (value) {
+                    var shell = new Argument<CompletionShell>("shell") { Description = "The shell: bash, zsh, fish or pwsh." };
+                    var command = new Command("completion", "Writes the script that completes this command's names and values in a shell.") { shell };
+                    command.Examples.Add(new CommandExample("source <(" + Name + " completion bash)", "bash, in ~/.bashrc"));
+                    command.Examples.Add(new CommandExample(Name + " completion pwsh | Out-String | Invoke-Expression", "PowerShell, in $PROFILE"));
+                    command.SetAction(context => {
+                        WriteText(CompletionScript(context.GetValue(shell)));
+                        return ExitCode.Success;
+                    });
+                    Add(command);
+                    _completionCommand = command;
+                } else {
+                    RemoveCommand(_completionCommand!);
+                    _completionCommand = null;
+                }
+            }
+        }
+
+        private Command? _completionCommand;
+
+        /// <summary>
         /// Supplies values for options the command line did not give, for example from a configuration file. It receives
         /// the line read so far, with its values converted, and returns the option's values as text (or null). Supplied
         /// values convert and validate like typed ones and count as given.
@@ -134,6 +162,11 @@ namespace ConsoleMonster.Commands {
         /// <returns>The exit code.</returns>
         public Task<int> RunAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken = default) => InvokeAsync(Parse(arguments), cancellationToken);
 
+        /// <summary>The completion script for a shell. It calls this application by <see cref="Command.Name"/>, so the name must be on the path.</summary>
+        /// <param name="shell">The shell.</param>
+        /// <returns>The script, with Unix line endings.</returns>
+        public string CompletionScript(CompletionShell shell) => CompletionScripts.Script(shell, Name);
+
         /// <summary>Runs a parsed line: help, the version, errors or the command's action.</summary>
         /// <param name="result">The parsed line.</param>
         /// <param name="cancellationToken">Cancels the action, together with Ctrl+C.</param>
@@ -141,6 +174,10 @@ namespace ConsoleMonster.Commands {
         public async Task<int> InvokeAsync(ParseResult result, CancellationToken cancellationToken = default) {
             if (result == null) { throw new ArgumentNullException(nameof(result)); }
             if (result.App != this) { throw new ArgumentException("The result was parsed by another application.", nameof(result)); }
+            if (ShellCompletion && result.Tokens.Count > 0 && result.Tokens[0] == CompletionScripts.Directive) {
+                WriteText(CompletionScripts.Lines(Complete(result.Tokens.Skip(1).ToList())));
+                return ExitCode.Success;
+            }
             if (result.HelpRequested) {
                 WriteOut(new HelpView(CommandHelp.CreateTopic(result.Command, result)));
                 return ExitCode.Success;
@@ -210,6 +247,19 @@ namespace ConsoleMonster.Commands {
         /// <summary>Writes one error message to <see cref="ErrorOutput"/>, the way parse errors are written.</summary>
         /// <param name="message">The plain message.</param>
         public void WriteError(string message) => WriteErrorWidget(new StatusList().Add(Markup.Escape(message ?? string.Empty), StatusKind.Fail));
+
+        // Scripts and completion answers are written as they are, without wrapping or markup.
+        private void WriteText(string text) {
+            ITerminalTarget target = Output ?? Terminal.Target;
+            // A target without a writer is the process console.
+            if (target.Writer == null) {
+                Console.Out.Write(text);
+                Console.Out.Flush();
+                return;
+            }
+            target.Writer.Write(text);
+            target.Writer.Flush();
+        }
 
         private void WriteOut(IWidget widget) {
             if (Output == null) { Terminal.Write(widget); return; }
