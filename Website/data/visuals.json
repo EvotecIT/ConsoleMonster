@@ -467,6 +467,10 @@
       "dark": "/site/cards/migration-report-100-dark.svg",
       "light": "/site/cards/migration-report-100-light.svg"
     },
+    "bar-chart-80": {
+      "dark": "/site/cards/bar-chart-80-dark.svg",
+      "light": "/site/cards/bar-chart-80-light.svg"
+    },
     "session": {
       "src": "/site/cards/session.svg"
     },
@@ -476,6 +480,18 @@
     },
     "format-consoletable": {
       "src": "/site/cards/format-consoletable.svg"
+    },
+    "nested-tree-80": {
+      "dark": "/site/cards/nested-tree-80-dark.svg",
+      "light": "/site/cards/nested-tree-80-light.svg"
+    },
+    "settings-summary-80": {
+      "dark": "/site/cards/settings-summary-80-dark.svg",
+      "light": "/site/cards/settings-summary-80-light.svg"
+    },
+    "status-results-80": {
+      "dark": "/site/cards/status-results-80-dark.svg",
+      "light": "/site/cards/status-results-80-light.svg"
     }
   }
 }
