@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using ConsoleMonster.Help;
 using ConsoleMonster.Interactive;
 using ConsoleMonster.Layout;
+using ConsoleMonster.Localization;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Output;
 using ConsoleMonster.Text;
@@ -101,6 +102,9 @@ namespace ConsoleMonster.Commands {
 
         /// <summary>Where errors are written. Defaults to standard error.</summary>
         public ITerminalTarget? ErrorOutput { get; set; }
+
+        // Parse errors follow the language of the error output, as help follows the language of the output.
+        internal WidgetLabels Labels => WidgetLabels.For((ErrorOutput ?? Terminal.Target).Profile.Language);
 
         /// <summary>
         /// Handles an exception an action threw, returning the exit code. By default <see cref="PromptUnavailableException"/>
@@ -241,7 +245,7 @@ namespace ConsoleMonster.Commands {
             var list = new StatusList();
             foreach (ParseError error in result.Errors) { list.Add(Markup.Escape(error.Message), StatusKind.Fail); }
             WriteErrorWidget(list);
-            WriteErrorWidget(TextBlock.Plain("Run '" + result.Command + " --help' to see the options."));
+            using (ParseText.Use(Labels)) { WriteErrorWidget(TextBlock.Plain(ParseText.HelpHint(result.Command.ToString()))); }
         }
 
         /// <summary>Writes one error message to <see cref="ErrorOutput"/>, the way parse errors are written.</summary>

@@ -1393,11 +1393,18 @@ reflection: strings, numbers, `bool`, enumerations (written in kebab case, `dry-
 What the parser accepts:
 
 - `--name value`, `--name=value` and `--name:value`; a flag may be followed by `true` or `false`.
+- One-letter switches combine: `-xvf archive.tar` is `-x -v -f archive.tar`, and in `-vfarchive.tar` the rest of the
+  word is the value of `-f`.
+- An option with an `ImplicitValue` may leave its value out: `--log` gives the implicit value, `--log=warn` the given
+  one, and `--log warn` takes `warn` only when the option accepts it (a listed value, or text that converts to its
+  type). Left out entirely, it gives its `DefaultValue`.
 - `--` ends the options; negative numbers are values, not options.
 - `@file` reads more arguments from a response file, one or more per line, `#` for comments.
 - `--help`, `-h`, `-?`, `/?` and `help <command>` show help; `--version` shows `CommandApp.Version` when it is set.
 - `IgnoreCase` matches names and listed values in any case.
 - A mistyped name gets a suggestion: `Unknown option '--dpeth'. Did you mean '--depth'?`
+- Errors are written in the language of the error output (`ErrorOutput`, or standard error), like the rest of
+  ConsoleMonster's labels: English, Polish, German, Spanish, French or Italian.
 
 Exit codes follow one rule everywhere: `ExitCode.Success` (0), `Failure` (1, an unhandled exception, drawn with
 `ExceptionView`), `Usage` (2, a parse error or a prompt nobody can answer) and `Cancelled` (130, Ctrl+C). Errors go to

@@ -100,6 +100,7 @@ namespace SiteFrames.Pages {
                 "summary: \"Describe a tool's commands, options and arguments in code; ConsoleMonster draws the help and the errors.\"\n",
                 "- [Help and defaults](/docs/help-and-defaults/): the help and exception views the parser draws with.\n" +
                 "- [Project template](/docs/template/): a console app that starts with ConsoleMonster.\n" +
+                "- [Coming from System.CommandLine](/guides/system-commandline/): move a parser to ConsoleMonster.Commands.\n" +
                 "- [Coming from System.CommandLine.Rendering](/guides/system-commandline-rendering/): replace the retired rendering package.\n") {
                 Section = "Command-line tools",
                 LeadFirst = true

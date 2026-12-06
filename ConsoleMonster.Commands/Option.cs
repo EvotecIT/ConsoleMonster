@@ -75,6 +75,15 @@ namespace ConsoleMonster.Commands {
         /// <summary>The values the option accepts, when it accepts only some: an explicit list or an enumeration's names.</summary>
         public abstract IReadOnlyList<string>? AllowedValues { get; }
 
+        /// <summary>Whether the value may be left out, so the option alone gives its implicit value (see <see cref="Option{T}.ImplicitValue"/>).</summary>
+        public virtual bool HasImplicitValue => false;
+
+        // Stands for "given without a value" among the tokens of an option with an implicit value.
+        internal static readonly string Bare = new string('\0', 1);
+
+        // Whether a word after an option with an implicit value is its value rather than the next argument.
+        internal virtual bool TakesAsValue(string token, StringComparison comparison) => false;
+
         /// <summary>Whether the option has a default value.</summary>
         public abstract bool HasDefaultValue { get; }
 
@@ -100,6 +109,8 @@ namespace ConsoleMonster.Commands {
     public class Option<T> : Option {
         private readonly ValueRules<T> _rules = new ValueRules<T>();
         private Func<T>? _defaultFactory;
+        private T _implicitValue = default!;
+        private bool _hasImplicitValue;
 
         /// <summary>Creates the option.</summary>
         /// <param name="name">The main name, for example <c>--depth</c>.</param>
@@ -141,6 +152,36 @@ namespace ConsoleMonster.Commands {
         /// <inheritdoc />
         public override object? GetDefaultValue() => _defaultFactory == null ? null : _defaultFactory();
 
+        /// <summary>
+        /// The value the option gives when it is written without one: <c>--log</c> instead of <c>--log debug</c>. Setting
+        /// it makes the value optional. A value is then read from <c>--log=debug</c>, or from the next word when that word
+        /// is one the option accepts: a listed value, or text that converts to the type. A string option without listed
+        /// values takes only the attached form. Left out entirely, the option still gives <see cref="DefaultValue"/>.
+        /// </summary>
+        public T ImplicitValue {
+            get => _implicitValue;
+            set {
+                if (typeof(T).IsArray) { throw new InvalidOperationException("An option that collects values cannot leave its value out."); }
+                _implicitValue = value;
+                _hasImplicitValue = true;
+            }
+        }
+
+        /// <inheritdoc />
+        public override bool HasImplicitValue => _hasImplicitValue;
+
+        internal override bool TakesAsValue(string token, StringComparison comparison) {
+            IReadOnlyList<string>? allowed = AllowedValues;
+            if (allowed != null) { return allowed.Any(value => string.Equals(value, token, comparison)); }
+            if (_rules.Parser != null || typeof(T) == typeof(string) || !ValueConverter.IsSupported(typeof(T))) { return false; }
+            try {
+                _rules.Read(token, comparison);
+                return true;
+            } catch (FormatException) {
+                return false;
+            }
+        }
+
         internal override string DefaultPlaceholder => ValueConverter.Placeholder(typeof(T));
 
         /// <summary>Accepts only these values. Matching follows the application's case setting; the listed spelling is what the command receives.</summary>
@@ -160,6 +201,11 @@ namespace ConsoleMonster.Commands {
         }
 
         internal override object? Convert(IReadOnlyList<string> tokens, StringComparison comparison) {
+            if (_hasImplicitValue && ReferenceEquals(tokens[tokens.Count - 1], Bare)) {
+                string? check = _rules.Check(_implicitValue);
+                if (check != null) { throw new FormatException(check); }
+                return _implicitValue;
+            }
             if (_rules.Parser == null) { ValueRules<T>.EnsureConvertible(Name); }
             // The last occurrence wins, as in most tools: a later "--depth 5" overrides an earlier one from a response file.
             T value = typeof(T).IsArray ? _rules.ReadArray(tokens, Separator, comparison) : _rules.Read(tokens[tokens.Count - 1], comparison);

@@ -82,7 +82,7 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
             var app = new CommandApp("tool") { password };
             app.ValueSource = (_, option) => option == password ? throw new FormatException("'hunter2' is too short.") : null;
 
-            Assert.Equal("The value supplied for --password is not valid.", Assert.Single(app.Parse(Array.Empty<string>()).Errors).Message);
+            Assert.Equal("The value for --password is not valid.", Assert.Single(app.Parse(Array.Empty<string>()).Errors).Message);
         }
 
         [Fact]

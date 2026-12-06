@@ -3,7 +3,7 @@ title: Your first report
 description: "Turn a list of results into a report with a title, a facts line, a status table and bars, then save it as HTML, SVG or text."
 slug: first-report
 group: tasks
-order: 10
+order: 20
 card: first-report-80
 ---
 

@@ -3,7 +3,7 @@ title: Your first live dashboard
 description: "Go from an empty script to a dashboard that updates while work runs: a lane per server, a log panel, parallel workers, Ctrl+C and a recording to replay."
 slug: first-dashboard
 group: tasks
-order: 11
+order: 21
 card: session
 ---
 
