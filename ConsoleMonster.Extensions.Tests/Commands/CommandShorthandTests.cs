@@ -56,6 +56,14 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
             var name = new Argument<string>("name") { Completions = _ => new[] { new CompletionItem("42"), new CompletionItem("server1") } };
             var leveled = new CommandApp("tool") { level, name };
             Assert.Equal(new[] { "server1" }, leveled.Complete(new[] { "--level", "" }).Select(item => item.Label));
+
+            // Whether the option takes a word follows the application's case rule.
+            var mode = new Option<string>("--mode") { ImplicitValue = "warn" }.AcceptOnly("warn");
+            var word = new Argument<string>("word") { Completions = _ => new[] { new CompletionItem("WARN") } };
+            var cased = new CommandApp("tool") { mode, word };
+            Assert.Equal(new[] { "warn", "WARN" }, cased.Complete(new[] { "--mode", "w" }).Select(item => item.Label));
+            cased.IgnoreCase = true;
+            Assert.Equal(new[] { "warn" }, cased.Complete(new[] { "--mode", "w" }).Select(item => item.Label));
         }
 
         private enum Format { Text, DryRun }

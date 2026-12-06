@@ -52,6 +52,8 @@ namespace ConsoleMonster.Commands {
             ParseResult result = parser.Parse(before);
             var context = new CompletionContext(result, word);
             StringComparison comparison = StringComparison.OrdinalIgnoreCase;
+            // Suggestions match in any case, but whether an option takes a word follows the parser's case rule.
+            StringComparison parsing = app.IgnoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
             var items = new List<CompletionItem>();
 
             // "--format=" completes the value in the same word.
@@ -82,7 +84,7 @@ namespace ConsoleMonster.Commands {
                     Add(items, values, prefix, lead, comparison);
                     return items;
                 }
-                Add(items, values.Where(item => pending.TakesAsValue(item.Label, comparison)), prefix, lead, comparison);
+                Add(items, values.Where(item => pending.TakesAsValue(item.Label, parsing)), prefix, lead, comparison);
                 optional = pending;
                 ownValues = items.Count;
             }
@@ -115,7 +117,7 @@ namespace ConsoleMonster.Commands {
             if (optional != null) {
                 Option taker = optional;
                 for (int at = items.Count - 1; at >= ownValues; at--) {
-                    if (taker.TakesAsValue(items[at].Label, comparison)) { items.RemoveAt(at); }
+                    if (taker.TakesAsValue(items[at].Label, parsing)) { items.RemoveAt(at); }
                 }
             }
             return items;
