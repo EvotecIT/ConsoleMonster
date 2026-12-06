@@ -44,7 +44,8 @@ namespace ConsoleMonster.PowerShell {
     /// </example>
     [Cmdlet(VerbsCommon.Watch, "ConsoleLog", DefaultParameterSetName = "Path", HelpUri = "https://consolemonster.dev/powershell/commands/watch-consolelog/")]
     [OutputType(typeof(string))]
-    public sealed class CmdletWatchConsoleLog : NoPipelineInputCmdlet {
+    [PowerForge.Fluent.FluentCmdlet(typeof(LogTailOptions), Include = new[] { "Count", "Capacity", "Filter", "Level", "Highlight", "TimestampFormat" })]
+    public sealed partial class CmdletWatchConsoleLog : NoPipelineInputCmdlet {
         private readonly object _stopGate = new object();
         private CancellationTokenSource? _stop;
 
@@ -125,11 +126,11 @@ namespace ConsoleMonster.PowerShell {
                     bool last = MyInvocation.PipelinePosition >= MyInvocation.PipelineLength;
                     LogTailOptions options = new LogTailOptions {
                         NonInteractive = PSInteractive.IsNonInteractivePolling || !last,
-                        Count = Count, PollInterval = TimeSpan.FromSeconds(PollIntervalSeconds), Capacity = Capacity,
-                        Filter = Filter, Level = Level, Highlight = Highlight, TimestampFormat = TimestampFormat, HandleCancelKey = false, Profile = profile,
+                        PollInterval = TimeSpan.FromSeconds(PollIntervalSeconds), HandleCancelKey = false, Profile = profile,
                         Live = !NoLive.IsPresent && last && !HostOutput.UseHost(this, profile) && profile.Mode == OutputMode.Interactive,
                         WriteLine = text => WriteObject(text)
                     };
+                    ApplyParameters(options);
                     if (ParameterSetName == "EventLog") {
                         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) { throw new PlatformNotSupportedException(PSLogTailMessages.Get("WindowsRequired")); }
                         CommandInfo command = InvokeCommand.GetCommand("Get-WinEvent", CommandTypes.All) ?? throw new CommandNotFoundException("Get-WinEvent");
