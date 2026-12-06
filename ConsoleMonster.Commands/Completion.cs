@@ -71,9 +71,15 @@ namespace ConsoleMonster.Commands {
                 }
             }
             if (valueFor != null) {
-                if (valueFor.IsFlag) { return items; }
-                Add(items, Values(valueFor.AllowedValues, valueFor.Completions, context), prefix, lead, comparison);
-                return items;
+                Option pending = valueFor;
+                if (pending.IsFlag) { return items; }
+                IEnumerable<CompletionItem> values = Values(pending.AllowedValues, pending.Completions, context);
+                // A value that may be left out is only one choice for the next word: an argument or a subcommand may
+                // come instead, and only words the option would take are its values.
+                bool optional = pending.HasImplicitValue && lead.Length == 0;
+                if (optional) { values = values.Where(item => pending.TakesAsValue(item.Label, comparison)); }
+                Add(items, values, prefix, lead, comparison);
+                if (!optional) { return items; }
             }
 
             if (!reading.EndOfOptions && word.StartsWith("-", StringComparison.Ordinal)) {

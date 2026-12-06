@@ -40,6 +40,18 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
             Assert.Throws<InvalidOperationException>(() => new Option<bool>("--color") { ImplicitValue = false });
         }
 
+        [Fact]
+        public void CompletionAfterAnOptionalValueOffersItsValuesAndTheArguments() {
+            var log = new Option<string>("--log") { ImplicitValue = "debug" }.AcceptOnly("debug", "warn");
+            var color = new Option<string>("--color") { ImplicitValue = "always" };
+            var target = new Argument<string>("target") { Optional = true, Completions = _ => new[] { new CompletionItem("alpha") } };
+            var app = new CommandApp("tool") { log, color, target };
+
+            Assert.Equal(new[] { "warn" }, app.Complete(new[] { "--log", "w" }).Select(item => item.Label));
+            Assert.Equal(new[] { "alpha" }, app.Complete(new[] { "--color", "a" }).Select(item => item.Label));
+            Assert.Equal(new[] { "debug", "warn", "alpha" }, app.Complete(new[] { "--log", "" }).Select(item => item.Label));
+        }
+
         private enum Format { Text, DryRun }
 
         [Fact]
@@ -78,6 +90,11 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
             ParseResult missing = app.Parse("--file -xv");
             Assert.Equal("--file needs a value.", Assert.Single(missing.Errors).Message);
             Assert.True(missing.GetValue(extract) && missing.GetValue(verbose));
+
+            // As with "-x -v false", the last switch takes a following true or false.
+            ParseResult literal = app.Parse("-xv false");
+            Assert.Empty(literal.Errors);
+            Assert.Equal((true, false), (literal.GetValue(extract), literal.GetValue(verbose)));
         }
 
         [Fact]

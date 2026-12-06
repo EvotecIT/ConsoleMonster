@@ -210,7 +210,8 @@ namespace ConsoleMonster.Commands {
                     parts.Add(new KeyValuePair<Option, string?>(option, at + 1 < token.Length ? token.Substring(at + 1) : null));
                     return parts;
                 }
-                parts.Add(new KeyValuePair<Option, string?>(option, "true"));
+                // The last switch may still take a following true or false, as it would on its own.
+                parts.Add(new KeyValuePair<Option, string?>(option, at + 1 < token.Length ? "true" : null));
             }
             return parts;
         }
