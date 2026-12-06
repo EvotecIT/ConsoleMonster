@@ -239,18 +239,33 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
                 string script = Path.Combine(folder, "test.bash");
                 // A stand-in for the program records what the script asked and answers like "__complete" does.
                 File.WriteAllText(script, app.CompletionScript(CompletionShell.Bash) + "\n"
-                    + "dnscheck() { printf '%s\\n' \"$@\" > \"" + folder + "/asked\"; printf -- '--mode=thorough\\tLook everywhere\\n'; }\n"
+                    + "dnscheck() { printf '%s\\n' \"$@\" > \"" + folder + "/asked\"; printf -- '--mode=thorough\\tLook everywhere\\n--mode=server[1]\\n'; }\n"
                     + "COMP_WORDS=(dnscheck scan --mode = th); COMP_CWORD=4; _dnscheck_complete; printf '%s\\n' \"${COMPREPLY[@]}\"\n");
-                var start = new System.Diagnostics.ProcessStartInfo("bash", "--norc --noprofile \"" + script + "\"") { RedirectStandardOutput = true, UseShellExecute = false };
+                // A file the second answer would match as a pattern; the answer must stay as written.
+                File.WriteAllText(Path.Combine(folder, "server1"), string.Empty);
+                var start = new System.Diagnostics.ProcessStartInfo("bash", "--norc --noprofile \"" + script + "\"") { RedirectStandardOutput = true, UseShellExecute = false, WorkingDirectory = folder };
                 using var process = System.Diagnostics.Process.Start(start)!;
                 string offered = process.StandardOutput.ReadToEnd();
                 process.WaitForExit();
 
-                Assert.Equal("thorough\n", offered);
+                Assert.Equal("thorough\nserver[1]\n", offered);
                 Assert.Equal("__complete\nscan\n--mode=th\n", File.ReadAllText(Path.Combine(folder, "asked")));
             } finally {
                 Directory.Delete(folder, true);
             }
+        }
+
+        [Fact]
+        public async Task CompletionReceivesAnUnfinishedResponseFileWordAsTyped() {
+            var target = new Argument<string>("target") { Completions = context => new[] { new CompletionItem(context.WordToComplete + "-seen") } };
+            var app = new CommandApp("tool") { new Command("load") { target } };
+            var run = new Run(app);
+            app.ShellCompletion = true;
+
+            Assert.Equal(ExitCode.Success, await app.RunAsync(new[] { "__complete", "load", "@missing" }));
+
+            Assert.Equal("@missing-seen\n", run.Out.ToString());
+            Assert.Equal(string.Empty, run.Error.ToString());
         }
     }
 }

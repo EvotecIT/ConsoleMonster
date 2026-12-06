@@ -65,12 +65,15 @@ namespace ConsoleMonster.Commands {
             words+=(""$word"")
         fi
     done
-    local current=""${words[${#words[@]}-1]}""
-    local IFS=$'\n'
-    COMPREPLY=($(::EXE:: __complete ""${words[@]}"" 2>/dev/null | cut -f1))
-    if [[ ""$current"" == *=* ]]; then
-        COMPREPLY=(""${COMPREPLY[@]#""${current%%=*}=""}"")
-    fi
+    local current=""${words[${#words[@]}-1]}"" line
+    COMPREPLY=()
+    # Line by line, so an answer such as server[1] is never matched against file names.
+    while IFS= read -r line; do
+        line=""${line%%$'\t'*}""
+        [[ -z ""$line"" ]] && continue
+        [[ ""$current"" == *=* ]] && line=""${line#""${current%%=*}=""}""
+        COMPREPLY+=(""$line"")
+    done < <(::EXE:: __complete ""${words[@]}"" 2>/dev/null)
 }
 complete -o default -F ::FUNCTION:: ::NAME::
 ";
@@ -89,7 +92,7 @@ complete -o default -F ::FUNCTION:: ::NAME::
         else
             candidates+=(""${label//:/\\:}"")
         fi
-    done < <(::EXE:: __complete ""${(@)words[2,CURRENT]}"" 2>/dev/null)
+    done < <(::EXE:: __complete ""${(@Q)words[2,CURRENT]}"" 2>/dev/null)
     if (( ${#candidates} )); then
         _describe -t values '::NAME::' candidates
     else
@@ -104,7 +107,9 @@ compdef ::FUNCTION:: ::NAME::
 function ::FUNCTION::
     set -l words (commandline -opc)
     set -e words[1]
-    ::EXE:: __complete $words (commandline -ct) 2>/dev/null
+    # The word being typed keeps an opening quote, and an empty one must still be passed.
+    set -l current (commandline -ct | string replace -r '^[\'""]' '')
+    ::EXE:: __complete $words ""$current"" 2>/dev/null
 end
 complete -c ::NAME:: -f -a '(::FUNCTION::)'
 complete -c ::NAME:: -n 'not ::FUNCTION:: | string length -q' -F
@@ -117,17 +122,17 @@ complete -c ::NAME:: -n 'not ::FUNCTION:: | string length -q' -F
 Register-ArgumentCompleter -Native -CommandName ::EXE::, ::EXEFILE:: -ScriptBlock {
     param($wordToComplete, $commandAst, $cursorPosition)
     $PSNativeCommandArgumentPassing = 'Legacy'
+    # The finished words as PowerShell reads them (without their quotes), then the word being typed.
     $words = @(foreach ($element in @($commandAst.CommandElements | Select-Object -Skip 1)) {
-        if ($element.Extent.StartOffset -ge $cursorPosition) { break }
-        $text = $element.Extent.Text
-        if ($element.Extent.EndOffset -gt $cursorPosition) { $text = $text.Substring(0, $cursorPosition - $element.Extent.StartOffset) }
-        $text
+        if ($element.Extent.EndOffset -ge $cursorPosition) { break }
+        if ($element -is [System.Management.Automation.Language.StringConstantExpressionAst] -or $element -is [System.Management.Automation.Language.ExpandableStringExpressionAst]) { $element.Value } else { $element.Extent.Text }
     })
-    if ($wordToComplete -eq '') { $words += '""""' }
+    $current = $wordToComplete -replace '^[''""]', ''
+    $words += $(if ($current -eq '') { '""""' } else { $current })
     & ::EXE:: __complete @words 2>$null | ForEach-Object {
         $label, $description = $_ -split ""`t"", 2
         if (-not $label) { return }
-        $text = if ($label -match '\s') { ""'"" + ($label -replace ""'"", ""''"") + ""'"" } else { $label }
+        $text = if ($label -match '[\s''""`;,(){}|&<>@#$]') { ""'"" + ($label -replace ""'"", ""''"") + ""'"" } else { $label }
         $type = if ($label.StartsWith('-')) { 'ParameterName' } else { 'ParameterValue' }
         [System.Management.Automation.CompletionResult]::new($text, $label, $type, $(if ($description) { $description } else { $label }))
     }

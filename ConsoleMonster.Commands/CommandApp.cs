@@ -251,7 +251,12 @@ namespace ConsoleMonster.Commands {
         // Scripts and completion answers are written as they are, without wrapping or markup.
         private void WriteText(string text) {
             ITerminalTarget target = Output ?? Terminal.Target;
-            if (target.Writer == null) { return; }
+            // A target without a writer is the process console.
+            if (target.Writer == null) {
+                Console.Out.Write(text);
+                Console.Out.Flush();
+                return;
+            }
             target.Writer.Write(text);
             target.Writer.Flush();
         }

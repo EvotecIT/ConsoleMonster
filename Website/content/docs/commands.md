@@ -67,7 +67,7 @@ returns completions for the word being typed: subcommands, option names, listed 
 
 Set `ShellCompletion = true` and the tool gets a `completion` command that writes a completion script for bash, zsh,
 fish or PowerShell. Users add one line to their shell's profile, and Tab then completes subcommands, options and values
-in that shell, with each one's description where the shell shows it:
+in that shell, with each one's description in the shells that show them (zsh, fish and PowerShell):
 
 ```bash
 source <(dnscheck completion bash)                          # ~/.bashrc

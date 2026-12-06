@@ -93,7 +93,12 @@ namespace ConsoleMonster.Commands {
 
         internal Reading Read(IReadOnlyList<string> arguments) {
             var reading = new Reading { Command = _app };
-            Expand(arguments, reading);
+            // A completion request carries the words as typed: the last one may be an unfinished "@file".
+            if (_app.ShellCompletion && arguments.Count > 0 && arguments[0] == CompletionScripts.Directive) {
+                reading.Tokens.AddRange(arguments);
+            } else {
+                Expand(arguments, reading);
+            }
             List<string> tokens = reading.Tokens;
             bool endOfOptions = false;
             int start = 0;
