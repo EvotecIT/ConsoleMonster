@@ -1397,7 +1397,8 @@ What the parser accepts:
   word is the value of `-f`.
 - An option with an `ImplicitValue` may leave its value out: `--log` gives the implicit value, `--log=warn` the given
   one, and `--log warn` takes `warn` only when the option accepts it (a listed value, or text that converts to its
-  type). A string option without listed values takes its value only attached (`--log=warn`), since any word would do.
+  type). A string option, or one with its own `Parser`, without listed values takes its value only attached
+  (`--log=warn`), since any word could be its value.
   Left out entirely, it gives its `DefaultValue`. A switch is already true when written alone, so it has no implicit
   value.
 - `--` ends the options; negative numbers are values, not options.

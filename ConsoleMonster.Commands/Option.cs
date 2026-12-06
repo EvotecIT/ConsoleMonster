@@ -155,8 +155,8 @@ namespace ConsoleMonster.Commands {
         /// <summary>
         /// The value the option gives when it is written without one: <c>--log</c> instead of <c>--log debug</c>. Setting
         /// it makes the value optional. A value is then read from <c>--log=debug</c>, or from the next word when that word
-        /// is one the option accepts: a listed value, or text that converts to the type. A string option without listed
-        /// values takes only the attached form. Left out entirely, the option still gives <see cref="DefaultValue"/>.
+        /// is one the option accepts: a listed value, or text that converts to the type. A string option, or one with its
+        /// own <see cref="Parser"/>, without listed values takes only the attached form. Left out entirely, the option still gives <see cref="DefaultValue"/>.
         /// </summary>
         public T ImplicitValue {
             get => _implicitValue;
