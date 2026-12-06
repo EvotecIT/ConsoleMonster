@@ -394,7 +394,7 @@
     "shells": {
       "title": "Every shell",
       "body": "`cmon` draws the same prompt in bash, zsh, fish, nushell and cmd through Clink. It reads the prompt you saved with `Set-ConsolePrompt -Save`, so it looks the same everywhere, or a prompt theme file given with `--config`.",
-      "note": "`cmon` is a Native AOT executable built from `ConsoleMonster.Cmon` in the repository; release downloads are not published yet.",
+      "note": "Get `cmon` as a native executable for Windows, Linux or macOS from the latest GitHub release, or with `dotnet tool install --global ConsoleMonster.Cmon`.",
       "items": [
         {
           "id": "pwsh",

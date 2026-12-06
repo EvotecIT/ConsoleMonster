@@ -1,0 +1,134 @@
+# Builds cmon as a native executable for each platform. On a published ConsoleMonster release it attaches the archives
+# and their checksums to that release; pull requests build and test the same archives without publishing them.
+name: cmon release files
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The release to attach the files to, for example ConsoleMonster-v3.2.1'
+        required: true
+  pull_request:
+    paths:
+      - 'ConsoleMonster.Cmon/**'
+      - 'Build/New-CmonWingetManifest.ps1'
+      - '.github/workflows/cmon-release.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: |
+    8.x
+    10.x
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  build:
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'ConsoleMonster-v')
+    name: 'cmon (${{ matrix.rid }})'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: win-x64, os: windows-latest, run: true }
+          - { rid: win-arm64, os: windows-11-arm, run: true }
+          # The oldest supported Ubuntu keeps the required glibc low.
+          - { rid: linux-x64, os: ubuntu-22.04, run: true }
+          - { rid: linux-arm64, os: ubuntu-22.04-arm, run: true }
+          - { rid: osx-arm64, os: macos-15, run: true }
+          # Built on Apple silicon for Intel Macs; the runner cannot start it.
+          - { rid: osx-x64, os: macos-15, run: false }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG || github.ref }}
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Read the version
+        shell: pwsh
+        run: |
+          $version = if ($env:TAG) {
+              if ($env:TAG -notmatch '^ConsoleMonster-v(\d+\.\d+\.\d+)$') { throw "Not a ConsoleMonster release tag: $env:TAG" }
+              $Matches[1]
+          } else {
+              ([xml](Get-Content ConsoleMonster.Cmon/ConsoleMonster.Cmon.csproj -Raw)).Project.PropertyGroup.VersionPrefix | Where-Object { $_ } | Select-Object -First 1
+          }
+          "VERSION=$version" >> $env:GITHUB_ENV
+      - name: Publish (trim and AOT warnings are errors)
+        run: dotnet publish ConsoleMonster.Cmon/ConsoleMonster.Cmon.csproj --configuration Release --runtime ${{ matrix.rid }} --output out
+      - name: Run it
+        if: matrix.run
+        shell: pwsh
+        run: |
+          $cmon = Join-Path out ($IsWindows ? 'cmon.exe' : 'cmon')
+          $reported = & $cmon --version
+          if ($reported -ne $env:VERSION) { throw "cmon reports $reported, expected $env:VERSION" }
+          & $cmon prompt --shell bash --status 1 --width 80
+          if ($LASTEXITCODE -ne 0) { throw "cmon prompt exited with $LASTEXITCODE" }
+          & $cmon completion pwsh | Out-String | Invoke-Expression
+      - name: Pack the archive
+        shell: pwsh
+        run: |
+          $stage = New-Item -ItemType Directory -Path "stage/cmon-$env:VERSION-${{ matrix.rid }}" -Force
+          $executable = '${{ matrix.rid }}'.StartsWith('win-') ? 'cmon.exe' : 'cmon'
+          Copy-Item (Join-Path out $executable), LICENSE, ConsoleMonster.Cmon/README.md -Destination $stage
+          New-Item -ItemType Directory -Path files -Force | Out-Null
+          if ('${{ matrix.rid }}'.StartsWith('win-')) {
+              # winget and Windows users expect a zip with the executable at the top.
+              Compress-Archive -Path "$stage/*" -DestinationPath "files/$($stage.Name).zip"
+          } else {
+              # tar keeps the executable bit.
+              tar -czf "files/$($stage.Name).tar.gz" -C stage $stage.Name
+              if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
+          }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cmon-${{ matrix.rid }}
+          path: files/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    name: 'Checksums, winget manifests and release upload'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG || github.ref }}
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: cmon-*
+          path: files
+          merge-multiple: true
+      - name: Write the checksums and winget manifests
+        shell: pwsh
+        run: |
+          $version = (Get-ChildItem files/cmon-*-win-x64.zip).Name -replace '^cmon-(.+)-win-x64\.zip$', '$1'
+          Push-Location files
+          sha256sum * | Set-Content -Path ../cmon-SHA256SUMS.txt
+          Pop-Location
+          Move-Item cmon-SHA256SUMS.txt files/
+          ./Build/New-CmonWingetManifest.ps1 -Version $version -Folder files -Tag "ConsoleMonster-v$version" -OutputPath winget
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cmon-winget
+          path: winget
+          if-no-files-found: error
+      - name: Attach the files to the release
+        if: env.TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" files/* --clobber --repo "$GITHUB_REPOSITORY"
