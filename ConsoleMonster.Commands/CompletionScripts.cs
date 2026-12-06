@@ -61,19 +61,23 @@ namespace ConsoleMonster.Commands {
     case ""$word"" in
         \'*) word=""${word#\'}""; word=""${word%\'}"" ;;
         \""*) word=""${word#\""}""; word=""${word%\""}"" ;;
-        *) word=""${word//\\/}"" ;;
+        # A doubled backslash is one backslash; any other backslash only escapes the next character.
+        *) local mark=$'\001' slash='\' pair='\\'
+           word=""${word//""$pair""/$mark}""; word=""${word//""$slash""/}""; word=""${word//$mark/$slash}"" ;;
     esac
     printf '%s' ""$word""
 }
 ::FUNCTION::() {
-    local i word
+    local i word joined=0
     local -a words=()
     for ((i = 1; i <= COMP_CWORD; i++)); do
         word=""${COMP_WORDS[i]}""
         if (( ${#words[@]} > 0 )) && [[ ""$word"" == ""="" || ""${COMP_WORDS[i-1]}"" == ""="" ]]; then
             words[${#words[@]}-1]+=""$word""
+            joined=1
         else
             words+=(""$word"")
+            joined=0
         fi
     done
     local typed=""${words[${#words[@]}-1]}"" current line
@@ -84,7 +88,8 @@ namespace ConsoleMonster.Commands {
     while IFS= read -r line; do
         line=""${line%%$'\t'*}""
         [[ -z ""$line"" ]] && continue
-        [[ ""$current"" == *=* ]] && line=""${line#""${current%%=*}=""}""
+        # readline replaces only the text after an ""="" it split the word at.
+        (( joined )) && line=""${line#""${current%%=*}=""}""
         [[ ""$typed"" == [\'\""]* ]] || printf -v line '%q' ""$line""
         COMPREPLY+=(""$line"")
     done < <(::EXE:: __complete ""${words[@]}"" 2>/dev/null)
