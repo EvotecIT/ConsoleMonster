@@ -18,7 +18,9 @@ namespace ConsoleMonster.Tests.Capabilities {
         [InlineData(TerminalKind.Kitty, null, null, true)]
         [InlineData(TerminalKind.Ghostty, null, null, true)]
         [InlineData(TerminalKind.Conhost, "Consolas", null, false)]
-        [InlineData(TerminalKind.Conhost, "Cascadia Mono", null, true)]
+        [InlineData(TerminalKind.Conhost, "Cascadia Mono", null, false)]
+        [InlineData(TerminalKind.Conhost, "Cascadia Code PL", null, true)]
+        [InlineData(TerminalKind.Conhost, "CaskaydiaCove NF", null, true)]
         [InlineData(TerminalKind.Conhost, "JetBrainsMono NF", null, true)]
         [InlineData(TerminalKind.Conhost, "DejaVu Sans Mono", null, false)]
         [InlineData(TerminalKind.Unknown, null, "1", true)]
@@ -29,13 +31,16 @@ namespace ConsoleMonster.Tests.Capabilities {
         }
 
         [Theory]
-        [InlineData(null, true)]
-        [InlineData("Cascadia Code", true)]
-        [InlineData("Consolas", false)]
-        [InlineData("MesloLGS NF", true)]
-        public void WindowsTerminalUsesTheProfileFontAndCascadiaMonoWithoutOne(string? font, bool expected) {
-            Assert.Equal(expected, PowerlineGlyphs.Decide(TerminalKind.WindowsTerminal, null, null, () => font, out string reason));
-            Assert.Contains(font ?? "Cascadia Mono", reason);
+        [InlineData(null, true, true)]
+        [InlineData("Consolas", true, true)]
+        [InlineData(null, false, false)]
+        [InlineData("Consolas", false, false)]
+        [InlineData("Cascadia Mono PL", false, true)]
+        [InlineData("MesloLGS NF", false, true)]
+        public void WindowsTerminalDrawsThemUnlessItsBuiltInGlyphsAreOff(string? font, bool builtin, bool expected) {
+            Assert.Equal(expected, PowerlineGlyphs.Decide(TerminalKind.WindowsTerminal, null, null, () => new TerminalFont(font, builtin), out string reason));
+            Assert.Contains(builtin ? "Windows Terminal draws them" : font ?? "Cascadia Mono", reason);
+            Assert.True(PowerlineGlyphs.Decide(TerminalKind.WindowsTerminal, null, null, () => null, out _));
         }
 
         [Fact]
@@ -44,38 +49,58 @@ namespace ConsoleMonster.Tests.Capabilities {
   // Windows Terminal accepts comments and trailing commas.
   ""defaultProfile"": ""{b}"",
   ""profiles"": {
-    ""defaults"": { ""font"": { ""face"": ""Consolas"" } },
+    ""defaults"": { ""font"": { ""face"": ""Consolas"", ""builtinGlyphs"": false } },
     ""list"": [
-      { ""guid"": ""{a}"", ""name"": ""PowerShell"", ""font"": { ""face"": ""CaskaydiaCove NF"" }, },
+      { ""guid"": ""{a}"", ""name"": ""PowerShell"", ""font"": { ""face"": ""CaskaydiaCove NF"", ""builtinGlyphs"": true }, },
       { ""guid"": ""{b}"", ""name"": ""cmd"" },
       /* the older key */
       { ""guid"": ""{c}"", ""fontFace"": ""Lucida Console"" },
     ]
   }
 }";
-            Assert.True(PowerlineGlyphs.FontIn(settings, "{A}", out string? first));
-            Assert.Equal("CaskaydiaCove NF", first);
-            Assert.True(PowerlineGlyphs.FontIn(settings, "{b}", out string? second));
-            Assert.Equal("Consolas", second);
-            Assert.True(PowerlineGlyphs.FontIn(settings, "{c}", out string? third));
-            Assert.Equal("Lucida Console", third);
-            Assert.True(PowerlineGlyphs.FontIn(settings, null, out string? fallback));
-            Assert.Equal("Consolas", fallback);
+            Assert.True(PowerlineGlyphs.FontIn(settings, "{A}", out TerminalFont? first));
+            Assert.Equal(("CaskaydiaCove NF", true), (first!.Face, first.BuiltinGlyphs));
+            Assert.True(PowerlineGlyphs.FontIn(settings, "{b}", out TerminalFont? second));
+            Assert.Equal(("Consolas", false), (second!.Face, second.BuiltinGlyphs));
+            Assert.True(PowerlineGlyphs.FontIn(settings, "{c}", out TerminalFont? third));
+            Assert.Equal(("Lucida Console", false), (third!.Face, third.BuiltinGlyphs));
+            Assert.True(PowerlineGlyphs.FontIn(settings, null, out TerminalFont? fallback));
+            Assert.Equal("Consolas", fallback!.Face);
             Assert.False(PowerlineGlyphs.FontIn(settings, "{missing}", out _));
         }
 
         [Fact]
         public void InstallationsThatDisagreeGiveTheFontWithoutTheSymbols() {
-            Assert.Equal("Consolas", PowerlineGlyphs.Choose(new[] { null, "Consolas" }));
-            Assert.Equal("Consolas", PowerlineGlyphs.Choose(new[] { "Consolas", "Cascadia Code" }));
-            Assert.Equal("Cascadia Code", PowerlineGlyphs.Choose(new[] { "Cascadia Code", null }));
-            Assert.Null(PowerlineGlyphs.Choose(new string?[0]));
+            var drawn = new TerminalFont(null, true);
+            var missing = new TerminalFont("Consolas", false);
+            var patched = new TerminalFont("Cascadia Code PL", false);
+            Assert.Same(missing, PowerlineGlyphs.Choose(new[] { drawn, missing }));
+            Assert.Same(missing, PowerlineGlyphs.Choose(new[] { missing, patched }));
+            Assert.Same(patched, PowerlineGlyphs.Choose(new[] { patched, drawn }));
+            Assert.Null(PowerlineGlyphs.Choose(new TerminalFont[0]));
+        }
+
+        [Fact]
+        public void AChangedSettingsFileIsReadAgain() {
+            string local = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "cm-wt-" + System.Guid.NewGuid().ToString("N"));
+            string folder = System.IO.Path.Combine(local, "Microsoft", "Windows Terminal");
+            System.IO.Directory.CreateDirectory(folder);
+            string path = System.IO.Path.Combine(folder, "settings.json");
+            try {
+                System.IO.File.WriteAllText(path, @"{ ""profiles"": [ { ""guid"": ""{a}"", ""font"": { ""face"": ""Cascadia Mono"" } } ] }");
+                Assert.True(PowerlineGlyphs.WindowsTerminalFont(local, "{a}")!.Draws);
+                System.IO.File.WriteAllText(path, @"{ ""profiles"": [ { ""guid"": ""{a}"", ""font"": { ""face"": ""Consolas"", ""builtinGlyphs"": false } } ] }");
+                System.IO.File.SetLastWriteTimeUtc(path, System.DateTime.UtcNow.AddMinutes(1));
+                Assert.False(PowerlineGlyphs.WindowsTerminalFont(local, "{a}")!.Draws);
+            } finally {
+                System.IO.Directory.Delete(local, true);
+            }
         }
 
         [Fact]
         public void ProfileWithoutAFontLeavesTheDefault() {
-            Assert.True(PowerlineGlyphs.FontIn(@"{ ""profiles"": [ { ""guid"": ""{a}"" } ] }", "{a}", out string? font));
-            Assert.Null(font);
+            Assert.True(PowerlineGlyphs.FontIn(@"{ ""profiles"": [ { ""guid"": ""{a}"" } ] }", "{a}", out TerminalFont? font));
+            Assert.Equal((null, true), (font!.Face, font.BuiltinGlyphs));
         }
 
         [Theory]

@@ -8,26 +8,30 @@ namespace ConsoleMonster.Capabilities {
     /// <summary>
     /// Whether the terminal can draw the Powerline separators (U+E0B0 to U+E0B7). They sit in the Unicode private use area,
     /// so only fonts made for them have them, and a terminal never reports its font. The prompt draws them where that is
-    /// known: <c>CONSOLEMONSTER_POWERLINE</c> says so, the terminal draws them itself (VS Code, WezTerm, kitty, Ghostty), the
-    /// console font is one that has them, or the Windows Terminal profile's font is (Cascadia Mono when none is set).
-    /// Everywhere else the prompt's Powerline and Diamond styles use half blocks, which every font has.
+    /// known: <c>CONSOLEMONSTER_POWERLINE</c> says so, the terminal draws them itself (VS Code, WezTerm, kitty, Ghostty, and
+    /// Windows Terminal unless its profile turns off built-in glyphs), or the font is one that has them (a Powerline or
+    /// Nerd Font build such as Cascadia Code PL, Fira Code, Hack or Iosevka). Everywhere else the prompt's Powerline and
+    /// Diamond styles use half blocks, which every font has.
     /// </summary>
     internal static class PowerlineGlyphs {
-        // Font families that ship the Powerline separators; a Nerd Font or a "Powerline" build has them too.
-        private static readonly string[] Fonts = { "Cascadia", "Fira Code", "Hack", "Iosevka", "Nerd Font", "Powerline" };
+        // Font families that ship the Powerline separators. Plain Cascadia Code and Cascadia Mono do not: their PL and NF
+        // builds do, and a Nerd Font or a "Powerline" build of any font has them too.
+        private static readonly string[] Fonts = { "Fira Code", "Hack", "Iosevka", "Nerd Font", "Powerline" };
+
+        private const string DefaultFont = "Cascadia Mono";
 
         private static readonly object Gate = new object();
-        private static string? _profileId;
-        private static string? _profileFont;
-        private static bool _profileRead;
+        private static string? _cacheKey;
+        private static TerminalFont? _cached;
 
         /// <summary>The decision, from the terminal kind, the console font, the override and the Windows Terminal font.</summary>
         /// <param name="kind">The detected terminal.</param>
         /// <param name="consoleFont">The console font face, when known (conhost).</param>
         /// <param name="setting">The value of <c>CONSOLEMONSTER_POWERLINE</c>: 1, true, on or yes; 0, false, off or no.</param>
-        /// <param name="windowsTerminalFont">Reads the Windows Terminal profile's font; called only in Windows Terminal.</param>
+        /// <param name="windowsTerminalFont">Reads the Windows Terminal profile's font settings; called only in Windows Terminal.
+        /// Null when they cannot be read, which means the defaults.</param>
         /// <param name="reason">Why.</param>
-        internal static bool Decide(TerminalKind kind, string? consoleFont, string? setting, Func<string?> windowsTerminalFont, out string reason) {
+        internal static bool Decide(TerminalKind kind, string? consoleFont, string? setting, Func<TerminalFont?> windowsTerminalFont, out string reason) {
             switch ((setting ?? string.Empty).Trim().ToLowerInvariant()) {
                 case "1": case "true": case "on": case "yes":
                     reason = "CONSOLEMONSTER_POWERLINE";
@@ -44,9 +48,9 @@ namespace ConsoleMonster.Capabilities {
                     reason = kind + " draws them";
                     return true;
                 case TerminalKind.WindowsTerminal:
-                    string font = windowsTerminalFont() ?? "Cascadia Mono";
-                    reason = "Windows Terminal font '" + font + "'";
-                    return HasThem(font);
+                    TerminalFont font = windowsTerminalFont() ?? new TerminalFont(null, true);
+                    reason = font.BuiltinGlyphs ? "Windows Terminal draws them" : "Windows Terminal font '" + (font.Face ?? DefaultFont) + "'";
+                    return font.Draws;
             }
             if (!string.IsNullOrEmpty(consoleFont)) {
                 reason = "console font '" + consoleFont + "'";
@@ -76,62 +80,70 @@ namespace ConsoleMonster.Capabilities {
                 if (font.IndexOf(known, StringComparison.OrdinalIgnoreCase) >= 0) { return true; }
             }
             foreach (string word in font.Split(new[] { ' ', '-', '_' }, StringSplitOptions.RemoveEmptyEntries)) {
-                if (string.Equals(word, "NF", StringComparison.OrdinalIgnoreCase) || string.Equals(word, "NFM", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(word, "NFP", StringComparison.OrdinalIgnoreCase)) { return true; }
+                switch (word.ToUpperInvariant()) {
+                    case "PL": case "NF": case "NFM": case "NFP":
+                        return true;
+                }
             }
             return false;
         }
 
-        // The font of the Windows Terminal profile this process runs in (WT_PROFILE_ID), read once per profile from every
-        // settings file that has the profile: the Store build, Preview and the unpackaged one. Nothing says which of them
-        // is running, so when they differ the answer is a font without the symbols, if any has one (see Choose). Null when
-        // no file can be read, or the profile and its defaults set no font, which means the default Cascadia Mono.
-        internal static string? WindowsTerminalFont(string localAppData, string? profileId) {
+        // The font settings of the Windows Terminal profile this process runs in (WT_PROFILE_ID), from every settings file
+        // that has the profile: the Store build, Preview and the unpackaged one. Nothing says which of them is running, so
+        // when they differ the answer is one that cannot draw the symbols, if any (see Choose). Read again whenever a file
+        // changes, so a font changed in a running session counts at the next refresh. Null when no file has the profile.
+        internal static TerminalFont? WindowsTerminalFont(string localAppData, string? profileId) {
             string? id = string.IsNullOrEmpty(profileId) ? null : profileId;
+            string local = localAppData ?? string.Empty;
+            if (local.Length == 0) { return null; }
+            string[] paths = {
+                Path.Combine(local, "Packages", "Microsoft.WindowsTerminal_8wekyb3d8bbwe", "LocalState", "settings.json"),
+                Path.Combine(local, "Packages", "Microsoft.WindowsTerminalPreview_8wekyb3d8bbwe", "LocalState", "settings.json"),
+                Path.Combine(local, "Microsoft", "Windows Terminal", "settings.json")
+            };
+            var key = new StringBuilder(id ?? "default");
+            foreach (string path in paths) {
+                try {
+                    key.Append('|').Append(File.Exists(path) ? File.GetLastWriteTimeUtc(path).Ticks : 0);
+                } catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) {
+                    key.Append("|?");
+                }
+            }
             lock (Gate) {
-                if (_profileRead && string.Equals(_profileId, id, StringComparison.OrdinalIgnoreCase)) { return _profileFont; }
-                _profileId = id;
-                _profileFont = null;
-                _profileRead = true;
-                string local = localAppData ?? string.Empty;
-                if (local.Length == 0) { return null; }
-                string[] paths = {
-                    Path.Combine(local, "Packages", "Microsoft.WindowsTerminal_8wekyb3d8bbwe", "LocalState", "settings.json"),
-                    Path.Combine(local, "Packages", "Microsoft.WindowsTerminalPreview_8wekyb3d8bbwe", "LocalState", "settings.json"),
-                    Path.Combine(local, "Microsoft", "Windows Terminal", "settings.json")
-                };
-                var found = new System.Collections.Generic.List<string?>();
+                if (_cacheKey == key.ToString()) { return _cached; }
+                var found = new System.Collections.Generic.List<TerminalFont>();
                 foreach (string path in paths) {
                     try {
                         if (!File.Exists(path)) { continue; }
-                        if (FontIn(File.ReadAllText(path, Encoding.UTF8), id, out string? font)) { found.Add(font); }
+                        if (FontIn(File.ReadAllText(path, Encoding.UTF8), id, out TerminalFont? font)) { found.Add(font!); }
                     } catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is FormatException) {
                         // An unreadable file says nothing about the font; try the next one.
                     }
                 }
-                _profileFont = Choose(found);
-                return _profileFont;
+                _cacheKey = key.ToString();
+                _cached = Choose(found);
+                return _cached;
             }
         }
 
         /// <summary>
-        /// The font to decide by when several Windows Terminal installations have the profile: the first that lacks the
-        /// symbols, so an installation that cannot draw them never gets them, otherwise the first found. A null entry is
-        /// the default Cascadia Mono.
+        /// The settings to decide by when several Windows Terminal installations have the profile: the first that cannot
+        /// draw the symbols, so an installation without them never gets them, otherwise the first found.
         /// </summary>
-        internal static string? Choose(System.Collections.Generic.IList<string?> found) {
-            foreach (string? font in found) {
-                if (!HasThem(font ?? "Cascadia Mono")) { return font; }
+        internal static TerminalFont? Choose(System.Collections.Generic.IList<TerminalFont> found) {
+            foreach (TerminalFont font in found) {
+                if (!font.Draws) { return font; }
             }
             return found.Count > 0 ? found[0] : null;
         }
 
         /// <summary>
-        /// Finds the font face for a profile in Windows Terminal settings text: the profile's <c>font.face</c> (or the older
-        /// <c>fontFace</c>), else the defaults'. Returns false when the profile is not in the file; a found profile with no
-        /// font gives a null face. Comments and trailing commas, which Windows Terminal accepts, are allowed.
+        /// Finds a profile's font settings in Windows Terminal settings text: <c>font.face</c> (or the older <c>fontFace</c>)
+        /// and <c>font.builtinGlyphs</c>, from the profile, else the defaults. Returns false when the profile is not in the
+        /// file; an unset face is null (Cascadia Mono) and unset built-in glyphs are on. Comments and trailing commas, which
+        /// Windows Terminal accepts, are allowed.
         /// </summary>
-        internal static bool FontIn(string settings, string? profileId, out string? font) {
+        internal static bool FontIn(string settings, string? profileId, out TerminalFont? font) {
             font = null;
             if (!(MiniJson.Read(Relax(settings)) is IDictionary root)) { return false; }
             IDictionary? defaults = null;
@@ -154,9 +166,13 @@ namespace ConsoleMonster.Capabilities {
                 }
             }
             if (profile == null) { return false; }
-            font = Face(profile) ?? (defaults == null ? null : Face(defaults));
+            bool? builtin = BuiltinGlyphs(profile) ?? (defaults == null ? null : BuiltinGlyphs(defaults));
+            font = new TerminalFont(Face(profile) ?? (defaults == null ? null : Face(defaults)), builtin ?? true);
             return true;
         }
+
+        private static bool? BuiltinGlyphs(IDictionary settings)
+            => settings["font"] is IDictionary font && font["builtinGlyphs"] is bool builtin ? builtin : (bool?)null;
 
         private static string? Face(IDictionary settings) {
             if (settings["font"] is IDictionary font && font["face"] is string face && face.Trim().Length > 0) { return face.Trim(); }
@@ -199,5 +215,22 @@ namespace ConsoleMonster.Capabilities {
             }
             return result.ToString();
         }
+    }
+
+    /// <summary>The font settings of a Windows Terminal profile.</summary>
+    internal sealed class TerminalFont {
+        internal TerminalFont(string? face, bool builtinGlyphs) {
+            Face = face;
+            BuiltinGlyphs = builtinGlyphs;
+        }
+
+        /// <summary>The font face; null for the default Cascadia Mono.</summary>
+        internal string? Face { get; }
+
+        /// <summary>Whether Windows Terminal draws box, block and Powerline characters itself (<c>font.builtinGlyphs</c>).</summary>
+        internal bool BuiltinGlyphs { get; }
+
+        /// <summary>Whether the separators show: drawn by the terminal or present in the font.</summary>
+        internal bool Draws => BuiltinGlyphs || PowerlineGlyphs.HasThem(Face ?? "Cascadia Mono");
     }
 }
