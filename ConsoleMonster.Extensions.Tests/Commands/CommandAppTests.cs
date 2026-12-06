@@ -230,7 +230,7 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
         }
 
         [Fact]
-        public void BashCompletionJoinsAnOptionValueSplitAtTheEqualsSign() {
+        public void BashCompletionJoinsAnOptionValueSplitAtTheSeparator() {
             if (System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows)) { return; }
             var (app, _, _) = Tool();
             string folder = Path.Combine(Path.GetTempPath(), "cm-completion-" + Guid.NewGuid().ToString("N"));
@@ -240,7 +240,10 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
                 // A stand-in for the program records what the script asked and answers like "__complete" does.
                 File.WriteAllText(script, app.CompletionScript(CompletionShell.Bash) + "\n"
                     + "dnscheck() { printf '%s\\n' \"$@\" > \"" + folder + "/asked\"; printf -- '--mode=thorough\\tLook everywhere\\n--mode=server[1]\\n'; }\n"
-                    + "COMP_WORDS=(dnscheck scan --mode = th); COMP_CWORD=4; _dnscheck_complete; printf '%s\\n' \"${COMPREPLY[@]}\"\n");
+                    + "COMP_WORDS=(dnscheck scan --mode = th); COMP_CWORD=4; _dnscheck_complete; printf '%s\\n' \"${COMPREPLY[@]}\"\n"
+                    // The same option split at a colon.
+                    + "dnscheck() { printf -- '--mode:thorough\\n'; }\n"
+                    + "COMP_WORDS=(dnscheck scan --mode : th); COMP_CWORD=4; _dnscheck_complete; printf '%s\\n' \"${COMPREPLY[@]}\"\n");
                 // A file the second answer would match as a pattern; the answer must stay as written.
                 File.WriteAllText(Path.Combine(folder, "--mode=server1"), string.Empty);
                 var start = new System.Diagnostics.ProcessStartInfo("bash", "--norc --noprofile \"" + script + "\"") { RedirectStandardOutput = true, UseShellExecute = false, WorkingDirectory = folder };
@@ -249,7 +252,7 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
                 process.WaitForExit();
 
                 // Escaped for the command line, so accepting it keeps it one word.
-                Assert.Equal("thorough\nserver\\[1\\]\n", offered);
+                Assert.Equal("thorough\nserver\\[1\\]\nthorough\n", offered);
                 Assert.Equal("__complete\nscan\n--mode=th\n", File.ReadAllText(Path.Combine(folder, "asked")));
             } finally {
                 Directory.Delete(folder, true);

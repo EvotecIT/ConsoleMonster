@@ -50,8 +50,8 @@ namespace ConsoleMonster.Commands {
 
         private static string PowerShellQuote(string text) => "'" + text.Replace("'", "''") + "'";
 
-        // bash splits "--format=json" at the "=", so the words are joined again before asking, and the part before the
-        // "=" is taken off the answers because readline replaces only the text after it. Quotes and backslashes are
+        // bash splits "--format=json" and "--format:json" at the "=" or ":", so the words are joined again before asking,
+        // and the part up to the separator is taken off the answers because readline replaces only the text after it. Quotes and backslashes are
         // taken off the words as the shell would, without running anything, and an answer is escaped unless the word
         // being typed opened a quote.
         private const string Bash = @"# bash completion for ::NAME::. Add this line to ~/.bashrc:
@@ -68,13 +68,17 @@ namespace ConsoleMonster.Commands {
     printf '%s' ""$word""
 }
 ::FUNCTION::() {
-    local i word joined=0
+    local i word joined=0 sep=
     local -a words=()
     for ((i = 1; i <= COMP_CWORD; i++)); do
         word=""${COMP_WORDS[i]}""
-        if (( ${#words[@]} > 0 )) && [[ ""$word"" == ""="" || ""${COMP_WORDS[i-1]}"" == ""="" ]]; then
+        if (( joined == 1 )) && [[ ""${COMP_WORDS[i-1]}"" == [=:] ]]; then
+            words[${#words[@]}-1]+=""$word""
+            joined=2
+        elif (( ${#words[@]} > 0 )) && [[ ""$word"" == [=:] ]] && [[ ""${words[${#words[@]}-1]}"" == -* || ""${words[${#words[@]}-1]}"" == [\'\""]-* ]]; then
             words[${#words[@]}-1]+=""$word""
             joined=1
+            sep=""$word""
         else
             words+=(""$word"")
             joined=0
@@ -88,8 +92,8 @@ namespace ConsoleMonster.Commands {
     while IFS= read -r line; do
         line=""${line%%$'\t'*}""
         [[ -z ""$line"" ]] && continue
-        # readline replaces only the text after an ""="" it split the word at.
-        (( joined )) && line=""${line#""${current%%=*}=""}""
+        # readline replaces only the text after the ""="" or "":"" it split the word at.
+        (( joined )) && line=""${line#""${current%%""$sep""*}$sep""}""
         [[ ""$typed"" == [\'\""]* ]] || printf -v line '%q' ""$line""
         COMPREPLY+=(""$line"")
     done < <(::EXE:: __complete ""${words[@]}"" 2>/dev/null)
