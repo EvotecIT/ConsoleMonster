@@ -50,6 +50,12 @@ namespace ConsoleMonster.Extensions.Tests.Commands {
             Assert.Equal(new[] { "warn" }, app.Complete(new[] { "--log", "w" }).Select(item => item.Label));
             Assert.Equal(new[] { "alpha" }, app.Complete(new[] { "--color", "a" }).Select(item => item.Label));
             Assert.Equal(new[] { "debug", "warn", "alpha" }, app.Complete(new[] { "--log", "" }).Select(item => item.Label));
+
+            // A number would be the level's value, so a numeric argument is not offered after a bare --level.
+            var level = new Option<int>("--level") { ImplicitValue = 1 };
+            var name = new Argument<string>("name") { Completions = _ => new[] { new CompletionItem("42"), new CompletionItem("server1") } };
+            var leveled = new CommandApp("tool") { level, name };
+            Assert.Equal(new[] { "server1" }, leveled.Complete(new[] { "--level", "" }).Select(item => item.Label));
         }
 
         private enum Format { Text, DryRun }

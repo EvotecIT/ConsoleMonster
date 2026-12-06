@@ -62,6 +62,8 @@ namespace ConsoleMonster.Commands {
             }
             string prefix = word;
             string lead = string.Empty;
+            Option? optional = null;
+            int ownValues = 0;
             if (valueFor == null && !reading.EndOfOptions && word.Length > 1 && word[0] == '-') {
                 Option? attachedTo = parser.Match(reading.Command, word, out string? attached);
                 if (attachedTo != null && attached != null) {
@@ -76,10 +78,13 @@ namespace ConsoleMonster.Commands {
                 IEnumerable<CompletionItem> values = Values(pending.AllowedValues, pending.Completions, context);
                 // A value that may be left out is only one choice for the next word: an argument or a subcommand may
                 // come instead, and only words the option would take are its values.
-                bool optional = pending.HasImplicitValue && lead.Length == 0;
-                if (optional) { values = values.Where(item => pending.TakesAsValue(item.Label, comparison)); }
-                Add(items, values, prefix, lead, comparison);
-                if (!optional) { return items; }
+                if (!pending.HasImplicitValue || lead.Length > 0) {
+                    Add(items, values, prefix, lead, comparison);
+                    return items;
+                }
+                Add(items, values.Where(item => pending.TakesAsValue(item.Label, comparison)), prefix, lead, comparison);
+                optional = pending;
+                ownValues = items.Count;
             }
 
             if (!reading.EndOfOptions && word.StartsWith("-", StringComparison.Ordinal)) {
@@ -105,6 +110,13 @@ namespace ConsoleMonster.Commands {
                     break;
                 }
                 index++;
+            }
+            // A word the optional value would take is never offered as an argument or a subcommand.
+            if (optional != null) {
+                Option taker = optional;
+                for (int at = items.Count - 1; at >= ownValues; at--) {
+                    if (taker.TakesAsValue(items[at].Label, comparison)) { items.RemoveAt(at); }
+                }
             }
             return items;
         }
