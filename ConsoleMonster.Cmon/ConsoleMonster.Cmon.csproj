@@ -5,15 +5,36 @@
         <AssemblyName>cmon</AssemblyName>
         <RootNamespace>ConsoleMonster.Cmon</RootNamespace>
         <Description>The cmon command: the ConsoleMonster prompt for bash, zsh, fish, nushell and cmd.</Description>
+        <PackageVersion>3.2.0</PackageVersion>
         <VersionPrefix>3.2.0</VersionPrefix>
-        <IsPackable>false</IsPackable>
-        <PublishAot>true</PublishAot>
         <InvariantGlobalization>false</InvariantGlobalization>
+        <IsAotCompatible>true</IsAotCompatible>
         <TrimmerSingleWarn>false</TrimmerSingleWarn>
         <ILLinkTreatWarningsAsErrors>true</ILLinkTreatWarningsAsErrors>
         <IlcTreatWarningsAsErrors>true</IlcTreatWarningsAsErrors>
+        <!-- The .NET tool runs on the installed runtime, 8 or later. -->
+        <IsPackable>true</IsPackable>
+        <PackAsTool>true</PackAsTool>
+        <ToolCommandName>cmon</ToolCommandName>
+        <RollForward>Major</RollForward>
+        <PackageId>ConsoleMonster.Cmon</PackageId>
+        <Title>cmon</Title>
+        <PackageTags>prompt;shell;bash;zsh;fish;nushell;clink;terminal;dotnet-tool;consolemonster</PackageTags>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageIcon>icon.png</PackageIcon>
+        <PackageReleaseNotes>Changes in each release: https://github.com/EvotecIT/ConsoleMonster/blob/master/CHANGELOG.MD</PackageReleaseNotes>
+        <RepositoryUrl>https://github.com/EvotecIT/ConsoleMonster</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+        <PackageProjectUrl>https://consolemonster.dev/docs/prompt/</PackageProjectUrl>
+    </PropertyGroup>
+    <!-- The release archives are native executables for one platform each: dotnet publish -r <rid>. -->
+    <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+        <PublishAot>true</PublishAot>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\ConsoleMonster.CLI\ConsoleMonster.CLI.csproj" />
+        <None Include="README.md" Pack="true" PackagePath="/" />
+        <None Include="..\Website\static\site\icon-192.png" Pack="true" PackagePath="\icon.png" Visible="false" />
     </ItemGroup>
 </Project>

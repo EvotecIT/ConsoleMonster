@@ -105,7 +105,10 @@ Use `BudgetMilliseconds` or `CacheMilliseconds` in a segment's option hashtable 
 
 ## Other shells
 
-`cmon` draws the same prompt in bash, zsh, fish, nushell and cmd (through [Clink](https://chrisant996.github.io/clink/)). It reads the settings file's `Prompt` section, so a prompt saved with `Set-ConsolePrompt -Save` looks the same in every shell, or a prompt theme file given with `--config`. `cmon` is a Native AOT executable built from `ConsoleMonster.Cmon` in the repository; release downloads are not published yet.
+`cmon` draws the same prompt in bash, zsh, fish, nushell and cmd (through [Clink](https://chrisant996.github.io/clink/)). It reads the settings file's `Prompt` section, so a prompt saved with `Set-ConsolePrompt -Save` looks the same in every shell, or a prompt theme file given with `--config`. Install it one of two ways:
+
+- **Native executable:** [GitHub releases](https://github.com/EvotecIT/ConsoleMonster/releases) that include cmon have `cmon-<version>-<platform>` archives for Windows, Linux and macOS on x64 and Arm64, with `cmon-SHA256SUMS.txt`. Extract `cmon` (`cmon.exe` on Windows) into a folder on your `PATH`. It needs no .NET and starts fastest, which matters because the shell runs it for every prompt.
+- **.NET tool:** `dotnet tool install --global ConsoleMonster.Cmon` installs it on any machine with the .NET 8 SDK or later. Update it with `dotnet tool update --global ConsoleMonster.Cmon`.
 
 | Shell | Add to | Line |
 | --- | --- | --- |

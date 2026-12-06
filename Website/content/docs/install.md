@@ -113,6 +113,16 @@ This uses the fluent style. The same table can be written with object initialize
 
 The package targets netstandard2.0, net472, net8.0 and net10.0 and has no package dependencies. Native AOT applications can use typed tables, rendering and export; to inspect objects in a trimmed build, set `InspectorOptions.UseReflection = false` and use dictionary, JSON or custom member sources.
 
+## The prompt in other shells
+
+`cmon` draws the [ConsoleMonster prompt](/docs/prompt/) in bash, zsh, fish, nushell and cmd. Download the archive for your platform from a [GitHub release](https://github.com/EvotecIT/ConsoleMonster/releases) that lists cmon archives and put `cmon` on your `PATH`, or install it as a .NET tool:
+
+```terminal
+dotnet tool install --global ConsoleMonster.Cmon
+```
+
+The release archive is a native executable and needs no .NET. Then add `eval "$(cmon init bash)"` (or the line for your shell) to the shell's profile; [Other shells](/docs/prompt/#other-shells) lists them.
+
 ## Optional add-ons and dependencies
 
 | Package | Job | Runtime dependency |
