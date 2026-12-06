@@ -25,6 +25,9 @@ namespace SiteFrames.Pages {
         /// that miniature is shown in both site themes; null draws it on each screen.</summary>
         public static void Offer(string id, CellBuffer frame, Screen? only) => Offered[id] = (frame, only);
 
+        /// <summary>The frame offered under <paramref name="id"/>, or null when none was.</summary>
+        public static CellBuffer? Frame(string id) => Offered.TryGetValue(id, out (CellBuffer Frame, Screen? Only) offered) ? offered.Frame : null;
+
         public static JsonObject Render(Site site) {
             string folder = site.Static("site/cards");
             Site.Clean(folder);

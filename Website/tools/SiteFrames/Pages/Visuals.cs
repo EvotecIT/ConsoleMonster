@@ -31,7 +31,9 @@ namespace SiteFrames.Pages {
                 ["live"] = theme => LivePage.FrameAt(site, "assessment", 1.0),
                 ["interactive"] = theme => InteractivePage.Thumbnail(site, theme),
                 ["diagrams"] = theme => DiagramLadderFigures.Frame(site, 4, theme),
-                ["prompt"] = theme => Capture.CSharpRunner.Run(Path.Combine(site.Website, "examples", "docs", "shell-prompt.cs"), 80, ColorDepth.TrueColor, GlyphTier.Full, theme),
+                // The presets preview fills the thumbnail; a single prompt is two rows, which a card stretches into bars.
+                ["prompt"] = theme => DocCards.Frame("prompt-presets")
+                    ?? Capture.CSharpRunner.Run(Path.Combine(site.Website, "examples", "docs", "shell-prompt.cs"), 80, ColorDepth.TrueColor, GlyphTier.Full, theme),
                 ["powershell"] = theme => HomePage.Run(site, 80, theme),
                 ["docs"] = theme => Site.Render(Profile(), 80, ColorDepth.TrueColor, GlyphTier.Full, theme),
                 ["guides"] = theme => Site.Render(Migration(), 80, ColorDepth.TrueColor, GlyphTier.Full, theme),
@@ -54,8 +56,8 @@ namespace SiteFrames.Pages {
                     if (frame == null) {
                         continue;
                     }
-                    // Recorded runs exist in the dark theme only; the light thumbnail shows the same recording.
-                    Screen shown = item.Key == "benchmarks" || item.Key == "live" || gallery ? Screen.Dark : screen;
+                    // Recorded runs and captures exist in the dark theme only; the light thumbnail shows the same frame.
+                    Screen shown = item.Key == "benchmarks" || item.Key == "live" || item.Key == "prompt" || gallery ? Screen.Dark : screen;
                     int rows = wide ? Math.Min(frame.Height, 36) : Rows;
                     int columns = wide ? (int)Math.Round(rows * 3.2) : Columns;
                     string svg = FrameMinimap.Svg(frame, ColorDepth.TrueColor, shown, columns, rows);

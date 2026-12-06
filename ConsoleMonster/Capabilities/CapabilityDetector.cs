@@ -165,6 +165,7 @@ namespace ConsoleMonster.Capabilities {
             decisions.Add("glyphs: " + glyphs + " (" + glyphReason + ")");
             decisions.Add("VT: " + (vt ? "supported" : "unavailable"));
             decisions.Add("kind: " + kind);
+            bool? powerline = DetectPowerline(kind, env.ConsoleFontFace, glyphs, mode, decisions);
             decisions.Add("width profile: " + widths);
             decisions.Add("probe widths: " + probeWidths);
             decisions.Add("theme mode: " + themeMode + ", palette " + palette + " (CONSOLEMONSTER_THEME)");
@@ -177,7 +178,20 @@ namespace ConsoleMonster.Capabilities {
                 env.IsOutputRedirected, env.IsConsoleHandle, ci, env.ConsoleFontFace, decisions.AsReadOnly(), widths, probeWidths, themeMode, culture, hyperlinks) {
                 WidthFromColumns = columns > 0, WidthIsDefault = env.IsOutputRedirected && columns <= 0, ImageSupport = images, ImageSource = imageSource,
                 TextCodePage = TextCodePage(glyphs, glyphReason, widths)
-            }.WithAccessibility(accessible, reducedMotion).WithBorder(border).WithStatusMarkers(markers).WithDensity(density).WithPalette(palette);
+            }.WithAccessibility(accessible, reducedMotion).WithBorder(border).WithStatusMarkers(markers).WithDensity(density).WithPalette(palette)
+                .WithPowerlineGlyphs(powerline);
+        }
+
+        // Whether the font draws the Powerline separators, decided only on the Full tier (the others never use them).
+        private bool? DetectPowerline(TerminalKind kind, string? font, GlyphTier glyphs, OutputMode mode, List<string> decisions) {
+            if (glyphs != GlyphTier.Full) {
+                return null;
+            }
+            bool available = PowerlineGlyphs.Decide(kind, font, Get("CONSOLEMONSTER_POWERLINE"),
+                () => mode == OutputMode.Interactive ? PowerlineGlyphs.WindowsTerminalFont(Get("LOCALAPPDATA"), Get("WT_PROFILE_ID")) : null,
+                out string reason);
+            decisions.Add("powerline glyphs: " + (available ? "yes" : "no") + " (" + reason + ")");
+            return available;
         }
 
         private static Styling.ThemeDensity? ParseDensity(string value, List<string> decisions) {
@@ -281,6 +295,7 @@ namespace ConsoleMonster.Capabilities {
                 glyphs = GlyphTier.Ascii;
                 decisions.Add("glyphs downgraded: ambiguous width 2");
             }
+            bool? powerline = DetectPowerline(profile.Kind, fontFace, glyphs, profile.Mode, decisions);
             return new TerminalProfile(profile.ColorDepth, glyphs, profile.Mode, profile.Width, profile.Height,
                 profile.Kind, profile.SupportsVirtualTerminal, profile.IsOutputRedirected, profile.IsConsoleHandle,
                 profile.IsContinuousIntegration, fontFace, decisions.AsReadOnly(), profile.WidthProfile, profile.ProbeWidths,
@@ -288,7 +303,8 @@ namespace ConsoleMonster.Capabilities {
                 ImageSupport = profile.ImageSupport, ImageSource = profile.ImageSource, TextCodePage = TextCodePage(glyphs, reason, profile.WidthProfile)
             }.WithLanguage(profile.Language)
                 .WithDefaultColors(profile.DefaultForeground, profile.DefaultBackground).WithAccessibility(profile.IsAccessible, profile.ReducedMotion, profile.MotionOverride)
-                .WithBorder(profile.Border).WithStatusMarkers(profile.StatusMarkers).WithDensity(profile.Density).WithPalette(profile.Palette);
+                .WithBorder(profile.Border).WithStatusMarkers(profile.StatusMarkers).WithDensity(profile.Density).WithPalette(profile.Palette)
+                .WithPowerlineGlyphs(powerline);
         }
 
         private bool ParseWidth(string name, ref TerminalWidthProfile profile, bool emoji, List<string> decisions) {
