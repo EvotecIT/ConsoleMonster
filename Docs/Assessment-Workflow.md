@@ -35,6 +35,17 @@ $checks = foreach ($result in $assessment.results) {
 ./Module/Examples/Example-AssessmentWorkflow.ps1 -Checks $checks -Interactive
 ```
 
+## Review a saved DNS resolver assessment
+
+Run a DnsClientX profile with `--profile-save assessment.json`. Include `--benchmark` for repeated query timings. Open the saved file with the DNS example:
+
+```powershell
+./Module/Examples/Example-DnsResolverAssessment.ps1 -Path ./assessment.json -Interactive
+./Module/Examples/Example-DnsResolverAssessment.ps1 -Path ./assessment.json -ReportPath ./assessment.png
+```
+
+The example shows the response code, observed transport, timeout counts and latency percentiles from the report. In the interactive grid, sort or filter the replies. Focus a row and press F10 or Ctrl+Enter to inspect the requested answers, local DNSSEC verdict, resolver AD assertion and Extended DNS Errors. `-ReportPath` exports the same summary without needing an interactive terminal.
+
 ## Share a failed run
 
 Capture only the output you intend to share. The example uses fictional data and is suitable for a self-contained HTML replay.
