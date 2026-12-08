@@ -1,0 +1,40 @@
+{
+  "ProfileName": "Sample DNS resolver assessment",
+  "PolicyPassed": true,
+  "Queries": [
+    {
+      "Summary": { "Name": "answer.example", "RecordType": "A" },
+      "Results": [
+        {
+          "Target": "udp@192.0.2.53:53",
+          "Transport": "Udp",
+          "ElapsedMs": 5.2,
+          "Expectation": { "ResponseCode": "NoError", "HasAnswer": true },
+          "ExpectationMet": true,
+          "ResponseCode": "NoError",
+          "RequestedAnswers": ["192.0.2.10"],
+          "Explanation": { "WireResponseBytes": 48, "ResolverAuthenticData": false }
+        }
+      ]
+    },
+    {
+      "Summary": { "Name": "blocked.example", "RecordType": "A" },
+      "Results": [
+        {
+          "Target": "udp@192.0.2.53:53",
+          "Transport": "Udp",
+          "ElapsedMs": 6.1,
+          "Expectation": { "ResponseCode": "Refused", "ExtendedDnsErrorCode": 15 },
+          "ExpectationMet": true,
+          "ResponseCode": "Refused",
+          "RequestedAnswers": [],
+          "Explanation": {
+            "WireResponseBytes": 51,
+            "ResolverAuthenticData": false,
+            "ExtendedDnsErrors": [{ "Code": 15, "Text": "Blocked" }]
+          }
+        }
+      ]
+    }
+  ]
+}

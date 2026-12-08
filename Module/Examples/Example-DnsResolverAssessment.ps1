@@ -5,7 +5,7 @@ Reviews a saved DnsClientX resolver health report.
 Shows the query evidence and optional benchmark from a DnsClientX profile run. Use
 -Interactive to sort the queries and open the answers and DNSSEC evidence for one result.
 .PARAMETER Path
-Path to the JSON written by DnsClientX.Cli --profile-save.
+Path to the JSON written by DnsClientX.Cli --profile-save. Defaults to the bundled offline sample.
 .PARAMETER Interactive
 Opens a sortable, filterable terminal grid and lets you inspect a selected query.
 .PARAMETER ReportPath
@@ -17,9 +17,9 @@ Exports the summary to a PNG, HTML, or other format supported by Export-ConsoleF
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory, Position = 0)]
+    [Parameter(Position = 0)]
     [ValidateNotNullOrEmpty()]
-    [string] $Path,
+    [string] $Path = (Join-Path $PSScriptRoot 'DnsResolverAssessment.sample.json'),
     [switch] $Interactive,
     [string] $ReportPath
 )
