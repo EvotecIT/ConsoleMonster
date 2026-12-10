@@ -60,7 +60,8 @@ namespace SiteFrames {
             SortedDictionary<string, List<string>> projects = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
             foreach (string project in Directory.EnumerateFiles(site.Repository, "*.csproj", SearchOption.AllDirectories)) {
                 string relative = Path.GetRelativePath(site.Repository, project).Replace('\\', '/');
-                if (relative.StartsWith("Website/", StringComparison.Ordinal) || relative.Contains("/bin/", StringComparison.Ordinal)
+                // Website CI places its PowerForge checkouts and caches in hidden directories at the repository root.
+                if (relative.StartsWith('.') || relative.StartsWith("Website/", StringComparison.Ordinal) || relative.Contains("/bin/", StringComparison.Ordinal)
                     || relative.Contains("/obj/", StringComparison.Ordinal) || relative.StartsWith("Artefacts/", StringComparison.Ordinal)) {
                     continue;
                 }
