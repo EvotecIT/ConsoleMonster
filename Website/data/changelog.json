@@ -3,9 +3,9 @@
   "line": "3.2",
   "releases": [
     {
-      "version": "Unreleased",
-      "unreleased": true,
-      "anchor": "unreleased",
+      "version": "3.2.1",
+      "unreleased": false,
+      "anchor": "v3-2-1",
       "sections": [
         {
           "title": "What's new",
@@ -57,7 +57,8 @@
             }
           ]
         }
-      ]
+      ],
+      "date": "2026-12-10"
     },
     {
       "version": "3.2.0",
@@ -2202,28 +2203,40 @@
   ],
   "highlights": [
     {
-      "version": "3.2.0",
-      "anchor": "v3-2-0",
-      "title": "Prompt themes",
-      "url": "/docs/prompt/#prompt-theme-files"
+      "version": "3.2.1",
+      "anchor": "v3-2-1",
+      "title": "Document viewer in apps",
+      "url": "/docs/app-parts/#documentviewer"
     },
     {
-      "version": "3.2.0",
-      "anchor": "v3-2-0",
-      "title": "Reading oh-my-posh themes",
-      "url": "/docs/prompt/#reading-oh-my-posh-themes"
+      "version": "3.2.1",
+      "anchor": "v3-2-1",
+      "title": "Prompt segments",
+      "url": "/docs/prompt/#optional-segments"
     },
     {
-      "version": "3.2.0",
-      "anchor": "v3-2-0",
-      "title": "Prompt in other shells",
+      "version": "3.2.1",
+      "anchor": "v3-2-1",
+      "title": "Install cmon",
       "url": "/docs/prompt/#other-shells"
     },
     {
-      "version": "3.2.0",
-      "anchor": "v3-2-0",
-      "title": "Command-line parsing: the new ConsoleMonster.Commands package parses command lines with no dependency beyond…",
-      "url": "/docs/whats-new/#v3-2-0"
+      "version": "3.2.1",
+      "anchor": "v3-2-1",
+      "title": "Find and linked selection",
+      "url": "/docs/app-parts/#the-find-bar"
+    },
+    {
+      "version": "3.2.1",
+      "anchor": "v3-2-1",
+      "title": "Shell completion for command-line tools",
+      "url": "/docs/commands/"
+    },
+    {
+      "version": "3.2.1",
+      "anchor": "v3-2-1",
+      "title": "Command-line parsing",
+      "url": "/docs/commands/"
     }
   ]
 }
