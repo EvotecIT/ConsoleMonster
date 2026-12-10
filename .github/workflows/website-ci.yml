@@ -93,7 +93,7 @@ jobs:
       pipeline_config: Website/pipeline.json
       powerforge_lock_path: ./Website/.powerforge/engine-lock.json
       powerforge_repository: EvotecIT/PSPublishModule
-      powerforge_ref: df478a7a984f80c18c4ec51f16f8c00e9a61408d
+      powerforge_ref: c74dd1d9e69c9300995fc303945fa4cf6cfd558f
 
   verify-site-trusted:
     if: github.event_name != 'pull_request'
@@ -103,7 +103,7 @@ jobs:
       pipeline_config: Website/pipeline.json
       powerforge_lock_path: ./Website/.powerforge/engine-lock.json
       powerforge_repository: EvotecIT/PSPublishModule
-      powerforge_ref: df478a7a984f80c18c4ec51f16f8c00e9a61408d
+      powerforge_ref: c74dd1d9e69c9300995fc303945fa4cf6cfd558f
       pipeline_mode: ci
       credential_mode: standard
       use_playwright_cache: true
