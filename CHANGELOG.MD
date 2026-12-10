@@ -1,5 +1,7 @@
 ### Unreleased
 
+### 3.2.1 - 2026-12-10
+
 #### What's new
 - **[Document viewer in apps](https://consolemonster.dev/docs/app-parts/#documentviewer)**: `New-ConsoleDocumentViewer` and `DocumentViewer` put Markdown or another widget beside app controls. The viewer shares the pager's outline, pinned heading path, folds, tabs, find and anchor history. Its state value reports the heading being read.
 - **[Prompt segments](https://consolemonster.dev/docs/prompt/#optional-segments)**: `java`, `ruby`, `terraform` and `docker` join the optional prompt segments, and the Developer preset shows Java, Ruby and Terraform in their project folders. They read version pins, `.tool-versions`, the JDK `release` file, the Terraform workspace and the Docker context from files and environment variables, in the order Docker and asdf use. Java and Ruby run `java --version` or `ruby --version` only when nothing is pinned, and Terraform and Docker run nothing. Oh-my-posh themes with these segments now import them.

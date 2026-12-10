@@ -5,8 +5,8 @@
         <AssemblyName>cmon</AssemblyName>
         <RootNamespace>ConsoleMonster.Cmon</RootNamespace>
         <Description>The cmon command: the ConsoleMonster prompt for bash, zsh, fish, nushell and cmd.</Description>
-        <PackageVersion>3.2.0</PackageVersion>
-        <VersionPrefix>3.2.0</VersionPrefix>
+        <PackageVersion>3.2.1</PackageVersion>
+        <VersionPrefix>3.2.1</VersionPrefix>
         <InvariantGlobalization>false</InvariantGlobalization>
         <IsAotCompatible>true</IsAotCompatible>
         <TrimmerSingleWarn>false</TrimmerSingleWarn>
