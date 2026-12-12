@@ -26,7 +26,9 @@ Open `cmon config` to change preferences. Run `cmon theme Light` to preview a th
 
 ## Commander
 
-Open two folders with `cmon files` (also `cmon fm` or `cmon commander`). Use Tab to switch panels. Narrow windows show one panel at a time. Type a prefix to find an entry and press Ctrl+S to find the next match. Enter opens a folder or previews a file. Backspace goes up one level.
+Open two folders with `cmon files` (also `cmon fm` or `cmon commander`). Use Tab to switch panels. Narrow windows show one panel at a time. Type a prefix to find an entry and press Ctrl+S to find the next match. Enter opens a folder or previews a file. Backspace goes up one level. Ctrl+G opens a folder by absolute path or relative to the active panel. Alt+Left and Alt+Right move through that panel's folder history and restore the cursor.
+
+If your terminal intercepts the function keys, use Alt+1 through Alt+9 and Alt+0 for F1 through F10. In dialogs, press Tab to focus a button and Enter to activate it. Ctrl+Enter accepts directly.
 
 | Keys | Action |
 | --- | --- |
@@ -41,7 +43,7 @@ Use `cmon files --list` for a directory listing. Opening a script in Commander d
 
 ## Edit and compare
 
-Use `cmon edit notes.md` for small text files up to 256 KiB. Ctrl+F searches, Ctrl+Z and Ctrl+Y undo and redo changes, Ctrl+S saves and F10 exits. The editor checks for external changes before replacing a file. It accepts UTF-8 and BOM-marked UTF-16 or UTF-32 with consistent line endings. Replacement can change ownership or other file metadata.
+Use `cmon edit notes.md` for small text files up to 256 KiB. Open a file at a specific line with `cmon edit notes.md --line 12`. Ctrl+G jumps to a line, counting from 1 even when text wraps. Ctrl+F searches, Ctrl+Z and Ctrl+Y undo and redo changes, Ctrl+S saves and F10 exits. F2 and Alt+S also save, including when you confirm a save on exit. The editor checks for external changes before replacing a file. It accepts UTF-8 and BOM-marked UTF-16 or UTF-32 with consistent line endings. Replacement can change ownership or other file metadata.
 
 ```terminal
 cmon diff before.txt after.txt --context 3
@@ -64,7 +66,7 @@ cmon demo
 
 Use the tree for JSON, JSON Lines and XML. Sort a CSV or TSV grid with F3 and reverse with F4. The log viewer follows completed lines. Processes and dashboard refresh every two seconds until Ctrl+C unless you pass `--once`. CPU time is cumulative.
 
-Pipe choices to `cmon pick` one per line. Only the selected value goes to standard output. For unattended use, supply `--first` and optionally `--filter`.
+Pipe choices to `cmon pick` one per line. Only the selected value goes to standard output. When capturing output or running unattended, supply `--first` and optionally `--filter`.
 
 ## Shell integration
 

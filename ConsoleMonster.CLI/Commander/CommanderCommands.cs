@@ -152,6 +152,12 @@ namespace ConsoleMonster.Apps.Commander {
             Add("open", "Open folder or view file", context => {
                 if (!context.Active.OpenCurrent() && context.Active.Current is PanelEntry entry && !entry.IsFolder && context.Host.Supports("open")) { context.Host.Open(entry); }
             }, "Navigation", 0, null, false, context => context.Active.Current != null, "Enter");
+            Add("back", "Previous folder", context => context.Active.GoBack(), "Navigation", 0, null, false, context => context.Active.CanGoBack, "Alt+Left");
+            Add("forward", "Next folder", context => context.Active.GoForward(), "Navigation", 0, null, false, context => context.Active.CanGoForward, "Alt+Right");
+            Add("go-folder", "Go to folder", context => {
+                CommanderPanel panel = context.Active;
+                context.Host.Prompt("Go to folder", string.Empty, path => panel.Navigate(path));
+            }, "Navigation", 0, null, true, null, "Ctrl+G");
             Add("parent", "Parent folder", context => context.Active.GoToParent(), "Navigation", 0, null, false, null, "Backspace", "Ctrl+PgUp");
             Add("quick-search", "Quick search (next match)", context => context.Active.SearchNext(), "Navigation", 0, null, false, null, "Ctrl+S");
 

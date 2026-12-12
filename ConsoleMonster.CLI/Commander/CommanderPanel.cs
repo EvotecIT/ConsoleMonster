@@ -26,6 +26,33 @@ namespace ConsoleMonster.Apps.Commander {
         private int _cursor;
         private int _pageSize = 20;
         private bool _computeSizes;
+        private readonly record struct Location(string Folder, string? Cursor);
+        private readonly List<Location> _back = new List<Location>();
+        private readonly List<Location> _forward = new List<Location>();
+
+        internal bool CanGoBack => _back.Count != 0;
+        internal bool CanGoForward => _forward.Count != 0;
+
+        private static void Remember(List<Location> history, Location location) {
+            if (history.Count == 64) { history.RemoveAt(0); }
+            history.Add(location);
+        }
+
+        internal void GoBack() => Revisit(_back, _forward);
+        internal void GoForward() => Revisit(_forward, _back);
+
+        private void Revisit(List<Location> from, List<Location> to) {
+            var current = new Location(Folder, Current?.Id);
+            // Skip locations that have since been moved or removed.
+            while (from.Count > 0) {
+                Location target = from[^1];
+                from.RemoveAt(from.Count - 1);
+                if (Load(target.Folder, target.Cursor)) {
+                    Remember(to, current);
+                    return;
+                }
+            }
+        }
 
         /// <summary>Opens a panel on a folder with the default sort (name, ascending).</summary>
         /// <param name="folder">The folder to list.</param>
@@ -429,7 +456,13 @@ namespace ConsoleMonster.Apps.Commander {
                 Touch();
                 return false;
             }
-            return Load(full, cursorOn);
+            var previous = new Location(Folder, Current?.Id);
+            if (!Load(full, cursorOn)) { return false; }
+            if (previous.Folder != Folder) {
+                Remember(_back, previous);
+                _forward.Clear();
+            }
+            return true;
         }
 
         private bool Load(string folder, string? cursorOn, bool keepMarks = false) {

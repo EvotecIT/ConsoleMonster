@@ -50,7 +50,7 @@ namespace ConsoleMonster.Apps.Commander {
         };
 
         private IEnumerable<KeyHint> Hints() {
-            if (_dialogs.Open) { return new[] { new KeyHint("Tab", "focus"), new KeyHint("Ctrl+Enter", "accept"), new KeyHint("Esc", "cancel") }; }
+            if (_dialogs.Open) { return new[] { new KeyHint("Tab", "focus"), new KeyHint("Enter", "press button"), new KeyHint("Ctrl+Enter", "accept"), new KeyHint("Esc", "cancel") }; }
             if (_operation != null) { return new[] { new KeyHint("Esc", "cancel operation"), new KeyHint("Tab", "switch panel") }; }
             return _commands.KeyBar(_context).Select(slot => new KeyHint(slot.KeyText, slot.Label, slot.IsEnabled));
         }
@@ -106,7 +106,7 @@ namespace ConsoleMonster.Apps.Commander {
             string keys = string.Join("\n", _commands.Select(command => string.Join(" / ", command.Keys) + "  " + command.Label));
             ShowText("Commander help", "Type to find a name. Ctrl+S finds the next match.\n" +
                 "Enter reads files. Scripts never run.\nSpace marks a row. Marked rows take priority.\n" +
-                "Ctrl+Enter accepts a dialog. Esc cancels it or stops a transfer after the current file.\n\n" + keys);
+                "Ctrl+G opens a folder relative to the active panel or by full path.\nTab to a button and press Enter, or Ctrl+Enter to accept. Esc cancels it or stops a transfer after the current file.\n\n" + keys);
         }
 
         public void ShowOutput() => ShowText("Last operation", _output);

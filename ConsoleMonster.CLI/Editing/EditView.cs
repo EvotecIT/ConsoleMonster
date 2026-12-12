@@ -15,12 +15,15 @@ namespace ConsoleMonster.CLI.Editing {
         private readonly EditBuffer _buffer;
         private readonly EditArea _area;
         private readonly FindBar _find = new FindBar();
+        private string? _lineNumber;
+        private bool _invalidLine;
         private bool _quitting;
         private string? _saveWarning;
 
-        internal EditView(EditFile file, PromptLabels labels) : base(labels) {
+        internal EditView(EditFile file, PromptLabels labels, int line = 1) : base(labels) {
             _file = file;
             _buffer = new EditBuffer(file.Text);
+            if (!_buffer.GoToLine(line)) { throw new ArgumentException($"Line {line} is outside the file."); }
             _area = new EditArea(_buffer, Caret, _find, Highlighters.ForPath(file.Name));
         }
 
@@ -40,7 +43,9 @@ namespace ConsoleMonster.CLI.Editing {
             }
             _area.Input.Height = Math.Max(1, frame.Height - 2);
             rows.Add(_area, LayoutSize.Fraction());
-            if (_find.Open) {
+            if (_lineNumber != null) {
+                rows.Add(TextBlock.Plain((_invalidLine ? "Invalid line. Retry " : "Line ") + _lineNumber + "_   Enter to jump   Esc to cancel"), LayoutSize.Fixed(1));
+            } else if (_find.Open) {
                 rows.Add(_find.Widget(Labels, screenBottom: true), LayoutSize.Fixed(1));
             } else {
                 var bindings = new List<KeyBinding>();
@@ -50,6 +55,10 @@ namespace ConsoleMonster.CLI.Editing {
             return rows;
         }
 
+        private static readonly KeyChord[] SaveKeys = {
+            Ctrl(ConsoleKey.S), new KeyChord(ConsoleKey.F2), new KeyChord(ConsoleKey.S, KeyModifiers.Alt)
+        };
+
         private static KeyChord Ctrl(ConsoleKey key) => new KeyChord(key, KeyModifiers.Control);
 
         public override void AddBindings(List<KeyBinding> bindings, ViewFrame frame) {
@@ -57,15 +66,17 @@ namespace ConsoleMonster.CLI.Editing {
                 bindings.Add(new KeyBinding("Keep editing", Cancel, new KeyChord(ConsoleKey.Escape)));
                 return;
             }
+            if (_lineNumber != null) { return; }
             if (_find.Open) { FindBar.AddKeys(bindings, Labels); return; }
             if (_quitting) {
                 bindings.Add(new KeyBinding("Keep editing", () => _quitting = false, new KeyChord(ConsoleKey.Escape)));
                 bindings.Add(new KeyBinding("Discard", () => IsDone = true, Ctrl(ConsoleKey.D)));
-                bindings.Add(new KeyBinding("Save and close", Save, Ctrl(ConsoleKey.S)));
+                bindings.Add(new KeyBinding("Save and close", Save, SaveKeys));
                 return;
             }
-            bindings.Add(new KeyBinding(Labels.KeySave, Save, Ctrl(ConsoleKey.S), new KeyChord(ConsoleKey.F2)) { KeyText = "ctrl+s" });
+            bindings.Add(new KeyBinding(Labels.KeySave, Save, SaveKeys) { KeyText = "ctrl+s/f2" });
             bindings.Add(new KeyBinding(Labels.KeySearch, () => { _find.Start(); Search(); }, Ctrl(ConsoleKey.F)));
+            bindings.Add(new KeyBinding("Go to line", () => { _lineNumber = ""; _invalidLine = false; }, Ctrl(ConsoleKey.G)));
             bindings.Add(new KeyBinding("Undo", () => _buffer.Restore(false), Ctrl(ConsoleKey.Z)));
             bindings.Add(new KeyBinding("Redo", () => _buffer.Restore(true), Ctrl(ConsoleKey.Y)));
             bindings.Add(new KeyBinding(Labels.KeyClose, Cancel, new KeyChord(ConsoleKey.Escape), Ctrl(ConsoleKey.Q), new KeyChord(ConsoleKey.F10)) { KeyText = "esc" });
@@ -74,6 +85,7 @@ namespace ConsoleMonster.CLI.Editing {
 
         public override void Cancel() {
             if (_saveWarning != null) { _saveWarning = null; return; }
+            if (_lineNumber != null) { _lineNumber = null; return; }
             if (_find.Open) { _find.Clear(); return; }
             if (!Dirty) { IsDone = true; }
             else { _quitting = !_quitting; }
@@ -91,9 +103,32 @@ namespace ConsoleMonster.CLI.Editing {
             }
         }
 
+        private void HandleLineNumber(InputEvent input) {
+            if (input.Is(ConsoleKey.Escape)) { Cancel(); return; }
+            if (input.Is(ConsoleKey.Enter)) {
+                if (int.TryParse(_lineNumber, out int line) && _buffer.GoToLine(line)) { _lineNumber = null; }
+                else { _lineNumber = ""; _invalidLine = true; }
+                return;
+            }
+            if (input.Is(ConsoleKey.Backspace) && _lineNumber is { Length: > 0 }) {
+                _lineNumber = _lineNumber[..^1];
+                return;
+            }
+            string? digits = input.Kind == InputEventKind.Paste ? input.Text : input.IsText ? input.Char.ToString() : null;
+            if (string.IsNullOrEmpty(digits)) { return; }
+            if (digits.Length > 9 - _lineNumber!.Length || digits.AsSpan().ContainsAnyExceptInRange('0', '9')) {
+                _lineNumber = "";
+                _invalidLine = true;
+                return;
+            }
+            _lineNumber += digits;
+            _invalidLine = false;
+        }
+
         protected override bool HandlePriorityInput(InputEvent input) {
+            if (_lineNumber != null) { HandleLineNumber(input); return true; }
             if (!_find.Open) { return false; }
-            if (input.Is(ConsoleKey.S, KeyModifiers.Control) || input.Is(ConsoleKey.F2)) {
+            if (Array.Exists(SaveKeys, key => key.Matches(input))) {
                 _find.Clear();
                 Save();
                 return true;

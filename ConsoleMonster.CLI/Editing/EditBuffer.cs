@@ -22,6 +22,20 @@ namespace ConsoleMonster.CLI.Editing {
         // deletion respect tab boundaries. EditArea marks those cells visually.
         private static string Display(string text) => text.Replace('\t', ' ');
 
+        // Logical lines are independent of terminal width and the editor's soft wrapping.
+        internal bool GoToLine(int line) {
+            if (line < 1) { return false; }
+            int offset = 0;
+            for (int i = 1; i < line; i++) {
+                int end = Text.IndexOf('\n', offset);
+                if (end < 0) { return false; }
+                offset = end + 1;
+            }
+            Editor.ClearSelection();
+            Editor.MoveTo(offset);
+            return true;
+        }
+
         internal bool Handle(InputEvent input) {
             string? insert = input.Kind == InputEventKind.Paste ? (input.Text ?? "").Replace("\r\n", "\n").Replace('\r', '\n')
                 : input.Is(ConsoleKey.Tab) ? "\t"

@@ -57,6 +57,33 @@ namespace ConsoleMonster.Tests.Apps.Commander {
         }
 
         [Fact]
+        public void TerminalHistoryRestoresCursorPerPanelAndBranchesAfterANewVisit() {
+            var (temp, model, host, context) = Setup();
+            using (temp)
+            using (model) {
+                var commands = CommanderCommands.CreateDefault();
+                void Send(string keys) {
+                    var events = new List<InputEvent>();
+                    new VtInputDecoder().Feed(keys, events);
+                    Assert.True(commands.Dispatch(Assert.Single(events), context));
+                }
+                Assert.True(model.Left.Search("notes"));
+                host.NextPrompt = "docs";
+                Send("\u0007");
+                Assert.Equal(temp.Combine("left", "docs"), model.Left.Folder);
+                Send("\u001b[1;3D");
+                Assert.Equal("notes.md", model.Left.Current?.Name);
+                Assert.False(model.Right.CanGoBack);
+                Assert.False(model.Left.Navigate("missing"));
+                Send("\u001b[1;3C");
+                Assert.Equal(temp.Combine("left", "docs"), model.Left.Folder);
+                Send("\u001b[1;3D");
+                Assert.True(model.Left.Navigate(temp.Combine("right")));
+                Assert.False(model.Left.CanGoForward);
+            }
+        }
+
+        [Fact]
         public void TheVtDecoder_DeliversCtrlBackslashToSwap() {
             List<InputEvent> events = new List<InputEvent>();
             new VtInputDecoder().Feed("\u001c", events);

@@ -23,6 +23,42 @@ namespace ConsoleMonster.Tests.Editing {
         }
 
         [Fact]
+        public void SaveAndCloseWorksWithFunctionKeysWhenControlSIsUnavailable() {
+            using var folder = new TempFolder();
+            string path = folder.File("scratch.txt", "hello");
+            EditView view = Start(path);
+            view.Handle(InputEvent.Paste("a "));
+            view.Handle(InputEvent.Press(ConsoleKey.Escape));
+            view.Handle(InputEvent.Press(ConsoleKey.F2));
+            Assert.True(view.IsDone);
+            Assert.Equal("a hello", File.ReadAllText(path));
+        }
+
+        [Fact]
+        public void JumpCountsLogicalLinesAndAcceptsTheEmptyFinalLine() {
+            using var folder = new TempFolder();
+            string source = new string('a', 150) + "\nsecond\n";
+            string path = folder.File("lines.txt", source);
+            EditView view = Start(path);
+            view.Handle(Ctrl(ConsoleKey.G));
+            view.Handle(InputEvent.Paste("1"));
+            view.Handle(InputEvent.Paste("2x"));
+            view.Handle(InputEvent.Press(ConsoleKey.Enter));
+            view.Handle(InputEvent.Paste("4"));
+            view.Handle(InputEvent.Press(ConsoleKey.Enter));
+            view.Handle(InputEvent.Character('2'));
+            view.Handle(InputEvent.Press(ConsoleKey.Enter));
+            view.Handle(InputEvent.Paste("new "));
+            view.Handle(Ctrl(ConsoleKey.G));
+            view.Handle(InputEvent.Paste("3"));
+            view.Handle(InputEvent.Press(ConsoleKey.Enter));
+            view.Handle(InputEvent.Paste("last"));
+            view.Handle(Ctrl(ConsoleKey.S));
+            Assert.Equal(source.Replace("second", "new second") + "last", File.ReadAllText(path));
+            Assert.Throws<ArgumentException>(() => new EditView(new EditFile(path), new PromptLabels(), 4));
+        }
+
+        [Fact]
         public void SearchAndEditPreserveTabsBomAndLineEndingsThroughUndoAndSave() {
             using var folder = new TempFolder();
             string path = folder.Combine("task.ps1");
@@ -124,6 +160,19 @@ namespace ConsoleMonster.Tests.Editing {
                 Assert.Contains(backup, EditFile.CheckBackup(backup, before) ?? "");
             }
             Assert.Equal(before, File.ReadAllBytes(backup));
+        }
+
+        [Fact]
+        public void UnixExchangeRetainsTheVersionPresentAtPublication() {
+            if (!(OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())) { return; }
+            using var folder = new TempFolder();
+            string target = folder.File("target", "original");
+            string stage = folder.File("stage", "our edit");
+            File.Move(folder.File("concurrent", "other edit"), target, true);
+            RegularFile.Exchange(stage, target);
+            Assert.Equal("our edit", File.ReadAllText(target));
+            Assert.Contains(stage, EditFile.CheckBackup(stage, Encoding.UTF8.GetBytes("original")) ?? "");
+            Assert.Equal("other edit", File.ReadAllText(stage));
         }
 
         [Fact]

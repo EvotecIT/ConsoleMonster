@@ -46,6 +46,24 @@ namespace ConsoleMonster.Tests.Apps.Commander {
         }
 
         [Fact]
+        public void JumpUsesTheActivePanelAndWorksWithoutModifiedEnter() {
+            using var session = new Session();
+            session.Folder.File("left/child folder/item.txt");
+            session.Key(ConsoleKey.G, KeyModifiers.Control);
+            session.Paste("child folder");
+            session.Key(ConsoleKey.Tab);
+            session.Key(ConsoleKey.Enter);
+            Assert.False(session.Dialogs.Open);
+            Assert.Contains("item.txt", session.Frame());
+            Assert.Contains("right.txt", session.Frame());
+            session.Key(ConsoleKey.G, KeyModifiers.Control);
+            session.Paste("missing");
+            session.Key(ConsoleKey.Enter, KeyModifiers.Control);
+            Assert.Contains("missing", session.Frame());
+            Assert.Contains("item.txt", session.Frame());
+        }
+
+        [Fact]
         public void PermanentDeletionDefaultsToCancelAndReturnsToThePanel() {
             using var session = new Session();
             session.Key(ConsoleKey.DownArrow);
@@ -97,6 +115,11 @@ namespace ConsoleMonster.Tests.Apps.Commander {
             }
 
             internal string Frame(int width = 120) => _app.PrepareFrame(width, 26).ToPlainText();
+
+            internal void Paste(string text) {
+                _app.Handle(InputEvent.Paste(text), false);
+                Frame();
+            }
 
             internal void Key(ConsoleKey key, KeyModifiers modifiers = KeyModifiers.None) {
                 _app.Handle(InputEvent.Press(key, modifiers), false);
