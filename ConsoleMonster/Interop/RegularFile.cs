@@ -17,11 +17,14 @@ namespace ConsoleMonster {
             if (!mac && !OperatingSystem.IsLinux()) { throw new IOException("Regular file checks are unavailable on this platform."); }
             // O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOCTTY, optionally O_NOFOLLOW.
             int flags = mac ? 0x01000000 | 4 | 0x20000 : 0x80000 | 0x800 | 0x100;
-            if (!followLinks) { flags |= mac ? 0x100 : 0x20000; }
+            if (!followLinks) {
+                flags |= mac ? 0x100 : RuntimeInformation.ProcessArchitecture is Architecture.Arm64 or Architecture.Arm ? 0x8000 : 0x20000;
+            }
             int fd = OpenFile(path, flags);
             if (fd < 0) {
                 int error = Marshal.GetLastPInvokeError();
                 if (error == 2) { throw new FileNotFoundException("File not found: " + path, path); }
+                if (error == 20) { throw new DirectoryNotFoundException("Not a directory: " + path); }
                 if (error == 13) { throw new UnauthorizedAccessException("Access denied: " + path); }
                 throw Failure(path);
             }
@@ -39,6 +42,12 @@ namespace ConsoleMonster {
                     mode = stat.Mode;
                 }
                 if ((mode & 0xf000) != 0x8000) { throw new IOException("Choose a regular file: " + path); }
+                // Match FileStream's advisory sharing. Unsupported locks on network
+                // filesystems are best effort, but never read through an exclusive writer.
+                const int sharedNonBlocking = 1 | 4;
+                if (Flock(fd, sharedNonBlocking) != 0 && Marshal.GetLastPInvokeError() == (mac ? 35 : 11)) {
+                    throw new IOException("File is in use: " + path);
+                }
                 return new FileStream(handle, FileAccess.Read, bufferSize);
             } catch (EntryPointNotFoundException ex) {
                 handle.Dispose();
@@ -75,6 +84,8 @@ namespace ConsoleMonster {
         [StructLayout(LayoutKind.Explicit, Size = 144)]
         private struct DarwinStat { [FieldOffset(4)] public ushort Mode; }
 
+        [DllImport("libc", EntryPoint = "flock", SetLastError = true)]
+        private static extern int Flock(int fd, int operation);
         [DllImport("libc", EntryPoint = "open", SetLastError = true)]
         private static extern int OpenFile(string path, int flags);
         [DllImport("libc", EntryPoint = "statx", SetLastError = true)]

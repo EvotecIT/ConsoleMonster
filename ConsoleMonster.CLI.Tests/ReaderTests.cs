@@ -69,6 +69,16 @@ namespace ConsoleMonster.CLI.Tests {
             Assert.Contains("131,072 rows", result.Error);
         }
 
+        [Fact]
+        public async Task ReaderRespectsAnExclusiveWriter() {
+            using var temp = new ConsoleMonster.Tests.FileSystem.TempFolder();
+            string path = temp.File("busy.md", "uncommitted");
+            using var writer = System.IO.File.Open(path, System.IO.FileMode.Open, System.IO.FileAccess.Write, System.IO.FileShare.None);
+            var result = await Read("", path);
+            Assert.NotEqual(0, result.Code);
+            Assert.DoesNotContain("uncommitted", result.Output);
+        }
+
         private static Task<(int Code, string Output, string Error)> Read(string input, params string[] arguments)
             => CmonProcess.Run(input, ["view", .. arguments]);
     }
