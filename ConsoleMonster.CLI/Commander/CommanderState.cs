@@ -15,6 +15,7 @@ namespace ConsoleMonster.Apps.Commander {
 
     /// <summary>What a panel remembers between runs: its folder, sort and view settings. Never contents or commands.</summary>
     public sealed class PanelState {
+        internal List<string> History { get; set; } = new List<string>();
         /// <summary>The folder; null opens the home folder.</summary>
         public string? Folder { get; set; }
 
@@ -37,6 +38,7 @@ namespace ConsoleMonster.Apps.Commander {
     /// command lines, which can hold secrets.
     /// </summary>
     public sealed class CommanderState {
+        internal List<string> Bookmarks { get; set; } = new List<string>();
         /// <summary>The left panel.</summary>
         public PanelState Left { get; set; } = new PanelState();
 
@@ -47,7 +49,15 @@ namespace ConsoleMonster.Apps.Commander {
         public CommanderSide ActivePanel { get; set; }
 
         /// <summary>The per-machine state file: <c>ConsoleMonster/Commander/state.txt</c> under local application data.</summary>
-        public static string DefaultPath => Path.Combine(Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ConsoleMonster"), "Commander"), "state.txt");
+        public static string DefaultPath {
+            get {
+                string? root = Environment.GetEnvironmentVariable("CONSOLEMONSTER_STORAGE_ROOT");
+                if (string.IsNullOrWhiteSpace(root) || !Path.IsPathFullyQualified(root)) {
+                    root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ConsoleMonster");
+                }
+                return Path.Combine(root, "Commander", "state.txt");
+            }
+        }
 
         /// <summary>Reads state, returning defaults when the file is missing or unreadable; unknown lines are ignored.</summary>
         /// <param name="path">The file; <see cref="DefaultPath"/> when null.</param>
@@ -68,10 +78,12 @@ namespace ConsoleMonster.Apps.Commander {
                 PanelState? panel = key.StartsWith("left.", StringComparison.Ordinal) ? state.Left : key.StartsWith("right.", StringComparison.Ordinal) ? state.Right : null;
                 string name = panel == null ? key : key.Substring(key.IndexOf('.') + 1);
                 if (panel == null) {
+                    if (name == "bookmark" && state.Bookmarks.Count < 64 && ValidLocation(value)) { state.Bookmarks.Add(value); }
                     if (name == "active" && TryEnum(value, out CommanderSide side)) { state.ActivePanel = side; }
                     continue;
                 }
                 switch (name) {
+                    case "visit": if (panel.History.Count < 64 && ValidLocation(value)) { panel.History.Add(value); } break;
                     case "folder": panel.Folder = value.Length == 0 ? null : value; break;
                     case "sort": if (TryEnum(value, out PanelSortColumn column)) { panel.SortColumn = column; } break;
                     case "descending": panel.SortDescending = value.Trim() == "true"; break;
@@ -82,6 +94,8 @@ namespace ConsoleMonster.Apps.Commander {
             return state;
         }
 
+        private static bool ValidLocation(string value) => Path.IsPathFullyQualified(value) && value.IndexOfAny(new[] { '\r', '\n', '\0' }) < 0;
+
         /// <summary>Writes state, replacing the file in one step so a crash never leaves half of it.</summary>
         /// <param name="path">The file; <see cref="DefaultPath"/> when null.</param>
         public void Save(string? path = null) {
@@ -90,7 +104,13 @@ namespace ConsoleMonster.Apps.Commander {
             if (!string.IsNullOrEmpty(folder)) { Directory.CreateDirectory(folder); }
             StringBuilder text = new StringBuilder("# ConsoleMonster Commander: panel folders and view settings only.\n");
             text.Append("active=").Append(ActivePanel.ToString()).Append('\n');
+            foreach (string bookmark in Bookmarks) {
+                if (ValidLocation(bookmark)) { text.Append("bookmark=").Append(bookmark).Append('\n'); }
+            }
             foreach (KeyValuePair<string, PanelState> panel in new[] { new KeyValuePair<string, PanelState>("left", Left ?? new PanelState()), new KeyValuePair<string, PanelState>("right", Right ?? new PanelState()) }) {
+                foreach (string visit in panel.Value.History) {
+                    if (ValidLocation(visit)) { text.Append(panel.Key).Append(".visit=").Append(visit).Append('\n'); }
+                }
                 // Line breaks can't appear in a folder name we restore from a single line.
                 string location = (panel.Value.Folder ?? string.Empty).Replace("\r", string.Empty).Replace("\n", string.Empty);
                 text.Append(panel.Key).Append(".folder=").Append(location).Append('\n');

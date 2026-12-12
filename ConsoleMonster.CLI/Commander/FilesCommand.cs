@@ -11,8 +11,9 @@ namespace ConsoleMonster.Apps.Commander {
         internal static Command Create() {
             var left = new Argument<string?>("left") { Optional = true, Description = "Left folder. Defaults to the current directory." };
             var right = new Argument<string?>("right") { Optional = true, Description = "Right folder. Defaults to the current directory." };
+            var resume = new Option<bool>("--resume") { Description = "Restore the last interactive panel folders and focus." };
             var list = new Option<bool>("--list") { Description = "Print the folder listings without opening the interactive file manager." };
-            var command = new Command("files", "Browse, view, edit and manage files in two panels.") { left, right, list };
+            var command = new Command("files", "Browse, view, edit and manage files in two panels.") { left, right, list, resume };
             command.Alias("fm").Alias("commander");
             command.Examples.Add(new CommandExample("cmon files . .."));
             command.SetAction(context => {
@@ -22,9 +23,14 @@ namespace ConsoleMonster.Apps.Commander {
                 string first = Folder(context.GetValue(left));
                 string second = Folder(context.GetValue(right));
                 CommanderState state = interactive ? CommanderState.Load() : new CommanderState();
-                state.Left.Folder = first;
-                state.Right.Folder = second;
-                state.ActivePanel = CommanderSide.Left;
+                bool restore = interactive && context.GetValue(resume);
+                static void StartAt(PanelState panel, string folder) {
+                    if (panel.Folder != null && panel.Folder != folder) { panel.History.Add(panel.Folder); }
+                    panel.Folder = folder;
+                }
+                if (!restore || context.GetValue(left) != null || state.Left.Folder == null) { StartAt(state.Left, first); }
+                if (!restore || context.GetValue(right) != null || state.Right.Folder == null) { StartAt(state.Right, second); }
+                if (!restore) { state.ActivePanel = CommanderSide.Left; }
                 // Never start recursive size scans merely by listing a folder.
                 state.Left.ComputeFolderSizes = state.Right.ComputeFolderSizes = false;
                 using var model = new CommanderModel(state);

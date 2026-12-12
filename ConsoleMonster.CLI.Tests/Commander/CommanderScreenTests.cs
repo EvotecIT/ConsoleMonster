@@ -90,10 +90,84 @@ namespace ConsoleMonster.Tests.Apps.Commander {
             Assert.Equal("previous", File.ReadAllText(existing));
             session.Key(ConsoleKey.DownArrow); // Keep both.
             session.Key(ConsoleKey.Enter, KeyModifiers.Control);
-            session.WaitUntil(() => session.Screen.Supports("copy"));
+            session.WaitUntil(() => session.Screen.Supports("quit"));
             Assert.Equal("previous", File.ReadAllText(existing));
             Assert.Equal("original", File.ReadAllText(session.Folder.Combine("right", "left (2).txt")));
             Assert.Contains("left (2).txt", session.Frame());
+        }
+
+        [Fact]
+        public void ClicksSwitchPanelsPreviewAndOpenOnlyTheSelectedFolder() {
+            using var session = new Session();
+            session.Folder.File("right/sub/file.txt", "a sample");
+            session.Key(ConsoleKey.R, KeyModifiers.Control);
+            session.Pointer(InputEvent.Mouse(75, 3));
+            session.Pointer(InputEvent.Mouse(75, 3, pressed: false));
+            session.Pointer(InputEvent.Mouse(75, 3));
+            Assert.Contains("file.txt", session.Frame());
+            session.Pointer(InputEvent.Pointer(75, 3, MouseAction.Wheel, wheelDelta: -1));
+            session.Key(ConsoleKey.P, KeyModifiers.Control);
+            session.WaitUntil(() => session.Frame().Contains("a sample"));
+            Assert.DoesNotContain("left.txt", session.Frame());
+            Assert.Contains("file.txt", session.Frame(60));
+            session.Key(ConsoleKey.P, KeyModifiers.Control);
+            Assert.Contains("left.txt", session.Frame());
+            session.Pointer(InputEvent.Mouse(2, 3));
+            Assert.Contains("1 marked", session.Frame());
+            session.Pointer(InputEvent.Mouse(2, 25));
+            session.Pointer(InputEvent.Mouse(2, 25, pressed: false));
+            Assert.Contains("Commander help", session.Frame());
+        }
+
+        [Fact]
+        public void RestoredStateHasBookmarksAndSeparatePanelHistories() {
+            using var temp = new TempFolder();
+            string left = temp.Folder("base");
+            string right = temp.Folder("other");
+            string child = temp.Folder("base/next");
+            string path = temp.Combine("panel-state");
+            using (var original = new CommanderModel(left, right)) {
+                original.Bookmarks.Add(right);
+                Assert.True(original.Left.Navigate(child));
+                original.State.Save(path);
+            }
+            using var restored = new CommanderModel(CommanderState.Load(path));
+            Assert.Equal(right, Assert.Single(restored.Bookmarks));
+            Assert.Equal(child, restored.Left.Folder);
+            restored.Left.GoBack();
+            Assert.Equal(left, restored.Left.Folder);
+            Assert.False(restored.Right.CanGoBack);
+        }
+
+        [Fact]
+        public void ConfirmedTransfersRunInOrderAndAWaitingCopyCanBeRemoved() {
+            using var session = new Session();
+            string target = session.Folder.Combine("right");
+            string existing = session.Folder.File("right/left.txt", "keep");
+            void Copy(string name) {
+                session.Screen.Start(ConsoleMonster.FileSystem.FileOperation.Copy(
+                    new[] { session.Folder.Combine("left", name) }, target));
+                session.Frame();
+                session.Key(ConsoleKey.Enter, KeyModifiers.Control, false);
+                session.Key(ConsoleKey.Enter, KeyModifiers.Control, false);
+            }
+            session.Folder.File("left/second.txt", "second");
+            session.Folder.File("left/third.txt", "third");
+            // Leave the active transfer waiting for its conflict decision while adding two more.
+            Copy("left.txt");
+            Copy("second.txt");
+            Copy("third.txt");
+            session.Key(ConsoleKey.Q, KeyModifiers.Alt, false);
+            Assert.Contains("Cancel a transfer", session.Frame());
+            session.Key(ConsoleKey.DownArrow, processEvents: false);
+            session.Key(ConsoleKey.Enter, KeyModifiers.Control);
+            session.WaitUntil(() => session.Dialogs.Open);
+            Assert.Contains("File exists", session.Frame());
+            session.Key(ConsoleKey.Enter, KeyModifiers.Control); // Skip.
+            session.WaitUntil(() => session.Screen.Supports("quit"));
+            Assert.Equal("keep", File.ReadAllText(existing));
+            Assert.False(File.Exists(Path.Combine(target, "second.txt")));
+            Assert.Equal("third", File.ReadAllText(Path.Combine(target, "third.txt")));
         }
 
         private sealed class Session : IDisposable {
@@ -116,14 +190,20 @@ namespace ConsoleMonster.Tests.Apps.Commander {
 
             internal string Frame(int width = 120) => _app.PrepareFrame(width, 26).ToPlainText();
 
+            internal void Pointer(InputEvent input) {
+                _app.Handle(input, true);
+                _app.Refresh(null, processEvents: true);
+                Frame();
+            }
+
             internal void Paste(string text) {
                 _app.Handle(InputEvent.Paste(text), false);
                 Frame();
             }
 
-            internal void Key(ConsoleKey key, KeyModifiers modifiers = KeyModifiers.None) {
+            internal void Key(ConsoleKey key, KeyModifiers modifiers = KeyModifiers.None, bool processEvents = true) {
                 _app.Handle(InputEvent.Press(key, modifiers), false);
-                _app.Refresh(null, processEvents: true);
+                _app.Refresh(null, processEvents);
                 Frame();
             }
 

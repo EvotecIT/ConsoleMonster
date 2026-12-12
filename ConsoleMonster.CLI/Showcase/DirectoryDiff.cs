@@ -10,7 +10,7 @@ using ConsoleMonster.Widgets;
 namespace ConsoleMonster.CLI.Showcase {
     // Compare relative names ordinally on every platform, including case-only changes and empty folders.
     internal static class DirectoryDiff {
-        private sealed record Entry(string Path, bool Directory, string? Link);
+        internal sealed record Entry(string Path, bool Directory, string? Link);
 
         internal static (IWidget View, bool Changed) Compare(string left, string right, CancellationToken token) {
             var before = Scan(left, token);
@@ -75,7 +75,7 @@ namespace ConsoleMonster.CLI.Showcase {
             }
         }
 
-        private static Dictionary<string, Entry> Scan(string root, CancellationToken token) {
+        internal static Dictionary<string, Entry> Scan(string root, CancellationToken token) {
             var entries = new Dictionary<string, Entry>(StringComparer.Ordinal);
             var folders = new Stack<(DirectoryInfo Folder, int Depth)>();
             folders.Push((new DirectoryInfo(root), 0));

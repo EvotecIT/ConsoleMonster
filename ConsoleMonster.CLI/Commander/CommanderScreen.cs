@@ -14,19 +14,20 @@ using ConsoleMonster.Widgets;
 namespace ConsoleMonster.Apps.Commander {
     internal sealed partial class CommanderScreen : IWidget, ICommanderHost, IDisposable {
         private readonly CommanderModel _model;
-        private readonly CommanderCommands _commands = CommanderCommands.CreateDefault();
+        private readonly CommanderCommands _commands;
         private readonly CommanderContext _context;
         private readonly AppDialogs _dialogs = new AppDialogs();
         private readonly CancellationToken _token;
         private AppState _state = new AppState();
         private Action? _handoff;
-        private string _status = "Tab switches panels   Space marks   Type to find   F1 help";
+        private string _status = "Tab panels   Space marks   Ctrl+P preview   F2 tools   F1 help";
         private string _output = "No file operations yet.";
 
         internal CommanderScreen(CommanderModel model, CancellationToken token) {
             _model = model;
             _token = token;
             _context = new CommanderContext(model, this);
+            _commands = new CommanderCommands(CommanderCommands.CreateDefault().Concat(ScreenCommands()));
         }
 
         internal void Run() {
@@ -38,25 +39,31 @@ namespace ConsoleMonster.Apps.Commander {
                 Action open = _handoff;
                 _handoff = null;
                 Try(open);
+                _previewEntry = null;
                 _model.RefreshAll();
             }
         }
 
         internal ConsoleAppOptions Options() => new ConsoleAppOptions {
             Keys = new AppHostKeys { NextFocus = null, PreviousFocus = null, CancelAction = null, Actions = null, Palette = null },
-            Mouse = false, MinimumWidth = 34, MinimumHeight = 9,
+            Mouse = true, TerminalHandoff = _terminal, MinimumWidth = 34, MinimumHeight = 9,
             Dialogs = _dialogs, HandleInput = Handle, ProcessEvents = Pump,
             Footer = new FooterBar { FixedSlots = true, HintsSource = Hints }
         };
 
         private IEnumerable<KeyHint> Hints() {
             if (_dialogs.Open) { return new[] { new KeyHint("Tab", "focus"), new KeyHint("Enter", "press button"), new KeyHint("Ctrl+Enter", "accept"), new KeyHint("Esc", "cancel") }; }
-            if (_operation != null) { return new[] { new KeyHint("Esc", "cancel operation"), new KeyHint("Tab", "switch panel") }; }
-            return _commands.KeyBar(_context).Select(slot => new KeyHint(slot.KeyText, slot.Label, slot.IsEnabled));
+            if (_operation != null) { return new[] { new KeyHint("Esc", "stop"), new KeyHint("F5", "copy", KeyChord.Parse("F5")), new KeyHint("F6", "move", KeyChord.Parse("F6")), new KeyHint("Alt+Q", "queue " + _pending.Count, KeyChord.Parse("Alt+Q")) }; }
+            return _commands.KeyBar(_context).Select(slot => new KeyHint(slot.KeyText, slot.Label, KeyChord.Parse(slot.KeyText), slot.IsEnabled));
         }
 
         private bool Handle(AppState state, InputEvent input) {
             _state = state;
+            if (input.Kind == InputEventKind.Mouse) {
+                Try(() => Pointer(input));
+                return true;
+            }
+            _clicks.Reset();
             if (input.Is(ConsoleKey.Escape) && _operation != null) {
                 _cancel?.Cancel();
                 return true;
@@ -76,19 +83,23 @@ namespace ConsoleMonster.Apps.Commander {
             }
         }
 
-        public bool Supports(string commandKey) => _operation == null;
-        public void Open(PanelEntry file) => View(file);
+        public bool Supports(string commandKey) => (_operation == null && _pending.Count == 0) ||
+            commandKey == "queue" || (_operation != null && _pending.Count < QueueLimit && commandKey is "copy" or "move");
+        public void Open(PanelEntry file) {
+            if (IsZip(file)) { Browse(file.FullPath); }
+            else { View(file); }
+        }
         public void View(PanelEntry file) => Handoff(() => ViewCommand.Open(file.FullPath, _token));
         public void Edit(PanelEntry file) => Handoff(() => EditCommand.Open(file.FullPath, _token));
 
         private void Handoff(Action action) {
-            if (_operation != null) { return; }
+            if (_operation != null || _pending.Count > 0) { return; }
             _handoff = action;
             _state.RequestExit();
         }
 
         public void Quit() {
-            if (_operation != null) { return; }
+            if (_operation != null || _pending.Count > 0) { return; }
             Try(() => _model.State.Save());
             _state.RequestExit();
         }
@@ -118,7 +129,7 @@ namespace ConsoleMonster.Apps.Commander {
             _dialogs.Show(new FormDialog<bool>(title, log, _ => true) { InitialFocus = log.Key, AcceptText = "Close" }, _ => { });
         }
 
-        public void ShowMenu() => ChooseCommand("File menu", _commands.Where(c => c.Group == "Files" || c.Group == "Panels"));
+        public void ShowMenu() => ChooseCommand("File menu", _commands.Where(c => c.Group is "Files" or "Panels" or "Tools"));
         public void ShowPalette() => ChooseCommand("Command palette", _commands.Where(c => c.Key != "palette"));
 
         private void ChooseCommand(string title, IEnumerable<CommanderCommand> commands) {

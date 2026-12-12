@@ -39,11 +39,40 @@ If your terminal intercepts the function keys, use Alt+1 through Alt+9 and Alt+0
 | Ctrl+R, Ctrl+O | Refresh or see the last operation summary |
 | Esc, F10 | Cancel the current operation or leave Commander |
 
+Click an entry to select it, double-click to open it and scroll with the wheel. Click the mark column to toggle a selection. The function bar at the bottom accepts clicks too.
+
+| Keys | Action |
+| --- | --- |
+| Ctrl+P | Preview up to 8 KiB of text in the opposite panel. F3 opens the full viewer. |
+| Alt+D | Compare the folders and choose entries to copy from the active panel to the other panel. |
+| Ctrl+B, Alt+B | Add or remove a bookmark, open a bookmark. |
+| Alt+Q | Inspect transfers, stop the active operation or remove a waiting copy or move. |
+| Alt+T, Alt+O | Start a shell in the active folder or review its last output. Type `exit` to return. |
+
+Use `cmon files --resume` to reopen the last folders. On exit, Commander saves panel settings, up to 64 previous folders per panel and up to 64 bookmarks locally. Cursor positions only last for the current session.
+
+F5 and F6 can queue up to 32 waiting transfers while another operation runs. Transfers run in order. A queued move asks for confirmation again when it reaches the front. Esc stops the current transfer after the current file. Use Alt+Q to remove other waiting transfers individually.
+
+For folder sync, open separate folders, press Alt+D, mark entries with Space and review with Enter. Confirm to apply. Selecting a folder creates just that folder. Select its files separately. Destination-only files stay in place, links and type conflicts are skipped, and the comparison checks file contents again before replacement. The limits are 2,048 entries per tree, 32 levels and 64 MiB of compared content.
+
 Use `cmon files --list` for a directory listing. Opening a script in Commander displays its contents without executing it.
+
+## Read a ZIP archive
+
+Press Enter on a ZIP in Commander or use the following commands. With redirected output the first command lists the archive root and the second prints a file preview.
+
+```terminal
+cmon browse release.zip
+cmon browse release.zip --path docs/README.md
+```
+
+Files are previewed in memory without extraction. Limits are 64 MiB per archive, 8 MiB of directory metadata, 10,000 entries including implicit folders, 64 levels and 4 MiB per preview.
 
 ## Edit and compare
 
 Use `cmon edit notes.md` for small text files up to 256 KiB. Open a file at a specific line with `cmon edit notes.md --line 12`. Ctrl+G jumps to a line, counting from 1 even when text wraps. Ctrl+F searches, Ctrl+Z and Ctrl+Y undo and redo changes, Ctrl+S saves and F10 exits. F2 and Alt+S also save, including when you confirm a save on exit. The editor checks for external changes before replacing a file. It accepts UTF-8 and BOM-marked UTF-16 or UTF-32 with consistent line endings. Replacement can change ownership or other file metadata.
+
+Press F6 or Alt+R to replace literal text. Ctrl+H works where the terminal distinguishes it from Backspace. Type the search text, use F3 or Shift+F3 to select a match and press Enter to type a replacement. Press Enter again for one match or F4 or Alt+A for all matches. An empty replacement deletes the match. Ctrl+Z undoes the entire replacement.
 
 ```terminal
 cmon diff before.txt after.txt --context 3
@@ -69,6 +98,8 @@ Use the tree for JSON, JSON Lines and XML. Sort a CSV or TSV grid with F3 and re
 Pipe choices to `cmon pick` one per line. Only the selected value goes to standard output. When capturing output or running unattended, supply `--first` and optionally `--filter`.
 
 ## Shell integration
+
+For large repositories, try `cmon prompt --git-branch-only --explain`. Set `Segments.git.BranchOnly` to `true` in your prompt theme to use it on each redraw. This reads the branch or detached commit directly and omits working tree status, tracking, stash and operation indicators. Full Git status remains the default.
 
 `cmon` draws the [ConsoleMonster prompt](/docs/prompt/) in bash, zsh, fish, nushell and cmd
 (through Clink). It reads the same settings and prompt theme files as the PowerShell module's `Set-ConsolePrompt`, so a

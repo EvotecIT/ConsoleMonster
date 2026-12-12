@@ -23,6 +23,7 @@ namespace ConsoleMonster.CLI.Applications {
             Entry[] entries = {
                 new(FilesCommand.Create(), "File manager", "Files"),
                 new(Reader.ViewCommand.Create(), "Document viewer", "Files", "Open file"),
+                new(Browsing.BrowseCommand.Create(), "ZIP browser", "Files", "Open ZIP file"),
                 new(Editing.EditCommand.Create(), "Text editor", "Files", "Open or create file"),
                 new(Showcase.DiffCommand.Create(), "Compare files or folders", "Files", "Left path", "Right path"),
                 new(explore, "Data explorer", "Data", "Data file"),

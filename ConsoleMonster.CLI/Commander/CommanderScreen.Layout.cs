@@ -19,11 +19,18 @@ namespace ConsoleMonster.Apps.Commander {
             int height = region.Height - 1;
             bool narrow = region.Width < 80;
             if (narrow) {
-                DrawPanel(region.Sub(0, 0, region.Width, height), context, _model.Active, _model.ActiveSide);
+                var only = region.Sub(0, 0, region.Width, height);
+                DrawPanel(only, context, _model.Active, _model.ActiveSide);
+                _areas = new[] { (only.Bounds, _model.ActiveSide) };
             } else {
                 int left = region.Width / 2;
-                DrawPanel(region.Sub(0, 0, left, height), context, _model.Left, CommanderSide.Left);
-                DrawPanel(region.Sub(left, 0, region.Width - left, height), context, _model.Right, CommanderSide.Right);
+                var first = region.Sub(0, 0, left, height);
+                var second = region.Sub(left, 0, region.Width - left, height);
+                DrawPanel(first, context, _model.Left, CommanderSide.Left);
+                DrawPanel(second, context, _model.Right, CommanderSide.Right);
+                _areas = _preview
+                    ? new[] { (_model.ActiveSide == CommanderSide.Left ? first.Bounds : second.Bounds, _model.ActiveSide) }
+                    : new[] { (first.Bounds, CommanderSide.Left), (second.Bounds, CommanderSide.Right) };
             }
             string query = _model.Active.QuickSearch;
             string line = _operation != null ? _status : _model.Active.Error ?? (query.Length > 0 ? "Find  " + query : _status);
@@ -32,6 +39,7 @@ namespace ConsoleMonster.Apps.Commander {
 
         private void DrawPanel(Region area, RenderContext context, CommanderPanel panel, CommanderSide side) {
             bool active = side == _model.ActiveSide;
+            if (_preview && !active) { DrawPreview(area, context); return; }
             string sort = panel.SortColumn + (panel.SortDescending ? " v" : " ^");
             string prefix = (active ? "> " : "") + side + " ";
             // Panel reserves six cells for title framing and three around the sort caption.
@@ -56,7 +64,7 @@ namespace ConsoleMonster.Apps.Commander {
             public void Render(Region area, RenderContext context) {
                 int rows = Math.Max(1, area.Height - 1);
                 panel.PageSize = rows;
-                int first = Math.Min(panel.CursorIndex / rows * rows, Math.Max(0, panel.Entries.Count - rows));
+                int first = FirstRow(panel);
                 bool dates = area.Width >= 51;
                 int sizeColumn = area.Width - (dates ? 23 : 11);
                 Style header = context.Style(ThemeToken.Header);

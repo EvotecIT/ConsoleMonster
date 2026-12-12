@@ -69,6 +69,7 @@ namespace ConsoleMonster.Apps.Commander {
             string folder = Existing(state.Folder) ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             Folder = Normalize(folder);
             Load(Folder, null);
+            foreach (string visit in state.History) { Remember(_back, new Location(visit, null)); }
         }
 
         /// <summary>The listed folder.</summary>
@@ -127,7 +128,7 @@ namespace ConsoleMonster.Apps.Commander {
         public Task FolderSizes { get; private set; } = Task.CompletedTask;
 
         /// <summary>The state worth remembering: folder, sort and view settings.</summary>
-        public PanelState State => new PanelState { Folder = Folder, SortColumn = SortColumn, SortDescending = SortDescending, ShowHidden = ShowHidden, ComputeFolderSizes = ComputeFolderSizes };
+        public PanelState State => new PanelState { Folder = Folder, SortColumn = SortColumn, SortDescending = SortDescending, ShowHidden = ShowHidden, ComputeFolderSizes = ComputeFolderSizes, History = _back.Select(item => item.Folder).ToList() };
 
         /// <summary>Lists another folder. On failure the panel keeps its listing and sets <see cref="Error"/>.</summary>
         /// <param name="folder">The folder; relative paths are relative to the current folder.</param>

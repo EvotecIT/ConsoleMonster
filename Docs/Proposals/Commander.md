@@ -1,6 +1,6 @@
 # ConsoleMonster Commander UX spec
 
-The upcoming `cmon files` command implements the two-panel file manager. See the [command guide](../../ConsoleMonster.Cmon/README.md) for available keys. This design proposal also describes ideas outside the current keyboard interface, including shell integration.
+The upcoming `cmon files` command implements the two-panel file manager. See the [command guide](../../ConsoleMonster.Cmon/README.md) for available keys. This proposal also describes features outside the current implementation. The command guide covers mouse controls, preview, synchronization and shell handoff.
 
 ## Screen layout
 
