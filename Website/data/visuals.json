@@ -353,6 +353,9 @@
     "threads-ci": {
       "src": "/site/cards/threads-ci.svg"
     },
+    "app": {
+      "src": "/site/cards/app.svg"
+    },
     "scheme-dracula": {
       "src": "/site/cards/scheme-dracula.svg"
     },
@@ -444,9 +447,6 @@
     },
     "record": {
       "src": "/site/cards/record.svg"
-    },
-    "app": {
-      "src": "/site/cards/app.svg"
     },
     "template": {
       "src": "/site/cards/template.svg"

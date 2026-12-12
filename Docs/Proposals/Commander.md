@@ -1,6 +1,6 @@
 # ConsoleMonster Commander UX spec
 
-Status: proposed phase 3 application; not shipped. The library supplies file operations and a panel model for building file tools, but no Commander application or host. ConsoleMonster Commander is the phase 3 flagship: a two-panel, keyboard-first file manager in the Norton/Midnight Commander tradition, built only on ConsoleMonster's own full-screen controls. This spec fixes what the app does so phase 3's data grid, tabs and terminal handoff are designed for a real consumer.
+The upcoming `cmon files` command implements the two-panel file manager. See the [command guide](../../ConsoleMonster.Cmon/README.md) for available keys. This design proposal also describes ideas outside the current keyboard interface, including shell integration.
 
 ## Screen layout
 
@@ -118,4 +118,4 @@ If any of these turns out hard, raise it during phase 3 design rather than speci
 - User-defined menus and file-type associations
 - Tree or quick-view panels
 
-Shipping: first as a gallery showcase with all three code tabs, then as a subcommand of the existing `cmon` tool. The F3 host can load a widget through `ConsoleMonster.CLI.Reader.Document` without launching a separate process.
+Commander shares the viewer and editor with `cmon view` and `cmon edit` in the same process.

@@ -50,6 +50,17 @@ namespace SiteFrames.Pages {
                 "- [C# styles](/docs/csharp-styles/): initializers, fluent chains and the `Ui` entry point side by side.\n" +
                 "- [API parity](/docs/api-parity/): how each cmdlet parameter maps to a C# property and a fluent call.\n");
 
+            yield return new Page("ConsoleMonster.Cmon/README.md", "content/docs/cmon.md",
+                "title: cmon terminal applications\n" +
+                "description: Manage files with Commander, read documents, edit text, compare directories and inspect logs with cmon.\n" +
+                "slug: cmon\n" +
+                "card: app\n" +
+                "order: 48\n" +
+                "group: apps\n" +
+                "summary: \"Start Commander, view a file or choose an app from the terminal launcher.\"\n",
+                "- [Read a README](/guides/read-markdown/) explains Markdown navigation and images.\n" +
+                "- [Shell prompt](/docs/prompt/) covers prompt themes and profiles.\n");
+
             Page reader = new Page("Docs/Read-Markdown.md", "content/guides/read-markdown.md",
                 "title: Read a README in the terminal\n" +
                 "description: Read Markdown in PowerShell, follow links and preview diagrams and local images with the upcoming cmon view command.\n" +
