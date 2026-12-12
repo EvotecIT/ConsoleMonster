@@ -17,6 +17,15 @@ namespace ConsoleMonster.Widgets {
     /// </summary>
     [Fluent]
     public sealed partial class CodeView : IWidget {
+        // File readers show the entire source. Check before tokenizing and again as wrapping adds rows.
+        internal bool LimitDocumentSize { get; set; }
+
+        private static void CheckRows(int limit, int rows) {
+            if (rows > limit) {
+                throw new System.IO.InvalidDataException("This code layout exceeds 131,072 rows or 4,194,304 cells. Read a smaller section.");
+            }
+        }
+
         private readonly List<int[]> _ranges = new List<int[]>();
         private readonly object _tokensGate = new object();
         private List<StyledLine>? _cache;
@@ -149,6 +158,9 @@ namespace ConsoleMonster.Widgets {
         public List<StyledLine> Rows(int width, RenderContext context) => Rows(width, context, out _);
 
         private List<StyledLine> Rows(int width, RenderContext context, out int gutter) {
+            int total = TotalLines(Text);
+            int rowLimit = LimitDocumentSize ? Math.Min(131072, Terminal.MaxLineCells / Math.Max(1, width)) : int.MaxValue;
+            if (LimitDocumentSize) { CheckRows(rowLimit, total); }
             List<StyledLine> lines = Lines(context);
             int shown = lines.Count;
             int last = FirstLine + shown - 1;
@@ -165,10 +177,13 @@ namespace ConsoleMonster.Widgets {
             for (int i = 0; i < shown; i++) {
                 int number = FirstLine + i;
                 bool marked = IsMarked(number);
-                IReadOnlyList<StyledLine> parts = Wrap ? TextWrapper.Wrap(lines[i], codeWidth) : new[] { TextWrapper.Truncate(lines[i], codeWidth, context.Ellipsis) };
+                IReadOnlyList<StyledLine> parts = Wrap
+                    ? TextWrapper.WrapPrefix(lines[i], codeWidth, DisplayWidth.Profile, LimitDocumentSize ? rowLimit - rows.Count + 1 : int.MaxValue)
+                    : new[] { TextWrapper.Truncate(lines[i], codeWidth, context.Ellipsis) };
                 if (parts.Count == 0) {
                     parts = new[] { StyledLine.Empty };
                 }
+                CheckRows(rowLimit, rows.Count + parts.Count);
                 for (int p = 0; p < parts.Count; p++) {
                     List<TextSpan> spans = new List<TextSpan>();
                     if (gutter > 0) {
@@ -186,7 +201,7 @@ namespace ConsoleMonster.Widgets {
                     rows.Add(new StyledLine(spans));
                 }
             }
-            int more = TotalLines(Text) - shown + _omittedLines;
+            int more = total - shown + _omittedLines;
             if (more > 0) {
                 StyledLine note = StyledLine.From(new string(' ', gutter) + Localization.WidgetLabels.Format(more == 1 ? Localization.WidgetLabels.Current.OneMoreLine : Localization.WidgetLabels.Current.ManyMoreLines, more.ToString(CultureInfo.InvariantCulture)), muted);
                 rows.Add(TextWrapper.Truncate(note, width, context.Ellipsis));
@@ -262,7 +277,7 @@ namespace ConsoleMonster.Widgets {
             LineNumbers = LineNumbers, FirstLine = FirstLine, Wrap = Wrap, MaxLines = MaxLines, Title = title,
             IndentationGuides = indentationGuides, _structure = _structure, _indentationScopes = _indentationScopes, _originalText = _originalText,
             _highlightSource = _highlightSource, _sourceOffset = _sourceOffset, _sourceLimit = _sourceLimit, _omittedLines = _omittedLines,
-            _fitContentWidth = _fitContentWidth
+            LimitDocumentSize = LimitDocumentSize, _fitContentWidth = _fitContentWidth
         }.CopyRanges(_ranges);
 
         private CodeView CopyRanges(List<int[]> ranges) {

@@ -9,7 +9,7 @@ using ConsoleMonster.Live;
 using ConsoleMonster.Markdown;
 using ConsoleMonster.Views;
 
-namespace ConsoleMonster.View {
+namespace ConsoleMonster.CLI.Reader {
     internal sealed class Document {
         private readonly string? _path;
         private readonly string _format;
@@ -47,10 +47,14 @@ namespace ConsoleMonster.View {
             return Code(ReadText(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete)));
         }
 
-        private IWidget Code(string text) => ConsoleView.BuildCode(new object[] { text }, new ConsoleViewOptions {
-            View = _format == "json" ? ConsoleViewKind.Json : ConsoleViewKind.Code,
-            Path = _path, NoTitle = true, Wrap = true, MaxLines = int.MaxValue
-        });
+        private IWidget Code(string text) {
+            var code = ConsoleView.BuildCode(new object[] { text }, new ConsoleViewOptions {
+                View = _format == "json" ? ConsoleViewKind.Json : ConsoleViewKind.Code,
+                Path = _path, NoTitle = true, Wrap = true, MaxLines = int.MaxValue
+            });
+            code.LimitDocumentSize = true;
+            return code;
+        }
 
         private string ReadText(Stream source) {
             using (source)

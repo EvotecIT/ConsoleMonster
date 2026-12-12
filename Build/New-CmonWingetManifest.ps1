@@ -67,13 +67,15 @@ PackageLocale: en-US
 Publisher: Evotec
 PublisherUrl: https://evotec.xyz/
 PackageName: cmon
-PackageUrl: https://consolemonster.dev/docs/prompt/
+PackageUrl: https://consolemonster.dev/
 License: MIT
 LicenseUrl: https://github.com/$Repository/blob/master/LICENSE
-ShortDescription: The ConsoleMonster prompt for bash, zsh, fish, nushell and cmd.
-Description: cmon draws the ConsoleMonster shell prompt in bash, zsh, fish, nushell and cmd (through Clink), with the same settings and prompt theme files as the ConsoleMonster PowerShell module.
+ShortDescription: Read Markdown, JSON and source files and draw ConsoleMonster shell prompts.
+Description: Use cmon view to read a document or watch it for changes. cmon draws the ConsoleMonster shell prompt in bash, zsh, fish, nushell and cmd (through Clink), with the same settings and prompt theme files as the ConsoleMonster PowerShell module.
 Moniker: cmon
 Tags:
+- markdown
+- viewer
 - prompt
 - shell
 - terminal

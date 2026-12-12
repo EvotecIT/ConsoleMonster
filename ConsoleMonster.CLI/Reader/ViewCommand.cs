@@ -10,9 +10,9 @@ using ConsoleMonster.Live;
 using ConsoleMonster.Markdown;
 using ConsoleMonster.Styling;
 
-namespace ConsoleMonster.View {
-    internal static class Program {
-        private static Task<int> Main(string[] args) {
+namespace ConsoleMonster.CLI.Reader {
+    internal static class ViewCommand {
+        internal static Command Create() {
             var file = new Argument<string>("file") { Description = "A path or - for standard input." };
             var format = new Option<string>("--format") {
                 Description = "Auto uses Markdown for .md, .markdown and stdin, JSON for .json, and code otherwise.",
@@ -27,13 +27,11 @@ namespace ConsoleMonster.View {
             var noPager = new Option<bool>("--no-pager") { Description = "Write the document directly, even on an interactive terminal." };
             var watch = new Option<bool>("--watch") { Description = "Refresh a file on save until Ctrl+C. Redirected output gets one snapshot." };
 
-            var app = new CommandApp("cmon-view", "Read Markdown, JSON and source files in the terminal.") {
+            var app = new Command("view", "Read Markdown, JSON and source files in the terminal.") {
                 file, format, toc, images, theme, width, noPager, watch
             };
-            app.UseAssemblyVersion();
-            app.ResponseFiles = false;
-            app.Examples.Add(new CommandExample("cmon-view README.md --toc"));
-            app.Examples.Add(new CommandExample("cmon-view - --format json"));
+            app.Examples.Add(new CommandExample("cmon view README.md --toc"));
+            app.Examples.Add(new CommandExample("cmon view - --format json"));
             app.Validate(check => {
                 ParseResult args = check.ParseResult;
                 string path = args.GetValue(file);
@@ -44,10 +42,6 @@ namespace ConsoleMonster.View {
                     check.AddError("--toc and --images require Markdown input.");
                 }
             });
-            app.ExceptionHandler = (exception, _) => {
-                app.WriteError(exception.Message);
-                return ExitCode.Failure;
-            };
             app.SetAction(async context => {
                 string name = context.GetValue(theme);
                 if (name != "auto") { Terminal.Theme = Theme.FromName(name); }
@@ -58,7 +52,7 @@ namespace ConsoleMonster.View {
                 await ShowAsync(document, columns, context.GetValue(noPager), context.GetValue(watch), context.CancellationToken);
                 return ExitCode.Success;
             });
-            return app.RunAsync(args);
+            return app;
         }
 
         private static async Task ShowAsync(Document document, int? columns, bool noPager, bool watch, CancellationToken token) {

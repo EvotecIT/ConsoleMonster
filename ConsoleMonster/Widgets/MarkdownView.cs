@@ -123,6 +123,7 @@ namespace ConsoleMonster.Widgets {
             return Block(new CodeView(text, Highlighters.Get(label)) {
                 Title = label,
                 Wrap = true,
+                LimitDocumentSize = true,
                 MaxLines = int.MaxValue
             });
         }

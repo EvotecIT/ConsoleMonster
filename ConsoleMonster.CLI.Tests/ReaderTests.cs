@@ -55,6 +55,22 @@ namespace ConsoleMonster.CLI.Tests {
             Assert.Contains("4 MiB", result.Error);
         }
 
+        [Fact]
+        public async Task ShortLinesCannotExpandIntoAnOversizedCodeFrame() {
+            var result = await Read(new string('\n', 10000), "-", "--format", "code", "--width", "500");
+            Assert.Equal(1, result.Code);
+            Assert.Empty(result.Output);
+            Assert.Contains("4,194,304 cells", result.Error);
+        }
+
+        [Fact]
+        public async Task SingleSourceLineCannotExceedTheWrappedRowBudget() {
+            var result = await Read(new string('x', 150000), "-", "--format", "code", "--width", "1");
+            Assert.Equal(1, result.Code);
+            Assert.Empty(result.Output);
+            Assert.Contains("131,072 rows", result.Error);
+        }
+
         private static async Task<(int Code, string Output, string Error)> Read(string input, params string[] arguments) {
             string root = AppContext.BaseDirectory;
             var start = new ProcessStartInfo("dotnet") {
@@ -62,7 +78,7 @@ namespace ConsoleMonster.CLI.Tests {
                 StandardInputEncoding = new UTF8Encoding(false),
                 ArgumentList = {
                     "exec", "--runtimeconfig", Path.Combine(root, "ConsoleMonster.CLI.Tests.runtimeconfig.json"),
-                    "--depsfile", Path.Combine(root, "ConsoleMonster.CLI.Tests.deps.json"), Path.Combine(root, "cmon-view.dll")
+                    "--depsfile", Path.Combine(root, "ConsoleMonster.CLI.Tests.deps.json"), Path.Combine(root, "cmon.dll"), "view"
                 }
             };
             foreach (string arg in arguments) { start.ArgumentList.Add(arg); }

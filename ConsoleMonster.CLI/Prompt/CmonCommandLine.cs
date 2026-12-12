@@ -7,7 +7,8 @@ using ConsoleMonster.Output;
 
 namespace ConsoleMonster.CLI.Prompt {
     /// <summary>
-    /// The <c>cmon</c> command line: <c>prompt</c> draws one prompt and <c>init</c> writes a shell's setup script. Help,
+    /// The <c>cmon</c> command line: <c>prompt</c> draws one prompt and <c>init</c> writes a shell's setup script.
+    /// <c>view</c> opens documents. Help,
     /// errors, <c>--version</c> and exit codes come from ConsoleMonster.Commands.
     /// </summary>
     internal sealed class CmonCommandLine {
@@ -89,7 +90,8 @@ namespace ConsoleMonster.CLI.Prompt {
         /// <param name="output">Where prompts, scripts, help and the version go.</param>
         /// <param name="error">Where problems go.</param>
         /// <param name="executable">The path the init scripts call.</param>
-        internal CmonCommandLine(TextWriter output, TextWriter error, string executable) {
+        /// <param name="drawingPrompt">Skip unrelated application options during shell redraws.</param>
+        internal CmonCommandLine(TextWriter output, TextWriter error, string executable, bool drawingPrompt = false) {
             Prompt = new Command("prompt", "Draws one prompt. The init scripts call this for you.") {
                 _shell, _part, _status, _duration, _jobs, _width, _transient, _config, _path, _shellVersion, _explain
             };
@@ -112,12 +114,12 @@ namespace ConsoleMonster.CLI.Prompt {
                 return ExitCode.Success;
             });
 
-            App = new CommandApp("cmon", "The ConsoleMonster prompt for bash, zsh, fish, nushell and cmd.") { Prompt, Init };
+            App = new CommandApp("cmon", "ConsoleMonster shell prompts and document viewer.") { Prompt, Init };
+            if (!drawingPrompt) { App.Add(Reader.ViewCommand.Create()); }
             App.Version = CmonApp.Version;
             App.ShellCompletion = true;
             // A prompt runs before every command line: it must not read files named by @ or stop on Ctrl+C.
             App.ResponseFiles = false;
-            App.HandleCancelKey = false;
             App.Output = new WriterTarget(output);
             App.ErrorOutput = new WriterTarget(error);
             App.ExceptionHandler = (problem, context) => {

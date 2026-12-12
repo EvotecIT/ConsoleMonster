@@ -13,6 +13,6 @@
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
         <ProjectReference Include="..\ConsoleMonster.CLI\ConsoleMonster.CLI.csproj" />
-        <ProjectReference Include="..\ConsoleMonster.View\ConsoleMonster.View.csproj" />
+        <ProjectReference Include="..\ConsoleMonster.Cmon\ConsoleMonster.Cmon.csproj" />
     </ItemGroup>
 </Project>

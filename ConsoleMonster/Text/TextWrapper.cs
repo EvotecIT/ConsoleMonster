@@ -24,7 +24,11 @@ namespace ConsoleMonster.Text {
         }
 
         /// <summary>Word-wraps a line using an explicit terminal width profile.</summary>
-        public static IReadOnlyList<StyledLine> Wrap(StyledLine line, int width, TerminalWidthProfile profile) {
+        public static IReadOnlyList<StyledLine> Wrap(StyledLine line, int width, TerminalWidthProfile profile) =>
+            WrapPrefix(line, width, profile, int.MaxValue);
+
+        // A bounded consumer can request one extra row to detect overflow without wrapping the entire source.
+        internal static IReadOnlyList<StyledLine> WrapPrefix(StyledLine line, int width, TerminalWidthProfile profile, int maxRows) {
             if (line == null) {
                 throw new ArgumentNullException(nameof(line));
             }
@@ -35,7 +39,7 @@ namespace ConsoleMonster.Text {
             }
             List<StyledLine> result = new List<StyledLine>();
             int start = 0;
-            while (start < map.Clusters.Count) {
+            while (start < map.Clusters.Count && result.Count < maxRows) {
                 int end = map.PrefixEnd(start, width);
                 if (end == start) {
                     result.Add(StyledLine.From(" ", map.StyleAt(start)));

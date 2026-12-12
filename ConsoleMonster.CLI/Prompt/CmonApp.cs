@@ -12,7 +12,9 @@ namespace ConsoleMonster.CLI.Prompt {
     internal static class CmonApp {
         /// <summary>Runs the command and returns the process exit code.</summary>
         internal static int Run(IReadOnlyList<string> arguments, TextWriter output, TextWriter error, string executable) {
-            var line = new CmonCommandLine(output, error, executable);
+            // The generated shell hooks always lead with "prompt". Keep the full command tree for
+            // discovery, completion and any invocation with leading global options.
+            var line = new CmonCommandLine(output, error, executable, arguments.Count > 0 && arguments[0] == "prompt");
             ParseResult result = line.App.Parse(arguments);
             if (result.Command == line.Prompt && result.Errors.Count > 0 && !result.HelpRequested && !result.VersionRequested) {
                 // A broken prompt still leaves the shell usable: the prompt command writes a minimal marker.
@@ -20,6 +22,7 @@ namespace ConsoleMonster.CLI.Prompt {
                 output.Write(line.Fallback(result));
                 return ExitCode.Failure;
             }
+            line.App.HandleCancelKey = result.Command != line.Prompt && result.Command != line.Init;
             return line.App.InvokeAsync(result).GetAwaiter().GetResult();
         }
 

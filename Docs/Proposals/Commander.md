@@ -40,7 +40,7 @@ Every action has a key; the mouse is never required. F-keys follow Norton/Midnig
 | Backspace | Ctrl+PgUp | Parent folder |
 | Insert | Space | Mark or unmark the row and move down |
 | + / − / * | | Mark by pattern / unmark by pattern / invert marks |
-| F3 | Alt+3 | View file (pager, syntax-highlighted via CodeView) |
+| F3 | Alt+3 | View file (use the same document reader as `cmon view`) |
 | F4 | Alt+4 | Edit file (TextArea; external `$EDITOR` when set) |
 | F5 | Alt+5 | Copy marked (or current) to the other panel's folder |
 | F6 | Alt+6 | Move or rename |
@@ -118,4 +118,4 @@ If any of these turns out hard, raise it during phase 3 design rather than speci
 - User-defined menus and file-type associations
 - Tree or quick-view panels
 
-Shipping: first as a gallery showcase with all three code tabs, then as a `cmon commander` subcommand once `cmon` exists.
+Shipping: first as a gallery showcase with all three code tabs, then as a subcommand of the existing `cmon` tool. The F3 host can load a widget through `ConsoleMonster.CLI.Reader.Document` without launching a separate process.

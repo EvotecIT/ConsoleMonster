@@ -13,6 +13,9 @@ on:
   pull_request:
     paths:
       - 'ConsoleMonster.Cmon/**'
+      - 'ConsoleMonster.CLI/**'
+      - 'ConsoleMonster.Markdown/**'
+      - 'ConsoleMonster.Graphics/**'
       - 'Build/New-CmonWingetManifest.ps1'
       - '.github/workflows/cmon-release.yml'
 
@@ -77,6 +80,8 @@ jobs:
           if ($reported -ne $env:VERSION) { throw "cmon reports $reported, expected $env:VERSION" }
           & $cmon prompt --shell bash --status 1 --width 80
           if ($LASTEXITCODE -ne 0) { throw "cmon prompt exited with $LASTEXITCODE" }
+          $preview = '# **Native reader**' | & $cmon view - --width 60 --no-pager | Out-String
+          if ($LASTEXITCODE -ne 0 -or $preview -notmatch 'Native reader' -or $preview.Contains('**')) { throw "cmon view failed: $preview" }
           & $cmon completion pwsh | Out-String | Invoke-Expression
       - name: Pack the archive
         shell: pwsh
