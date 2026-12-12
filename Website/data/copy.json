@@ -953,6 +953,24 @@
         ]
       }
     },
+    "markdown-reader": {
+      "title": "Read an operations runbook",
+      "body": "The upcoming PowerShell reader builds a table of contents from the headings. Page through the Mermaid diagram and the rollout checklist, then jump to the rollback instructions with End.",
+      "label": "A Markdown runbook in the terminal with a table of contents, a diagram and rollback instructions",
+      "try": {
+        "install": "Import-Module ConsoleMonster",
+        "run": "pwsh ./markdown-reader.ps1",
+        "runNote": "The script needs a build with -TableOfContents. It writes the sample to a temporary file and removes it when you quit."
+      },
+      "use": {
+        "links": [
+          {
+            "title": "Markdown display and export",
+            "url": "/docs/markdown/"
+          }
+        ]
+      }
+    },
     "help-viewer": {
       "title": "Help you can browse",
       "body": "Long help opens in a document viewer: tabs for Overview, Parameters, Examples and Related, parameters that unfold to their details, Ctrl+K to go to one, find that opens the folded example holding a match, and a related command's help opened and left again.",

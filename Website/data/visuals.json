@@ -481,6 +481,9 @@
     "format-consoletable": {
       "src": "/site/cards/format-consoletable.svg"
     },
+    "markdown-reader": {
+      "src": "/site/cards/markdown-reader.svg"
+    },
     "nested-tree-80": {
       "dark": "/site/cards/nested-tree-80-dark.svg",
       "light": "/site/cards/nested-tree-80-light.svg"

@@ -3,6 +3,48 @@
   "line": "3.2",
   "releases": [
     {
+      "version": "Unreleased",
+      "unreleased": true,
+      "anchor": "unreleased",
+      "sections": [
+        {
+          "title": "What's new",
+          "items": [
+            {
+              "html": "<a href=\"/guides/read-markdown/\">Read a README in the terminal</a> with <code>cmon-view README.md</code> or <code>Show-Console -View Markdown -Path ./README.md</code>. Follow relative Markdown links in the pager, print a table of contents or opt in to local images. The separate .NET tool also reads standard input, JSON and source files and can refresh a file on save.",
+              "summary": "Read a README in the terminal with <code>cmon-view README.md</code> or <code>Show-Console -View Markdown -Path ./README.md</code>.",
+              "text": "Read a README in the terminal with cmon-view README.md or Show-Console -View Markdown -Path ./README.md. Follow relative Markdown links in the pager, print a table of contents or opt in to local images. The separate .NET tool also reads standard input, JSON and source files and can refresh a file on save."
+            }
+          ]
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            {
+              "html": "Markdown keeps file and FTP destinations as text. The pager resolves local Markdown documents relative to the file you opened.",
+              "summary": "Markdown keeps file and FTP destinations as text.",
+              "text": "Markdown keeps file and FTP destinations as text. The pager resolves local Markdown documents relative to the file you opened."
+            },
+            {
+              "html": "Paged frame exports check all numbered paths before writing and protect unrelated or edited pages. Frame exports reject recording paths ending in <code>.cast</code>.",
+              "summary": "Paged frame exports check all numbered paths before writing and protect unrelated or edited pages.",
+              "text": "Paged frame exports check all numbered paths before writing and protect unrelated or edited pages. Frame exports reject recording paths ending in .cast."
+            },
+            {
+              "html": "Retrying a failed move or permanent deletion leaves new siblings alone. Folder merges reject linked destinations and Unix copies apply file permissions before publication.",
+              "summary": "Retrying a failed move or permanent deletion leaves new siblings alone.",
+              "text": "Retrying a failed move or permanent deletion leaves new siblings alone. Folder merges reject linked destinations and Unix copies apply file permissions before publication."
+            },
+            {
+              "html": "Live sessions handle failures from the initial render clock, reject cyclic region updates and keep queued state when a widget leaves and rejoins the layout.",
+              "summary": "Live sessions handle failures from the initial render clock, reject cyclic region updates and keep queued state when a widget leaves and rejoins the layout.",
+              "text": "Live sessions handle failures from the initial render clock, reject cyclic region updates and keep queued state when a widget leaves and rejoins the layout."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "3.2.1",
       "unreleased": false,
       "anchor": "v3-2-1",

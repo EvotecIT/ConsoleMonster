@@ -50,6 +50,21 @@ namespace SiteFrames.Pages {
                 "- [C# styles](/docs/csharp-styles/): initializers, fluent chains and the `Ui` entry point side by side.\n" +
                 "- [API parity](/docs/api-parity/): how each cmdlet parameter maps to a C# property and a fluent call.\n");
 
+            Page reader = new Page("Docs/Read-Markdown.md", "content/guides/read-markdown.md",
+                "title: Read a README in the terminal\n" +
+                "description: Read Markdown in PowerShell, follow links and preview diagrams and local images with the upcoming cmon-view tool.\n" +
+                "slug: read-markdown\n" +
+                "card: markdown-reader\n" +
+                "order: 24\n" +
+                "group: tasks\n" +
+                "summary: \"Open a runbook, find the rollback steps and follow a link to another Markdown file.\"\n",
+                "- [Markdown display and export](/docs/markdown/) covers text input, widgets and file output.\n" +
+                "- [Diagrams](/docs/diagrams/) shows which Mermaid diagrams the reader can draw.\n" +
+                "- [Inline images](/docs/inline-images/) explains image sizes and terminal support.\n");
+            reader.After.Add("3. Include a table of contents and local images",
+                "{{< cm-demo id=\"markdown-reader\" heading=\"h3\" autoplay=\"true\" >}}\n");
+            yield return reader;
+
             Page prompt = new Page("Docs/Shell-Prompt.md", "content/docs/prompt.md",
                 "title: Shell prompt\n" +
                 "description: \"A themed PowerShell prompt with eight presets, shareable prompt theme files, Git and toolchain segments, transient prompts and hints as you type.\"\n" +

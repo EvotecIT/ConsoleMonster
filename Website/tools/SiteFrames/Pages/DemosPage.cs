@@ -224,6 +224,12 @@ namespace SiteFrames.Pages {
                 Static = true
             };
             yield return new Demo("help", "Show-ConsoleHelp", 100, 50) { CSharpProgram = "help.host.cs", Script = "help.ps1", Session = true, PosterShare = 1 };
+            yield return new Demo("markdown-reader", "Show-Console -View Markdown", 100, 26) {
+                Script = "markdown-reader.ps1",
+                Setup = ". '../../tools/SiteFrames/Capture/Assets/DemoInput.ps1' -Keys 'wait:2400 PageDown wait:2200 End wait:2400 q'",
+                Fps = 8,
+                EndsOn = "healthy node to service."
+            };
             // The document viewer, driven by scripted keys whose pauses become recording holds: tabs, a parameter unfolded,
             // Ctrl+K, find opening a folded example, and a related command's help opened and left again.
             yield return new Demo("help-viewer", "Show-ConsoleHelp", 100, 30) {
