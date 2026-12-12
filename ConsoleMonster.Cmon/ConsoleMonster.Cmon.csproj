@@ -31,6 +31,7 @@
     <!-- The release archives are native executables for one platform each: dotnet publish -r <rid>. -->
     <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
         <PublishAot>true</PublishAot>
+        <OptimizationPreference>Size</OptimizationPreference>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\ConsoleMonster.CLI\ConsoleMonster.CLI.csproj" />

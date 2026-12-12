@@ -14,8 +14,9 @@ namespace ConsoleMonster.CLI.Prompt {
         internal static int Run(IReadOnlyList<string> arguments, TextWriter output, TextWriter error, string executable) {
             // The generated shell hooks always lead with "prompt". Keep the full command tree for
             // discovery, completion and any invocation with leading global options.
-            var line = new CmonCommandLine(output, error, executable, arguments.Count > 0 && arguments[0] == "prompt");
-            ParseResult result = line.App.Parse(Applications.AppCatalog.Route(line.App, arguments));
+            bool drawingPrompt = arguments.Count > 0 && arguments[0] == "prompt";
+            var line = new CmonCommandLine(output, error, executable, drawingPrompt);
+            ParseResult result = line.App.Parse(drawingPrompt ? arguments : Applications.AppCatalog.Route(line.App, arguments));
             if (result.Command == line.Prompt && result.Errors.Count > 0 && !result.HelpRequested && !result.VersionRequested) {
                 // A broken prompt still leaves the shell usable: the prompt command writes a minimal marker.
                 foreach (ParseError problem in result.Errors) { error.Write("cmon: " + Diagnostic(problem.Message) + "\n"); }
