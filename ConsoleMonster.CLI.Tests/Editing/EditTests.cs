@@ -83,6 +83,54 @@ namespace ConsoleMonster.Tests.Editing {
         }
 
         [Fact]
+        public void ReplaceUsesTheChosenMatchAndAllIsOneUndoableEdit() {
+            using var folder = new TempFolder();
+            string path = folder.File("notes.txt", "foo\tFoo\r\nfoo");
+            EditView view = Start(path);
+            view.Handle(InputEvent.Press(ConsoleKey.F6));
+            view.Handle(InputEvent.Paste("foo"));
+            view.Handle(InputEvent.Press(ConsoleKey.F3));
+            view.Handle(InputEvent.Press(ConsoleKey.Enter));
+            view.Handle(InputEvent.Press(ConsoleKey.Enter)); // Empty replacement deletes just the current match.
+            view.Handle(Ctrl(ConsoleKey.S));
+            Assert.Equal("foo\t\r\nfoo", File.ReadAllText(path));
+
+            view.Handle(Ctrl(ConsoleKey.H));
+            view.Handle(InputEvent.Paste("foo"));
+            view.Handle(InputEvent.Press(ConsoleKey.Tab));
+            view.Handle(InputEvent.Paste("foo$1 "));
+            view.Handle(InputEvent.Press(ConsoleKey.F4));
+            view.Handle(Ctrl(ConsoleKey.S));
+            Assert.Equal("foo$1 \t\r\nfoo$1 ", File.ReadAllText(path));
+            view.Handle(Ctrl(ConsoleKey.Z));
+            view.Handle(Ctrl(ConsoleKey.S));
+            Assert.Equal("foo\t\r\nfoo", File.ReadAllText(path));
+            view.Handle(Ctrl(ConsoleKey.Y));
+            view.Handle(Ctrl(ConsoleKey.S));
+            Assert.Equal("foo$1 \t\r\nfoo$1 ", File.ReadAllText(path));
+        }
+
+        [Fact]
+        public void OversizedReplaceAllLeavesTheBufferAndPriorUndoIntact() {
+            using var folder = new TempFolder();
+            string source = new string('a', 1024);
+            string path = folder.File("notes.txt", source);
+            EditView view = Start(path);
+            view.Handle(InputEvent.Character('!'));
+            view.Handle(Ctrl(ConsoleKey.H));
+            view.Handle(InputEvent.Character('a'));
+            view.Handle(InputEvent.Press(ConsoleKey.Enter));
+            view.Handle(InputEvent.Paste(new string('b', 257)));
+            view.Handle(InputEvent.Press(ConsoleKey.A, KeyModifiers.Alt));
+            view.Handle(InputEvent.Press(ConsoleKey.Escape));
+            view.Handle(Ctrl(ConsoleKey.S));
+            Assert.Equal("!" + source, File.ReadAllText(path));
+            view.Handle(Ctrl(ConsoleKey.Z));
+            view.Handle(Ctrl(ConsoleKey.S));
+            Assert.Equal(source, File.ReadAllText(path));
+        }
+
+        [Fact]
         public void RejectedPasteKeepsSelectionAndWordDeletionStopsAtTabs() {
             using var folder = new TempFolder();
             string path = folder.File("row.tsv", "left\tright");

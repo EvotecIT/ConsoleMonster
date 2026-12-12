@@ -13,7 +13,7 @@ namespace ConsoleMonster.CLI.Editing {
             var line = new Option<int>("--line") {
                 DefaultValue = 1, Description = "Start at this line, counting from 1."
             }.Validate(value => value < 1 ? "Line must be positive." : null);
-            var command = new Command("edit", "Edit a text file. Ctrl+S saves, Ctrl+F finds, Ctrl+G jumps to a line and Esc closes.") { path, line };
+            var command = new Command("edit", "Edit a text file. Ctrl+S saves, Ctrl+F finds, Ctrl+H or F6 replaces, Ctrl+G jumps to a line and Esc closes.") { path, line };
             command.Examples.Add(new CommandExample("cmon edit README.md"));
             command.SetAction(context => {
                 Open(context.GetValue(path), context.CancellationToken, context.GetValue(line));

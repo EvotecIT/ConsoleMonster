@@ -10,7 +10,7 @@ using ConsoleMonster.Text;
 using ConsoleMonster.Widgets;
 
 namespace ConsoleMonster.CLI.Editing {
-    internal sealed class EditView : InteractiveView {
+    internal sealed partial class EditView : InteractiveView {
         private readonly EditFile _file;
         private readonly EditBuffer _buffer;
         private readonly EditArea _area;
@@ -41,10 +41,12 @@ namespace ConsoleMonster.CLI.Editing {
                 rows.Add(TextBlock.Plain("Esc to keep editing"));
                 return rows;
             }
-            _area.Input.Height = Math.Max(1, frame.Height - 2);
+            _area.Input.Height = Math.Max(1, frame.Height - (_replacement == null ? 2 : 4));
             rows.Add(_area, LayoutSize.Fraction());
             if (_lineNumber != null) {
                 rows.Add(TextBlock.Plain((_invalidLine ? "Invalid line. Retry " : "Line ") + _lineNumber + "_   Enter to jump   Esc to cancel"), LayoutSize.Fixed(1));
+            } else if (_replacement != null) {
+                DrawReplacement(rows, _replacement);
             } else if (_find.Open) {
                 rows.Add(_find.Widget(Labels, screenBottom: true), LayoutSize.Fixed(1));
             } else {
@@ -66,7 +68,7 @@ namespace ConsoleMonster.CLI.Editing {
                 bindings.Add(new KeyBinding("Keep editing", Cancel, new KeyChord(ConsoleKey.Escape)));
                 return;
             }
-            if (_lineNumber != null) { return; }
+            if (_lineNumber != null || _replacement != null) { return; }
             if (_find.Open) { FindBar.AddKeys(bindings, Labels); return; }
             if (_quitting) {
                 bindings.Add(new KeyBinding("Keep editing", () => _quitting = false, new KeyChord(ConsoleKey.Escape)));
@@ -76,6 +78,7 @@ namespace ConsoleMonster.CLI.Editing {
             }
             bindings.Add(new KeyBinding(Labels.KeySave, Save, SaveKeys) { KeyText = "ctrl+s/f2" });
             bindings.Add(new KeyBinding(Labels.KeySearch, () => { _find.Start(); Search(); }, Ctrl(ConsoleKey.F)));
+            bindings.Add(new KeyBinding("Replace", StartReplace, ReplaceKeys) { KeyText = "ctrl+h/f6" });
             bindings.Add(new KeyBinding("Go to line", () => { _lineNumber = ""; _invalidLine = false; }, Ctrl(ConsoleKey.G)));
             bindings.Add(new KeyBinding("Undo", () => _buffer.Restore(false), Ctrl(ConsoleKey.Z)));
             bindings.Add(new KeyBinding("Redo", () => _buffer.Restore(true), Ctrl(ConsoleKey.Y)));
@@ -86,7 +89,7 @@ namespace ConsoleMonster.CLI.Editing {
         public override void Cancel() {
             if (_saveWarning != null) { _saveWarning = null; return; }
             if (_lineNumber != null) { _lineNumber = null; return; }
-            if (_find.Open) { _find.Clear(); return; }
+            if (_replacement != null || _find.Open) { CloseSearch(); return; }
             if (!Dirty) { IsDone = true; }
             else { _quitting = !_quitting; }
         }
@@ -127,12 +130,14 @@ namespace ConsoleMonster.CLI.Editing {
 
         protected override bool HandlePriorityInput(InputEvent input) {
             if (_lineNumber != null) { HandleLineNumber(input); return true; }
-            if (!_find.Open) { return false; }
+            if (_replacement == null && !_find.Open) { return false; }
             if (Array.Exists(SaveKeys, key => key.Matches(input))) {
-                _find.Clear();
+                CloseSearch();
                 Save();
                 return true;
             }
+            if (_replacement != null) { HandleReplace(input, _replacement); return true; }
+            if (Array.Exists(ReplaceKeys, key => key.Matches(input))) { StartReplace(); return true; }
             switch (_find.Handle(input)) {
                 case FindKey.Edited: Search(); break;
                 case FindKey.Next: if (_find.Step(1)) { Reveal(); } break;
