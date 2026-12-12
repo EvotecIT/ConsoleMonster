@@ -100,6 +100,8 @@ namespace ConsoleMonster.Apps.Commander {
         /// <summary>The rows in display order: <c>..</c>, then folders, then files.</summary>
         public IReadOnlyList<PanelEntry> Entries => _entries;
 
+        internal int FirstVisibleRow { get; set; }
+
         /// <summary>The cursor row's index.</summary>
         public int CursorIndex {
             get => _cursor;

@@ -12,6 +12,7 @@ namespace ConsoleMonster.CLI.Tests.Browsing {
             using var temp = new TempFolder();
             string path = temp.Combine("release.zip");
             using (var zip = ZipFile.Open(path, ZipArchiveMode.Create)) {
+                using (var dash = new StreamWriter(zip.CreateEntry("docs/-").Open())) { dash.Write("**literal**"); }
                 zip.CreateEntry("notes/");
                 zip.CreateEntry("app.bin");
                 using var content = new StreamWriter(zip.CreateEntry("docs/Start here.md").Open());
@@ -24,6 +25,8 @@ namespace ConsoleMonster.CLI.Tests.Browsing {
             Assert.Equal(0, preview.Code);
             Assert.Contains("Installation", preview.Output);
             Assert.DoesNotContain("**", preview.Output);
+            var dashPreview = await CmonProcess.Run("", "browse", path, "--path", "docs/-");
+            Assert.Contains("**literal**", dashPreview.Output);
             Assert.Equal(new[] { path }, Directory.GetFileSystemEntries(temp.Path));
         }
 

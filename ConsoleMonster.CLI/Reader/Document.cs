@@ -26,9 +26,9 @@ namespace ConsoleMonster.CLI.Reader {
 
         internal string Title => _path == null ? "stdin" : TextSanitizer.Clean(Path.GetFileName(_path));
 
-        internal static string Format(string file, string format) {
+        internal static string Format(string file, string format, bool allowStdin = true) {
             if (format != "auto") { return format; }
-            if (file == "-") { return "markdown"; }
+            if (allowStdin && file == "-") { return "markdown"; }
             return Path.GetExtension(file).ToLowerInvariant() switch {
                 ".md" or ".markdown" => "markdown",
                 ".json" => "json",

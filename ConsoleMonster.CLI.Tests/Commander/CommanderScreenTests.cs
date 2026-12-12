@@ -97,6 +97,18 @@ namespace ConsoleMonster.Tests.Apps.Commander {
         }
 
         [Fact]
+        public void ClickTargetsThePaintedRowEvenWithPendingNavigation() {
+            using var session = new Session();
+            for (int i = 0; i < 29; i++) { session.Folder.File($"left/row{i:D2}"); }
+            session.Key(ConsoleKey.R, KeyModifiers.Control);
+            session.Key(ConsoleKey.End);
+            string row = session.Frame().Split('\n')[4].Split("row")[1][..2];
+            session.NavigateBeforePaint(ConsoleKey.Home);
+            session.Pointer(InputEvent.Mouse(8, 4));
+            Assert.Contains(">  row" + row, session.Frame().Split('\n')[4]);
+        }
+
+        [Fact]
         public void ClicksSwitchPanelsPreviewAndOpenOnlyTheSelectedFolder() {
             using var session = new Session();
             session.Folder.File("right/sub/file.txt", "a sample");
@@ -189,6 +201,8 @@ namespace ConsoleMonster.Tests.Apps.Commander {
             }
 
             internal string Frame(int width = 120) => _app.PrepareFrame(width, 26).ToPlainText();
+
+            internal void NavigateBeforePaint(ConsoleKey key) => _app.Handle(InputEvent.Press(key), false);
 
             internal void Pointer(InputEvent input) {
                 _app.Handle(input, true);

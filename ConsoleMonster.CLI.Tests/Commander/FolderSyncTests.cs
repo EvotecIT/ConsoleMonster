@@ -17,7 +17,9 @@ namespace ConsoleMonster.Tests.Apps.Commander {
             temp.File("left/existing.txt", "update");
             temp.File("left/equal.txt");
             temp.File("right/equal.txt");
-            string existing = temp.File("right/existing.txt", "before");
+            string existing = temp.File(OperatingSystem.IsWindows() ? "right/EXISTING.txt" : "right/existing.txt", "before");
+            using var writer = OperatingSystem.IsWindows() ? null :
+                File.Open(existing, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
             string keep = temp.File("right/local.txt", "keep");
             var changes = FolderSync.Compare(left, right, CancellationToken.None);
             Assert.DoesNotContain(changes, c => c.Name == "equal.txt");
@@ -25,12 +27,20 @@ namespace ConsoleMonster.Tests.Apps.Commander {
             Assert.False(Directory.Exists(temp.Combine("right", "child")));
             Assert.Equal("before", File.ReadAllText(existing));
             FolderSync.Apply(changes.Single(c => c.Name == "child/one.txt"), CancellationToken.None);
-            FolderSync.Apply(changes.Single(c => c.Name == "existing.txt"), CancellationToken.None);
+            string? backup = FolderSync.Apply(changes.Single(c => c.Name == "existing.txt"), CancellationToken.None);
             Assert.Equal("copy", File.ReadAllText(temp.Combine("right", "child", "one.txt")));
             Assert.False(File.Exists(temp.Combine("right", "child", "two.txt")));
             Assert.Equal("update", File.ReadAllText(existing));
             Assert.Equal("keep", File.ReadAllText(keep));
-            Assert.Empty(Directory.GetFiles(right, ".cmon-sync-*", SearchOption.AllDirectories));
+            Assert.Equal(backup, Assert.Single(Directory.GetFiles(right, ".cmon-sync-*", SearchOption.AllDirectories)));
+            Assert.Contains(Path.GetFileName(existing), Path.GetFileName(backup!));
+            Assert.Equal("before", File.ReadAllText(backup!));
+            if (writer != null) {
+                writer.WriteByte((byte)'!');
+                writer.Flush();
+                Assert.Equal("before!", File.ReadAllText(backup!));
+                Assert.Equal("update", File.ReadAllText(existing));
+            }
             Assert.Throws<IOException>(() => FolderSync.Compare(left, temp.Combine("left", "child"), CancellationToken.None));
         }
 

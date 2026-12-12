@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using ConsoleMonster.CLI.Showcase;
 
@@ -37,18 +38,29 @@ namespace ConsoleMonster.Apps.Commander {
             if (!DiffCommand.IsDirectory(path)) { throw new IOException("Folder is unavailable: " + path); }
         }
 
-        internal static void Apply(Change item, CancellationToken token) {
+        internal static string? Apply(Change item, CancellationToken token) {
             token.ThrowIfCancellationRequested();
             if (item.Disabled != null || item.Source == null) { throw new IOException("This item cannot be synchronized."); }
             if (DiffCommand.IsDirectory(item.Source) != (item.After == null)) { throw new IOException("Source changed type."); }
             if (item.After == null) {
                 EnsureFolder(item.Target);
-                return;
+                return null;
             }
 
             string folder = Path.GetDirectoryName(item.Target)!;
             EnsureFolder(folder);
             string stage = Path.Combine(folder, ".cmon-sync-" + Guid.NewGuid().ToString("N"));
+            if (item.Before != null) {
+                // A cancelled batch may never reach the results pager. Identify each
+                // displaced file on disk without exceeding the component length limit.
+                string name = Path.GetFileName(item.Target);
+                byte[] bytes = Encoding.UTF8.GetBytes(name);
+                if (bytes.Length > 196) {
+                    int prefix = char.IsHighSurrogate(name[31]) ? 31 : 32;
+                    name = name[..prefix] + "-" + Convert.ToHexString(SHA256.HashData(bytes));
+                }
+                stage += "-" + name + ".previous";
+            }
             var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write };
             if (!OperatingSystem.IsWindows()) { options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite; }
             bool staged = false;
@@ -71,28 +83,21 @@ namespace ConsoleMonster.Apps.Commander {
                     // Create only. A newly arrived destination is never a confirmed replacement.
                     File.Move(stage, item.Target);
                     staged = false;
-                    return;
+                    return null;
                 }
                 if (HashFile(item.Target, ref remaining, token) != item.Before) { throw new IOException("Destination changed since comparison."); }
                 string backup = stage;
                 if (OperatingSystem.IsWindows()) {
-                    backup += ".previous";
+                    backup = stage + ".old";
                     File.Replace(stage, item.Target, backup);
                 } else {
                     RegularFile.Exchange(stage, item.Target);
                 }
                 staged = false;
 
-                // If a writer won the race after verification, preserve the displaced content.
-                long budget = ReadLimit;
-                try {
-                    if (HashFile(backup, ref budget, CancellationToken.None) != item.Before) {
-                        throw new IOException("Concurrent destination change.");
-                    }
-                    File.Delete(backup);
-                } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) {
-                    throw new IOException("Copied. Check the retained backup at " + backup, ex);
-                }
+                // Open writers can keep modifying the old file even after an exchange.
+                // Keep its name and report it, even when its last hash matched.
+                return backup;
             } finally {
                 if (staged) { File.Delete(stage); }
             }

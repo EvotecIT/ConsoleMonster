@@ -14,6 +14,7 @@ namespace ConsoleMonster.CLI.Editing {
         };
         private LineEditor? _replacement;
         private string? _replaceError;
+        private string? _attemptError;
 
         private void StartReplace() {
             _replacement = new LineEditor();
@@ -24,6 +25,7 @@ namespace ConsoleMonster.CLI.Editing {
         private void CloseSearch() {
             _find.Clear();
             _replacement = null;
+            _attemptError = null;
             _replaceError = null;
         }
 
@@ -35,11 +37,12 @@ namespace ConsoleMonster.CLI.Editing {
                 LayoutSize.Fixed(1));
             string hints = _find.Open ? "Enter to edit replacement   F3 next   Esc cancel"
                 : "Enter replace   F4 all   F3 next   Tab find   Esc cancel";
-            rows.Add(TextBlock.Plain(_replaceError ?? hints, _replaceError == null ? ThemeToken.Muted : ThemeToken.Warn),
+            rows.Add(TextBlock.Plain(_replaceError ?? _attemptError ?? hints, _replaceError == null && _attemptError == null ? ThemeToken.Muted : ThemeToken.Warn),
                 LayoutSize.Fixed(1));
         }
 
         private void HandleReplace(InputEvent input, LineEditor replacement) {
+            _attemptError = null;
             if (input.Is(ConsoleKey.Escape)) { CloseSearch(); return; }
             if (input.Is(ConsoleKey.F3) || input.Is(ConsoleKey.F3, KeyModifiers.Shift)) {
                 if (_find.Step(input.Is(ConsoleKey.F3) ? 1 : -1)) { Reveal(); }
@@ -61,7 +64,7 @@ namespace ConsoleMonster.CLI.Editing {
                         _buffer.Replace(_find, replacement.Text, all);
                         CloseSearch();
                         ShowToast(new Toast(count == 1 ? "Replaced one match" : $"Replaced {count} matches"));
-                    } catch (ArgumentException error) { _replaceError = error.Message; }
+                    } catch (ArgumentException error) { _attemptError = error.Message; }
                     return;
                 }
             }

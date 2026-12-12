@@ -44,7 +44,7 @@ Use `cmon files --resume` to reopen the last folders. On exit, Commander saves p
 
 F5 and F6 can queue up to 32 waiting transfers while another operation runs. Transfers run in order. A queued move asks for confirmation again when it reaches the front. Esc stops the current transfer after the current file. Use Alt+Q to remove other waiting transfers individually.
 
-For folder sync, open separate folders, press Alt+D, mark entries with Space and review with Enter. Confirm to apply. Selecting a folder creates just that folder. Select its files separately. Destination-only files stay in place, links and type conflicts are skipped, and the comparison checks file contents again before replacement. The limits are 2,048 entries per tree, 32 levels and 64 MiB of compared content.
+For folder sync, open separate folders, press Alt+D, mark entries with Space and review with Enter. Confirm to apply. Selecting a folder creates just that folder. Select its files separately. Destination-only files stay in place, links and type conflicts are skipped, and the comparison checks file contents again before replacement. Replacements retain the previous file beside the destination as a .cmon-sync-* backup. Review the paths in the result and remove backups when no writer needs them. The limits are 2,048 entries per tree, 32 levels and 64 MiB of compared content.
 
 Use `cmon files --list` for a directory listing. Opening a script in Commander displays its contents without executing it.
 

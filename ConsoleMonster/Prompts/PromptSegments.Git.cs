@@ -12,7 +12,7 @@ namespace ConsoleMonster.Prompts {
             if (!context.IsFileSystem) { return null; }
             string? root = FindGitDirectory(context.ProviderPath, options.Cancellation);
             if (root == null) { return null; }
-            if (options.Flag("BranchOnly", false)) { return GitHead(root, options.Cancellation); }
+            if (options.Flag("BranchOnly", false)) { return GitHead(root, context.ProviderPath, options.Cancellation); }
             string disabledHooks = System.IO.Path.DirectorySeparatorChar == '\\' ? "NUL" : "/dev/null";
             string safety = "--no-optional-locks -c core.fsmonitor=false -c core.hooksPath=" + disabledHooks;
             string? filters = GitFilterOverrides(root, context.ProviderPath, safety, options.Cancellation);
@@ -62,15 +62,26 @@ namespace ConsoleMonster.Prompts {
             if (count > 0) { value.Append(' ').Append(mark).Append(count.ToString(CultureInfo.InvariantCulture)); }
         }
 
-        // A branch-only prompt never needs Git, the index, repository configuration or a scan of the worktree.
-        private static PromptSegmentValue? GitHead(string gitDirectory, CancellationToken token) {
+        // Ordinary HEAD files need no subprocess. Reftable stores the real ref outside HEAD.
+        private static PromptSegmentValue? GitHead(string gitDirectory, string workingDirectory, CancellationToken token) {
             string? head = ReadGitLine(System.IO.Path.Combine(gitDirectory, "HEAD"), token);
             if (head == null) { return null; }
             const string branch = "ref: refs/heads/";
+            if (head == branch + ".invalid") {
+                var symbolic = PromptProcess.Read("git", "--no-optional-locks symbolic-ref -q HEAD", workingDirectory, token);
+                if (symbolic != null && symbolic.Count == 1) {
+                    head = "ref: " + symbolic[0];
+                    if (head == branch + ".invalid") { return null; }
+                } else {
+                    var detached = PromptProcess.Read("git", "--no-optional-locks rev-parse --verify HEAD", workingDirectory, token);
+                    if (detached == null || detached.Count != 1) { return null; }
+                    head = detached[0];
+                }
+            }
             if (head.StartsWith(branch, StringComparison.Ordinal)) {
                 if (head.Length == branch.Length) { return null; }
                 for (int i = branch.Length; i < head.Length; i++) {
-                    if (char.IsControl(head[i]) || char.IsWhiteSpace(head[i])) { return null; }
+                    if (char.IsControl(head[i]) || head[i] == ' ') { return null; }
                 }
                 return Value(head.Substring(branch.Length), ThemeToken.Info, 60);
             }

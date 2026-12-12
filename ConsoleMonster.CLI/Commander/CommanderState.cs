@@ -77,6 +77,11 @@ namespace ConsoleMonster.Apps.Commander {
                 string value = line.Substring(equals + 1);
                 PanelState? panel = key.StartsWith("left.", StringComparison.Ordinal) ? state.Left : key.StartsWith("right.", StringComparison.Ordinal) ? state.Right : null;
                 string name = panel == null ? key : key.Substring(key.IndexOf('.') + 1);
+                if (name is "bookmark64" or "folder64" or "visit64") {
+                    try { value = new UTF8Encoding(false, true).GetString(Convert.FromBase64String(value)); }
+                    catch (Exception ex) when (ex is FormatException or DecoderFallbackException) { continue; }
+                    name = name[..^2];
+                }
                 if (panel == null) {
                     if (name == "bookmark" && state.Bookmarks.Count < 64 && ValidLocation(value)) { state.Bookmarks.Add(value); }
                     if (name == "active" && TryEnum(value, out CommanderSide side)) { state.ActivePanel = side; }
@@ -94,7 +99,17 @@ namespace ConsoleMonster.Apps.Commander {
             return state;
         }
 
-        private static bool ValidLocation(string value) => Path.IsPathFullyQualified(value) && value.IndexOfAny(new[] { '\r', '\n', '\0' }) < 0;
+        private static bool ValidLocation(string value) => Path.IsPathFullyQualified(value) && value.IndexOf('\0') < 0;
+
+        private static void WritePath(StringBuilder text, string key, string value) {
+            text.Append(key);
+            if (value.Contains('\n') || value.Contains('\r')) {
+                text.Append("64=").Append(Convert.ToBase64String(Encoding.UTF8.GetBytes(value)));
+            } else {
+                text.Append('=').Append(value);
+            }
+            text.Append('\n');
+        }
 
         /// <summary>Writes state, replacing the file in one step so a crash never leaves half of it.</summary>
         /// <param name="path">The file; <see cref="DefaultPath"/> when null.</param>
@@ -105,15 +120,13 @@ namespace ConsoleMonster.Apps.Commander {
             StringBuilder text = new StringBuilder("# ConsoleMonster Commander: panel folders and view settings only.\n");
             text.Append("active=").Append(ActivePanel.ToString()).Append('\n');
             foreach (string bookmark in Bookmarks) {
-                if (ValidLocation(bookmark)) { text.Append("bookmark=").Append(bookmark).Append('\n'); }
+                if (ValidLocation(bookmark)) { WritePath(text, "bookmark", bookmark); }
             }
             foreach (KeyValuePair<string, PanelState> panel in new[] { new KeyValuePair<string, PanelState>("left", Left ?? new PanelState()), new KeyValuePair<string, PanelState>("right", Right ?? new PanelState()) }) {
                 foreach (string visit in panel.Value.History) {
-                    if (ValidLocation(visit)) { text.Append(panel.Key).Append(".visit=").Append(visit).Append('\n'); }
+                    if (ValidLocation(visit)) { WritePath(text, panel.Key + ".visit", visit); }
                 }
-                // Line breaks can't appear in a folder name we restore from a single line.
-                string location = (panel.Value.Folder ?? string.Empty).Replace("\r", string.Empty).Replace("\n", string.Empty);
-                text.Append(panel.Key).Append(".folder=").Append(location).Append('\n');
+                WritePath(text, panel.Key + ".folder", panel.Value.Folder ?? string.Empty);
                 text.Append(panel.Key).Append(".sort=").Append(panel.Value.SortColumn.ToString()).Append('\n');
                 text.Append(panel.Key).Append(".descending=").Append(panel.Value.SortDescending ? "true" : "false").Append('\n');
                 text.Append(panel.Key).Append(".hidden=").Append(panel.Value.ShowHidden ? "true" : "false").Append('\n');

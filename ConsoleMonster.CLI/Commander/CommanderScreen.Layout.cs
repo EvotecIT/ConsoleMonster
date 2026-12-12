@@ -15,13 +15,13 @@ namespace ConsoleMonster.Apps.Commander {
             constraints.IsHeightUnbounded ? 1 : constraints.MaxHeight);
 
         public void Render(Region region, RenderContext context) {
-            if (region.Width < 1 || region.Height < 1) { return; }
+            if (region.Width < 1 || region.Height < 1) { _areas = Array.Empty<PanelArea>(); return; }
             int height = region.Height - 1;
             bool narrow = region.Width < 80;
             if (narrow) {
                 var only = region.Sub(0, 0, region.Width, height);
                 DrawPanel(only, context, _model.Active, _model.ActiveSide);
-                _areas = new[] { (only.Bounds, _model.ActiveSide) };
+                _areas = new[] { Snapshot(only.Bounds, _model.ActiveSide) };
             } else {
                 int left = region.Width / 2;
                 var first = region.Sub(0, 0, left, height);
@@ -29,8 +29,8 @@ namespace ConsoleMonster.Apps.Commander {
                 DrawPanel(first, context, _model.Left, CommanderSide.Left);
                 DrawPanel(second, context, _model.Right, CommanderSide.Right);
                 _areas = _preview
-                    ? new[] { (_model.ActiveSide == CommanderSide.Left ? first.Bounds : second.Bounds, _model.ActiveSide) }
-                    : new[] { (first.Bounds, CommanderSide.Left), (second.Bounds, CommanderSide.Right) };
+                    ? new[] { Snapshot(_model.ActiveSide == CommanderSide.Left ? first.Bounds : second.Bounds, _model.ActiveSide) }
+                    : new[] { Snapshot(first.Bounds, CommanderSide.Left), Snapshot(second.Bounds, CommanderSide.Right) };
             }
             string query = _model.Active.QuickSearch;
             string line = _operation != null ? _status : _model.Active.Error ?? (query.Length > 0 ? "Find  " + query : _status);

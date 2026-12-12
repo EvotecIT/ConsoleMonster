@@ -75,8 +75,8 @@ namespace ConsoleMonster.CLI.Showcase {
             }
         }
 
-        internal static Dictionary<string, Entry> Scan(string root, CancellationToken token) {
-            var entries = new Dictionary<string, Entry>(StringComparer.Ordinal);
+        internal static Dictionary<string, Entry> Scan(string root, CancellationToken token, StringComparer? comparer = null) {
+            var entries = new Dictionary<string, Entry>(comparer ?? StringComparer.Ordinal);
             var folders = new Stack<(DirectoryInfo Folder, int Depth)>();
             folders.Push((new DirectoryInfo(root), 0));
             while (folders.Count != 0) {
@@ -94,7 +94,9 @@ namespace ConsoleMonster.CLI.Showcase {
                     } else if (item is DirectoryInfo subdirectory) {
                         folders.Push((subdirectory, depth + 1));
                     }
-                    entries.Add(name, new Entry(item.FullName, directory, link));
+                    if (!entries.TryAdd(name, new Entry(item.FullName, directory, link))) {
+                        throw new IOException("Ambiguous directory entry: " + name);
+                    }
                 }
             }
             return entries;

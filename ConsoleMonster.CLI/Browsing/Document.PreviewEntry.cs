@@ -12,7 +12,7 @@ namespace ConsoleMonster.CLI.Reader {
         // links or images and nothing is extracted to a temporary file.
         internal static void PreviewEntry(string name, byte[] bytes, bool interactive, CancellationToken token) {
             token.ThrowIfCancellationRequested();
-            string format = Format(name, "auto");
+            string format = Format(name, "auto", allowStdin: false);
             if (format == "code" && Array.IndexOf(bytes, (byte)0) >= 0) { format = "hex"; }
             var doc = new Document(name, format);
             using var stream = new MemoryStream(bytes, writable: false);

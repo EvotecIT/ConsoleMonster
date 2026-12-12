@@ -307,6 +307,7 @@ namespace ConsoleMonster.Tests.Widgets {
         }
 
         [Theory]
+        [InlineData("ref: refs/heads/a\u00a0b\n", "a\u00a0b")]
         [InlineData("ref: refs/heads/feature/one\n", "feature/one")]
         [InlineData("b5ab008c935e888c2d1165a68b21e7591130e599\n", "b5ab008c")]
         [InlineData("ref: refs/heads/other\u001b[0m\n", null)]

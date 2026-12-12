@@ -122,7 +122,10 @@ namespace ConsoleMonster.Tests.Editing {
             view.Handle(InputEvent.Press(ConsoleKey.Enter));
             view.Handle(InputEvent.Paste(new string('b', 257)));
             view.Handle(InputEvent.Press(ConsoleKey.A, KeyModifiers.Alt));
-            view.Handle(InputEvent.Press(ConsoleKey.Escape));
+            view.Handle(InputEvent.Press(ConsoleKey.Enter));
+            view.Handle(Ctrl(ConsoleKey.S));
+            Assert.Contains(new string('b', 257), File.ReadAllText(path));
+            view.Handle(Ctrl(ConsoleKey.Z));
             view.Handle(Ctrl(ConsoleKey.S));
             Assert.Equal("!" + source, File.ReadAllText(path));
             view.Handle(Ctrl(ConsoleKey.Z));

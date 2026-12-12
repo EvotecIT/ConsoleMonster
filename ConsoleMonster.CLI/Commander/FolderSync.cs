@@ -34,24 +34,27 @@ namespace ConsoleMonster.Apps.Commander {
             if (!prompt.TryShow(out var selected, cancellationToken: token) || selected.Count == 0) { return; }
             int replace = selected.Count(change => change.Before != null);
             var confirm = new ConfirmPrompt($"Apply {selected.Count} selected changes, including {replace} replacements?", false) {
-                Description = direction + "\n" + string.Join("\n", selected.Take(5).Select(change => change.Label)) +
+                Description = direction + (replace > 0 ? "\nReplacements keep a .cmon-sync-* backup beside each file." : "") + "\n" + string.Join("\n", selected.Take(5).Select(change => change.Label)) +
                     (selected.Count > 5 ? $"\n... and {selected.Count - 5} more" : ""),
                 Destructive = replace > 0, ShowSummary = false
             };
             if (!confirm.TryShow(out bool yes, cancellationToken: token) || !yes) { return; }
 
             int applied = 0;
+            var backups = new List<string>();
             var failures = new List<string>();
             foreach (var item in selected) {
                 token.ThrowIfCancellationRequested();
                 try {
-                    Apply(item, token);
+                    string? backup = Apply(item, token);
+                    if (backup != null) { backups.Add(TextSanitizer.Clean(item.Name + " -> " + backup)); }
                     applied++;
                 } catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or NotSupportedException) {
                     failures.Add(TextSanitizer.Clean(item.Name + "   " + ex.Message));
                 }
             }
-            ShowResult($"{applied} applied, {failures.Count} failed\n" + string.Join("\n", failures), token);
+            ShowResult($"{applied} applied, {failures.Count} failed\n" + string.Join("\n", failures) +
+                (backups.Count == 0 ? "" : "\nPrevious files retained\n" + string.Join("\n", backups)), token);
         }
 
         private static void ShowResult(string text, CancellationToken token) =>
@@ -65,12 +68,13 @@ namespace ConsoleMonster.Apps.Commander {
                 throw new IOException("Sync requires two separate folders outside each other.");
             }
 
-            var left = DirectoryDiff.Scan(source, token);
-            var right = DirectoryDiff.Scan(destination, token);
+            var comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+            var left = DirectoryDiff.Scan(source, token, comparer);
+            var right = DirectoryDiff.Scan(destination, token, comparer);
             var changes = new List<Change>();
-            var blocked = new HashSet<string>(StringComparer.Ordinal);
+            var blocked = new HashSet<string>(comparer);
             long remaining = ReadLimit;
-            foreach (string key in left.Keys.Union(right.Keys, StringComparer.Ordinal).Order(StringComparer.Ordinal)) {
+            foreach (string key in left.Keys.Union(right.Keys, comparer).Order(comparer)) {
                 token.ThrowIfCancellationRequested();
                 left.TryGetValue(key, out var from);
                 right.TryGetValue(key, out var to);
