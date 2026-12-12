@@ -1,0 +1,150 @@
+using System;
+using System.IO;
+using System.Text;
+using ConsoleMonster.Canvas;
+using ConsoleMonster.Capabilities;
+using ConsoleMonster.CLI.Editing;
+using ConsoleMonster.Input;
+using ConsoleMonster.Interactive;
+using ConsoleMonster.Styling;
+using ConsoleMonster.Tests.FileSystem;
+using Xunit;
+
+namespace ConsoleMonster.Tests.Editing {
+    public sealed class EditTests {
+        private static InputEvent Ctrl(ConsoleKey key) => InputEvent.Press(key, KeyModifiers.Control);
+
+        private static EditView Start(string path) {
+            var view = new EditView(new EditFile(path), new PromptLabels());
+            using var screen = new RecordingSurface(78, 16, false);
+            InteractionLoop.Draw(view, screen, new RenderContext(TerminalProfile.Fixed(78, 16), Theme.Dark), 0, TimeSpan.Zero);
+            Assert.Contains(Path.GetFileName(path), screen.LastText());
+            return view;
+        }
+
+        [Fact]
+        public void SearchAndEditPreserveTabsBomAndLineEndingsThroughUndoAndSave() {
+            using var folder = new TempFolder();
+            string path = folder.Combine("task.ps1");
+            var encoding = new UnicodeEncoding(true, true);
+            File.WriteAllText(path, "\tα\r\nbeta →\r\n", encoding);
+            EditView view = Start(path);
+            view.Handle(Ctrl(ConsoleKey.F));
+            view.Handle(InputEvent.Paste("beta"));
+            view.Handle(InputEvent.Press(ConsoleKey.Escape));
+            view.Handle(InputEvent.Paste("γ\t\n"));
+            view.Handle(Ctrl(ConsoleKey.Z));
+            view.Handle(Ctrl(ConsoleKey.S));
+            Assert.Equal("\tα\r\nbeta →\r\n", File.ReadAllText(path));
+            view.Handle(Ctrl(ConsoleKey.Y));
+            view.Handle(Ctrl(ConsoleKey.S));
+            Assert.False(view.IsDone);
+            view.Handle(InputEvent.Press(ConsoleKey.Escape));
+            Assert.True(view.IsDone);
+            string expected = "\tα\r\nγ\t\r\nbeta →\r\n";
+            byte[] expectedBytes = [.. encoding.GetPreamble(), .. encoding.GetBytes(expected)];
+            Assert.Equal(expectedBytes, File.ReadAllBytes(path));
+        }
+
+        [Fact]
+        public void RejectedPasteKeepsSelectionAndWordDeletionStopsAtTabs() {
+            using var folder = new TempFolder();
+            string path = folder.File("row.tsv", "left\tright");
+            EditView view = Start(path);
+            view.Handle(InputEvent.Press(ConsoleKey.RightArrow, KeyModifiers.Shift));
+            view.Handle(InputEvent.Paste("replace\0"));
+            Assert.Equal(StatusKind.Fail, view.CurrentToast?.Status);
+            view.Handle(InputEvent.Character('L'));
+            view.Handle(Ctrl(ConsoleKey.End));
+            view.Handle(Ctrl(ConsoleKey.Backspace));
+            view.Handle(Ctrl(ConsoleKey.S));
+            Assert.Equal("Left\t", File.ReadAllText(path));
+        }
+
+        [Fact]
+        public void QuittingDirtyEditorRequiresExplicitDiscardOrSave() {
+            using var folder = new TempFolder();
+            string path = folder.File("draft.txt", "original");
+            EditView view = Start(path);
+            view.Handle(InputEvent.Paste("edit"));
+            view.Handle(Ctrl(ConsoleKey.C));
+            Assert.False(view.IsDone);
+            view.Handle(InputEvent.Press(ConsoleKey.Escape));
+            Assert.False(view.IsDone);
+            view.Handle(InputEvent.Press(ConsoleKey.F10));
+            view.Handle(Ctrl(ConsoleKey.D));
+            Assert.True(view.IsDone);
+            Assert.Equal("original", File.ReadAllText(path));
+        }
+
+        [Fact]
+        public void ConcurrentEditWithSameSizeAndTimestampKeepsBothTheExternalFileAndEditorOpen() {
+            using var folder = new TempFolder();
+            string path = folder.File("file.txt", "before");
+            DateTime stamp = File.GetLastWriteTimeUtc(path);
+            EditView view = Start(path);
+            File.WriteAllText(path, "change");
+            File.SetLastWriteTimeUtc(path, stamp);
+            view.Handle(Ctrl(ConsoleKey.S));
+            Assert.Equal(StatusKind.Fail, view.CurrentToast?.Status);
+            view.Handle(InputEvent.Character('x'));
+            view.Handle(InputEvent.Press(ConsoleKey.Escape));
+            view.Handle(Ctrl(ConsoleKey.S));
+            Assert.False(view.IsDone);
+            Assert.Equal(StatusKind.Fail, view.CurrentToast?.Status);
+            Assert.Equal("change", File.ReadAllText(path));
+            Assert.Single(Directory.GetFiles(folder.Path));
+        }
+
+        [Fact]
+        public void NewFileCannotOverwriteANameClaimedSinceOpening() {
+            using var folder = new TempFolder();
+            string path = folder.Combine("new.txt");
+            var first = new EditFile(path);
+            var second = new EditFile(path);
+            Assert.Null(first.Save("one"));
+            Assert.ThrowsAny<IOException>(() => second.Save("two"));
+            Assert.Null(first.Save("three"));
+            Assert.Null(first.Save("four"));
+            Assert.Equal(Encoding.UTF8.GetBytes("four"), File.ReadAllBytes(path));
+            Assert.Single(Directory.GetFiles(folder.Path));
+        }
+
+        [Fact]
+        public void ChangedOrUnreadableBackupsProduceWarningsAndAreRetained() {
+            using var folder = new TempFolder();
+            string backup = folder.File("file.previous", "change");
+            var before = Encoding.UTF8.GetBytes("before");
+            Assert.Contains(backup, EditFile.CheckBackup(backup, before) ?? "");
+            Assert.Equal("change", File.ReadAllText(backup));
+
+            if (!OperatingSystem.IsWindows()) { return; }
+            File.WriteAllBytes(backup, before);
+            using (var locked = File.Open(backup, FileMode.Open, FileAccess.Read, FileShare.None)) {
+                Assert.Contains(backup, EditFile.CheckBackup(backup, before) ?? "");
+            }
+            Assert.Equal(before, File.ReadAllBytes(backup));
+        }
+
+        [Fact]
+        public void ReplacingAnExecutableRetainsItsPrivateUnixMode() {
+            if (OperatingSystem.IsWindows()) { return; }
+            using var folder = new TempFolder();
+            string path = folder.File("run.sh");
+            const UnixFileMode mode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+            File.SetUnixFileMode(path, mode);
+            new EditFile(path).Save("updated");
+            Assert.Equal(mode, File.GetUnixFileMode(path));
+        }
+
+        [Fact]
+        public void RefusesInputsThatWouldNotRoundTrip() {
+            using var folder = new TempFolder();
+            string path = folder.Combine("unsupported");
+            foreach (byte[] bytes in new[] { new byte[] { 0xff }, new byte[] { 0 }, Encoding.UTF8.GetBytes("one\rtwo\n"), new byte[EditFile.Limit + 1] }) {
+                File.WriteAllBytes(path, bytes);
+                Assert.Throws<InvalidDataException>(() => new EditFile(path));
+            }
+        }
+    }
+}

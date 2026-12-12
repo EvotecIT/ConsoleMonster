@@ -15,9 +15,9 @@ namespace ConsoleMonster.CLI.Reader {
         internal static Command Create() {
             var file = new Argument<string>("file") { Description = "A path or - for standard input." };
             var format = new Option<string>("--format") {
-                Description = "Auto uses Markdown for .md, .markdown and stdin, JSON for .json, and code otherwise.",
+                Description = "Detect the format by extension. Stdin defaults to Markdown.",
                 DefaultValue = "auto"
-            }.AcceptOnly("auto", "markdown", "code", "json");
+            }.AcceptOnly("auto", "markdown", "code", "json", "jsonl", "ndjson", "xml", "csv", "tsv", "log", "text", "hex", "image", "mermaid", "cast");
             var toc = new Option<bool>("--toc") { Description = "Include a table of contents before the Markdown document." };
             var images = new Option<bool>("--images") { Description = "Render supported local images in Markdown files." };
             var theme = new Option<string>("--theme") { Description = "Choose a terminal theme.", DefaultValue = "auto" }
@@ -27,11 +27,13 @@ namespace ConsoleMonster.CLI.Reader {
             var noPager = new Option<bool>("--no-pager") { Description = "Write the document directly, even on an interactive terminal." };
             var watch = new Option<bool>("--watch") { Description = "Refresh a file on save until Ctrl+C. Redirected output gets one snapshot." };
 
-            var app = new Command("view", "Read Markdown, JSON and source files in the terminal.") {
+            var app = new Command("view", "Read documents, tables, code, images and recordings in the terminal.") {
                 file, format, toc, images, theme, width, noPager, watch
             };
             app.Examples.Add(new CommandExample("cmon view README.md --toc"));
             app.Examples.Add(new CommandExample("cmon view - --format json"));
+            app.Examples.Add(new CommandExample("cmon view servers.csv"));
+            app.Examples.Add(new CommandExample("cmon view session.cast"));
             app.Validate(check => {
                 ParseResult args = check.ParseResult;
                 string path = args.GetValue(file);
@@ -55,8 +57,20 @@ namespace ConsoleMonster.CLI.Reader {
             return app;
         }
 
-        private static async Task ShowAsync(Document document, int? columns, bool noPager, bool watch, CancellationToken token) {
+        internal static void Open(string path, CancellationToken token) =>
+            ShowAsync(new Document(path, "auto", new MarkdownRenderOptions()), null, false, false, token, true).GetAwaiter().GetResult();
+
+        internal static void Explore(string path, CancellationToken token) {
+            string format = path == "-" ? "json" : Document.Format(path, "auto");
+            if (format is not ("json" or "jsonl" or "ndjson" or "xml" or "csv" or "tsv")) {
+                throw new ArgumentException("Explore expects a JSON, JSONL, NDJSON, XML, CSV or TSV file, or - for JSON stdin.");
+            }
+            ShowAsync(new Document(path, format, new MarkdownRenderOptions()), null, false, false, token, true).GetAwaiter().GetResult();
+        }
+
+        private static async Task ShowAsync(Document document, int? columns, bool noPager, bool watch, CancellationToken token, bool includeShort = false) {
             TerminalProfile profile = Terminal.GetCurrentProfile();
+            bool interactive = !noPager && !watch && InteractiveOptions.Default.ResolveMode() == InteractionMode.Rich;
             if (columns.HasValue) {
                 int width = profile.IsOutputRedirected ? columns.Value : Math.Min(columns.Value, profile.Width);
                 profile = profile.WithSize(width, profile.Height);
@@ -64,17 +78,17 @@ namespace ConsoleMonster.CLI.Reader {
             if (watch && profile.IsLive && InteractiveOptions.Default.ResolveMode() == InteractionMode.Rich) {
                 var options = new WatchOptions {
                     PollInterval = TimeSpan.FromMilliseconds(500),
-                    Session = new LiveSessionOptions { Mode = LiveMode.FullScreen, HandleCancelKey = false, Profile = columns.HasValue ? profile : null }
+                    Session = new LiveSessionOptions { Mode = LiveMode.FullScreen, HandleCancelKey = false }
                 };
-                document.Watch(options, token);
+                document.Watch(options, columns, token);
                 return;
             }
 
-            IWidget widget = await document.ReadAsync(token);
+            IWidget widget = await document.ReadAsync(token, interactive).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
-            if (!watch && !noPager && !Console.IsInputRedirected &&
-                WidgetPager.TryShow(widget, document.Title, contentWidth: columns, cancellationToken: token)) {
-                return;
+            if (interactive) {
+                if (document.Browse(columns, token)) { return; }
+                if (WidgetPager.TryShow(widget, document.Title, null, token, columns, null, includeShort)) { return; }
             }
             Terminal.Write(widget, profile);
         }

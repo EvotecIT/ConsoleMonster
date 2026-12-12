@@ -70,10 +70,12 @@ PackageName: cmon
 PackageUrl: https://consolemonster.dev/
 License: MIT
 LicenseUrl: https://github.com/$Repository/blob/master/LICENSE
-ShortDescription: Read Markdown, JSON and source files and draw ConsoleMonster shell prompts.
-Description: Use cmon view to read a document or watch it for changes. cmon draws the ConsoleMonster shell prompt in bash, zsh, fish, nushell and cmd (through Clink), with the same settings and prompt theme files as the ConsoleMonster PowerShell module.
+ShortDescription: Manage files, read documents, edit text and monitor your system in the terminal.
+Description: Run cmon to choose an application, cmon files for the two-panel file manager or cmon view to open a document. cmon draws the ConsoleMonster shell prompt in bash, zsh, fish, nushell and cmd (through Clink), with the same settings and prompt theme files as the ConsoleMonster PowerShell module.
 Moniker: cmon
 Tags:
+- file-manager
+- editor
 - markdown
 - viewer
 - prompt

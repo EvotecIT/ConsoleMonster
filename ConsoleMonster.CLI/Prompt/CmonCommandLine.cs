@@ -97,7 +97,7 @@ namespace ConsoleMonster.CLI.Prompt {
             };
             Prompt.SetAction(context => {
                 PromptRequest request = Request(context.ParseResult);
-                output.Write(CmonApp.Prompt(request, message => error.Write("cmon: " + message + "\n"), DateTimeOffset.Now));
+                output.Write(CmonApp.Prompt(request, message => error.Write("cmon: " + CmonApp.Diagnostic(message) + "\n"), DateTimeOffset.Now));
                 return ExitCode.Success;
             });
 
@@ -114,8 +114,8 @@ namespace ConsoleMonster.CLI.Prompt {
                 return ExitCode.Success;
             });
 
-            App = new CommandApp("cmon", "ConsoleMonster shell prompts and document viewer.") { Prompt, Init };
-            if (!drawingPrompt) { App.Add(Reader.ViewCommand.Create()); }
+            App = new CommandApp("cmon", "ConsoleMonster terminal applications and shell prompts.") { Prompt, Init };
+            if (!drawingPrompt) { Applications.AppCatalog.Register(App); }
             App.Version = CmonApp.Version;
             App.ShellCompletion = true;
             // A prompt runs before every command line: it must not read files named by @ or stop on Ctrl+C.
@@ -123,7 +123,7 @@ namespace ConsoleMonster.CLI.Prompt {
             App.Output = new WriterTarget(output);
             App.ErrorOutput = new WriterTarget(error);
             App.ExceptionHandler = (problem, context) => {
-                error.Write("cmon: " + problem.Message + "\n");
+                error.Write("cmon: " + CmonApp.Diagnostic(problem.Message) + "\n");
                 if (context.Command == Prompt) { output.Write(Fallback(context.ParseResult)); }
                 return ExitCode.Failure;
             };

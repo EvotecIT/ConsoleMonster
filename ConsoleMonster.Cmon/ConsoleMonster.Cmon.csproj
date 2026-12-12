@@ -4,7 +4,7 @@
         <TargetFramework>net8.0</TargetFramework>
         <AssemblyName>cmon</AssemblyName>
         <RootNamespace>ConsoleMonster.Cmon</RootNamespace>
-        <Description>Read Markdown, JSON and source files and draw ConsoleMonster shell prompts.</Description>
+        <Description>Manage files, view documents, edit text, explore data and monitor your system from the terminal.</Description>
         <PackageVersion>3.2.1</PackageVersion>
         <VersionPrefix>3.2.1</VersionPrefix>
         <InvariantGlobalization>false</InvariantGlobalization>
@@ -19,7 +19,7 @@
         <RollForward>Major</RollForward>
         <PackageId>ConsoleMonster.Cmon</PackageId>
         <Title>cmon</Title>
-        <PackageTags>viewer;markdown;prompt;shell;bash;zsh;fish;nushell;clink;terminal;dotnet-tool;consolemonster</PackageTags>
+        <PackageTags>commander;file-manager;editor;viewer;markdown;prompt;shell;bash;zsh;fish;nushell;clink;terminal;dotnet-tool;consolemonster</PackageTags>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageIcon>icon.png</PackageIcon>

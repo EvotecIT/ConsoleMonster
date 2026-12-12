@@ -85,6 +85,29 @@ namespace ConsoleMonster.Sessions {
         }
         /// <summary>Reconstructs the last visible frame, including cursor movement, colour and resizes.</summary>
         public CellBuffer FinalFrame() => Replay().Snapshot();
+
+        // A terminal player advances in source time. Hold only the current screen and apply each
+        // event once, including resizes. Recording.FrameAt remains available for random access.
+        internal sealed class PlaybackCursor {
+            private readonly SessionRecording _recording;
+            private readonly VtScreen _screen;
+            private int _next;
+            private CellBuffer? _frame;
+
+            internal PlaybackCursor(SessionRecording recording) {
+                _recording = recording;
+                _screen = new VtScreen(recording.Width, recording.Height, false);
+            }
+
+            internal CellBuffer Advance(TimeSpan elapsed) {
+                int previous = _next;
+                while (_next < _recording._events.Count && _recording._events[_next].At <= elapsed) {
+                    Apply(_screen, _recording._events[_next++]);
+                }
+                if (_frame == null || previous != _next) { _frame = _screen.Snapshot(); }
+                return _frame;
+            }
+        }
         /// <summary>Reconstructs the screen at a source recording time, before playback speed or idle compression.</summary>
         public CellBuffer FrameAt(TimeSpan time) {
             if (time < TimeSpan.Zero) { throw new ArgumentOutOfRangeException(nameof(time)); }

@@ -206,6 +206,11 @@ namespace ConsoleMonster.Tests.Apps.Commander {
                 commands.Dispatch(Key("Down"), context);
                 Assert.Equal(string.Empty, model.Left.QuickSearch);
                 Assert.False(commands.Dispatch(InputEvent.Paste("x"), context));
+                Assert.True(commands.Dispatch(InputEvent.Paste("rep"), context));
+                Assert.Equal("report.csv", model.Left.Current!.Name);
+                Assert.False(commands.Dispatch(InputEvent.Paste("ort\n"), context));
+                Assert.Equal("rep", model.Left.QuickSearch);
+                Assert.Single(host.Opened);
             }
         }
 

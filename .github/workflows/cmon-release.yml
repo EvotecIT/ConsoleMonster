@@ -82,6 +82,18 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "cmon prompt exited with $LASTEXITCODE" }
           $preview = '# **Native reader**' | & $cmon view - --width 60 --no-pager | Out-String
           if ($LASTEXITCODE -ne 0 -or $preview -notmatch 'Native reader' -or $preview.Contains('**')) { throw "cmon view failed: $preview" }
+          $sample = Join-Path $env:RUNNER_TEMP 'cmon-sample'
+          New-Item -ItemType Directory -Path $sample -Force | Out-Null
+          $inputFile = Join-Path $sample 'items.csv'
+          Set-Content -LiteralPath $inputFile -Value @('Name,Count', 'apples,3') -Encoding utf8
+          $listing = & $cmon files $sample --list | Out-String
+          if ($LASTEXITCODE -ne 0 -or $listing -notmatch 'items.csv') { throw "File listing failed" }
+          $data = & $cmon explore $inputFile | Out-String
+          if ($LASTEXITCODE -ne 0 -or $data -notmatch 'apples') { throw "CSV preview failed" }
+          & $cmon diff $inputFile $inputFile
+          if ($LASTEXITCODE -ne 0) { throw "Self comparison failed" }
+          $picked = 'apples', 'pears' | & $cmon pick --filter pear
+          if ($LASTEXITCODE -ne 0 -or $picked -ne 'pears') { throw "Pipeline selection failed" }
           & $cmon completion pwsh | Out-String | Invoke-Expression
       - name: Pack the archive
         shell: pwsh

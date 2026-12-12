@@ -1,0 +1,122 @@
+using System;
+using System.IO;
+using System.Threading;
+using ConsoleMonster.Apps.Commander;
+using ConsoleMonster.Capabilities;
+using ConsoleMonster.Commands;
+using ConsoleMonster.Input;
+using ConsoleMonster.Interactive;
+using ConsoleMonster.Output;
+using ConsoleMonster.Tests.FileSystem;
+using Xunit;
+
+namespace ConsoleMonster.Tests.Apps.Commander {
+    public sealed class CommanderScreenTests {
+        [Fact]
+        public void ListingUsesBothArgumentsAndWritesLiteralNamesWithoutOpeningAnApp() {
+            using var temp = new TempFolder();
+            temp.File("left/[fail]one.md");
+            temp.File("right/two.txt");
+            using var text = new StringWriter();
+            var cli = new CommandApp("cmon") { FilesCommand.Create() };
+            cli.Output = new WriterTarget(text);
+            Assert.Equal(0, cli.Run(new[] { "fm", temp.Combine("left"), temp.Combine("right"), "--list" }));
+            Assert.Contains("[fail]one.md", text.ToString());
+            Assert.Contains("two.txt", text.ToString());
+            Assert.DoesNotContain('\u001b', text.ToString());
+        }
+
+        [Fact]
+        public void NarrowViewFollowsTabAndPreservesMarksWhenWidened() {
+            using var session = new Session();
+            session.Key(ConsoleKey.DownArrow);
+            session.Key(ConsoleKey.Insert);
+            Assert.Contains("1 marked", session.Frame(60));
+            session.Key(ConsoleKey.Tab);
+            string narrow = session.Frame(60);
+            Assert.Contains("right.txt", narrow);
+            Assert.DoesNotContain("left.txt", narrow);
+            string wide = session.Frame(108);
+            string header = wide.Split('\n')[0];
+            Assert.Contains(Path.DirectorySeparatorChar + "left", header);
+            Assert.Contains(Path.DirectorySeparatorChar + "right", header);
+            Assert.Contains("left.txt", wide);
+            Assert.Contains("right.txt", wide);
+            Assert.Contains("1 marked", wide);
+        }
+
+        [Fact]
+        public void PermanentDeletionDefaultsToCancelAndReturnsToThePanel() {
+            using var session = new Session();
+            session.Key(ConsoleKey.DownArrow);
+            session.Key(ConsoleKey.F8, KeyModifiers.Shift);
+            Assert.Contains("Delete permanently", session.Frame());
+            session.Key(ConsoleKey.Enter);
+            Assert.False(session.Dialogs.Open);
+            Assert.True(session.Screen.Supports("copy"));
+            Assert.Equal("original", File.ReadAllText(session.Folder.Combine("left", "left.txt")));
+        }
+
+        [Fact]
+        public void CopyWaitsForConfirmationAndConflictChoiceBeforePublishing() {
+            using var session = new Session();
+            string existing = session.Folder.File("right/left.txt", "previous");
+            session.Key(ConsoleKey.DownArrow);
+            session.Key(ConsoleKey.F5);
+            session.Key(ConsoleKey.Enter, KeyModifiers.Control);
+            Assert.Contains("Copy (1)", session.Frame());
+            Assert.True(session.Screen.Supports("copy"));
+            session.Key(ConsoleKey.Enter, KeyModifiers.Control);
+            session.WaitUntil(() => session.Dialogs.Open);
+            Assert.Contains("File exists", session.Frame());
+            Assert.Equal("previous", File.ReadAllText(existing));
+            session.Key(ConsoleKey.DownArrow); // Keep both.
+            session.Key(ConsoleKey.Enter, KeyModifiers.Control);
+            session.WaitUntil(() => session.Screen.Supports("copy"));
+            Assert.Equal("previous", File.ReadAllText(existing));
+            Assert.Equal("original", File.ReadAllText(session.Folder.Combine("right", "left (2).txt")));
+            Assert.Contains("left (2).txt", session.Frame());
+        }
+
+        private sealed class Session : IDisposable {
+            internal TempFolder Folder { get; } = new TempFolder();
+            internal CommanderScreen Screen { get; }
+            internal AppDialogs Dialogs { get; }
+            private readonly CommanderModel _model;
+            private readonly AppController _app;
+
+            internal Session() {
+                Folder.File("left/left.txt", "original");
+                Folder.File("right/right.txt");
+                _model = new CommanderModel(Folder.Combine("left"), Folder.Combine("right"));
+                Screen = new CommanderScreen(_model, CancellationToken.None);
+                var options = Screen.Options();
+                Dialogs = options.Dialogs!;
+                _app = new AppController(Screen, new AppState(), Terminal.CreateContext(TerminalProfile.Fixed(120, 26)), 60, options);
+                Frame();
+            }
+
+            internal string Frame(int width = 120) => _app.PrepareFrame(width, 26).ToPlainText();
+
+            internal void Key(ConsoleKey key, KeyModifiers modifiers = KeyModifiers.None) {
+                _app.Handle(InputEvent.Press(key, modifiers), false);
+                _app.Refresh(null, processEvents: true);
+                Frame();
+            }
+
+            internal void WaitUntil(Func<bool> ready) {
+                Assert.True(SpinWait.SpinUntil(() => {
+                    _app.Refresh(null, processEvents: true);
+                    return ready();
+                }, TimeSpan.FromSeconds(5)), Frame());
+            }
+
+            public void Dispose() {
+                _app.Dispose();
+                Screen.Dispose();
+                _model.Dispose();
+                Folder.Dispose();
+            }
+        }
+    }
+}

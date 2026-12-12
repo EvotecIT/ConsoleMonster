@@ -176,7 +176,7 @@ namespace ConsoleMonster.Tests.FileSystem {
             Assert.Equal(2, Directory.GetFiles(temp.Path).Length);
         }
 
-        private static void LinkDirectory(string link, string target) {
+        internal static void LinkDirectory(string link, string target) {
             if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) { Directory.CreateSymbolicLink(link, target); return; }
             // Junction creation does not require symbolic-link elevation; every path belongs to this fixture.
             using Process process = Process.Start(new ProcessStartInfo("cmd.exe", "/d /c mklink /J \"" + link + "\" \"" + target + "\"") {

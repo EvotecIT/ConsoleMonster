@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using ConsoleMonster.Live.Tails;
 using Xunit;
 
@@ -36,6 +37,29 @@ namespace ConsoleMonster.Tests.Live.Tails {
                 Append(" done\nnew\n");
                 Assert.Equal(new[] { "unfinished done", "new" }, tail.ReadAvailable().Select(e => e.Text));
                 Assert.Empty(tail.ReadAvailable());
+            }
+        }
+
+        [Fact]
+        public void CancellingDuringZeroHistoryScanReleasesTheFile() {
+            Write(new string('x', 32768));
+            using (var stop = new CancellationTokenSource()) {
+                var error = Assert.Throws<OperationCanceledException>(() =>
+                    new FileLogTail(_path, 0, stop.Token, new CancelOnDecode(stop)));
+                Assert.Equal(stop.Token, error.CancellationToken);
+                using (var exclusive = File.Open(_path, FileMode.Open, FileAccess.Read, FileShare.None)) {
+                    Assert.True(exclusive.CanRead);
+                }
+            }
+        }
+
+        // Signal during real decoding so the cancellation cannot race file opening or depend on a timer.
+        private sealed class CancelOnDecode : UTF8Encoding {
+            private readonly CancellationTokenSource _stop;
+            internal CancelOnDecode(CancellationTokenSource stop) { _stop = stop; }
+            public override Decoder GetDecoder() {
+                _stop.Cancel();
+                return base.GetDecoder();
             }
         }
 

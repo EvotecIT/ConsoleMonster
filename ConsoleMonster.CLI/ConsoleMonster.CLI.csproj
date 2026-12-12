@@ -2,7 +2,7 @@
     <PropertyGroup>
         <TargetFramework>net8.0</TargetFramework>
         <AssemblyName>ConsoleMonster.CLI</AssemblyName>
-        <Description>Prompt, document reader, Commander and file operations for cmon.</Description>
+        <Description>Terminal applications, file operations and shell integration for cmon.</Description>
         <IsPackable>false</IsPackable>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <IsAotCompatible>true</IsAotCompatible>
