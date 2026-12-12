@@ -43,7 +43,7 @@ var document = MarkdownConsole.ParseFile("README.md", new MarkdownRenderOptions 
 Terminal.Write(document);
 ```
 
-With a PowerShell build that includes the new switches, use `Show-Console -View Markdown -Path ./README.md -TableOfContents -Images`. The separate `ConsoleMonster.View` tool opens the same file with `cmon-view README.md --toc --images`.
+With a PowerShell build that includes the new switches, use `Show-Console -View Markdown -Path ./README.md -TableOfContents -Images`. The upcoming `view` command in the `ConsoleMonster.Cmon` tool opens the same file with `cmon view README.md --toc --images`.
 
 - HTTP, HTTPS and mail links can use terminal hyperlinks. The viewer handles heading anchors and relative links to `.md` and `.markdown` files under the original file's directory. Other destinations stay visible as text.
 - An image must be the only item in its paragraph. The reader tries up to 16 local images per document, each up to 8 MiB. Keep them under the same directory as the document or in a subfolder.

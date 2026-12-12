@@ -11,9 +11,9 @@
           "title": "What's new",
           "items": [
             {
-              "html": "<a href=\"/guides/read-markdown/\">Read a README in the terminal</a> with <code>cmon-view README.md</code> or <code>Show-Console -View Markdown -Path ./README.md</code>. Follow relative Markdown links in the pager, print a table of contents or opt in to local images. The separate .NET tool also reads standard input, JSON and source files and can refresh a file on save.",
-              "summary": "Read a README in the terminal with <code>cmon-view README.md</code> or <code>Show-Console -View Markdown -Path ./README.md</code>.",
-              "text": "Read a README in the terminal with cmon-view README.md or Show-Console -View Markdown -Path ./README.md. Follow relative Markdown links in the pager, print a table of contents or opt in to local images. The separate .NET tool also reads standard input, JSON and source files and can refresh a file on save."
+              "html": "<a href=\"/guides/read-markdown/\">Read a README in the terminal</a> with <code>cmon view README.md</code> or <code>Show-Console -View Markdown -Path ./README.md</code>. Follow relative Markdown links in the pager, print a table of contents or opt in to local images. The new <code>view</code> command in <code>ConsoleMonster.Cmon</code> also reads standard input, JSON and source files and can refresh a file on save.",
+              "summary": "Read a README in the terminal with <code>cmon view README.md</code> or <code>Show-Console -View Markdown -Path ./README.md</code>.",
+              "text": "Read a README in the terminal with cmon view README.md or Show-Console -View Markdown -Path ./README.md. Follow relative Markdown links in the pager, print a table of contents or opt in to local images. The new view command in ConsoleMonster.Cmon also reads standard input, JSON and source files and can refresh a file on save."
             }
           ]
         },

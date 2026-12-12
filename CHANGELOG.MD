@@ -1,7 +1,7 @@
 ### Unreleased
 
 #### What's new
-- [Read a README in the terminal](Docs/Read-Markdown.md) with `cmon-view README.md` or `Show-Console -View Markdown -Path ./README.md`. Follow relative Markdown links in the pager, print a table of contents or opt in to local images. The separate .NET tool also reads standard input, JSON and source files and can refresh a file on save.
+- [Read a README in the terminal](Docs/Read-Markdown.md) with `cmon view README.md` or `Show-Console -View Markdown -Path ./README.md`. Follow relative Markdown links in the pager, print a table of contents or opt in to local images. The new `view` command in `ConsoleMonster.Cmon` also reads standard input, JSON and source files and can refresh a file on save.
 
 #### Fixed
 - Markdown keeps file and FTP destinations as text. The pager resolves local Markdown documents relative to the file you opened.

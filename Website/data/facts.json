@@ -24,8 +24,7 @@
     "ConsoleMonster.PowerShell": ".NET Framework 4.7.2 and .NET 8",
     "ConsoleMonster.PowerShell.Display": ".NET Framework 4.7.2, .NET 8 and .NET 10",
     "ConsoleMonster.Templates": ".NET Standard 2.0",
-    "ConsoleMonster.TestHost": ".NET Framework 4.7.2, .NET 8 and .NET 10",
-    "ConsoleMonster.View": ".NET 8"
+    "ConsoleMonster.TestHost": ".NET Framework 4.7.2, .NET 8 and .NET 10"
   },
   "monikers": {
     "ConsoleMonster": "netstandard2.0, net472, net8.0, net10.0",
@@ -41,8 +40,7 @@
     "ConsoleMonster.PowerShell": "net472, net8.0",
     "ConsoleMonster.PowerShell.Display": "net472, net8.0, net10.0",
     "ConsoleMonster.Templates": "netstandard2.0",
-    "ConsoleMonster.TestHost": "net472, net8.0, net10.0",
-    "ConsoleMonster.View": "net8.0"
+    "ConsoleMonster.TestHost": "net472, net8.0, net10.0"
   },
   "commands": 125,
   "demos": 42,

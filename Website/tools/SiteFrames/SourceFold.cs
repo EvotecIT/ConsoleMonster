@@ -101,9 +101,22 @@ namespace SiteFrames {
             int[] depths = new int[last + 1];
             int depth = 0;
             bool blockComment = false;
+            string? hereEnd = null;
             for (int i = 0; i <= last; i++) {
                 string line = block[i];
-                for (int c = 0; c < line.Length; c++) {
+                // Treat a PowerShell here-string as one pair of brackets. Its body can contain
+                // arbitrary Markdown, and the closing delimiter must start in column one.
+                int start = 0;
+                if (hereEnd != null) {
+                    if (!line.StartsWith(hereEnd, StringComparison.Ordinal)) {
+                        depths[i] = depth;
+                        continue;
+                    }
+                    start = hereEnd.Length;
+                    hereEnd = null;
+                    depth--;
+                }
+                for (int c = start; c < line.Length; c++) {
                     char ch = line[c];
                     if (blockComment) {
                         if (csharp ? ch == '*' && Next(line, c) == '/' : ch == '#' && Next(line, c) == '>') {
@@ -121,6 +134,11 @@ namespace SiteFrames {
                         break;
                     }
                     if (ch == '"' || ch == '\'') {
+                        if (!csharp && c > 0 && line[c - 1] == '@' && line.AsSpan(c + 1).Trim().IsEmpty) {
+                            hereEnd = ch + "@";
+                            depth++;
+                            break;
+                        }
                         c = StringEnd(line, c, csharp);
                         continue;
                     }

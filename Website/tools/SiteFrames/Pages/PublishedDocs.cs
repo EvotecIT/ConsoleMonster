@@ -52,7 +52,7 @@ namespace SiteFrames.Pages {
 
             Page reader = new Page("Docs/Read-Markdown.md", "content/guides/read-markdown.md",
                 "title: Read a README in the terminal\n" +
-                "description: Read Markdown in PowerShell, follow links and preview diagrams and local images with the upcoming cmon-view tool.\n" +
+                "description: Read Markdown in PowerShell, follow links and preview diagrams and local images with the upcoming cmon view command.\n" +
                 "slug: read-markdown\n" +
                 "card: markdown-reader\n" +
                 "order: 24\n" +

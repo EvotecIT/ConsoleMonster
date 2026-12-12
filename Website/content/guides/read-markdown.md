@@ -1,6 +1,6 @@
 ---
 title: Read a README in the terminal
-description: Read Markdown in PowerShell, follow links and preview diagrams and local images with the upcoming cmon-view tool.
+description: Read Markdown in PowerShell, follow links and preview diagrams and local images with the upcoming cmon view command.
 slug: read-markdown
 card: markdown-reader
 order: 24
@@ -68,18 +68,18 @@ HTTP, HTTPS and email links can use terminal hyperlinks. Other destinations stay
 
 ## 5. Preview from another shell
 
-The separate `ConsoleMonster.View` .NET tool provides `cmon-view`. To try it before publication, install a locally built tool package from a directory containing its NuGet package. Replace `./packages` with that directory.
+The upcoming `view` command is part of `ConsoleMonster.Cmon`, the .NET tool that also provides `cmon prompt` and `cmon init`. With that build on your path, run `cmon view README.md`. To try a local build alongside your installed prompt, replace `./packages` with the directory containing the new NuGet package and install it in a separate folder.
 
 ```terminal
-dotnet tool install --global ConsoleMonster.View --add-source ./packages
-cmon-view README.md --toc --images
-cmon-view README.md --watch
+dotnet tool install ConsoleMonster.Cmon --tool-path ./reader --source ./packages
+./reader/cmon view README.md --toc --images
+./reader/cmon view README.md --watch
 ```
 
 Save an edit while watching the file in an interactive terminal, then press Ctrl+C to stop. Redirected output gets one snapshot. Use `--no-pager` for direct output, `--width 72` to check a narrow layout and `--theme light` for a light background. A dash reads standard input. In PowerShell, pass the whole document with `-Raw`.
 
 ```powershell
-Get-Content ./README.md -Raw | cmon-view - --format markdown
+Get-Content ./README.md -Raw | ./reader/cmon view - --format markdown
 ```
 
 ## 6. Embed the reader in C#
