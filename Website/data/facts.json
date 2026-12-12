@@ -3,7 +3,7 @@
   "version": "3.2.1",
   "line": "3.2",
   "template": "3.2.1",
-  "pending": false,
+  "pending": true,
   "powershell": {
     "minimum": "5.1",
     "editions": "Desktop, Core",

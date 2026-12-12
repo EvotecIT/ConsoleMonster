@@ -24,11 +24,12 @@ namespace ConsoleMonster.Live {
         }
 
         private void RenderLoopCore() {
-            FrameSchedule frames = new FrameSchedule(_options.FramesPerSecond);
-            double period = frames.Period;
-            TimeSpan heartbeat = Elapsed;
-            Stopwatch schedule = Stopwatch.StartNew();
             try {
+                FrameSchedule frames = new FrameSchedule(_options.FramesPerSecond);
+                double period = frames.Period;
+                // The very first sample can invoke a caller-supplied clock on this thread.
+                TimeSpan heartbeat = Elapsed;
+                Stopwatch schedule = Stopwatch.StartNew();
                 while (IsRunning) {
                     // Apply everything queued, bounded by time rather than count: a flood must neither starve rendering
                     // nor cap throughput (a fixed per-tick count capped a 15 fps loop near 60k events/s).

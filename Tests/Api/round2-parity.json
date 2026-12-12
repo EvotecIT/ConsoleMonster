@@ -17134,6 +17134,36 @@
           "Static": false
         },
         {
+          "Parameter": "Images",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "HostPolicy",
+          "Reason": "For Markdown files this switch selects ConsoleImage.LoadMarkdown as the local image renderer."
+        },
+        {
+          "Parameter": "TableOfContents",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "HostPolicy",
+          "Reason": "The Markdown adapter prepends a static outline in both file and text views."
+        },
+        {
           "Parameter": "NoPager",
           "ParameterType": "System.Management.Automation.SwitchParameter",
           "Default": false,
@@ -26574,6 +26604,22 @@
   ],
   "CSharpOnly": [
     {
+      "CSharpType": "ConsoleMonster.Markdown.MarkdownRenderOptions",
+      "Member": "MaxFileBytes",
+      "CSharpTypeName": "System.Int32",
+      "Reason": "Hosts can set a file budget for their own document reader.",
+      "Alternative": "Show-Console reads files up to 4 MiB. Pass a smaller section with -Content for larger sources.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Widgets.MarkdownView",
+      "Member": "OpenDocument",
+      "CSharpTypeName": "System.Func`2[System.String,ConsoleMonster.Widgets.MarkdownView]",
+      "Reason": "An embedded application can supply its own document lookup.",
+      "Alternative": "Show-Console -View Markdown -Path resolves local Markdown files under the original directory.",
+      "Disposition": "CSharpOnly"
+    },
+    {
       "CSharpType": "ConsoleMonster.Interactive.BrowserGridOptions",
       "Member": "Open",
       "CSharpTypeName": "System.Func`2[System.Uri,System.Boolean]",
@@ -31257,6 +31303,7 @@
     "ConsoleMonster.Live.WatchFrame",
     "ConsoleMonster.Live.WatchOptions",
     "ConsoleMonster.Live.WidgetUpdate",
+    "ConsoleMonster.Markdown.MarkdownRenderOptions",
     "ConsoleMonster.Output.RecordingTarget",
     "ConsoleMonster.Output.StatusLine",
     "ConsoleMonster.Overview.OverviewCollector",
@@ -31582,6 +31629,7 @@
     "ConsoleMonster.Live.WatchFrame",
     "ConsoleMonster.Live.WatchOptions",
     "ConsoleMonster.Live.WidgetUpdate",
+    "ConsoleMonster.Markdown.MarkdownRenderOptions",
     "ConsoleMonster.Output.ITerminalTarget",
     "ConsoleMonster.Output.ITerminalWriter",
     "ConsoleMonster.Output.RecordingTarget",
@@ -31783,6 +31831,24 @@
     "ConsoleMonster.Prompts.PromptThemeImport"
   ],
   "RelatedBindings": [
+    {
+      "CSharpType": "ConsoleMonster.Markdown.MarkdownRenderOptions",
+      "Member": "LocalImage",
+      "MemberId": "ConsoleMonster.Markdown.MarkdownRenderOptions.LocalImage",
+      "CSharpTypeName": "System.Func`2[System.String,ConsoleMonster.Layout.IWidget]",
+      "Command": "Show-Console",
+      "Parameter": "Images",
+      "Reason": "For Markdown files this switch selects ConsoleImage.LoadMarkdown as the local image renderer."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Markdown.MarkdownRenderOptions",
+      "Member": "TableOfContents",
+      "MemberId": "ConsoleMonster.Markdown.MarkdownRenderOptions.TableOfContents",
+      "CSharpTypeName": "System.Boolean",
+      "Command": "Show-Console",
+      "Parameter": "TableOfContents",
+      "Reason": "The Markdown adapter prepends a static outline in both file and text views."
+    },
     {
       "CSharpType": "ConsoleMonster.Interactive.AppScreen",
       "Member": "TitleSource",

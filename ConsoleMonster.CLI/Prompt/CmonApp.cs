@@ -12,16 +12,22 @@ namespace ConsoleMonster.CLI.Prompt {
     internal static class CmonApp {
         /// <summary>Runs the command and returns the process exit code.</summary>
         internal static int Run(IReadOnlyList<string> arguments, TextWriter output, TextWriter error, string executable) {
-            var line = new CmonCommandLine(output, error, executable);
-            ParseResult result = line.App.Parse(arguments);
+            // The generated shell hooks always lead with "prompt". Keep the full command tree for
+            // discovery, completion and any invocation with leading global options.
+            bool drawingPrompt = arguments.Count > 0 && arguments[0] == "prompt";
+            var line = new CmonCommandLine(output, error, executable, drawingPrompt);
+            ParseResult result = line.App.Parse(drawingPrompt ? arguments : Applications.AppCatalog.Route(line.App, arguments));
             if (result.Command == line.Prompt && result.Errors.Count > 0 && !result.HelpRequested && !result.VersionRequested) {
                 // A broken prompt still leaves the shell usable: the prompt command writes a minimal marker.
-                foreach (ParseError problem in result.Errors) { error.Write("cmon: " + problem.Message + "\n"); }
+                foreach (ParseError problem in result.Errors) { error.Write("cmon: " + Diagnostic(problem.Message) + "\n"); }
                 output.Write(line.Fallback(result));
                 return ExitCode.Failure;
             }
+            line.App.HandleCancelKey = result.Command != line.Prompt && result.Command != line.Init && result.Command.Name != "launch";
             return line.App.InvokeAsync(result).GetAwaiter().GetResult();
         }
+
+        internal static string Diagnostic(string text) => Rendering.TextSanitizer.Clean(text);
 
         /// <summary>The escaped prompt text for the request.</summary>
         internal static string Prompt(PromptRequest request, Action<string> warning, DateTimeOffset now) {

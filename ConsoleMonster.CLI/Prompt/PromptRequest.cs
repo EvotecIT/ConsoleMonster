@@ -29,7 +29,7 @@ namespace ConsoleMonster.CLI.Prompt {
     internal sealed class PromptRequest {
         internal PromptRequest(PromptShell shell = PromptShell.Plain, PromptPart part = PromptPart.Full, int? status = null, TimeSpan duration = default,
             int jobs = 0, int? width = null, bool transient = false, string? config = null, string? path = null, Version? shellVersion = null,
-            bool explain = false) {
+            bool explain = false, bool gitBranchOnly = false) {
             Shell = shell;
             Part = part;
             Status = status;
@@ -41,6 +41,7 @@ namespace ConsoleMonster.CLI.Prompt {
             Path = path;
             ShellVersion = shellVersion;
             Explain = explain;
+            GitBranchOnly = gitBranchOnly;
         }
 
         public PromptShell Shell { get; }
@@ -54,6 +55,7 @@ namespace ConsoleMonster.CLI.Prompt {
         public string? Path { get; }
         public Version? ShellVersion { get; }
         public bool Explain { get; }
+        public bool GitBranchOnly { get; }
 
         internal static PromptShell ParseShell(string value) {
             switch (value.ToLowerInvariant()) {

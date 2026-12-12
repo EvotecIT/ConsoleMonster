@@ -8,7 +8,7 @@ using ConsoleMonster.Interactive;
 namespace ConsoleMonster.Apps.Commander {
     /// <summary>
     /// What the Commander's screen provides to its commands: dialogs, the viewer and editor, the terminal handoff and
-    /// background operations. The phase 3 app implements it; tests use a recording fake. Every method is called on the
+    /// background operations. Every method is called on the
     /// app thread, and callbacks it receives must be invoked on the app thread too.
     /// </summary>
     public interface ICommanderHost {
@@ -31,7 +31,7 @@ namespace ConsoleMonster.Apps.Commander {
         /// <param name="operation">The planned operation.</param>
         void Start(FileOperation operation);
 
-        /// <summary>Opens a file from Enter: runs it from the command line, asking first for scripts.</summary>
+        /// <summary>Opens a file for reading from Enter. Never executes it.</summary>
         /// <param name="file">The file.</param>
         void Open(PanelEntry file);
 
@@ -39,7 +39,7 @@ namespace ConsoleMonster.Apps.Commander {
         /// <param name="file">The file.</param>
         void View(PanelEntry file);
 
-        /// <summary>Edits a file (F4): the text editor, or <c>$EDITOR</c> through the terminal handoff.</summary>
+        /// <summary>Edits a file in the text editor (F4).</summary>
         /// <param name="file">The file.</param>
         void Edit(PanelEntry file);
 
@@ -52,7 +52,7 @@ namespace ConsoleMonster.Apps.Commander {
         /// <summary>Shows the command palette (F9) listing <see cref="CommanderCommands"/>.</summary>
         void ShowPalette();
 
-        /// <summary>Hides the panels and shows the last command output until a key is pressed (Ctrl+O).</summary>
+        /// <summary>Shows the last operation summary (Ctrl+O).</summary>
         void ShowOutput();
 
         /// <summary>Lets the user pick a drive or root for one panel (Alt+F1, Alt+F2).</summary>

@@ -71,7 +71,7 @@ namespace ConsoleMonster.Interactive {
         }
 
         internal static DocumentLayout Build(DocumentPart part, bool[] folded, IList<Collapsible> headings, int width, RenderContext context) {
-            using IDisposable links = DocumentLinks.Collect();
+            using IDisposable links = DocumentLinks.Collect(part.OpenDocument != null);
             width = Math.Max(1, width);
             bool[] visible = Visible(part, folded);
             List<CellBuffer> pieces = new List<CellBuffer>();
@@ -97,12 +97,17 @@ namespace ConsoleMonster.Interactive {
                 if (section.Body != null && (section.Level == 0 || !folded[i])) {
                     // Bodies line up with their heading's title; text without a heading with the fold marks.
                     int bodyIndent = section.Level > 0 ? indent + 4 : headed ? 2 : 0;
-                    CellBuffer body = FrameComposer.RenderBlock(new Padding(section.Body, Math.Min(bodyIndent, Math.Max(0, width - 1)), 0, 0, 0), width, context);
+                    var padded = new Padding(section.Body, Math.Min(bodyIndent, Math.Max(0, width - 1)), 0, 0, 0);
+                    if (part.OpenDocument != null) {
+                        MarkdownView.CheckSize(width, (long)row + padded.Measure(new Constraints(width), context).Height);
+                    }
+                    CellBuffer body = FrameComposer.RenderBlock(padded, width, context);
                     pieces.Add(body);
                     owners.Add(i);
                     row += body.Height;
                 }
             }
+            if (part.OpenDocument != null) { MarkdownView.CheckSize(width, row); }
             CellBuffer buffer = new CellBuffer(width, Math.Max(1, row));
             int[] rowSections = new int[buffer.Height];
             int y = 0;
@@ -164,6 +169,6 @@ namespace ConsoleMonster.Interactive {
         internal int Width { get; }
         internal string Target { get; }
         /// <summary>Whether a link target is the viewer's to follow (a heading anchor or a command's help), not the terminal's.</summary>
-        internal static bool IsInternal(string target) => target.StartsWith("#", StringComparison.Ordinal) || target.StartsWith(DocumentModel.HelpScheme, StringComparison.Ordinal);
+        internal static bool IsInternal(string target) => target.StartsWith("#", StringComparison.Ordinal) || target.StartsWith(DocumentLinks.DocumentScheme, StringComparison.Ordinal) || target.StartsWith(DocumentModel.HelpScheme, StringComparison.Ordinal);
     }
 }

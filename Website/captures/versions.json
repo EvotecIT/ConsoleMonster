@@ -29,6 +29,7 @@
     "demos/hosting.cast": "3.2.1",
     "demos/logging.cast": "3.2.1",
     "demos/login.cast": "3.2.1",
+    "demos/markdown-reader.cast": "3.2.1",
     "demos/module-views.cast": "3.2.1",
     "demos/parallel.cast": "3.2.1",
     "demos/pester.cast": "3.2.1",

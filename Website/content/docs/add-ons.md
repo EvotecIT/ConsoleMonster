@@ -13,9 +13,9 @@ Optional packages add Markdown, image export, command-line parsing, hosting and 
 
 ## Markdown
 
-Add `ConsoleMonster.Markdown` to a C# application. `MarkdownConsole.Parse` and `Show` read and display documents; `MarkdownExporter.Export` writes widgets, frames and live snapshots; `ExportRecording` writes recordings. The add-on uses OfficeIMO.Markdown's document model for fenced blocks and recording documents. Tables, records and trees keep their cell formatting, groups and totals. See [Markdown display and export](/docs/markdown/).
+Add `ConsoleMonster.Markdown` to a C# application. `MarkdownConsole.Parse` and `Show` read and display documents; `MarkdownExporter.ToMarkdown` writes widgets, frames, live snapshots and terminal recordings. `ReplayToMarkdown` exports dashboard events. The add-on uses OfficeIMO.Markdown's document model for fenced blocks and recording documents. Tables, records and trees keep their cell formatting, groups and totals. See [Markdown display and export](/docs/markdown/).
 
-The PowerShell module includes the add-on and loads it when Markdown is requested. `$rows | Export-ConsoleFrame -Format Markdown` and `Export-ConsoleRecording -Format Markdown` keep the same command names.
+[Read a README in the terminal](/guides/read-markdown/) covers the PowerShell reader and previews the `cmon view` command in `ConsoleMonster.Cmon`. The PowerShell module includes the add-on and loads it when Markdown is requested. `$rows | Export-ConsoleFrame -Format Markdown` and `Export-ConsoleRecording -Format Markdown` keep the same command names.
 
 ## Graphics
 

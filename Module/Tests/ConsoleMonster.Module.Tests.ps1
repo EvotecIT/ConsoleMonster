@@ -119,6 +119,7 @@ Stop-Transcript | Out-Null
         $job = Start-Job -ArgumentList $script:ModulePath -ScriptBlock {
             param($ModulePath)
             foreach ($name in 'NO_COLOR', 'CONSOLEMONSTER_COLOR', 'CONSOLEMONSTER_MODE', 'TERM') { [Environment]::SetEnvironmentVariable($name, $null) }
+            $env:CONSOLEMONSTER_GLYPHS = 'Basic'
             Import-Module $ModulePath -Force
             $checks = @(
                 [pscustomobject] @{ Check = 'SPF'; Status = 'pass' }
@@ -160,6 +161,7 @@ Stop-Transcript | Out-Null
         $job = Start-Job -ArgumentList $script:ModulePath -ScriptBlock {
             param($ModulePath)
             foreach ($name in 'NO_COLOR', 'CONSOLEMONSTER_COLOR', 'CONSOLEMONSTER_MODE', 'TERM') { [Environment]::SetEnvironmentVariable($name, $null) }
+            $env:CONSOLEMONSTER_GLYPHS = 'Basic'
             Import-Module $ModulePath -Force
             [pscustomobject] @{ Check = 'SPF'; Status = 'pass' } , [pscustomobject] @{ Check = 'MTA-STS'; Status = 'fail' } | Show-ConsoleTable -Property Check, @{ Name = 'Status'; Presenter = 'Status' }
         }

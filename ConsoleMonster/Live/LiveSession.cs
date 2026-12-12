@@ -356,12 +356,16 @@ namespace ConsoleMonster.Live {
                 if (!(reserved = TryReserve(liveEvent))) { return false; }
                 if (liveEvent.Operation == "set" || liveEvent.Operation == "add" || liveEvent.Operation == "count" || liveEvent.Operation == "clear" || liveEvent.Operation == "state" || liveEvent.Operation == "insert") {
                     lock (_updateGate) {
-                        if ((liveEvent.Operation == "set" && liveEvent.Payload is IWidget) || liveEvent.Operation == "clear") { ProjectContent(liveEvent); }
+                        // A failed caller clock must not leave the projected tree ahead of the queue.
+                        liveEvent = Stamp(liveEvent);
+                        if (liveEvent.Operation == "clear" || (liveEvent.Operation == "set" && (liveEvent.Payload is IWidget || liveEvent.Text != null))) {
+                            ProjectContent(liveEvent);
+                        }
                         ProjectCellCount(liveEvent);
                         ProjectPhaseKey(liveEvent);
                         Publish(liveEvent);
                     }
-                } else { Publish(liveEvent); }
+                } else { Publish(Stamp(liveEvent)); }
                 published = true;
             } finally {
                 // A projection that throws must hand back the slot it reserved.
@@ -461,9 +465,11 @@ namespace ConsoleMonster.Live {
             return elapsed < TimeSpan.Zero ? TimeSpan.Zero : elapsed;
         }
 
+        private LiveEvent Stamp(LiveEvent item) => item.Time == 0 ? item.WithTime((long)Elapsed.TotalMilliseconds) : item;
+
         // Publishes an event whose queue slot TryReserve already counted.
         private void Publish(LiveEvent liveEvent) {
-            _queue.Enqueue(liveEvent.Time == 0 ? liveEvent.WithTime((long)Elapsed.TotalMilliseconds) : liveEvent);
+            _queue.Enqueue(liveEvent);
             Interlocked.Increment(ref _eventsPosted);
         }
 

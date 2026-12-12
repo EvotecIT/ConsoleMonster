@@ -353,6 +353,9 @@
     "threads-ci": {
       "src": "/site/cards/threads-ci.svg"
     },
+    "app": {
+      "src": "/site/cards/app.svg"
+    },
     "scheme-dracula": {
       "src": "/site/cards/scheme-dracula.svg"
     },
@@ -445,9 +448,6 @@
     "record": {
       "src": "/site/cards/record.svg"
     },
-    "app": {
-      "src": "/site/cards/app.svg"
-    },
     "template": {
       "src": "/site/cards/template.svg"
     },
@@ -480,6 +480,9 @@
     },
     "format-consoletable": {
       "src": "/site/cards/format-consoletable.svg"
+    },
+    "markdown-reader": {
+      "src": "/site/cards/markdown-reader.svg"
     },
     "nested-tree-80": {
       "dark": "/site/cards/nested-tree-80-dark.svg",

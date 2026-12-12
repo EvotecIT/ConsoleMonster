@@ -59,8 +59,14 @@ namespace ConsoleMonster.Apps.Commander {
         /// <param name="context">The context.</param>
         /// <returns>Whether the key was handled; a bound but unavailable command still consumes its key.</returns>
         public bool Dispatch(InputEvent input, CommanderContext context) {
-            if (input == null || context == null || input.Kind != InputEventKind.Key) { return false; }
+            if (input == null || context == null) { return false; }
             CommanderPanel panel = context.Active;
+            // A paste is one literal search prefix, never a sequence of Commander shortcuts.
+            if (input.Kind == InputEventKind.Paste) {
+                string text = input.Text!;
+                return text.Length is > 0 and <= 255 && !text.Any(char.IsControl) && panel.Search(panel.QuickSearch + text);
+            }
+            if (input.Kind != InputEventKind.Key) { return false; }
             if (panel.QuickSearch.Length != 0) {
                 if (input.Is(ConsoleKey.Escape)) { panel.ClearSearch(); return true; }
                 if (input.Is(ConsoleKey.Backspace)) { panel.BackspaceSearch(); return true; }
@@ -143,9 +149,15 @@ namespace ConsoleMonster.Apps.Commander {
             Add("page-down", "Page down", context => context.Active.PageDown(), "Navigation", 0, null, false, null, "PgDn");
             Add("first", "First row", context => context.Active.MoveToStart(), "Navigation", 0, null, false, null, "Home");
             Add("last", "Last row", context => context.Active.MoveToEnd(), "Navigation", 0, null, false, null, "End");
-            Add("open", "Open folder or run file", context => {
+            Add("open", "Open folder or view file", context => {
                 if (!context.Active.OpenCurrent() && context.Active.Current is PanelEntry entry && !entry.IsFolder && context.Host.Supports("open")) { context.Host.Open(entry); }
             }, "Navigation", 0, null, false, context => context.Active.Current != null, "Enter");
+            Add("back", "Previous folder", context => context.Active.GoBack(), "Navigation", 0, null, false, context => context.Active.CanGoBack, "Alt+Left");
+            Add("forward", "Next folder", context => context.Active.GoForward(), "Navigation", 0, null, false, context => context.Active.CanGoForward, "Alt+Right");
+            Add("go-folder", "Go to folder", context => {
+                CommanderPanel panel = context.Active;
+                context.Host.Prompt("Go to folder", string.Empty, path => panel.Navigate(path));
+            }, "Navigation", 0, null, true, null, "Ctrl+G");
             Add("parent", "Parent folder", context => context.Active.GoToParent(), "Navigation", 0, null, false, null, "Backspace", "Ctrl+PgUp");
             Add("quick-search", "Quick search (next match)", context => context.Active.SearchNext(), "Navigation", 0, null, false, null, "Ctrl+S");
 

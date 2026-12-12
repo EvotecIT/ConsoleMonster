@@ -18,6 +18,7 @@ namespace ConsoleMonster.Apps.Commander {
             Left = new CommanderPanel(state.Left ?? new PanelState());
             Right = new CommanderPanel(state.Right ?? new PanelState());
             ActiveSide = state.ActivePanel;
+            Bookmarks = new List<string>(state.Bookmarks);
         }
 
         /// <summary>Opens two panels on given folders.</summary>
@@ -46,7 +47,9 @@ namespace ConsoleMonster.Apps.Commander {
         public CommanderPanel Panel(CommanderSide side) => side == CommanderSide.Left ? Left : Right;
 
         /// <summary>The state to remember on exit.</summary>
-        public CommanderState State => new CommanderState { Left = Left.State, Right = Right.State, ActivePanel = ActiveSide };
+        public CommanderState State => new CommanderState { Left = Left.State, Right = Right.State, ActivePanel = ActiveSide, Bookmarks = new List<string>(Bookmarks) };
+
+        internal List<string> Bookmarks { get; }
 
         /// <summary>Moves focus to the other panel (Tab).</summary>
         public void SwitchPanels() => ActiveSide = ActiveSide == CommanderSide.Left ? CommanderSide.Right : CommanderSide.Left;

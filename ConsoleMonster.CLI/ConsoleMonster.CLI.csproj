@@ -2,7 +2,7 @@
     <PropertyGroup>
         <TargetFramework>net8.0</TargetFramework>
         <AssemblyName>ConsoleMonster.CLI</AssemblyName>
-        <Description>Application-owned Commander and file operations for the future cmon host.</Description>
+        <Description>Terminal applications, file operations and shell integration for cmon.</Description>
         <IsPackable>false</IsPackable>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <IsAotCompatible>true</IsAotCompatible>
@@ -10,6 +10,8 @@
     <ItemGroup>
         <ProjectReference Include="..\ConsoleMonster\ConsoleMonster.csproj" />
         <ProjectReference Include="..\ConsoleMonster.Commands\ConsoleMonster.Commands.csproj" />
+        <ProjectReference Include="..\ConsoleMonster.Markdown\ConsoleMonster.Markdown.csproj" />
+        <ProjectReference Include="..\ConsoleMonster.Graphics\ConsoleMonster.Graphics.csproj" />
         <EmbeddedResource Include="Prompt\Init\*" LogicalName="ConsoleMonster.CLI.Prompt.Init.%(Filename)%(Extension)" />
         <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
             <_Parameter1>ConsoleMonster.CLI.Tests</_Parameter1>

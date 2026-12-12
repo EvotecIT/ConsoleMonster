@@ -120,7 +120,10 @@ namespace ConsoleMonster.Interactive {
                     if (source == null) {
                         tab.Sections.Add(new DocumentSection(string.Empty, 0, string.Empty, item.Widget));
                     } else {
-                        foreach (DocumentPart part in source.Parts) { tab.Sections.AddRange(part.Sections); }
+                        foreach (DocumentPart part in source.Parts) {
+                            tab.OpenDocument ??= part.OpenDocument;
+                            tab.Sections.AddRange(part.Sections);
+                        }
                     }
                     model.Parts.Add(tab);
                 }

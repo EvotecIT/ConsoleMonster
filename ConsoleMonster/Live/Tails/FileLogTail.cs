@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Threading;
 using ConsoleMonster.Output;
 
 namespace ConsoleMonster.Live.Tails {
@@ -21,6 +22,7 @@ namespace ConsoleMonster.Live.Tails {
     /// </remarks>
     public sealed class FileLogTail : IDisposable {
         private const int BufferSize = 8192;
+        private const int DefaultMaxBytesPerRead = 65536;
         private readonly string _path;
         private readonly Encoding _fallback;
         private readonly int _maxBytesPerRead;
@@ -53,10 +55,15 @@ namespace ConsoleMonster.Live.Tails {
         /// <exception cref="ArgumentOutOfRangeException">A line count is negative or the byte cap is not positive.</exception>
         /// <exception cref="IOException">The file cannot be opened or read.</exception>
         /// <exception cref="PlatformNotSupportedException">The platform's file identity ABI is unsupported.</exception>
-        public FileLogTail(string path, int initialLineCount = 10, Encoding? encoding = null, int maxBytesPerRead = 65536) {
+        public FileLogTail(string path, int initialLineCount = 10, Encoding? encoding = null, int maxBytesPerRead = DefaultMaxBytesPerRead)
+            : this(path, initialLineCount, CancellationToken.None, encoding, maxBytesPerRead) { }
+
+        // Cancellation here covers only the opening scan. Subsequent reads already have a byte budget per poll.
+        internal FileLogTail(string path, int initialLineCount, CancellationToken cancellationToken, Encoding? encoding = null, int maxBytesPerRead = DefaultMaxBytesPerRead) {
             if (path == null) { throw new ArgumentNullException(nameof(path)); }
             if (initialLineCount < 0) { throw new ArgumentOutOfRangeException(nameof(initialLineCount)); }
             if (maxBytesPerRead <= 0) { throw new ArgumentOutOfRangeException(nameof(maxBytesPerRead)); }
+            cancellationToken.ThrowIfCancellationRequested();
             _path = Path.GetFullPath(path);
             _fallback = (Encoding)(encoding ?? Encoding.UTF8).Clone();
             _maxBytesPerRead = maxBytesPerRead;
@@ -69,9 +76,12 @@ namespace ConsoleMonster.Live.Tails {
                     if (initialLineCount == 0) { return; }
                     if (history.Count == initialLineCount) { history.Dequeue(); }
                     history.Enqueue(text);
-                });
+                }, cancellationToken);
                 List<TailedLogEntry> entries = new List<TailedLogEntry>(history.Count);
-                foreach (string text in history) { entries.Add(LogLineParser.Parse(text)); }
+                foreach (string text in history) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    entries.Add(LogLineParser.Parse(text));
+                }
                 _initial = entries;
             } catch {
                 _stream?.Dispose();
@@ -132,7 +142,7 @@ namespace ConsoleMonster.Live.Tails {
             _decoder = null;
         }
 
-        private FileStream Open() => new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, BufferSize);
+        private FileStream Open() => RegularFile.Open(_path, true, FileShare.ReadWrite | FileShare.Delete, BufferSize);
 
         private void Reset() {
             _offset = 0;
@@ -152,8 +162,9 @@ namespace ConsoleMonster.Live.Tails {
             return true;
         }
 
-        private void ReadSnapshot(FileStream stream, long end, Action<string> emit) {
+        private void ReadSnapshot(FileStream stream, long end, Action<string> emit, CancellationToken cancellationToken = default) {
             while (_offset < end) {
+                cancellationToken.ThrowIfCancellationRequested();
                 int count = stream.Read(_bytes, 0, (int)Math.Min(BufferSize, end - _offset));
                 if (count == 0) { break; }
                 _offset += count;

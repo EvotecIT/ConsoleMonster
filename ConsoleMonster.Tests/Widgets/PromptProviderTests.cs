@@ -306,6 +306,37 @@ namespace ConsoleMonster.Tests.Widgets {
             Assert.Null(PromptSegments.ParseGitFilters(output, lfsInstalled: true));
         }
 
+        [Theory]
+        [InlineData("ref: refs/heads/a\u00a0b\n", "a\u00a0b")]
+        [InlineData("ref: refs/heads/feature/one\n", "feature/one")]
+        [InlineData("b5ab008c935e888c2d1165a68b21e7591130e599\n", "b5ab008c")]
+        [InlineData("ref: refs/heads/other\u001b[0m\n", null)]
+        [InlineData("ref: refs/heads/main\nextra line\n", null)]
+        public void BranchOnlyReadsLinkedWorktreeHeadWithoutAnIndexOrConfiguration(string head, string? expected) {
+            using var files = new Fixture();
+            files.Write("work/.git", "gitdir: ../metadata/worktrees/one\n");
+            files.Write("work/src/app.txt", "a");
+            files.Write("metadata/worktrees/one/HEAD", head);
+            IPromptSegment git = PromptSegments.All.Single(segment => segment.Name == "git");
+            var options = new PromptSegmentOptions(new Dictionary<string, string> { ["BranchOnly"] = "true" });
+
+            Assert.Equal(expected, git.Evaluate(files.Context("work/src"), options)?.Text);
+        }
+
+        [Fact]
+        public void BrokenNestedWorktreePointerHidesTheParentBranch() {
+            using var files = new Fixture();
+            files.Write("outer/.git/HEAD", "ref: refs/heads/outer-branch\n");
+            files.Write("outer/nested/src/app.txt", "a");
+            IPromptSegment git = PromptSegments.All.Single(segment => segment.Name == "git");
+            var options = new PromptSegmentOptions(new Dictionary<string, string> { ["BranchOnly"] = "true" });
+            PromptContext context = files.Context("outer/nested/src");
+            Assert.Equal("outer-branch", git.Evaluate(context, options)?.Text);
+
+            files.Write("outer/nested/.git", "broken pointer\n");
+            Assert.Null(git.Evaluate(context, options));
+        }
+
         [Fact]
         public void GitReadsFilterDriversOncePerRepositoryConfiguration() {
             using var files = new Fixture();

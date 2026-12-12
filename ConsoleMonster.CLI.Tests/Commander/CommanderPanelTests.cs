@@ -243,6 +243,23 @@ namespace ConsoleMonster.Tests.Apps.Commander {
         }
 
         [Fact]
+        public void StateKeepsMultilinePathsWithoutInjectingSettings() {
+            using TempFolder temp = Sample();
+            string path = temp.Combine("name\r\nactive=Right");
+            string file = temp.Combine("state.txt");
+            var state = new CommanderState();
+            state.Left.Folder = path;
+            state.Left.History.Add(path);
+            state.Bookmarks.Add(path);
+            state.Save(file);
+            var loaded = CommanderState.Load(file);
+            Assert.Equal(CommanderSide.Left, loaded.ActivePanel);
+            Assert.Equal(path, loaded.Left.Folder);
+            Assert.Equal(path, Assert.Single(loaded.Left.History));
+            Assert.Equal(path, Assert.Single(loaded.Bookmarks));
+        }
+
+        [Fact]
         public void State_RoundTripsFoldersAndSortOnly() {
             using TempFolder temp = Sample();
             using CommanderModel model = new CommanderModel(temp.Path, temp.Combine("zeta"));

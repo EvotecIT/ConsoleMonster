@@ -201,6 +201,16 @@ namespace ConsoleMonster.PowerShell {
         [PSDefaultValue(Help = "$false")]
         public override SwitchParameter NoSource { get; set; }
 
+        /// <summary><para type="description">Prepend a static heading outline to Markdown.</para></summary>
+        [Parameter]
+        [PSDefaultValue(Help = "$false")]
+        public override SwitchParameter TableOfContents { get; set; }
+
+        /// <summary><para type="description">Render local standalone images under the Markdown file's directory. Requires Path.</para></summary>
+        [Parameter]
+        [PSDefaultValue(Help = "$false")]
+        public override SwitchParameter Images { get; set; }
+
         /// <summary><para type="description">Disables default-on Markdown paging.</para></summary>
         [Parameter]
         [PSDefaultValue(Help = "$false")]

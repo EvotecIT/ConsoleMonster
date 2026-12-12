@@ -13,6 +13,9 @@ on:
   pull_request:
     paths:
       - 'ConsoleMonster.Cmon/**'
+      - 'ConsoleMonster.CLI/**'
+      - 'ConsoleMonster.Markdown/**'
+      - 'ConsoleMonster.Graphics/**'
       - 'Build/New-CmonWingetManifest.ps1'
       - '.github/workflows/cmon-release.yml'
 
@@ -75,8 +78,34 @@ jobs:
           $cmon = Join-Path out ($IsWindows ? 'cmon.exe' : 'cmon')
           $reported = & $cmon --version
           if ($reported -ne $env:VERSION) { throw "cmon reports $reported, expected $env:VERSION" }
+          $checkoutTimer = [Diagnostics.Stopwatch]::StartNew()
           & $cmon prompt --shell bash --status 1 --width 80
+          $checkoutTimer.Stop()
           if ($LASTEXITCODE -ne 0) { throw "cmon prompt exited with $LASTEXITCODE" }
+          # Keep Git status in the checkout smoke test, outside the startup samples.
+          $samples = foreach ($iteration in 1..11) {
+              $timer = [Diagnostics.Stopwatch]::StartNew()
+              $promptText = & $cmon prompt --shell bash --status 1 --width 80 --path $env:RUNNER_TEMP
+              $timer.Stop()
+              if ($LASTEXITCODE -ne 0 -or !$promptText) { throw "Prompt measurement failed" }
+              $timer.Elapsed.TotalMilliseconds
+          }
+          $median = [Math]::Round(($samples | Sort-Object)[5], 1)
+          "Native executable $((Get-Item $cmon).Length) bytes. First checkout prompt $($checkoutTimer.ElapsedMilliseconds) ms. Median prompt outside Git $median ms over 11 warm launches." >> $env:GITHUB_STEP_SUMMARY
+          $preview = '# **Native reader**' | & $cmon view - --width 60 --no-pager | Out-String
+          if ($LASTEXITCODE -ne 0 -or $preview -notmatch 'Native reader' -or $preview.Contains('**')) { throw "cmon view failed: $preview" }
+          $sample = Join-Path $env:RUNNER_TEMP 'cmon-sample'
+          New-Item -ItemType Directory -Path $sample -Force | Out-Null
+          $inputFile = Join-Path $sample 'items.csv'
+          Set-Content -LiteralPath $inputFile -Value @('Name,Count', 'apples,3') -Encoding utf8
+          $listing = & $cmon files $sample --list | Out-String
+          if ($LASTEXITCODE -ne 0 -or $listing -notmatch 'items.csv') { throw "File listing failed" }
+          $data = & $cmon explore $inputFile | Out-String
+          if ($LASTEXITCODE -ne 0 -or $data -notmatch 'apples') { throw "CSV preview failed" }
+          & $cmon diff $inputFile $inputFile
+          if ($LASTEXITCODE -ne 0) { throw "Self comparison failed" }
+          $picked = 'apples', 'pears' | & $cmon pick --filter pear
+          if ($LASTEXITCODE -ne 0 -or $picked -ne 'pears') { throw "Pipeline selection failed" }
           & $cmon completion pwsh | Out-String | Invoke-Expression
       - name: Pack the archive
         shell: pwsh

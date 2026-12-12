@@ -292,6 +292,8 @@ namespace ConsoleMonster.FileSystem {
         public bool Succeeded => !Canceled && Errors.Count == 0;
 
         /// <summary>An operation that tries the failed items again with the same options, or null when nothing failed.</summary>
+        /// <remarks>Moves and permanent deletions retry only failed paths. Their parent directories are removed
+        /// only when empty. A folder that failed before its children were listed needs a new operation if it has contents.</remarks>
         /// <returns>The retry, which runs only when started.</returns>
         public FileOperation? RetryFailed() => Errors.Count == 0 ? null : _operation.ForItems(Errors);
 

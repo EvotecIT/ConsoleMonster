@@ -31,7 +31,7 @@ namespace ConsoleMonster.Interactive {
 
         /// <summary>As the public overload, with a resolver for help links: it returns the view of a named command or topic, or null.</summary>
         internal static bool TryShow(IWidget content, string? title, InteractiveOptions? options,
-            CancellationToken cancellationToken, int? contentWidth, Func<string, IWidget?>? openHelp) {
+            CancellationToken cancellationToken, int? contentWidth, Func<string, IWidget?>? openHelp, bool includeShort = false) {
             if (content == null) {
                 throw new ArgumentNullException(nameof(content));
             }
@@ -52,7 +52,7 @@ namespace ConsoleMonster.Interactive {
             int width = Math.Max(1, surface?.Width ?? profile.Width);
             int height = Math.Max(1, surface?.Height ?? profile.Height);
             int documentWidth = Math.Min(width, contentWidth ?? width);
-            if (height < 3 || content.Measure(new Constraints(documentWidth), context).Height <= height) {
+            if (height < 3 || (!includeShort && content.Measure(new Constraints(documentWidth), context).Height <= height)) {
                 return false;
             }
             using (InputLease lease = ConsoleInput.Acquire(interactive.Input)) {

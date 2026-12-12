@@ -93,6 +93,16 @@ Get-Service | Select-Object Name
         $actual | Should -Not -Match 'pgup/pgdn'
     }
 
+    It 'binds the Markdown file switches and preserves relative navigation from a literal path' {
+        $path = Join-Path $TestDrive 'read [me].md'
+        [IO.File]::WriteAllText($path, "# Setup`n`n[Next](guide.md)")
+        [IO.File]::WriteAllText((Join-Path $TestDrive 'guide.md'), '# Next')
+        $view = Show-Console -Path $path -View Markdown -TableOfContents -Images -AsWidget
+        $view | Export-ConsoleFrame -Format Text -Width 60 | Should -Match '- Setup'
+        $view.OpenDocument.Invoke('guide.md') | Export-ConsoleFrame -Format Text | Should -Match 'Next'
+        { Show-Console -View Markdown -Content '# Test' -Images } | Should -Throw '*requires*Path*'
+    }
+
     It 'keeps the complete rendering in files and explicit string assignment' {
         $source = '# Assignment' + "`n`n" + '[Guide](https://example.org/guide)'
         $text = Show-Console -Content $source   -View Markdown -AsWidget | Export-ConsoleFrame -Format Text -Width 60

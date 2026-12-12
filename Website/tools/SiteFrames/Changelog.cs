@@ -19,6 +19,8 @@ namespace SiteFrames {
         /// <summary>Repository documents the site publishes, so changelog links stay on the site.</summary>
         internal static readonly IReadOnlyDictionary<string, string> Published = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
             ["Docs/Migrating-to-3.0.md"] = "/guides/migrating-to-3/",
+            ["ConsoleMonster.Cmon/README.md"] = "/docs/cmon/",
+            ["Docs/Read-Markdown.md"] = "/guides/read-markdown/",
             ["Docs/Shell-Prompt.md"] = "/docs/prompt/",
             ["Docs/Usage.md#command-line-tools"] = "/docs/commands/"
         };

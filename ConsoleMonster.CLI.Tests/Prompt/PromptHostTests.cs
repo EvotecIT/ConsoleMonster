@@ -87,6 +87,10 @@ namespace ConsoleMonster.CLI.Tests.Prompt {
 
             Assert.Equal(("50", "true"), (result.Segments["git"].Get("BudgetMilliseconds"), result.Segments["git"].Get("Stash")));
             Assert.Equal("400", result.Segments["dotnet"].Get("BudgetMilliseconds"));
+            PromptConfiguration fast = PromptHost.ForShell(configuration, Parse("--git-branch-only").GitBranchOnly);
+            Assert.Equal("true", fast.Segments["git"].Get("BranchOnly"));
+            Assert.Empty(result.Segments["git"].Get("BranchOnly"));
+            Assert.Empty(configuration.Segments["git"].Get("BranchOnly"));
             Assert.Equal(("$", false), (result.Marker, result.Hints));
         }
 

@@ -27,9 +27,11 @@ namespace ConsoleMonster.FileSystem {
         // .NET Framework keeps the MAX_PATH limit; .NET 8 and later lift it on Windows.
         private static readonly bool LegacyPaths = RuntimeInformation.FrameworkDescription.StartsWith(".NET Framework", StringComparison.Ordinal);
         private readonly Item[] _items;
+        private readonly RetryPaths? _retry;
 
-        private FileOperation(FileOperationKind kind, IEnumerable<Item> items, string? destination, FileOperationOptions? options) {
+        private FileOperation(FileOperationKind kind, IEnumerable<Item> items, string? destination, FileOperationOptions? options, RetryPaths? retry = null) {
             Kind = kind;
+            _retry = retry;
             _items = items.ToArray();
             Destination = destination;
             Options = options ?? new FileOperationOptions();
@@ -106,18 +108,23 @@ namespace ConsoleMonster.FileSystem {
 
         internal FileOperation ForItems(IEnumerable<FileOperationError> errors) {
             List<Item> items = new List<Item>();
-            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+            HashSet<(string, string?)> seen = new HashSet<(string, string?)>();
+            RetryPaths? paths = Kind == FileOperationKind.Move || Kind == FileOperationKind.DeletePermanently ? new RetryPaths() : null;
             foreach (FileOperationError error in errors) {
                 Item retry = new Item(error.Source, error.Target);
-                if (Kind == FileOperationKind.Move || Kind == FileOperationKind.DeletePermanently) {
+                if (paths != null) {
                     foreach (Item root in _items) {
-                        // Errors retain the original source spelling, including ancestors already removed.
-                        if (error.Source == root.Source || error.Source.StartsWith(root.Source + Path.DirectorySeparatorChar, StringComparison.Ordinal)) { retry = root; break; }
+                        string prefix = EndsWithSeparator(root.Source) ? root.Source : root.Source + Path.DirectorySeparatorChar;
+                        if (error.Source == root.Source || error.Source.StartsWith(prefix, StringComparison.Ordinal)) {
+                            paths.Include(root.Source, error.Source);
+                            retry = root;
+                            break;
+                        }
                     }
                 }
-                if (seen.Add(retry.Source + "\n" + retry.Target)) { items.Add(retry); }
+                if (seen.Add((retry.Source, retry.Target))) { items.Add(retry); }
             }
-            return new FileOperation(Kind, items, Destination, Options);
+            return new FileOperation(Kind, items, Destination, Options, paths);
         }
 
         private static FileOperation Transfer(FileOperationKind kind, IEnumerable<string> sources, string destination, FileOperationOptions? options) {
@@ -313,8 +320,8 @@ namespace ConsoleMonster.FileSystem {
                     try {
                         bool rename = Kind == FileOperationKind.Move && to != null && SameVolume(path, to);
                         if (Directory.Exists(path) && !IsLink(path)) {
-                            if (!rename || Directory.Exists(to!)) {
-                                foreach (string child in Directory.EnumerateFileSystemEntries(path)) {
+                            if (_operation._retry != null || !rename || Directory.Exists(to!)) {
+                                foreach (string child in _operation.Children(path)) {
                                     pending.Push(new KeyValuePair<string, string?>(child, to == null ? null : Path.Combine(to, Path.GetFileName(child))));
                                 }
                             }
@@ -357,14 +364,26 @@ namespace ConsoleMonster.FileSystem {
                 bool folder = Directory.Exists(source);
                 bool link = IsLink(source);
                 _current = source;
+                if (_operation._retry != null && !CheckRetrySource(source, target, folder && !link)) { return Outcome.Failed; }
                 // A case-only rename is the same path on case-insensitive volumes; it's a rename, not a conflict.
                 bool caseRename = move && SamePath(source, target);
                 if (folder && !link) {
+                    try {
+                        // Missing entries report -1. A failure to inspect an existing merge target must stop this branch.
+                        FileAttributes attributes = new DirectoryInfo(target).Attributes;
+                        if (attributes != (FileAttributes)(-1) && (attributes & FileAttributes.ReparsePoint) != 0) {
+                            Fail(source, target, FileOperationErrorKind.AlreadyExists, "A linked directory cannot be used as a merge destination.", null);
+                            return Outcome.Failed;
+                        }
+                    } catch (Exception error) when (IsFileError(error)) {
+                        Fail(source, target, error);
+                        return Outcome.Failed;
+                    }
                     if (File.Exists(target) && !caseRename) {
                         Fail(source, target, FileOperationErrorKind.AlreadyExists, "A file named '" + Path.GetFileName(target) + "' is in the way.", null);
                         return Outcome.Failed;
                     }
-                    if (move && SameVolume(source, target) && (!Directory.Exists(target) || caseRename)) {
+                    if (move && SameVolume(source, target) && (caseRename || _operation._retry == null && !Directory.Exists(target))) {
                         try {
                             if (caseRename) { CaseRename(source, target, true); } else { Directory.Move(source, target); }
                             Done(0);
@@ -382,7 +401,7 @@ namespace ConsoleMonster.FileSystem {
                         return Outcome.Failed;
                     }
                     List<string> children;
-                    try { children = Directory.EnumerateFileSystemEntries(source).ToList(); } catch (Exception error) when (IsFileError(error)) {
+                    try { children = _operation.Children(source).ToList(); } catch (Exception error) when (IsFileError(error)) {
                         Fail(source, target, error);
                         return Outcome.Failed;
                     }
@@ -398,7 +417,7 @@ namespace ConsoleMonster.FileSystem {
                         catch (Exception error) when (IsFileError(error)) { Fail(source, target, error); return Outcome.Failed; }
                     }
                     if (move && whole) {
-                        try { Directory.Delete(source, false); } catch (Exception error) when (IsFileError(error)) {
+                        try { if (!RemoveEmptyFolder(source)) { return Outcome.Skipped; } } catch (Exception error) when (IsFileError(error)) {
                             Fail(source, target, error);
                             return Outcome.Failed;
                         }
@@ -479,9 +498,11 @@ namespace ConsoleMonster.FileSystem {
             private async Task CopyFileAsync(string source, string target, bool overwrite) {
                 string folder = Path.GetDirectoryName(target) ?? string.Empty;
                 string partial = TemporaryName(folder);
+                bool created = false;
                 try {
                     using (FileStream input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, _buffer.Length, true))
-                    using (FileStream output = new FileStream(partial, FileMode.CreateNew, FileAccess.Write, FileShare.None, _buffer.Length, true)) {
+                    using (FileStream output = CreateStagingFile(partial)) {
+                        created = true;
                         _currentBytes = input.Length;
                         _currentDone = 0;
                         // The file in progress always finishes; cancellation is honoured between files.
@@ -493,10 +514,17 @@ namespace ConsoleMonster.FileSystem {
                             _written += read;
                             Report(false);
                         }
+#if NET8_0_OR_GREATER
+                        // Preserve the mode before publication. A failed chmod must leave the previous target intact.
+                        if (!OperatingSystem.IsWindows()) {
+                            await output.FlushAsync(CancellationToken.None).ConfigureAwait(false);
+                            File.SetUnixFileMode(output.SafeFileHandle, File.GetUnixFileMode(input.SafeFileHandle));
+                        }
+#endif
                     }
                     if (overwrite) { Replace(partial, target); } else { File.Move(partial, target); }
                 } catch {
-                    try { if (File.Exists(partial)) { File.Delete(partial); } } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                    try { if (created) { File.Delete(partial); } } catch (IOException) { } catch (UnauthorizedAccessException) { }
                     throw;
                 } finally {
                     _currentBytes = _currentDone = 0;
@@ -504,12 +532,22 @@ namespace ConsoleMonster.FileSystem {
                 CopyAttributes(source, target);
             }
 
+            private FileStream CreateStagingFile(string path) {
+#if NET8_0_OR_GREATER
+                if (!OperatingSystem.IsWindows()) {
+                    return new FileStream(path, new FileStreamOptions {
+                        Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None,
+                        BufferSize = _buffer.Length, Options = FileOptions.Asynchronous,
+                        UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite
+                    });
+                }
+#endif
+                return new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, _buffer.Length, true);
+            }
+
             private void CopyAttributes(string source, string target) {
                 if (_options.PreserveTimestamps) { CopyTimes(source, target, false); }
                 try {
-#if NET8_0_OR_GREATER
-                    if (!Windows) { File.SetUnixFileMode(target, File.GetUnixFileMode(source)); }
-#endif
                     if (Windows) {
                         FileAttributes kept = File.GetAttributes(source) & (FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System | FileAttributes.Archive);
                         if (kept != 0) { File.SetAttributes(target, kept); }
@@ -621,15 +659,17 @@ namespace ConsoleMonster.FileSystem {
                 _current = path;
                 Report(false);
                 try {
-                    if (Directory.Exists(path) && !IsLink(path)) {
+                    bool folder = Directory.Exists(path) && !IsLink(path);
+                    if (_operation._retry != null && !CheckRetrySource(path, null, folder)) { return Outcome.Failed; }
+                    if (folder) {
                         bool whole = true;
-                        foreach (string child in Directory.EnumerateFileSystemEntries(path).ToList()) {
+                        foreach (string child in _operation.Children(path).ToList()) {
                             Outcome outcome = Remove(child);
                             if (outcome == Outcome.Stopped) { return outcome; }
                             whole &= outcome == Outcome.Done;
                         }
                         if (!whole) { Pass(); return Outcome.Skipped; }
-                        Directory.Delete(path, false);
+                        if (!RemoveEmptyFolder(path)) { return Outcome.Skipped; }
                     } else if (File.Exists(path) || IsLink(path)) {
                         DeleteFile(path);
                     } else {

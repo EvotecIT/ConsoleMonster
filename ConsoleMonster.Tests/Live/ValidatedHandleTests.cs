@@ -1,4 +1,5 @@
 using System;
+using ConsoleMonster.Layout;
 using ConsoleMonster.Live;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Widgets;
@@ -90,13 +91,69 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Fact]
+        public void RegionRejectsCyclesBeforePublicationButAllowsSharedChildren() {
+            var outer = new RegionWidget("outer");
+            var inner = new RegionWidget("inner");
+            Assert.Throws<ConsoleUpdateException>(() => inner.Set(inner));
+            using (var session = new LiveSession(outer)) {
+                session.Region("outer").Set(inner);
+                var error = Assert.Throws<ConsoleUpdateException>(() => session.Region("inner").Set(outer));
+                Assert.Equal("ConsoleMonsterRegionCycle", error.ErrorId);
+                Assert.Equal(1, session.EventsPosted);
+                var shared = new Rows().Add(TextBlock.Plain("shared"));
+                session.Region("inner").Set(new Rows().Add(shared).Add(shared));
+                session.Stop();
+                Assert.Equal(2, session.EventsApplied);
+                Assert.Equal(0, session.ApplyErrors);
+                Assert.Same(inner, outer.Content);
+            }
+        }
+
+        [Fact]
+        public void RegionSetChecksASharedSubtreeOncePerReplacement() {
+            var shared = new FakeContainer();
+            IWidget content = shared;
+            for (int i = 0; i < 10; i++) { content = new Rows(content, content); }
+            var region = new RegionWidget("main");
+            region.Set(content);
+            Assert.Equal(1, shared.ChildReads);
+            region.Set(content);
+            Assert.Equal(2, shared.ChildReads);
+        }
+
+        [Fact]
+        public void QueuedTextReplacementRemovesOldTargetsBeforeReparenting() {
+            var outer = new RegionWidget("outer");
+            var inner = new RegionWidget("inner");
+            var holder = new RegionWidget("holder");
+            using (var session = new LiveSession(new Rows(outer, holder))) {
+                session.Region("outer").Set(inner);
+                session.Post(new LiveEvent("outer", "set", text: "plain"));
+                Assert.Throws<ArgumentException>(() => session.Region("inner"));
+                session.Region("holder").Set(inner);
+                session.Region("inner").Set(outer);
+                session.Stop();
+                Assert.Equal(4, session.EventsApplied);
+                Assert.Same(inner, holder.Content);
+                Assert.Same(outer, inner.Content);
+                Assert.IsType<TextBlock>(outer.Content);
+            }
+        }
+
+        [Fact]
         public void PendingNestedRegionsCanBeAddressedAndTheirChildrenUpdatedInOrder() {
             var region = new RegionWidget("main");
             using (var session = new LiveSession(region)) {
-                session.Region("main").Set(new RegionWidget("nested"));
-                session.Region("nested").Set(new ProgressBar("Build", "build"));
+                var nested = new RegionWidget("nested");
+                var progress = new ProgressBar("Build", "build");
+                session.Region("main").Set(nested);
+                session.Region("nested").Set(progress);
+                session.Region("main").Clear();
+                session.Region("main").Set(nested);
                 ConsoleUpdate.Apply(session, "build", new WidgetUpdate { Value = 5 });
-                Assert.Equal(3, session.EventsPosted);
+                session.Stop();
+                Assert.Equal(5, session.EventsApplied);
+                Assert.Equal(5, progress.Value);
             }
         }
 

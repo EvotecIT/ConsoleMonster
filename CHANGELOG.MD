@@ -1,5 +1,15 @@
 ### Unreleased
 
+#### What's new
+- Open [Commander and the other cmon apps](ConsoleMonster.Cmon/README.md) from a searchable launcher. Use `cmon files` to work in two folders, F3 to preview files and F4 to edit text. Compare files or directories with `cmon diff`, browse structured data, follow logs and monitor processes.
+- [Read a README in the terminal](Docs/Read-Markdown.md) with `cmon view README.md` or `Show-Console -View Markdown -Path ./README.md`. Follow relative Markdown links in the pager, print a table of contents or opt in to local images. The new `view` command in `ConsoleMonster.Cmon` also reads standard input, JSON and source files and can refresh a file on save.
+
+#### Fixed
+- Markdown keeps file and FTP destinations as text. The pager resolves local Markdown documents relative to the file you opened.
+- Paged frame exports check all numbered paths before writing and protect unrelated or edited pages. Frame exports reject recording paths ending in `.cast`.
+- Retrying a failed move or permanent deletion leaves new siblings alone. Folder merges reject linked destinations and Unix copies apply file permissions before publication.
+- Live sessions handle failures from the initial render clock, reject cyclic region updates and keep queued state when a widget leaves and rejoins the layout.
+
 ### 3.2.1 - 2026-12-10
 
 #### What's new

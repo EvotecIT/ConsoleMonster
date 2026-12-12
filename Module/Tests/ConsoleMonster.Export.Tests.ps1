@@ -36,6 +36,15 @@ Describe 'ConsoleMonster exports' {
         $text | Should -Match 'DNS'
     }
 
+    It 'rejects frame writes to an existing recording even with an explicit text format' {
+        $path = Join-Path $TestDrive 'session.CAST'
+        $header = '{"version":2,"width":80,"height":24}'
+        Set-Content -LiteralPath $path -Value $header
+        { 'frame' | Export-ConsoleFrame -Path $path -ErrorAction Stop } | Should -Throw '*Export-ConsoleRecording*'
+        { 'frame' | Export-ConsoleFrame -Path $path -Format Text -ErrorAction Stop } | Should -Throw '*Export-ConsoleRecording*'
+        Get-Content -LiteralPath $path | Should -BeExactly $header
+    }
+
     It 'exports constructed tables and plain objects as tables' {
         $rows = @([pscustomobject] @{ Name = 'FS01'; Free = 41 }, [pscustomobject] @{ Name = 'WEB01'; Free = 12 })
         $widget = $rows | New-ConsoleTable

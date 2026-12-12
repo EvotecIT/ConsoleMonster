@@ -12,6 +12,8 @@ card: markdown-120
 
 `Show-Console -View Markdown` reads CommonMark with GitHub pipe tables, task lists and alerts, and renders through ConsoleMonster's own widgets. Headings use accent rules, lists keep hanging indents, quotes get a vertical bar, and fenced code uses the registered syntax highlighter with its language label.
 
+[Read a README in the terminal](/guides/read-markdown/) shows how to find a section and follow links. It also previews the upcoming `cmon view` command, local images and the `-TableOfContents` switch.
+
 GitHub alerts (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` and `[!CAUTION]`) show their title above the body beside a bar in the alert's colour: info for notes and tips, accent for important, warning and failure for the last two. Task items replace the bullet with `✓` (pass colour) or a muted `○`; the ASCII tier writes `[x]` and `[ ]`. YAML front matter at the top of a file is metadata and is not displayed.
 
 Level-one headings use a double rule and level-two headings use a single rule. Lower headings have no rule and keep their level markers, so the hierarchy remains visible without colour. Level three is bold; levels four through six are bold and muted.
@@ -42,7 +44,7 @@ Install the optional `ConsoleMonster.Markdown` package. `MarkdownConsole.Show(co
 
 Pass the parsed widget to `new DocumentViewer("guide", widget)`, or set `Widget` on `Ui.DocumentViewer()` or a `ContentBuilder.DocumentViewer(...)` definition, to embed the reader in an app.
 
-Markdown display and export live in the add-on and use OfficeIMO.Markdown. The ConsoleMonster core stays dependency-free. Links follow the terminal capability profile: OSC 8 when supported, a muted URL otherwise. Unsupported or unsafe link schemes remain visible as text. Raw HTML is literal, images become labelled links, and neither scripts nor remote content are executed or fetched.
+Markdown display and export live in the add-on and use OfficeIMO.Markdown. The ConsoleMonster core stays dependency-free. Links follow the terminal capability profile: OSC 8 when supported, a muted URL otherwise. Unsupported or unsafe link schemes remain visible as text. Raw HTML stays literal and images appear as labelled links by default. The reader never runs scripts or fetches remote content.
 
 ## Export widgets and recordings
 

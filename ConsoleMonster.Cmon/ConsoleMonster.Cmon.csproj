@@ -4,7 +4,7 @@
         <TargetFramework>net8.0</TargetFramework>
         <AssemblyName>cmon</AssemblyName>
         <RootNamespace>ConsoleMonster.Cmon</RootNamespace>
-        <Description>The cmon command: the ConsoleMonster prompt for bash, zsh, fish, nushell and cmd.</Description>
+        <Description>Manage files, view documents, edit text, explore data and monitor your system from the terminal.</Description>
         <PackageVersion>3.2.1</PackageVersion>
         <VersionPrefix>3.2.1</VersionPrefix>
         <InvariantGlobalization>false</InvariantGlobalization>
@@ -19,18 +19,19 @@
         <RollForward>Major</RollForward>
         <PackageId>ConsoleMonster.Cmon</PackageId>
         <Title>cmon</Title>
-        <PackageTags>prompt;shell;bash;zsh;fish;nushell;clink;terminal;dotnet-tool;consolemonster</PackageTags>
+        <PackageTags>commander;file-manager;editor;viewer;markdown;prompt;shell;bash;zsh;fish;nushell;clink;terminal;dotnet-tool;consolemonster</PackageTags>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageIcon>icon.png</PackageIcon>
         <PackageReleaseNotes>Changes in each release: https://github.com/EvotecIT/ConsoleMonster/blob/master/CHANGELOG.MD</PackageReleaseNotes>
         <RepositoryUrl>https://github.com/EvotecIT/ConsoleMonster</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
-        <PackageProjectUrl>https://consolemonster.dev/docs/prompt/</PackageProjectUrl>
+        <PackageProjectUrl>https://consolemonster.dev/</PackageProjectUrl>
     </PropertyGroup>
     <!-- The release archives are native executables for one platform each: dotnet publish -r <rid>. -->
     <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
         <PublishAot>true</PublishAot>
+        <OptimizationPreference>Size</OptimizationPreference>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\ConsoleMonster.CLI\ConsoleMonster.CLI.csproj" />

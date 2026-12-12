@@ -13,4 +13,6 @@
   <data name="CalloutCaution" xml:space="preserve"><value>Caution</value></data>
   <data name="UnsupportedBlock" xml:space="preserve"><value>Unsupported Markdown block: {0}</value></data>
   <data name="UnsupportedInline" xml:space="preserve"><value>Unsupported Markdown inline: {0}</value></data>
+  <data name="Contents" xml:space="preserve"><value>Contents</value></data>
+  <data name="TooLarge" xml:space="preserve"><value>The Markdown file exceeds the configured byte limit.</value></data>
 </root>

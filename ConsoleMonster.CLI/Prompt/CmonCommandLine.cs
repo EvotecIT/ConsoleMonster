@@ -7,7 +7,8 @@ using ConsoleMonster.Output;
 
 namespace ConsoleMonster.CLI.Prompt {
     /// <summary>
-    /// The <c>cmon</c> command line: <c>prompt</c> draws one prompt and <c>init</c> writes a shell's setup script. Help,
+    /// The <c>cmon</c> command line: <c>prompt</c> draws one prompt and <c>init</c> writes a shell's setup script.
+    /// <c>view</c> opens documents. Help,
     /// errors, <c>--version</c> and exit codes come from ConsoleMonster.Commands.
     /// </summary>
     internal sealed class CmonCommandLine {
@@ -64,6 +65,9 @@ namespace ConsoleMonster.CLI.Prompt {
             ValueName = "text",
             Parser = PromptRequest.Version
         };
+        private readonly Option<bool> _gitBranchOnly = new Option<bool>("--git-branch-only") {
+            Description = "Show only the Git branch or detached commit, skipping status and tracking checks."
+        };
         private readonly Option<bool> _explain = new Option<bool>("--explain") {
             Description = "Lists each segment's value and how long it took, on standard error."
         };
@@ -89,13 +93,14 @@ namespace ConsoleMonster.CLI.Prompt {
         /// <param name="output">Where prompts, scripts, help and the version go.</param>
         /// <param name="error">Where problems go.</param>
         /// <param name="executable">The path the init scripts call.</param>
-        internal CmonCommandLine(TextWriter output, TextWriter error, string executable) {
+        /// <param name="drawingPrompt">Skip unrelated application options during shell redraws.</param>
+        internal CmonCommandLine(TextWriter output, TextWriter error, string executable, bool drawingPrompt = false) {
             Prompt = new Command("prompt", "Draws one prompt. The init scripts call this for you.") {
-                _shell, _part, _status, _duration, _jobs, _width, _transient, _config, _path, _shellVersion, _explain
+                _shell, _part, _status, _duration, _jobs, _width, _transient, _config, _path, _shellVersion, _gitBranchOnly, _explain
             };
             Prompt.SetAction(context => {
                 PromptRequest request = Request(context.ParseResult);
-                output.Write(CmonApp.Prompt(request, message => error.Write("cmon: " + message + "\n"), DateTimeOffset.Now));
+                output.Write(CmonApp.Prompt(request, message => error.Write("cmon: " + CmonApp.Diagnostic(message) + "\n"), DateTimeOffset.Now));
                 return ExitCode.Success;
             });
 
@@ -112,16 +117,17 @@ namespace ConsoleMonster.CLI.Prompt {
                 return ExitCode.Success;
             });
 
-            App = new CommandApp("cmon", "The ConsoleMonster prompt for bash, zsh, fish, nushell and cmd.") { Prompt, Init };
+            App = new CommandApp("cmon", "ConsoleMonster terminal applications and shell prompts.") { Prompt, Init };
+            if (!drawingPrompt) { Applications.AppCatalog.Register(App); }
             App.Version = CmonApp.Version;
             App.ShellCompletion = true;
             // A prompt runs before every command line: it must not read files named by @ or stop on Ctrl+C.
             App.ResponseFiles = false;
-            App.HandleCancelKey = false;
             App.Output = new WriterTarget(output);
             App.ErrorOutput = new WriterTarget(error);
             App.ExceptionHandler = (problem, context) => {
-                error.Write("cmon: " + problem.Message + "\n");
+                error.Write("cmon: " + CmonApp.Diagnostic(problem.Message) + "\n");
+                error.Flush();
                 if (context.Command == Prompt) { output.Write(Fallback(context.ParseResult)); }
                 return ExitCode.Failure;
             };
@@ -147,6 +153,6 @@ namespace ConsoleMonster.CLI.Prompt {
             result.GetValue(_shell), result.GetValue(_part), result.GetValue(_status),
             TimeSpan.FromMilliseconds(result.GetValue(_duration)), result.GetValue(_jobs), result.GetValue(_width),
             result.GetValue(_transient), result.GetValue(_config), result.GetValue(_path), result.GetValue(_shellVersion),
-            result.GetValue(_explain));
+            result.GetValue(_explain), result.GetValue(_gitBranchOnly));
     }
 }

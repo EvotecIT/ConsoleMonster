@@ -17,6 +17,12 @@ namespace ConsoleMonster.Widgets {
             _style = style;
         }
 
+        // File paths belong to the document viewer. Never resolve them against the host process directory.
+        private static bool WebLink(string? link) => link != null && link.Length <= 2048 &&
+            (link.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+             link.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+             link.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase)) && Rendering.HyperlinkTarget.IsSafe(link);
+
         internal static RichText Resolve(RichText text, RenderContext context) {
             // A single link can contain several styled segments (for example a bold word in its label).
             // Append the destination once after the complete run, rather than once per styled word.
@@ -28,7 +34,7 @@ namespace ConsoleMonster.Widgets {
                 string? link = segment.Style.Link;
                 if (i == 0 || text.Segments[i - 1].Style.Link != link) runStart = segments.Count;
                 // A heading anchor inside the document viewer stays the viewer's to follow; everything else follows the hyperlink rules.
-                string? target = Interactive.DocumentLinks.Internal(link) ?? (context.Profile.SupportsHyperlinks ? Rendering.HyperlinkTarget.From(link) : null);
+                string? target = Interactive.DocumentLinks.Internal(link) ?? (context.Profile.SupportsHyperlinks && WebLink(link) ? link : null);
                 segments.Add(new RichSegment(segment.Text, segment.Style.WithLink(target), segment.IsMarkup));
                 if (link != null) {
                     label.Append(segment.IsMarkup ? Markup.Strip(segment.Text) : segment.Text);

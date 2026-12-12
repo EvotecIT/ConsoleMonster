@@ -26,6 +26,16 @@ namespace SiteFrames.Tests {
             Assert.Equal("$hosts = @(\n    # … 3 more lines in the full program\n)\n$match = {\n    # … 3 more lines in the full program\n}\nShow-It", shortForm);
         }
 
+        [Theory]
+        [InlineData("'")]
+        [InlineData("\"")]
+        public void Split_HereString_KeepsClosingDelimiterBeforeFollowingCommand(string quote) {
+            string body = "$doc = @" + quote + "\n# Guide\nA stray [ in Markdown\n" + quote + "@\n$file = New-TemporaryFile";
+            (string shortForm, string full) = SourceSnippets.Split("#region more\n" + body + "\n#endregion");
+            Assert.Equal("$doc = @" + quote + "\n# … 2 more lines in the full program\n" + quote + "@\n$file = New-TemporaryFile", shortForm);
+            Assert.Equal(body, full);
+        }
+
         [Fact]
         public void Split_ContinuedOrCommentedLastLine_IsFolded() {
             (string csharpShort, string _) = SourceSnippets.Split(
