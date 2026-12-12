@@ -41,7 +41,7 @@ namespace ConsoleMonster.Prompts {
             string? output = read();
             if (output == null) { return null; }
             // A required LFS filter without an installed git-lfs would make every status call fail.
-            bool lfs = TrustedSearchPath(Environment.GetEnvironmentVariable("PATH")) && PromptProcess.FindExecutable("git-lfs") != null;
+            bool lfs = output.IndexOf("filter.lfs.", StringComparison.Ordinal) >= 0 && TrustedSearchPath(Environment.GetEnvironmentVariable("PATH")) && PromptProcess.FindExecutable("git-lfs") != null;
             string? overrides = ParseGitFilters(output, lfs);
             lock (GitFilterGate) {
                 if (GitFilterCache.Count >= 64) { GitFilterCache.Clear(); }

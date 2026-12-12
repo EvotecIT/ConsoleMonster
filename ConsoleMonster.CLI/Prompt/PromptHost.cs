@@ -87,7 +87,7 @@ namespace ConsoleMonster.CLI.Prompt {
 
         /// <summary>Renders the requested part as terminal text, before shell escaping.</summary>
         internal static string Render(PromptRequest request, PromptConfiguration configuration, PromptContext context, Action<string>? explain = null) {
-            configuration = ForShell(configuration);
+            configuration = ForShell(configuration, request.GitBranchOnly);
             // Without transient prompts configured, the shell keeps the full prompt in scrollback.
             bool transient = request.Transient && configuration.Transient != null;
             var render = new RenderContext(context.Terminal, context.Theme);
@@ -128,12 +128,13 @@ namespace ConsoleMonster.CLI.Prompt {
 
         // Hints follow typing in PowerShell's editor, which other shells do not report. A one-shot process waits for its
         // asynchronous segments, so each gets the longer default budget unless the configuration sets one.
-        internal static PromptConfiguration ForShell(PromptConfiguration configuration) {
+        internal static PromptConfiguration ForShell(PromptConfiguration configuration, bool gitBranchOnly = false) {
             var segments = new Dictionary<string, PromptSegmentOptions>(StringComparer.OrdinalIgnoreCase);
             foreach (string name in configuration.Left.Concat(configuration.Right).Concat(configuration.Transient ?? Array.Empty<string>())
                 .Concat(configuration.Segments.Keys).Distinct(StringComparer.OrdinalIgnoreCase)) {
                 var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 foreach (KeyValuePair<string, string> pair in configuration.Options(name).Values) { values[pair.Key] = pair.Value; }
+                if (gitBranchOnly && name.Equals("git", StringComparison.OrdinalIgnoreCase)) { values["BranchOnly"] = "true"; }
                 if (!values.ContainsKey("BudgetMilliseconds")) { values["BudgetMilliseconds"] = DefaultBudgetMilliseconds.ToString(System.Globalization.CultureInfo.InvariantCulture); }
                 segments[name] = new PromptSegmentOptions(values);
             }

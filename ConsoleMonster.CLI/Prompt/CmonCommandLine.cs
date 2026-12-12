@@ -65,6 +65,9 @@ namespace ConsoleMonster.CLI.Prompt {
             ValueName = "text",
             Parser = PromptRequest.Version
         };
+        private readonly Option<bool> _gitBranchOnly = new Option<bool>("--git-branch-only") {
+            Description = "Show only the Git branch or detached commit, skipping status and tracking checks."
+        };
         private readonly Option<bool> _explain = new Option<bool>("--explain") {
             Description = "Lists each segment's value and how long it took, on standard error."
         };
@@ -93,7 +96,7 @@ namespace ConsoleMonster.CLI.Prompt {
         /// <param name="drawingPrompt">Skip unrelated application options during shell redraws.</param>
         internal CmonCommandLine(TextWriter output, TextWriter error, string executable, bool drawingPrompt = false) {
             Prompt = new Command("prompt", "Draws one prompt. The init scripts call this for you.") {
-                _shell, _part, _status, _duration, _jobs, _width, _transient, _config, _path, _shellVersion, _explain
+                _shell, _part, _status, _duration, _jobs, _width, _transient, _config, _path, _shellVersion, _gitBranchOnly, _explain
             };
             Prompt.SetAction(context => {
                 PromptRequest request = Request(context.ParseResult);
@@ -150,6 +153,6 @@ namespace ConsoleMonster.CLI.Prompt {
             result.GetValue(_shell), result.GetValue(_part), result.GetValue(_status),
             TimeSpan.FromMilliseconds(result.GetValue(_duration)), result.GetValue(_jobs), result.GetValue(_width),
             result.GetValue(_transient), result.GetValue(_config), result.GetValue(_path), result.GetValue(_shellVersion),
-            result.GetValue(_explain));
+            result.GetValue(_explain), result.GetValue(_gitBranchOnly));
     }
 }
