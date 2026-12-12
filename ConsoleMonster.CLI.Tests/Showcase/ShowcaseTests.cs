@@ -30,6 +30,16 @@ namespace ConsoleMonster.CLI.Tests.Showcase {
         }
 
         [Fact]
+        public async Task Diff_ReadsVirtualTextEvenWhenTheReportedLengthIsZero() {
+            if (!OperatingSystem.IsLinux() || !File.Exists("/proc/version")) { return; }
+            using var temp = new TempFolder();
+            string empty = temp.File("empty", "");
+            var changed = await CmonProcess.Run("", "diff", "/proc/version", empty);
+            Assert.Equal(1, changed.Code);
+            Assert.Contains("Linux", changed.Output);
+        }
+
+        [Fact]
         public async Task Diff_DirectoriesShowBinaryChangesAndEmptyFoldersInRelativePathOrder() {
             using var temp = new TempFolder();
             string a = temp.Folder("original");

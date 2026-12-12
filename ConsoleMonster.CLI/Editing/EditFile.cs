@@ -57,7 +57,7 @@ namespace ConsoleMonster.CLI.Editing {
                 throw new IOException("Choose a regular file, not a directory, device or link.");
             }
             if ((attributes & FileAttributes.ReadOnly) != 0) { throw new IOException("The file is read-only."); }
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+            using var stream = RegularFile.Open(path);
             if (stream.Length > Limit) { throw new InvalidDataException("The editor accepts files up to 256 KiB."); }
             var bytes = new byte[(int)stream.Length];
             stream.ReadExactly(bytes);
@@ -112,7 +112,12 @@ namespace ConsoleMonster.CLI.Editing {
                     VerifyOriginal(previous);
                     // Replace in the same directory. Keep a concurrent writer's version
                     // if it arrived between the last check and the atomic replacement.
-                    File.Replace(stage, _path, backup);
+                    if (OperatingSystem.IsWindows()) {
+                        File.Replace(stage, _path, backup);
+                    } else {
+                        RegularFile.Exchange(stage, _path);
+                        backup = stage;
+                    }
                 }
                 staged = false;
                 Text = text;

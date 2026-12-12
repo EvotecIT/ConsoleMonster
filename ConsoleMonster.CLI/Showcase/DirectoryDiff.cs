@@ -54,12 +54,11 @@ namespace ConsoleMonster.CLI.Showcase {
                 }
                 long length = new FileInfo(pathA).Length;
                 if (length != new FileInfo(pathB).Length) { return false; }
-                if (length == 0) { return true; }
                 if (length > remaining / 2) {
                     throw new InvalidDataException("Directory comparison exceeds the 64 MiB combined read limit.");
                 }
-                using var original = File.OpenRead(pathA);
-                using var updated = File.OpenRead(pathB);
+                using var original = RegularFile.Open(pathA);
+                using var updated = RegularFile.Open(pathB);
                 while (length > 0) {
                     token.ThrowIfCancellationRequested();
                     int chunk = (int)Math.Min(first.Length, length);

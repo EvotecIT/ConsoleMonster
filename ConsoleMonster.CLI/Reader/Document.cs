@@ -57,7 +57,7 @@ namespace ConsoleMonster.CLI.Reader {
 
         private IWidget ReadFile(string path, bool interactive = false) {
             if (_format == "markdown") { return MarkdownConsole.ParseFile(path, _options); }
-            using MemoryStream data = ReadBytes(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete));
+            using MemoryStream data = ReadBytes(RegularFile.Open(path, followLinks: true));
             return Decode(data, interactive);
         }
 

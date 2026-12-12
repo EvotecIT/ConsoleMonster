@@ -68,11 +68,10 @@ namespace ConsoleMonster.CLI.Applications {
             while (lines.ReadLine() is string line) { Add(items, line); }
         }
 
-        // Stdin can carry the list and stdout may be captured by another command. Ask on the
-        // controlling terminal in that case, keeping the data stream free of menus and styling.
+        // Stdin may carry the list. Only prompt on the controlling terminal when output is interactive.
         private static async Task<string?> ChooseLine(List<string> items, CancellationToken token) {
             const string unavailable = "Picking needs a terminal. Use --filter or --first in automation.";
-            if (Console.IsErrorRedirected || Terminal.GetCurrentProfile().IsContinuousIntegration || InteractiveOptions.Default.IsNonInteractive) {
+            if (Console.IsOutputRedirected || Console.IsErrorRedirected || Terminal.GetCurrentProfile().IsContinuousIntegration || InteractiveOptions.Default.IsNonInteractive) {
                 throw new InvalidOperationException(unavailable);
             }
             StreamReader? tty = null;

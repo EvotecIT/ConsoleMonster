@@ -142,7 +142,7 @@ namespace ConsoleMonster.Live.Tails {
             _decoder = null;
         }
 
-        private FileStream Open() => new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, BufferSize);
+        private FileStream Open() => RegularFile.Open(_path, true, FileShare.ReadWrite | FileShare.Delete, BufferSize);
 
         private void Reset() {
             _offset = 0;

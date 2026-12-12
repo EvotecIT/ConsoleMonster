@@ -63,7 +63,8 @@ namespace ConsoleMonster.Graphics {
         /// <param name="path">The local image selected by the document reader.</param>
         /// <returns>A widget that fits the available width.</returns>
         public static ConsoleImage LoadMarkdown(string path) {
-            RgbaImage image = RasterImageDecoder.Read(path);
+            using var stream = RegularFile.Open(path, followLinks: true);
+            RgbaImage image = RasterImageDecoder.Read(stream);
             double scale = Math.Min(1, 1024d / Math.Max(image.Width, image.Height));
             return new ConsoleImage(ImageSampler.Resize(image, (int)(image.Width * scale), (int)(image.Height * scale)), Path.GetFileName(path));
         }

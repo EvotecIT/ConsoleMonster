@@ -81,7 +81,7 @@ namespace ConsoleMonster.CLI.Applications {
                         MustExist = name != "edit", Kind = name == "diff" ? PathKind.Any : PathKind.File, ShowSummary = false
                     };
                     if (!path.TryShow(out string value, cancellationToken: token)) { break; }
-                    args.Add(Path.GetFullPath(value));
+                    args.Add(Path.GetFullPath(path.Resolve(value)));
                 }
                 if (args.Count != expectedCount) { continue; }
                 int code = await app.RunAsync(args, token).ConfigureAwait(false);

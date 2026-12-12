@@ -124,6 +124,7 @@ namespace ConsoleMonster.CLI.Prompt {
             App.ErrorOutput = new WriterTarget(error);
             App.ExceptionHandler = (problem, context) => {
                 error.Write("cmon: " + CmonApp.Diagnostic(problem.Message) + "\n");
+                error.Flush();
                 if (context.Command == Prompt) { output.Write(Fallback(context.ParseResult)); }
                 return ExitCode.Failure;
             };

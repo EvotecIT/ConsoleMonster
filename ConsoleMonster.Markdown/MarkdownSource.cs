@@ -20,7 +20,7 @@ namespace ConsoleMonster.Markdown {
 
         internal static string Read(string path, int limit) {
             if (limit <= 0) { throw new ArgumentOutOfRangeException(nameof(limit)); }
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+            using var stream = RegularFile.Open(path, followLinks: true);
             if (stream.Length > limit) { throw new InvalidDataException(MarkdownMessages.Get("TooLarge")); }
             // The reported length is only a fast rejection. A growing or virtual file can return more bytes.
             using var data = new MemoryStream();

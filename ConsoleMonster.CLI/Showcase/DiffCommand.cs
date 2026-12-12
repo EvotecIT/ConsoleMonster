@@ -70,6 +70,9 @@ namespace ConsoleMonster.CLI.Showcase {
             foreach (string part in parents) {
                 attributes = File.GetAttributes(part);
                 if ((attributes & FileAttributes.ReparsePoint) != 0) {
+                    // macOS exposes its standard temporary directories via these root aliases.
+                    if (OperatingSystem.IsMacOS() && part != location.FullName && part is "/var" or "/tmp" or "/etc" &&
+                        new DirectoryInfo(part).ResolveLinkTarget(false)?.FullName == "/private" + part) { continue; }
                     throw new IOException("Cannot compare through a link: " + part);
                 }
             }
@@ -80,12 +83,14 @@ namespace ConsoleMonster.CLI.Showcase {
             const int maximum = 256 * 1024;
             long length = new FileInfo(path).Length;
             if (length > maximum) { throw new InvalidDataException("Text files must be at most 256 KiB: " + path); }
-            if (length == 0) { return string.Empty; }
-            using var stream = File.OpenRead(path);
-            byte[] data = new byte[(int)length];
-            stream.ReadExactly(data);
-            if (stream.ReadByte() != -1) { throw new IOException("File changed during comparison: " + path); }
-            ReadOnlySpan<byte> bytes = data;
+            using var stream = RegularFile.Open(path);
+            // Virtual files can report length zero while supplying real text.
+            byte[] data = new byte[length == 0 ? maximum + 1 : (int)length];
+            int countRead = stream.ReadAtLeast(data, data.Length, throwOnEndOfStream: false);
+            if (countRead > maximum || (length != 0 && countRead != length) || stream.ReadByte() != -1) {
+                throw new IOException("File changed or exceeded 256 KiB during comparison: " + path);
+            }
+            ReadOnlySpan<byte> bytes = data.AsSpan(0, countRead);
             if (bytes.StartsWith(Encoding.UTF8.Preamble)) { bytes = bytes[Encoding.UTF8.Preamble.Length..]; }
             string text;
             try {
