@@ -48,7 +48,7 @@ Show-Console -View Markdown -Path ./README.md -TableOfContents -Images -NoPager
 
 Download the [sample chart](/examples/images/requests-chart.png) and save it under `images` beside the README. Add this Markdown on its own between blank lines. The reader draws the chart with coloured cells in a supported terminal and shows a text placeholder when redirected. Without `-Images` it keeps the original label. It never downloads a remote image.
 
-```markdown
+```text
 ![Requests per minute](images/requests-chart.png)
 ```
 
@@ -58,13 +58,13 @@ A Mermaid flowchart in a fenced block with the language `mermaid` draws directly
 
 Add a link in the README and save a second document in the `guides` subfolder.
 
-```markdown
+```text
 [Install](guides/install.md)
 ```
 
 Open the README with `-Path` and leave paging enabled. In the interactive document viewer, select the link with `]` and press Enter. Use Alt+Left to return. The reader resolves these links from the document's folder and keeps navigation to `.md` and `.markdown` files under the original folder.
 
-HTTP, HTTPS and email links can use terminal hyperlinks. Other destinations stay visible as text outside the viewer. The default file limit is 4 MiB. The reader tries up to 16 local images per document, with a limit of 8 MiB per image.
+HTTP, HTTPS and email links can use terminal hyperlinks. Other destinations stay visible as text outside the viewer. The default file limit is 4 MiB. A full Markdown frame can contain up to 4,194,304 cells. If a long file exceeds that limit, pass a smaller section with `-Content`. The reader tries up to 16 local images per document, with a limit of 8 MiB per image.
 
 ## 5. Preview from another shell
 
