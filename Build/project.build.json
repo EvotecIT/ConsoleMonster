@@ -8,6 +8,7 @@
     "ConsoleMonster.Markdown": "3.2.X",
     "ConsoleMonster.Commands": "3.2.X",
     "ConsoleMonster.Cmon": "3.2.X",
+    "ConsoleMonster.View": "3.2.X",
     "ConsoleMonster.Extensions.Logging": "3.2.X",
     "ConsoleMonster.Extensions.Serilog": "3.2.X",
     "ConsoleMonster.Extensions.NLog": "3.2.X",

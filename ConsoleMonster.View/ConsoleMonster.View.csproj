@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>cmon-view</AssemblyName>
+    <RootNamespace>ConsoleMonster.View</RootNamespace>
+    <VersionPrefix>3.2.1</VersionPrefix>
+    <PackageVersion>3.2.1</PackageVersion>
+    <IsPackable>true</IsPackable>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>cmon-view</ToolCommandName>
+    <RollForward>Major</RollForward>
+    <PackageId>ConsoleMonster.View</PackageId>
+    <Title>cmon-view</Title>
+    <Description>Read Markdown, Mermaid diagrams, JSON and source files in the terminal with ConsoleMonster.</Description>
+    <PackageTags>terminal;viewer;markdown;mermaid;consolemonster;dotnet-tool</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <RepositoryUrl>https://github.com/EvotecIT/ConsoleMonster</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://consolemonster.dev/</PackageProjectUrl>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ConsoleMonster.Commands\ConsoleMonster.Commands.csproj" />
+    <ProjectReference Include="..\ConsoleMonster.Markdown\ConsoleMonster.Markdown.csproj" />
+    <ProjectReference Include="..\ConsoleMonster.Graphics\ConsoleMonster.Graphics.csproj" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <None Include="..\Website\static\site\icon-192.png" Pack="true" PackagePath="\icon.png" Visible="false" />
+  </ItemGroup>
+</Project>

@@ -45,6 +45,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ConsoleMonster.Commands", "
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ConsoleMonster.Cmon", "ConsoleMonster.Cmon\ConsoleMonster.Cmon.csproj", "{69475173-6C29-41CD-BADB-65609B89BEC7}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ConsoleMonster.View", "ConsoleMonster.View\ConsoleMonster.View.csproj", "{7E3D18E3-FBC1-4044-B271-74BAE3F8AC11}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -295,6 +297,18 @@ Global
 		{69475173-6C29-41CD-BADB-65609B89BEC7}.Release|x64.Build.0 = Release|Any CPU
 		{69475173-6C29-41CD-BADB-65609B89BEC7}.Release|x86.ActiveCfg = Release|Any CPU
 		{69475173-6C29-41CD-BADB-65609B89BEC7}.Release|x86.Build.0 = Release|Any CPU
+		{7E3D18E3-FBC1-4044-B271-74BAE3F8AC11}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7E3D18E3-FBC1-4044-B271-74BAE3F8AC11}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7E3D18E3-FBC1-4044-B271-74BAE3F8AC11}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{7E3D18E3-FBC1-4044-B271-74BAE3F8AC11}.Debug|x64.Build.0 = Debug|Any CPU
+		{7E3D18E3-FBC1-4044-B271-74BAE3F8AC11}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{7E3D18E3-FBC1-4044-B271-74BAE3F8AC11}.Debug|x86.Build.0 = Debug|Any CPU
+		{7E3D18E3-FBC1-4044-B271-74BAE3F8AC11}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7E3D18E3-FBC1-4044-B271-74BAE3F8AC11}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7E3D18E3-FBC1-4044-B271-74BAE3F8AC11}.Release|x64.ActiveCfg = Release|Any CPU
+		{7E3D18E3-FBC1-4044-B271-74BAE3F8AC11}.Release|x64.Build.0 = Release|Any CPU
+		{7E3D18E3-FBC1-4044-B271-74BAE3F8AC11}.Release|x86.ActiveCfg = Release|Any CPU
+		{7E3D18E3-FBC1-4044-B271-74BAE3F8AC11}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
