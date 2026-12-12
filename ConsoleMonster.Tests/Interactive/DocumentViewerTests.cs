@@ -165,6 +165,23 @@ namespace ConsoleMonster.Tests.Interactive {
             Assert.Equal(CurrentMatchRow(DrawFrame(view)), CurrentMatchRow(DrawFrame(view)));
         }
         [Fact]
+        public void RelativeDocumentLinksOpenTheRequestedSectionAndBackReturnsToTheOrigin() {
+            var start = new MarkdownView().Heading(RichText.Plain("Start"))
+                .Paragraph(new RichTextBuilder().AppendLink("Read the manual", "./guide.md#install").Build());
+            start.OpenDocument = path => path == "./guide.md" ? Guide() : null;
+            DocumentView view = View(start);
+            Assert.Contains("Read the manual", Draw(view));
+            Type(view, "]");
+            Draw(view);
+            Press(view, ConsoleKey.Enter);
+            Assert.Equal("Guide › Install", Pinned(Draw(view)).Trim());
+            Press(view, ConsoleKey.LeftArrow, KeyModifiers.Alt);
+            Assert.Contains("Read the manual", Draw(view));
+            Press(view, ConsoleKey.RightArrow, KeyModifiers.Alt);
+            Assert.Contains("install line", Draw(view));
+        }
+
+        [Fact]
         public void AnchorLinksAreFoundFollowedAndRetracedWithBackAndForward() {
             DocumentView view = View(Guide());
             Draw(view);
@@ -290,6 +307,22 @@ namespace ConsoleMonster.Tests.Interactive {
             int at = rows[0].IndexOf(" Logging", StringComparison.Ordinal);
             Assert.Equal(1, at);
             Assert.Equal("=========", rows[1].Substring(at, 9));
+        }
+
+        [Fact]
+        public void NamedTabOpensAnotherDocumentAndReportsItsSectionBeforeRedraw() {
+            var start = new MarkdownView().Heading(RichText.Plain("Start"))
+                .Paragraph(new RichTextBuilder().AppendLink("Read the manual", "guide.md").Build());
+            start.OpenDocument = path => path == "guide.md" ? Guide() : null;
+            var viewer = new DocumentViewer("manual", new[] { new DocumentViewerPart("Overview", start) }) { Height = 14 };
+            using var app = new AppController(new Rows(viewer), new AppState(), Context, 60);
+            app.PrepareFrame(100, 24);
+            app.Refresh(null);
+            app.Handle(InputEvent.Character(']'), true);
+            app.PrepareFrame(100, 24);
+            app.Handle(InputEvent.Press(ConsoleKey.Enter), true);
+            Assert.Equal("Guide", viewer.SectionTitle);
+            Assert.Contains("Read this first.", app.PrepareFrame(100, 24).ToPlainText());
         }
 
         [Fact]

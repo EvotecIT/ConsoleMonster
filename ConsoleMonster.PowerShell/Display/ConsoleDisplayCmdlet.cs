@@ -99,6 +99,12 @@ namespace ConsoleMonster.PowerShell {
         public virtual int MaxInner { get; set; } = 4;
         /// <summary><para type="description">Suppresses default-on source excerpts in error views.</para></summary>
         public virtual SwitchParameter NoSource { get; set; }
+        /// <summary><para type="description">Prepend a static heading outline to Markdown.</para></summary>
+        public virtual SwitchParameter TableOfContents { get; set; }
+
+        /// <summary><para type="description">Render local standalone images under the Markdown file's directory. Requires Path.</para></summary>
+        public virtual SwitchParameter Images { get; set; }
+
         /// <summary><para type="description">Disables default-on Markdown paging.</para></summary>
         public virtual SwitchParameter NoPager { get; set; }
         /// <inheritdoc />
@@ -109,17 +115,21 @@ namespace ConsoleMonster.PowerShell {
         }
         /// <inheritdoc />
         protected override void EndProcessing() {
+            IWidget? document = null;
             if (Path != null) {
                 string path = SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path, out ProviderInfo provider, out PSDriveInfo _);
                 if (!string.Equals(provider.Name, "FileSystem", StringComparison.OrdinalIgnoreCase)) { throw new PSArgumentException("Path must name a FileSystem path."); }
-                _items.Add(PSObject.AsPSObject(File.ReadAllText(path)));
+                if (RequestedView.Equals("Markdown", StringComparison.OrdinalIgnoreCase)) {
+                    document = MarkdownExportBridge.ParseFile(path, TableOfContents, Images, out string text);
+                    _items.Add(PSObject.AsPSObject(text));
+                } else { _items.Add(PSObject.AsPSObject(File.ReadAllText(path))); }
             }
             if (Content != null) {
                 foreach (object item in PSItems.Items(Content)) { _items.Add(PSObject.AsPSObject(item)); }
             }
             string view = RequestedView;
             if (_items.Count == 0) { return; }
-            IWidget? widget = BuildView(view, _items);
+            IWidget? widget = document ?? BuildView(view, _items);
             if (widget == null) { return; }
             if (AsWidget.IsPresent) { WriteObject(Culture == null ? widget : (IWidget)new CultureScope(widget, Culture)); return; }
             using (var stop = new CancellationTokenSource()) {

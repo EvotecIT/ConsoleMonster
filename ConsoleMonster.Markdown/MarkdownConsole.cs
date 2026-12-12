@@ -17,7 +17,34 @@ namespace ConsoleMonster.Markdown {
         /// <returns>A view that can be written, composed, exported or passed to <see cref="WidgetPager"/>.</returns>
         /// <exception cref="ArgumentNullException">The source is null.</exception>
         /// <remarks>Raw HTML stays literal. Images become labelled links; destinations are never fetched. Leading YAML front matter is metadata and is not displayed.</remarks>
-        public static MarkdownView Parse(string content) {
+        public static MarkdownView Parse(string content) => Parse(content, new MarkdownRenderOptions());
+
+        /// <summary>Parses in-memory Markdown. Without a file origin, relative destinations remain text.</summary>
+        public static MarkdownView Parse(string content, MarkdownRenderOptions options) =>
+            ParseSource(content, options ?? throw new ArgumentNullException(nameof(options)), null);
+
+        /// <summary>Reads a document and retains its origin for relative links and optional local images.</summary>
+        public static MarkdownView ParseFile(string path, MarkdownRenderOptions? options = null) =>
+            ParseFile(path, out _, options);
+
+        /// <summary>Reads a document once and also returns the original text for pipeline pass-through.</summary>
+        public static MarkdownView ParseFile(string path, out string content, MarkdownRenderOptions? options = null) {
+            options ??= new MarkdownRenderOptions();
+            var settings = new MarkdownRenderOptions {
+                MaxFileBytes = options.MaxFileBytes, LocalImage = options.LocalImage, TableOfContents = options.TableOfContents
+            };
+            string fullPath = System.IO.Path.GetFullPath(path);
+            content = MarkdownSource.Read(fullPath, settings.MaxFileBytes);
+            return ParseSource(content, settings, new MarkdownSource(fullPath, settings));
+        }
+
+        /// <summary>Displays a local document with the shared interactive pager where available.</summary>
+        public static void ShowFile(string path, MarkdownRenderOptions? options = null, bool paging = true, CancellationToken cancellationToken = default) {
+            cancellationToken.ThrowIfCancellationRequested();
+            Write(ParseFile(path, options), paging, cancellationToken);
+        }
+
+        internal static MarkdownView ParseSource(string content, MarkdownRenderOptions settings, MarkdownSource? source) {
             if (content == null) { throw new ArgumentNullException(nameof(content)); }
             MarkdownLoadOptions options = MarkdownLoadOptions.CreateCommonMarkProfile();
             options.Tables = true;
@@ -32,7 +59,7 @@ namespace ConsoleMonster.Markdown {
             options.DisallowFileUrls = false;
             options.RestrictUrlSchemes = false;
             using MarkdownDocument document = MarkdownDocument.Parse(content, options);
-            return ConvertBlocks(document.Blocks);
+            return ConvertBlocks(document.Blocks, source, settings.TableOfContents);
         }
 
         /// <summary>Parses Markdown source and adds its semantic blocks to a content builder.</summary>
@@ -47,22 +74,39 @@ namespace ConsoleMonster.Markdown {
         /// <param name="cancellationToken">Cancels paging and restores the terminal before control returns.</param>
         /// <remarks>Uses the current Terminal target, profile and theme. Redirected and non-interactive output is complete static text.</remarks>
         public static void Show(string content, bool paging = true, CancellationToken cancellationToken = default) {
-            MarkdownView view = Parse(content);
+            Write(Parse(content), paging, cancellationToken);
+        }
+
+        private static void Write(MarkdownView view, bool paging, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             if (!paging || !WidgetPager.TryShow(view, MarkdownMessages.Get("Title"), cancellationToken: cancellationToken)) {
                 Terminal.Write(view);
             }
         }
 
-        private static MarkdownView ConvertBlocks(IEnumerable<IMarkdownBlock> blocks) {
+        private static MarkdownView ConvertBlocks(IEnumerable<IMarkdownBlock> blocks, MarkdownSource? source, bool contents = false) {
             MarkdownView view = new MarkdownView();
+            if (source != null) { view.OpenDocument = source.Open; }
+            if (contents) {
+                var outline = new RichTextBuilder();
+                bool any = false;
+                foreach (HeadingBlock heading in blocks.OfType<HeadingBlock>()) {
+                    if (!any) { outline.Append(MarkdownMessages.Get("Contents"), new RichStyle(ThemeToken.Accent, decoration: TextDecoration.Bold)); }
+                    any = true;
+                    outline.Append("\n" + new string(' ', (heading.Level - 1) * 2) + "- " + MarkdownInlines.Read(heading.Inlines).PlainText);
+                }
+                if (any) { view.Paragraph(outline.Build()); }
+            }
             foreach (IMarkdownBlock block in blocks) {
                 switch (block) {
                     case HeadingBlock heading:
                         view.Heading(MarkdownInlines.Read(heading.Inlines), heading.Level);
                         break;
                     case ParagraphBlock paragraph:
-                        view.Paragraph(MarkdownInlines.Read(paragraph.Inlines));
+                        if (source != null && paragraph.Inlines.Nodes.Count == 1 && paragraph.Inlines.Nodes[0] is ImageInline image &&
+                            source.Image(image.Src) is IWidget picture) {
+                            view.Block(picture);
+                        } else { view.Paragraph(MarkdownInlines.Read(paragraph.Inlines)); }
                         break;
                     case CodeBlock code:
                         // With Graphics registered a Mermaid fence draws as a diagram; otherwise it stays readable source.
@@ -70,16 +114,16 @@ namespace ConsoleMonster.Markdown {
                         if (diagram != null) view.Block(diagram); else view.Code(code.Content, code.Language);
                         break;
                     case QuoteBlock quote:
-                        view.Quote(ConvertBlocks(quote.ChildBlocks));
+                        view.Quote(ConvertBlocks(quote.ChildBlocks, source));
                         break;
                     case CalloutBlock callout:
-                        AddCallout(view, callout);
+                        AddCallout(view, callout, source);
                         break;
                     case OrderedListBlock ordered:
-                        AddList(view, ordered.Items, ordered.Start);
+                        AddList(view, ordered.Items, ordered.Start, source);
                         break;
                     case UnorderedListBlock unordered:
-                        AddList(view, unordered.Items, null);
+                        AddList(view, unordered.Items, null, source);
                         break;
                     case TableBlock table:
                         AddTable(view, table);
@@ -100,11 +144,11 @@ namespace ConsoleMonster.Markdown {
             return view;
         }
 
-        private static void AddList(MarkdownView view, List<ListItem> items, int? start) =>
-            view.List(items.Select(item => ConvertBlocks(item.ChildBlocks)).ToList(),
+        private static void AddList(MarkdownView view, List<ListItem> items, int? start, MarkdownSource? source) =>
+            view.List(items.Select(item => ConvertBlocks(item.ChildBlocks, source)).ToList(),
                 items.Select(item => item.IsTask ? item.Checked : (bool?)null).ToList(), start, !items.Any(item => item.ForceLoose));
 
-        private static void AddCallout(MarkdownView view, CalloutBlock callout) {
+        private static void AddCallout(MarkdownView view, CalloutBlock callout, MarkdownSource? source) {
             string kind = (callout.Kind ?? string.Empty).Trim().ToLowerInvariant();
             ThemeToken role = kind switch {
                 "important" => ThemeToken.Accent,
@@ -116,7 +160,7 @@ namespace ConsoleMonster.Markdown {
             RichText title = callout.TitleInlines != null && !string.IsNullOrWhiteSpace(callout.Title)
                 ? MarkdownInlines.Read(callout.TitleInlines)
                 : RichText.Plain(Label(kind));
-            view.AddCallout(ConvertBlocks(callout.ChildBlocks), title, role);
+            view.AddCallout(ConvertBlocks(callout.ChildBlocks, source), title, role);
         }
 
         // GitHub's five alert kinds have localised titles; any other kind keeps its own word.

@@ -38,9 +38,14 @@ namespace ConsoleMonster.Interactive {
 
         private static DocumentModel? FromMarkdown(MarkdownView markdown, string title) {
             IReadOnlyList<MarkdownView.HeadingEntry> headings = markdown.Headings;
-            if (headings.Count == 0) { return null; }
+            if (headings.Count == 0) {
+                if (markdown.OpenDocument == null) { return null; }
+                DocumentModel plain = Plain(markdown, title);
+                plain.Parts[0].OpenDocument = markdown.OpenDocument;
+                return plain;
+            }
             IReadOnlyList<IWidget> blocks = markdown.Children;
-            DocumentPart part = new DocumentPart(title);
+            DocumentPart part = new DocumentPart(title) { OpenDocument = markdown.OpenDocument };
             Slugs slugs = new Slugs();
             if (headings[0].Block > 0) { part.Sections.Add(new DocumentSection(string.Empty, 0, string.Empty, Body(blocks, 0, headings[0].Block))); }
             for (int i = 0; i < headings.Count; i++) {
@@ -103,6 +108,8 @@ namespace ConsoleMonster.Interactive {
         internal DocumentPart(string title) { Title = title ?? string.Empty; }
 
         internal string Title { get; }
+
+        internal Func<string, MarkdownView?>? OpenDocument { get; set; }
 
         internal List<DocumentSection> Sections { get; } = new List<DocumentSection>();
     }

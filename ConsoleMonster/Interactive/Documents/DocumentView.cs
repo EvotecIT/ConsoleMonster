@@ -510,13 +510,22 @@ namespace ConsoleMonster.Interactive {
                 for (int p = 0; p < _page.Model.Parts.Count; p++) {
                     if (p != active && FollowAnchor(p, anchor)) { return; }
                 }
-            } else if (target.StartsWith(DocumentModel.HelpScheme, StringComparison.Ordinal) && _open != null) {
-                string name = target.Substring(DocumentModel.HelpScheme.Length);
-                IWidget? content = _open(name);
+            } else if (DocumentLink.IsInternal(target)) {
+                bool document = target.StartsWith(DocumentLinks.DocumentScheme, StringComparison.Ordinal);
+                string name = target.Substring(document ? DocumentLinks.DocumentScheme.Length : DocumentModel.HelpScheme.Length);
+                int hash = document ? name.IndexOf('#') : -1;
+                string anchor = hash < 0 ? string.Empty : name.Substring(hash + 1);
+                if (hash >= 0) { name = name.Substring(0, hash); }
+                IWidget? content = document ? Part.OpenDocument?.Invoke(name) : _open?.Invoke(name);
                 if (content != null && LastFrame != null) {
                     Remember();
                     DocumentModel model = DocumentModel.From(content, name, LastFrame.Context, true) ?? DocumentModel.Plain(content, name);
+                    _page.Invalidate();
                     _page = new Page(name, model, context => DocumentModel.From(content, name, context, true));
+                    _jumped = -1;
+                    _outlinePart = null;
+                    _page.Refresh(LastFrame.Context);
+                    if (anchor.Length > 0) { FollowAnchor(0, anchor, false); }
                     _followed = -1;
                     _focus = Pane.Document;
                     if (_find.Active) { _find.Close(false); }
@@ -527,11 +536,11 @@ namespace ConsoleMonster.Interactive {
             ShowToast(new Toast(PromptLabels.Format(Labels.LinkUnavailable, target), StatusKind.Warn));
         }
 
-        private bool FollowAnchor(int part, string anchor) {
+        private bool FollowAnchor(int part, string anchor, bool remember = true) {
             int section = _page.Model.Parts[part].Sections.FindIndex(candidate => candidate.Level > 0
                 && string.Equals(candidate.Anchor, anchor, StringComparison.OrdinalIgnoreCase));
             if (section < 0) { return false; }
-            JumpTo(part, section, true, true);
+            JumpTo(part, section, true, remember);
             return true;
         }
 
@@ -548,6 +557,7 @@ namespace ConsoleMonster.Interactive {
 
         private void Go(Location place) {
             SaveReadingPosition();
+            _page.Invalidate();
             _page = place.Page;
             _page.Part = place.Part;
             State.Top = place.Top;

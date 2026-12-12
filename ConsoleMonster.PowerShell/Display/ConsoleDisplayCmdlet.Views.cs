@@ -25,7 +25,10 @@ namespace ConsoleMonster.PowerShell {
                 case "code": specific = "Path Language LineNumbers FirstLine SourceLines FunctionName IncludeHelp IndentationGuides MaxLines Highlight Wrap NoTitle"; break;
                 case "json": specific = "Path Depth LineNumbers FirstLine MaxLines Highlight Wrap NoTitle"; break;
                 case "error": specific = "ShowFrameworkFrames MaxFrames NoStack ErrorLayout MaxInner NoSource"; break;
-                case "markdown": specific = "Path NoPager"; break;
+                case "markdown":
+                    if (Images && Path == null) { throw new PSArgumentException("Images requires a Markdown Path."); }
+                    specific = "Path NoPager TableOfContents Images";
+                    break;
                 default: throw new PSArgumentException("Unknown View '" + view + "'.");
             }
             var allowed = new HashSet<string>((common + " " + specific).Split(' '), StringComparer.OrdinalIgnoreCase);
@@ -44,7 +47,7 @@ namespace ConsoleMonster.PowerShell {
                 case "tree": return BuildTreeView(items);
                 case "code": case "json": return BuildCodeView(items, view.Equals("Json", StringComparison.OrdinalIgnoreCase));
                 case "error": return BuildErrorView(items);
-                case "markdown": return MarkdownExportBridge.Parse(string.Join("\n", items.Select(PSText.PlainText)));
+                case "markdown": return MarkdownExportBridge.Parse(string.Join("\n", items.Select(PSText.PlainText)), TableOfContents);
                 default:
                     // `catch { $_ | Show-Console }` means the error, not the ErrorRecord's object graph.
                     if (items.Count > 0 && items.All(item => PSText.Unwrap(item) is ErrorRecord || PSText.Unwrap(item) is Exception)) { return BuildErrorView(items); }

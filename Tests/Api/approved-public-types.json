@@ -1074,6 +1074,7 @@
     "ConsoleMonster.Markdown.MarkdownConsole",
     "ConsoleMonster.Markdown.MarkdownExporter",
     "ConsoleMonster.Markdown.MarkdownFrameExportProvider",
+    "ConsoleMonster.Markdown.MarkdownRenderOptions",
     "ConsoleMonster.Markdown.MarkdownViewProvider"
   ],
   "ConsoleMonster.Graphics": [

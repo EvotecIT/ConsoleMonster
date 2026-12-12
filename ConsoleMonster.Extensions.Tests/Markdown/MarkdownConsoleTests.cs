@@ -146,7 +146,7 @@ namespace ConsoleMonster.Extensions.Tests.Markdown {
 
         [Fact]
         public void UnsafeLinks_StayVisibleWithoutControlSequences() {
-            foreach (string address in new[] { "javascript:alert(1)", "data:text/html,hello" }) {
+            foreach (string address in new[] { "javascript:alert(1)", "data:text/html,hello", "file:///C:/notes.md", "ftp://example.org/doc", "./guide.md", "guide.md" }) {
                 CellBuffer frame = Render("[open](" + address + ")", links: true);
                 Assert.Contains("open", frame.ToPlainText());
                 for (int y = 0; y < frame.Height; y++) {
@@ -154,6 +154,46 @@ namespace ConsoleMonster.Extensions.Tests.Markdown {
                 }
                 Assert.DoesNotContain('\u001b', frame.ToPlainText());
             }
+        }
+
+        [Fact]
+        public void FileReaderKeepsTheOriginalRootAcrossLinksAndLoadsOnlyRequestedLocalImages() {
+            string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            string docs = Directory.CreateDirectory(Path.Combine(root, "docs")).FullName;
+            try {
+                string index = Path.Combine(root, "index.md");
+                File.WriteAllText(index, "# Start\n\n## Setup\n\n[Next](docs/guide.md)");
+                File.WriteAllText(Path.Combine(docs, "guide.md"), "# Guide\n\n![map](../a%20b.png)\n\n![remote](https://example.org/a.png)");
+                string image = Path.Combine(root, "a b.png");
+                File.WriteAllText(image, "image fixture");
+                string? loaded = null;
+                var options = new MarkdownRenderOptions {
+                    TableOfContents = true,
+                    LocalImage = path => { Assert.Null(loaded); loaded = path; return new MarkdownView().Paragraph(RichText.Plain("Local preview")); }
+                };
+                MarkdownView first = MarkdownConsole.ParseFile(index, out string text, options);
+                Assert.Equal(File.ReadAllText(index), text);
+                string RenderView(MarkdownView view) => FrameComposer.RenderBlock(view, 60,
+                    new RenderContext(TerminalProfile.Fixed(60, 30, ColorDepth.TrueColor, GlyphTier.Full), Theme.Dark)).ToPlainText();
+                Assert.Contains("- Setup", RenderView(first));
+                Assert.Null(loaded);
+                MarkdownView next = Assert.IsType<MarkdownView>(first.OpenDocument!("docs/guide.md"));
+                Assert.Equal(image, loaded);
+                Assert.Contains("Local preview", RenderView(next));
+                Assert.Contains("https://example.org/a.png", RenderView(next));
+                Assert.NotNull(next.OpenDocument!("../index.md"));
+                Assert.Null(next.OpenDocument(index));
+                Assert.Null(next.OpenDocument("../a b.png"));
+                Assert.Null(next.OpenDocument("../missing.md"));
+                Assert.Throws<InvalidDataException>(() => MarkdownConsole.ParseFile(index, new MarkdownRenderOptions { MaxFileBytes = 2 }));
+            } finally { Directory.Delete(root, true); }
+        }
+
+        [Fact]
+        public void DenseFrameLimitRejectsManyShortLinesBeforeAllocatingTheFrame() {
+            MarkdownView view = MarkdownConsole.Parse("~~~\n" + new string('\n', 9000) + "last\n~~~");
+            var context = new RenderContext(TerminalProfile.Fixed(500, 30, ColorDepth.None, GlyphTier.Ascii), Theme.Dark);
+            Assert.Throws<InvalidDataException>(() => view.Measure(new Constraints(500), context));
         }
 
         [Fact]

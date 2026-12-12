@@ -20,6 +20,10 @@ namespace ConsoleMonster.Widgets {
         private readonly List<IWidget> _blocks = new List<IWidget>();
         private readonly List<HeadingEntry> _headings = new List<HeadingEntry>();
 
+        /// <summary>Resolves relative Markdown links in the interactive viewer. Returning null leaves the current document open.</summary>
+        [PowerForge.Fluent.NoFluent]
+        public Func<string, MarkdownView?>? OpenDocument { get; set; }
+
         /// <summary>The rendered blocks, in document order.</summary>
         public IReadOnlyList<IWidget> Children => _blocks.AsReadOnly();
 
@@ -150,7 +154,20 @@ namespace ConsoleMonster.Widgets {
         }
 
         /// <inheritdoc />
-        public Size Measure(Constraints constraints, RenderContext context) => Layout().Measure(constraints, context);
+        public Size Measure(Constraints constraints, RenderContext context) {
+            Size size = Layout().Measure(constraints, context);
+            if (constraints.IsHeightUnbounded && constraints.MaxWidth != Constraints.Unbounded) {
+                CheckSize(constraints.MaxWidth, size.Height);
+            }
+            return size;
+        }
+
+        // A small source can contain many short lines. Bound the dense frame before allocating cells.
+        internal static void CheckSize(int width, long rows) {
+            if (width * rows > Terminal.MaxLineCells) {
+                throw new System.IO.InvalidDataException("This Markdown layout exceeds 4,194,304 cells. Read a smaller section.");
+            }
+        }
 
         /// <inheritdoc />
         public void Render(Region region, RenderContext context) => Layout().Render(region, context);
