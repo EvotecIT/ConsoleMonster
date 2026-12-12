@@ -12,8 +12,9 @@ namespace ConsoleMonster.Live {
         // Topology, cell-capacity operations and high-level batches share this gate; other raw events remain lock-free.
         private readonly object _updateGate = new object();
         private Dictionary<string, ILiveTarget> _updateTargets = new Dictionary<string, ILiveTarget>(StringComparer.Ordinal);
-        private readonly Dictionary<RegionWidget, IWidget?> _updateContent = new Dictionary<RegionWidget, IWidget?>();
-        private readonly Dictionary<CellMap, int> _updateCellCounts = new Dictionary<CellMap, int>();
+        // A detached instance may return before its queue drains. Preserve its accepted state without rooting it.
+        private readonly ConditionalWeakTable<RegionWidget, StrongBox<IWidget?>> _updateContent = new ConditionalWeakTable<RegionWidget, StrongBox<IWidget?>>();
+        private readonly ConditionalWeakTable<CellMap, StrongBox<int>> _updateCellCounts = new ConditionalWeakTable<CellMap, StrongBox<int>>();
         private readonly ConditionalWeakTable<Phases, HashSet<string>> _updatePhaseKeys = new ConditionalWeakTable<Phases, HashSet<string>>();
         private readonly Dictionary<string, ILiveTarget> _additionalTargets = new Dictionary<string, ILiveTarget>(StringComparer.Ordinal);
         private bool _discovered;
@@ -23,7 +24,7 @@ namespace ConsoleMonster.Live {
                 if (!_updateTargets.TryGetValue(widgetId, out ILiveTarget? target)) {
                     throw new ConsoleUpdateException("ConsoleMonsterUnknownWidget", "Unknown WidgetId '" + widgetId + "'. Available targets: " + string.Join(", ", _updateTargets.Keys.OrderBy(x => x, StringComparer.Ordinal)) + ".");
                 }
-                int? count = target is CellMap cells ? _updateCellCounts.TryGetValue(cells, out int projected) ? projected : cells.Count : (int?)null;
+                int? count = target is CellMap cells ? ProjectedCount(cells) : (int?)null;
                 IReadOnlyList<LiveEvent> events = ConsoleUpdate.Events(target, update, count, target is Phases phases ? PhaseKeys(phases) : null);
                 foreach (LiveEvent item in events) { Post(item); }
             }
@@ -45,35 +46,39 @@ namespace ConsoleMonster.Live {
             }
         }
 
+        private int ProjectedCount(CellMap cells) => _updateCellCounts.TryGetValue(cells, out StrongBox<int>? projected) ? projected.Value : cells.Count;
+
+        private IWidget? ProjectedContent(RegionWidget region) => _updateContent.TryGetValue(region, out StrongBox<IWidget?>? projected) ? projected.Value : region.Content;
+
         // The accepted queue, rather than the render thread's current state, determines available cell capacity.
         private void ProjectCellCount(LiveEvent item) {
             if (!_updateTargets.TryGetValue(item.WidgetId, out ILiveTarget? target) || !(target is CellMap cells)) { return; }
-            int count = _updateCellCounts.TryGetValue(cells, out int projected) ? projected : cells.Count;
+            int count = ProjectedCount(cells);
             if (item.Operation == "count" && !double.IsNaN(item.Value) && item.Value > 0) { count = (int)Math.Min(CellMap.MaxItems, item.Value); }
             else if (item.Operation == "add" && count < CellMap.MaxItems) { count++; }
             else if (item.Operation == "set" && int.TryParse(item.Key, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) && index >= 0 && index < CellMap.MaxItems) { count = Math.Max(count, index + 1); }
-            _updateCellCounts[cells] = count;
+            _updateCellCounts.GetValue(cells, _ => new StrongBox<int>()).Value = count;
         }
 
         // Called only after admission succeeds, under the same gate as enqueue, so a rejected publication cannot alter validation.
         private void ProjectContent(LiveEvent item) {
             if (!_updateTargets.TryGetValue(item.WidgetId, out ILiveTarget? target) || !(target is RegionWidget region)) { return; }
-            _updateContent[region] = item.Operation == "clear" ? null : item.Payload as IWidget;
-            RebuildUpdateTargets();
+            IWidget? content = item.Operation == "clear" ? null : item.Payload as IWidget;
+            region.ValidateContent(content, ProjectedContent);
+            RebuildUpdateTargets(region, content);
+            _updateContent.GetValue(region, _ => new StrongBox<IWidget?>()).Value = content;
         }
 
         // Rebuilds the update lookup from the layout as accepted: the drawn tree with queued region content in place of
         // what the regions draw now, plus independently registered targets. Called under the update gate.
-        private void RebuildUpdateTargets() {
+        private void RebuildUpdateTargets(RegionWidget? replacing = null, IWidget? replacement = null) {
             var next = new Dictionary<string, ILiveTarget>(StringComparer.Ordinal);
-            var regions = new HashSet<RegionWidget>();
-            var visited = new HashSet<IWidget>();
+            var visited = new HashSet<IWidget>(Values.ValueShaper.ReferenceIdentity.Instance);
             void Visit(IWidget widget) {
                 if (!visited.Add(widget)) { return; }
                 if (widget is ILiveTarget live && live.WidgetId != "$log") { next[live.WidgetId] = live; }
                 if (widget is RegionWidget slot) {
-                    regions.Add(slot);
-                    IWidget? content = _updateContent.TryGetValue(slot, out IWidget? replacement) ? replacement : slot.Content;
+                    IWidget? content = ReferenceEquals(slot, replacing) ? replacement : ProjectedContent(slot);
                     if (content != null) { Visit(content); }
                 } else if (widget is IContainer container) {
                     foreach (IWidget child in container.Children) { Visit(child); }
@@ -84,12 +89,8 @@ namespace ConsoleMonster.Live {
                 if (additional.Value is IWidget widget) { Visit(widget); }
                 else { next[additional.Key] = additional.Value; }
             }
-            foreach (RegionWidget stale in _updateContent.Keys.Where(slot => !regions.Contains(slot)).ToArray()) { _updateContent.Remove(stale); }
-            _updateTargets = next;
-            var cells = new HashSet<CellMap>(next.Values.OfType<CellMap>());
-            foreach (CellMap stale in _updateCellCounts.Keys.Where(item => !cells.Contains(item)).ToArray()) { _updateCellCounts.Remove(stale); }
-            // Reattaching the same widget retains admitted keys; weak keys do not keep removed widgets alive.
             foreach (Phases current in next.Values.OfType<Phases>()) { PhaseKeys(current); }
+            _updateTargets = next;
         }
     }
 }

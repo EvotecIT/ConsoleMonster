@@ -21,6 +21,13 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Fact]
+        public async Task FirstRenderClockFailureCancelsTheSessionAndRestoresConsoleWriters() {
+            var result = await Run("render-clock");
+            Assert.True(result.Exit == 0, result.Error + result.Output);
+            Assert.Contains("CLOCK_FAILURE_RESTORED", result.Output);
+        }
+
+        [Fact]
         public async Task StopDuringWritePreparation_PrintsTheWholeFallbackExactlyOnceToNativeStdout() {
             var result = await Run("fallback");
             Assert.True(result.Exit == 0, result.Error + result.Output);

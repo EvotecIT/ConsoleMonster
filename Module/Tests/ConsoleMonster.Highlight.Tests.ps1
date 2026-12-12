@@ -185,7 +185,30 @@ function Get-Third { 3 }
         Get-Content -LiteralPath $retired[0].FullName -Raw | Should -Match 'two'
     }
 
-    It 'retires pages written before a paged export failed' {
+    It 'checks all numbered pages before publishing and replaces only unedited exports' {
+        $target = Join-Path $TestDrive 'report.txt'
+        $first = Join-Path $TestDrive 'report-001.txt'
+        $second = Join-Path $TestDrive 'report-002.txt'
+        $original = "before`nsecond" | Show-Console -View Code -AsWidget
+        $updated = "after`nrevised" | Show-Console -View Code -AsWidget
+        Set-Content -LiteralPath $second -Value 'unrelated'
+        { $original | Export-ConsoleFrame -LinesPerPage 1 -Path $target -ErrorAction Stop } | Should -Throw '*report-002.txt*'
+        Test-Path -LiteralPath $first | Should -BeFalse
+        Get-Content -LiteralPath $second | Should -BeExactly 'unrelated'
+
+        Move-Item -LiteralPath $second -Destination (Join-Path $TestDrive 'unrelated.txt')
+        $original | Export-ConsoleFrame -LinesPerPage 1 -Path $target
+        $updated | Export-ConsoleFrame -LinesPerPage 1 -Path $target
+        Get-Content -LiteralPath $first -Raw | Should -Match 'after'
+        Get-Content -LiteralPath $second -Raw | Should -Match 'revised'
+
+        Set-Content -LiteralPath $second -Value 'edited after export'
+        { $original | Export-ConsoleFrame -LinesPerPage 1 -Path $target -ErrorAction Stop } | Should -Throw '*report-002.txt*'
+        Get-Content -LiteralPath $first -Raw | Should -Match 'after'
+        Get-Content -LiteralPath $second | Should -BeExactly 'edited after export'
+    }
+
+    It 'stops before publishing if a directory blocks a page or the receipt' {
         $folder = (New-Item -ItemType Directory -Path (Join-Path $TestDrive 'partial-export')).FullName
         $target = Join-Path $folder 'partial.txt'
         $first = Join-Path $folder 'partial-001.txt'
@@ -193,13 +216,11 @@ function Get-Third { 3 }
         $null = New-Item -ItemType Directory -Path $blocked
         $code = "one`ntwo`nthree" | Show-Console -View Code -AsWidget
         { $code | Export-ConsoleFrame -LinesPerPage 1 -Path $target -ErrorAction Stop } | Should -Throw
-        Test-Path -LiteralPath $first | Should -BeTrue
-        $code | Export-ConsoleFrame -Path $target
         Test-Path -LiteralPath $first | Should -BeFalse
         Test-Path -LiteralPath $blocked -PathType Container | Should -BeTrue
 
+        Move-Item -LiteralPath $blocked -Destination (Join-Path $folder 'previous-block')
         $receipt = Join-Path (Join-Path $folder '.consolemonster-pages') 'partial.txt'
-        Move-Item -LiteralPath $receipt -Destination (Join-Path $folder 'previous-receipt')
         $null = New-Item -ItemType Directory -Path $receipt
         { $code | Export-ConsoleFrame -LinesPerPage 1 -Path $target -ErrorAction Stop } | Should -Throw
         Test-Path -LiteralPath $first | Should -BeFalse

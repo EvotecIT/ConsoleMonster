@@ -1,4 +1,5 @@
 using System;
+using ConsoleMonster.Layout;
 using ConsoleMonster.Live;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Widgets;
@@ -90,13 +91,38 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Fact]
+        public void RegionRejectsCyclesBeforePublicationButAllowsSharedChildren() {
+            var outer = new RegionWidget("outer");
+            var inner = new RegionWidget("inner");
+            Assert.Throws<ConsoleUpdateException>(() => inner.Set(inner));
+            using (var session = new LiveSession(outer)) {
+                session.Region("outer").Set(inner);
+                var error = Assert.Throws<ConsoleUpdateException>(() => session.Region("inner").Set(outer));
+                Assert.Equal("ConsoleMonsterRegionCycle", error.ErrorId);
+                Assert.Equal(1, session.EventsPosted);
+                var shared = new Rows().Add(TextBlock.Plain("shared"));
+                session.Region("inner").Set(new Rows().Add(shared).Add(shared));
+                session.Stop();
+                Assert.Equal(2, session.EventsApplied);
+                Assert.Equal(0, session.ApplyErrors);
+                Assert.Same(inner, outer.Content);
+            }
+        }
+
+        [Fact]
         public void PendingNestedRegionsCanBeAddressedAndTheirChildrenUpdatedInOrder() {
             var region = new RegionWidget("main");
             using (var session = new LiveSession(region)) {
-                session.Region("main").Set(new RegionWidget("nested"));
-                session.Region("nested").Set(new ProgressBar("Build", "build"));
+                var nested = new RegionWidget("nested");
+                var progress = new ProgressBar("Build", "build");
+                session.Region("main").Set(nested);
+                session.Region("nested").Set(progress);
+                session.Region("main").Clear();
+                session.Region("main").Set(nested);
                 ConsoleUpdate.Apply(session, "build", new WidgetUpdate { Value = 5 });
-                Assert.Equal(3, session.EventsPosted);
+                session.Stop();
+                Assert.Equal(5, session.EventsApplied);
+                Assert.Equal(5, progress.Value);
             }
         }
 

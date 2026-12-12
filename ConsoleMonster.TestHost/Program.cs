@@ -49,6 +49,7 @@ namespace ConsoleMonster.TestHost {
                     case "detect-mode-child": return DetectionModeChild();
                     case "host": return LaunchHidden(args.Skip(1));
                     case "native-modes": return NativeModes(args[1], args[2]);
+                    case "render-clock": RenderClockFailure(); break;
                     case "summary-locks": RenderLockOrder(true); break;
                     case "frame-locks": RenderLockOrder(false); break;
                     case "unix-input-probe": return UnixInputProbe.Run(args[1]);
@@ -94,6 +95,28 @@ namespace ConsoleMonster.TestHost {
                 get { Interlocked.Increment(ref Reads); return base.DateTimeFormat; }
                 set { base.DateTimeFormat = value; }
             }
+        }
+
+        private static void RenderClockFailure() {
+            Thread caller = Thread.CurrentThread;
+            var failure = new InvalidOperationException("The render clock failed.");
+            TextWriter originalOut = Console.Out;
+            TextWriter originalError = Console.Error;
+            using (var session = new LiveSession(TextBlock.Plain("work"), new LiveSessionOptions {
+                Profile = TerminalProfile.Fixed(60, 12, ColorDepth.None, mode: OutputMode.Stream),
+                CaptureConsole = true, HandleCancelKey = false, PrintFinalState = false,
+                Clock = () => Thread.CurrentThread == caller ? TimeSpan.Zero : throw failure
+            })) {
+                session.Start();
+                if (!session.Cancellation.WaitHandle.WaitOne(TimeSpan.FromSeconds(15))) {
+                    throw new TimeoutException("The render clock failure did not cancel the session.");
+                }
+                if (!ReferenceEquals(failure, session.Failure)) { throw new InvalidOperationException("Original clock failure lost."); }
+            }
+            if (!ReferenceEquals(originalOut, Console.Out) || !ReferenceEquals(originalError, Console.Error)) {
+                throw new InvalidOperationException("Console writers were not restored.");
+            }
+            Console.WriteLine("CLOCK_FAILURE_RESTORED");
         }
 
         private static void RenderLockOrder(bool summary) {

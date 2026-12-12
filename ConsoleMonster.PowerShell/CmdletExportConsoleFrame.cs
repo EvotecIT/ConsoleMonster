@@ -138,10 +138,12 @@ namespace ConsoleMonster.PowerShell {
             if (Path != null && string.Equals(System.IO.Path.GetExtension(Path), ".mp4", System.StringComparison.OrdinalIgnoreCase)) {
                 throw new System.ArgumentException("MP4 export isn't available yet; use GIF for slides (see https://consolemonster.dev/docs/talks-and-demos/).");
             }
+            if (Path != null && ConsoleExporter.FormatFor(Path) == OutputFormat.Asciicast) {
+                throw new PSArgumentException("Asciicast is a recording format. Use Export-ConsoleRecording for .cast files.");
+            }
             string? requested = Format ?? (Path == null ? null : System.IO.Path.GetExtension(Path).TrimStart('.'));
             bool graphics = string.Equals(requested, "Png", System.StringComparison.OrdinalIgnoreCase);
             string format = graphics ? "Svg" : PSOutputExport.FormatFor(Format, Path);
-            if (format == "Asciicast") { format = "Text"; }
             ExportOptions options = new ExportOptions {
                 Width = Width,
                 Height = Height,

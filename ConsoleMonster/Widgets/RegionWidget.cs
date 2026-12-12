@@ -38,14 +38,37 @@ namespace ConsoleMonster.Widgets {
 
         /// <summary>Replaces the content directly (not thread-safe; use a handle while a session runs).</summary>
         /// <param name="content">The new content, or null to empty the slot.</param>
-        public void Set(IWidget? content) => _child = content ?? Empty.Instance;
+        /// <exception cref="ConsoleUpdateException">The new content would make the layout cyclic.</exception>
+        public void Set(IWidget? content) {
+            ValidateContent(content);
+            _child = content ?? Empty.Instance;
+        }
+
+        // Sharing a child across branches is valid. Only an ancestor on the current path creates a cycle.
+        internal void ValidateContent(IWidget? content, Func<RegionWidget, IWidget?>? projected = null) {
+            if (!(content is IContainer)) { return; }
+            var path = new HashSet<IWidget>(Values.ValueShaper.ReferenceIdentity.Instance) { this };
+            void Visit(IWidget? widget) {
+                if (!(widget is IContainer container)) { return; }
+                if (!path.Add(widget)) {
+                    throw new ConsoleUpdateException("ConsoleMonsterRegionCycle", "Setting region '" + WidgetId + "' would create a cycle in the widget layout.");
+                }
+                if (widget is RegionWidget slot && projected != null) {
+                    Visit(projected(slot));
+                } else {
+                    foreach (IWidget child in container.Children) { Visit(child); }
+                }
+                path.Remove(widget);
+            }
+            Visit(content);
+        }
 
         /// <inheritdoc />
         public override void Apply(LiveEvent liveEvent) {
             switch (liveEvent.Operation) {
                 case "set":
                     if (liveEvent.Payload is IWidget widget) {
-                        _child = widget;
+                        Set(widget);
                     } else if (liveEvent.Text != null) {
                         // A recording replays the text form of the content.
                         _child = TextBlock.FromMarkup(liveEvent.Text);

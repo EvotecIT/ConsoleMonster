@@ -233,7 +233,7 @@ namespace ConsoleMonster.Live {
             if (!TryReserve(liveEvent)) { Interlocked.Increment(ref _eventsDropped); return; }
             bool published = false;
             try {
-                Publish(liveEvent);
+                Publish(Stamp(liveEvent));
                 published = true;
             } finally {
                 // A clock that throws must hand back the slot reserved for the line, as TryPost does.

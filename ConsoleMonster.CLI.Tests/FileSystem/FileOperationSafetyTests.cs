@@ -68,25 +68,77 @@ namespace ConsoleMonster.Tests.FileSystem {
         }
 
         [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public async Task Retry_AFailedFolderRemovalFinishesTheRequestedRoot(bool move) {
+        [InlineData(false, false)]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        [InlineData(true, true)]
+        public async Task Retry_FinishesFailedChildrenAndRemovesOnlyEmptyParents(bool move, bool newSibling) {
             if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) { return; }
             using TempFolder temp = new TempFolder();
             string source = temp.Folder("source");
-            string locked = temp.File("source/locked.txt", "keep");
+            string locked = temp.File("source/sub/locked.txt", "keep");
             string destination = temp.Folder("destination");
-            temp.Folder("destination/source"); // Force a merge, so Move reaches the locked child.
+            temp.Folder("destination/source/sub"); // Force a merge, so Move reaches the locked child.
             FileOperation operation = move ? FileOperation.Move(new[] { source }, destination) : FileOperation.DeletePermanently(new[] { source });
             FileOperationResult failed;
             using (FileStream held = new FileStream(locked, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { failed = await operation.RunAsync(); }
             Assert.Single(failed.Errors);
             FileOperation retry = failed.RetryFailed()!;
             Assert.Equal(new[] { source }, retry.Sources);
+            if (newSibling) {
+                temp.File("source/sub/new.txt", "unrelated");
+                // A missing destination would normally let Move rename the entire source.
+                Directory.Delete(temp.Combine("destination/source/sub"));
+            }
             FileOperationResult completed = await retry.RunAsync();
             Assert.True(completed.Succeeded, string.Join("; ", completed.Errors));
-            Assert.False(Directory.Exists(source));
-            if (move) { Assert.Equal("keep", File.ReadAllText(temp.Combine("destination/source/locked.txt"))); }
+            Assert.False(File.Exists(locked));
+            if (move) { Assert.Equal("keep", File.ReadAllText(temp.Combine("destination/source/sub/locked.txt"))); }
+            if (newSibling) {
+                Assert.Equal("unrelated", File.ReadAllText(temp.Combine("source/sub/new.txt")));
+                Assert.False(File.Exists(temp.Combine("destination/source/sub/new.txt")));
+            } else {
+                Assert.False(Directory.Exists(source));
+            }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task Transfer_RejectsALinkInANestedMergeDestination(bool move) {
+            using TempFolder temp = new TempFolder();
+            string source = temp.Folder("source");
+            string note = temp.File("source/sub/note.txt", "keep");
+            string destination = temp.Folder("destination");
+            temp.Folder("destination/source");
+            string other = temp.Folder("other");
+            LinkDirectory(temp.Combine("destination/source/sub"), other);
+            FileOperation operation = move ? FileOperation.Move(new[] { source }, destination) : FileOperation.Copy(new[] { source }, destination);
+            FileOperationResult result = await operation.RunAsync();
+            Assert.Equal(temp.Combine("source", "sub"), Assert.Single(result.Errors).Source);
+            Assert.Empty(Directory.GetFileSystemEntries(other));
+            Assert.Equal("keep", File.ReadAllText(note));
+        }
+
+        [Fact]
+        public async Task Copy_UnixFileStaysPrivateUntilPublishedWithSourceMode() {
+            if (OperatingSystem.IsWindows()) { return; }
+            using TempFolder temp = new TempFolder();
+            string source = temp.File("script", "echo hello");
+            UnixFileMode mode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+            File.SetUnixFileMode(source, mode);
+            string destination = temp.Folder("destination");
+            bool observed = false;
+            var options = new FileOperationOptions { ProgressInterval = TimeSpan.Zero, Progress = new CallbackProgress(progress => {
+                if (progress.CurrentItemBytesDone == 0 || OperatingSystem.IsWindows()) { return; }
+                observed = true;
+                string staged = Assert.Single(Directory.GetFiles(destination));
+                Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(staged));
+            }) };
+            FileOperationResult result = await FileOperation.Copy(new[] { source }, destination, options).RunAsync();
+            Assert.True(result.Succeeded, string.Join("; ", result.Errors));
+            Assert.True(observed);
+            Assert.Equal(mode, File.GetUnixFileMode(Path.Combine(destination, "script")));
         }
 
         [Fact]

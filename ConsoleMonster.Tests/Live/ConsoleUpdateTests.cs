@@ -137,10 +137,28 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Fact]
+        public void ProducerClockFailureLeavesCapacityForTheNextUpdate() {
+            int caller = Environment.CurrentManagedThreadId;
+            bool fail = false;
+            var options = LiveSessionTests.Options(new FakeOutput(false));
+            options.Clock = () => Environment.CurrentManagedThreadId == caller && fail ? throw new InvalidOperationException("clock") : TimeSpan.Zero;
+            using var session = new LiveSession(new CellMap("map"), options);
+            session.Start();
+            fail = true;
+            try {
+                Assert.Throws<InvalidOperationException>(() => session.Update("map", new WidgetUpdate { CellCount = CellMap.MaxItems }));
+            } finally { fail = false; }
+            session.Update("map", new WidgetUpdate { AppendCells = true });
+            session.Stop();
+            Assert.Equal(1, session.EventsPosted);
+        }
+
+        [Fact]
         public void CellAppendUsesAcceptedQueuedCapacityIncludingRawEvents() {
             var cells = new CellMap("cells").Resize(CellMap.MaxItems - 1);
             Assert.Throws<ArgumentOutOfRangeException>(() => ConsoleUpdate.Events(cells, new WidgetUpdate { AppendCells = true, Count = 2 }));
-            using (var session = new LiveSession(new CellMap("queued"))) {
+            var queued = new CellMap("queued");
+            using (var session = new LiveSession(new RegionWidget("body", queued))) {
                 ConsoleUpdate.Apply(session, "queued", new WidgetUpdate { CellCount = CellMap.MaxItems - 1 });
                 Assert.Throws<ArgumentOutOfRangeException>(() => ConsoleUpdate.Apply(session, "queued", new WidgetUpdate { AppendCells = true, Count = 2 }));
                 Assert.Equal(1, session.EventsPosted);
@@ -152,7 +170,10 @@ namespace ConsoleMonster.Tests.Live {
                 Assert.Equal(5, session.EventsPosted);
                 session.Post(new LiveEvent("queued", "set", key: (CellMap.MaxItems - 1).ToString(System.Globalization.CultureInfo.InvariantCulture)));
                 Assert.Throws<ArgumentOutOfRangeException>(() => ConsoleUpdate.Apply(session, "queued", new WidgetUpdate { AppendCells = true }));
-                Assert.Equal(6, session.EventsPosted);
+                session.Region("body").Clear();
+                session.Region("body").Set(queued);
+                Assert.Throws<ArgumentOutOfRangeException>(() => session.Update("queued", new WidgetUpdate { AppendCells = true }));
+                Assert.Equal(8, session.EventsPosted);
             }
         }
 

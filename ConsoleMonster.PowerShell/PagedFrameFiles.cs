@@ -25,6 +25,14 @@ namespace ConsoleMonster.PowerShell {
             try {
                 Directory.CreateDirectory(Path.GetDirectoryName(_receipt)!);
                 LoadReceipt();
+                // Only the unsuffixed path was chosen by the caller. Check every inferred
+                // name before publishing even the first page or changing the receipt.
+                if (_count > 1) {
+                    for (int page = 1; page <= _count; page++) {
+                        _owned.TryGetValue(page, out HashSet<string>? expected);
+                        CheckNumberedPage(Page(page), expected);
+                    }
+                }
                 // Establish the receipt before publishing any page, including on the first export.
                 SaveReceipt();
             }
@@ -54,6 +62,19 @@ namespace ConsoleMonster.PowerShell {
 
         internal static bool HasReceipt(string target) => File.Exists(Receipt(target));
 
+        // True if an existing page can be replaced. A missing page must be created
+        // with a non-overwriting move in case another writer gets there first.
+        private static bool CheckNumberedPage(string path, HashSet<string>? expected) {
+            FileAttributes attributes;
+            try { attributes = File.GetAttributes(path); }
+            catch (FileNotFoundException) { return false; }
+            if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0
+                || expected == null || !Matches(path, expected)) {
+                throw new IOException("Cannot overwrite an unrelated or edited page. Choose a different export path or move the conflicting item: " + path);
+            }
+            return true;
+        }
+
         internal string WritePage(int index, Action<string> write) {
             int page = _count == 1 ? 0 : index + 1;
             string output = Page(page);
@@ -62,8 +83,19 @@ namespace ConsoleMonster.PowerShell {
                 write(temporary);
                 string digest = Digest(temporary);
                 // A failed receipt update must never leave a newly published page untracked.
-                RecordPublicationIntent(page, digest);
-                PlaceFile(temporary, output);
+                _owned.TryGetValue(page, out HashSet<string>? previous);
+                RecordPublicationIntent(page, digest, previous);
+                try {
+                    // Recheck after rendering, using only ownership from before this publication.
+                    if (page == 0) { PlaceFile(temporary, output); }
+                    else if (CheckNumberedPage(output, previous)) { File.Replace(temporary, output, null); }
+                    else { File.Move(temporary, output); }
+                } catch {
+                    // A failed attempt must not grant ownership of a concurrent writer's file.
+                    RestoreOwnership(page, previous);
+                    SaveReceipt();
+                    throw;
+                }
                 _owned[page] = new HashSet<string>(StringComparer.Ordinal) { digest };
                 _dirty = true;
                 return output;
@@ -86,16 +118,19 @@ namespace ConsoleMonster.PowerShell {
             _gate.Dispose();
         }
 
-        private void RecordPublicationIntent(int page, string digest) {
-            _owned.TryGetValue(page, out HashSet<string>? previous);
+        private void RestoreOwnership(int page, HashSet<string>? previous) {
+            if (previous == null) { _owned.Remove(page); }
+            else { _owned[page] = previous; }
+        }
+
+        private void RecordPublicationIntent(int page, string digest, HashSet<string>? previous) {
             if (previous?.Contains(digest) == true) { return; }
             var pending = previous == null ? new HashSet<string>(StringComparer.Ordinal) : new HashSet<string>(previous, StringComparer.Ordinal);
             pending.Add(digest);
             _owned[page] = pending;
             try { SaveReceipt(); }
             catch {
-                if (previous == null) { _owned.Remove(page); }
-                else { _owned[page] = previous; }
+                RestoreOwnership(page, previous);
                 throw;
             }
         }
