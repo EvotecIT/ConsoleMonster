@@ -63,14 +63,41 @@ namespace ConsoleMonster.Markdown {
             if (relative.StartsWith("/", StringComparison.Ordinal) || relative.IndexOfAny(new[] { ':', '?', '#', '\0' }) >= 0) { return null; }
             string path = Path.GetFullPath(Path.Combine(_directory, relative));
             string prefix = _root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-            if (!path.StartsWith(prefix, StringComparison.Ordinal)) { return null; }
+            if (!path.StartsWith(prefix, StringComparison.Ordinal) &&
+                (!path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || !SameRoot(path.Substring(0, prefix.Length - 1)))) {
+                return null;
+            }
             string cursor = _root;
             foreach (string part in path.Substring(prefix.Length).Split(Path.DirectorySeparatorChar)) {
                 if (part.Length == 0 || part.EndsWith(".", StringComparison.Ordinal) || part.EndsWith(" ", StringComparison.Ordinal)) { return null; }
                 cursor = Path.Combine(cursor, part);
                 if ((File.GetAttributes(cursor) & FileAttributes.ReparsePoint) != 0) { return null; }
             }
-            return File.Exists(path) ? path : null;
+            // Use the same spelling we walked, even when the link varied the case of the root.
+            return File.Exists(cursor) ? cursor : null;
+        }
+
+        private bool SameRoot(string candidate) {
+            // Case sensitivity can differ per directory. Each alternate spelling must resolve and
+            // have just one matching directory entry, including when a parent differs in case.
+            string original = _root;
+            while (original != candidate) {
+                string? parent = Path.GetDirectoryName(original);
+                string? otherParent = Path.GetDirectoryName(candidate);
+                if (parent == null || otherParent == null) { return false; }
+                string name = Path.GetFileName(original);
+                if (name != Path.GetFileName(candidate)) {
+                    if (!Directory.Exists(Path.Combine(parent, Path.GetFileName(candidate)))) { return false; }
+                    int matches = 0;
+                    foreach (string entry in Directory.EnumerateDirectories(parent)) {
+                        if (string.Equals(name, Path.GetFileName(entry), StringComparison.OrdinalIgnoreCase)) { matches++; }
+                    }
+                    if (matches != 1) { return false; }
+                }
+                original = parent;
+                candidate = otherParent;
+            }
+            return true;
         }
     }
 }

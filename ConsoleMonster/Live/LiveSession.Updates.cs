@@ -63,6 +63,7 @@ namespace ConsoleMonster.Live {
         // Called only after admission succeeds, under the same gate as enqueue, so a rejected publication cannot alter validation.
         private void ProjectContent(LiveEvent item) {
             if (!_updateTargets.TryGetValue(item.WidgetId, out ILiveTarget? target) || !(target is RegionWidget region)) { return; }
+            // A text replacement, like a clear, leaves no child targets or region edges.
             IWidget? content = item.Operation == "clear" ? null : item.Payload as IWidget;
             region.ValidateContent(content, ProjectedContent);
             RebuildUpdateTargets(region, content);

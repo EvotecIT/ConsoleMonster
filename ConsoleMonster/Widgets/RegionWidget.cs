@@ -48,8 +48,9 @@ namespace ConsoleMonster.Widgets {
         internal void ValidateContent(IWidget? content, Func<RegionWidget, IWidget?>? projected = null) {
             if (!(content is IContainer)) { return; }
             var path = new HashSet<IWidget>(Values.ValueShaper.ReferenceIdentity.Instance) { this };
+            var completed = new HashSet<IWidget>(Values.ValueShaper.ReferenceIdentity.Instance);
             void Visit(IWidget? widget) {
-                if (!(widget is IContainer container)) { return; }
+                if (!(widget is IContainer container) || completed.Contains(widget)) { return; }
                 if (!path.Add(widget)) {
                     throw new ConsoleUpdateException("ConsoleMonsterRegionCycle", "Setting region '" + WidgetId + "' would create a cycle in the widget layout.");
                 }
@@ -59,6 +60,7 @@ namespace ConsoleMonster.Widgets {
                     foreach (IWidget child in container.Children) { Visit(child); }
                 }
                 path.Remove(widget);
+                completed.Add(widget);
             }
             Visit(content);
         }

@@ -358,7 +358,9 @@ namespace ConsoleMonster.Live {
                     lock (_updateGate) {
                         // A failed caller clock must not leave the projected tree ahead of the queue.
                         liveEvent = Stamp(liveEvent);
-                        if ((liveEvent.Operation == "set" && liveEvent.Payload is IWidget) || liveEvent.Operation == "clear") { ProjectContent(liveEvent); }
+                        if (liveEvent.Operation == "clear" || (liveEvent.Operation == "set" && (liveEvent.Payload is IWidget || liveEvent.Text != null))) {
+                            ProjectContent(liveEvent);
+                        }
                         ProjectCellCount(liveEvent);
                         ProjectPhaseKey(liveEvent);
                         Publish(liveEvent);

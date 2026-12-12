@@ -182,6 +182,49 @@ namespace ConsoleMonster.Tests.Interactive {
         }
 
         [Fact]
+        public void OversizeLinkedDocumentLeavesThePageAndItsBackHistoryIntact() {
+            var home = new MarkdownView().Heading(RichText.Plain("Home"))
+                .Paragraph(new RichTextBuilder().AppendLink("Read the manual", "guide.md").Build());
+            var guide = new MarkdownView().Heading(RichText.Plain("Guide"))
+                .Paragraph(new RichTextBuilder().AppendLink("Open appendix", "large.md").Build())
+                .Heading(RichText.Plain("Notes"), 2);
+            // The guide has an outline, but the appendix gets the full width and exceeds the cell limit.
+            var appendix = new MarkdownView().Heading(RichText.Plain("Appendix")).Code(new string('\n', 9000) + "last");
+            home.OpenDocument = _ => guide;
+            guide.OpenDocument = _ => appendix;
+            appendix.OpenDocument = _ => null;
+            DocumentView view = View(home);
+            void FollowFirstLink() {
+                Draw(view, 500);
+                Type(view, "]");
+                Draw(view, 500);
+                Press(view, ConsoleKey.Enter);
+            }
+            FollowFirstLink();
+            FollowFirstLink();
+            Assert.Contains("Open appendix", Draw(view, 500));
+            Assert.Equal("Cannot open large.md", view.CurrentToast?.Text);
+            Press(view, ConsoleKey.LeftArrow, KeyModifiers.Alt);
+            Assert.Contains("Read the manual", Draw(view, 500));
+        }
+
+        [Theory]
+        [InlineData("caf%C3%A9")]
+        [InlineData("café")]
+        public void LinkedUnicodeHeadingAcceptsLiteralAndEncodedFragments(string fragment) {
+            var home = new MarkdownView().Heading(RichText.Plain("Home"))
+                .Paragraph(new RichTextBuilder().AppendLink("Read the manual", "guide.md#" + fragment).Build());
+            home.OpenDocument = _ => new MarkdownView().Heading(RichText.Plain("Guide"))
+                .Heading(RichText.Plain("Café"), 2).Paragraph(RichText.Plain("Details"));
+            DocumentView view = View(home);
+            Draw(view);
+            Type(view, "]");
+            Draw(view);
+            Press(view, ConsoleKey.Enter);
+            Assert.Equal("Guide › Café", Pinned(Draw(view)).Trim());
+        }
+
+        [Fact]
         public void AnchorLinksAreFoundFollowedAndRetracedWithBackAndForward() {
             DocumentView view = View(Guide());
             Draw(view);

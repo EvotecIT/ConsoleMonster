@@ -136,11 +136,10 @@ namespace ConsoleMonster.Interactive {
             bool tabs = _page.Model.Parts.Count > 1;
             fixedRows += cardRows + (tabs ? TabStrip.Height : 0);
             int bodyRows = Math.Max(1, frame.Height - fixedRows);
-            _outlineShown = (_outlineChoice ?? frame.Width >= OutlineMinimumWidth) && Outline().Count > 1 && frame.Width >= 20;
+            _outlineShown = ShowOutline(frame.Width, Part);
             if (!_outlineShown && _focus == Pane.Outline) { _focus = Pane.Document; }
             if (!tabs && _focus == Pane.Strip) { _focus = Pane.Document; }
-            int paneWidth = _outlineShown ? Math.Max(1, frame.Width - _splitter.FirstExtent(frame.Width) - 1) : frame.Width;
-            _docWidth = Math.Max(1, Math.Min(paneWidth, _contentWidth ?? paneWidth));
+            _docWidth = DocumentWidth(frame.Width, _outlineShown);
             _pinned = HasHeadings(Part);
             _pageRows = Math.Max(1, bodyRows - (_pinned ? 1 : 0));
             DocumentLayout layout = Layout();
@@ -324,6 +323,15 @@ namespace ConsoleMonster.Interactive {
 
         private DocumentLayout Layout() => _page.Layout(_docWidth);
 
+        private bool ShowOutline(int width, DocumentPart part) =>
+            (_outlineChoice ?? width >= OutlineMinimumWidth) && width >= 20 &&
+            part.Sections.FindIndex(section => section.Level > 0) != part.Sections.FindLastIndex(section => section.Level > 0);
+
+        private int DocumentWidth(int width, bool outline) {
+            int paneWidth = outline ? width - _splitter.FirstExtent(width) - 1 : width;
+            return Math.Max(1, Math.Min(paneWidth, _contentWidth ?? paneWidth));
+        }
+
         private void Move(int delta) {
             if (delta != 0) { _jumped = -1; }
             int max = Math.Max(0, Layout().Height - _pageRows);
@@ -504,7 +512,7 @@ namespace ConsoleMonster.Interactive {
         private void Follow(DocumentLink link) {
             string target = link.Target;
             if (target.StartsWith("#", StringComparison.Ordinal)) {
-                string anchor = target.Substring(1);
+                string anchor = Uri.UnescapeDataString(target.Substring(1));
                 int active = _page.Part;
                 if (FollowAnchor(active, anchor)) { return; }
                 for (int p = 0; p < _page.Model.Parts.Count; p++) {
@@ -514,17 +522,26 @@ namespace ConsoleMonster.Interactive {
                 bool document = target.StartsWith(DocumentLinks.DocumentScheme, StringComparison.Ordinal);
                 string name = target.Substring(document ? DocumentLinks.DocumentScheme.Length : DocumentModel.HelpScheme.Length);
                 int hash = document ? name.IndexOf('#') : -1;
-                string anchor = hash < 0 ? string.Empty : name.Substring(hash + 1);
+                string anchor = hash < 0 ? string.Empty : Uri.UnescapeDataString(name.Substring(hash + 1));
                 if (hash >= 0) { name = name.Substring(0, hash); }
                 IWidget? content = document ? Part.OpenDocument?.Invoke(name) : _open?.Invoke(name);
                 if (content != null && LastFrame != null) {
-                    Remember();
                     DocumentModel model = DocumentModel.From(content, name, LastFrame.Context, true) ?? DocumentModel.Plain(content, name);
+                    var candidate = new Page(name, model, context => DocumentModel.From(content, name, context, true));
+                    int width = DocumentWidth(LastFrame.Width, ShowOutline(LastFrame.Width, model.Parts[0]));
+                    try {
+                        candidate.Refresh(LastFrame.Context);
+                        candidate.Layout(width);
+                    } catch (System.IO.InvalidDataException) when (document) {
+                        ShowToast(new Toast(PromptLabels.Format(Labels.LinkUnavailable, name), StatusKind.Warn));
+                        return;
+                    }
+                    Remember();
                     _page.Invalidate();
-                    _page = new Page(name, model, context => DocumentModel.From(content, name, context, true));
+                    _page = candidate;
+                    _docWidth = width;
                     _jumped = -1;
                     _outlinePart = null;
-                    _page.Refresh(LastFrame.Context);
                     if (anchor.Length > 0) { FollowAnchor(0, anchor, false); }
                     _followed = -1;
                     _focus = Pane.Document;

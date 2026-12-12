@@ -190,6 +190,26 @@ namespace ConsoleMonster.Extensions.Tests.Markdown {
         }
 
         [Fact]
+        public void CaseVariantOfTheRootMustResolveToTheSameDirectoryEntry() {
+            string parent = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            string docs = Directory.CreateDirectory(Path.Combine(parent, "Docs")).FullName;
+            try {
+                string index = Path.Combine(docs, "index.md");
+                File.WriteAllText(index, "# Start");
+                File.WriteAllText(Path.Combine(docs, "guide.md"), "# Guide");
+                string alternate = Path.Combine(parent, "docs");
+                bool sameDirectory = Directory.Exists(alternate);
+                if (!sameDirectory) {
+                    Directory.CreateDirectory(alternate);
+                    File.WriteAllText(Path.Combine(alternate, "guide.md"), "# Other");
+                }
+                MarkdownView view = MarkdownConsole.ParseFile(index);
+                Assert.NotNull(view.OpenDocument!("./guide.md"));
+                Assert.Equal(sameDirectory, view.OpenDocument("../docs/guide.md") != null);
+            } finally { Directory.Delete(parent, true); }
+        }
+
+        [Fact]
         public void DenseFrameLimitRejectsManyShortLinesBeforeAllocatingTheFrame() {
             MarkdownView view = MarkdownConsole.Parse("~~~\n" + new string('\n', 9000) + "last\n~~~");
             var context = new RenderContext(TerminalProfile.Fixed(500, 30, ColorDepth.None, GlyphTier.Ascii), Theme.Dark);

@@ -110,6 +110,37 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Fact]
+        public void RegionSetChecksASharedSubtreeOncePerReplacement() {
+            var shared = new FakeContainer();
+            IWidget content = shared;
+            for (int i = 0; i < 10; i++) { content = new Rows(content, content); }
+            var region = new RegionWidget("main");
+            region.Set(content);
+            Assert.Equal(1, shared.ChildReads);
+            region.Set(content);
+            Assert.Equal(2, shared.ChildReads);
+        }
+
+        [Fact]
+        public void QueuedTextReplacementRemovesOldTargetsBeforeReparenting() {
+            var outer = new RegionWidget("outer");
+            var inner = new RegionWidget("inner");
+            var holder = new RegionWidget("holder");
+            using (var session = new LiveSession(new Rows(outer, holder))) {
+                session.Region("outer").Set(inner);
+                session.Post(new LiveEvent("outer", "set", text: "plain"));
+                Assert.Throws<ArgumentException>(() => session.Region("inner"));
+                session.Region("holder").Set(inner);
+                session.Region("inner").Set(outer);
+                session.Stop();
+                Assert.Equal(4, session.EventsApplied);
+                Assert.Same(inner, holder.Content);
+                Assert.Same(outer, inner.Content);
+                Assert.IsType<TextBlock>(outer.Content);
+            }
+        }
+
+        [Fact]
         public void PendingNestedRegionsCanBeAddressedAndTheirChildrenUpdatedInOrder() {
             var region = new RegionWidget("main");
             using (var session = new LiveSession(region)) {

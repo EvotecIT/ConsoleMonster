@@ -4,9 +4,14 @@ using ConsoleMonster.Layout;
 
 namespace ConsoleMonster.Tests.Live {
     internal sealed class FakeContainer : IContainer {
-        internal FakeContainer(params IWidget[] children) { Children = children; }
+        private readonly IWidget[] _children;
+        internal FakeContainer(params IWidget[] children) { _children = children; }
 
-        public IReadOnlyList<IWidget> Children { get; }
+        internal int ChildReads { get; private set; }
+
+        public IReadOnlyList<IWidget> Children {
+            get { ChildReads++; return _children; }
+        }
 
         public Size Measure(Constraints constraints, RenderContext context) => new Size(1, 1);
 
