@@ -1,6 +1,6 @@
 {
-  "processor": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "processor": "AMD EPYC 7763 64-Core Processor",
   "logicalProcessors": 4,
   "os": "Microsoft Windows 10.0.26100",
-  "recorded": "2026-12-10"
+  "recorded": "2026-12-14"
 }
