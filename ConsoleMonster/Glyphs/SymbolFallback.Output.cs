@@ -38,8 +38,8 @@ namespace ConsoleMonster.Glyphs {
             try { plain = glyph.Normalize(NormalizationForm.FormKC); }
             catch (System.ArgumentException) { return glyph; }
             // The non-breaking hyphen normalises to U+2010, which neither WGL4 nor ASCII holds; the figure dash has no
-            // compatibility form at all.
-            plain = plain.Replace('\u2010', '-').Replace('\u2011', '-').Replace('\u2012', '\u2013');
+            // compatibility form at all. Both become a hyphen-minus, which takes one cell under every width profile.
+            plain = plain.Replace('\u2010', '-').Replace('\u2011', '-').Replace('\u2012', '-');
             return DisplayWidth.Measure(plain) == DisplayWidth.Measure(glyph) ? plain : glyph;
         }
 
@@ -64,7 +64,7 @@ namespace ConsoleMonster.Glyphs {
                 if (category == UnicodeCategory.NonSpacingMark || category == UnicodeCategory.SpacingCombiningMark || category == UnicodeCategory.EnclosingMark) continue;
                 string? latin = c switch {
                     'ł' => "l", 'Ł' => "L", 'đ' => "d", 'Đ' => "D", 'ø' => "o", 'Ø' => "O", 'ß' => "ss",
-                    'æ' => "ae", 'Æ' => "AE", 'œ' => "oe", 'Œ' => "OE", 'þ' => "th", 'Þ' => "TH", 'ð' => "d", 'Ð' => "D", '\u2013' => "-", _ => null
+                    'æ' => "ae", 'Æ' => "AE", 'œ' => "oe", 'Œ' => "OE", 'þ' => "th", 'Þ' => "TH", 'ð' => "d", 'Ð' => "D", '\u2012' => "-", '\u2013' => "-", _ => null
                 };
                 result.Append(latin ?? (Allowed(c, GlyphTier.Ascii) ? c.ToString() : "?"));
                 if (char.IsHighSurrogate(c) && i + 1 < decomposed.Length && char.IsLowSurrogate(decomposed[i + 1])) i++;

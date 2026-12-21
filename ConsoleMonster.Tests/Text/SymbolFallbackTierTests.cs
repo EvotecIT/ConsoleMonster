@@ -33,18 +33,6 @@ namespace ConsoleMonster.Tests.Text {
         }
 
         [Theory]
-        [InlineData(GlyphTier.Basic, "Resource\u2011based", "Resource-based")]
-        [InlineData(GlyphTier.Ascii, "Resource\u2011based", "Resource-based")]
-        [InlineData(GlyphTier.Basic, "10\u202F000 and 5\u2009ms", "10 000 and 5 ms")]
-        [InlineData(GlyphTier.Basic, "x\u2070 and 1\u20122", "x0 and 1\u20132")]
-        [InlineData(GlyphTier.Ascii, "1\u20122", "1-2")]
-        [InlineData(GlyphTier.Ascii, "\u1D2D", "?")]
-        [InlineData(GlyphTier.Ascii, "\uA7F9", "?")]
-        public void Constrain_TypographicVariantOutsideTheTier_ShowsItsPlainForm(GlyphTier tier, string text, string expected) {
-            Assert.Equal(expected, SymbolFallback.Constrain(text, tier));
-        }
-
-        [Theory]
         [InlineData(GlyphTier.Basic)]
         [InlineData(GlyphTier.Ascii)]
         public void Apply_UnknownEmoji_ReplacesTheWholeCluster(GlyphTier tier) {
@@ -166,6 +154,40 @@ namespace ConsoleMonster.Tests.Text {
                     }
                 }
             }
+        }
+    }
+
+    /// <summary>Sets the process-wide width profile, so it runs apart from every other test class.</summary>
+    [CollectionDefinition(nameof(WidthProfileCollection), DisableParallelization = true)]
+    public sealed class WidthProfileCollection { }
+
+    [Collection(nameof(WidthProfileCollection))]
+    public sealed class SymbolFallbackWidthProfileTests {
+        [Theory]
+        [InlineData(GlyphTier.Basic, "Resource\u2011based", "Resource-based")]
+        [InlineData(GlyphTier.Ascii, "Resource\u2011based", "Resource-based")]
+        [InlineData(GlyphTier.Basic, "10\u202F000 and 5\u2009ms", "10 000 and 5 ms")]
+        [InlineData(GlyphTier.Basic, "x\u2070 and 1\u20122", "x0 and 1-2")]
+        [InlineData(GlyphTier.Ascii, "1\u20122", "1-2")]
+        [InlineData(GlyphTier.Ascii, "\u1D2D", "?")]
+        [InlineData(GlyphTier.Ascii, "\uA7F9", "?")]
+        public void Constrain_TypographicVariantOutsideTheTier_ShowsItsPlainForm(GlyphTier tier, string text, string expected) {
+            TerminalWidthProfile original = DisplayWidth.Profile;
+            try {
+                DisplayWidth.Profile = TerminalWidthProfile.Standard;
+                Assert.Equal(expected, SymbolFallback.Constrain(text, tier));
+            } finally { DisplayWidth.Profile = original; }
+        }
+
+        [Theory]
+        [InlineData(GlyphTier.Basic)]
+        [InlineData(GlyphTier.Ascii)]
+        public void Constrain_FigureDashWithWideAmbiguousCharacters_ShowsAHyphen(GlyphTier tier) {
+            TerminalWidthProfile original = DisplayWidth.Profile;
+            try {
+                DisplayWidth.Profile = TerminalWidthProfile.Standard.WithAmbiguousWidth(2);
+                Assert.Equal("1-2", SymbolFallback.Constrain("1\u20122", tier));
+            } finally { DisplayWidth.Profile = original; }
         }
     }
 }
