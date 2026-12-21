@@ -5,8 +5,8 @@
         <AssemblyName>cmon</AssemblyName>
         <RootNamespace>ConsoleMonster.Cmon</RootNamespace>
         <Description>Manage files, view documents, edit text, explore data and monitor your system from the terminal.</Description>
-        <PackageVersion>3.2.1</PackageVersion>
-        <VersionPrefix>3.2.1</VersionPrefix>
+        <PackageVersion>3.2.2</PackageVersion>
+        <VersionPrefix>3.2.2</VersionPrefix>
         <InvariantGlobalization>false</InvariantGlobalization>
         <IsAotCompatible>true</IsAotCompatible>
         <TrimmerSingleWarn>false</TrimmerSingleWarn>
