@@ -21,7 +21,11 @@ namespace ConsoleMonster.Glyphs {
                 if (visible.Length == 0) continue;
                 if (Kept(visible, tier)) { result.Append(visible); continue; }
                 string plain = PlainForm(visible);
-                result.Append(Kept(plain, tier) ? plain : tier == GlyphTier.Ascii ? Transliterate(plain) : "?");
+                if (Kept(plain, tier)) { result.Append(plain); continue; }
+                if (tier != GlyphTier.Ascii) { result.Append("?"); continue; }
+                // The plain form is accepted only for the cells it keeps; spelling it out in ASCII ("Æ" as "AE") would widen it.
+                string ascii = Transliterate(plain);
+                result.Append(plain != visible && DisplayWidth.Measure(ascii) != DisplayWidth.Measure(visible) ? Transliterate(visible) : ascii);
             }
             return result.ToString();
         }
@@ -60,7 +64,7 @@ namespace ConsoleMonster.Glyphs {
                 if (category == UnicodeCategory.NonSpacingMark || category == UnicodeCategory.SpacingCombiningMark || category == UnicodeCategory.EnclosingMark) continue;
                 string? latin = c switch {
                     'ł' => "l", 'Ł' => "L", 'đ' => "d", 'Đ' => "D", 'ø' => "o", 'Ø' => "O", 'ß' => "ss",
-                    'æ' => "ae", 'Æ' => "AE", 'œ' => "oe", 'Œ' => "OE", 'þ' => "th", 'Þ' => "TH", 'ð' => "d", 'Ð' => "D", _ => null
+                    'æ' => "ae", 'Æ' => "AE", 'œ' => "oe", 'Œ' => "OE", 'þ' => "th", 'Þ' => "TH", 'ð' => "d", 'Ð' => "D", '\u2013' => "-", _ => null
                 };
                 result.Append(latin ?? (Allowed(c, GlyphTier.Ascii) ? c.ToString() : "?"));
                 if (char.IsHighSurrogate(c) && i + 1 < decomposed.Length && char.IsLowSurrogate(decomposed[i + 1])) i++;
