@@ -146,7 +146,7 @@
         "minDurationSeconds": 0.05,
         "maxDurationSeconds": 10
       },
-      "sha256": "a332e0f369e3aaf46ab09157db97ac9be592ff13563595a8052369f26591f0e6",
+      "sha256": "7eba5683c9dd2f9388476cdaa2ee59a9e8b675714505918d650b66e90844eee9",
       "screen": "dark",
       "width": 110,
       "height": 20
@@ -194,7 +194,7 @@
     "demos/help-viewer.cast": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "bc568e6571905a3746284ac6a1b06d7dc47b7a3c94e87306619a839574a6608e",
+      "sha256": "ffcb9db1cb9ace84e098c4dc3efd8a71a5554739b650b65ba068d9c329df6971",
       "screen": "dark",
       "width": 100,
       "height": 30
@@ -218,7 +218,7 @@
         "minDurationSeconds": 0.1,
         "maxDurationSeconds": 120
       },
-      "sha256": "986e17e2cd2c3894feee3c7c7b90a2fbe77932a232cae1ec89018918c8b38e7e",
+      "sha256": "fdcbcf270d342b30a74dad91e5f0ec4afa54b2966d1e587f94d0616122df6114",
       "screen": "dark",
       "width": 110,
       "height": 30
@@ -239,6 +239,14 @@
       "width": 100,
       "height": 30
     },
+    "demos/markdown-reader.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "be241260e68bd26f2f0f36375c3dc0e66694624eee8e85f61f7f2ce20be318d7",
+      "screen": "dark",
+      "width": 100,
+      "height": 26
+    },
     "demos/module-views.cast": {
       "platform": "windows",
       "category": "neutral",
@@ -258,7 +266,7 @@
         "minDurationSeconds": 0.1,
         "maxDurationSeconds": 120
       },
-      "sha256": "50a5e95ac7c81c8b0c93a1254707790e6ebf775035e03ab4cec30b2f32ee3cd7",
+      "sha256": "1688adaa60fa855d2b23e028a2e400f8a4940902a6bc955785c6f7335d7cf988",
       "screen": "dark",
       "width": 100,
       "height": 24
@@ -274,7 +282,7 @@
         "minDurationSeconds": 0.1,
         "maxDurationSeconds": 120
       },
-      "sha256": "958388bda6b317d9444b17325cc4b882601b19a4e94e5365820b7fa5f33e39d2",
+      "sha256": "9ef676f4606e761a6a321c3bc09ee1ed8d3f11981792d80a802569b27e383ec5",
       "screen": "dark",
       "width": 96,
       "height": 24
@@ -314,7 +322,7 @@
         "minDurationSeconds": 0.1,
         "maxDurationSeconds": 120
       },
-      "sha256": "2b2bd5cf3706e1e894a33e646f40b79cd1ccaf970435e011a1ca08bef38c082b",
+      "sha256": "056339aff938ed31f0b4e062a753482b25e09d9838c0ac2967a891f362e6c818",
       "screen": "dark",
       "width": 100,
       "height": 14
@@ -338,7 +346,7 @@
         "minDurationSeconds": 0.2,
         "maxDurationSeconds": 180
       },
-      "sha256": "5b0d0164055aa1eff4d8d61c2e5a7a40e5c89b17ac7a6cef826eabbdafecf099",
+      "sha256": "dd9138a2ffd1d3bf588bb228ee369f568be9b9fe976d59fc8f0610449f9e9a54",
       "screen": "dark",
       "width": 100,
       "height": 26
@@ -354,7 +362,7 @@
         "minDurationSeconds": 0.1,
         "maxDurationSeconds": 180
       },
-      "sha256": "2ca9ace512b373934fc827237582332f63ea1756cae267113caf5caf57489732",
+      "sha256": "84a8afc9d968542bb217758135b977be332e0852e9270e9f8cc93c52589d7548",
       "screen": "dark",
       "width": 100,
       "height": 30
@@ -370,7 +378,7 @@
         "minDurationSeconds": 0.1,
         "maxDurationSeconds": 120
       },
-      "sha256": "f1744847fe886d44619fc453290a3fbf4966dee1f42955969f328c5336b872c0",
+      "sha256": "8fa637c3ee60d01cfea1efcb1a9d6a94eff7e09d6e4b659a1a16dcc5bc4da98b",
       "screen": "dark",
       "width": 100,
       "height": 22
@@ -386,7 +394,7 @@
         "minDurationSeconds": 0.1,
         "maxDurationSeconds": 120
       },
-      "sha256": "75980ad57e2b2ccd25bf89120aa235ed9c54f3a9e9dc3a7fc040c3f3e3ae7240",
+      "sha256": "2e8ff952dc66f053939a0d14062ee238fa495bfb12b5c48e33f1da062929055a",
       "screen": "dark",
       "width": 100,
       "height": 24
@@ -2625,7 +2633,7 @@
     "help-formatting/help-ps5-60-dark.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "8a12d42eade675d3dfff8c08244cf0423b77f6736afea63fa44601a8286ecfb4",
+      "sha256": "99412283e3520e2ebfcb9e5308f0b1b4f9316b40e1fe3153d136e311d656a1b1",
       "screen": "dark",
       "width": 60,
       "height": 18
@@ -2665,7 +2673,7 @@
     "help-formatting/help-ps7-60-light.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "0a42672fd1d8f7ee326f5f12810e4af6fb580c0233c190945aa22af6c874b02c",
+      "sha256": "e49d70207b8f6015db71c08188e57147354e66c8b6aa6ec0e61ba94e9d4c681d",
       "screen": "light",
       "width": 60,
       "height": 18
@@ -3457,7 +3465,7 @@
         "minDurationSeconds": 0.5,
         "maxDurationSeconds": 180
       },
-      "sha256": "33f22ebe002db50b83d638dfe6f77c5f6c7ae66a281ea2f5834719dbfd727b6d",
+      "sha256": "c5d7d4bb199faf2b09a1f1c79539fa7c6a62ea31c4328aecb19a1f9deba3dc8b",
       "screen": "dark",
       "width": 120,
       "height": 40
@@ -3473,7 +3481,7 @@
     "powershell/compare-object.rich.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "f652f6396625d560d7c8aa516e8b80f71ccacd68438c8ce5e67328153c87294c",
+      "sha256": "c0e7ed9f38d2ae3725acf7530f3486d6a6afa2d86b417c4acfe85a97f3adc4fb",
       "screen": "dark",
       "width": 100,
       "height": 120
@@ -3489,7 +3497,7 @@
     "powershell/everyday-commands.light.ps5.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "846bdc79c00bab0e752d7ab14c9b8f7d38ddae269a8b52f87d22c8917a389e95",
+      "sha256": "d3b9791c61dc1cfd765aafc5763d148bd0811364a73bba4759d6b3beffca344a",
       "screen": "light",
       "width": 100,
       "height": 120
@@ -3497,7 +3505,7 @@
     "powershell/everyday-commands.light.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "846bdc79c00bab0e752d7ab14c9b8f7d38ddae269a8b52f87d22c8917a389e95",
+      "sha256": "d3b9791c61dc1cfd765aafc5763d148bd0811364a73bba4759d6b3beffca344a",
       "screen": "light",
       "width": 100,
       "height": 120
@@ -3505,7 +3513,7 @@
     "powershell/everyday-commands.rich.ps5.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "27e09bc012151fdca8edd5d2f933c905d72cc66d85d208d1a840a50da666088c",
+      "sha256": "ca066c4dc94a2dd9138beeefc23e3b2a0a2d47ee3b7781bbb5286d78a2a80175",
       "screen": "dark",
       "width": 100,
       "height": 120
@@ -3521,7 +3529,7 @@
     "powershell/everyday-registry.rich.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "7ed0d46df811aa262c21563257d37672a18e18e91fb1d922c8eb50ce784eff5b",
+      "sha256": "559bc2dcb735a03d288f0b8b1f83628690237a469d9132e6da47e2d3cb8c6d9c",
       "screen": "dark",
       "width": 100,
       "height": 120
