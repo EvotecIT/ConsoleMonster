@@ -19,9 +19,24 @@ namespace ConsoleMonster.Glyphs {
                 // rather than show a '?' for something the source never displayed.
                 string visible = WithoutFormatCharacters(glyph);
                 if (visible.Length == 0) continue;
-                result.Append(Kept(visible, tier) ? visible : tier == GlyphTier.Ascii ? Transliterate(visible) : "?");
+                if (Kept(visible, tier)) { result.Append(visible); continue; }
+                string plain = PlainForm(visible);
+                result.Append(Kept(plain, tier) ? plain : tier == GlyphTier.Ascii ? Transliterate(plain) : "?");
             }
             return result.ToString();
+        }
+
+        // A typographic variant reads as its plain form when the tier cannot show it: a non-breaking hyphen as a hyphen,
+        // a thin or narrow no-break space as a space, a superscript digit as the digit. Compatibility normalisation supplies the plain
+        // form; it is used only when it takes the same cells, so a layout measured with the original still lines up.
+        private static string PlainForm(string glyph) {
+            string plain;
+            try { plain = glyph.Normalize(NormalizationForm.FormKC); }
+            catch (System.ArgumentException) { return glyph; }
+            // The non-breaking hyphen normalises to U+2010, which neither WGL4 nor ASCII holds; the figure dash has no
+            // compatibility form at all.
+            plain = plain.Replace('\u2010', '-').Replace('\u2011', '-').Replace('\u2012', '\u2013');
+            return DisplayWidth.Measure(plain) == DisplayWidth.Measure(glyph) ? plain : glyph;
         }
 
         private static string WithoutFormatCharacters(string glyph) {

@@ -33,6 +33,15 @@ namespace ConsoleMonster.Tests.Text {
         }
 
         [Theory]
+        [InlineData(GlyphTier.Basic, "Resource\u2011based", "Resource-based")]
+        [InlineData(GlyphTier.Ascii, "Resource\u2011based", "Resource-based")]
+        [InlineData(GlyphTier.Basic, "10\u202F000 and 5\u2009ms", "10 000 and 5 ms")]
+        [InlineData(GlyphTier.Basic, "x\u2070 and 1\u20122", "x0 and 1\u20132")]
+        public void Constrain_TypographicVariantOutsideTheTier_ShowsItsPlainForm(GlyphTier tier, string text, string expected) {
+            Assert.Equal(expected, SymbolFallback.Constrain(text, tier));
+        }
+
+        [Theory]
         [InlineData(GlyphTier.Basic)]
         [InlineData(GlyphTier.Ascii)]
         public void Apply_UnknownEmoji_ReplacesTheWholeCluster(GlyphTier tier) {
