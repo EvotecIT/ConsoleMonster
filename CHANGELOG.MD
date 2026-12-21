@@ -4,6 +4,9 @@
 - Open [Commander and the other cmon apps](ConsoleMonster.Cmon/README.md) from a searchable launcher. Use `cmon files` to work in two folders, F3 to preview files and F4 to edit text. Compare files or directories with `cmon diff`, browse structured data, follow logs and monitor processes.
 - [Read a README in the terminal](Docs/Read-Markdown.md) with `cmon view README.md` or `Show-Console -View Markdown -Path ./README.md`. Follow relative Markdown links in the pager, print a table of contents or opt in to local images. The new `view` command in `ConsoleMonster.Cmon` also reads standard input, JSON and source files and can refresh a file on save.
 
+#### Breaking changes
+- .NET 8 and PowerShell 7.4 are no longer supported. The packages target net472 and net10.0 (plus netstandard2.0 where they had it), the module ships net472 and net10.0 payloads for Windows PowerShell 5.1 and PowerShell 7.6 or later, and `cmon`, the CLI and the app template need the .NET 10 SDK.
+
 #### Fixed
 - Markdown keeps file and FTP destinations as text. The pager resolves local Markdown documents relative to the file you opened.
 - Paged frame exports check all numbered paths before writing and protect unrelated or edited pages. Frame exports reject recording paths ending in `.cast`.

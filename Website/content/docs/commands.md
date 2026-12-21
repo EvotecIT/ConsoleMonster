@@ -17,7 +17,7 @@ summary: "Describe a tool's commands, options and arguments in code; ConsoleMons
 Add it with `dotnet add package ConsoleMonster.Commands`. The package brings ConsoleMonster with it and nothing else.
 
 `ConsoleMonster.Commands` parses command lines and draws their help, errors and completions with ConsoleMonster. It
-depends on nothing but ConsoleMonster, runs on .NET Framework 4.7.2, .NET Standard 2.0, .NET 8 and .NET 10, and works
+depends on nothing but ConsoleMonster, runs on .NET Framework 4.7.2, .NET Standard 2.0 and .NET 10, and works
 with trimming and native AOT. `ConsoleMonster.Examples.Extensions cli --servers 4` runs this example
 (`CommandLineExample.cs`):
 

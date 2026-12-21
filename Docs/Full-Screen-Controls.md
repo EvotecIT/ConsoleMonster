@@ -3,7 +3,7 @@
 `ConsoleApp` owns input and rendering. Retained controls keep their state when
 focus moves, a tab changes, a dialog opens or a child process takes the terminal.
 The controls are in the core package and use the same APIs on .NET Framework
-4.7.2, .NET Standard 2.0, .NET 8 and .NET 10.
+4.7.2, .NET Standard 2.0 and .NET 10.
 
 ## Data grids
 
@@ -358,7 +358,7 @@ without a terminal query. `Show-ConsoleApp -NoMouse` (`ConsoleAppOptions.Mouse =
 `InteractiveOptions.Mouse = false` or `CONSOLEMONSTER_NOMOUSE=1` turns it off everywhere and leaves selection and
 scrollback to the terminal. Recordings, exports and redirected or CI output never enable mouse reporting.
 
-Run `dotnet run --project ConsoleMonster.Examples --framework net8.0 --
+Run `dotnet run --project ConsoleMonster.Examples --framework net10.0 --
 fullscreen-controls` for the service-browser and operations-calendar example.
 It uses fictional records and does not modify files or services. At 80 columns
 the two regions are side by side; below that only the focused region is shown.

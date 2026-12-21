@@ -64,7 +64,7 @@ log.LogCritical("Queue {Queue} is not draining", "orders-eu");
 
 The provider is added once: a second `AddConsoleMonster` keeps the first call's options. Without dependency
 injection, use `loggerFactory.AddConsoleMonster()`. The provider is thread-safe and works with
-trimming and native AOT on .NET 8 and later.
+trimming and native AOT on .NET 10 and later.
 
 [Logging](https://consolemonster.dev/docs/logging/) · [Hosting dashboard](https://consolemonster.dev/docs/hosting/) ·
 [ConsoleMonster](https://consolemonster.dev/)

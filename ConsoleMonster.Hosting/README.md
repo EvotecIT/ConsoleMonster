@@ -87,7 +87,7 @@ dashboard ends with it.
 | `KeepFinalState` | `true` | Leaves the last frame in the scrollback. |
 | `ServiceName` | type name | Names a hosted service from its type. |
 
-The package works with trimming and native AOT on .NET 8 and later.
+The package works with trimming and native AOT on .NET 10 and later.
 
 `dotnet new install ConsoleMonster.Templates` and `dotnet new consolemonster` start an app with this dashboard already
 wired up. [Hosting dashboard](https://consolemonster.dev/docs/hosting/) · [ConsoleMonster](https://consolemonster.dev/)

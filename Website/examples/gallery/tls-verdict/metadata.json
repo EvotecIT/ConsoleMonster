@@ -5,7 +5,7 @@
   "category": "Reports",
   "tags": ["TLS", "flow", "phases", "verdict"],
   "terminal": { "width": 120, "height": 52 },
-  "runtime": { "powershell": "5.1+", "dotnet": "8.0+" },
+  "runtime": { "powershell": "5.1+", "dotnet": "10.0+" },
   "addons": [],
   "makeItYours": [
     "Map your TLS checker's output to the connection and certificate rows.",

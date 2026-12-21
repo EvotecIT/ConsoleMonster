@@ -42,7 +42,7 @@ Most migrations start with tables and prompts. These are the parts people usuall
 - **Full-screen apps.** Forms, grids, tabs, dialogs, menus, focus and mouse, with a command palette and a footer of key hints. See [interactive apps](/docs/interactive-apps/).
 - **Testable and recordable.** The same app runs on a headless terminal for golden-file tests, records to asciicast, GIF, APNG or an HTML player, opens in a local browser page, and can be driven by an agent through a debug socket. See [test, record and drive apps](/docs/testing/) and [recording and replay](/docs/recording/).
 - **Adaptive output.** Colour depth, glyph set, width, language and redirection are detected, so the same script prints a rich report in Windows Terminal, plain text in a CI log and readable output over SSH. See [capabilities](/docs/capabilities/).
-- **No package dependencies** in the core library, which targets netstandard2.0, net472, net8.0 and net10.0.
+- **No package dependencies** in the core library, which targets netstandard2.0, net472 and net10.0.
 
 ## Next
 

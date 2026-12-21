@@ -117,8 +117,8 @@ try {
             $demo.Tags | Should -BeOfType [string]
             $demo.Terminal.Width | Should -BeGreaterThan 0
             $demo.Terminal.Height | Should -BeGreaterThan 0
-            $demo.Runtime.PowerShell | Should -BeExactly $(if ($demo.Slug -eq 'tls-verdict') { '5.1+' } else { '7.4+' })
-            $demo.Runtime.DotNet | Should -BeExactly '8.0+'
+            $demo.Runtime.PowerShell | Should -BeExactly $(if ($demo.Slug -eq 'tls-verdict') { '5.1+' } else { '7.6+' })
+            $demo.Runtime.DotNet | Should -BeExactly '10.0+'
             $demo.PSObject.Properties.Name | Should -Contain 'addons'
             @($demo.MakeItYours).Count | Should -Be 3
             @('static', 'live') | Should -Contain $demo.Mode

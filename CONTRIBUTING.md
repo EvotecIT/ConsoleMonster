@@ -24,7 +24,7 @@ Invoke-Pester -Path ./Module/Tests
 ```
 
 Run Pester in both Windows PowerShell 5.1 and PowerShell 7 after building the module binaries. CI exercises both
-PowerShell hosts and the .NET Framework 4.7.2 / .NET 8 / .NET 10 test targets. The source module can load development
+PowerShell hosts and the .NET Framework 4.7.2 / .NET 10 test targets. The source module can load development
 binaries from `ConsoleMonster.PowerShell/bin`.
 
 ## The website and the README
@@ -70,14 +70,14 @@ configured in `Build/project.build.json`; the module script also accepts `PowerS
 
 ## Native AOT
 
-The .NET 8 and .NET 10 targets are marked AOT compatible. When trimming, disable the object inspector's reflection
+The .NET 10 target is marked AOT compatible. When trimming, disable the object inspector's reflection
 member source with `InspectorOptions.UseReflection = false`, or explicitly preserve the members your application
 inspects. The general-purpose inspection API still emits a trimming warning because its options are chosen at runtime.
 Suppress that call-site warning only when you have verified your inputs use dictionary, JSON or custom member sources
 with reflection disabled. Typed tables preserve their public properties; inferred columns use declaration order on
 managed runtimes and stable alphabetical order when Native AOT does not expose metadata tokens.
 
-CI publishes and runs a native executable on .NET 8 and .NET 10, checking typed and inferred tables, reflection-free
+CI publishes and runs a native executable on .NET 10, checking typed and inferred tables, reflection-free
 dictionary and JSON inspection, and text, HTML and SVG exports. This applies to the .NET library; the PowerShell
 module runs inside its PowerShell host and is not a standalone Native AOT application.
 

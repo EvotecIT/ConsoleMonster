@@ -31,7 +31,7 @@ Add `ConsoleMonster.Markdown` to a C# application. `MarkdownConsole.Parse` and `
 
 ## PowerShell output from your own cmdlets
 
-`ConsoleMonster.PowerShell.Display` is for binary PowerShell modules that use ConsoleMonster without the ConsoleMonster module. Its `HostOutput` class writes widgets and markup from a compiled cmdlet the way ConsoleMonster's own commands do: drawn directly on a local console, through the host for transcripts, the ISE, jobs, remoting and redirected output, and above a running live area instead of under it. It targets .NET Framework 4.7.2, .NET 8 and .NET 10, so one build works in Windows PowerShell 5.1 and PowerShell 7.
+`ConsoleMonster.PowerShell.Display` is for binary PowerShell modules that use ConsoleMonster without the ConsoleMonster module. Its `HostOutput` class writes widgets and markup from a compiled cmdlet the way ConsoleMonster's own commands do: drawn directly on a local console, through the host for transcripts, the ISE, jobs, remoting and redirected output, and above a running live area instead of under it. It targets .NET Framework 4.7.2 and .NET 10, so one build works in Windows PowerShell 5.1 and PowerShell 7.
 
 ```terminal
 dotnet add package ConsoleMonster.PowerShell.Display

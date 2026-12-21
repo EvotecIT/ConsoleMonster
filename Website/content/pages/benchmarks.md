@@ -8,7 +8,7 @@ meta.seo_title: ConsoleMonster rendering benchmarks
 
 ## Run them yourself
 
-The benchmark program and the large-table example live in the repository, so these steps start with a clone (they need the .NET 8 SDK):
+The benchmark program and the large-table example live in the repository, so these steps start with a clone (they need the .NET 10 SDK):
 
 1. Get the source:
 
@@ -26,7 +26,7 @@ The benchmark program and the large-table example live in the repository, so the
 3. Print a long table in blocks and measure it:
 
    ```terminal
-   dotnet run --project ConsoleMonster.Examples -c Release -f net8.0 -- large-table 50000
+   dotnet run --project ConsoleMonster.Examples -c Release -f net10.0 -- large-table 50000
    ```
 
 The stress test needs no clone: it is a complete program on the [live dashboards page](/live/) (`dotnet run -- 12`), and it prints one `STRESS` line with the session's counters when it ends.

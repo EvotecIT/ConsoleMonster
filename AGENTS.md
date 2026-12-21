@@ -32,15 +32,15 @@ plus logging/hosting extensions and the consolemonster.dev website.
 dotnet build ConsoleMonster.sln -c Release
 dotnet test ConsoleMonster.Tests/ConsoleMonster.Tests.csproj -c Release --no-build
 dotnet test ConsoleMonster.Extensions.Tests/ConsoleMonster.Extensions.Tests.csproj -c Release --no-build
-dotnet test ConsoleMonster.CLI.Tests/ConsoleMonster.CLI.Tests.csproj -c Release --no-build -f net8.0
+dotnet test ConsoleMonster.CLI.Tests/ConsoleMonster.CLI.Tests.csproj -c Release --no-build -f net10.0
 Invoke-Pester -Path ./Module/Tests                    # after building ConsoleMonster.PowerShell
 ./Module/Build/Build-Module.ps1 -RunMode Build -SignModule $false -SkipInstall $true
 ./Build/Build-Project.ps1 -ConfigurationGateMode Build  # NuGet packages only
 ```
 
-- Targets: libraries `netstandard2.0;net472;net8.0;net10.0`; cmdlets
-  `net472;net8.0`; engine and extension tests `net472;net8.0;net10.0`; CLI
-  `net8.0`. SDK pinned in `global.json` (10.0.100).
+- Targets: libraries `netstandard2.0;net472;net10.0`; cmdlets
+  `net472;net10.0`; engine and extension tests `net472;net10.0`; CLI
+  `net10.0`. SDK pinned in `global.json` (10.0.100).
 - Warnings are errors (`Directory.Build.props`). Nullable is on, implicit
   usings are off.
 - Run ./.github/scripts/Initialize-PowerForgeLoader.ps1 in PowerShell 7 before importing development binaries from a fresh checkout. It copies the loader payload from the pinned PSPublishModule package.
@@ -86,7 +86,7 @@ Invoke-Pester -Path ./Module/Tests                    # after building ConsoleMo
 - Rendering depends on the terminal profile. Pin `CONSOLEMONSTER_COLOR`,
   `CONSOLEMONSTER_GLYPHS`, `CONSOLEMONSTER_THEME` and `CONSOLEMONSTER_CULTURE`
   for reproducible output.
-- The .NET 8 and .NET 10 targets are AOT compatible; reflection-based
+- The .NET 10 target is AOT compatible; reflection-based
   inspection needs care when trimming (see `CONTRIBUTING.md`).
 
 ## Test changes

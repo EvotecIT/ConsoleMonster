@@ -13,7 +13,7 @@
         <VersionPrefix>3.2.1</VersionPrefix>
         <AssemblyVersion>3.2.1</AssemblyVersion>
         <FileVersion>3.2.1</FileVersion>
-        <TargetFrameworks>netstandard2.0;net472;net8.0;net10.0</TargetFrameworks>
+        <TargetFrameworks>netstandard2.0;net472;net10.0</TargetFrameworks>
         <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
         <PackageId>ConsoleMonster.Hosting</PackageId>
         <PackageTags>console;terminal;dashboard;hosting;generic-host;ihostedservice;backgroundservice;consolemonster</PackageTags>
@@ -30,7 +30,7 @@
         <IsPackable>true</IsPackable>
     </PropertyGroup>
 
-    <PropertyGroup Condition=" '$(TargetFramework)' == 'net8.0' Or '$(TargetFramework)' == 'net10.0' ">
+    <PropertyGroup Condition=" '$(TargetFramework)' == 'net10.0' ">
         <IsAotCompatible>true</IsAotCompatible>
     </PropertyGroup>
 

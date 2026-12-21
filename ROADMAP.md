@@ -8,7 +8,7 @@ that product. Gaps are closed with general extension points, not per-product shi
 
 ## Shipped through 2.2.0
 
-- A zero-dependency .NET library (netstandard2.0, net472, net8.0, net10.0) and a thin binary PowerShell module for
+- A zero-dependency .NET library (netstandard2.0, net472, net10.0) and a thin binary PowerShell module for
   Windows PowerShell 5.1 and PowerShell 7, laid out library-first.
 - Terminal detection (VT, colour depth, glyph tier, size, redirection, CI, light or dark background) with environment
   overrides, Unicode output through `WriteConsoleW`, Ctrl+C restore, and safe plain output for logs and CI.
