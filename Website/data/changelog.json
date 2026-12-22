@@ -16,9 +16,9 @@
               "text": "Commander and folder sync work on the exact file you chose. On Windows, deleting, moving, copying, viewing or editing a file named report. or report  could act on report beside it. The Recycle Bin can't take such names, so Commander reports that and leaves the file in place."
             },
             {
-              "html": "Moving a folder to a new place fails without moving anything when a file inside it is open. Before, the folder could end up split between the old and new location. Retry moves the whole folder once the file is closed.",
-              "summary": "Moving a folder to a new place fails without moving anything when a file inside it is open.",
-              "text": "Moving a folder to a new place fails without moving anything when a file inside it is open. Before, the folder could end up split between the old and new location. Retry moves the whole folder once the file is closed."
+              "html": "Moving a folder within a drive fails without moving anything when a file inside it is open, unless the destination folder already exists. Before, the folder could end up split between the old and new location. Retry moves the whole folder once the file is closed.",
+              "summary": "Moving a folder within a drive fails without moving anything when a file inside it is open, unless the destination folder already exists.",
+              "text": "Moving a folder within a drive fails without moving anything when a file inside it is open, unless the destination folder already exists. Before, the folder could end up split between the old and new location. Retry moves the whole folder once the file is closed."
             },
             {
               "html": "Copy, preview, <code>cmon view</code> and the other readers open files that another program is still writing, such as logs.",
