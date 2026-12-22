@@ -47,11 +47,11 @@ namespace SiteFrames {
             string version = SiteFacts.Version(site);
             HashSet<string> released = new HashSet<string>(Changelog.Read(site).Where(r => !r.Unreleased).Select(r => r.Version), StringComparer.Ordinal);
             if (!released.Contains(version)) {
-                problems.Add("CHANGELOG.MD has no section for the released version " + version + " (Module/ConsoleMonster.psd1). Run Build/Update-Changelog.ps1 -Version " + version + ".");
+                problems.Add("CHANGELOG.MD has no section for the released version " + version + " (Module/ConsoleMonster.psd1). Build/Prepare-Release.ps1 adds it, or run Build/Update-Changelog.ps1 -Version " + version + ".");
             }
             string template = SiteFacts.TemplateVersion(site);
             if (template != version) {
-                problems.Add("The dotnet new template defaults to ConsoleMonster " + template + " but the released version is " + version + "; the release build's version binding keeps them equal.");
+                problems.Add("The dotnet new template defaults to ConsoleMonster " + template + " but the released version is " + version + "; the version bindings in Build/project.build.json keep them equal.");
             }
 
             List<HashSet<string>> projectTargets = SiteFacts.ProjectTargets(site).Values.Concat(SiteFacts.ProjectMonikers(site).Values)

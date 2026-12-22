@@ -3,9 +3,9 @@
   "line": "3.2",
   "releases": [
     {
-      "version": "Unreleased",
-      "unreleased": true,
-      "anchor": "unreleased",
+      "version": "3.2.2",
+      "unreleased": false,
+      "anchor": "v3-2-2",
       "sections": [
         {
           "title": "What's new",
@@ -44,10 +44,16 @@
               "html": "Live sessions handle failures from the initial render clock, reject cyclic region updates and keep queued state when a widget leaves and rejoins the layout.",
               "summary": "Live sessions handle failures from the initial render clock, reject cyclic region updates and keep queued state when a widget leaves and rejoins the layout.",
               "text": "Live sessions handle failures from the initial render clock, reject cyclic region updates and keep queued state when a widget leaves and rejoins the layout."
+            },
+            {
+              "html": "Non-breaking hyphens, narrow spaces, superscript digits and the figure dash now print in their plain form on the Basic and ASCII tiers instead of showing as <code>?</code>. ASCII fallback keeps the original cell width. The figure dash prints as a hyphen under every width profile.",
+              "summary": "Non-breaking hyphens, narrow spaces, superscript digits and the figure dash now print in their plain form on the Basic and ASCII tiers instead of showing as <code>?</code>.",
+              "text": "Non-breaking hyphens, narrow spaces, superscript digits and the figure dash now print in their plain form on the Basic and ASCII tiers instead of showing as ?. ASCII fallback keeps the original cell width. The figure dash prints as a hyphen under every width profile."
             }
           ]
         }
-      ]
+      ],
+      "date": "2026-12-21"
     },
     {
       "version": "3.2.1",

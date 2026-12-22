@@ -54,13 +54,19 @@ Run these commands from the repository root with PowerShell 7 and PSPublishModul
 # Build only the C# package.
 ./Build/Build-Project.ps1 -ConfigurationGateMode Build
 
-# Sign the assemblies, NuGet package and module, then publish the coordinated release.
+# Prepare a release: commit the next version, its changelog section and the rendered website, then push that commit.
+./Build/Prepare-Release.ps1
+git push origin HEAD:master
+
+# From that commit, sign the assemblies, NuGet package and module, then publish the coordinated release.
 ./Module/Build/Build-Module.ps1 -RunMode Publish
 ```
 
 The coordinated command builds packages before the module, uses the C# package as the shared version source, and
 publishes in this order: **NuGet, PowerShell Gallery, GitHub**. Both publishers use the `ConsoleMonster-v{version}`
-release identity. GitHub receives the C# release archive and the PowerShell module ZIP, with generated release notes.
+release identity, and the tag is created on the checked-out commit. Publishing therefore stops unless that commit is
+pushed and already carries its own version, changelog section and website (`Build/Test-ReleaseCommit.ps1`). Add `-Resume`
+to continue a release that stopped after publishing some packages. GitHub receives the C# release archive and the PowerShell module ZIP, with generated release notes.
 The release signs the C# assemblies, NuGet package and PowerShell module with the configured certificate.
 
 Publishing needs the configured signing certificate and destination credentials. Credential file paths can be
