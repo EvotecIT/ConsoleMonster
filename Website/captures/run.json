@@ -12,7 +12,7 @@
     "demos/cmon-diff.cast": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "ce49e966229bc32755fe0d9f747c339f4d806ff622d39f395597b72776dd2311",
+      "sha256": "d013524a5cb9fa0053f34dee9e7a6e794dcb1800ff199c31d55874666d418f32",
       "screen": "dark",
       "width": 100,
       "height": 28
@@ -20,7 +20,7 @@
     "demos/cmon-files.cast": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "e8680b40a0e7266f6ec7387088d5806176f98a1472e41e088de23b35f2c52292",
+      "sha256": "a4decb3fd2c3648ba72453a1d292a3acd33d6549f24515fd46a9d487b53f4d71",
       "screen": "dark",
       "width": 110,
       "height": 24
@@ -28,7 +28,7 @@
     "demos/cmon-launch.cast": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "cd1df929cc7cb72875b4b22d9f9b05f4468ce0847c386f0a0b3363533fcc0b89",
+      "sha256": "936d30897a2e17f5fc323e0bd240cce9149373c856f6c33bb7a18fb7692d8ba5",
       "screen": "dark",
       "width": 100,
       "height": 24
@@ -36,7 +36,7 @@
     "demos/cmon-view.cast": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "d3be08efbbe5c4113e55c413712b3015dc2c51cab28ba185fda3e627e12444db",
+      "sha256": "0a2173e30a142cfcd65a30119d3381c75be3e2d98d8c2197a470021fd5135b4e",
       "screen": "dark",
       "width": 100,
       "height": 30

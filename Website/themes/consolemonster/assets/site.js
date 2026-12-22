@@ -552,6 +552,8 @@
     var run = 0;
     // The query the results on screen belong to.
     var shownFor = '';
+    // Counts what a waiting Enter belongs to, so a later one, or closing the dialog, cancels it.
+    var going = 0;
     function current() { return input.value.trim().toLowerCase(); }
     function links() { return Array.prototype.slice.call(results.querySelectorAll('a')); }
     function show() {
@@ -605,7 +607,8 @@
     root.addEventListener('submit', function (event) {
       event.preventDefault();
       var wanted = current();
-      var open = function () { var first = links()[0]; if (first && shownFor === wanted && current() === wanted) first.click(); };
+      var mine = ++going;
+      var open = function () { var first = links()[0]; if (first && mine === going && shownFor === wanted && current() === wanted) first.click(); };
       // Enter pressed before the new results are drawn waits for them instead of opening one of the previous query.
       if (shownFor === wanted) { open(); return; }
       clearTimeout(timer);
@@ -619,7 +622,7 @@
       var at = all.indexOf(document.activeElement) + (event.key === 'ArrowDown' ? 1 : -1);
       if (at < 0) input.focus(); else all[Math.min(at, all.length - 1)].focus();
     });
-    return { input: input, show: show };
+    return { input: input, show: show, cancel: function () { going++; } };
   }
   var searchPage = document.querySelector('[data-cm-search-page]');
   if (searchPage) {
@@ -645,6 +648,7 @@
       // A press on the backdrop lands on the dialog itself; the form covers the rest of it.
       dialog.addEventListener('mousedown', function (event) { if (event.target === dialog) dialog.close(); });
       searchDialog = { dialog: dialog, search: wireSearch(dialog.querySelector('form')) };
+      dialog.addEventListener('close', searchDialog.search.cancel);
     }
     if (!searchDialog.dialog.open) searchDialog.dialog.showModal();
     searchDialog.search.input.select();

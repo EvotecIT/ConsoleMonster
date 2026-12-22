@@ -13,6 +13,14 @@ namespace CmonDemo {
             string root = OperatingSystem.IsWindows()
                 ? Path.Combine(Environment.GetEnvironmentVariable("PUBLIC") ?? @"C:\Users\Public", "Orion")
                 : "/tmp/orion";
+            // One run at a time: the folder is the same for all of them. A run that was stopped leaves its lock abandoned.
+            using Mutex running = new(false, @"Global\consolemonster-cmon-demo");
+            try {
+                if (!running.WaitOne(0)) {
+                    Console.Error.WriteLine("Another cmon demo is being recorded.");
+                    return 1;
+                }
+            } catch (AbandonedMutexException) { }
             // A recording that is stopped at its time limit leaves the folder behind. The marker says it is this demo's own.
             string marker = Path.Combine(root, ".cmon-demo");
             if (System.IO.File.Exists(marker)) { Directory.Delete(root, true); }
