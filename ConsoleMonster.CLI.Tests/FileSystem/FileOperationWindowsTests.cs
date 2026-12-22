@@ -223,27 +223,31 @@ namespace ConsoleMonster.Tests.FileSystem {
             Directory.CreateDirectory(elsewhere);
             try {
                 for (int index = 0; index < 30; index++) {
-                    string source = temp.File(index + ".log", "start");
-                    long length = 5;
+                    string source = temp.File(index + ".log", "start"), target = Path.Combine(elsewhere, index + ".log");
+                    int added = 0;
                     using var stop = new CancellationTokenSource();
+                    using var ready = new ManualResetEventSlim();
                     Task writer = Task.Run(() => {
-                        while (!stop.IsCancellationRequested) {
+                        ready.Set();
+                        // The copy is complete once it has its name, and the source is still there until the move deletes it.
+                        while (!File.Exists(target) && !stop.IsCancellationRequested) { }
+                        while (File.Exists(source) && !stop.IsCancellationRequested) {
                             try {
                                 using var log = new FileStream(source, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
                                 log.Seek(0, SeekOrigin.End);
                                 log.WriteByte(65);
-                                length++;
+                                added++;
                             } catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { }
-                            Thread.Yield();
                         }
                     });
-                    bool moved = false;
-                    for (int attempt = 0; !moved && attempt < 200; attempt++) {
-                        moved = (await FileOperation.Move(new[] { source }, elsewhere).RunAsync()).Succeeded;
-                    }
+                    ready.Wait();
+                    FileOperationResult result = await FileOperation.Move(new[] { source }, elsewhere).RunAsync();
                     stop.Cancel();
                     await writer;
-                    Assert.Equal(length, new FileInfo(moved ? Path.Combine(elsewhere, index + ".log") : source).Length);
+                    Assert.True(result.Succeeded, string.Join("; ", result.Errors));
+                    Assert.False(File.Exists(source));
+                    Assert.Equal(0, added);
+                    Assert.Equal("start", File.ReadAllText(target));
                 }
             } finally { Directory.Delete(elsewhere, true); }
         }
