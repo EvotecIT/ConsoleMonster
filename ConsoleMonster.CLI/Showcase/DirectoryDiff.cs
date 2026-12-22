@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using ConsoleMonster.FileSystem;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Widgets;
@@ -77,24 +78,26 @@ namespace ConsoleMonster.CLI.Showcase {
 
         internal static Dictionary<string, Entry> Scan(string root, CancellationToken token, StringComparer? comparer = null) {
             var entries = new Dictionary<string, Entry>(comparer ?? StringComparer.Ordinal);
-            var folders = new Stack<(DirectoryInfo Folder, int Depth)>();
-            folders.Push((new DirectoryInfo(root), 0));
+            var folders = new Stack<(DirectoryInfo Folder, string Prefix, int Depth)>();
+            folders.Push((new DirectoryInfo(root), "", 0));
             while (folders.Count != 0) {
-                (DirectoryInfo folder, int depth) = folders.Pop();
+                (DirectoryInfo folder, string prefix, int depth) = folders.Pop();
                 if (depth > 32) { throw new InvalidDataException("Directory comparison exceeds 32 subdirectory levels."); }
                 if (!DiffCommand.IsDirectory(folder.FullName)) { throw new IOException("Expected a directory: " + folder.FullName); }
                 foreach (FileSystemInfo item in folder.EnumerateFileSystemInfos()) {
                     token.ThrowIfCancellationRequested();
                     if (entries.Count >= 2048) { throw new InvalidDataException("Directory comparison exceeds 2048 entries per tree."); }
-                    string name = Path.GetRelativePath(root, item.FullName).Replace(Path.DirectorySeparatorChar, '/');
+                    // Keep names as they are on disk. Windows path rules would read "report." as "report".
+                    string name = prefix + item.Name;
+                    string path = ExactPath.Full(item.FullName);
                     bool directory = (item.Attributes & FileAttributes.Directory) != 0;
                     string? link = null;
                     if ((item.Attributes & FileAttributes.ReparsePoint) != 0) {
                         link = item.LinkTarget ?? throw new IOException("Unsupported reparse point: " + name);
-                    } else if (item is DirectoryInfo subdirectory) {
-                        folders.Push((subdirectory, depth + 1));
+                    } else if (directory) {
+                        folders.Push((new DirectoryInfo(path), name + "/", depth + 1));
                     }
-                    if (!entries.TryAdd(name, new Entry(item.FullName, directory, link))) {
+                    if (!entries.TryAdd(name, new Entry(path, directory, link))) {
                         throw new IOException("Ambiguous directory entry: " + name);
                     }
                 }

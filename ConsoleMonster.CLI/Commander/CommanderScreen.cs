@@ -123,10 +123,8 @@ namespace ConsoleMonster.Apps.Commander {
         public void ShowOutput() => ShowText("Last operation", _output);
 
         private void ShowText(string title, string text) {
-            var log = new LogViewport("details") { ShowElapsed = false, Height = 14 };
-            foreach (string line in text.Split('\n')) { log.Write(line); }
-            log.ScrollOffset = int.MaxValue;
-            _dialogs.Show(new FormDialog<bool>(title, log, _ => true) { InitialFocus = log.Key, AcceptText = "Close" }, _ => { });
+            var viewer = new DocumentViewer("details", TextBlock.Plain(text)) { Label = "Arrows and PgDn scroll", Height = 16 };
+            _dialogs.Show(new FormDialog<bool>(title, viewer, _ => true) { InitialFocus = viewer.Key, AcceptText = "Close", MaxWidth = 90 }, _ => { });
         }
 
         public void ShowMenu() => ChooseCommand("File menu", _commands.Where(c => c.Group is "Files" or "Panels" or "Tools"));

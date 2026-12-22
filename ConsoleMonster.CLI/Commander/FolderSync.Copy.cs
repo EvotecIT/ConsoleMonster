@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using ConsoleMonster.CLI.Showcase;
 
@@ -14,6 +15,10 @@ namespace ConsoleMonster.Apps.Commander {
         private static string HashFile(string path, ref long remaining, CancellationToken token, Stream? copy = null) {
             if (DiffCommand.IsDirectory(path)) { throw new IOException("Expected a file: " + path); }
             using var input = RegularFile.Open(path);
+            return HashFile(input, ref remaining, token, copy);
+        }
+
+        private static string HashFile(FileStream input, ref long remaining, CancellationToken token, Stream? copy = null) {
             if (input.Length > remaining) { throw new InvalidDataException("Folder sync exceeds 64 MiB combined."); }
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             byte[] buffer = new byte[32768];
@@ -27,6 +32,13 @@ namespace ConsoleMonster.Apps.Commander {
                 copy?.Write(buffer, 0, count);
             }
         }
+
+        // Files staged by an interrupted sync, or replaced by an earlier one. The whole name has to match what Apply writes.
+        [GeneratedRegex(@"^\.cmon-sync-[0-9a-f]{32}(-.+\.previous(\.old)?)?\z", RegexOptions.CultureInvariant | RegexOptions.Singleline)]
+        private static partial Regex BackupName();
+
+        private static bool IsBackup(DirectoryDiff.Entry? entry) =>
+            entry is { Directory: false } && BackupName().IsMatch(Path.GetFileName(entry.Path));
 
         private static void EnsureFolder(string path) {
             if (!Directory.Exists(path)) {
@@ -66,11 +78,13 @@ namespace ConsoleMonster.Apps.Commander {
             bool staged = false;
             long remaining = ReadLimit;
             try {
+                DateTime modified = File.GetLastWriteTimeUtc(item.Source);
                 using (var output = new FileStream(stage, options)) {
                     staged = true;
                     if (HashFile(item.Source, ref remaining, token, output) != item.After) { throw new IOException("Source changed since comparison."); }
                     output.Flush(true);
                 }
+                File.SetLastWriteTimeUtc(stage, modified);
                 if (!OperatingSystem.IsWindows()) {
                     UnixFileMode mode = File.GetUnixFileMode(item.Before == null ? item.Source : item.Target);
                     if ((mode & (UnixFileMode.SetUser | UnixFileMode.SetGroup)) != 0) {
@@ -85,7 +99,10 @@ namespace ConsoleMonster.Apps.Commander {
                     staged = false;
                     return null;
                 }
-                if (HashFile(item.Target, ref remaining, token) != item.Before) { throw new IOException("Destination changed since comparison."); }
+                if (DiffCommand.IsDirectory(item.Target)) { throw new IOException("Expected a file: " + item.Target); }
+                // Stays open until the file is replaced: a writer would keep writing to the old one.
+                using var checkedTarget = RegularFile.Open(item.Target, share: FileShare.Read | FileShare.Delete);
+                if (HashFile(checkedTarget, ref remaining, token) != item.Before) { throw new IOException("Destination changed since comparison."); }
                 string backup = stage;
                 if (OperatingSystem.IsWindows()) {
                     backup = stage + ".old";

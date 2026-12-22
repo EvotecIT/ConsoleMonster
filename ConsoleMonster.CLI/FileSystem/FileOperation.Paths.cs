@@ -34,8 +34,8 @@ namespace ConsoleMonster.FileSystem {
         }
 
         internal static bool IsInside(string path, string folder) {
-            string root = PhysicalPath(folder);
-            string full = PhysicalPath(path);
+            string root = ExactPath.Plain(PhysicalPath(folder));
+            string full = ExactPath.Plain(PhysicalPath(path));
             return full.Length > root.Length && full.StartsWith(root, StringComparison.Ordinal) &&
                 (EndsWithSeparator(root) || full[root.Length] == Path.DirectorySeparatorChar || full[root.Length] == Path.AltDirectorySeparatorChar);
         }

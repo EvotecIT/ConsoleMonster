@@ -106,7 +106,7 @@ namespace ConsoleMonster.Apps.Commander {
         /// <returns>The operation.</returns>
         public FileOperation PlanCreateFolder(string name, FileOperationOptions? options = null) {
             if (string.IsNullOrWhiteSpace(name)) { throw new ArgumentException("A folder name is required.", nameof(name)); }
-            return FileOperation.CreateFolder(Path.Combine(Active.Folder, name.Trim()), options);
+            return FileOperation.CreateFolder(FileOperation.Typed(Active.Folder, name.Trim()), options);
         }
 
         /// <summary>Lists both panels after an operation and puts the active cursor on what it created, when it's in view.</summary>

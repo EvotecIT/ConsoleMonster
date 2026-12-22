@@ -173,6 +173,30 @@ namespace ConsoleMonster.Tests.FileSystem {
             Assert.Equal(2, Directory.GetFiles(temp.Path).Length);
         }
 
+        [Fact]
+        public async Task Move_AcrossVolumesNeverDropsWhatAWriterAdds() {
+            // Linux locks are advisory, so a writer can append while the file is being moved.
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux) || !Directory.Exists("/dev/shm")
+                || Path.GetTempPath().StartsWith("/dev/shm", StringComparison.Ordinal)) { return; }
+            using TempFolder temp = new TempFolder();
+            string source = temp.File("app.log", new string('a', 5000));
+            string elsewhere = Path.Combine("/dev/shm", "cm-volume-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(elsewhere);
+            try {
+                bool appended = false;
+                var options = new FileOperationOptions { ProgressInterval = TimeSpan.Zero, Progress = new CallbackProgress(progress => {
+                    if (appended || progress.CurrentItemBytesDone == 0) { return; }
+                    appended = true;
+                    using var writer = new FileStream(source, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
+                    writer.Write(new byte[100]);
+                }) };
+                FileOperationResult result = await FileOperation.Move(new[] { source }, elsewhere, options).RunAsync();
+                Assert.True(appended);
+                Assert.True(result.Succeeded, string.Join("; ", result.Errors));
+                Assert.Equal(5100, new FileInfo(Path.Combine(elsewhere, "app.log")).Length);
+            } finally { Directory.Delete(elsewhere, true); }
+        }
+
         internal static void LinkDirectory(string link, string target) {
             if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) { Directory.CreateSymbolicLink(link, target); return; }
             // Junction creation does not require symbolic-link elevation; every path belongs to this fixture.
