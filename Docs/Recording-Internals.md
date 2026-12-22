@@ -30,6 +30,9 @@ Built-in rules cover assignments and JSON members whose name contains a credenti
 Options and URLs lose only the value. A plain option value (bare characters and balanced quotes) ends at white space. When its
 end depends on the shell, as with a substitution, a group, a backtick or an escaped quote or space, the rest of the line is
 masked. Help placeholders such as `<password>` and `[value]` stay readable.
+An assignment follows the same idea: `$password = …` keeps later text only after a plain value that ends the statement, and
+`NAME=value` hides the rest of the line when the value has a substitution, a command, a `+` or text touching a quote. Fields that
+follow in connection strings, JSON, markup and `KEY=value` lists stay readable.
 Everyday views share the name words, token prefixes and URL rule through `SecretRules`.
 
 Patterns with unbounded quantifiers, anchors, lookarounds, backreferences or unsupported syntax use complete-record

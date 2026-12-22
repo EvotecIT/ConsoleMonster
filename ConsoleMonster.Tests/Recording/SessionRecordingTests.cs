@@ -165,26 +165,68 @@ namespace ConsoleMonster.Tests.Sessions {
             }
         }
 
-        [Fact]
-        public void Redaction_NoPartOfAnOptionValueIsReadable() {
-            RecordingRedactor redactor = new RecordingRedactor(Array.Empty<string>());
+        private static IEnumerable<string> OptionLines(params string[] options) {
             foreach (string value in OptionValues()) {
-                foreach (string option in new[] { "--password ", "-ClientSecret:", "--password=", "\"--password\" " }) {
-                    string line = "tool " + option + value + " --verbose";
-                    string shown = redactor.Apply(line);
-                    Assert.False(shown.Contains("q") || !shown.Contains("[REDACTED]"), line + " => " + shown);
-                }
+                foreach (string option in options) { yield return "tool " + option + value + " --verbose"; }
+            }
+        }
+
+        // A PowerShell variable takes any expression; in a shell assignment the value is one word.
+        private static IEnumerable<string> AssignmentLines(string[] variables, string[] names) {
+            string[] expressions = {
+                "ConvertTo-SecureString 'q q' -AsPlainText -Force", "\"q\" + \"q q\"", "'q {0}' -f 'q q'", "if ($q) { \"q q\" } else { \"q\" }",
+                "\"q q\".Trim(\"q q\")", "[X]::Y('q q', \"q`\")",
+            };
+            foreach (string value in expressions.Concat(OptionValues())) {
+                foreach (string variable in variables) { yield return variable + value; }
+            }
+            string[] pieces = {
+                "qq", "\"q q\"", "'q q'", "\"q\"q", "'q'\\''q q'", "$'q\\'q q'", "q\\ q", "q\"q q\"", "q'q q'", "\"q\\\"q q\"", "q\\;q", "q\\\"q", "q\" q\"",
+                "$(printf \"q q\")", "\"$(printf \"q q\")\"", "$(printf '%s' $(printf '%s' $(printf 'q')) 'q q')", "`printf \"q q\" q`", "${q:-\"q q\"}",
+            };
+            foreach (string value in pieces.Concat(pieces.SelectMany(first => pieces.Select(second => first + second)))) {
+                foreach (string name in names) { yield return name + value; }
             }
         }
 
         [Fact]
-        public void Redaction_OptionValueSplitAcrossWritesIsMaskedAsAWhole() {
+        public void Redaction_NoPartOfASecretValueIsReadable() {
             RecordingRedactor redactor = new RecordingRedactor(Array.Empty<string>());
-            foreach (string value in OptionValues().Concat(new[] { "<password>", "[value]", "<your password>, or a prompt" })) {
-                string line = "tool --password " + value + " --verbose" + new string('.', 70);
+            IEnumerable<string> lines = OptionLines("--password ", "-ClientSecret:", "--password=", "\"--password\" ").Concat(AssignmentLines(
+                new[] { "$password = ", "$env:DB_PASSWORD = ", "$env:DB_PASSWORD=", "[string]$token += ", "$h[\"password\"] = " },
+                new[] { "DB_PASSWORD=", "export DB_PASSWORD=", "env A=1 GITHUB_TOKEN=" }));
+            foreach (string line in lines) {
+                string shown = redactor.Apply(line);
+                Assert.False(shown.Contains("q") || !shown.Contains("[REDACTED]"), line + " => " + shown);
+            }
+        }
+
+        [Theory]
+        [InlineData("PasswordLastSet : 1/5/2026 \"x y\"", "PasswordLastSet : 1/5/2026 \"x y\"")]
+        [InlineData("if ($password -eq \"abc\") { \"x y\" }", "if ($password -eq \"abc\") { \"x y\" }")]
+        [InlineData("Server=db;Password=\"abc\";Database=\"x y\"", "Server=db;[REDACTED];Database=\"x y\"")]
+        [InlineData("{\"conn\":\"Server=db;Password=abc\",\"port\":1}", "{\"conn\":\"Server=db;[REDACTED]\",\"port\":1}")]
+        [InlineData("{\"password\": \"abc\", \"user\": \"x y\"}", "{\"[REDACTED], \"user\": \"x y\"}")]
+        [InlineData("DB_PASSWORD=\"a b\" DB_USER=\"x y\"", "DB_[REDACTED] DB_USER=\"x y\"")]
+        [InlineData("DB_PASSWORD=${DB_PASSWORD} NAME=\"x y\"", "DB_[REDACTED]\"x y\"")]
+        [InlineData("level=info token=\"abc\" msg=\"x y\"", "level=info [REDACTED] msg=\"x y\"")]
+        [InlineData("token=\"abc\",user=\"x y\"", "[REDACTED],user=\"x y\"")]
+        [InlineData("<user password=\"abc\"/><user name=\"x y\"/>", "<user [REDACTED]/><user name=\"x y\"/>")]
+        [InlineData("curl \"https://h/x?token=abc\" -H \"x y\"", "curl \"https://h/x?[REDACTED]\" -H \"x y\"")]
+        [InlineData("$password = \"abc\"; Write-Host \"x y\"", "$[REDACTED]; Write-Host \"x y\"")]
+        public void Redaction_FieldsAfterASecretStayReadable(string text, string expected) {
+            Assert.Equal(expected, new RecordingRedactor(Array.Empty<string>()).Apply(text));
+        }
+
+        [Fact]
+        public void Redaction_ValueSplitAcrossWritesIsMaskedAsAWhole() {
+            RecordingRedactor redactor = new RecordingRedactor(Array.Empty<string>());
+            string[] placeholders = { "tool --password <password>", "tool --password [value]", "tool --password <your password>, or a prompt" };
+            foreach (string start in OptionLines("--password ").Concat(placeholders).Concat(AssignmentLines(new[] { "x $password = " }, new[] { "export DB_PASSWORD=" }))) {
+                string line = start + new string('.', 70);
                 string expected = redactor.Apply(line);
                 // The writer commits a prefix at a time and carries the rest over, with one visible character of context.
-                for (int cut = 6; cut < line.Length; cut += value.Length > 30 ? 7 : 1) {
+                for (int cut = 6; cut < line.Length; cut += start.Length > 56 ? 7 : 1) {
                     string text = line.Substring(0, cut), shown = string.Empty;
                     int context = 0, taken = 0;
                     int prefix = redactor.PrefixLength(text);

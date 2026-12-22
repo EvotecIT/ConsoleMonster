@@ -11,8 +11,8 @@ namespace ConsoleMonster.Sessions {
         private const string KeyTail = @"(?:[_-]?(?:key|base|value|hash|text|[0-9]{1,4})){0,3}";
         // No word boundary in front, so DB_PASSWORD and accessToken count. "pass" alone also means an outcome, so it needs a separator or a quote.
         // A label may be separated from its value by a run break (a value cell placed with CUP); the value itself ends at one.
-        private const string CredentialPattern = @"(?i)(?:" + Values.SecretRules.NameWords + @"|pwd|[_""'-]pass|authorization)" + KeyTail
-            + @"[\\""']*[\s\x1f]*[=:][\s\x1f]*(?:" + Value + ")";
+        private const string CredentialName = "(?:" + Values.SecretRules.NameWords + @"|pwd|[_""'-]pass|authorization)" + KeyTail;
+        private const string CredentialPattern = "(?i)" + CredentialName + @"[\\""']*[\s\x1f]*[=:][\s\x1f]*(?:" + Value + ")";
         // An option that names a secret, up to the end of its name: --password, -ClientSecret, --db-token.
         private const string OptionName = @"--?[A-Za-z0-9_-]{0,48}?(?:" + Values.SecretRules.NameWords + "|pwd|pass)" + KeyTail;
         private const string OptionSeparator = @"(?>[""']?(?:[ \t]+|[=:][ \t]*))";
@@ -21,13 +21,32 @@ namespace ConsoleMonster.Sessions {
         private const string Placeholder = @"(?:<[A-Za-z][A-Za-z _|.-]{0,48}>|\[(?:<[A-Za-z][A-Za-z _|.-]{0,48}>|" + PlaceholderWords + @")\])(?=[.,;:|\])}]*(?:[\s\x1f]|\z))";
         // Text whose end is the same in PowerShell, POSIX shells and cmd: bare characters and balanced quotes. It has no
         // substitution, group or backtick, and no backslash in front of a quote or a space.
-        private const string PlainText = @"(?>(?:[^\s""'`\\$({\u2018-\u201f\x00-\x1f]|\\(?![\s""'\x00-\x1f]|\z)|\$(?![({'""])"
+        private const string PlainText = @"(?>(?:[^\s""'" + PlainRest;
+        private const string PlainRest = @"`\\$({\u2018-\u201f\x00-\x1f]|\\(?![\s""'\x00-\x1f]|\z)|\$(?![({'""])"
             + @"|""(?:[^""`\\$\x00-\x08\x0a-\x1f]|\\(?!"")|\$(?![({]))*""|'[^'\x00-\x08\x0a-\x1f]*')+)";
         // A plain value ends at white space. One that reads on (a comma, an unclosed quote) or is itself the next secret's option
         // is not plain. Rather than guess where any other value ends, it is masked to the end of the line.
         private const string OptionValue = "(?>(?!" + Placeholder + ")(?:(?!" + OptionName + @"[""']?[ \t=:])" + PlainText + @"(?<!,)(?=[\s\x00-\x1f]|\z)(?![ \t]*,)|[^\s\x00-\x1f][^\x00-\x08\x0a-\x1f]*))";
         // --password value, -ClientSecret:'value', "--token" value: only the value is replaced.
         private const string OptionPattern = @"(?i)(?:^|[\s\x1f""'])" + OptionName + OptionSeparator + "(?<" + SecretGroup + ">" + OptionValue + ")";
+        // An assignment the rule above ends too early: it stops at a quote, so $password = ConvertTo-SecureString 'x y' or
+        // DB_PASSWORD=$(get "x y") would keep the quoted part. Only the cases below are added, up to the end of the line.
+        private const string RestOfLine = @"[^\x00-\x08\x0a-\x1f]*";
+        // A PowerShell variable takes a whole expression, so only a plain value that ends the statement stands on its own.
+        private const string VariableAssignment = @"\$(?=[^\s$=;,?&/\x00-\x1f]{3,80}[ \t\x1f]*[+?]{0,2}=)[^\s$=;,?&/\x00-\x1f]{0,40}?(?<" + SecretGroup + ">" + CredentialName + @"[""'\])}]{0,4}[ \t\x1f]*[+?]{0,2}=(?!=)[ \t\x1f]*"
+            + @"(?>(?>(?:[^\s;""'" + PlainRest + @"(?<!,)(?=[ \t]*(?:[;)}#\x00-\x08\x0a-\x1f]|\z))|[^\s;\x00-\x1f]" + RestOfLine + "))";
+        // What follows a closed value in connection strings, JSON, markup, lists and sentences.
+        private const string AfterValue = @"(?:[\s\x00-\x1f;)\]}<>|&:?!]|,(?![""'](?![\w .-]*[""'][ \t]*[:=]))|/>|\.(?![A-Za-z])|\z)";
+        // Elsewhere NAME=value is as often data as a shell command, so the value itself must show that it goes on: a substitution
+        // or group, a command, text touching a quote, or a + between parts. Another field after it is not part of it.
+        private const string ValueGoesOn = @"(?:\$(?:\(|\{(?!\w+\}))|<\(|`(?![\s.,;:)]|\z)|\\[ ;])";
+        // Not the start of the next field, as in token=a&user=b or token=a,user=b.
+        private const string SameField = @"[&,?](?![\w.-]{1,40}[=:])";
+        private const string WordAssignment = CredentialName + @"[\\""']*[ \t\x1f]*=(?:[ \t]+[A-Za-z]{2,20}-[A-Za-z]{3,40}[ \t]|[ \t\x1f]*(?:"
+            + @"(?>(?:[^\s;""'&,?$<`\\\x00-\x1f]+|" + SameField + "|(?!" + ValueGoesOn + @")[$<`\\])*)" + ValueGoesOn + @"|\((?![A-Za-z ]*\))"
+            + @"|(?>\\*""(?![,;)}\]])(?:[^""\\\x00-\x1f]|\\[^\x00-\x1f])*""|'(?![,;)}\]])[^'\x00-\x1f]*')(?:(?!" + AfterValue + @")|[ \t]*\+[ \t]*[""'$(])"
+            + @"|(?>(?:[^\s;""'&,?\x00-\x1f]+|" + SameField + @")+)[""'](?:(?!" + AfterValue + @")|[ \t][^""'\x00-\x1f]{0,48}(?<![\s=:,(\[{])[""'](?:[\s;]|\z|(?!" + AfterValue + ")))))" + RestOfLine;
+        private const string AssignmentPattern = "(?i)(?:" + VariableAssignment + "|" + WordAssignment + ")";
         // The part of a built-in match to replace, when that is not all of it.
         private const string SecretGroup = "consoleMonsterSecret";
         private const string TokenPattern = @"\b(?:" + Values.SecretRules.TokenShapes + "|" + Values.SecretRules.Jwt + @")\b";
@@ -50,6 +69,7 @@ namespace ConsoleMonster.Sessions {
         // The same rule for a line still being written: the option's name, then a value that has not ended or a placeholder in progress.
         private const string PendingOptionPattern = @"(?i)(?:^|[\s\x1f""'])(?:--?[A-Za-z0-9_-]*[""']?|" + OptionName + OptionSeparator
             + "(?:" + OptionValue + @"?[ \t]*|[<\[][A-Za-z<>\[\] _|.,;:)}-]{0,96}))\z";
+        private const string PendingAssignmentPattern = "(?i)(?:" + VariableAssignment + "|" + WordAssignment + @")[ \t]*\z";
         private const string PendingGitHubShortPattern = @"(?i)\bgh[pousr]_[A-Za-z0-9_]*\z";
         private const string PendingGitHubPatPattern = @"(?i)\bgithub_pat_[A-Za-z0-9_]*\z";
         private const string PendingGitLabPattern = @"\bglpat-[A-Za-z0-9_-]*\z";
@@ -62,7 +82,7 @@ namespace ConsoleMonster.Sessions {
 
         // Open-ended key/value rules end at a visible run boundary; otherwise a value written before a full-screen
         // repaint would absorb every later frame. Word-shaped tokens and custom rules still span all controls.
-        private static readonly Regex[] RunPatterns = { BearerRegex(), CredentialRegex(), OptionRegex(), UrlRegex() };
+        private static readonly Regex[] RunPatterns = { BearerRegex(), CredentialRegex(), AssignmentRegex(), OptionRegex(), UrlRegex() };
         private static readonly Regex[] BuiltInPatterns = { TokenRegex() };
         // A fixed keyword prefix lets each engine skip safe text. Keep one deadline across all candidate
         // positions for a rule; restarting Match for every candidate would allow quadratic scans to run unbounded.
@@ -81,6 +101,7 @@ namespace ConsoleMonster.Sessions {
             PendingCredentialRegex(),
             PendingConnectionRegex(),
             PendingAuthRegex(),
+            PendingAssignmentRegex(),
             PendingOptionRegex(),
             PendingUrlRegex(),
         };
@@ -103,6 +124,9 @@ namespace ConsoleMonster.Sessions {
         // the preceding character class can stop only at a quote, a control, or the end of the record.
         private static Regex CredentialRegex() => new Regex(CredentialPattern,
             RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, TimeSpan.FromMilliseconds(PatternTimeoutMilliseconds));
+
+        [GeneratedRegex(AssignmentPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex AssignmentRegex();
 
         [GeneratedRegex(OptionPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
         private static partial Regex OptionRegex();
@@ -155,6 +179,9 @@ namespace ConsoleMonster.Sessions {
         [GeneratedRegex(PendingAuthPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
         private static partial Regex PendingAuthRegex();
 
+        [GeneratedRegex(PendingAssignmentPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex PendingAssignmentRegex();
+
         [GeneratedRegex(PendingOptionPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
         private static partial Regex PendingOptionRegex();
 
@@ -188,6 +215,7 @@ namespace ConsoleMonster.Sessions {
 #else
         private static Regex BearerRegex() => CreateBuiltInRegex(BearerPattern);
         private static Regex CredentialRegex() => CreateBuiltInRegex(CredentialPattern);
+        private static Regex AssignmentRegex() => CreateBuiltInRegex(AssignmentPattern);
         private static Regex OptionRegex() => CreateBuiltInRegex(OptionPattern);
         private static Regex TokenRegex() => CreateBuiltInRegex(TokenPattern);
         private static Regex UrlRegex() => CreateBuiltInRegex(UrlPattern);
@@ -205,6 +233,7 @@ namespace ConsoleMonster.Sessions {
         private static Regex PendingCredentialRegex() => CreateBuiltInRegex(PendingCredentialPattern);
         private static Regex PendingConnectionRegex() => CreateBuiltInRegex(PendingConnectionPattern);
         private static Regex PendingAuthRegex() => CreateBuiltInRegex(PendingAuthPattern);
+        private static Regex PendingAssignmentRegex() => CreateBuiltInRegex(PendingAssignmentPattern);
         private static Regex PendingOptionRegex() => CreateBuiltInRegex(PendingOptionPattern);
         private static Regex PendingGitHubShortRegex() => CreateBuiltInRegex(PendingGitHubShortPattern);
         private static Regex PendingGitHubPatRegex() => CreateBuiltInRegex(PendingGitHubPatPattern);
