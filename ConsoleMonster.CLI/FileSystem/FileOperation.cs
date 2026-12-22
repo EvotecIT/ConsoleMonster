@@ -403,10 +403,10 @@ namespace ConsoleMonster.FileSystem {
                         Fail(source, target, error);
                         return Outcome.Failed;
                     }
-                    string? lost = NamedStreams.Copy(source, target, _buffer, SourceShare);
-                    if (lost != null && move && created) {
-                        try { Directory.Delete(target, false); } catch (Exception error) when (IsFileError(error)) { }
-                        Fail(source, target, FileOperationErrorKind.Other, lost + " Nothing was moved.", null);
+                    string? lost = NamedStreams.Copy(source, target, _buffer, SourceShare, out bool streamsFailed);
+                    if (streamsFailed && move) {
+                        if (created) { try { Directory.Delete(target, false); } catch (Exception error) when (IsFileError(error)) { } }
+                        Fail(source, target, FileOperationErrorKind.Other, lost + " Nothing was moved.", null, untouched: true);
                         return Outcome.Failed;
                     }
                     if (lost != null) { Warn(source, lost); }
@@ -521,12 +521,14 @@ namespace ConsoleMonster.FileSystem {
                         _currentBytes = input.Length;
                         _currentDone = 0;
                         // The file in progress always finishes; cancellation is honoured between files.
-                        // It ends at the length it had when opened, so a growing log can't keep the copy running. Virtual
-                        // files report no length and are read to their end.
-                        long left = input.Length > 0 ? input.Length : long.MaxValue;
+                        // A copy ends at the length the file had when opened, so a growing log can't keep it running. A move
+                        // reads to the end, because the source goes away. So do virtual Unix files, which report no length.
+                        long length = input.Length, copied = 0;
+                        long left = Kind == FileOperationKind.Move || length == 0 && !Windows ? long.MaxValue : length;
                         int read;
                         while (left > 0 && (read = await input.ReadAsync(_buffer, 0, (int)Math.Min(_buffer.Length, left), CancellationToken.None).ConfigureAwait(false)) > 0) {
                             left -= read;
+                            copied += read;
                             await output.WriteAsync(_buffer, 0, read, CancellationToken.None).ConfigureAwait(false);
                             _currentDone += read;
                             _bytesDone += read;
@@ -541,8 +543,10 @@ namespace ConsoleMonster.FileSystem {
                         }
 #endif
                         // The source stays open meanwhile, so a move can't miss a late write.
-                        lost = NamedStreams.Copy(source, partial, _buffer, SourceShare);
-                        if (lost != null && Kind == FileOperationKind.Move) { throw new IOException(lost + " The file was not moved."); }
+                        lost = NamedStreams.Copy(source, partial, _buffer, SourceShare, out bool streamsFailed);
+                        if (streamsFailed && Kind == FileOperationKind.Move) { throw new IOException(lost + " The file was not moved."); }
+                        // Unix locks are advisory, so a writer may have added more after the last read.
+                        if (Kind == FileOperationKind.Move && input.Length > copied) { throw new IOException("The file is still being written. It was not moved."); }
                     }
                     if (overwrite) { Replace(partial, target); } else { File.Move(partial, target); }
                 } catch {

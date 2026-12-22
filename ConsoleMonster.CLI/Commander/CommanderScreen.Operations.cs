@@ -63,8 +63,11 @@ namespace ConsoleMonster.Apps.Commander {
                 if (lines.Count == 1) { lines = new List<string> { "From  " + lines[0], "To    " + target }; }
                 else { lines.Insert(0, "To folder  " + System.IO.Path.GetDirectoryName(target)); }
             }
-            IWidget paths = TextBlock.Plain(string.Join("\n", lines));
-            if (plan.Sources.Count > 3) { paths = new DocumentViewer("paths", paths) { Label = "Tab here to scroll", Height = Math.Min(12, lines.Count + 2) }; }
+            // Any path can wrap past a small terminal, so the list always scrolls.
+            int rows = lines.Sum(line => line.Length <= 90 ? 1 : line.Length / 90 + 3); // Wrapping starts a long name on its own row.
+            var paths = new DocumentViewer("paths", TextBlock.Plain(string.Join("\n", lines))) {
+                Label = rows > 10 ? "Tab here to scroll" : "Paths", Height = Math.Min(12, rows + 2)
+            };
             var content = new Rows().Add(TextBlock.Plain(permanent ? "Cannot be undone. Includes folder contents." :
                 "Check the paths. Ctrl+Enter confirms, Esc cancels.", permanent ? ThemeToken.Fail : ThemeToken.Text)).Add(paths);
             var form = new FormDialog<bool>((_operation == null ? "" : "Queue ") + title + " (" + plan.Sources.Count + ")", content, _ => true) {

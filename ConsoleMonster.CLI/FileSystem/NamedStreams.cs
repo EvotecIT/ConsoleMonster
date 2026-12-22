@@ -12,26 +12,45 @@ namespace ConsoleMonster.FileSystem {
     internal static class NamedStreams {
         /// <summary>
         /// Copies every named stream that <paramref name="target"/> doesn't have yet. Returns null when all were copied, or a
-        /// sentence naming the ones that weren't.
+        /// sentence naming the ones that weren't. <paramref name="failed"/> says that some couldn't be copied, rather than
+        /// giving way to a stream the target already had.
         /// </summary>
-        internal static string? Copy(string source, string target, byte[] buffer, FileShare share) {
+        internal static string? Copy(string source, string target, byte[] buffer, FileShare share, out bool failed) {
+            failed = false;
             if (!OperatingSystem.IsWindows()) { return null; }
-            List<string> lost = new List<string>();
+            List<string> lost = new List<string>(), kept = new List<string>();
             string? reason = null;
             try {
-                foreach (string name in List(source)) {
+                List<string> names = List(source);
+                HashSet<string> existing = new HashSet<string>(names.Count == 0 ? names : List(target), StringComparer.OrdinalIgnoreCase);
+                foreach (string name in names) {
+                    if (existing.Contains(name)) { kept.Add(name); continue; }
+                    bool created = false;
                     try {
                         using FileStream input = new FileStream(source + ":" + name, FileMode.Open, FileAccess.Read, share);
                         using FileStream output = new FileStream(target + ":" + name, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                        created = true;
+                        // Like the file itself, a stream ends at the length it had when opened.
+                        long left = input.Length;
                         int read;
-                        while ((read = input.Read(buffer, 0, buffer.Length)) > 0) { output.Write(buffer, 0, read); }
+                        while (left > 0 && (read = input.Read(buffer, 0, (int)Math.Min(buffer.Length, left))) > 0) {
+                            output.Write(buffer, 0, read);
+                            left -= read;
+                        }
                     } catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is NotSupportedException || error is ArgumentException) {
                         lost.Add(name);
                         reason ??= error.Message;
+                        // A partial stream would look like the target's own on a retry.
+                        if (created) { try { File.Delete(target + ":" + name); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
                     }
                 }
-            } catch (IOException error) { return "Alternate data streams couldn't be listed: " + error.Message; }
-            return lost.Count == 0 ? null : "Alternate data streams not copied: " + string.Join(", ", lost) + ". " + reason;
+            } catch (IOException error) {
+                failed = true;
+                return "Alternate data streams couldn't be listed: " + error.Message;
+            }
+            failed = lost.Count != 0;
+            if (failed) { return "Alternate data streams not copied: " + string.Join(", ", lost) + ". " + reason; }
+            return kept.Count == 0 ? null : "The destination kept its own alternate data streams: " + string.Join(", ", kept) + ".";
         }
 
         private static List<string> List(string path) {

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using ConsoleMonster.CLI.Showcase;
 
@@ -28,14 +29,12 @@ namespace ConsoleMonster.Apps.Commander {
             }
         }
 
-        private const string BackupPrefix = ".cmon-sync-";
+        // Files staged by an interrupted sync, or replaced by an earlier one. The whole name has to match what Apply writes.
+        [GeneratedRegex(@"^\.cmon-sync-[0-9a-f]{32}(-.+\.previous(\.old)?)?\z", RegexOptions.CultureInvariant | RegexOptions.Singleline)]
+        private static partial Regex BackupName();
 
-        // Files replaced by an earlier sync, or staged by an interrupted one: the prefix and 32 hexadecimal digits.
-        private static bool IsBackup(DirectoryDiff.Entry? entry) {
-            if (entry is not { Directory: false }) { return false; }
-            ReadOnlySpan<char> name = Path.GetFileName(entry.Path.AsSpan());
-            return name.StartsWith(BackupPrefix, StringComparison.Ordinal) && Guid.TryParseExact(name[BackupPrefix.Length..] is { Length: >= 32 } id ? id[..32] : default, "N", out _);
-        }
+        private static bool IsBackup(DirectoryDiff.Entry? entry) =>
+            entry is { Directory: false } && BackupName().IsMatch(Path.GetFileName(entry.Path));
 
         private static void EnsureFolder(string path) {
             if (!Directory.Exists(path)) {
@@ -58,7 +57,7 @@ namespace ConsoleMonster.Apps.Commander {
 
             string folder = Path.GetDirectoryName(item.Target)!;
             EnsureFolder(folder);
-            string stage = Path.Combine(folder, BackupPrefix + Guid.NewGuid().ToString("N"));
+            string stage = Path.Combine(folder, ".cmon-sync-" + Guid.NewGuid().ToString("N"));
             if (item.Before != null) {
                 // A cancelled batch may never reach the results pager. Identify each
                 // displaced file on disk without exceeding the component length limit.

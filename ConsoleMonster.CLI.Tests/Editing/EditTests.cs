@@ -211,6 +211,11 @@ namespace ConsoleMonster.Tests.Editing {
                 Assert.Contains(backup, EditFile.CheckBackup(backup, before) ?? "");
             }
             Assert.Equal(before, File.ReadAllBytes(backup));
+            // A writer that hasn't written yet can still add to the backup, so matching bytes don't make it disposable.
+            using (var writer = new FileStream(backup, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete)) {
+                Assert.Contains(backup, EditFile.CheckBackup(backup, before) ?? "");
+            }
+            Assert.True(File.Exists(backup));
         }
 
         [Fact]

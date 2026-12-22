@@ -102,6 +102,14 @@ namespace ConsoleMonster.Tests.Apps.Commander {
             session.Key(ConsoleKey.Enter, KeyModifiers.Control);
             Shows("To folder  " + session.Folder.Combine("right"), several[0], several[4]);
             session.Key(ConsoleKey.Escape);
+            string[] wrapped = Enumerable.Range(0, 3).Select(index => session.Folder.Combine("left", new string((char)('a' + index), 230))).ToArray();
+            foreach (string path in wrapped) { File.WriteAllText(path, ""); }
+            session.Screen.Start(ConsoleMonster.FileSystem.FileOperation.DeletePermanently(wrapped));
+            Shows(wrapped[0], "[ Cancel ]");
+            session.Key(ConsoleKey.Tab);
+            session.Key(ConsoleKey.End);
+            Shows(wrapped[2]);
+            session.Key(ConsoleKey.Escape);
             session.Key(ConsoleKey.F1);
             Shows("Esc cancels it or stops a transfer after the current file.");
             session.Key(ConsoleKey.Escape);

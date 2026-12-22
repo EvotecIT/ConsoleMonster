@@ -14,6 +14,8 @@ namespace ConsoleMonster.Tests.FileSystem {
         [WindowsTheory]
         [InlineData("report.")]
         [InlineData("report ")]
+        [InlineData("nul")]
+        [InlineData("con.txt")]
         public async Task NamesThatWindowsTrimsNeverReachTheirNeighbour(string name) {
             using TempFolder temp = new TempFolder();
             string neighbour = temp.File("left/report", "neighbour");
@@ -118,6 +120,29 @@ namespace ConsoleMonster.Tests.FileSystem {
             Assert.True(partial.Succeeded, string.Join("; ", partial.Errors));
             Assert.Contains("note", Assert.Single(partial.Warnings));
             Assert.Contains("1 warning", partial.ToString());
+        }
+
+        [WindowsFact]
+        public async Task Move_MergingFoldersKeepsTheSourceWhenAStreamCannotBeCopied() {
+            using TempFolder temp = new TempFolder();
+            string source = temp.Folder("src/sub"), target = temp.Folder("dst/sub");
+            temp.File("src/sub/a.txt");
+            File.WriteAllText(source + ":shared", "source");
+            File.WriteAllText(target + ":shared", "target");
+            File.WriteAllText(source + ":unique", "only here");
+            FileOperationResult failed;
+            using (new FileStream(source + ":unique", FileMode.Open, FileAccess.ReadWrite, FileShare.None)) {
+                failed = await FileOperation.Move(new[] { source }, temp.Combine("dst")).RunAsync();
+            }
+            Assert.Equal(source, Assert.Single(failed.Errors).Source);
+            Assert.True(File.Exists(Path.Combine(source, "a.txt")));
+
+            FileOperationResult retried = await failed.RetryFailed()!.RunAsync();
+            Assert.True(retried.Succeeded, string.Join("; ", retried.Errors));
+            Assert.False(Directory.Exists(source));
+            Assert.Equal("only here", File.ReadAllText(target + ":unique"));
+            Assert.Equal("target", File.ReadAllText(target + ":shared"));
+            Assert.Contains("shared", Assert.Single(retried.Warnings));
         }
 
         [WindowsFact]

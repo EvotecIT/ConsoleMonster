@@ -62,8 +62,9 @@ namespace ConsoleMonster.Tests.Apps.Commander {
             Assert.Empty(FolderSync.Compare(right, left, CancellationToken.None));
             Assert.Empty(FolderSync.Compare(left, right, CancellationToken.None));
             // A name that only starts like a backup is the user's own.
-            temp.File("right/.cmon-sync-notes.txt");
-            Assert.Equal(".cmon-sync-notes.txt", Assert.Single(FolderSync.Compare(right, left, CancellationToken.None)).Name);
+            string own = ".cmon-sync-0123456789abcdef0123456789abcdef.txt";
+            temp.File("right/" + own);
+            Assert.Equal(own, Assert.Single(FolderSync.Compare(right, left, CancellationToken.None)).Name);
         }
 
         [Fact]

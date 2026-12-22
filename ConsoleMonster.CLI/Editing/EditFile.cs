@@ -57,7 +57,8 @@ namespace ConsoleMonster.CLI.Editing {
                 throw new IOException("Choose a regular file, not a directory, device or link.");
             }
             if ((attributes & FileAttributes.ReadOnly) != 0) { throw new IOException("The file is read-only."); }
-            using var stream = RegularFile.Open(path);
+            // An active writer must block the save: replacing the file would strand what it writes next.
+            using var stream = RegularFile.Open(path, share: FileShare.Read | FileShare.Delete);
             if (stream.Length > Limit) { throw new InvalidDataException("The editor accepts files up to 256 KiB."); }
             var bytes = new byte[(int)stream.Length];
             stream.ReadExactly(bytes);
