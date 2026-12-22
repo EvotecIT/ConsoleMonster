@@ -79,14 +79,15 @@ namespace SiteFrames.Tests {
         [Theory]
         [InlineData("sample.ps5.ansi")]
         [InlineData("live/pipeline-ps5.cast")]
+        [InlineData("demos/cmon-files.cast")]
         [InlineData("tails/ps5-120-dark.ansi")]
         [InlineData("help-formatting/native-ps5-120-dark.ansi")]
         [InlineData("help-formatting/get-help-ps5-120-dark.ansi")]
         [InlineData("help-formatting/command-help-ps5-120-dark.ansi")]
         [InlineData("help-formatting/help-ps5-120-dark.ansi")]
         [InlineData("help-formatting/show-consolehelp-ps5-120-dark.ansi")]
-        public void EveryExistingPs5NamingContractIsWindowsOnly(string path) {
-            Assert.True(CapturePlatforms.IsPs5(path));
+        public void EveryWindowsCaptureIsWindowsOnly(string path) {
+            Assert.True(CapturePlatforms.IsWindowsOnly(path));
             string a = Run("a", "windows", "ok");
             string extra = Path.Combine(a, path);
             Directory.CreateDirectory(Path.GetDirectoryName(extra)!);

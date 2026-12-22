@@ -1,6 +1,6 @@
 # cmon
 
-Use one command for the file manager, viewer, editor and shell prompt. The terminal apps below are in the upcoming build. Run `cmon --help` to see what your installed version supports.
+Use one command for the file manager, viewer, editor and shell prompt. Run `cmon --help` to see what your installed version supports.
 
 ## Start an app
 

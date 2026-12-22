@@ -13,7 +13,7 @@ namespace SiteFrames.Capture {
             IDictionary<string, string?> environment, string workingDirectory, TimeSpan timeout, TimeSpan? interrupt = null,
             string? inputText = null, string? readyMarker = null, string? capturePath = null, string? completionText = null,
             string? readyText = null, string? inputKeys = null, Action<string>? recording = null, TimeSpan? inputDelay = null,
-            bool hostedOutput = false, TimeSpan? completionDelay = null) {
+            bool hostedOutput = false, TimeSpan? completionDelay = null, IReadOnlyList<(int Wait, string Keys)>? steps = null) {
             string folder = Path.Combine(Path.GetTempPath(), "cmsite-session-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
             var options = new SessionRecordingOptions {
@@ -32,6 +32,15 @@ namespace SiteFrames.Capture {
                     if (readyText != null && inputKeys != null) {
                         recorder.WaitForOutput(readyText, timeout);
                         recorder.SendInputAfter(inputDelay ?? TimeSpan.Zero, inputKeys);
+                    }
+                    if (steps != null) {
+                        if (readyText != null) { recorder.WaitForOutput(readyText, timeout); }
+                        foreach ((int wait, string keys) in steps) {
+                            // The screen the last keys drew has settled by now: the recording holds it for the same time.
+                            recorder.SendInputAfter(TimeSpan.FromMilliseconds(wait), string.Empty);
+                            recorder.AddMarker(TimeSpan.FromMilliseconds(wait));
+                            recorder.SendInput(keys);
+                        }
                     }
                     if (inputText != null) {
                         if (readyMarker != null) { recorder.WaitForOutput(readyMarker, timeout); }

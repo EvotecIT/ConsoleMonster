@@ -108,6 +108,8 @@ PowerShell's own `Format-Table -View` definitions stay separate and still come f
 
 The data file is a PowerShell module convention. In .NET code, declare the same columns on the table:
 
+<div class="cm-lang" data-lang="csharp">
+
 ```csharp
 var table = new Table { RecordViewRows = 0 };
 table.Column("Name");
@@ -115,6 +117,20 @@ table.Column(new TableColumn("Health") { Presenter = CellPresenters.StatusWord }
 table.Values("alpha", "Pass");
 Terminal.Write(table);
 ```
+
+</div>
+<div class="cm-lang" data-lang="csharp-fluent">
+
+```csharp
+Ui.Table()
+    .RecordViewRows(0)
+    .Column("Name")
+    .Column("Health", c => c.Presenter(CellPresenters.StatusWord))
+    .Values("alpha", "Pass")
+    .Show();
+```
+
+</div>
 
 ## Next
 

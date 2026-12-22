@@ -71,7 +71,7 @@ namespace SiteFrames.Capture {
         private static bool ProducedHere(string key) {
             string? tag = CapturePlatforms.Tag(key);
             if (tag != null) { return tag == CaptureRun.Platform; }
-            return !CapturePlatforms.IsPs5(key) || OperatingSystem.IsWindows();
+            return !CapturePlatforms.IsWindowsOnly(key) || OperatingSystem.IsWindows();
         }
 
         public static void Check(Site site) {

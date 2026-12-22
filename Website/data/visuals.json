@@ -36,6 +36,12 @@
       "dark": "/site/nav/prompt-dark.svg",
       "light": "/site/nav/prompt-light.svg"
     },
+    "cmon": {
+      "w": 96,
+      "h": 60,
+      "dark": "/site/nav/cmon-dark.svg",
+      "light": "/site/nav/cmon-light.svg"
+    },
     "powershell": {
       "w": 96,
       "h": 60,
@@ -353,8 +359,8 @@
     "threads-ci": {
       "src": "/site/cards/threads-ci.svg"
     },
-    "app": {
-      "src": "/site/cards/app.svg"
+    "cmon-files": {
+      "src": "/site/cards/cmon-files.svg"
     },
     "scheme-dracula": {
       "src": "/site/cards/scheme-dracula.svg"
@@ -447,6 +453,9 @@
     },
     "record": {
       "src": "/site/cards/record.svg"
+    },
+    "app": {
+      "src": "/site/cards/app.svg"
     },
     "template": {
       "src": "/site/cards/template.svg"

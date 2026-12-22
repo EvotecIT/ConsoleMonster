@@ -151,7 +151,7 @@
       { "Family": "Space Grotesk", "Weight": 400, "Path": "build/social-fonts/SpaceGrotesk-Regular.ttf" },
       { "Family": "JetBrains Mono", "Weight": "100 800", "Path": "build/social-fonts/jetbrains-mono-latin.ttf" }
     ],
-    "GeneratedCardBadges": { "/widgets/": "WIDGETS", "/tables/": "TABLES", "/live/": "LIVE", "/interactive/": "INTERACTIVE", "/prompt/": "PROMPT", "/powershell/": "POWERSHELL", "/benchmarks/": "BENCHMARKS", "/docs/": "DOCS", "/guides/": "GUIDE" },
+    "GeneratedCardBadges": { "/widgets/": "WIDGETS", "/tables/": "TABLES", "/live/": "LIVE", "/interactive/": "INTERACTIVE", "/prompt/": "PROMPT", "/cmon/": "CMON", "/powershell/": "POWERSHELL", "/benchmarks/": "BENCHMARKS", "/docs/": "DOCS", "/guides/": "GUIDE" },
     "GeneratedCardImages": {
       "pages": { "Pattern": "/site/nav/{slug}-dark.svg", "Fallback": "/site/nav/live-dark.svg" },
       "docs": { "Pattern": "/site/cards/{meta.card}.svg", "Fallback": "/site/nav/docs-dark.svg" },
@@ -308,6 +308,14 @@
       },
       {
         "Match": "/prompt/**",
+        "Bundles": [
+          "replays",
+          "docs",
+          "pages"
+        ]
+      },
+      {
+        "Match": "/cmon/**",
         "Bundles": [
           "replays",
           "docs",
@@ -485,6 +493,13 @@
                 "Description": "One themed prompt for PowerShell, bash, zsh, fish and more."
               },
               {
+                "Id": "cmon",
+                "Title": "cmon toolbox",
+                "Url": "/cmon/",
+                "Meta": { "key": 6 },
+                "Description": "A file manager, viewer, editor and diff in one command."
+              },
+              {
                 "Id": "diagrams",
                 "Title": "Diagrams",
                 "Url": "/docs/diagrams/",
@@ -554,6 +569,7 @@
           { "Title": "Live runs", "Url": "/docs/live-runs/" },
           { "Title": "Interactive", "Url": "/interactive/" },
           { "Title": "Prompt for any shell", "Url": "/prompt/" },
+          { "Title": "cmon toolbox", "Url": "/cmon/" },
           { "Title": "Diagrams", "Url": "/docs/diagrams/" },
           { "Title": "PowerShell", "Url": "/powershell/" }
         ]

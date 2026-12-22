@@ -1,9 +1,9 @@
 /* Home page: one centred hero column (headline, lede, the path switch, the chosen path's line and link, its player on a
    stage of one width for both paths, then install and code side by side), then sections on the shared spacing scale. */
-.cm-hero { padding: var(--cm-space-8) 0; }
+.cm-hero { padding: var(--cm-space-7) 0 var(--cm-space-8); }
 .cm-hero__intro { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--cm-space-5); text-align: center; }
-.cm-hero h1 { max-width: 20ch; margin: 0; font-size: clamp(32px, 4.4vw, 56px); font-weight: 700; line-height: 1.04; letter-spacing: -.02em; color: #f8fafc; text-wrap: balance; }
-.cm-hero .cm-stage__lede { max-width: 62ch; margin: 0; text-wrap: pretty; }
+.cm-hero h1 { max-width: 40ch; margin: 0; font-size: clamp(32px, 4vw, 52px); font-weight: 700; line-height: 1.04; letter-spacing: -.02em; color: #f8fafc; text-wrap: balance; }
+.cm-hero .cm-stage__lede { max-width: 72ch; margin: 0; text-wrap: pretty; }
 /* The install line: one bar holding the PowerShell/.NET switch, the command (its prompt drawn by CSS, so never copied)
    and Copy. On a phone the switch takes its own row and the command scrolls sideways inside the bar. */
 .cm-quick { display: flex; align-items: center; gap: var(--cm-space-1); width: min(100%, 800px); padding: 4px; border: 1px solid var(--cm-stage-line); border-radius: 10px; background: #0b1019; box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .8); }
@@ -17,92 +17,80 @@
 .cm-quick__facts { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--cm-space-2) var(--cm-space-5); max-width: var(--cm-stage-w); margin: calc(var(--cm-space-2) * -1) 0 0; padding: 0; list-style: none; color: #9aa4b5; font: 500 13px/1.4 var(--cm-mono); }
 .cm-quick__facts li { display: inline-flex; align-items: baseline; gap: 7px; }
 .cm-quick__facts li::before { content: "✓"; content: "✓" / ""; color: var(--cm-pass); font-weight: 700; }
-.cm-paths { display: grid; justify-items: center; gap: var(--cm-space-5); margin-top: var(--cm-space-7); }
+.cm-paths { display: grid; justify-items: center; gap: var(--cm-space-4); margin-top: var(--cm-space-6); }
 .cm-paths__switch button { min-width: 9.5em; font-size: 15px; }
-.cm-paths__panel { display: grid; justify-items: center; gap: var(--cm-space-6); width: 100%; min-width: 0; }
+.cm-paths__panel { display: grid; justify-items: center; gap: var(--cm-space-5); width: 100%; min-width: 0; }
 .cm-paths__lead { display: grid; justify-items: center; gap: var(--cm-space-2); max-width: 72ch; text-align: center; }
 .cm-paths__line { margin: 0; color: #c3cad6; font-size: 16px; text-wrap: balance; }
 .cm-paths__more { color: var(--cm-link); font: 600 14px/1.4 var(--cm-mono); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 4px; }
 .cm-paths__more:hover, .cm-paths__more:focus-visible { text-decoration-color: currentColor; }
-.cm-paths__threads { margin: 4px 0 0; color: var(--cm-ink-2); font-size: 15px; }
-.cm-paths__threads a { color: var(--cm-link); }
 /* Both paths' players fill the same stage, and the terminal scales to it, so the window, its bar and its controls are
    one width and the page does not jump when the path changes. */
-.cm-hero__stage, .cm-hero__take { width: min(100%, var(--cm-stage-w)); min-width: 0; }
-.cm-hero__stage { display: grid; gap: var(--cm-space-4); }
+.cm-hero__stage, .cm-hero__code { width: min(100%, var(--cm-stage-w)); min-width: 0; }
 .cm-hero__stage .cm-window__frame { box-shadow: 0 0 0 1px #273041, 0 30px 80px -30px rgba(0, 0, 0, .9), 0 0 120px -40px rgba(96, 165, 250, .25); }
-.cm-hero__note { max-width: 88ch; margin: 0; color: var(--cm-stage-muted); font-size: 14px; line-height: 1.6; }
-.cm-hero__note a { color: var(--cm-link); }
-.cm-hero__take { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: var(--cm-space-6); align-items: start; margin-top: var(--cm-space-4); }
-/* A program with lines longer than half the stage holds (cm-code--wide, partials/code.html) takes the stage's full width
-   under the packages, which then sit in one row: code never wraps, and a long program should not scroll in half a column. */
-.cm-hero__take:has(.cm-code--wide) { grid-template-columns: minmax(0, 1fr); gap: var(--cm-space-5); }
-.cm-hero__take:has(.cm-code--wide) .cm-packages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.cm-hero__install, .cm-hero__code { display: grid; gap: var(--cm-space-3); align-content: start; min-width: 0; }
-.cm-hero__code .cm-seg { justify-self: start; }
-.cm-hero__code > div { min-width: 0; }
-/* A program of several files lists its other files under the code, spaced as on the demo pages. */
-.cm-hero__code [role="tabpanel"]:not([hidden]) { display: grid; gap: var(--cm-space-3); }
-.cm-hero__take-title { margin: 0; font: 700 15px/1.3 var(--cm-mono); letter-spacing: -.015em; color: #e2e8f0; }
-.cm-hero__take .cm-code { margin: 0; background: #0b1019; box-shadow: inset 0 0 0 1px #273041; }
-.cm-hero__take .cm-code__bar { border-bottom-color: #273041; }
-.cm-hero__take .cm-code pre { font-size: 13.5px; color: #e2e8f0; }
-.cm-hero__take .cm-code__lang, .cm-hero__take .cm-code__file { color: #9aa4b5; }
-.cm-hero__take .cm-code__copy { color: #9aa4b5; }
-.cm-hero__take .cm-code__copy:hover { background: #1a2231; color: #f8fafc; }
-.cm-hero__take .cm-code__full summary { color: #c3cad6; }
-.cm-packages { display: grid; gap: var(--cm-space-2); margin: 0; padding: 0; list-style: none; }
-.cm-packages a { display: grid; gap: 2px; padding: 12px 14px; border-radius: 8px; background: #0b1019; box-shadow: inset 0 0 0 1px #273041; color: #e2e8f0; text-decoration: none; }
-.cm-packages a:hover, .cm-packages a:focus-visible { box-shadow: inset 0 0 0 1px #4b5060; background: #111824; }
-.cm-packages strong { font: 700 14px/1.3 var(--cm-mono); }
-.cm-packages strong::after { content: " ↗"; content: " ↗" / ""; color: #9aa4b5; font-weight: 500; }
-.cm-packages span { color: #9aa4b5; font-size: 13.5px; }
+/* The program that made the recording, closed until asked for: the page is about what it draws. */
+.cm-hero__code > summary { width: fit-content; margin: 0 auto; padding: var(--cm-space-2) var(--cm-space-3); border-radius: 6px; color: #c3cad6; font: 600 14px/1.4 var(--cm-mono); cursor: pointer; }
+.cm-hero__code > summary:hover { background: #1a2231; color: #f8fafc; }
+.cm-hero__note { max-width: 88ch; margin: var(--cm-space-4) 0; color: var(--cm-stage-muted); font-size: 14px; line-height: 1.6; }
+.cm-hero__tabs, .cm-hero__tabs [role="tabpanel"]:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cm-space-3); }
+.cm-hero__tabs .cm-seg { justify-self: start; }
+.cm-hero__code .cm-code { margin: 0; background: #0b1019; box-shadow: inset 0 0 0 1px #273041; }
 /* Without JavaScript both commands show, one under the other, and the switch and Copy go (they need the script). */
 html:not(.cm-js) .cm-quick { flex-direction: column; align-items: stretch; }
 html:not(.cm-js) .cm-quick .cm-quick__switch, html:not(.cm-js) .cm-quick__copy { display: none; }
 html:not(.cm-js) .cm-quick .cm-quick__cmd[hidden] { display: flex !important; }
 
-/* The Everyday and Monster sections: the same three-column grid of equal cards, each with its title, what it shows and
-   the command on separate lines, the command along the bottom edge. */
-.cm-side .cm-demos { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: var(--cm-space-4); }
-.cm-choice + .cm-choice { margin-top: var(--cm-space-7); }
-.cm-choice h3 { margin: 0 0 var(--cm-space-2); }
-.cm-choice > p { margin: 0 0 var(--cm-space-2); color: var(--cm-muted); }
-.cm-choice__command { display: block; margin-bottom: var(--cm-space-4); overflow-wrap: anywhere; }
-.cm-twins { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: var(--cm-space-7); align-items: start; }
-.cm-twins__output { display: grid; gap: var(--cm-space-4); min-width: 0; }
-.cm-twins__output .cm-section__head { margin-bottom: var(--cm-space-2); }
-.cm-twins__code { display: grid; gap: var(--cm-space-4); min-width: 0; }
+/* Try it: the three steps side by side, each with its own block to copy. */
+.cm-tryit__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--cm-space-4); margin-bottom: var(--cm-space-5); }
+.cm-tryit__head .cm-section__head { margin: 0; }
+.cm-tryit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--cm-space-6); margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.cm-tryit li { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: var(--cm-space-2); min-width: 0; counter-increment: step; }
+.cm-tryit h3 { margin: 0; font-size: 17px; }
+.cm-tryit h3::before { content: counter(step) ". "; color: var(--cm-link); }
+.cm-tryit p { margin: 0; color: var(--cm-ink-2); font-size: 15px; }
+.cm-tryit .cm-code { margin: var(--cm-space-2) 0 0; }
+.cm-tryit .cm-code pre { font-size: 12.5px; }
+.cm-tryit + p { margin: var(--cm-space-4) 0 0; }
+
+/* What it is for: a real screen, the title, what it does and the command along the bottom edge. */
+.cm-looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--cm-space-5); margin: 0; padding: 0; list-style: none; }
+.cm-look { position: relative; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; }
+.cm-look:focus-within { border-color: var(--key); }
+.cm-look__screen { position: relative; height: 232px; background: var(--cm-term-bg); padding: var(--cm-space-2) var(--cm-space-2) 0; }
+.cm-look__screen .cm-window, .cm-look__screen .cm-window__frame { margin: 0; border: 0; box-shadow: none; }
+.cm-look__screen .cm-window__bar { display: none; }
+.cm-look__screen .cm-window__body { overflow: hidden; }
+.cm-look__screen::before { content: ""; position: absolute; inset: auto 0 0; height: 32px; background: linear-gradient(transparent, var(--cm-term-bg)); z-index: 1; }
+.cm-look .cm-card__title { margin: 0; font-size: 16px; }
+.cm-look .cm-card__body { margin: 0; padding-bottom: var(--cm-space-3); color: var(--cm-ink-2); font-size: 15px; }
+.cm-look__command { margin: 0 var(--cm-space-4) var(--cm-space-4); color: var(--cm-muted); font-size: 12.5px; overflow-wrap: anywhere; }
+
+.cm-twins { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cm-space-6); }
+.cm-twins__output { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); grid-template-rows: auto 1fr; gap: var(--cm-space-4) var(--cm-space-7); min-width: 0; }
+.cm-twins__output .cm-section__head { margin: 0; }
+.cm-twins__output > :nth-child(2) { grid-column: 2; grid-row: 1 / span 2; min-width: 0; margin: 0; }
+.cm-twins__output .cm-parity { align-self: start; margin: 0; }
+.cm-twins__code { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cm-space-3); min-width: 0; }
+.cm-twins__code .cm-seg { justify-self: start; }
+.cm-twins__code .cm-code { margin: 0; }
 .cm-twins__code .cm-code pre { font-size: 12.5px; }
-.cm-twins:has(.cm-code--wide) { grid-template-columns: minmax(0, 1fr); gap: var(--cm-space-6); }
 
 .cm-split { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: var(--cm-space-7); align-items: start; }
 .cm-split .cm-section__head { margin-bottom: 0; }
-/* The narrow table is 44 columns: its column is as wide as the window at the default terminal font, so the window fills it. */
-.cm-split--narrow { grid-template-columns: minmax(0, 1fr) minmax(0, 384px); }
-.cm-split--narrow .cm-window__frame { width: auto; }
-.cm-split--narrow .cm-screen { --cm-max-font: 15px; }
 .cm-ribbon.cm-ribbon--home { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* The four tier screens fill their cells, so the ribbon's edges line up with the page grid. */
 .cm-ribbon--home .cm-screen { --cm-max-font: 15px; }
 .cm-ribbon--home .cm-window__frame { width: auto; }
 .cm-section__source { margin: var(--cm-space-4) 0 var(--cm-space-6); color: var(--cm-muted); font-size: 14px; }
-.cm-compare--live { margin-top: var(--cm-space-2); align-items: start; }
-/* The live comparison: the dashboard, then the same run as stream output, one above the other at the full content
-   width, so each frame fits its columns (110 and 100) without scrolling, and the stream shows every line it wrote. */
-.cm-compare.cm-compare--live { grid-template-columns: minmax(0, 1fr); gap: var(--cm-space-7); }
-/* The frames use the page's content width and scale their cells between the legible minimum and 15 px, so a 110-column
-   dashboard reads well on a large screen; each window starts at the column's left edge, under its heading. */
-.cm-compare--live > * { min-width: 0; }
-.cm-compare--live .cm-screen, .cm-compare--live .cm-replay { --cm-max-font: 15px; }
 /* The stream shows how the run ends (the summary table) at a fixed height; the earlier lines fade out at the top instead
    of scrolling inside the frame. */
-.cm-compare--live .cm-stream .cm-window__body { max-height: 560px; overflow-x: auto; overflow-y: hidden; -webkit-mask-image: linear-gradient(transparent, #000 72px); mask-image: linear-gradient(transparent, #000 72px); }
+.cm-logs .cm-stream .cm-window__body { max-height: 340px; overflow-x: auto; overflow-y: hidden; -webkit-mask-image: linear-gradient(transparent, #000 72px); mask-image: linear-gradient(transparent, #000 72px); }
 
 @media (max-width: 1080px) {
-  .cm-hero__take, .cm-split, .cm-split--narrow, .cm-twins { grid-template-columns: minmax(0, 1fr); gap: var(--cm-space-6); }
-  .cm-hero__take .cm-packages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .cm-side .cm-demos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cm-split, .cm-twins__output { grid-template-columns: minmax(0, 1fr); gap: var(--cm-space-6); }
+  .cm-twins__output > :nth-child(2) { grid-column: 1; grid-row: auto; }
+  .cm-looks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cm-tryit { grid-template-columns: minmax(0, 1fr); gap: var(--cm-space-5); }
 }
 
 @media (max-width: 760px) {
@@ -114,15 +102,19 @@ html:not(.cm-js) .cm-quick .cm-quick__cmd[hidden] { display: flex !important; }
   .cm-paths__switch { justify-self: stretch; }
   .cm-paths__switch button { min-width: 0; flex: 1 1 0; }
   .cm-ribbon.cm-ribbon--home { grid-template-columns: minmax(0, 1fr); }
-  .cm-hero__take .cm-packages, .cm-hero__take:has(.cm-code--wide) .cm-packages { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 640px) {
-  .cm-side .cm-demos { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
+  .cm-looks { grid-template-columns: minmax(0, 1fr); }
 }
-/* What's new on the current release line (data/changelog.json): release cards and the links to every release. */
-.cm-news .cm-demos { grid-auto-rows: 1fr; }
-.cm-news .cm-demos a { grid-template-rows: 1fr auto; }
-.cm-news .cm-demos__title code { display: inline; padding: 0; border: 0; font-size: inherit; color: inherit; overflow-wrap: normal; }
-.cm-news__version { font: 500 13px/1.3 var(--cm-mono); color: var(--cm-ink-2); }
-.cm-news__more { margin: var(--cm-space-5) 0 0; font-size: 15px; }
+/* The library comparison: the row names stay readable while the table scrolls sideways on a phone. */
+.cm-versus { min-width: 760px; }
+.cm-versus tbody th { width: 17%; border-bottom-color: var(--cm-line); }
+.cm-versus td { width: 27%; }
+.cm-versus td:nth-child(2) { background: color-mix(in srgb, var(--cm-accent) 7%, transparent); }
+/* What's new on the current release line (data/changelog.json): one line per change with its release. */
+.cm-news { margin: 0; padding: 0; list-style: none; }
+.cm-news li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cm-space-4); padding: var(--cm-space-3) 0; border-bottom: 1px solid var(--cm-line); }
+.cm-news li:first-child { padding-top: 0; }
+.cm-news__version { flex: none; color: var(--cm-muted); font: 500 13px/1.3 var(--cm-mono); }
+.cm-news__more { margin: 0; font-size: 15px; }

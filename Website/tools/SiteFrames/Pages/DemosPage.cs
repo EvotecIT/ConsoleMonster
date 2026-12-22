@@ -95,6 +95,12 @@ namespace SiteFrames.Pages {
             public string? InputKeys { get; set; }
             public TimeSpan? InputDelay { get; set; }
 
+            /// <summary>Keys the recording presses once <see cref="InputReadyText"/> shows, each after a wait in milliseconds.</summary>
+            public (int Wait, string Keys)[]? Steps { get; set; }
+
+            /// <summary>The command line that runs the recorded program, shown as its code when the demo is a finished tool.</summary>
+            public string? Command { get; set; }
+
             /// <summary>
             /// The C# source shown beside the recording: the file relative to the repository, and either the method whose
             /// <c>// &lt;example&gt;</c> lines are the snippet (Example) or the signature of a method shown whole (Signature).
@@ -284,6 +290,7 @@ namespace SiteFrames.Pages {
                 CSharp = (Path.Combine("Templates", "ConsoleMonster.Templates", "content", "ConsoleMonsterApp", "Program.cs"), null, "public static async Task<int> Main(string[] args)"),
                 PosterShare = 0.3
             };
+            foreach (Demo demo in Cmon()) { yield return demo; }
         }
 
         private static bool Shows(CellBuffer frame, string text) {
@@ -331,6 +338,7 @@ namespace SiteFrames.Pages {
                 }
                 text.Append(demo.ProjectArguments).Append('\n').Append(demo.Interrupt?.TotalMilliseconds).Append("\nsource-path:./Program.cs");
                 text.Append('\n').Append(demo.InputReadyText).Append('\n').Append(demo.InputKeys).Append('\n').Append(demo.InputDelay?.TotalMilliseconds);
+                foreach ((int wait, string keys) in demo.Steps ?? Array.Empty<(int, string)>()) { text.Append("\nsettled-keys:").Append(wait).Append('|').Append(keys); }
             } else {
                 return null;
             }
@@ -419,6 +427,10 @@ namespace SiteFrames.Pages {
                 if (wanted != null && !wanted.Contains(demo.Id)) {
                     continue;
                 }
+                if (!OperatingSystem.IsWindows() && CapturePlatforms.IsWindowsOnly("demos/" + demo.Id + ".cast")) {
+                    Console.WriteLine("skipped demo " + demo.Id + ": it is recorded only on Windows");
+                    continue;
+                }
                 Stopwatch watch = Stopwatch.StartNew();
                 List<OutputChunk> chunks;
                 string? nativeRecording = null;
@@ -458,7 +470,7 @@ namespace SiteFrames.Pages {
                         chunks = demo.LogicalCheckpoints
                             ? CSharpRunner.RecordCheckpoints(dll, demo.ProjectArguments.Split(' ', StringSplitOptions.RemoveEmptyEntries), demo.Width, demo.Height, PowerShellRunner.Environment("dark"), output, TimeSpan.FromMinutes(2))
                             : CSharpRunner.Record(dll, demo.ProjectArguments.Split(' ', StringSplitOptions.RemoveEmptyEntries), demo.Width, demo.Height, PowerShellRunner.Environment("dark"), Path.GetPathRoot(site.Repository) ?? site.Repository, TimeSpan.FromMinutes(2), demo.Interrupt,
-                                demo.InputReadyText, demo.InputKeys, demo.InputDelay, recording: recorded);
+                                demo.InputReadyText, demo.InputKeys, demo.InputDelay, recording: recorded, steps: demo.Steps);
                     } finally {
                         Site.RemoveTemporary(output);
                     }
@@ -466,7 +478,7 @@ namespace SiteFrames.Pages {
                 string path = CastPath(site, demo.Id);
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 // Window titles (OSC 0 and 2) carry the executable's path; nothing on the site shows them.
-                string sourceCast = recorded == null ? Replays.ToCast(chunks, demo.Width, demo.Height, demo.Title)
+                string sourceCast = recorded == null ? Replays.ToCast(chunks, demo.Width, demo.Height, demo.Title, settled: demo.Steps != null)
                     : RecordedSteps.ToCast(demo.InteractiveSession && demo.Static
                         ? ThroughSessionEnd(nativeRecording ?? throw new InvalidDataException("The recorder returned no native session."))
                         : nativeRecording ?? throw new InvalidDataException("The recorder returned no native session."), demo.Title, demo.Static);
@@ -608,6 +620,9 @@ namespace SiteFrames.Pages {
                         File.Copy(Script(site, demo.Script), target, true);
                         site.Written.Add(Path.GetRelativePath(site.Website, target).Replace('\\', '/'));
                     }
+                }
+                if (demo.Command != null) {
+                    entry["program"] = demo.Command;
                 }
                 if (demo.Script == null && demo.PowerShellTwin != null) {
                     (string shortForm, string full) = SourceSnippets.Program(Site.ReadText(Path.Combine(site.Repository, demo.PowerShellTwin)));

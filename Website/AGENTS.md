@@ -89,8 +89,14 @@ pwsh Website/build/Render-SiteImages.ps1                                       #
   `static/favicon.ico`, and
   `tools/SiteFrames/glyphs.txt` (every glyph the frames use). `static/site.webmanifest` and `static/favicon.svg` are
   hand-written.
-- `partials/start-cards.html` is the entry strip of cards that closes the home page and the 404 page; its CSS is in
-  `assets/pages.css`, which both load.
+- `partials/start-cards.html` is the entry strip of cards that closes the 404 page; its CSS is in `assets/pages.css`.
+- The home page's feature cards name the real screen they show with `from` and `id` in `copy.json` (`home.sides`).
+- `cmon` is recorded by `tools/SiteFrames/Pages/DemosPage.Cmon.cs`, which presses keys in the invented folder that
+  `tools/CmonDemo` writes. `/cmon/` and the home page show those recordings.
+- Search (`site.js`) reads the lists the build writes: `/search/index.json`, `/powershell/commands/search.json` and
+  `/api/search.json`. The header link opens it in a dialog; `/search/?q=…` is the same search as a page.
+- The library comparison on the home page (`home.compare`) states facts about other projects. Check them against NuGet
+  and update its date when you change it.
 
 ## Facts, release notes and capture versions
 
@@ -170,7 +176,7 @@ The site is set in the medium it documents: a terminal cell grid.
 - **Spacing.** One scale in `tokens.css` (`--cm-space-1` to `--cm-space-8`) and one rhythm between sections
   (`--cm-section`, 96 px wide and 64 px on phones); a band keeps 64 px on each side of its edge. Use the tokens for every
   gap between blocks rather than new pixel values. The home hero is one centred column whose players share one stage width
-  (`--cm-stage-w`), so switching between Everyday and Monster never moves or resizes the window.
+  (`--cm-stage-w`), so switching between its recordings never moves or resizes the window.
 - **Selection.** Tabs, tier switches and width controls use `.cm-seg`; the chosen option is drawn as ConsoleMonster's
   focus row. Tabs follow the ARIA tab pattern, switches the radio group pattern (arrow keys move and select).
 - **Panels.** `.cm-panel` is ConsoleMonster's `Panel` widget in CSS (the title set into the top border); the gallery uses

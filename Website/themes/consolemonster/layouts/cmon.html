@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+{{ include "head" }}
+  {{ assets.preloads_html }}
+  {{ assets.critical_css_html }}
+  {{ include "theme-tokens" }}
+  {{ extra_css_html }}
+  {{ assets.css_html }}
+  {{ opengraph_html }}
+  {{ structured_data_html }}
+  {{ head_html }}
+</head><body class="cm-body cm-body--cmon{{ if body_class != "" }} {{ body_class }}{{ end }}">
+{{ include "site-header" }}
+<main id="main" class="cm-main">
+{{~ ## The product page of cmon. Every screen is cmon itself, recorded in an invented project folder (data/demos.json
+     cmon-*, written by the site tool); the words come from data/copy.json (cmon). ## ~}}
+{{~ copy = data.copy.cmon; files = data.demos["cmon-files"] ~}}
+{{~ func md(text); ret text | html.escape | regex.replace "`([^`]+)`" "<code>$1</code>"; end ~}}
+{{~ capture art ~}}
+{{~ player_data = files; player_title = files.title; player_meta = [files.terminal, "24-bit", "Full"]; player_label = data.copy.demos["cmon-files"].label; player_class = "cm-window--center"; player_max = 17; player_autoplay = true ~}}
+{{ include "player" }}
+<p class="cm-stage__note">{{ data.copy.demos["cmon-files"].body }}</p>
+{{~ end ~}}
+{{~ capture side ~}}
+<p class="cm-stage__small"><a href="#install">Install</a> · <a href="#read">Read</a> · <a href="#compare">Compare</a> · <a href="#commands">Every command</a> · <a href="/docs/cmon/">Reference</a></p>
+{{~ end ~}}
+{{~ stage_title = page.title; stage_lede = page.description; stage_side = side; stage_art = art; stage_wide = true ~}}
+{{ include "stage" }}
+
+<div class="cm-wrap cm-page">
+  <section class="cm-showcase" id="install" aria-labelledby="install-title">
+    <div class="cm-showcase__head">
+      <h2 id="install-title">{{ copy.install.title }}</h2>
+      <p>{{ md copy.install.body }}</p>
+    </div>
+    <div class="cm-steps">
+      <div>
+        {{~ for c in copy.install.commands ~}}
+        {{~ code_lang = "bash"; code_label = c.label; code_file = null; code_repo = null; code_full = null; code_text = c.code ~}}
+        {{ include "code" }}
+        {{~ end ~}}
+      </div>
+      <div>
+        <ul class="cm-points">
+          {{~ for p in copy.install.points ~}}<li>{{ md p }}</li>{{~ end ~}}
+        </ul>
+        <p><a href="https://github.com/EvotecIT/ConsoleMonster/releases">{{ copy.install.downloads }}</a></p>
+      </div>
+    </div>
+  </section>
+
+  {{~ for t in copy.tools; demo = data.demos[t.demo] ~}}
+  <section class="cm-showcase" id="{{ t.id }}" aria-labelledby="{{ t.id }}-title">
+    <div class="cm-showcase__head">
+      <h2 id="{{ t.id }}-title">{{ t.title }}</h2>
+      <p>{{ md t.body }}</p>
+    </div>
+    {{~ if demo.url ~}}
+    {{~ player_data = demo; player_title = demo.title; player_meta = [demo.terminal, "24-bit", "Full"]; player_label = data.copy.demos[t.demo].label; player_max = 16 ~}}
+    {{ include "player" }}
+    {{~ else ~}}
+    {{~ screen_frame = demo.frame; screen_title = demo.title; screen_meta = [demo.terminal, "24-bit", "Full"]; screen_label = data.copy.demos[t.demo].label; screen_dark = true; screen_class = null; screen_max = 16 ~}}
+    {{ include "screen" }}
+    {{~ end ~}}
+    <ul class="cm-points">
+      {{~ for p in t.points ~}}<li>{{ md p }}</li>{{~ end ~}}
+    </ul>
+  </section>
+  {{~ end ~}}
+
+  <section class="cm-showcase" id="commands" aria-labelledby="commands-title">
+    <div class="cm-showcase__head">
+      <h2 id="commands-title">{{ copy.commands.title }}</h2>
+      <p>{{ md copy.commands.body }}</p>
+    </div>
+    <div class="cm-tablewrap" tabindex="0" role="region" aria-labelledby="commands-title">
+      <table class="cm-table">
+        <thead><tr><th scope="col">Type</th><th scope="col">To</th></tr></thead>
+        <tbody>
+          {{~ for c in copy.commands.items ~}}<tr><td><code>{{ c.command | html.escape }}</code></td><td>{{ c.body }}</td></tr>{{~ end ~}}
+        </tbody>
+      </table>
+    </div>
+    <p>Next: <a href="/docs/cmon/">keys, options and limits</a>, <a href="/prompt/">the prompt for every shell</a> or <a href="/interactive/">build an app like these</a>.</p>
+  </section>
+</div>
+</main>{{ include "site-footer" }}
+{{ assets.js_html }}
+{{ extra_scripts_html }}
+</body>
+</html>

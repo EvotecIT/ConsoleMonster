@@ -5,12 +5,13 @@
 
   var root = document.documentElement;
 
-  // <lang-choice> Which language a switch shows: the reader's choice when the example has it, otherwise the language the
-  // example has; the languages it lacks cannot be chosen. The reader's choice itself is kept for the next example that
+  // <lang-choice> Which language a switch shows: the reader's choice when the example has it, otherwise the other C# style
+  // for a C# reader, otherwise the first language the example has; the languages it lacks cannot be chosen. The reader's choice itself is kept for the next example that
   // has it. Kept free of the page so tools/SiteFrames.Tests can run it.
   function langChoice(preferred, available) {
     var has = function (name) { return available.indexOf(name) >= 0; };
-    var lang = has(preferred) || !available.length ? preferred : available[0];
+    var sibling = { csharp: 'csharp-fluent', 'csharp-fluent': 'csharp' }[preferred];
+    var lang = has(preferred) || !available.length ? preferred : has(sibling) ? sibling : available[0];
     return { lang: lang, unavailable: { powershell: available.length > 0 && !has('powershell'), csharp: available.length > 0 && !has('csharp'), 'csharp-fluent': available.length > 0 && !has('csharp-fluent') } };
   }
   // </lang-choice>
@@ -263,14 +264,19 @@
       if (focus) tab.focus();
       set.dispatchEvent(new CustomEvent('cm:tab', { detail: tab, bubbles: true }));
     };
+    // An arrow key moves and selects. A tab that names a language stores it first, or the page would go back to the stored one.
+    var move = function (tab) {
+      if (tab.hasAttribute('data-cm-lang')) setLang(tab.getAttribute('data-cm-lang'));
+      select(tab, true);
+    };
     tabs.forEach(function (tab, index) {
       tab.cmSelect = select;
       tab.addEventListener('click', function () { select(tab, false); });
       tab.addEventListener('keydown', function (event) {
         var step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-        if (event.key === 'Home') { event.preventDefault(); select(tabs[0], true); }
-        else if (event.key === 'End') { event.preventDefault(); select(tabs[tabs.length - 1], true); }
-        else if (step) { event.preventDefault(); select(tabs[(index + step + tabs.length) % tabs.length], true); }
+        if (event.key === 'Home') { event.preventDefault(); move(tabs[0]); }
+        else if (event.key === 'End') { event.preventDefault(); move(tabs[tabs.length - 1]); }
+        else if (step) { event.preventDefault(); move(tabs[(index + step + tabs.length) % tabs.length]); }
       });
     });
   });
@@ -280,22 +286,23 @@
   // group) show the chosen language's code through CSS; tabs that name a language (data-cm-lang, such as the home
   // page's install line) select the matching tab.
   var langs = { powershell: true, csharp: true, 'csharp-fluent': true };
-  // A PowerShell excerpt followed by its C# twin (.cm-lang blocks on docs pages) gets a switch of its own.
-  document.querySelectorAll('.cm-lang[data-lang="powershell"]').forEach(function (ps) {
-    var cs = ps.nextElementSibling;
-    if (!cs || !cs.matches('.cm-lang[data-lang="csharp"]')) return;
-    var fluent = cs.nextElementSibling;
-    if (!fluent || !fluent.matches('.cm-lang[data-lang="csharp-fluent"]')) fluent = null;
+  // The same excerpt in two or three styles (.cm-lang blocks side by side on docs pages) gets a switch of its own.
+  var langNames = { powershell: 'PowerShell', csharp: 'C#', 'csharp-fluent': 'C# fluent' };
+  document.querySelectorAll('.cm-lang[data-lang="powershell"], .cm-lang[data-lang="csharp"]').forEach(function (first) {
+    if (first.closest('.cm-langpair')) return;
+    var blocks = [first];
+    var order = Object.keys(langNames);
+    for (var next = first.nextElementSibling; next && next.matches('.cm-lang') && order.indexOf(next.getAttribute('data-lang')) > order.indexOf(blocks[blocks.length - 1].getAttribute('data-lang')); next = next.nextElementSibling) blocks.push(next);
+    if (blocks.length < 2) return;
     var pair = document.createElement('div');
     pair.className = 'cm-langpair';
     pair.innerHTML = '<div class="cm-try__bar"><div class="cm-seg cm-try__lang" role="radiogroup" aria-label="Language" data-cm-lang-switch hidden>' +
-      '<button type="button" role="radio" aria-checked="true" data-lang="powershell" style="--key: var(--cm-s3)">PowerShell</button>' +
-      '<button type="button" role="radio" aria-checked="false" data-lang="csharp" style="--key: var(--cm-s5)">C#</button>' +
-      (fluent ? '<button type="button" role="radio" aria-checked="false" data-lang="csharp-fluent" style="--key: var(--cm-s5)">C# fluent</button>' : '') + '</div></div>';
-    ps.parentNode.insertBefore(pair, ps);
-    pair.appendChild(ps);
-    pair.appendChild(cs);
-    if (fluent) pair.appendChild(fluent);
+      blocks.map(function (block) {
+        var name = block.getAttribute('data-lang');
+        return '<button type="button" role="radio" aria-checked="false" data-lang="' + name + '" style="--key: var(--cm-s' + (name === 'powershell' ? 3 : 5) + ')">' + langNames[name] + '</button>';
+      }).join('') + '</div></div>';
+    first.parentNode.insertBefore(pair, first);
+    blocks.forEach(function (block) { pair.appendChild(block); });
   });
   var currentLang = function () { return langs[root.dataset.lang] ? root.dataset.lang : 'powershell'; };
   var langTabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"][data-cm-lang]'));
@@ -376,9 +383,6 @@
   });
   langTabs.forEach(function (tab) {
     tab.addEventListener('click', function () { if (currentLang() !== tab.getAttribute('data-cm-lang')) setLang(tab.getAttribute('data-cm-lang')); });
-    tab.addEventListener('keyup', function (event) {
-      if (/^(ArrowLeft|ArrowRight|Home|End)$/.test(event.key) && tab.getAttribute('aria-selected') === 'true' && currentLang() !== tab.getAttribute('data-cm-lang')) setLang(tab.getAttribute('data-cm-lang'));
-    });
   });
   syncLang();
   // Choosing another example in a Try it block changes which languages its switch offers.
@@ -500,5 +504,168 @@
       });
     });
     group.hidden = false;
+  });
+
+  // Search: one form in a dialog on every page and on /search/ itself. It reads the lists the site build writes (pages and
+  // guides, cmdlets, .NET types) when the reader first opens it, so a page that is never searched downloads none of them.
+  var searchLists = [
+    { title: 'Pages', url: '/search/index.json', limit: 8, map: function (e) { return { title: e.title, text: e.description || e.snippet || '', url: e.url, body: e.searchText || '' }; } },
+    { title: 'PowerShell commands', url: '/powershell/commands/search.json', limit: 6, map: function (e) { return { title: e.displayName || e.title, text: e.summary || '', url: '/powershell/commands/' + e.slug + '/', body: '' }; } },
+    { title: '.NET types', url: '/api/search.json', limit: 6, map: function (e) { return { title: e.displayName || e.title, text: e.summary || '', url: '/api/' + e.slug + '/', body: e.namespace || '' }; } }
+  ];
+  function plain(text) { return String(text).replace(/\[\[cref:[A-Z]:([^\]]+)\]\]/g, function (_, name) { return name.split('.').pop(); }); }
+  function searchList(list) {
+    if (!list.items) {
+      list.items = fetch(list.url).then(function (r) {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      }).then(function (data) {
+        return (Array.isArray(data) ? data : data.items || []).filter(function (e) { return e.title && (e.url || e.slug); }).map(function (e) {
+          var entry = list.map(e);
+          entry.text = plain(entry.text);
+          entry.find = entry.title.toLowerCase();
+          entry.rest = (entry.text + ' ' + entry.body).toLowerCase();
+          return entry;
+        });
+      });
+      // A failed download is tried again with the next search.
+      list.items.catch(function () { list.items = null; });
+    }
+    return list.items;
+  }
+  // Every word must appear; a word in the title counts most, and more at its start or when it is the whole title.
+  function searchScore(entry, words, query) {
+    var score = entry.find === query ? 100 : 0;
+    for (var i = 0; i < words.length; i++) {
+      var at = entry.find.indexOf(words[i]);
+      if (at === 0) score += 30;
+      else if (at > 0) score += /[^a-z0-9]/.test(entry.find.charAt(at - 1)) ? 24 : 14;
+      else if (entry.rest.indexOf(words[i]) >= 0) score += 3;
+      else return 0;
+    }
+    return score - Math.min(entry.find.length, 60) / 60;
+  }
+  function wireSearch(root, onQuery) {
+    var input = root.querySelector('input');
+    var results = root.querySelector('[data-cm-search-results]');
+    var status = root.querySelector('[role="status"]');
+    var run = 0;
+    // The query the results on screen belong to.
+    var shownFor = '';
+    // Counts what a waiting Enter belongs to, so a later one, or closing the dialog, cancels it.
+    var going = 0;
+    function current() { return input.value.trim().toLowerCase(); }
+    function links() { return Array.prototype.slice.call(results.querySelectorAll('a')); }
+    function show() {
+      var query = current();
+      var mine = ++run;
+      if (onQuery) onQuery(input.value.trim());
+      if (query.length < 2) { results.textContent = ''; status.textContent = query ? 'Type at least two letters.' : ''; shownFor = query; return Promise.resolve(); }
+      var words = query.split(/\s+/);
+      status.textContent = 'Searching';
+      return Promise.all(searchLists.map(function (list) {
+        return searchList(list).then(function (items) {
+          return items.map(function (entry) { return { entry: entry, score: searchScore(entry, words, query) }; })
+            .filter(function (hit) { return hit.score > 0; }).sort(function (a, b) { return b.score - a.score; });
+        }, function () { return null; });
+      })).then(function (found) {
+        if (mine !== run) return;
+        var total = 0;
+        var shown = 0;
+        results.textContent = '';
+        shownFor = query;
+        found.forEach(function (hits, i) {
+          if (!hits || !hits.length) return;
+          total += hits.length;
+          shown += Math.min(hits.length, searchLists[i].limit);
+          var group = document.createElement('section');
+          var heading = document.createElement('h2');
+          var list = document.createElement('ul');
+          heading.textContent = searchLists[i].title;
+          hits.slice(0, searchLists[i].limit).forEach(function (hit) {
+            var item = document.createElement('li');
+            var link = document.createElement('a');
+            var title = document.createElement('strong');
+            var text = document.createElement('span');
+            link.href = hit.entry.url;
+            title.textContent = hit.entry.title;
+            text.textContent = hit.entry.text;
+            link.append(title, text);
+            item.append(link);
+            list.append(item);
+          });
+          group.append(heading, list);
+          results.append(group);
+        });
+        var failed = found.filter(function (hits) { return !hits; }).length;
+        status.textContent = (total > shown ? 'The best ' + shown + ' of ' + total + ' results' : total ? total + (total === 1 ? ' result' : ' results') : 'Nothing matches "' + input.value.trim() + '". Try fewer or shorter words.')
+          + (failed ? ' Part of the search could not load. Type again to retry.' : '');
+      });
+    }
+    var timer = 0;
+    input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(show, 90); });
+    root.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var wanted = current();
+      var mine = ++going;
+      var open = function () { var first = links()[0]; if (first && mine === going && shownFor === wanted && current() === wanted) first.click(); };
+      // Enter pressed before the new results are drawn waits for them instead of opening one of the previous query.
+      if (shownFor === wanted) { open(); return; }
+      clearTimeout(timer);
+      show().then(open);
+    });
+    root.addEventListener('keydown', function (event) {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      var all = links();
+      if (!all.length) return;
+      event.preventDefault();
+      var at = all.indexOf(document.activeElement) + (event.key === 'ArrowDown' ? 1 : -1);
+      if (at < 0) input.focus(); else all[Math.min(at, all.length - 1)].focus();
+    });
+    return { input: input, show: show, cancel: function () { going++; } };
+  }
+  var searchPage = document.querySelector('[data-cm-search-page]');
+  if (searchPage) {
+    searchPage.hidden = false;
+    var pageSearch = wireSearch(searchPage, function (query) {
+      if (history.replaceState) history.replaceState(null, '', query ? '?q=' + encodeURIComponent(query) : location.pathname);
+    });
+    pageSearch.input.value = new URLSearchParams(location.search).get('q') || '';
+    pageSearch.input.focus();
+    if (pageSearch.input.value) pageSearch.show();
+  }
+  var searchDialog = null;
+  function openSearch() {
+    if (searchPage) { searchPage.querySelector('input').focus(); return; }
+    if (!searchDialog) {
+      var dialog = document.createElement('dialog');
+      dialog.className = 'cm-search';
+      dialog.setAttribute('aria-label', 'Search');
+      dialog.innerHTML = '<form class="cm-searchbox" role="search"><div class="cm-searchbox__bar"><input type="search" aria-label="Search the site" placeholder="Search docs, commands and types" autocomplete="off" spellcheck="false" />'
+        + '<button type="button">Close</button></div><p role="status"></p><div class="cm-searchbox__results" data-cm-search-results></div></form>';
+      document.body.append(dialog);
+      dialog.querySelector('button').addEventListener('click', function () { dialog.close(); });
+      // A press on the backdrop lands on the dialog itself; the form covers the rest of it.
+      dialog.addEventListener('mousedown', function (event) { if (event.target === dialog) dialog.close(); });
+      searchDialog = { dialog: dialog, search: wireSearch(dialog.querySelector('form')) };
+      dialog.addEventListener('close', searchDialog.search.cancel);
+    }
+    if (!searchDialog.dialog.open) searchDialog.dialog.showModal();
+    searchDialog.search.input.select();
+    searchLists.forEach(function (list) { searchList(list).catch(function () { }); });
+  }
+  document.addEventListener('click', function (event) {
+    var opener = event.target.closest && event.target.closest('[data-cm-search-open]');
+    if (!opener || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !window.HTMLDialogElement) return;
+    event.preventDefault();
+    openSearch();
+  });
+  document.addEventListener('keydown', function (event) {
+    var typing = event.target.closest && event.target.closest('input, textarea, select, [contenteditable], .cm-replay');
+    var slash = event.key === '/' && !typing && !event.ctrlKey && !event.metaKey && !event.altKey;
+    var quick = (event.key === 'k' || event.key === 'K') && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey;
+    if ((!slash && !quick) || event.defaultPrevented || !window.HTMLDialogElement) return;
+    event.preventDefault();
+    openSearch();
   });
 })();

@@ -48,8 +48,7 @@
     </details>
     {{~ end ~}}
     <div class="cm-live__code">
-      {{~ code_lang = "csharp"; code_label = "C#"; code_file = st.csharpFile; code_text = st.csharp; code_full = st.csharpFull ~}}
-      {{ include "code" }}
+      <div class="cm-langpair">{{~ style_entry = st ~}}{{ include "source-styles" }}</div>
     </div>
   </section>
 
@@ -70,8 +69,7 @@
       </div>
       <div>
         <h3>{{ copy.checks.codeTitle }}</h3>
-        {{~ c = live.checks; code_lang = "csharp"; code_label = "C#"; code_file = c.csharpFile; code_text = c.csharp; code_full = c.csharpFull ~}}
-        {{ include "code" }}
+        <div class="cm-langpair">{{~ style_entry = live.checks ~}}{{ include "source-styles" }}</div>
       </div>
     </div>
   </section>
@@ -81,7 +79,7 @@
       <h2 id="assessment-title">{{ copy.assessment.title }}</h2>
       <p>{{ copy.assessment.body | string.replace "{events}" (live.assessment.events | math.format "N0") }}</p>
     </div>
-    {{~ player_data = live.assessment; player_title = live.assessment.command; player_meta = ["24-bit", "Full"]; player_label = "The parallel assessment dashboard, replayed from its recording"; player_compact = live.assessmentCompact.url; player_alt = live.assessmentCompact.poster; player_autoplay = true ~}}
+    {{~ player_data = live.assessment; player_title = live.assessment.command; player_meta = ["24-bit", "Full"]; player_label = "The parallel assessment dashboard, replayed from its recording"; player_compact = live.assessmentCompact.url; player_alt = live.assessmentCompact.poster; player_alt_start = live.assessmentCompact.start; player_autoplay = true ~}}
     {{ include "player" }}
     <div class="cm-steps">
       <div>
@@ -94,8 +92,7 @@
       <div>
         <h3>{{ copy.assessment.layoutTitle }}</h3>
         <p>{{ copy.assessment.layoutBody }}</p>
-        {{~ a = live.assessment; code_lang = "csharp"; code_label = "C#"; code_file = a.csharpFile; code_text = a.csharp; code_full = a.csharpFull ~}}
-        {{ include "code" }}
+        <div class="cm-langpair">{{~ style_entry = live.assessment ~}}{{ include "source-styles" }}</div>
       </div>
     </div>
   </section>
@@ -121,10 +118,7 @@
     <div class="cm-steps">
       <div>
         <h3>{{ copy.pipeline.scriptTitle }}</h3>
-        {{~ pl = live.pipeline.source; code_lang = "powershell"; code_label = "PowerShell"; code_file = pl.powershellFile; code_text = pl.powershell; code_full = pl.powershellFull ~}}
-        {{ include "code" }}
-        {{~ code_lang = "csharp"; code_label = "C#"; code_file = pl.csharpFile; code_text = pl.csharp; code_full = pl.csharpFull ~}}
-        {{ include "code" }}
+        <div class="cm-langpair">{{~ style_entry = live.pipeline.source ~}}{{ include "source-styles" }}</div>
       </div>
       <div>
         <h3>{{ copy.pipeline.afterTitle }}</h3>
@@ -158,8 +152,7 @@
     {{~ q = live.query; screen_frame = q.frame; screen_title = q.title; screen_meta = q.meta; screen_label = q.label ~}}
     {{ include "screen" }}
     <div class="cm-live__code">
-      {{~ code_lang = "csharp"; code_label = "C#"; code_file = q.csharpFile; code_text = q.csharp; code_full = q.csharpFull ~}}
-      {{ include "code" }}
+      <div class="cm-langpair">{{~ style_entry = q ~}}{{ include "source-styles" }}</div>
     </div>
   </section>
 

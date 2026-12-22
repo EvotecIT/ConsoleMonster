@@ -50,8 +50,9 @@ namespace SiteFrames.Replay {
             }
         }
 
-        /// <summary>Saves a pseudo-console capture as asciicast v2 (output events only, times in seconds).</summary>
-        public static string ToCast(IReadOnlyList<OutputChunk> chunks, int width, int height, string title) {
+        /// <summary>Saves a pseudo-console capture as asciicast v2 (output events only, times in seconds). With <paramref name="settled"/>
+        /// everything drawn between two holds is one event, so no half-drawn screen is ever shown.</summary>
+        public static string ToCast(IReadOnlyList<OutputChunk> chunks, int width, int height, string title, bool settled = false) {
             StringBuilder sb = new StringBuilder();
             sb.Append("{\"version\":2,\"width\":").Append(width).Append(",\"height\":").Append(height).Append(",\"title\":").Append(JsonSerializer.Serialize(title)).Append(",\"cm_timing\":\"logical-50ms-with-holds\"}\n");
             using var bytes = new MemoryStream();
@@ -75,7 +76,7 @@ namespace SiteFrames.Replay {
                 foreach (char character in text) {
                     pending.Append(character);
                     screen.Feed(character.ToString());
-                    if (completed || (character == '\n' && !screen.SynchronizedOutput)) { Flush(); }
+                    if (!settled && (completed || (character == '\n' && !screen.SynchronizedOutput))) { Flush(); }
                 }
                 bytes.SetLength(0);
                 bytes.Position = 0;

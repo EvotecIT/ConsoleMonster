@@ -33,7 +33,7 @@ namespace SiteFrames.Capture {
                 bool hasA = a.TryGetValue(file, out Capture? ca), hasB = b.TryGetValue(file, out Capture? cb);
                 if (!hasA || !hasB) {
                     string present = hasA ? producerA : producerB, missing = hasA ? producerB : producerA;
-                    if (!samePlatform && CapturePlatforms.IsPs5(file) && present == "windows" && missing is "macos" or "linux") {
+                    if (!samePlatform && CapturePlatforms.IsWindowsOnly(file) && present == "windows" && missing is "macos" or "linux") {
                         allowed.Add(new JsonObject { ["file"] = file, ["reason"] = "Windows-only ps5 production; retained files still require render validation",
                             ["leftPath"] = ca?.Path, ["rightPath"] = cb?.Path, ["changedRows"] = new JsonArray() });
                     } else { failures.Add(file + ": missing capture manifest entry in one run"); }
@@ -126,7 +126,7 @@ namespace SiteFrames.Capture {
                         JsonObject metadata = entry.Value!.AsObject();
                         if (metadata["error"] != null) { throw new InvalidDataException("Producer recorded failure: " + metadata["error"]!.GetValue<string>()); }
                         string platform = metadata["platform"]!.GetValue<string>();
-                        if (platform != producer || (CapturePlatforms.IsPs5(entry.Key) && producer != "windows") ||
+                        if (platform != producer || (CapturePlatforms.IsWindowsOnly(entry.Key) && producer != "windows") ||
                             (CapturePlatforms.Tag(entry.Key) is string tag && tag != producer)) {
                             throw new InvalidDataException("Capture platform/tag does not match producer.");
                         }

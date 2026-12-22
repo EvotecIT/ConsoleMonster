@@ -58,7 +58,8 @@ check('all three styles honor the remembered choice', () => {
     for (const preferred of ['powershell', 'csharp', 'csharp-fluent']) {
         same(langChoice(preferred, ['powershell', 'csharp', 'csharp-fluent']), { lang: preferred, unavailable: { powershell: false, csharp: false, 'csharp-fluent': false } }, preferred);
     }
-    same(langChoice('csharp-fluent', ['powershell', 'csharp']).lang, 'powershell', 'fallback keeps PowerShell first');
+    same(langChoice('csharp-fluent', ['powershell', 'csharp']).lang, 'csharp', 'a fluent reader gets C# before PowerShell');
+    same(langChoice('csharp', ['powershell', 'csharp-fluent']).lang, 'csharp-fluent', 'a C# reader gets fluent before PowerShell');
 });
 
 check('the first paint uses the page default when storage is empty, corrupt or denied', () => {

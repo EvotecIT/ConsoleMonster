@@ -34,6 +34,7 @@ namespace SiteFrames.Pages {
                 // The presets preview fills the thumbnail; a single prompt is two rows, which a card stretches into bars.
                 ["prompt"] = theme => DocCards.Frame("prompt-presets")
                     ?? Capture.CSharpRunner.Run(Path.Combine(site.Website, "examples", "docs", "shell-prompt.cs"), 80, ColorDepth.TrueColor, GlyphTier.Full, theme),
+                ["cmon"] = theme => DocCards.Frame("cmon-files"),
                 ["powershell"] = theme => HomePage.Run(site, 80, theme),
                 ["docs"] = theme => Site.Render(Profile(), 80, ColorDepth.TrueColor, GlyphTier.Full, theme),
                 ["guides"] = theme => Site.Render(Migration(), 80, ColorDepth.TrueColor, GlyphTier.Full, theme),
@@ -49,7 +50,7 @@ namespace SiteFrames.Pages {
             }
             foreach (KeyValuePair<string, Func<ITheme, CellBuffer?>> item in items) {
                 bool gallery = item.Key == "demos" || item.Key.StartsWith("demos/", StringComparison.Ordinal);
-                bool wide = item.Key == "live" || item.Key == "benchmarks" || item.Key == "interactive" || item.Key == "diagrams" || gallery;
+                bool wide = item.Key == "live" || item.Key == "benchmarks" || item.Key == "interactive" || item.Key == "diagrams" || item.Key == "cmon" || gallery;
                 JsonObject entry = new JsonObject { ["w"] = 96, ["h"] = 60 };
                 foreach ((Screen screen, ITheme theme) in new[] { (Screen.Dark, (ITheme)Theme.Dark), (Screen.Light, Theme.Light) }) {
                     CellBuffer? frame = item.Value(theme);
@@ -57,7 +58,7 @@ namespace SiteFrames.Pages {
                         continue;
                     }
                     // Recorded runs and captures exist in the dark theme only; the light thumbnail shows the same frame.
-                    Screen shown = item.Key == "benchmarks" || item.Key == "live" || item.Key == "prompt" || gallery ? Screen.Dark : screen;
+                    Screen shown = item.Key == "benchmarks" || item.Key == "live" || item.Key == "prompt" || item.Key == "cmon" || gallery ? Screen.Dark : screen;
                     int rows = wide ? Math.Min(frame.Height, 36) : Rows;
                     int columns = wide ? (int)Math.Round(rows * 3.2) : Columns;
                     string svg = FrameMinimap.Svg(frame, ColorDepth.TrueColor, shown, columns, rows);

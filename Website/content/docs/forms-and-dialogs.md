@@ -56,6 +56,22 @@ if (result.Submitted) {
 ```
 
 </div>
+<div class="cm-lang" data-lang="csharp-fluent">
+
+```csharp
+Form form = Ui.Form().Title("Share plan");
+form.Text("Name", "Share name").Required().Default("reports");
+form.Number("Size", "Quota (GB)").Integer().Minimum(1).Maximum(500).Default(50m);
+form.Select("Site", "Site", new[] { new Choice("Warsaw"), new Choice("Dublin") });
+form.Toggle("ReadOnly", "Read only");
+
+FormResult result = form.Show();
+if (result.Submitted) {
+    Console.WriteLine("Creating " + result.Values.Get<string>("Name") + " in " + result.Values["Site"]);
+}
+```
+
+</div>
 
 Arrows and Tab move between fields, Enter edits one, choice fields open a list that filters as you type, and Escape cancels; a cancelled form returns nothing in PowerShell and `Submitted = false` in C#. `-Kind` is `Text` (the default; `-Multiline` or `-AsSecret` for those), `Number`, `Toggle`, `Select` (`-Multiple` for several) or `Path` (`-PathKind File` or `Folder`, `-MustExist`).
 
@@ -111,6 +127,17 @@ $window = Read-ConsoleDate -Title 'Maintenance window' -Range -Default ([datetim
 
 ```csharp
 object window = new DatePrompt("Maintenance window") { Range = true, Default = new DateTime(2026, 11, 18) }.Show();
+```
+
+</div>
+<div class="cm-lang" data-lang="csharp-fluent">
+
+```csharp
+object window = Ui.DatePrompt()
+    .Title("Maintenance window")
+    .Range()
+    .Default(new DateTime(2026, 11, 18))
+    .Show();
 ```
 
 </div>

@@ -107,6 +107,8 @@ Get-Process | Select-Object -First 5 Name, Id | Add-ConsoleJobSummary | Set-Cont
 
 The C# API shares those transports. `AddSummary(string)` accepts Markdown; the widget overload uses the existing optional Markdown exporter, without adding a dependency to the core package:
 
+<div class="cm-lang" data-lang="csharp">
+
 ```csharp
 using ConsoleMonster;
 using ConsoleMonster.Markdown;
@@ -128,6 +130,33 @@ using (ContinuousIntegration.UseProvider(ContinuousIntegrationProvider.None)) {
     ContinuousIntegration.Annotate(AnnotationLevel.Notice, "Local run");
 }
 ```
+
+</div>
+<div class="cm-lang" data-lang="csharp-fluent">
+
+```csharp
+using ConsoleMonster;
+using ConsoleMonster.Markdown;
+using ConsoleMonster.Widgets;
+
+using (ContinuousIntegration.Group("Build")) {
+    ContinuousIntegration.Annotate(
+        AnnotationLevel.Warning, "Review this setting", file: "build.cs", line: 12);
+}
+Table table = Ui.Table()
+    .Column("Check")
+    .Column("Result")
+    .Row("Build", "Passed");
+string markdown = ContinuousIntegration.AddSummary(
+    table, provider: new MarkdownFrameExportProvider());
+
+// A host can override detection for one async flow, then restore the previous choice.
+using (ContinuousIntegration.UseProvider(ContinuousIntegrationProvider.None)) {
+    ContinuousIntegration.Annotate(AnnotationLevel.Notice, "Local run");
+}
+```
+
+</div>
 
 The wire formats follow [GitHub workflow commands](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands), [Azure logging commands](https://learn.microsoft.com/en-us/azure/devops/pipelines/scripts/logging-commands?view=azure-devops) and [GitLab custom collapsible sections](https://docs.gitlab.com/ci/jobs/job_logs/#create-custom-collapsible-sections). GitHub and Azure escape their own property and message delimiters. Azure command-shaped text in headings, notices and rendered log data is neutralised before writing. ConsoleMonster owns Pester's CI annotations even when its live adapter is disabled, so the provider override and annotation limit apply to fallback runs too.
 

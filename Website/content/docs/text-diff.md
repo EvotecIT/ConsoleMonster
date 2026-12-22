@@ -57,6 +57,8 @@ The unified string has reference and difference headers, hunk ranges and `-`/`+`
 
 `TextDiffView` is an ordinary widget, so a comparison composes with the rest of a layout. This complete program puts it in a panel with its own headings:
 
+<div class="cm-lang" data-lang="csharp">
+
 ```csharp
 using ConsoleMonster;
 using ConsoleMonster.Changes;
@@ -73,6 +75,29 @@ var view = new Panel(new TextDiffView(comparison))
     .Title("Configuration changes");
 Terminal.Write(view);
 ```
+
+</div>
+<div class="cm-lang" data-lang="csharp-fluent">
+
+```csharp
+using ConsoleMonster;
+using ConsoleMonster.Changes;
+using ConsoleMonster.Layout;
+
+string before = "host=web-01\nport=80\nprotocol=http\nworkers=4\n";
+string after = "host=web-01\nport=443\nprotocol=https\nworkers=4\n";
+TextDiffResult comparison = TextDiff.Compare(before, after, new TextDiffOptions {
+    Context = 1,
+    ReferenceLabel = "Deployed",
+    DifferenceLabel = "Proposed"
+});
+Ui.Panel()
+    .Title("Configuration changes")
+    .Content(c => c.Add(new TextDiffView(comparison)))
+    .Show();
+```
+
+</div>
 
 `TextDiffResult.Lines` exposes the original line text, change kind, source line numbers and final-newline state. A very large changed region can come out as plain removals and additions: the result still describes the change, with more edits than the smallest possible diff.
 
