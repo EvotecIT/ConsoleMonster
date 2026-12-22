@@ -36,8 +36,11 @@ namespace ConsoleMonster.Tests.FileSystem {
                 foreach (string file in Directory.EnumerateFiles(Path, "*", SearchOption.AllDirectories)) {
                     try { System.IO.File.SetAttributes(file, FileAttributes.Normal); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                 }
-                Directory.Delete((OperatingSystem.IsWindows() ? @"\\?\" : "") + Path, true);
             } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            // Names that end in a dot or space need the literal path, which in turn can't remove junctions.
+            foreach (string prefix in OperatingSystem.IsWindows() ? new[] { "", @"\\?\" } : new[] { "" }) {
+                try { if (Directory.Exists(Path)) { Directory.Delete(prefix + Path, true); } } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
         }
     }
 }
