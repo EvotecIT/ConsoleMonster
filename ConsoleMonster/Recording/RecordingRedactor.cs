@@ -72,18 +72,22 @@ namespace ConsoleMonster.Sessions {
         private RedactedOutput Redact(string text, int sourceLength, int startAt, IReadOnlyList<bool>? rowChanges) {
             bool[] masked = new bool[text.Length];
             List<SourceRange> ranges = new List<SourceRange>();
-            MaskProjections(text, startAt, runBreaks: false, _patterns, masked, ranges, rowChanges);
-            MaskProjections(text, startAt, runBreaks: true, RunPatterns, masked, ranges, rowChanges);
+            // Whole matches, also the option name or URL scheme that is not replaced: a commit point inside one would leave
+            // the rest of the secret without the text that identifies it.
+            List<SourceRange> matches = new List<SourceRange>();
+            MaskProjections(text, startAt, runBreaks: false, _patterns, masked, ranges, matches, rowChanges);
+            MaskProjections(text, startAt, runBreaks: true, RunPatterns, masked, ranges, matches, rowChanges);
             foreach (Regex pattern in AllPatterns()) {
                 foreach (Match match in pattern.Matches(text, startAt)) {
                     Capture secret = SecretOf(match);
                     if (secret.Length == 0) { continue; }
                     ranges.Add(new SourceRange(secret.Index, secret.Index + secret.Length));
+                    matches.Add(new SourceRange(match.Index, match.Index + match.Length));
                     for (int i = secret.Index; i < secret.Index + secret.Length; i++) { masked[i] = true; }
                 }
             }
             List<SourceRange> merged = MergeRanges(ranges);
-            int boundary = CommitBoundary(sourceLength, merged);
+            int boundary = CommitBoundary(sourceLength, MergeRanges(matches));
             StringBuilder result = new StringBuilder(boundary);
             List<int> offsets = new List<int>(boundary);
             int rangeIndex = 0;
@@ -109,7 +113,7 @@ namespace ConsoleMonster.Sessions {
             foreach (Regex pattern in _patterns) { yield return pattern; }
         }
 
-        private static void MaskProjections(string text, int startAt, bool runBreaks, IEnumerable<Regex> patterns, bool[] masked, List<SourceRange> ranges, IReadOnlyList<bool>? rowChanges) {
+        private static void MaskProjections(string text, int startAt, bool runBreaks, IEnumerable<Regex> patterns, bool[] masked, List<SourceRange> ranges, List<SourceRange> matches, IReadOnlyList<bool>? rowChanges) {
             List<List<int>> projections = new List<List<int>>();
             // Native terminal OSC/DCS handling and VtScreen replay differ for unexpected ESCs.
             // Protect credentials under both interpretations, as well as raw control payloads.
@@ -131,7 +135,9 @@ namespace ConsoleMonster.Sessions {
                             if (first < 0) { first = positions[i]; }
                             last = positions[i];
                         }
-                        if (first >= 0) { ranges.Add(new SourceRange(first, last + 1)); }
+                        if (first < 0) { continue; }
+                        ranges.Add(new SourceRange(first, last + 1));
+                        matches.Add(new SourceRange(positions[match.Index], positions[match.Index + match.Length - 1] + 1));
                     }
                 }
             }

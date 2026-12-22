@@ -21,7 +21,7 @@ namespace ConsoleMonster.Sessions {
         // The part of a built-in match to replace, when that is not all of it.
         private const string SecretGroup = "consoleMonsterSecret";
         private const string TokenPattern = @"\b(?:" + Values.SecretRules.TokenShapes + "|" + Values.SecretRules.Jwt + @")\b";
-        private const string UrlPattern = Values.SecretRules.UrlCredentials;
+        private const string UrlPattern = "://(?<" + SecretGroup + ">" + Values.SecretRules.UrlCredentials + ")(?=@)";
         private const string PendingKeySuffix = KeyTail + @"[\\""']*(?:[\s\x1f]*(?:[=:][\s\x1f]*(?:\\*""(?:[^""\\\x00-\x1f]|\\[^\x00-\x1f])*\\?|\\*'[^'\x00-\x1f]*|[^;""'\x00-\x1f]*))?)?\z";
         private const string PendingBearerPattern = @"(?i)\bbearer(?:\s+[^\s;""'\x00-\x1f]*)?\z";
         private const string PendingPassPattern = @"(?i)pass(?:word|wd|phrase)" + PendingKeySuffix;

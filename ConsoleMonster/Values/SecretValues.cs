@@ -37,7 +37,7 @@ namespace ConsoleMonster.Values {
         private static readonly Regex KnownToken = new Regex("^(?:" + SecretRules.TokenShapes + ")$", Options, Timeout);
         // Password=..., Pwd=..., AccountKey=..., SharedAccessKey=... inside a connection string.
         private static readonly Regex ConnectionSecret = new Regex(@"(?i)(^|;)\s*(password|pwd|accountkey|sharedaccesskey|sharedaccesssignature)\s*=\s*[^;\s]", Options, Timeout);
-        private static readonly Regex UrlPassword = new Regex(SecretRules.UrlCredentials, Options, Timeout);
+        private static readonly Regex UrlPassword = new Regex("://" + SecretRules.UrlCredentials + "@", Options, Timeout);
         // Generated app passwords: groups of four letters and digits (abcd efgh ijkl mnop).
         private static readonly Regex AppPassword = new Regex(@"^[A-Za-z0-9]{4}( [A-Za-z0-9]{4}){3,7}$", Options, Timeout);
         private static readonly Regex Hex = new Regex(@"^[0-9A-Fa-f]{48,}$", Options, Timeout);

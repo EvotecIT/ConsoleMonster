@@ -1,7 +1,7 @@
 namespace ConsoleMonster.Values {
     /// <summary>
     /// What names and shapes a secret, as regular expression fragments shared by everyday views (<see cref="SecretValues"/>)
-    /// and recording redaction. No fragment uses a lookaround unless it says so, so any of them can run without backtracking.
+    /// and recording redaction. No fragment uses a lookaround, so any of them can run without backtracking.
     /// </summary>
     internal static class SecretRules {
         /// <summary>Words that make a name a secret's name wherever they appear in it, with or without separators.</summary>
@@ -15,7 +15,7 @@ namespace ConsoleMonster.Values {
         /// <summary>A JSON Web Token.</summary>
         internal const string Jwt = @"eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*";
 
-        /// <summary>The <c>user:password</c> part of a URL, also with an empty user (<c>redis://:password@host</c>). Uses lookarounds.</summary>
-        internal const string UrlCredentials = @"(?<=://)[^/?#\s:@""'\x00-\x1f]*:[^/?#\s""'\x00-\x1f]+(?=@)";
+        /// <summary>The <c>user:password</c> part of a URL, also with an empty user (<c>redis://:password@host</c>). Belongs between <c>://</c> and <c>@</c>.</summary>
+        internal const string UrlCredentials = @"[^/?#\s:@""'\x00-\x1f]*:[^/?#\s""'\x00-\x1f]+";
     }
 }
