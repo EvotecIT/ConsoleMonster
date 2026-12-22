@@ -15,7 +15,8 @@ namespace ConsoleMonster.Text {
     /// <remarks>
     /// Lenient parsing (the default) never throws. A tag that is not a known style is removed and its text kept when a later
     /// <c>[/]</c> closes it (so <c>[unknowncolour]text[/]</c> shows <c>text</c>); an unknown tag that is never closed stays
-    /// literal, because it is most likely text such as <c>[x]</c>. Set <see cref="Strict"/> (or pass <c>strict: true</c>) to
+    /// literal, because it is most likely text such as <c>[x]</c>. A bare number is a palette colour (<c>[208]text[/]</c>) only
+    /// when it is closed; otherwise it is an index or a value, so <c>items[0]</c> keeps its brackets. Set <see cref="Strict"/> (or pass <c>strict: true</c>) to
     /// throw a <see cref="FormatException"/> for anything <see cref="Validate(string, out string?)"/> rejects instead.
     /// </remarks>
     public static class Markup {
@@ -142,6 +143,7 @@ namespace ConsoleMonster.Text {
             spans = new List<TextSpan>();
             error = null;
             Stack<Frame> frames = new Stack<Frame>();
+            HashSet<int>? literalNumbers = strict ? null : LiteralNumbers(text, theme, depth);
             List<int> dropped = new List<int>();
             Style current = Style.Plain;
             StringBuilder literal = new StringBuilder();
@@ -176,6 +178,8 @@ namespace ConsoleMonster.Text {
                             error = "Closing tag without an opening tag at position " + i + ".";
                             return false;
                         }
+                    } else if (literalNumbers != null && literalNumbers.Contains(i)) {
+                        literal.Append(text, i, close - i + 1);
                     } else if (MarkupStyle.TryParse(tag, theme, depth, out MarkupStyle style)) {
                         Flush(literal, spans, current);
                         frames.Push(new Frame(current, -1, style.LinkFromText, spans.Count));
@@ -214,6 +218,91 @@ namespace ConsoleMonster.Text {
                 }
             }
             return true;
+        }
+
+        // The positions of bare-number tags that are text, or null when there are none: numbers no [/] closes, and numbers that
+        // would take the [/] of a style around them ([red]items[0] failed[/] closes the red).
+        private static HashSet<int>? LiteralNumbers(string text, ITheme? theme, ColorDepth depth) {
+            List<KeyValuePair<int, char>> tags = new List<KeyValuePair<int, char>>();
+            bool numbers = false;
+            for (int i = 0; i < text.Length; i++) {
+                if (text[i] != '[' && text[i] != ']') { continue; }
+                if (i + 1 < text.Length && text[i + 1] == text[i]) { i++; continue; }
+                if (text[i] == ']') { continue; }
+                int close = text.IndexOf(']', i + 1);
+                if (close < 0) { break; }
+                string tag = text.Substring(i + 1, close - i - 1);
+                if (tag == "/") {
+                    tags.Add(new KeyValuePair<int, char>(i, '/'));
+                } else if (IsNumber(tag)) {
+                    tags.Add(new KeyValuePair<int, char>(i, '0'));
+                    numbers = true;
+                } else if (tag.Trim().Length > 0 && tag.IndexOf('[') < 0) {
+                    tags.Add(new KeyValuePair<int, char>(i, 's'));
+                }
+                i = close;
+            }
+            if (!numbers) { return null; }
+            // The open tags, innermost last. A style also remembers the numbers closed inside it, outermost last.
+            HashSet<int> literal = new HashSet<int>();
+            Stack<OpenTag> open = new Stack<OpenTag>();
+            foreach (KeyValuePair<int, char> tag in tags) {
+                if (tag.Value != '/') {
+                    open.Push(new OpenTag(tag.Key, tag.Value));
+                    continue;
+                }
+                if (open.Count == 0) { continue; }
+                OpenTag closed = open.Pop();
+                if (open.Count > 0) {
+                    if (open.Peek().Closed.Count == 0) { open.Peek().Closed = closed.Closed; } else { open.Peek().Closed.AddRange(closed.Closed); }
+                    if (closed.Number) { open.Peek().Closed.Add(closed.Position); }
+                }
+            }
+            // Each style left open takes one [/] back from a number inside it.
+            int owed = 0;
+            List<int> candidates = new List<int>();
+            foreach (OpenTag tag in open) {
+                if (tag.Number) {
+                    literal.Add(tag.Position);
+                } else if (IsStyle(text, tag.Position, theme, depth)) {
+                    owed++;
+                } else {
+                    // Unclosed unknown text such as [x] stays literal; giving it a [/] would remove it.
+                    candidates.Clear();
+                    owed = 0;
+                    continue;
+                }
+                candidates.InsertRange(0, tag.Closed);
+                while (owed > 0 && candidates.Count > 0) {
+                    literal.Add(candidates[candidates.Count - 1]);
+                    candidates.RemoveAt(candidates.Count - 1);
+                    owed--;
+                }
+            }
+            return literal;
+        }
+
+        private static bool IsStyle(string text, int position, ITheme? theme, ColorDepth depth) =>
+            MarkupStyle.TryParse(text.Substring(position + 1, text.IndexOf(']', position) - position - 1), theme, depth, out _);
+
+        private static bool IsNumber(string tag) {
+            foreach (char c in tag) {
+                if (c < '0' || c > '9') { return false; }
+            }
+            return tag.Length > 0;
+        }
+
+        private sealed class OpenTag {
+            internal OpenTag(int position, char kind) {
+                Position = position;
+                Number = kind == '0';
+            }
+
+            internal int Position { get; }
+
+            internal bool Number { get; }
+
+            internal List<int> Closed { get; set; } = new List<int>();
         }
 
         // [link]https://…[/]: the text inside becomes the target of spans that have no link of their own.
