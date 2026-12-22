@@ -5954,7 +5954,7 @@ Set-ConsoleTheme -Path ./my-theme.json</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
           <maml:name>InputObject</maml:name>
           <maml:description>
-            <maml:para>Items processed with -Parallel; each item is the script's first argument.</maml:para>
+            <maml:para>Items processed with -Parallel; each item is the script's first argument. Without -Parallel the script runs once and a warning says the items were ignored.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
           <dev:type>
@@ -6161,7 +6161,7 @@ Set-ConsoleTheme -Path ./my-theme.json</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>InputObject</maml:name>
         <maml:description>
-          <maml:para>Items processed with -Parallel; each item is the script's first argument.</maml:para>
+          <maml:para>Items processed with -Parallel; each item is the script's first argument. Without -Parallel the script runs once and a warning says the items were ignored.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
         <dev:type>

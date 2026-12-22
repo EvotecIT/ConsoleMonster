@@ -7,7 +7,8 @@ using ConsoleMonster.Live;
 
 namespace ConsoleMonster.PowerShell {
     /// <summary>
-    /// Runs dashboard scripts in runspaces the module owns. Each runspace gets the module's cmdlets and a
+    /// Runs dashboard scripts in runspaces the module owns. Each runspace gets the module's cmdlets, the
+    /// caller's current folder and a
     /// <c>$ConsoleSession</c> variable, and its Information/Warning/Verbose/Debug/Error streams are routed into the session's
     /// log, so script output never writes over the live screen. Parallel items are submitted as they arrive with
     /// backpressure: the producer waits while the number of running items is at the throttle limit, so neither memory nor
@@ -15,13 +16,15 @@ namespace ConsoleMonster.PowerShell {
     /// </summary>
     internal sealed class DashboardRunspaceHost : IDisposable {
         private readonly LiveSession _session;
+        private readonly RunspaceLocation _location;
         private readonly InitialSessionState _state;
         private readonly List<Invocation> _running = new List<Invocation>();
         private RunspacePool? _pool;
         private int _throttle = 1;
 
-        public DashboardRunspaceHost(LiveSession session, string[]? modules, System.Collections.IDictionary? usings = null, IDictionary<string, string>? functions = null) {
+        public DashboardRunspaceHost(LiveSession session, RunspaceLocation location, string[]? modules, System.Collections.IDictionary? usings = null, IDictionary<string, string>? functions = null) {
             _session = session;
+            _location = location;
             _state = InitialSessionState.CreateDefault2();
             foreach (Type type in typeof(DashboardRunspaceHost).Assembly.GetTypes()) {
                 object[] attributes = type.GetCustomAttributes(typeof(CmdletAttribute), false);
@@ -54,7 +57,7 @@ namespace ConsoleMonster.PowerShell {
                 runspace.Open();
                 System.Management.Automation.PowerShell shell = System.Management.Automation.PowerShell.Create();
                 shell.Runspace = runspace;
-                shell.AddScript(script);
+                _location.AddScript(shell, script);
                 AddArguments(shell, arguments);
                 Invocation invocation = new Invocation(shell, new PowerShellStreamCapture(shell, _session, releaseDelivered: true));
                 invocation.Async = shell.BeginInvoke();
@@ -84,7 +87,7 @@ namespace ConsoleMonster.PowerShell {
             }
             System.Management.Automation.PowerShell shell = System.Management.Automation.PowerShell.Create();
             shell.RunspacePool = _pool;
-            shell.AddScript(script).AddArgument(item);
+            _location.AddScript(shell, script).AddArgument(item);
             AddArguments(shell, arguments);
             Invocation invocation = new Invocation(shell, new PowerShellStreamCapture(shell, _session, isolateProgress: true, releaseDelivered: true));
             invocation.Async = shell.BeginInvoke();

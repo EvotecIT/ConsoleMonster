@@ -138,6 +138,18 @@ $par = 1 | Invoke-ConsoleRun -Parallel { & $using:exe -NoProfile -NonInteractive
         $text | Should -Match 'progress note'
     }
 
+    It 'starts every parallel item in the caller''s folder, also after another item changed it' {
+        $folder = Join-Path $TestDrive 'caller [1] folder'
+        New-Item -ItemType Directory -Path $folder | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path $folder 'here.txt'), 'found')
+        $text = Invoke-RunChild @"
+Set-Location -LiteralPath '$folder'
+`$out = 1..3 | Invoke-ConsoleRun -Parallel -ThrottleLimit 1 { Get-Content ./here.txt; Set-Location ([IO.Path]::GetTempPath()) }
+"OUT=`$(`$out -join ',')"
+"@
+        $text | Should -Match 'OUT=found,found,found'
+    }
+
     It 'stops an item past -TimeoutSeconds and counts it as failed' {
         $text = Invoke-RunChild @'
 $out = 1..2 | Invoke-ConsoleRun -Parallel -TimeoutSeconds 1 { if ($_ -eq 2) { 'partial'; Start-Sleep -Seconds 30 }; $_ } -ErrorVariable failures -ErrorAction SilentlyContinue

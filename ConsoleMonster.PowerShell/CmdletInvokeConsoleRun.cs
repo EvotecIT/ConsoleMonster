@@ -282,6 +282,7 @@ namespace ConsoleMonster.PowerShell {
             // Items waiting to run again, with the time they may start; an item keeps its index and cell across attempts.
             List<KeyValuePair<int, DateTime>> retries = new List<KeyValuePair<int, DateTime>>();
             int[] attempts = new int[_items.Count];
+            RunspaceLocation location = RunspaceLocation.Of(SessionState);
             // Workers must not share the caller's ConsoleHost/CLIXML writer. Merged records are replayed on the pipeline thread.
             using (RunspacePool pool = RunspaceFactory.CreateRunspacePool(InitialSessionState.CreateDefault2())) {
                 pool.SetMaxRunspaces(ThrottleLimit);
@@ -298,7 +299,7 @@ namespace ConsoleMonster.PowerShell {
                         attempts[index]++;
                         System.Management.Automation.PowerShell ps = System.Management.Automation.PowerShell.Create();
                         ps.RunspacePool = pool;
-                        ps.AddScript(script).AddArgument(_items[index]).AddArgument(usings);
+                        location.AddScript(ps, script).AddArgument(_items[index]).AddArgument(usings);
                         Flight flight = new Flight(ps);
                         if (monitor.Session != null) {
                             flight.Capture = new PowerShellStreamCapture(ps, monitor.Session, merged: flight.Output, isolateProgress: true);

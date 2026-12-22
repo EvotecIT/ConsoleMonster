@@ -135,6 +135,7 @@ namespace ConsoleMonster.PowerShell {
         private DashboardRunspaceHost? _host;
         private string _script = string.Empty;
         private bool _finished;
+        private long _ignoredItems;
         private HostQueueWriter? _hostQueue; // Outside a real console: narration lines waiting for the pipeline thread.
 
         /// <summary><para type="description">The dashboard from New-ConsoleDashboard (or any widget tree).</para></summary>
@@ -149,7 +150,7 @@ namespace ConsoleMonster.PowerShell {
         [Parameter]
         public object[]? ArgumentList { get; set; }
 
-        /// <summary><para type="description">Items processed with -Parallel; each item is the script's first argument.</para></summary>
+        /// <summary><para type="description">Items processed with -Parallel; each item is the script's first argument. Without -Parallel the script runs once and a warning says the items were ignored.</para></summary>
         [Parameter(ValueFromPipeline = true)]
         public object? InputObject { get; set; }
 
@@ -279,7 +280,7 @@ namespace ConsoleMonster.PowerShell {
             }
             _session = new LiveSession(WithProgress(Dashboard), options);
             try {
-                _host = new DashboardRunspaceHost(_session, ImportModule, usings, functions);
+                _host = new DashboardRunspaceHost(_session, RunspaceLocation.Of(SessionState), ImportModule, usings, functions);
                 _session.Start();
                 if (Parallel.IsPresent) {
                     _host.OpenPool(ThrottleLimit);
@@ -296,7 +297,11 @@ namespace ConsoleMonster.PowerShell {
 
         /// <inheritdoc />
         protected override void ProcessRecord() {
-            if (!Parallel.IsPresent || InputObject == null || _host == null) {
+            if (InputObject == null || _host == null) {
+                return;
+            }
+            if (!Parallel.IsPresent) {
+                _ignoredItems++;
                 return;
             }
             object item = InputObject is PSObject ps ? ps.BaseObject : InputObject;
@@ -321,6 +326,10 @@ namespace ConsoleMonster.PowerShell {
             }
             // The final state (or -Summary) and the last narration lines, written by Stop on this thread.
             _hostQueue?.Drain(this, true);
+            if (_ignoredItems > 0) {
+                WriteWarning(_ignoredItems.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " input item(s) were ignored: the script runs once without -Parallel. Add -Parallel to run it once per item, or pass the items with -ArgumentList or $using:.");
+            }
             if (_session != null) {
                 ReportProblems(_session);
             }

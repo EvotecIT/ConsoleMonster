@@ -203,6 +203,30 @@ $results = 1..60 | Invoke-ConsoleDashboard $d -Parallel -ThrottleLimit 3 {
         $text | Should -Match 'SUM=18300'
     }
 
+    It 'runs the dashboard script in the caller''s folder, with and without -Parallel' {
+        $folder = Join-Path $TestDrive 'caller [1] folder'
+        New-Item -ItemType Directory -Path $folder | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path $folder 'here.txt'), 'found')
+        $text = Invoke-ConsoleChild -Script @"
+Set-Location -LiteralPath '$folder'
+`$d = New-ConsoleDashboard -Title 'Folder' -Content { New-ConsoleLogRegion }
+"ONE=`$(Invoke-ConsoleDashboard `$d { Get-Content ./here.txt })"
+`$d = New-ConsoleDashboard -Title 'Folder' -Content { New-ConsoleLogRegion }
+"PAR=`$(1 | Invoke-ConsoleDashboard `$d -Parallel { Get-Content ./here.txt })"
+"@
+        $text | Should -Match 'ONE=found'
+        $text | Should -Match 'PAR=found'
+    }
+
+    It 'warns when pipeline input arrives without -Parallel' {
+        $text = Invoke-ConsoleChild -Script @'
+$d = New-ConsoleDashboard -Title 'Input' -Content { New-ConsoleLogRegion }
+$out = 1..3 | Invoke-ConsoleDashboard $d { 'ran' } -WarningVariable warnings -WarningAction SilentlyContinue
+"OUT=$out WARNINGS=$($warnings.Count) $($warnings[0])"
+'@
+        $text | Should -Match 'OUT=ran WARNINGS=1 3 input item\(s\) were ignored.*-Parallel'
+    }
+
     It 'records a dashboard run with -RecordingPath and replays the recording' {
         $recording = Join-Path $TestDrive 'run.jsonl'
         $text = Invoke-ConsoleChild -Script @"
