@@ -28,6 +28,8 @@ namespace ConsoleMonster.FileSystem {
         private static readonly bool LegacyPaths = RuntimeInformation.FrameworkDescription.StartsWith(".NET Framework", StringComparison.Ordinal);
         private readonly Item[] _items;
         private readonly RetryPaths? _retry;
+        // Shared with the retries of this operation.
+        private HashSet<string> _partialStreams = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         private FileOperation(FileOperationKind kind, IEnumerable<Item> items, string? destination, FileOperationOptions? options, RetryPaths? retry = null) {
             Kind = kind;
@@ -126,7 +128,7 @@ namespace ConsoleMonster.FileSystem {
                 }
                 if (seen.Add((retry.Source, retry.Target))) { items.Add(retry); }
             }
-            return new FileOperation(Kind, items, Destination, Options, paths);
+            return new FileOperation(Kind, items, Destination, Options, paths) { _partialStreams = _partialStreams };
         }
 
         private static FileOperation Transfer(FileOperationKind kind, IEnumerable<string> sources, string destination, FileOperationOptions? options) {
@@ -403,7 +405,7 @@ namespace ConsoleMonster.FileSystem {
                         Fail(source, target, error);
                         return Outcome.Failed;
                     }
-                    string? lost = NamedStreams.Copy(source, target, _buffer, SourceShare, out bool streamsFailed);
+                    string? lost = NamedStreams.Copy(source, target, _buffer, SourceShare, _operation._partialStreams, out bool streamsFailed);
                     if (streamsFailed && move) {
                         if (created) { try { Directory.Delete(target, false); } catch (Exception error) when (IsFileError(error)) { } }
                         Fail(source, target, FileOperationErrorKind.Other, lost + " Nothing was moved.", null, untouched: true);
@@ -543,7 +545,7 @@ namespace ConsoleMonster.FileSystem {
                         }
 #endif
                         // The source stays open meanwhile, so a move can't miss a late write.
-                        lost = NamedStreams.Copy(source, partial, _buffer, SourceShare, out bool streamsFailed);
+                        lost = NamedStreams.Copy(source, partial, _buffer, SourceShare, _operation._partialStreams, out bool streamsFailed);
                         if (streamsFailed && Kind == FileOperationKind.Move) { throw new IOException(lost + " The file was not moved."); }
                         // Unix locks are advisory, so a writer may have added more after the last read.
                         if (Kind == FileOperationKind.Move && input.Length > copied) { throw new IOException("The file is still being written. It was not moved."); }

@@ -13,9 +13,10 @@ namespace ConsoleMonster.FileSystem {
         /// <summary>
         /// Copies every named stream that <paramref name="target"/> doesn't have yet. Returns null when all were copied, or a
         /// sentence naming the ones that weren't. <paramref name="failed"/> says that some couldn't be copied, rather than
-        /// giving way to a stream the target already had.
+        /// giving way to a stream the target already had. <paramref name="partial"/> collects incomplete streams that couldn't
+        /// be removed again, so that a retry replaces them instead of taking them for the target's own.
         /// </summary>
-        internal static string? Copy(string source, string target, byte[] buffer, FileShare share, out bool failed) {
+        internal static string? Copy(string source, string target, byte[] buffer, FileShare share, ISet<string> partial, out bool failed) {
             failed = false;
             if (!OperatingSystem.IsWindows()) { return null; }
             List<string> lost = new List<string>(), kept = new List<string>();
@@ -24,12 +25,15 @@ namespace ConsoleMonster.FileSystem {
                 List<string> names = List(source);
                 HashSet<string> existing = new HashSet<string>(names.Count == 0 ? names : List(target), StringComparer.OrdinalIgnoreCase);
                 foreach (string name in names) {
-                    if (existing.Contains(name)) { kept.Add(name); continue; }
+                    string copy = target + ":" + name;
+                    bool replace = partial.Contains(copy);
+                    if (existing.Contains(name) && !replace) { kept.Add(name); continue; }
                     bool created = false;
                     try {
                         using FileStream input = new FileStream(source + ":" + name, FileMode.Open, FileAccess.Read, share);
-                        using FileStream output = new FileStream(target + ":" + name, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                        using FileStream output = new FileStream(copy, replace ? FileMode.Create : FileMode.CreateNew, FileAccess.Write, FileShare.None);
                         created = true;
+                        partial.Add(copy);
                         // Like the file itself, a stream ends at the length it had when opened.
                         long left = input.Length;
                         int read;
@@ -37,11 +41,18 @@ namespace ConsoleMonster.FileSystem {
                             output.Write(buffer, 0, read);
                             left -= read;
                         }
+                        output.Flush();
+                        partial.Remove(copy);
                     } catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is NotSupportedException || error is ArgumentException) {
                         lost.Add(name);
                         reason ??= error.Message;
-                        // A partial stream would look like the target's own on a retry.
-                        if (created) { try { File.Delete(target + ":" + name); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+                        if (!created) { continue; }
+                        try {
+                            File.Delete(copy);
+                            partial.Remove(copy);
+                        } catch (Exception cleanup) when (cleanup is IOException || cleanup is UnauthorizedAccessException) {
+                            reason += " An incomplete copy is left at " + ExactPath.Plain(copy) + ".";
+                        }
                     }
                 }
             } catch (IOException error) {

@@ -179,7 +179,8 @@ namespace ConsoleMonster.Tests.FileSystem {
         [Fact]
         public async Task Move_AcrossVolumesNeverDropsWhatAWriterAdds() {
             // Linux locks are advisory, so a writer can append while the file is being moved.
-            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux) || !Directory.Exists("/dev/shm")) { return; }
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux) || !Directory.Exists("/dev/shm")
+                || Path.GetTempPath().StartsWith("/dev/shm", StringComparison.Ordinal)) { return; }
             using TempFolder temp = new TempFolder();
             string source = temp.File("app.log", new string('a', 5000));
             string elsewhere = Path.Combine("/dev/shm", "cm-volume-" + Guid.NewGuid().ToString("N"));

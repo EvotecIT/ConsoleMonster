@@ -123,6 +123,36 @@ namespace ConsoleMonster.Tests.FileSystem {
         }
 
         [WindowsFact]
+        public void NamedStreams_ReplaceOnlyTheirOwnIncompleteCopies() {
+            using TempFolder temp = new TempFolder();
+            string source = temp.File("source.txt"), target = temp.File("target.txt");
+            File.WriteAllText(source + ":note", "complete");
+            File.WriteAllText(target + ":note", "comp");
+            var partial = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            string? Copy(out bool failed) => NamedStreams.Copy(source, target, new byte[4], FileShare.Read, partial, out failed);
+
+            Assert.Contains("note", Copy(out bool failed));
+            Assert.False(failed);
+            Assert.Equal("comp", File.ReadAllText(target + ":note"));
+
+            partial.Add(target + ":note");
+            using (var locked = new FileStream(source + ":note", FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite)) {
+                // The first read works and the next one fails, after the copy was started.
+                locked.Lock(4, 4);
+                Assert.Contains("note", NamedStreams.Copy(source, target, new byte[4], FileShare.ReadWrite, partial, out failed));
+                Assert.True(failed);
+            }
+            Assert.False(File.Exists(target + ":note"));
+            Assert.Empty(partial);
+
+            File.WriteAllText(target + ":note", "comp");
+            partial.Add(target + ":note");
+            Assert.Null(Copy(out failed));
+            Assert.Equal("complete", File.ReadAllText(target + ":note"));
+            Assert.Empty(partial);
+        }
+
+        [WindowsFact]
         public async Task Move_MergingFoldersKeepsTheSourceWhenAStreamCannotBeCopied() {
             using TempFolder temp = new TempFolder();
             string source = temp.Folder("src/sub"), target = temp.Folder("dst/sub");
