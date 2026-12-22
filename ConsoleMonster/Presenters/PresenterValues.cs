@@ -100,14 +100,26 @@ namespace ConsoleMonster.Presenters {
             }
         }
 
-        /// <summary>Orders two numbers by value. Integers and decimals that round to the same double still differ.</summary>
+        /// <summary>
+        /// Orders two numbers by value. Integers and decimals that round to the same double still differ. Every number in such
+        /// a tie is compared by one decimal of its own, so the order stays consistent when a column mixes types.
+        /// </summary>
         /// <returns>False when either value is not a number.</returns>
         internal static bool TryCompareNumbers(object? x, object? y, out int order) {
             order = 0;
             if (!TryGetNumber(x, out double dx) || !TryGetNumber(y, out double dy)) { return false; }
             order = dx.CompareTo(dy);
-            if (order == 0 && TryGetExact(x, out decimal mx) && TryGetExact(y, out decimal my)) { order = mx.CompareTo(my); }
+            if (order == 0 && !double.IsNaN(dx) && !double.IsInfinity(dx)) { order = TieKey(x, dx).CompareTo(TieKey(y, dy)); }
             return true;
+        }
+
+        private static decimal TieKey(object? value, double number) {
+            if (TryGetExact(value, out decimal exact)) { return exact; }
+            try {
+                return (decimal)number;
+            } catch (OverflowException) {
+                return number > 0 ? decimal.MaxValue : decimal.MinValue;
+            }
         }
 
         /// <summary>Formats a number with a numeric format string, keeping every digit an integer or a decimal holds.</summary>

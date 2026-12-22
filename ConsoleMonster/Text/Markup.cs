@@ -254,30 +254,21 @@ namespace ConsoleMonster.Text {
                 if (open.Count == 0) { continue; }
                 OpenTag closed = open.Pop();
                 if (open.Count > 0) {
-                    if (open.Peek().Closed.Count == 0) { open.Peek().Closed = closed.Closed; } else { open.Peek().Closed.AddRange(closed.Closed); }
-                    if (closed.Number) { open.Peek().Closed.Add(closed.Position); }
+                    open.Peek().Closed.Append(closed.Closed);
+                    if (closed.Number) { open.Peek().Closed.Append(closed.Position); }
                 }
             }
-            // Each style left open takes one [/] back from a number inside it.
-            int owed = 0;
-            List<int> candidates = new List<int>();
+            // Each style left open takes one [/] back from the last number inside it; an outer style may use what is left.
+            Positions candidates = new Positions();
             foreach (OpenTag tag in open) {
-                if (tag.Number) {
-                    literal.Add(tag.Position);
-                } else if (IsStyle(text, tag.Position, theme, depth)) {
-                    owed++;
-                } else {
+                if (!tag.Number && !IsStyle(text, tag.Position, theme, depth)) {
                     // Unclosed unknown text such as [x] stays literal; giving it a [/] would remove it.
-                    candidates.Clear();
-                    owed = 0;
+                    candidates = new Positions();
                     continue;
                 }
-                candidates.InsertRange(0, tag.Closed);
-                while (owed > 0 && candidates.Count > 0) {
-                    literal.Add(candidates[candidates.Count - 1]);
-                    candidates.RemoveAt(candidates.Count - 1);
-                    owed--;
-                }
+                tag.Closed.Append(candidates);
+                candidates = tag.Closed;
+                if (tag.Number) { literal.Add(tag.Position); } else if (candidates.TryTakeLast(out int position)) { literal.Add(position); }
             }
             return literal;
         }
@@ -302,7 +293,43 @@ namespace ConsoleMonster.Text {
 
             internal bool Number { get; }
 
-            internal List<int> Closed { get; set; } = new List<int>();
+            internal Positions Closed { get; } = new Positions();
+        }
+
+        // Positions in text order, joined without copying so deeply nested markup stays linear.
+        private sealed class Positions {
+            private Node? _first;
+            private Node? _last;
+
+            internal void Append(int position) {
+                Node node = new Node(position);
+                Link(node, node);
+            }
+
+            /// <summary>Moves the other list's positions behind these; the other list must not be used afterwards.</summary>
+            internal void Append(Positions other) {
+                if (other._first != null) { Link(other._first, other._last!); }
+            }
+
+            internal bool TryTakeLast(out int position) {
+                position = _last?.Position ?? 0;
+                if (_last == null) { return false; }
+                _last = _last.Previous;
+                if (_last == null) { _first = null; }
+                return true;
+            }
+
+            private void Link(Node first, Node last) {
+                first.Previous = _last;
+                _first ??= first;
+                _last = last;
+            }
+
+            private sealed class Node {
+                internal Node(int position) { Position = position; }
+                internal int Position { get; }
+                internal Node? Previous { get; set; }
+            }
         }
 
         // [link]https://…[/]: the text inside becomes the target of spans that have no link of their own.

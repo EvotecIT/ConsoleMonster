@@ -122,6 +122,7 @@ namespace ConsoleMonster.Tests.Text {
         [InlineData("[208]text[/] and row [7]", "text and row [7]")]
         [InlineData("[red]items[0] bad[/] after", "items[0] bad after")]
         [InlineData("value [x] is [208]hot[/]", "value [x] is hot")]
+        [InlineData("[x][0][208]hot[/] [bold]tail", "[x][0]hot tail")]
         [InlineData("a]b", "a]b")]
         [InlineData("[[red]]", "[red]")]
         [InlineData("[[[red]x[/]]]", "[x]")]

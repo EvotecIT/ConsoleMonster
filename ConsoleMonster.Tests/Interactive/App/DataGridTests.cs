@@ -59,6 +59,16 @@ namespace ConsoleMonster.Tests.Interactive.App {
         }
 
         [Fact]
+        public void NumericSortOrdersMixedTypesThatShareADouble() {
+            object[] values = { 100000000000000000001m, 1e20, 100000000000000000000m };
+            Grid listing = new Grid("Ids"); listing.Column("Id");
+            foreach (object value in values) { listing.Row(new GridRow(value, value)); }
+            using var grid = new DataGrid("Rows", listing);
+            grid.Sort(0); grid.Move(10);
+            Assert.Equal(values[0], grid.CurrentRow!.Item);
+        }
+
+        [Fact]
         public void PrefixSearchPatternMarksAndHiddenMarksUseDisplayOrder() {
             using var grid = new DataGrid("Rows", Listing("beta.txt", "alpha.log", "alpine.txt"));
             Assert.True(grid.SearchPrefix("alp")); Assert.Equal("alpha.log", grid.CurrentRow!.Item);
