@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
@@ -67,6 +68,37 @@ namespace SiteFrames.Tests {
             }
             string asked = Captures("asked", "3.2.3", "new", "new", "ok there\r\n", remeasured);
             Assert.Equal(new[] { "measured.cast" }, Proposed(released, merged, asked, true));
+        }
+
+        [Theory]
+        // Only a demo changed: the released PowerShell captures return, and so does the version that labels them.
+        [InlineData(false, true, "demo.ansi", "7.6")]
+        // A PowerShell capture changed: the host's other captures come from the same run, so the new version is true for all.
+        [InlineData(true, true, "a.ps7.ansi b.ps7.ansi demo.ansi", "7.7")]
+        [InlineData(true, false, null, null)]
+        public void AHostVersionLabelsOnlyCapturesItMade(bool hostChanged, bool everyArea, string? proposed, string? version) {
+            string Hosted(string name, string demo, string a, string b, string host) {
+                string root = Run(name, "windows", demo, "demo.ansi");
+                JsonObject files = Json(root, "run.json")["files"]!.DeepClone().AsObject();
+                foreach ((string file, string text) in new[] { ("a.ps7.ansi", a), ("b.ps7.ansi", b), ("c.ps5.ansi", "same") }) {
+                    Run(name, "windows", text, file);
+                    files[file] = Json(root, "run.json")["files"]![file]!.DeepClone();
+                }
+                Change(root, manifest => { manifest["files"] = files; manifest["allSetsCompleted"] = everyArea; });
+                File.WriteAllText(Path.Combine(root, "hosts.json"), "{\"ps7\":\"" + host + "\",\"ps5\":\"5.1\",\"platforms\":{\"macos\":{\"ps7\":\"7.5\"},\"windows\":{\"ps7\":\"" + host + "\",\"ps5\":\"5.1\"}}}");
+                return root;
+            }
+            string released = Hosted("released", "old", "old", "ok there\r\n", "7.6");
+            string captures = Hosted("captures", "new", hostChanged ? "new" : "old", "ok\u001b[4Gthere\r\n", "7.7");
+            if (proposed == null) {
+                Assert.Contains("7.6 to 7.7", Assert.Throws<InvalidOperationException>(() => Proposed(released, released, captures)).Message);
+                return;
+            }
+            Assert.Equal(proposed.Split(' '), Proposed(released, released, captures));
+            JsonNode hosts = Json(captures, "hosts.json");
+            Assert.Equal((version, version, "7.5", "5.1"), (hosts["ps7"]!.GetValue<string>(), hosts["platforms"]!["windows"]!["ps7"]!.GetValue<string>(),
+                hosts["platforms"]!["macos"]!["ps7"]!.GetValue<string>(), hosts["ps5"]!.GetValue<string>()));
+            Assert.Equal(hostChanged ? "ok\u001b[4Gthere\r\n" : "ok there\r\n", File.ReadAllText(Path.Combine(captures, "b.ps7.ansi")));
         }
 
         private string Captures(string name, string version, string fresh, string merged, string encoded, string measured) {

@@ -123,7 +123,8 @@ The site never types what the repository knows, so a release updates it without 
   runs it with the tagged source after a release and on demand.
 - **Captures pull request.** The workflow keeps one pull request, on the `website/captures` branch, and proposes a result
   only when a capture looks different from both the release's and master's (cells, styles, or the screens a scripted
-  recording pauses on). `propose-changes` puts every other capture back before the site is rendered again. Measured recordings (`captures/classes.json`) differ on every run and are left out; run the workflow with
+  recording pauses on). `propose-changes` puts every other capture back before the site is rendered again.
+  When a runner's PowerShell version moved, that host's captures are proposed together or not at all, so `hosts.json` labels them truthfully. Measured recordings (`captures/classes.json`) differ on every run and are left out; run the workflow with
   `include_measurements` to refresh them. Captures that look the same keep the release that made them, so an older
   version in `captures/versions.json` is expected. An example whose output order can vary must sort it.
 

@@ -21,6 +21,7 @@ namespace SiteFrames.Capture {
             if (includeMeasurements) {
                 foreach (string file in refreshed.Measured.Intersect(missing.Measured)) { proposed[file] = "measurements"; }
             }
+            KeepHostsTrue(released, captures, refreshed, proposed);
             string[] restored = refreshed.Changed.Keys.Concat(refreshed.Measured).Concat(refreshed.Invisible)
                 .Where(f => !proposed.ContainsKey(f)).OrderBy(f => f, StringComparer.Ordinal).ToArray();
             foreach (string file in restored) {
@@ -41,6 +42,36 @@ namespace SiteFrames.Capture {
             WriteText(report, new JsonObject { ["proposed"] = list, ["restored"] = restored.Length });
             Console.WriteLine(proposed.Count + " captures to propose; " + restored.Length + " went back to the released files. Report: " + Path.GetFullPath(report));
             return 0;
+        }
+
+        // hosts.json holds one version per PowerShell host, and the site labels all of that host's captures with it. When the
+        // version moved, either every capture of the host comes from this run or the host keeps its released version.
+        private static void KeepHostsTrue(string released, string captures, VisibleComparison refreshed, Dictionary<string, string> proposed) {
+            string path = Path.Combine(captures, "hosts.json"), original = Path.Combine(released, "hosts.json");
+            if (!File.Exists(path) || !File.Exists(original)) { return; }
+            JsonObject now = JsonNode.Parse(File.ReadAllText(path))!.AsObject(), kept = JsonNode.Parse(File.ReadAllText(original))!.AsObject();
+            bool moved = false;
+            foreach (string host in new[] { "ps5", "ps7" }) {
+                string? version = now[host]?.GetValue<string>();
+                if (version == null || version == kept[host]?.GetValue<string>()) { continue; }
+                bool Labelled(string file) => Path.GetFileNameWithoutExtension(CapturePlatforms.LogicalName(file)).EndsWith("." + host, StringComparison.Ordinal);
+                if (!proposed.Keys.Any(Labelled)) { continue; }
+                JsonNode? run = JsonNode.Parse(File.ReadAllText(Path.Combine(captures, "run.json")));
+                if (run?["allSetsCompleted"]?.GetValue<bool>() != true) {
+                    throw new InvalidOperationException("The PowerShell version for " + host + " moved from " + kept[host] + " to " + version
+                        + ", and this run made only some of its captures. Refresh every area.");
+                }
+                foreach (string file in refreshed.Changed.Keys.Concat(refreshed.Invisible).Where(Labelled)) { proposed.TryAdd(file, "made with PowerShell " + version); }
+                kept[host] = version;
+                foreach (KeyValuePair<string, JsonNode?> platform in now["platforms"]!.AsObject()) {
+                    if (platform.Value![host] is JsonNode entry) {
+                        if (kept["platforms"]![platform.Key] == null) { kept["platforms"]![platform.Key] = new JsonObject(); }
+                        kept["platforms"]![platform.Key]![host] = entry.DeepClone();
+                    }
+                }
+                moved = true;
+            }
+            if (moved) { WriteText(path, kept); } else { RestoreFile(released, captures, "hosts.json"); }
         }
 
         private static void RestoreEntries(string released, string captures, string manifest, string? property, IEnumerable<string> files) {
