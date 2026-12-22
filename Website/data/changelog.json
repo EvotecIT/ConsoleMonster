@@ -8,6 +8,33 @@
       "anchor": "unreleased",
       "sections": [
         {
+          "title": "Breaking changes",
+          "items": [
+            {
+              "html": "<strong><a href=\"/docs/install/\">Supported runtimes</a></strong>: ConsoleMonster now targets only runtimes that are still supported, so .NET 8, .NET 9 and PowerShell 7.0 to 7.5 are gone. The packages target net10.0 and net472, plus netstandard2.0 where they had it. The module needs Windows PowerShell 5.1 or PowerShell 7.6 or later, and says so when an older PowerShell 7 imports it. The <code>cmon</code> .NET tool and the app template need the .NET 10 SDK; the native <code>cmon</code> archives need no .NET. A .NET 8 or 9 app that updates gets the netstandard2.0 build, which has no trimming or AOT annotations and does not read <code>JsonElement</code> members; stay on 3.2.2 until the app moves to .NET 10.",
+              "summary": "<strong>Supported runtimes</strong>: ConsoleMonster now targets only runtimes that are still supported, so .NET 8, .NET 9 and PowerShell 7.0 to 7.5 are gone.",
+              "text": "Supported runtimes: ConsoleMonster now targets only runtimes that are still supported, so .NET 8, .NET 9 and PowerShell 7.0 to 7.5 are gone. The packages target net10.0 and net472, plus netstandard2.0 where they had it. The module needs Windows PowerShell 5.1 or PowerShell 7.6 or later, and says so when an older PowerShell 7 imports it. The cmon .NET tool and the app template need the .NET 10 SDK; the native cmon archives need no .NET. A .NET 8 or 9 app that updates gets the netstandard2.0 build, which has no trimming or AOT annotations and does not read JsonElement members; stay on 3.2.2 until the app moves to .NET 10."
+            }
+          ]
+        },
+        {
+          "title": "Improved",
+          "items": [
+            {
+              "html": "The native <code>cmon</code> for Windows x64 is less than half its previous size: 25.4 MB instead of 62.2 MB.",
+              "summary": "The native <code>cmon</code> for Windows x64 is less than half its previous size: 25.4 MB instead of 62.2 MB.",
+              "text": "The native cmon for Windows x64 is less than half its previous size: 25.4 MB instead of 62.2 MB."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "3.2.2",
+      "unreleased": false,
+      "anchor": "v3-2-2",
+      "sections": [
+        {
           "title": "What's new",
           "items": [
             {
@@ -44,10 +71,16 @@
               "html": "Live sessions handle failures from the initial render clock, reject cyclic region updates and keep queued state when a widget leaves and rejoins the layout.",
               "summary": "Live sessions handle failures from the initial render clock, reject cyclic region updates and keep queued state when a widget leaves and rejoins the layout.",
               "text": "Live sessions handle failures from the initial render clock, reject cyclic region updates and keep queued state when a widget leaves and rejoins the layout."
+            },
+            {
+              "html": "Non-breaking hyphens, narrow spaces, superscript digits and the figure dash now print in their plain form on the Basic and ASCII tiers instead of showing as <code>?</code>. ASCII fallback keeps the original cell width. The figure dash prints as a hyphen under every width profile.",
+              "summary": "Non-breaking hyphens, narrow spaces, superscript digits and the figure dash now print in their plain form on the Basic and ASCII tiers instead of showing as <code>?</code>.",
+              "text": "Non-breaking hyphens, narrow spaces, superscript digits and the figure dash now print in their plain form on the Basic and ASCII tiers instead of showing as ?. ASCII fallback keeps the original cell width. The figure dash prints as a hyphen under every width profile."
             }
           ]
         }
-      ]
+      ],
+      "date": "2026-12-21"
     },
     {
       "version": "3.2.1",

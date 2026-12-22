@@ -1,14 +1,14 @@
 {
   "generated": "SiteFrames render reads these from the repository; never edit them.",
-  "version": "3.2.1",
+  "version": "3.2.2",
   "line": "3.2",
-  "template": "3.2.1",
+  "template": "3.2.2",
   "pending": true,
   "powershell": {
     "minimum": "5.1",
     "editions": "Desktop, Core",
-    "text": "Windows PowerShell 5.1 and PowerShell 7",
-    "short": "PowerShell 5.1 and 7"
+    "text": "Windows PowerShell 5.1 and PowerShell 7.6 or later",
+    "short": "PowerShell 5.1 and 7.6+"
   },
   "targets": {
     "ConsoleMonster": ".NET Standard 2.0, .NET Framework 4.7.2 and .NET 10",
