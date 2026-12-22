@@ -109,6 +109,8 @@ namespace ConsoleMonster.Tests.Sessions {
             yield return new object[] { "Authorization: Basic dXNlcjpwYXNz", "dXNlcjpwYXNz", "" };
             yield return new object[] { "tool --password x1y2z3 --verbose", "x1y2z3", "tool --password [REDACTED] --verbose" };
             yield return new object[] { "tool -ClientSecret 'x1 y2z3' -Force", "y2z3", " -Force" };
+            yield return new object[] { "tool --password \"abc\\\"x1y2z3\" --verbose", "x1y2z3", "[REDACTED] --verbose" };
+            yield return new object[] { "tool --password 'abc''x1y2z3' --verbose", "x1y2z3", "[REDACTED] --verbose" };
             yield return new object[] { "glpat-synthetic", "glpat-synthetic", "" };
             yield return new object[] { "xoxb-synthetic", "xoxb-synthetic", "" };
         }
@@ -137,6 +139,7 @@ namespace ConsoleMonster.Tests.Sessions {
         [InlineData("tokens: 512")]
         [InlineData("git log --author someone")]
         [InlineData("https://example.com:8443/docs?mail=a@b")]
+        [InlineData("https://example.com:8443?mail=a@b")]
         public void Redaction_TextAboutCredentialsStaysReadable(string text) {
             Assert.Equal(text, new RecordingRedactor(Array.Empty<string>()).Apply(text));
         }

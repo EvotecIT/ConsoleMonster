@@ -16,6 +16,6 @@ namespace ConsoleMonster.Values {
         internal const string Jwt = @"eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*";
 
         /// <summary>The <c>user:password</c> part of a URL, also with an empty user (<c>redis://:password@host</c>). Uses lookarounds.</summary>
-        internal const string UrlCredentials = @"(?<=://)[^/\s:@""'\x00-\x1f]*:[^/\s""'\x00-\x1f]+(?=@)";
+        internal const string UrlCredentials = @"(?<=://)[^/?#\s:@""'\x00-\x1f]*:[^/?#\s""'\x00-\x1f]+(?=@)";
     }
 }

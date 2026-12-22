@@ -13,9 +13,11 @@ namespace ConsoleMonster.Sessions {
         // A label may be separated from its value by a run break (a value cell placed with CUP); the value itself ends at one.
         private const string CredentialPattern = @"(?i)(?:" + Values.SecretRules.NameWords + @"|pwd|[_""'-]pass|authorization)" + KeyTail
             + @"[\\""']*[\s\x1f]*[=:][\s\x1f]*(?:" + Value + ")";
+        // One piece of a command-line word: quoted (with \", `" escapes) or bare. Pieces that touch are one word: "a""b", 'it''s'.
+        private const string Word = @"(?>""(?:[^""\\`\x00-\x1f]|[\\`][^\x00-\x1f])*[\\`]?""?|'[^'\x00-\x1f]*'?|[^\s""'\x00-\x1f]+)";
         // --password value, -ClientSecret 'value': only the value is replaced.
         private const string OptionPattern = @"(?i)(?:^|[\s\x1f""'])--?[A-Za-z0-9_-]{0,48}?(?:" + Values.SecretRules.NameWords + "|pwd|pass)" + KeyTail
-            + @"[ \t]+(?<" + SecretGroup + @">""[^""\x00-\x1f]*""?|'[^'\x00-\x1f]*'?|[^\s""'<\[\x00-\x1f][^\s""'\x00-\x1f]*)";
+            + @"[ \t]+(?<" + SecretGroup + @">(?![<\[])" + Word + "+)";
         // The part of a built-in match to replace, when that is not all of it.
         private const string SecretGroup = "consoleMonsterSecret";
         private const string TokenPattern = @"\b(?:" + Values.SecretRules.TokenShapes + "|" + Values.SecretRules.Jwt + @")\b";
@@ -35,7 +37,7 @@ namespace ConsoleMonster.Sessions {
         private const string PendingCredentialPattern = @"(?i)credentials?" + PendingKeySuffix;
         private const string PendingConnectionPattern = @"(?i)conn(?:ection)?[ _-]?str(?:ing)?" + PendingKeySuffix;
         private const string PendingAuthPattern = @"(?i)auth(?:orization|[ _-]?config)" + PendingKeySuffix;
-        private const string PendingOptionPattern = @"(?:^|[\s\x1f""'])--?[A-Za-z0-9_-]*(?:[ \t]+(?:""[^""\x00-\x1f]*|'[^'\x00-\x1f]*|[^\s""'\x00-\x1f]*))?\z";
+        private const string PendingOptionPattern = @"(?:^|[\s\x1f""'])--?[A-Za-z0-9_-]*(?:[ \t]+(?>" + Word + @"*))?\z";
         private const string PendingGitHubShortPattern = @"(?i)\bgh[pousr]_[A-Za-z0-9_]*\z";
         private const string PendingGitHubPatPattern = @"(?i)\bgithub_pat_[A-Za-z0-9_]*\z";
         private const string PendingGitLabPattern = @"\bglpat-[A-Za-z0-9_-]*\z";

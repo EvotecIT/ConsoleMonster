@@ -17,7 +17,9 @@ namespace ConsoleMonster.Values {
     /// </remarks>
     internal static class SecretValues {
         private const RegexOptions Options = RegexOptions.CultureInvariant;
-        private static readonly TimeSpan Timeout = TimeSpan.FromMilliseconds(100);
+        // No time limit: every pattern here reads its text once, and a limit measures wall-clock time, so a paused process would
+        // run out on a short value and either show the secret or fail the view.
+        private static readonly TimeSpan Timeout = Regex.InfiniteMatchTimeout;
 
         // Matched against the name with separators removed: OPENAI_API_KEY → OPENAIAPIKEY.
         private static readonly Regex NameWord = new Regex(SecretRules.NameWords, Options | RegexOptions.IgnoreCase, Timeout);
@@ -99,16 +101,12 @@ namespace ConsoleMonster.Values {
         public static bool LooksSecret(string? text) {
             if (string.IsNullOrEmpty(text)) { return false; }
             string value = text!.Trim();
-            try {
-                if (Pem.IsMatch(value) || ConnectionSecret.IsMatch(value) || UrlPassword.IsMatch(value) || AppPassword.IsMatch(value)) { return true; }
-                if (value.Length > 4096 || HasWhiteSpace(value)) { return false; }
-                if (Jwt.IsMatch(value) || KnownToken.IsMatch(value)) { return true; }
-                if (Digest.IsMatch(value)) { return false; }
-                if (Hex.IsMatch(value)) { return true; }
-                return Base64.IsMatch(value) && Mixed(value, 4) && !IsPath(value) && !Guid.IsMatch(value);
-            } catch (RegexMatchTimeoutException) {
-                return false;
-            }
+            if (Pem.IsMatch(value) || ConnectionSecret.IsMatch(value) || UrlPassword.IsMatch(value) || AppPassword.IsMatch(value)) { return true; }
+            if (value.Length > 4096 || HasWhiteSpace(value)) { return false; }
+            if (Jwt.IsMatch(value) || KnownToken.IsMatch(value)) { return true; }
+            if (Digest.IsMatch(value)) { return false; }
+            if (Hex.IsMatch(value)) { return true; }
+            return Base64.IsMatch(value) && Mixed(value, 4) && !IsPath(value) && !Guid.IsMatch(value);
         }
 
         /// <summary>Whether a named value is masked when masking is on: a secret name with a real value, or a secret-shaped value.</summary>
@@ -120,6 +118,8 @@ namespace ConsoleMonster.Values {
             if (LooksSecret(text)) { return !(Base64.IsMatch(text.Trim()) && DigestName.IsMatch(Squash(name)) && !KnownToken.IsMatch(text.Trim())); }
             // OPENAI_KEY, STORAGE_KEY: a key only when the value is shaped like one.
             string squashed = Squash(name);
+            // A column called just Key usually holds identifiers, so there only a long hex value counts.
+            if (squashed == "KEY") { return Hex.IsMatch(text.Trim()); }
             return squashed.Length > 3 && squashed.EndsWith("KEY", StringComparison.Ordinal) && !squashed.StartsWith("HKEY", StringComparison.Ordinal)
                 && KeyShaped.IsMatch(text.Trim()) && (Mixed(text.Trim()) || HexKey.IsMatch(text.Trim())) && !IsPath(text) && !Guid.IsMatch(text);
         }

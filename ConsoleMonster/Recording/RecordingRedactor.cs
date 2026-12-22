@@ -11,66 +11,91 @@ namespace ConsoleMonster.Sessions {
         private static readonly ConditionalWeakTable<string, CustomPatternSlot> CustomPatterns = new ConditionalWeakTable<string, CustomPatternSlot>();
         private readonly List<Regex> _patterns = new List<Regex>();
         private readonly string _replacement;
+
+        // The runtime compiles a rule on its first match and counts that against the rule's time limit. On a busy machine it
+        // could use the limit up and hide a harmless first line, so it happens here, where running out of time costs nothing.
+        static RecordingRedactor() {
+            foreach (Regex[] rules in new[] { RunPatterns, BuiltInPatterns, PendingRunPatterns, PendingWordPatterns }) {
+                foreach (Regex rule in rules) {
+                    try {
+                        rule.IsMatch("tool --password \"abc\" https://user:abc@host token=abc");
+                    } catch (RegexMatchTimeoutException) { }
+                }
+            }
+        }
+
         public RecordingRedactor(IEnumerable<string> patterns, string replacement = "[REDACTED]") {
             _replacement = replacement;
             _patterns.AddRange(BuiltInPatterns);
             foreach (string pattern in patterns) { ConfigureStreaming(pattern); Add(pattern); }
         }
+        // The limit is wall-clock time, so a paused process can use it up on a short line. Text is hidden only when a second try
+        // runs out as well, which a rule that really is slow always does.
+        private static T TwiceIfInterrupted<T>(Func<T> redact) {
+            try { return redact(); }
+            catch (RegexMatchTimeoutException) { return redact(); }
+        }
+
         private void Add(string pattern) { _patterns.Add(CustomPatterns.GetValue(pattern, CreateCustomPatternSlot).Get(pattern)); }
         private static CustomPatternSlot CreateCustomPatternSlot(string pattern) => new CustomPatternSlot();
         public string Apply(string text) => ApplyWithOffsets(text).Text;
 
         /// <summary>The ranges of plain visible text (no control sequences) that hold a secret, for masking screen cells.</summary>
         internal List<KeyValuePair<int, int>> MatchRanges(string plain) {
-            List<KeyValuePair<int, int>> ranges = new List<KeyValuePair<int, int>>();
             try {
-                foreach (Regex pattern in AllPatterns()) {
-                    foreach (Match match in pattern.Matches(plain)) {
-                        Capture secret = SecretOf(match);
-                        if (secret.Length > 0) { ranges.Add(new KeyValuePair<int, int>(secret.Index, secret.Length)); }
+                return TwiceIfInterrupted(() => {
+                    List<KeyValuePair<int, int>> ranges = new List<KeyValuePair<int, int>>();
+                    foreach (Regex pattern in AllPatterns()) {
+                        foreach (Match match in pattern.Matches(plain)) {
+                            Capture secret = SecretOf(match);
+                            if (secret.Length > 0) { ranges.Add(new KeyValuePair<int, int>(secret.Index, secret.Length)); }
+                        }
                     }
-                }
+                    return ranges;
+                });
             } catch (RegexMatchTimeoutException) {
-                ranges.Clear();
-                ranges.Add(new KeyValuePair<int, int>(0, plain.Length));
+                return new List<KeyValuePair<int, int>> { new KeyValuePair<int, int>(0, plain.Length) };
             }
-            return ranges;
         }
         public RedactedOutput ApplyWithOffsets(string text) => ApplyPrefix(text, text.Length);
 
         /// <summary>Redacts the complete lookahead, committing only a prefix that cannot split a replacement.</summary>
         internal RedactedOutput ApplyPrefix(string text, int sourceLength, int startAt = 0, IReadOnlyList<bool>? rowChanges = null) {
             try {
-                bool[] masked = new bool[text.Length];
-                List<SourceRange> ranges = new List<SourceRange>();
-                MaskProjections(text, startAt, runBreaks: false, _patterns, masked, ranges, rowChanges);
-                MaskProjections(text, startAt, runBreaks: true, RunPatterns, masked, ranges, rowChanges);
-                foreach (Regex pattern in AllPatterns()) {
-                    foreach (Match match in pattern.Matches(text, startAt)) {
-                        Capture secret = SecretOf(match);
-                        if (secret.Length == 0) { continue; }
-                        ranges.Add(new SourceRange(secret.Index, secret.Index + secret.Length));
-                        for (int i = secret.Index; i < secret.Index + secret.Length; i++) { masked[i] = true; }
-                    }
-                }
-                List<SourceRange> merged = MergeRanges(ranges);
-                int boundary = CommitBoundary(sourceLength, merged);
-                StringBuilder result = new StringBuilder(boundary);
-                List<int> offsets = new List<int>(boundary);
-                int rangeIndex = 0;
-                for (int i = startAt; i < boundary; i++) {
-                    while (rangeIndex < merged.Count && merged[rangeIndex].End <= i) { rangeIndex++; }
-                    if (rangeIndex < merged.Count && merged[rangeIndex].Start == i) {
-                        result.Append(_replacement);
-                        for (int j = 0; j < _replacement.Length; j++) { offsets.Add(i); }
-                    }
-                    if (!masked[i]) { result.Append(text[i]); offsets.Add(i); }
-                }
-                return new RedactedOutput(result.ToString(), offsets, boundary);
+                return TwiceIfInterrupted(() => Redact(text, sourceLength, startAt, rowChanges));
             } catch (RegexMatchTimeoutException) {
                 const string masked = "[REDACTED: pattern timeout]";
                 return new RedactedOutput(masked, new List<int>(new int[masked.Length]), text.Length, timedOut: true);
             }
+        }
+
+        private RedactedOutput Redact(string text, int sourceLength, int startAt, IReadOnlyList<bool>? rowChanges) {
+            bool[] masked = new bool[text.Length];
+            List<SourceRange> ranges = new List<SourceRange>();
+            MaskProjections(text, startAt, runBreaks: false, _patterns, masked, ranges, rowChanges);
+            MaskProjections(text, startAt, runBreaks: true, RunPatterns, masked, ranges, rowChanges);
+            foreach (Regex pattern in AllPatterns()) {
+                foreach (Match match in pattern.Matches(text, startAt)) {
+                    Capture secret = SecretOf(match);
+                    if (secret.Length == 0) { continue; }
+                    ranges.Add(new SourceRange(secret.Index, secret.Index + secret.Length));
+                    for (int i = secret.Index; i < secret.Index + secret.Length; i++) { masked[i] = true; }
+                }
+            }
+            List<SourceRange> merged = MergeRanges(ranges);
+            int boundary = CommitBoundary(sourceLength, merged);
+            StringBuilder result = new StringBuilder(boundary);
+            List<int> offsets = new List<int>(boundary);
+            int rangeIndex = 0;
+            for (int i = startAt; i < boundary; i++) {
+                while (rangeIndex < merged.Count && merged[rangeIndex].End <= i) { rangeIndex++; }
+                if (rangeIndex < merged.Count && merged[rangeIndex].Start == i) {
+                    result.Append(_replacement);
+                    for (int j = 0; j < _replacement.Length; j++) { offsets.Add(i); }
+                }
+                if (!masked[i]) { result.Append(text[i]); offsets.Add(i); }
+            }
+            return new RedactedOutput(result.ToString(), offsets, boundary);
         }
 
         // Built-in rules can name the part to replace; every other match is replaced whole.
