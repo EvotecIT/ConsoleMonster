@@ -133,10 +133,40 @@ namespace ConsoleMonster.Tests.Sessions {
             }
         }
 
+        // Every q belongs to the secret. The forms are what one argument looks like in PowerShell, POSIX shells or cmd.
+        [Theory]
+        [InlineData("--password qq` qq")]
+        [InlineData("--password qq\\ qq")]
+        [InlineData("--password qq`\"qq")]
+        [InlineData("--password qq$'q\\'q q'")]
+        [InlineData("--password 'q'\\''q q'")]
+        [InlineData("--password 'q''q q'qq")]
+        [InlineData("--password \"q\"\"q q\"")]
+        [InlineData("--password [qqqqqqqqq]")]
+        [InlineData("--password [qq")]
+        [InlineData("--password <qq")]
+        [InlineData("--password -qq")]
+        [InlineData("--password (ConvertTo-SecureString 'q)q q' -Force)")]
+        [InlineData("--password $(printf (q) q)")]
+        [InlineData("\"--password\" qq")]
+        [InlineData("--password='q''q q'")]
+        [InlineData("--password C:\\q\\ --token qq")]
+        [InlineData("--password \"C:\\q\\\" --token \"q q\"")]
+        [InlineData("--password --token qq")]
+        public void Redaction_OptionValueIsMaskedWholeInEveryShellForm(string option) {
+            string shown = new RecordingRedactor(Array.Empty<string>()).Apply("tool " + option + " --verbose");
+            Assert.DoesNotContain("q", shown);
+            Assert.EndsWith("[REDACTED] --verbose", shown);
+        }
+
         [Theory]
         [InlineData("PasswordLastSet : 2026-01-05")]
         [InlineData("PasswordPolicy = strict")]
         [InlineData("tokens: 512")]
+        [InlineData("tool --password <password> [--verbose]")]
+        [InlineData("tool --password <your password>, or answer the prompt")]
+        [InlineData("tool --token [value] --password [<String>]")]
+        [InlineData("[[-Password] <securestring>] [-Force]")]
         [InlineData("git log --author someone")]
         [InlineData("https://example.com:8443/docs?mail=a@b")]
         [InlineData("https://example.com:8443?mail=a@b")]
