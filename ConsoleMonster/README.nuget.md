@@ -3,9 +3,9 @@
 **Everyday output in one line. The monster when you need it.**
 
 ConsoleMonster makes the output of the commands you already run readable, and draws tables, trees, charts, live
-runs, dashboards, menus and forms when you need more. It is one engine for Windows PowerShell 5.1, PowerShell 7 and
-.NET, with no package dependencies. A setting has one name everywhere (`-Title` in PowerShell, `Title =` and
-`.Title()` in C#), and when the output goes to a file, a log or CI, it writes plain lines instead of escape codes.
+runs, dashboards, menus and forms when you need more. It is one engine for Windows PowerShell 5.1, PowerShell 7.6
+or later and .NET, with no package dependencies. A setting has one name everywhere (`-Title` in PowerShell, `Title =`
+and `.Title()` in C#), and when the output goes to a file, a log or CI, it writes plain lines instead of escape codes.
 
 ![A live assessment dashboard: progress per target, a results summary, charts, failures by category and the log](https://raw.githubusercontent.com/EvotecIT/ConsoleMonster/master/Website/static/readme/hero-light.png)
 
@@ -276,8 +276,8 @@ $dashboard = New-ConsoleDashboard -Title 'Workers' -Content {
 
 ## Compatibility
 
-- **PowerShell** 5.1 and 7, with net472 and net8.0 payloads. On 5.1 one ConsoleMonster version loads per session; restart it after an upgrade.
-- **.NET** netstandard2.0, net472, net8.0 and net10.0, no package dependencies, AOT compatible on net8.0 and net10.0
+- **PowerShell** 5.1 and 7.6 or later, with net472 and net10.0 payloads. On 5.1 one ConsoleMonster version loads per session; restart it after an upgrade.
+- **.NET** netstandard2.0, net472 and net10.0, no package dependencies, AOT compatible on net10.0
   ([trimming notes](https://consolemonster.dev/docs/install/)).
 - **Consoles** are [detected](https://consolemonster.dev/docs/capabilities/) (colour, glyphs, size, CI, redirection);
   `NO_COLOR` and [`CONSOLEMONSTER_*`](https://consolemonster.dev/docs/environment/) override it

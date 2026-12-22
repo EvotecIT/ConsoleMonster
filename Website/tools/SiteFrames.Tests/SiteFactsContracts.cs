@@ -10,9 +10,9 @@ namespace SiteFrames.Tests {
         private static readonly HashSet<string> Released = new HashSet<string>(StringComparer.Ordinal) { "2.3.0", "3.0.2", "3.0.3" };
 
         private static readonly List<HashSet<string>> Targets = new List<HashSet<string>> {
-            new HashSet<string>(new[] { ".NET Standard 2.0", ".NET Framework 4.7.2", ".NET 8", ".NET 10" }, StringComparer.Ordinal),
-            new HashSet<string>(new[] { ".NET Framework 4.7.2", ".NET 8" }, StringComparer.Ordinal),
-            new HashSet<string>(new[] { "net472", "net8.0" }, StringComparer.Ordinal)
+            new HashSet<string>(new[] { ".NET Standard 2.0", ".NET Framework 4.7.2", ".NET 10" }, StringComparer.Ordinal),
+            new HashSet<string>(new[] { ".NET Framework 4.7.2", ".NET 10" }, StringComparer.Ordinal),
+            new HashSet<string>(new[] { "net472", "net10.0" }, StringComparer.Ordinal)
         };
 
         private static List<string> Problems(string line, bool prose = true) => SiteFactsCheck.LineProblems(line, prose, Released, Targets).ToList();
@@ -43,13 +43,13 @@ namespace SiteFrames.Tests {
         }
 
         [Theory]
-        [InlineData("It targets .NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10.", true)]
-        [InlineData("It targets .NET Framework 4.7.2, .NET Standard 2.0, .NET 8 and .NET 10.", true)]
+        [InlineData("It targets .NET Standard 2.0, .NET Framework 4.7.2 and .NET 10.", true)]
+        [InlineData("It targets .NET Framework 4.7.2, .NET Standard 2.0 and .NET 10.", true)]
         [InlineData("It targets .NET Framework 4.7.2, .NET 8 and .NET 10.", false)]
-        [InlineData("It targets .NET Standard 2.0, .NET Framework 4.7.2, .NET 8.0 and .NET 10.0.", true)]
+        [InlineData("It targets .NET Standard 2.0, .NET Framework 4.7.2 and .NET 10.0.", true)]
         [InlineData("It targets .NET Standard 2.0 and .NET 10.", false)]
-        [InlineData("The cmdlets target net472 and net8.0.", true)]
-        [InlineData("The cmdlets target net472 and net10.0.", false)]
+        [InlineData("The cmdlets target net472 and net10.0.", true)]
+        [InlineData("The cmdlets target net472 and net8.0.", false)]
         public void LineProblems_FrameworkList_MustBeSomeProjectsTargets(string line, bool accepted) {
             Assert.Equal(accepted, Problems(line).Count == 0);
         }

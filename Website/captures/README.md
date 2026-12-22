@@ -12,7 +12,7 @@ supplies the examples, profiles and capture recipes.
 | Windows PowerShell 5.1 (`ps5`) | Produce | Skip production; validate committed output during render |
 | Terminal-profile examples and measurements | Produce platform-tagged files | Produce platform-tagged files |
 
-Run from the repository root, with .NET 8, PowerShell 7 and Pester 5 (for the
+Run from the repository root, with .NET 10, PowerShell 7.6 and Pester 5 (for the
 Pester demo) installed:
 
 ```sh

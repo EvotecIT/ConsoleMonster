@@ -11,7 +11,8 @@ plus logging/hosting extensions and the consolemonster.dev website.
   parser, tests in `ConsoleMonster.Extensions.Tests/Commands`),
   `ConsoleMonster.Hosting/` and
   `ConsoleMonster.Extensions.Logging|NLog|Serilog/` are add-on packages.
-- `ConsoleMonster.Generators/`: source generator for the fluent API.
+- The fluent API is generated at build time by the `PowerForge.Generators`
+  package (version in `Directory.Build.props`).
 - `ConsoleMonster.PowerShell/` and `ConsoleMonster.PowerShell.Display/`: the
   binary cmdlets. `Module/`: manifest, format data, build, Pester tests,
   examples and generated docs.
@@ -32,23 +33,25 @@ plus logging/hosting extensions and the consolemonster.dev website.
 dotnet build ConsoleMonster.sln -c Release
 dotnet test ConsoleMonster.Tests/ConsoleMonster.Tests.csproj -c Release --no-build
 dotnet test ConsoleMonster.Extensions.Tests/ConsoleMonster.Extensions.Tests.csproj -c Release --no-build
-dotnet test ConsoleMonster.CLI.Tests/ConsoleMonster.CLI.Tests.csproj -c Release --no-build -f net8.0
+dotnet test ConsoleMonster.CLI.Tests/ConsoleMonster.CLI.Tests.csproj -c Release --no-build -f net10.0
 Invoke-Pester -Path ./Module/Tests                    # after building ConsoleMonster.PowerShell
 ./Module/Build/Build-Module.ps1 -RunMode Build -SignModule $false -SkipInstall $true
 ./Build/Build-Project.ps1 -ConfigurationGateMode Build  # NuGet packages only
 ```
 
-- Targets: libraries `netstandard2.0;net472;net8.0;net10.0`; cmdlets
-  `net472;net8.0`; engine and extension tests `net472;net8.0;net10.0`; CLI
-  `net8.0`. SDK pinned in `global.json` (10.0.100).
+- Targets: libraries `netstandard2.0;net472;net10.0`; cmdlets
+  `net472;net10.0`; engine and extension tests `net472;net10.0`; CLI
+  `net10.0`. SDK pinned in `global.json` (10.0.100).
 - Warnings are errors (`Directory.Build.props`). Nullable is on, implicit
   usings are off.
 - Run ./.github/scripts/Initialize-PowerForgeLoader.ps1 in PowerShell 7 before importing development binaries from a fresh checkout. It copies the loader payload from the pinned PSPublishModule package.
-- Run Pester in both Windows PowerShell 5.1 and PowerShell 7. CI pins Pester
+- Run Pester in both Windows PowerShell 5.1 and PowerShell 7.6 or later. CI pins Pester
   6.1.0. The source module loads development binaries from
   `ConsoleMonster.PowerShell/bin`.
-- Release only: `./Module/Build/Build-Module.ps1 -RunMode Publish` signs and
-  publishes NuGet, PowerShell Gallery and GitHub in that order.
+- Release only: `./Build/Prepare-Release.ps1` commits the version, changelog
+  section and rendered site; push that commit, then
+  `./Module/Build/Build-Module.ps1 -RunMode Publish` signs and publishes NuGet,
+  PowerShell Gallery and GitHub in that order and tags the same commit.
 
 ## Generated files
 
@@ -63,8 +66,8 @@ Invoke-Pester -Path ./Module/Tests                    # after building ConsoleMo
   (`capture`, `render`, `readme`). Never hand-edit them; see `Website/AGENTS.md`.
 - The site's versions, counts and target frameworks come from the manifest, the
   project files and the gallery (`Website/data/facts.json`), and its release notes
-  from `CHANGELOG.MD`. The release build moves `### Unreleased` into the new
-  version's section (`Build/Update-Changelog.ps1`); `Website/build/Update-SiteCaptures.ps1`
+  from `CHANGELOG.MD`. `Build/Prepare-Release.ps1` moves `### Unreleased` into
+  the new version's section; `Website/build/Update-SiteCaptures.ps1`
   regenerates every capture.
 - Golden files: set `CONSOLEMONSTER_UPDATE_GOLDEN=1` to rewrite them after an
   intended change, then review the diff.
@@ -86,7 +89,7 @@ Invoke-Pester -Path ./Module/Tests                    # after building ConsoleMo
 - Rendering depends on the terminal profile. Pin `CONSOLEMONSTER_COLOR`,
   `CONSOLEMONSTER_GLYPHS`, `CONSOLEMONSTER_THEME` and `CONSOLEMONSTER_CULTURE`
   for reproducible output.
-- The .NET 8 and .NET 10 targets are AOT compatible; reflection-based
+- The .NET 10 target is AOT compatible; reflection-based
   inspection needs care when trimming (see `CONTRIBUTING.md`).
 
 ## Test changes

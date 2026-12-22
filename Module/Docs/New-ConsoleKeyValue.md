@@ -40,7 +40,7 @@ Pairs with status marks
 ### EXAMPLE 3
 ```powershell
 $keyValueOptions = @{
-    InputObject = ([ordered] @{ Module = 'ConsoleMonster'; Frameworks = 'net472, net8.0' })
+    InputObject = ([ordered] @{ Module = 'ConsoleMonster'; Frameworks = 'net472, net10.0' })
     Content = {
         [pscustomobject]@{ Key = 'Signing'; Value = 'skipped'; Status = 'Skip' }
     }

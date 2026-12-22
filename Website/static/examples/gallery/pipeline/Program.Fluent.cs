@@ -21,17 +21,17 @@ BuildStep[] steps =
         "Orion -> bin\\Release\\netstandard2.0\\Orion.dll"),
     new("Build", "core-fx", "Compile Orion (net472)", 1.5, StatusKind.Pass,
         "Orion -> bin\\Release\\net472\\Orion.dll"),
-    new("Build", "core-net", "Compile Orion (net8.0)", 1.4, StatusKind.Pass,
-        "Orion -> bin\\Release\\net8.0\\Orion.dll"),
+    new("Build", "core-net", "Compile Orion (net10.0)", 1.4, StatusKind.Pass,
+        "Orion -> bin\\Release\\net10.0\\Orion.dll"),
     new("Build", "ps", "Compile Orion.PowerShell", 1.9, StatusKind.Pass,
         "Orion.PowerShell -> bin\\Release\\net472\\Orion.PowerShell.dll",
-        "Orion.PowerShell -> bin\\Release\\net8.0\\Orion.PowerShell.dll"),
-    new("Test", "xunit", "Run xUnit tests (net472, net8.0)", 3.2, StatusKind.Pass,
+        "Orion.PowerShell -> bin\\Release\\net10.0\\Orion.PowerShell.dll"),
+    new("Test", "xunit", "Run xUnit tests (net472, net10.0)", 3.2, StatusKind.Pass,
         "Passed!  - Failed: 0, Passed: 286, Skipped: 0 - Orion.Tests.dll (net472)",
-        "Passed!  - Failed: 0, Passed: 286, Skipped: 0 - Orion.Tests.dll (net8.0)"),
+        "Passed!  - Failed: 0, Passed: 286, Skipped: 0 - Orion.Tests.dll (net10.0)"),
     new("Test", "compatibility", "Run compatibility tests", 2.4, StatusKind.Pass,
         "Tests completed in 2.1s", "Tests Passed: 41, Failed: 0, Skipped: 0"),
-    new("Test", "pester7", "Run Pester tests (PowerShell 7.5)", 2.1, StatusKind.Warn,
+    new("Test", "pester7", "Run Pester tests (PowerShell 7.6)", 2.1, StatusKind.Warn,
         "Tests completed in 1.8s", "Tests Passed: 40, Failed: 0, Skipped: 1 (requires conhost)"),
     new("Docs", "md", "Generate markdown help (38 commands)", 1.7, StatusKind.Pass,
         "Docs\\Readme.md updated",
@@ -51,7 +51,7 @@ string[] phaseNames =
 {
     "Prepare", "Restore", "Build", "Test", "Docs", "Sign", "Package", "Publish"
 };
-string[] compilerNames = { "netstandard2.0", "net472", "net8.0", "PowerShell" };
+string[] compilerNames = { "netstandard2.0", "net472", "net10.0", "PowerShell" };
 int completed = 0;
 string PathText(string text) => text.Replace('\\', '/');
 string Duration(double seconds) => seconds.ToString("0.0", CultureInfo.InvariantCulture) + "s";
@@ -84,7 +84,7 @@ for (int i = 0; i < steps.Length; i++)
 KeyValueList module = Ui.KeyValue("module")
     .Add("Module", "[bold]Orion[/]")
     .Add("Version", "0.0.4 [muted]→[/] [bold]2.0.0[/]")
-    .Add("Frameworks", "netstandard2.0 · net472 · net8.0")
+    .Add("Frameworks", "netstandard2.0 · net472 · net10.0")
     .Add("PowerShell", "5.1 Desktop · 7.x Core")
     .Add("Run mode", "Build")
     .Add(

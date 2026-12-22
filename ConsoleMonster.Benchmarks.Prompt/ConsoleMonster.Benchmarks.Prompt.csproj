@@ -4,7 +4,7 @@
         <AssemblyName>ConsoleMonster.Benchmarks.Prompt</AssemblyName>
         <AssemblyTitle>ConsoleMonster Prompt Benchmark</AssemblyTitle>
         <Description>Render time and allocations of the shell prompt in each style.</Description>
-        <TargetFramework>net8.0</TargetFramework>
+        <TargetFramework>net10.0</TargetFramework>
         <IsPackable>false</IsPackable>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
     </PropertyGroup>

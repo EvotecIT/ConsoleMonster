@@ -5,28 +5,35 @@
 
 # PowerForge script preamble end
 
+
 $PowerForgeModuleName = 'ConsoleMonster'
 
 $script:PowerForgeDesktopAssemblyResolver = $null
 $script:PowerForgeDependencyCheck = $null
 $PowerForgeModuleImportCompleted = $false
 try {
+    $script:PowerForgeImportedAliases = [System.Collections.Generic.List[System.Management.Automation.AliasInfo]]::new()
+    $script:PowerForgeExportImportedAliases = $false
     # The loader runs in its own scope, so its working variables do not stay in the module.
     & {
         $PowerForgeDevelopmentBinaryLoaded = $false
+        $PowerForgeDevelopmentPackagedFallback = $false
         # Source development binary loader
         $PowerForgeDevelopmentBinaryRoot = [IO.Path]::GetFullPath([IO.Path]::Combine($PSScriptRoot, '..', 'ConsoleMonster.PowerShell', 'bin'))
         $PowerForgeDevelopmentBinaryMode = 'Auto'
         $PowerForgeDevelopmentBinaryEnvironmentVariable = 'CONSOLEMONSTER_USE_DEVELOPMENT_BINARIES'
         $PowerForgeDevelopmentConfigurationEnvironmentVariable = 'CONSOLEMONSTER_DEVELOPMENT_CONFIGURATION'
-        $PowerForgeDevelopmentCoreFrameworks = @('net8.0', 'net472')
-        $PowerForgeDevelopmentDesktopFrameworks = @('net472', 'net8.0')
+        $PowerForgeDevelopmentCoreFrameworks = @('net10.0', 'net472')
+        $PowerForgeDevelopmentDesktopFrameworks = @('net472', 'net10.0')
         $PowerForgeDevelopmentEnabled = $false
         if ($PowerForgeDevelopmentBinaryMode -eq 'Auto') {
             $PowerForgeDevelopmentEnabled = $true
         } elseif ($PowerForgeDevelopmentBinaryMode -eq 'Environment') {
             $PowerForgeDevelopmentRequestedValue = [Environment]::GetEnvironmentVariable($PowerForgeDevelopmentBinaryEnvironmentVariable)
             $PowerForgeDevelopmentEnabled = [string]::Equals($PowerForgeDevelopmentRequestedValue, 'true', [StringComparison]::OrdinalIgnoreCase)
+            if (-not $PowerForgeDevelopmentEnabled -and -not $PowerForgeDevelopmentPackagedFallback) {
+                throw "This module has no packaged Lib and loads its binary from source only when the $PowerForgeDevelopmentBinaryEnvironmentVariable environment variable is 'true'."
+            }
         }
 
         if ($PowerForgeDevelopmentEnabled) {
@@ -37,41 +44,74 @@ try {
             }
             $PowerForgeDevelopmentConfigurations += 'Debug'
             $PowerForgeDevelopmentConfigurations += 'Release'
-            $PowerForgeDevelopmentConfigurations = @($PowerForgeDevelopmentConfigurations | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique)
+            $PowerForgeDevelopmentConfigurationSet = [System.Collections.Generic.HashSet[string]]::new()
+            $PowerForgeDevelopmentConfigurations = @(foreach ($PowerForgeDevelopmentConfiguration in $PowerForgeDevelopmentConfigurations) {
+                if (-not [string]::IsNullOrWhiteSpace($PowerForgeDevelopmentConfiguration) -and $PowerForgeDevelopmentConfigurationSet.Add($PowerForgeDevelopmentConfiguration)) {
+                    $PowerForgeDevelopmentConfiguration
+                }
+            })
 
             $PowerForgeDevelopmentFrameworks = if ($PSEdition -eq 'Core') { $PowerForgeDevelopmentCoreFrameworks } else { $PowerForgeDevelopmentDesktopFrameworks }
             $PowerForgeDevelopmentBinaryPath = $null
             foreach ($PowerForgeDevelopmentConfiguration in $PowerForgeDevelopmentConfigurations) {
                 foreach ($PowerForgeDevelopmentFramework in $PowerForgeDevelopmentFrameworks) {
                     $PowerForgeDevelopmentCandidate = [IO.Path]::Combine($PowerForgeDevelopmentBinaryRoot, $PowerForgeDevelopmentConfiguration, $PowerForgeDevelopmentFramework, 'ConsoleMonster.PowerShell.dll')
-                    if (Test-Path -LiteralPath $PowerForgeDevelopmentCandidate) {
+                    if ([IO.File]::Exists($PowerForgeDevelopmentCandidate)) {
                         $PowerForgeDevelopmentBinaryPath = $PowerForgeDevelopmentCandidate
                         break
                     }
                 }
                 if ($PowerForgeDevelopmentBinaryPath) { break }
             }
+            # A source bootstrapper without a packaged Lib has nothing else to load, and an import without the binary would
+            # succeed with none of the module's commands.
+            if (-not $PowerForgeDevelopmentBinaryPath -and -not $PowerForgeDevelopmentPackagedFallback) {
+                throw "ConsoleMonster.PowerShell.dll was not found under $PowerForgeDevelopmentBinaryRoot for configuration $($PowerForgeDevelopmentConfigurations -join ', ') and framework $($PowerForgeDevelopmentFrameworks -join ', '). Build the module project (dotnet build) before importing the module from source."
+            }
 
             if ($PowerForgeDevelopmentBinaryPath) {
                 try {
+                    # A plain dotnet build only puts the loader here when the project references the PowerForge.ModuleLoader package.
+                    $PowerForgeDevelopmentLoaderPath = [IO.Path]::Combine($PowerForgeDevelopmentBinaryRoot, 'PowerForge.ModuleLoader', $(if ($PSEdition -eq 'Core') { 'Core' } else { 'Desktop' }), 'PowerForge.ModuleLoader.V4.dll')
+                    if (-not ('PowerForge.ModuleLoader.V4.ForwardedTypeAccelerators' -as [type]) -and -not [IO.File]::Exists($PowerForgeDevelopmentLoaderPath)) {
+                        throw "The PowerForge module loader is missing: $PowerForgeDevelopmentLoaderPath. Reference the PowerForge.ModuleLoader package from the module project (the same version as the PSPublishModule that generated this file) so dotnet build copies it there, or run the module build once."
+                    }
                     # Load the precompiled PowerForge module loader built for this PowerShell edition.
-                    if (-not ('PowerForge.ModuleLoader.V1.SharedAssemblyPolicy' -as [type])) {
+                    if (-not ('PowerForge.ModuleLoader.V4.ForwardedTypeAccelerators' -as [type])) {
                         $PowerForgeLoaderEdition = if ($PSEdition -eq 'Core') { 'Core' } else { 'Desktop' }
-                        $PowerForgeLoaderPath = [IO.Path]::Combine($PowerForgeDevelopmentBinaryRoot, 'PowerForge.ModuleLoader', $PowerForgeLoaderEdition, 'PowerForge.ModuleLoader.V1.dll')
+                        $PowerForgeLoaderPath = [IO.Path]::Combine($PowerForgeDevelopmentBinaryRoot, 'PowerForge.ModuleLoader', $PowerForgeLoaderEdition, 'PowerForge.ModuleLoader.V4.dll')
                         try {
-                            Add-Type -Path $PowerForgeLoaderPath -ErrorAction Stop
+                            # Import-Module loads the assembly without importing Microsoft.PowerShell.Utility, as Add-Type would.
+                            # The loader declares no commands; removing its module object keeps only the loaded types.
+                            $PowerForgeLoaderModule = Microsoft.PowerShell.Core\Import-Module -Name $PowerForgeLoaderPath -PassThru -ErrorAction Stop
+                            Microsoft.PowerShell.Core\Remove-Module -ModuleInfo $PowerForgeLoaderModule -Force
                         } catch {
-                            # Another runspace can load the same loader between the probe and Add-Type.
-                            if (-not ('PowerForge.ModuleLoader.V1.SharedAssemblyPolicy' -as [type])) {
+                            # Another runspace can load the same loader between the probe and the import.
+                            if (-not ('PowerForge.ModuleLoader.V4.ForwardedTypeAccelerators' -as [type])) {
                                 throw
                             }
+                        }
+                    }
+                    if ($PSEdition -ne 'Core') {
+                        # The same check the packaged module runs on Windows PowerShell: reuse a compatible copy another module
+                        # already loaded and say so, or stop with one clear message when that copy cannot work.
+                        $script:PowerForgeDependencyCheck = [PowerForge.ModuleLoader.V2.DependencyConflictCheck]::Evaluate(
+                            $PowerForgeModuleName,
+                            $PSScriptRoot,
+                            [string[]]@([IO.Path]::GetDirectoryName($PowerForgeDevelopmentBinaryPath)),
+                            [string[]]@())
+                        foreach ($DependencyWarning in $PowerForgeDependencyCheck.Warnings) {
+                            Write-Warning -Message $DependencyWarning
+                        }
+                        if ($null -ne $PowerForgeDependencyCheck.Error) {
+                            throw $PowerForgeDependencyCheck.Error
                         }
                     }
 
                     $ImportModule = Get-Command -Name Import-Module -Module Microsoft.PowerShell.Core
 
                     if ($PSEdition -eq 'Core') {
-                        $ModuleAssembly = [PowerForge.ModuleLoader.V1.ModuleAssemblyLoadContext]::LoadModuleFromGroup(
+                        $ModuleAssembly = [PowerForge.ModuleLoader.V2.ModuleAssemblyLoadContext]::LoadModuleFromGroup(
                             [string[]]@($PowerForgeDevelopmentBinaryPath),
                             $PowerForgeDevelopmentBinaryPath,
                             'ConsoleMonster.Development',
@@ -125,9 +165,9 @@ try {
                         }
                         if ($InnerModule) {
                             # The loader runs in its own scope, where Import-Module leaves the imported module's aliases.
-                            # Define them on the module so its exports publish them.
+                            # Collect them; the module scope defines and exports them after the loader returns.
                             foreach ($ImportedAlias in @($InnerModule.ExportedAliases.Values)) {
-                                Set-Alias -Name $ImportedAlias.Name -Value $ImportedAlias.Definition -Scope Script -Force
+                                $script:PowerForgeImportedAliases.Add($ImportedAlias)
                             }
                             # Import-Module -Assembly inside this script module imports the inner binary module as a nested module,
                             # so its cmdlets and aliases are visible here and Export-ModuleMember can publish them on this module.
@@ -145,7 +185,7 @@ try {
                                         # Inspect existing names without requiring write access; ambiguity fails closed.
                                         try {
                                             $PowerForgeProbeDirectory = [IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($PowerForgeProbePath))
-                                            $PowerForgeNames = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
+                                            $PowerForgeNames = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
                                             foreach ($PowerForgeEntry in [IO.Directory]::EnumerateFileSystemEntries($PowerForgeProbeDirectory)) {
                                                 [void] $PowerForgeNames.Add([IO.Path]::GetFileName($PowerForgeEntry))
                                             }
@@ -185,6 +225,8 @@ try {
                                 # that caller's export table. The imported inner module's commands remain available to this script.
                             } else {
                                 Export-ModuleMember -Cmdlet ([string[]]@($InnerModule.ExportedCmdlets.Keys)) -Alias ([string[]]@($InnerModule.ExportedAliases.Keys))
+                                # Aliases the loader collected are defined at the module scope later; export them there too.
+                                $script:PowerForgeExportImportedAliases = $true
                             }
                         }
                     } else {
@@ -199,9 +241,9 @@ try {
                         }
                         if ($InnerModule) {
                             # The loader runs in its own scope, where Import-Module leaves the imported module's aliases.
-                            # Define them on the module so its exports publish them.
+                            # Collect them; the module scope defines and exports them after the loader returns.
                             foreach ($ImportedAlias in @($InnerModule.ExportedAliases.Values)) {
-                                Set-Alias -Name $ImportedAlias.Name -Value $ImportedAlias.Definition -Scope Script -Force
+                                $script:PowerForgeImportedAliases.Add($ImportedAlias)
                             }
                         }
                     }
@@ -250,7 +292,9 @@ try {
                     }
                     $PowerForgeDevelopmentBinaryLoaded = $true
                 } catch {
-                    if ($ErrorActionPreference -eq 'Stop') {
+                    # A dependency the packaged module would refuse stops the import here as well, and so does any failure
+                    # without a packaged Lib to fall back to: continuing would only leave the module without its commands.
+                    if ($ErrorActionPreference -eq 'Stop' -or -not $PowerForgeDevelopmentPackagedFallback -or ($null -ne $script:PowerForgeDependencyCheck -and $null -ne $script:PowerForgeDependencyCheck.Error)) {
                         throw
                     } else {
                         Write-Warning -Message "Importing development binary $PowerForgeDevelopmentBinaryPath failed. Falling back to packaged loader when available. Error: $($_.Exception.Message)"
@@ -259,6 +303,22 @@ try {
             }
         }
     }
+    # Define the aliases the loader collected at the module scope. The alias provider needs no cmdlet module.
+    foreach ($PowerForgeImportedAlias in $script:PowerForgeImportedAliases) {
+        $null = $ExecutionContext.SessionState.InvokeProvider.Item.Set([string[]]@('Alias:' + $PowerForgeImportedAlias.Name), $PowerForgeImportedAlias.Definition, $true, $true)
+    }
+    if ($script:PowerForgeExportImportedAliases -and $script:PowerForgeImportedAliases.Count -gt 0) {
+        Export-ModuleMember -Alias ([string[]]@(foreach ($PowerForgeImportedAlias in $script:PowerForgeImportedAliases) { $PowerForgeImportedAlias.Name }))
+    }
+    foreach ($PowerForgeImportedAliasVariable in @('PowerForgeImportedAlias', 'PowerForgeImportedAliases', 'PowerForgeExportImportedAliases')) {
+        try {
+            $ExecutionContext.SessionState.PSVariable.Remove($PowerForgeImportedAliasVariable)
+        } catch {
+            # Also keeps PowerShell from optimizing these variables into locals that the API cannot remove.
+            Remove-Variable -Name $PowerForgeImportedAliasVariable -Scope Script -Force -ErrorAction SilentlyContinue
+        }
+    }
+    $ExecutionContext.SessionState.PSVariable.Remove('PowerForgeImportedAliasVariable')
 # PowerForge script payload begin
 
 # PowerForge script payload end

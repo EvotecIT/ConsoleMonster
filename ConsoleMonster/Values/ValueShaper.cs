@@ -13,7 +13,7 @@ using ConsoleMonster.Data;
 using ConsoleMonster.Presenters;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Widgets;
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
 using System.Text.Json;
 #endif
 
@@ -36,7 +36,7 @@ namespace ConsoleMonster.Values {
         private static readonly IMemberSource Entries = new DictionaryEntryMemberSource();
         private static readonly IMemberSource Files = new FileSystemMemberSource();
         private static readonly IMemberSource Reflection = new ReflectionMemberSource();
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
         private static readonly IMemberSource JsonNodes = new JsonNodeMemberSource();
 #endif
 
@@ -217,7 +217,7 @@ namespace ConsoleMonster.Values {
                     return element.InnerText;
                 case XmlAttribute attribute:
                     return attribute.Value;
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
                 case JsonElement json:
                     switch (json.ValueKind) {
                         case JsonValueKind.String:
@@ -278,7 +278,7 @@ namespace ConsoleMonster.Values {
         /// <returns>True for a structural value.</returns>
         public static bool IsStructural(object? value) =>
             value != null && (FindStructuralAdapter(value) != null
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
             || value is JsonElement || value is System.Text.Json.Nodes.JsonNode
 #endif
             || value is XmlNode);
@@ -310,7 +310,7 @@ namespace ConsoleMonster.Values {
             if (Files.CanRead(value)) {
                 return Files;
             }
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
             if (value is JsonElement element && element.ValueKind == JsonValueKind.Object) {
                 return JsonMemberSource.Instance;
             }
@@ -374,7 +374,7 @@ namespace ConsoleMonster.Values {
                 case DataSet set:
                     items = set.Tables;
                     return true;
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
                 case JsonElement json when json.ValueKind == JsonValueKind.Array:
                     items = JsonMemberSource.ArrayValues(json);
                     return true;

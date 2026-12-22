@@ -104,7 +104,7 @@ namespace ConsoleMonster.Headless {
         }
 
         // The token is the only secret. On Windows the user's local application data is private to that user; elsewhere the
-        // folder and the file are created readable by this user alone, which needs .NET 8 or later.
+        // folder and the file are created readable by this user alone, which needs .NET 10 or later.
         private string WriteDiscovery(string? folder) {
             string directory = folder ?? Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ConsoleMonster"), "Debug");
             Process self = Process.GetCurrentProcess();
@@ -116,7 +116,7 @@ namespace ConsoleMonster.Headless {
             lock (Published) {
                 // One socket per process and folder: a second would overwrite the first one's address and token.
                 if (Published.Contains(path)) { throw new InvalidOperationException("A debug socket in this process already published " + path + "."); }
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
                 if (!OperatingSystem.IsWindows()) {
                     Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
                     // A file left by an earlier process with the same id is replaced, never reused with its old mode.
@@ -127,7 +127,7 @@ namespace ConsoleMonster.Headless {
                     return path;
                 }
 #else
-                if (Environment.OSVersion.Platform != PlatformID.Win32NT) { throw new PlatformNotSupportedException("The debug socket needs .NET 8 or later on this platform, to keep its token readable by this user alone."); }
+                if (Environment.OSVersion.Platform != PlatformID.Win32NT) { throw new PlatformNotSupportedException("The debug socket needs .NET 10 or later on this platform, to keep its token readable by this user alone."); }
 #endif
                 Directory.CreateDirectory(directory);
                 using (FileStream file = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read)) { file.Write(bytes, 0, bytes.Length); }

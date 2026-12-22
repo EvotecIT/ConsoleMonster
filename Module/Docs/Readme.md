@@ -7,7 +7,7 @@ Locale: en-US
 ---
 # ConsoleMonster Module
 ## Description
-Readable output for the commands you already run, and tables, trees, charts, live runs, dashboards, menus and forms when you need more. One engine for Windows PowerShell 5.1, PowerShell 7 and .NET, with no extra modules to install and plain text when output is redirected.
+Readable output for the commands you already run, and tables, trees, charts, live runs, dashboards, menus and forms when you need more. One engine for Windows PowerShell 5.1, PowerShell 7.6 or later and .NET, with no extra modules to install and plain text when output is redirected.
 
 ## ConsoleMonster Cmdlets
 ### [Add-ConsoleJobSummary](Add-ConsoleJobSummary.md)

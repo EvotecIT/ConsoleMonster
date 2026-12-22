@@ -225,10 +225,10 @@ The object inspector (`InspectorView`, `ObjectInspector.Inspect`) shows .NET obj
 - Getters that would block or force work are not called. An incomplete `Task` or `ValueTask` and an uncreated
   `Lazy<T>` show their state instead. Excluded members are never read, so `Exclude` doubles as a skip list.
 - Ctrl+C (and any `OperationCanceledException`) stops the inspection instead of becoming an error node.
-- `JsonElement` is supported on net8.0, where System.Text.Json is in-box. On net472 and netstandard2.0, parse JSON
+- `JsonElement` is supported on net10.0, where System.Text.Json is in-box. On net472 and netstandard2.0, parse JSON
   into dictionaries first.
 - Reflection is used only for objects that are not dictionaries, JSON or PSObjects, and lives in one member source.
-  On net8.0 it is marked `RequiresUnreferencedCode`. For trimmed or AOT builds, set `UseReflection = false` and pass
+  On net10.0 it is marked `RequiresUnreferencedCode`. For trimmed or AOT builds, set `UseReflection = false` and pass
   dictionaries or your own `IMemberSource`.
 
 From PowerShell, `Show-ConsoleTable`, `Show-Console -View List` and `Show-Console -View Tree` take pipeline input like the
@@ -640,7 +640,7 @@ public sealed class InvokeBuildCommand : PSCmdlet {
   live area that is drawing on the console. `Write` and `WriteMarkup` already do this for their own host writes.
 - `HostOutput.CanRenderLive(cmdlet)` says whether a live session can draw for this cmdlet: a local console host,
   interactive output, nothing redirected and no transcript. When it is false, write progress as lines instead.
-- The package targets .NET Framework 4.7.2, .NET 8 and .NET 10, and works in Windows PowerShell 5.1 and PowerShell 7.
+- The package targets .NET Framework 4.7.2 and .NET 10, and works in Windows PowerShell 5.1 and PowerShell 7.6 or later.
   Ship every ConsoleMonster assembly at the same version (see [Versions in products](#versions-in-products)).
 
 ### Progress columns
@@ -1227,7 +1227,7 @@ It 'renders the report' {
 - To get a `Should` operator, register one in `BeforeAll`:
   `Add-ShouldOperator -Name MatchConsoleGolden -Test { param($ActualValue, $Path) try { $ActualValue | Assert-ConsoleOutput -GoldenPath $Path; [pscustomobject] @{ Succeeded = $true; FailureMessage = '' } } catch { [pscustomobject] @{ Succeeded = $false; FailureMessage = $_.Exception.Message } } }`,
   then write `$widget | Should -MatchConsoleGolden "$PSScriptRoot\Golden\x.txt"`.
-- `.github/workflows/test.yml` runs xUnit on net472 and net8.0 and Pester on Windows PowerShell 5.1 and PowerShell 7
+- `.github/workflows/test.yml` runs xUnit on net472 and net10.0 and Pester on Windows PowerShell 5.1 and PowerShell 7
   on every push and pull request.
 
 ### Capture an ordinary program
@@ -1366,7 +1366,7 @@ Terminal.Write(new HelpView(topic));
 ## Command-line tools
 
 `ConsoleMonster.Commands` parses command lines and draws their help, errors and completions with ConsoleMonster. It
-depends on nothing but ConsoleMonster, runs on .NET Framework 4.7.2, .NET Standard 2.0, .NET 8 and .NET 10, and works
+depends on nothing but ConsoleMonster, runs on .NET Framework 4.7.2, .NET Standard 2.0 and .NET 10, and works
 with trimming and native AOT. `ConsoleMonster.Examples.Extensions cli --servers 4` runs this example
 (`CommandLineExample.cs`):
 

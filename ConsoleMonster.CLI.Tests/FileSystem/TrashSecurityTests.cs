@@ -6,7 +6,6 @@ using Xunit;
 
 namespace ConsoleMonster.Tests.FileSystem {
     public sealed class TrashSecurityTests {
-#if NET8_0_OR_GREATER
         [Fact]
         public void XdgTrash_CreatesPrivateDirectoriesBeforeMovingAReadableFile() {
             if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) { return; }
@@ -44,6 +43,5 @@ namespace ConsoleMonster.Tests.FileSystem {
             Assert.Equal("original", File.ReadAllText(source));
             Assert.Empty(Directory.GetFileSystemEntries(redirected));
         }
-#endif
     }
 }

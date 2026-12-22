@@ -41,7 +41,7 @@ namespace ConsoleMonster.Sessions {
             PendingSkRegex(),
         };
 
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
         [GeneratedRegex(BearerPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
         private static partial Regex BearerRegex();
 

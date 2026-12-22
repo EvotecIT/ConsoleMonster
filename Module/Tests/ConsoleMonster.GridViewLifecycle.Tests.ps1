@@ -1,6 +1,6 @@
 Describe 'GridView first-use Windows output mode' -Skip:($env:OS -ne 'Windows_NT') {
     BeforeAll {
-        $script:GridHostFramework = if ($PSEdition -eq 'Desktop') { 'net472' } else { 'net8.0' }
+        $script:GridHostFramework = if ($PSEdition -eq 'Desktop') { 'net472' } else { 'net10.0' }
         $script:GridHostExtension = if ($PSEdition -eq 'Desktop') { 'exe' } else { 'dll' }
         $project = Join-Path $PSScriptRoot '../../ConsoleMonster.TestHost/ConsoleMonster.TestHost.csproj'
         $script:GridHostAssembly = [IO.Path]::GetFullPath((Join-Path (Split-Path $project) "bin/Debug/$script:GridHostFramework/ConsoleMonster.TestHost.$script:GridHostExtension"))

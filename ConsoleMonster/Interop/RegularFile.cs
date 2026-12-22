@@ -10,7 +10,7 @@ namespace ConsoleMonster {
     internal static class RegularFile {
         // Reading shares with writers by default, so a log that another program has open can still be viewed.
         internal static FileStream Open(string path, bool followLinks = false, FileShare share = FileShare.ReadWrite | FileShare.Delete, int bufferSize = 4096) {
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
             if (OperatingSystem.IsWindows()) {
                 return new FileStream(path, FileMode.Open, FileAccess.Read, share, bufferSize);
             }
@@ -62,7 +62,7 @@ namespace ConsoleMonster {
 #endif
         }
 
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
         // On Unix the displaced file must land at the staging name in the same
         // operation. A backup link followed by rename can miss a concurrent writer.
         internal static void Exchange(string stage, string path) {

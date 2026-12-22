@@ -9,7 +9,7 @@
         <VersionPrefix>3.2.2</VersionPrefix>
         <AssemblyVersion>3.2.2</AssemblyVersion>
         <FileVersion>3.2.2</FileVersion>
-        <TargetFrameworks>netstandard2.0;net472;net8.0;net10.0</TargetFrameworks>
+        <TargetFrameworks>netstandard2.0;net472;net10.0</TargetFrameworks>
         <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
         <PackageId>ConsoleMonster.Extensions.NLog</PackageId>
         <PackageTags>console;terminal;logging;nlog;consolemonster</PackageTags>

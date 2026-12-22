@@ -43,11 +43,11 @@ namespace ConsoleMonster.Examples.Showcases {
             new Step("Restore", "restore", "Restore NuGet packages", 1.6, StatusKind.Pass, "Restored Sources\\ConsoleMonster\\ConsoleMonster.csproj (in 412 ms)", "Restored Sources\\ConsoleMonster.PowerShell\\ConsoleMonster.PowerShell.csproj (in 380 ms)"),
             new Step("Build", "core-ns", "Compile ConsoleMonster (netstandard2.0)", 1.8, StatusKind.Pass, "ConsoleMonster -> bin\\Release\\netstandard2.0\\ConsoleMonster.dll"),
             new Step("Build", "core-fx", "Compile ConsoleMonster (net472)", 1.5, StatusKind.Pass, "ConsoleMonster -> bin\\Release\\net472\\ConsoleMonster.dll"),
-            new Step("Build", "core-net", "Compile ConsoleMonster (net8.0)", 1.4, StatusKind.Pass, "ConsoleMonster -> bin\\Release\\net8.0\\ConsoleMonster.dll"),
-            new Step("Build", "ps", "Compile ConsoleMonster.PowerShell", 1.9, StatusKind.Pass, "ConsoleMonster.PowerShell -> bin\\Release\\net472\\ConsoleMonster.PowerShell.dll", "ConsoleMonster.PowerShell -> bin\\Release\\net8.0\\ConsoleMonster.PowerShell.dll"),
-            new Step("Test", "xunit", "Run xUnit tests (net472, net8.0)", 3.2, StatusKind.Pass, "Passed!  - Failed: 0, Passed: 286, Skipped: 0 - ConsoleMonster.Tests.dll (net472)", "Passed!  - Failed: 0, Passed: 286, Skipped: 0 - ConsoleMonster.Tests.dll (net8.0)"),
+            new Step("Build", "core-net", "Compile ConsoleMonster (net10.0)", 1.4, StatusKind.Pass, "ConsoleMonster -> bin\\Release\\net10.0\\ConsoleMonster.dll"),
+            new Step("Build", "ps", "Compile ConsoleMonster.PowerShell", 1.9, StatusKind.Pass, "ConsoleMonster.PowerShell -> bin\\Release\\net472\\ConsoleMonster.PowerShell.dll", "ConsoleMonster.PowerShell -> bin\\Release\\net10.0\\ConsoleMonster.PowerShell.dll"),
+            new Step("Test", "xunit", "Run xUnit tests (net472, net10.0)", 3.2, StatusKind.Pass, "Passed!  - Failed: 0, Passed: 286, Skipped: 0 - ConsoleMonster.Tests.dll (net472)", "Passed!  - Failed: 0, Passed: 286, Skipped: 0 - ConsoleMonster.Tests.dll (net10.0)"),
             new Step("Test", "pester5", "Run Pester tests (Windows PowerShell 5.1)", 2.4, StatusKind.Pass, "Tests completed in 2.1s", "Tests Passed: 41, Failed: 0, Skipped: 0"),
-            new Step("Test", "pester7", "Run Pester tests (PowerShell 7.5)", 2.1, StatusKind.Warn, "Tests completed in 1.8s", "Tests Passed: 40, Failed: 0, Skipped: 1 (requires conhost)"),
+            new Step("Test", "pester7", "Run Pester tests (PowerShell 7.6)", 2.1, StatusKind.Warn, "Tests completed in 1.8s", "Tests Passed: 40, Failed: 0, Skipped: 1 (requires conhost)"),
             new Step("Docs", "md", "Generate markdown help (38 commands)", 1.7, StatusKind.Pass, "Docs\\Readme.md updated", "Docs\\Show-ConsoleTable.md ... Docs\\Invoke-ConsoleDashboard.md"),
             new Step("Docs", "maml", "Generate en-US MAML help", 0.9, StatusKind.Pass, "en-US\\ConsoleMonster.PowerShell.dll-Help.xml (412 KB)"),
             new Step("Sign", "sign", "Sign module files", 0.3, StatusKind.Skip, "SignModule is $false for this build; skipping Authenticode signing"),
@@ -69,7 +69,7 @@ namespace ConsoleMonster.Examples.Showcases {
             KeyValueList module = new KeyValueList("module")
                 .Add("Module", "[bold]ConsoleMonster[/]")
                 .Add("Version", "0.0.4 [muted]→[/] [bold]2.0.0[/]")
-                .Add("Frameworks", "netstandard2.0 · net472 · net8.0")
+                .Add("Frameworks", "netstandard2.0 · net472 · net10.0")
                 .Add("PowerShell", "5.1 Desktop · 7.x Core")
                 .Add("Run mode", "Build [muted](publish disabled)[/]")
                 .Add("Elapsed", "-");

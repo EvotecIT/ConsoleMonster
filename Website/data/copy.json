@@ -254,7 +254,7 @@
     ],
     "twins": {
       "title": "One engine for C# and PowerShell",
-      "body": "The module's cmdlets are a thin layer over the same .NET library. Both programs shown here ran for this page, the script on Windows PowerShell 5.1 and PowerShell 7 and the C# program on .NET 8, each 92 columns wide, and every cell they drew was compared."
+      "body": "The module's cmdlets are a thin layer over the same .NET library. Both programs shown here ran for this page, the script on Windows PowerShell 5.1 and PowerShell 7 and the C# program on .NET 10, each 92 columns wide, and every cell they drew was compared."
     },
     "tiers": {
       "title": "Readable on every console",
@@ -403,7 +403,7 @@
           "lang": "powershell",
           "code": "Import-Module ConsoleMonster\nSet-ConsolePrompt -Preset Powerline -Transient time -Hints\nEnable-ConsoleFormatting -Include Prompt",
           "notes": [
-            "Windows PowerShell 5.1 and PowerShell 7.",
+            "Windows PowerShell 5.1 and PowerShell 7.6 or later.",
             "Command hints and transient prompts through PSReadLine.",
             "Run `Set-ConsolePrompt -Save` once to keep the prompt for `cmon` in the other shells."
           ]
@@ -594,7 +594,7 @@
     "stress": {
       "title": "The stress test",
       "body": "32 workers post lane updates as fast as they can while four threads write to Console.Out and Console.Error at random. The workers never touch the console: the session coalesces everything into about 15 frames a second and captures the stray output into the log region.",
-      "source": "Measured by the program itself during the recording above (.NET 8). It prints this line when the session ends."
+      "source": "Measured by the program itself during the recording above (.NET 10). It prints this line when the session ends."
     },
     "checks": {
       "title": "An assessment run with workers and a check map",
@@ -629,7 +629,7 @@
     }
   },
   "powershell": {
-    "lede": "{cmdlets} cmdlets with a plain Console noun, in one binary module for Windows PowerShell 5.1 and PowerShell 7. Every frame on this page was captured from both hosts running the script beside it.",
+    "lede": "{cmdlets} cmdlets with a plain Console noun, in one binary module for Windows PowerShell 5.1 and PowerShell 7.6 or later. Every frame on this page was captured from both hosts running the script beside it.",
     "format": {
       "title": "Show-ConsoleTable beside Format-Table",
       "body": "The same four objects, formatted by the built-in cmdlet and by ConsoleMonster in a 100-column console. Show-ConsoleTable takes pipeline input and -Property as Format-Table does: names, wildcards and calculated properties, plus hashtables with column options.",
@@ -1091,7 +1091,7 @@
         "title": "Use it on your servers",
         "steps": [
           {
-            "text": "Install PowerShell 7 on the server if it is not there yet (Microsoft publishes packages for each distribution; on Ubuntu the snap is the quickest), then start it with `pwsh`.",
+            "text": "Install PowerShell 7.6 or later on the server if it is not there yet (Microsoft publishes packages for each distribution; on Ubuntu the snap is the quickest), then start it with `pwsh`.",
             "code": [
               {
                 "lang": "bash",

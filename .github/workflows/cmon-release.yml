@@ -29,7 +29,6 @@ permissions:
 
 env:
   DOTNET_VERSION: |
-    8.x
     10.x
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
@@ -71,6 +70,16 @@ jobs:
           "VERSION=$version" >> $env:GITHUB_ENV
       - name: Publish (trim and AOT warnings are errors)
         run: dotnet publish ConsoleMonster.Cmon/ConsoleMonster.Cmon.csproj --configuration Release --runtime ${{ matrix.rid }} --output out
+      # A framework or dependency change can add tens of megabytes of generated code without failing anything else.
+      - name: Check the executable size
+        shell: pwsh
+        run: |
+          $limit = 35MB
+          $size = (Get-Item (Join-Path out ($IsWindows ? 'cmon.exe' : 'cmon'))).Length
+          $text = 'cmon for ${{ matrix.rid }} is {0:N1} MB (limit {1:N0} MB).' -f ($size / 1MB), ($limit / 1MB)
+          $text >> $env:GITHUB_STEP_SUMMARY
+          if ($size -gt $limit) { throw "$text Find what grew before raising the limit." }
+          $text
       - name: Run it
         if: matrix.run
         shell: pwsh
