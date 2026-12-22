@@ -79,7 +79,7 @@ cmon view README.md --watch
 Save an edit while watching the file in an interactive terminal, then press Ctrl+C to stop. Redirected output gets one snapshot. Use `--no-pager` for direct output, `--width 72` to check a narrow layout and `--theme light` for a light background. A dash reads standard input. In PowerShell, pass the whole document with `-Raw`.
 
 ```powershell
-Get-Content ./README.md -Raw | ./reader/cmon view - --format markdown
+Get-Content ./README.md -Raw | cmon view - --format markdown
 ```
 
 ## 6. Embed the reader in C#

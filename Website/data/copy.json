@@ -46,6 +46,7 @@
           "url": "/live/",
           "linkText": "Live dashboards",
           "note": "The program feeds a saved assessment run into the dashboard, so the names and results are invented and the drawing is real. It plays once when it comes into view.",
+        "download": { "url": "/recordings/assessment-run.jsonl", "text": "Download the saved run", "after": "and keep it beside Program.cs; the program reads it when it starts." },
           "codeTitle": "The program behind this recording",
           "code": [
             {

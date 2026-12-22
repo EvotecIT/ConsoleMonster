@@ -55,7 +55,7 @@
       {{~ for path in copy.paths.items; pd = path.live ? live[path.live] : data.demos[path.demo]; alt = path.compact ? live[path.compact] : null ~}}
       <div class="cm-paths__panel" id="cm-path-{{ path.id }}" role="tabpanel" aria-labelledby="cm-path-{{ path.id }}-tab"{{ if !for.first }} hidden{{ end }}>
         <div class="cm-hero__stage">
-          {{~ player_data = pd; player_title = pd.title ?? path.window; player_meta = [pd.terminal ?? (pd.w + "×" + pd.h), "24-bit", "Full"]; player_label = path.label; if path.demo; player_label = data.copy.demos[path.demo].label; end; player_autoplay = for.first; player_loop = path.loop; player_max = 18; player_class = "cm-window--fill"; if alt; player_compact = alt.url; player_alt = alt.poster; end ~}}
+          {{~ player_data = pd; player_title = pd.title ?? path.window; player_meta = [pd.terminal ?? (pd.w + "×" + pd.h), "24-bit", "Full"]; player_label = path.label; if path.demo; player_label = data.copy.demos[path.demo].label; end; player_autoplay = for.first; player_loop = path.loop; player_max = 18; player_class = "cm-window--fill"; if alt; player_compact = alt.url; player_alt = alt.poster; player_alt_start = alt.start; end ~}}
           {{ include "player" }}
         </div>
         <div class="cm-paths__lead">
@@ -66,7 +66,7 @@
         </div>
         <details class="cm-hero__code">
           <summary>{{ path.codeTitle }}</summary>
-          <p class="cm-hero__note">{{ path.note }}</p>
+          <p class="cm-hero__note">{{ path.note }}{{ if path.download }} <a href="{{ path.download.url }}" download>{{ path.download.text }}</a> {{ path.download.after }}{{ end }}</p>
           <div class="cm-hero__tabs" data-cm-tabs>
             {{~ ## Code tabs that are the two languages of one program follow the reader's language (site.js). ## ~}}
             <div class="cm-seg" role="tablist" aria-label="{{ path.codeTitle }}">

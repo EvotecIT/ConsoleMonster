@@ -35,7 +35,12 @@ namespace SiteFrames.Capture {
                     }
                     if (steps != null) {
                         if (readyText != null) { recorder.WaitForOutput(readyText, timeout); }
-                        foreach ((int wait, string keys) in steps) { recorder.SendInputAfter(TimeSpan.FromMilliseconds(wait), keys); }
+                        foreach ((int wait, string keys) in steps) {
+                            // The screen the last keys drew has settled by now: the recording holds it for the same time.
+                            recorder.SendInputAfter(TimeSpan.FromMilliseconds(wait), string.Empty);
+                            recorder.AddMarker(TimeSpan.FromMilliseconds(wait));
+                            recorder.SendInput(keys);
+                        }
                     }
                     if (inputText != null) {
                         if (readyMarker != null) { recorder.WaitForOutput(readyMarker, timeout); }

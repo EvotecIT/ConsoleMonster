@@ -41,7 +41,7 @@ namespace SiteFrames.Capture {
             foreach (string path in Produced.Keys.OrderBy(p => p, StringComparer.Ordinal)) {
                 string relative = Path.GetRelativePath(site.Captures, path).Replace('\\', '/');
                 var metadata = new JsonObject {
-                    ["platform"] = CapturePlatforms.IsPs5(relative) ? "windows" : Platform,
+                    ["platform"] = CapturePlatforms.IsWindowsOnly(relative) ? "windows" : Platform,
                     ["category"] = Category(relative)
                 };
                 files[relative] = metadata;

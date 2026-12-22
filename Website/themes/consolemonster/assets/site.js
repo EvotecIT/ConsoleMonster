@@ -5,12 +5,13 @@
 
   var root = document.documentElement;
 
-  // <lang-choice> Which language a switch shows: the reader's choice when the example has it, otherwise the language the
-  // example has; the languages it lacks cannot be chosen. The reader's choice itself is kept for the next example that
+  // <lang-choice> Which language a switch shows: the reader's choice when the example has it, otherwise the other C# style
+  // for a C# reader, otherwise the first language the example has; the languages it lacks cannot be chosen. The reader's choice itself is kept for the next example that
   // has it. Kept free of the page so tools/SiteFrames.Tests can run it.
   function langChoice(preferred, available) {
     var has = function (name) { return available.indexOf(name) >= 0; };
-    var lang = has(preferred) || !available.length ? preferred : available[0];
+    var sibling = { csharp: 'csharp-fluent', 'csharp-fluent': 'csharp' }[preferred];
+    var lang = has(preferred) || !available.length ? preferred : has(sibling) ? sibling : available[0];
     return { lang: lang, unavailable: { powershell: available.length > 0 && !has('powershell'), csharp: available.length > 0 && !has('csharp'), 'csharp-fluent': available.length > 0 && !has('csharp-fluent') } };
   }
   // </lang-choice>
@@ -263,14 +264,19 @@
       if (focus) tab.focus();
       set.dispatchEvent(new CustomEvent('cm:tab', { detail: tab, bubbles: true }));
     };
+    // An arrow key moves and selects. A tab that names a language stores it first, or the page would go back to the stored one.
+    var move = function (tab) {
+      if (tab.hasAttribute('data-cm-lang')) setLang(tab.getAttribute('data-cm-lang'));
+      select(tab, true);
+    };
     tabs.forEach(function (tab, index) {
       tab.cmSelect = select;
       tab.addEventListener('click', function () { select(tab, false); });
       tab.addEventListener('keydown', function (event) {
         var step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-        if (event.key === 'Home') { event.preventDefault(); select(tabs[0], true); }
-        else if (event.key === 'End') { event.preventDefault(); select(tabs[tabs.length - 1], true); }
-        else if (step) { event.preventDefault(); select(tabs[(index + step + tabs.length) % tabs.length], true); }
+        if (event.key === 'Home') { event.preventDefault(); move(tabs[0]); }
+        else if (event.key === 'End') { event.preventDefault(); move(tabs[tabs.length - 1]); }
+        else if (step) { event.preventDefault(); move(tabs[(index + step + tabs.length) % tabs.length]); }
       });
     });
   });
@@ -377,9 +383,6 @@
   });
   langTabs.forEach(function (tab) {
     tab.addEventListener('click', function () { if (currentLang() !== tab.getAttribute('data-cm-lang')) setLang(tab.getAttribute('data-cm-lang')); });
-    tab.addEventListener('keyup', function (event) {
-      if (/^(ArrowLeft|ArrowRight|Home|End)$/.test(event.key) && tab.getAttribute('aria-selected') === 'true' && currentLang() !== tab.getAttribute('data-cm-lang')) setLang(tab.getAttribute('data-cm-lang'));
-    });
   });
   syncLang();
   // Choosing another example in a Try it block changes which languages its switch offers.
@@ -547,15 +550,18 @@
     var results = root.querySelector('[data-cm-search-results]');
     var status = root.querySelector('[role="status"]');
     var run = 0;
+    // The query the results on screen belong to.
+    var shownFor = '';
+    function current() { return input.value.trim().toLowerCase(); }
     function links() { return Array.prototype.slice.call(results.querySelectorAll('a')); }
     function show() {
-      var query = input.value.trim().toLowerCase();
+      var query = current();
       var mine = ++run;
       if (onQuery) onQuery(input.value.trim());
-      if (query.length < 2) { results.textContent = ''; status.textContent = query ? 'Type at least two letters.' : ''; return; }
+      if (query.length < 2) { results.textContent = ''; status.textContent = query ? 'Type at least two letters.' : ''; shownFor = query; return Promise.resolve(); }
       var words = query.split(/\s+/);
       status.textContent = 'Searching';
-      Promise.all(searchLists.map(function (list) {
+      return Promise.all(searchLists.map(function (list) {
         return searchList(list).then(function (items) {
           return items.map(function (entry) { return { entry: entry, score: searchScore(entry, words, query) }; })
             .filter(function (hit) { return hit.score > 0; }).sort(function (a, b) { return b.score - a.score; });
@@ -565,6 +571,7 @@
         var total = 0;
         var shown = 0;
         results.textContent = '';
+        shownFor = query;
         found.forEach(function (hits, i) {
           if (!hits || !hits.length) return;
           total += hits.length;
@@ -595,7 +602,15 @@
     }
     var timer = 0;
     input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(show, 90); });
-    root.addEventListener('submit', function (event) { event.preventDefault(); var first = links()[0]; if (first) first.click(); });
+    root.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var wanted = current();
+      var open = function () { var first = links()[0]; if (first && shownFor === wanted && current() === wanted) first.click(); };
+      // Enter pressed before the new results are drawn waits for them instead of opening one of the previous query.
+      if (shownFor === wanted) { open(); return; }
+      clearTimeout(timer);
+      show().then(open);
+    });
     root.addEventListener('keydown', function (event) {
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       var all = links();

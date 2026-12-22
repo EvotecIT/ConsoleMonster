@@ -120,6 +120,20 @@ function idle(url, extra) {
     return Object.assign({ url, idle: true, async run(page, options) { await wait(options.idleSeconds * 1000); } }, extra || {});
 }
 
+// The same while a recording plays, for no longer than it has left: time after its end would dilute the averages.
+function playing(url, hero) {
+    return Object.assign(idle(url), {
+        async before(page) { await heroPlaying(page, hero); },
+        async run(page, options) {
+            const left = await page.evaluate(replay => {
+                const s = document.querySelector('[data-cm-replay*="' + replay + '"]').__cmPlayer.state();
+                return s.duration - s.time;
+            }, hero.replay);
+            await wait(Math.min(options.idleSeconds * 1000, left));
+        }
+    });
+}
+
 const scenarios = {
     widgets: {
         url: '/widgets/',
@@ -155,10 +169,10 @@ const scenarios = {
     api: { url: '/api/consolemonster-widgets-table/', async run(page) { await wheel(page, 30, 400, 80); } },
     // The home page plays its dashboard recording once when it opens and then stops: measured while it plays, and at rest
     // once it has ended, which should cost about nothing.
-    'playing-home': idle('/', { async before(page) { await heroPlaying(page, dashboard); } }),
+    'playing-home': playing('/', dashboard),
     'idle-home': idle('/', { async before(page) { await heroEnded(page, dashboard); } }),
     // The Monster recording does the same when its tab is opened.
-    'playing-home-monster': idle('/#monster', { async before(page) { await heroPlaying(page, monster); } }),
+    'playing-home-monster': playing('/#monster', monster),
     'idle-home-monster': idle('/#monster', { async before(page) { await heroEnded(page, monster); } }),
     'idle-home-below': idle('/', { async before(page) { await wait(2500); await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await wait(1000); } }),
     'idle-widgets': idle('/widgets/'),

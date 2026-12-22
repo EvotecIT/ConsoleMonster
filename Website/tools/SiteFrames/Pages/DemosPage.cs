@@ -338,7 +338,7 @@ namespace SiteFrames.Pages {
                 }
                 text.Append(demo.ProjectArguments).Append('\n').Append(demo.Interrupt?.TotalMilliseconds).Append("\nsource-path:./Program.cs");
                 text.Append('\n').Append(demo.InputReadyText).Append('\n').Append(demo.InputKeys).Append('\n').Append(demo.InputDelay?.TotalMilliseconds);
-                foreach ((int wait, string keys) in demo.Steps ?? Array.Empty<(int, string)>()) { text.Append("\nkeys:").Append(wait).Append('|').Append(keys); }
+                foreach ((int wait, string keys) in demo.Steps ?? Array.Empty<(int, string)>()) { text.Append("\nsettled-keys:").Append(wait).Append('|').Append(keys); }
             } else {
                 return null;
             }
@@ -427,6 +427,10 @@ namespace SiteFrames.Pages {
                 if (wanted != null && !wanted.Contains(demo.Id)) {
                     continue;
                 }
+                if (!OperatingSystem.IsWindows() && CapturePlatforms.IsWindowsOnly("demos/" + demo.Id + ".cast")) {
+                    Console.WriteLine("skipped demo " + demo.Id + ": it is recorded only on Windows");
+                    continue;
+                }
                 Stopwatch watch = Stopwatch.StartNew();
                 List<OutputChunk> chunks;
                 string? nativeRecording = null;
@@ -474,7 +478,7 @@ namespace SiteFrames.Pages {
                 string path = CastPath(site, demo.Id);
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 // Window titles (OSC 0 and 2) carry the executable's path; nothing on the site shows them.
-                string sourceCast = recorded == null ? Replays.ToCast(chunks, demo.Width, demo.Height, demo.Title)
+                string sourceCast = recorded == null ? Replays.ToCast(chunks, demo.Width, demo.Height, demo.Title, settled: demo.Steps != null)
                     : RecordedSteps.ToCast(demo.InteractiveSession && demo.Static
                         ? ThroughSessionEnd(nativeRecording ?? throw new InvalidDataException("The recorder returned no native session."))
                         : nativeRecording ?? throw new InvalidDataException("The recorder returned no native session."), demo.Title, demo.Static);

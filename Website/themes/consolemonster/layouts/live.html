@@ -79,7 +79,7 @@
       <h2 id="assessment-title">{{ copy.assessment.title }}</h2>
       <p>{{ copy.assessment.body | string.replace "{events}" (live.assessment.events | math.format "N0") }}</p>
     </div>
-    {{~ player_data = live.assessment; player_title = live.assessment.command; player_meta = ["24-bit", "Full"]; player_label = "The parallel assessment dashboard, replayed from its recording"; player_compact = live.assessmentCompact.url; player_alt = live.assessmentCompact.poster; player_autoplay = true ~}}
+    {{~ player_data = live.assessment; player_title = live.assessment.command; player_meta = ["24-bit", "Full"]; player_label = "The parallel assessment dashboard, replayed from its recording"; player_compact = live.assessmentCompact.url; player_alt = live.assessmentCompact.poster; player_alt_start = live.assessmentCompact.start; player_autoplay = true ~}}
     {{ include "player" }}
     <div class="cm-steps">
       <div>

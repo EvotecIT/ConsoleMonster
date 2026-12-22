@@ -20,10 +20,12 @@ namespace SiteFrames.Capture {
 
         internal static string Tagged(string path, string platform) => Path.ChangeExtension(path, platform + Path.GetExtension(path));
 
-        internal static bool IsPs5(string path) {
+        /// <summary>Windows PowerShell 5.1 output, and the file manager demo, whose panel headings show a Windows path.</summary>
+        internal static bool IsWindowsOnly(string path) {
             string logical = LogicalName(path).Replace('\\', '/');
             return Path.GetFileNameWithoutExtension(logical).EndsWith(".ps5", StringComparison.Ordinal)
                 || logical == "live/pipeline-ps5.cast"
+                || logical == "demos/cmon-files.cast"
                 || logical.StartsWith("tails/ps5-", StringComparison.Ordinal)
                 || (logical.StartsWith("help-formatting/", StringComparison.Ordinal) && logical.Contains("-ps5-", StringComparison.Ordinal));
         }
@@ -37,7 +39,7 @@ namespace SiteFrames.Capture {
 
         internal static string PathFor(Site site, string path) {
             string relative = Path.GetRelativePath(site.Captures, path).Replace('\\', '/');
-            if (CaptureRun.Category(relative) == "neutral" || IsPs5(relative)) { return path; }
+            if (CaptureRun.Category(relative) == "neutral" || IsWindowsOnly(relative)) { return path; }
             if (Capturing) { return Tagged(path, CaptureRun.Platform); }
             // Build output never depends on the OS running render. Existing Windows receipts keep their canonical
             // presentation; a requested platform is resolved explicitly by the consuming page.

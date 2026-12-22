@@ -87,10 +87,11 @@ html:not(.cm-js) .cm-navgroup:hover .cm-navpanel, html:not(.cm-js) .cm-navgroup:
 .cm-searchbox__results h2 { margin: var(--cm-space-4) var(--cm-space-2) var(--cm-space-1); font: 700 14px/1.3 var(--cm-mono); letter-spacing: 0; }
 .cm-searchbox__results ul { margin: 0; padding: 0; list-style: none; }
 .cm-searchbox__results a { display: grid; gap: 2px; padding: var(--cm-space-2); border-radius: 6px; color: var(--cm-ink); text-decoration: none; }
-.cm-searchbox__results a:hover, .cm-searchbox__results a:focus-visible { background: var(--cm-focus-bg); color: var(--cm-focus-fg); }
+.cm-searchbox__results a:hover { background: var(--cm-hover); }
+.cm-searchbox__results a:focus-visible { background: var(--cm-focus-bg); color: var(--cm-focus-fg); }
 .cm-searchbox__results strong { font-size: 15px; overflow-wrap: anywhere; }
 .cm-searchbox__results span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--cm-ink-2); font-size: 14px; line-height: 1.45; }
-.cm-searchbox__results a:hover span, .cm-searchbox__results a:focus-visible span { color: inherit; }
+.cm-searchbox__results a:focus-visible span { color: inherit; }
 .cm-searchpage { max-width: 840px; }
 .cm-searchpage h1 { font-size: clamp(32px, 4vw, 48px); }
 .cm-searchpage .cm-searchbox__bar { padding: 0 0 var(--cm-space-3); border: 0; }
