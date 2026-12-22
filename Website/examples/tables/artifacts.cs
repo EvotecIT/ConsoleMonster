@@ -56,7 +56,7 @@ table.Values("Orion.2.0.0.snupkg", "Symbols", 402_331L, TimeSpan.FromSeconds(3.1
 table.Values("Orion-2.0.0.zip", "Module", 2_904_576L, TimeSpan.FromSeconds(11.7),
     now.AddMinutes(-11), Root + "Orion-2.0.0.zip", "c0ffee4251de9a07");
 table.Values("Orion.PowerShell.dll", "Binary", 188_416L, TimeSpan.FromSeconds(22.9),
-    now.AddHours(-3), @"D:\Builds\Orion\Release\net8.0\Orion.PowerShell.dll",
+    now.AddHours(-3), @"D:\Builds\Orion\Release\net10.0\Orion.PowerShell.dll",
     "77aa13f9b2c46e5d");
 table.Values("en-US\\Orion-help.xml", "Help", 96_210L, TimeSpan.FromSeconds(6.4),
     now.AddDays(-2), Root + @"en-US\Orion-help.xml", "0be4d29c6a1f8873");

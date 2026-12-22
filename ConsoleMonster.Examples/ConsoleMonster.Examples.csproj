@@ -4,7 +4,7 @@
         <AssemblyName>ConsoleMonster.Examples</AssemblyName>
         <AssemblyTitle>ConsoleMonster Examples</AssemblyTitle>
         <Description>Runnable ConsoleMonster examples and showcases: a parallel run dashboard replayed from recorded events, a build pipeline, query results, and the stress test.</Description>
-        <TargetFrameworks>net8.0;net472</TargetFrameworks>
+        <TargetFrameworks>net10.0;net472</TargetFrameworks>
         <IsPackable>false</IsPackable>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
     </PropertyGroup>

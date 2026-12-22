@@ -69,7 +69,7 @@ pwsh Website/build/Render-SiteImages.ps1                                       #
   cells (`.cN` classes in `static/css/frames.css`), and the frame font size is snapped so cells are whole layout units, so
   bars and borders line up from row to row.
 - C# examples are complete programs under `examples/**/*.cs` (a `Program.cs` with its `using` lines and top-level
-  statements). `Capture/CSharpRunner.cs` compiles each exactly as a `dotnet new console` project would (C# 12, implicit
+  statements). `Capture/CSharpRunner.cs` compiles each exactly as a `dotnet new console` project would (C# 14, implicit
   usings, warnings and unused `using` lines fail) against this repository's ConsoleMonster only, and runs it to make the
   frame. Programs that need other packages (the hosting and logging demos) are projects of their own under
   `examples/demos/<name>/`, built with `dotnet build`. PowerShell examples live in `examples/**/*.ps1` (UTF-8 with a BOM

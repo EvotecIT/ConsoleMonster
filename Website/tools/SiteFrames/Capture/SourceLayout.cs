@@ -18,7 +18,7 @@ namespace SiteFrames.Capture {
     internal static partial class SourceLayout {
         public const int Width = 100;
         private const int Step = 4;
-        private static readonly CSharpParseOptions Options = new CSharpParseOptions(LanguageVersion.CSharp12);
+        private static readonly CSharpParseOptions Options = new CSharpParseOptions(LanguageVersion.CSharp14);
         private static readonly string[] Markers = { "<more>", "</more>", "<hidden>", "</hidden>" };
 
         public static string Format(string source, IEnumerable<TextSpan>? stringValues = null) {

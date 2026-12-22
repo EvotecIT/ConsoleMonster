@@ -53,6 +53,6 @@ For direct integration, construct `ConsoleMonsterSink` with an optional `Console
 `LogEvent` instances to `Emit`; `Options` exposes the sink's configuration. Both types are in
 `ConsoleMonster.Extensions.Serilog`; the `WriteTo.ConsoleMonster` extension is in the usual `Serilog` namespace.
 
-The package targets .NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10, and requires Serilog 4.4.0 or later.
+The package targets .NET Standard 2.0, .NET Framework 4.7.2 and .NET 10, and requires Serilog 4.4.0 or later.
 
 [Logging](https://consolemonster.dev/docs/logging/) · [ConsoleMonster](https://consolemonster.dev/)

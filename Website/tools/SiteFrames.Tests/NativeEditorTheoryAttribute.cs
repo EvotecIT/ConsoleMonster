@@ -13,9 +13,9 @@ namespace SiteFrames.Tests {
         public NativeEditorTheoryAttribute() {
             if (!OperatingSystem.IsWindows()) { Skip = "The native editor regression requires Windows ConPTY."; return; }
             string root = Repository();
-            foreach (string target in new[] { "net472", "net8.0" }) {
+            foreach (string target in new[] { "net472", "net10.0" }) {
                 if (!File.Exists(Path.Combine(root, "ConsoleMonster.PowerShell", "bin", Configuration, target, "ConsoleMonster.PowerShell.dll"))) {
-                    Skip = "Build ConsoleMonster.PowerShell in " + Configuration + " for net472 and net8.0 before native-editor integration tests.";
+                    Skip = "Build ConsoleMonster.PowerShell in " + Configuration + " for net472 and net10.0 before native-editor integration tests.";
                     return;
                 }
             }

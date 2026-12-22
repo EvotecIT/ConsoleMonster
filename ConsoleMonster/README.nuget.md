@@ -276,8 +276,8 @@ $dashboard = New-ConsoleDashboard -Title 'Workers' -Content {
 
 ## Compatibility
 
-- **PowerShell** 5.1 and 7, with net472 and net8.0 payloads. On 5.1 one ConsoleMonster version loads per session; restart it after an upgrade.
-- **.NET** netstandard2.0, net472, net8.0 and net10.0, no package dependencies, AOT compatible on net8.0 and net10.0
+- **PowerShell** 5.1 and 7.6 or later, with net472 and net10.0 payloads. On 5.1 one ConsoleMonster version loads per session; restart it after an upgrade.
+- **.NET** netstandard2.0, net472 and net10.0, no package dependencies, AOT compatible on net10.0
   ([trimming notes](https://consolemonster.dev/docs/install/)).
 - **Consoles** are [detected](https://consolemonster.dev/docs/capabilities/) (colour, glyphs, size, CI, redirection);
   `NO_COLOR` and [`CONSOLEMONSTER_*`](https://consolemonster.dev/docs/environment/) override it

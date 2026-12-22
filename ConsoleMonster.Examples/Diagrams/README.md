@@ -19,8 +19,8 @@ initializer, a fluent C# version and a
 From the repository root, run a core example as a tree snapshot:
 
 ```sh
-dotnet run --project ConsoleMonster.Examples -f net8.0 -- diagram 1
-dotnet run --project ConsoleMonster.Examples -f net8.0 -- diagram 6 fluent
+dotnet run --project ConsoleMonster.Examples -f net10.0 -- diagram 1
+dotnet run --project ConsoleMonster.Examples -f net10.0 -- diagram 6 fluent
 ```
 
 Choose any level from 1 to 8. Omit `fluent` for the initializer version. The core
@@ -30,9 +30,9 @@ The extensions runner registers Graphics at startup and opens the same example
 as a topology with keyboard navigation and use case playback:
 
 ```sh
-dotnet run --project ConsoleMonster.Examples.Extensions -f net8.0 -- diagram 1
-dotnet run --project ConsoleMonster.Examples.Extensions -f net8.0 -- diagram 7 fluent
-dotnet run --project ConsoleMonster.Examples.Extensions -f net8.0 -- diagram --capture ./Artefacts/DiagramExamples
+dotnet run --project ConsoleMonster.Examples.Extensions -f net10.0 -- diagram 1
+dotnet run --project ConsoleMonster.Examples.Extensions -f net10.0 -- diagram 7 fluent
+dotnet run --project ConsoleMonster.Examples.Extensions -f net10.0 -- diagram --capture ./Artefacts/DiagramExamples
 ```
 
 `--capture` writes text, SVG and PNG files for all eight levels in both C# forms,

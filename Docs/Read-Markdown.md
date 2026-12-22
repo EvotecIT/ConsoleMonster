@@ -57,7 +57,7 @@ HTTP, HTTPS and email links can use terminal hyperlinks. Other destinations stay
 
 ## 5. Preview from another shell
 
-The upcoming `view` command is part of `ConsoleMonster.Cmon`, the .NET tool that also provides `cmon prompt` and `cmon init`. With that build on your path, run `cmon view README.md`. To try a local build alongside your installed prompt, put the new NuGet package in `./packages`. Save this as `reader.nuget.config` next to that folder so the .NET 8 SDK or later installs from the local folder alone.
+The upcoming `view` command is part of `ConsoleMonster.Cmon`, the .NET tool that also provides `cmon prompt` and `cmon init`. With that build on your path, run `cmon view README.md`. To try a local build alongside your installed prompt, put the new NuGet package in `./packages`. Save this as `reader.nuget.config` next to that folder so the .NET 10 SDK or later installs from the local folder alone.
 
 ```xml
 <configuration>

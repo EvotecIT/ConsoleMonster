@@ -9,7 +9,7 @@ using ConsoleMonster.Text;
 
 namespace ConsoleMonster.Widgets {
     /// <summary>
-    /// Shows an arbitrary object (POCO, dictionary, PSObject through a member source, JSON on .NET 8) as a record view:
+    /// Shows an arbitrary object (POCO, dictionary, PSObject through a member source, JSON on .NET 10) as a record view:
     /// scalar members as labelled values through the automatic presenter, nested objects as indented sections, uniform
     /// collections as nested tables (columns inferred from the elements), other collections as lists, with
     /// <c>+N more</c>, cycle and depth-limit notes. The object is inspected once, when the view is created.
@@ -24,7 +24,7 @@ namespace ConsoleMonster.Widgets {
         /// <param name="value">The value.</param>
         /// <param name="options">Depth, item and column limits, filters and member sources, or null for defaults.</param>
         /// <param name="title">The title, or null for the value's type name.</param>
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
         [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Inspecting arbitrary objects reflects over public properties unless options supply an IMemberSource or disable reflection.")]
 #endif
         public InspectorView(object? value, InspectorOptions? options = null, string? title = null)

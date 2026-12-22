@@ -17,8 +17,8 @@
         "height": 42
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -233,8 +233,8 @@
         "height": 50
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -424,8 +424,8 @@
         "height": 28
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -620,8 +620,8 @@
         "height": 24
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -755,8 +755,8 @@
         "height": 22
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -914,8 +914,8 @@
         "height": 26
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -1085,8 +1085,8 @@
         "height": 30
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -1220,8 +1220,8 @@
         "height": 24
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -1380,8 +1380,8 @@
         "height": 34
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -1545,8 +1545,8 @@
         "height": 28
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -1680,8 +1680,8 @@
         "height": 28
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -1816,8 +1816,8 @@
         "height": 28
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -1951,8 +1951,8 @@
         "height": 24
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -2110,8 +2110,8 @@
         "height": 22
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -2269,8 +2269,8 @@
         "height": 26
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -2404,8 +2404,8 @@
         "height": 24
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -2564,8 +2564,8 @@
         "height": 18
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -2747,8 +2747,8 @@
         "height": 17
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -2884,8 +2884,8 @@
         "height": 48
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -3037,8 +3037,8 @@
         "height": 22
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -3191,8 +3191,8 @@
         "height": 40
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -3393,8 +3393,8 @@
         "height": 24
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -3528,8 +3528,8 @@
         "height": 26
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -3688,8 +3688,8 @@
         "height": 40
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -3885,8 +3885,8 @@
         "height": 48
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -4021,8 +4021,8 @@
         "height": 30
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -4156,8 +4156,8 @@
         "height": 25
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -4291,8 +4291,8 @@
         "height": 34
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -4427,8 +4427,8 @@
         "height": 30
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -4564,8 +4564,8 @@
         "height": 30
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -4736,8 +4736,8 @@
         "height": 22
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -4895,8 +4895,8 @@
         "height": 44
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -5079,8 +5079,8 @@
         "height": 40
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -5238,8 +5238,8 @@
         "height": 26
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -5374,8 +5374,8 @@
         "height": 48
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -5557,8 +5557,8 @@
         "height": 22
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -5718,7 +5718,7 @@
       },
       "runtime": {
         "powershell": "5.1+",
-        "dotnet": "8.0+"
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -5873,8 +5873,8 @@
         "height": 40
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -6062,8 +6062,8 @@
         "height": 24
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -6198,8 +6198,8 @@
         "height": 8
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -6307,8 +6307,8 @@
         "height": 24
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [
@@ -6442,8 +6442,8 @@
         "height": 28
       },
       "runtime": {
-        "powershell": "7.4+",
-        "dotnet": "8.0+"
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
       },
       "addons": [],
       "makeItYours": [

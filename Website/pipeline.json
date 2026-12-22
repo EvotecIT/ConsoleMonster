@@ -85,7 +85,7 @@
       "id": "api-build-consolemonster",
       "project": "../ConsoleMonster/ConsoleMonster.csproj",
       "configuration": "Release",
-      "framework": "net8.0"
+      "framework": "net10.0"
     },
     {
       "task": "dotnet-build",
@@ -93,7 +93,7 @@
       "dependsOn": ["api-build-consolemonster"],
       "project": "../ConsoleMonster.Markdown/ConsoleMonster.Markdown.csproj",
       "configuration": "Release",
-      "framework": "net8.0"
+      "framework": "net10.0"
     },
     {
       "task": "dotnet-build",
@@ -101,7 +101,7 @@
       "dependsOn": ["api-build-consolemonster"],
       "project": "../ConsoleMonster.Graphics/ConsoleMonster.Graphics.csproj",
       "configuration": "Release",
-      "framework": "net8.0"
+      "framework": "net10.0"
     },
     {
       "task": "dotnet-build",
@@ -109,7 +109,7 @@
       "dependsOn": ["api-build-consolemonster"],
       "project": "../ConsoleMonster.Hosting/ConsoleMonster.Hosting.csproj",
       "configuration": "Release",
-      "framework": "net8.0"
+      "framework": "net10.0"
     },
     {
       "task": "dotnet-build",
@@ -117,7 +117,7 @@
       "dependsOn": ["api-build-consolemonster"],
       "project": "../ConsoleMonster.Extensions.Logging/ConsoleMonster.Extensions.Logging.csproj",
       "configuration": "Release",
-      "framework": "net8.0"
+      "framework": "net10.0"
     },
     {
       "task": "dotnet-build",
@@ -125,7 +125,7 @@
       "dependsOn": ["api-build-consolemonster"],
       "project": "../ConsoleMonster.Extensions.Serilog/ConsoleMonster.Extensions.Serilog.csproj",
       "configuration": "Release",
-      "framework": "net8.0"
+      "framework": "net10.0"
     },
     {
       "task": "dotnet-build",
@@ -133,15 +133,15 @@
       "dependsOn": ["api-build-consolemonster"],
       "project": "../ConsoleMonster.Extensions.NLog/ConsoleMonster.Extensions.NLog.csproj",
       "configuration": "Release",
-      "framework": "net8.0"
+      "framework": "net10.0"
     },
     {
       "task": "apidocs",
       "id": "build-apidocs",
       "dependsOn": ["build-site", "api-chrome", "api-build-consolemonster", "api-build-markdown", "api-build-graphics", "api-build-hosting", "api-build-extensions-logging", "api-build-extensions-serilog", "api-build-extensions-nlog"],
       "config": "./site.json",
-      "assemblies": ["../ConsoleMonster/bin/Release/net8.0/ConsoleMonster.dll", "../ConsoleMonster.Markdown/bin/Release/net8.0/ConsoleMonster.Markdown.dll", "../ConsoleMonster.Graphics/bin/Release/net8.0/ConsoleMonster.Graphics.dll", "../ConsoleMonster.Hosting/bin/Release/net8.0/ConsoleMonster.Hosting.dll", "../ConsoleMonster.Extensions.Logging/bin/Release/net8.0/ConsoleMonster.Extensions.Logging.dll", "../ConsoleMonster.Extensions.Serilog/bin/Release/net8.0/ConsoleMonster.Extensions.Serilog.dll", "../ConsoleMonster.Extensions.NLog/bin/Release/net8.0/ConsoleMonster.Extensions.NLog.dll"],
-      "xmls": ["../ConsoleMonster/bin/Release/net8.0/ConsoleMonster.xml", "../ConsoleMonster.Markdown/bin/Release/net8.0/ConsoleMonster.Markdown.xml", "../ConsoleMonster.Graphics/bin/Release/net8.0/ConsoleMonster.Graphics.xml", "../ConsoleMonster.Hosting/bin/Release/net8.0/ConsoleMonster.Hosting.xml", "../ConsoleMonster.Extensions.Logging/bin/Release/net8.0/ConsoleMonster.Extensions.Logging.xml", "../ConsoleMonster.Extensions.Serilog/bin/Release/net8.0/ConsoleMonster.Extensions.Serilog.xml", "../ConsoleMonster.Extensions.NLog/bin/Release/net8.0/ConsoleMonster.Extensions.NLog.xml"],
+      "assemblies": ["../ConsoleMonster/bin/Release/net10.0/ConsoleMonster.dll", "../ConsoleMonster.Markdown/bin/Release/net10.0/ConsoleMonster.Markdown.dll", "../ConsoleMonster.Graphics/bin/Release/net10.0/ConsoleMonster.Graphics.dll", "../ConsoleMonster.Hosting/bin/Release/net10.0/ConsoleMonster.Hosting.dll", "../ConsoleMonster.Extensions.Logging/bin/Release/net10.0/ConsoleMonster.Extensions.Logging.dll", "../ConsoleMonster.Extensions.Serilog/bin/Release/net10.0/ConsoleMonster.Extensions.Serilog.dll", "../ConsoleMonster.Extensions.NLog/bin/Release/net10.0/ConsoleMonster.Extensions.NLog.dll"],
+      "xmls": ["../ConsoleMonster/bin/Release/net10.0/ConsoleMonster.xml", "../ConsoleMonster.Markdown/bin/Release/net10.0/ConsoleMonster.Markdown.xml", "../ConsoleMonster.Graphics/bin/Release/net10.0/ConsoleMonster.Graphics.xml", "../ConsoleMonster.Hosting/bin/Release/net10.0/ConsoleMonster.Hosting.xml", "../ConsoleMonster.Extensions.Logging/bin/Release/net10.0/ConsoleMonster.Extensions.Logging.xml", "../ConsoleMonster.Extensions.Serilog/bin/Release/net10.0/ConsoleMonster.Extensions.Serilog.xml", "../ConsoleMonster.Extensions.NLog/bin/Release/net10.0/ConsoleMonster.Extensions.NLog.xml"],
       "out": "./_site/api",
       "title": "ConsoleMonster .NET API reference",
       "baseUrl": "/api",
@@ -201,14 +201,14 @@
       "name": "ConsoleMonster",
       "packageId": "ConsoleMonster",
       "project": "../ConsoleMonster/ConsoleMonster.csproj",
-      "overview": "ConsoleMonster draws tables, trees, panels, charts and live dashboards for .NET and PowerShell 5.1 and 7. Its core has no package dependencies; the optional Markdown add-on owns Markdown display and export through OfficeIMO.Markdown, and Graphics uses ChartForgeX for image and animation exports.",
+      "overview": "ConsoleMonster draws tables, trees, panels, charts and live dashboards for .NET, Windows PowerShell 5.1 and PowerShell 7.6 or later. Its core has no package dependencies; the optional Markdown add-on owns Markdown display and export through OfficeIMO.Markdown, and Graphics uses ChartForgeX for image and animation exports.",
       "packageFiles": ["../ConsoleMonster/ConsoleMonster.csproj", "../ConsoleMonster.Markdown/ConsoleMonster.Markdown.csproj", "../ConsoleMonster.Graphics/ConsoleMonster.Graphics.csproj", "../Module/ConsoleMonster.psd1"],
       "apiIndexes": ["./_site/api/index.json", "./_site/powershell/commands/index.json"],
       "discovery": "./config/llms-discovery.md",
       "apiLevel": "summary",
       "apiMaxTypes": 1000,
       "license": "MIT",
-      "targets": ".NET Framework 4.7.2, .NET Standard 2.0, .NET 8 and .NET 10; Windows PowerShell 5.1 and PowerShell 7"
+      "targets": ".NET Framework 4.7.2, .NET Standard 2.0 and .NET 10; Windows PowerShell 5.1 and PowerShell 7.6 or later"
     },
     {
       "task": "sitemap",

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
-        <TargetFramework>net8.0</TargetFramework>
+        <TargetFramework>net10.0</TargetFramework>
         <AssemblyName>ConsoleMonster.CLI</AssemblyName>
         <Description>Terminal applications, file operations and shell integration for cmon.</Description>
         <IsPackable>false</IsPackable>

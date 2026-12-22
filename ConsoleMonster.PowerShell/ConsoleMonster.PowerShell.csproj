@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
-        <TargetFrameworks>net472;net8.0</TargetFrameworks>
+        <TargetFrameworks>net472;net10.0</TargetFrameworks>
         <Title>ConsoleMonster PowerShell Module</Title>
-        <Description>Thin PowerShell cmdlets over the ConsoleMonster library: print-once tables, trees, panels and charts, and live dashboards with captured PowerShell streams. Windows PowerShell 5.1 and PowerShell 7.</Description>
+        <Description>Thin PowerShell cmdlets over the ConsoleMonster library: print-once tables, trees, panels and charts, and live dashboards with captured PowerShell streams. Windows PowerShell 5.1 and PowerShell 7.6 or later.</Description>
         <AssemblyName>ConsoleMonster.PowerShell</AssemblyName>
         <AssemblyTitle>ConsoleMonster PowerShell Module</AssemblyTitle>
         <VersionPrefix>3.2.2</VersionPrefix>

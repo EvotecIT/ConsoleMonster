@@ -12,7 +12,7 @@ summary: "A console app with a menu, logging, the dashboard and native AOT."
 
 `dotnet new consolemonster` creates a console app with a menu, a status report, logging, the hosting dashboard and native AOT publishing, ready to change into your own tool.
 
-1. Install the template (it needs the .NET 8 SDK or later):
+1. Install the template (it needs the .NET 10 SDK or later):
 
    ```terminal
    dotnet new install ConsoleMonster.Templates
@@ -38,7 +38,7 @@ The recording runs the template's own `Program.cs`, built against the ConsoleMon
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--Framework` | `net8.0` | `net8.0` or `net10.0`. |
+| `--Framework` | `net10.0` | The target framework (`net10.0`). |
 | `--ConsoleMonsterVersion` | `{{< cm-fact key="template" >}}` | The ConsoleMonster package version; the template follows each release. |
 | `--NoAot` | `false` | Leaves native AOT publishing off. |
 

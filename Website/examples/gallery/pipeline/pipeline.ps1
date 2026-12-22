@@ -21,21 +21,21 @@ $steps = @(
     [pscustomobject] @{ Phase = 'Build'; Key = 'core-fx'; Label = 'Compile Orion (net472)'
         Seconds = 1.5; Result = 'Pass'
         Output = @('Orion -> bin\Release\net472\Orion.dll') }
-    [pscustomobject] @{ Phase = 'Build'; Key = 'core-net'; Label = 'Compile Orion (net8.0)'
+    [pscustomobject] @{ Phase = 'Build'; Key = 'core-net'; Label = 'Compile Orion (net10.0)'
         Seconds = 1.4; Result = 'Pass'
-        Output = @('Orion -> bin\Release\net8.0\Orion.dll') }
+        Output = @('Orion -> bin\Release\net10.0\Orion.dll') }
     [pscustomobject] @{ Phase = 'Build'; Key = 'ps'; Label = 'Compile Orion.PowerShell'
         Seconds = 1.9; Result = 'Pass'
         Output = @('Orion.PowerShell -> bin\Release\net472\Orion.PowerShell.dll',
-            'Orion.PowerShell -> bin\Release\net8.0\Orion.PowerShell.dll') }
-    [pscustomobject] @{ Phase = 'Test'; Key = 'xunit'; Label = 'Run xUnit tests (net472, net8.0)'
+            'Orion.PowerShell -> bin\Release\net10.0\Orion.PowerShell.dll') }
+    [pscustomobject] @{ Phase = 'Test'; Key = 'xunit'; Label = 'Run xUnit tests (net472, net10.0)'
         Seconds = 3.2; Result = 'Pass'
         Output = @('Passed!  - Failed: 0, Passed: 286, Skipped: 0 - Orion.Tests.dll (net472)',
-            'Passed!  - Failed: 0, Passed: 286, Skipped: 0 - Orion.Tests.dll (net8.0)') }
+            'Passed!  - Failed: 0, Passed: 286, Skipped: 0 - Orion.Tests.dll (net10.0)') }
     [pscustomobject] @{ Phase = 'Test'; Key = 'compatibility'; Label = 'Run compatibility tests'
         Seconds = 2.4; Result = 'Pass'
         Output = @('Tests completed in 2.1s', 'Tests Passed: 41, Failed: 0, Skipped: 0') }
-    [pscustomobject] @{ Phase = 'Test'; Key = 'pester7'; Label = 'Run Pester tests (PowerShell 7.5)'
+    [pscustomobject] @{ Phase = 'Test'; Key = 'pester7'; Label = 'Run Pester tests (PowerShell 7.6)'
         Seconds = 2.1; Result = 'Warn'
         Output = @('Tests completed in 1.8s',
             'Tests Passed: 40, Failed: 0, Skipped: 1 (requires conhost)') }
@@ -59,7 +59,7 @@ $steps = @(
         Seconds = 0.3; Result = 'Skip'; Output = @('RunMode is Build; publishing is disabled') }
 )
 $phaseNames = 'Prepare', 'Restore', 'Build', 'Test', 'Docs', 'Sign', 'Package', 'Publish'
-$compilerNames = 'netstandard2.0', 'net472', 'net8.0', 'PowerShell'
+$compilerNames = 'netstandard2.0', 'net472', 'net10.0', 'PowerShell'
 $culture = [cultureinfo]::InvariantCulture
 $completed = 0
 function Format-PipelinePath {
@@ -136,7 +136,7 @@ $dashboard = New-ConsoleDashboard @dashboardParameters -Content {
             New-ConsoleKeyValue -WidgetId module -Markup -InputObject ([ordered]@{
                     Module = '[bold]Orion[/]'
                     Version = '0.0.4 [muted]→[/] [bold]2.0.0[/]'
-                    Frameworks = 'netstandard2.0 · net472 · net8.0'
+                    Frameworks = 'netstandard2.0 · net472 · net10.0'
                     PowerShell = '5.1 Desktop · 7.x Core'
                     'Run mode' = 'Build'
                     Elapsed = if ($completed) {

@@ -651,7 +651,7 @@ namespace SiteFrames.Pages {
                         site.Written.Add(Path.GetRelativePath(site.Website, projectDownload).Replace('\\', '/'));
                         entry["hostProject"] = "/examples/HostExample.csproj";
                         entry["hostBuild"] = "Import-Module ConsoleMonster\n$moduleBinary = Split-Path (Get-Command Show-Console).DLL\ndotnet build ./HostExample.csproj -c Release \"-p:ConsoleMonsterModuleDirectory=$moduleBinary\"";
-                        entry["hostRun"] = "Import-Module ./bin/Release/net8.0/HostExample.dll\n" + CSharpRunner.HostCommand(program);
+                        entry["hostRun"] = "Import-Module ./bin/Release/net10.0/HostExample.dll\n" + CSharpRunner.HostCommand(program);
                         entry["csharpFile"] = Path.GetFileName(program);
                         entry["csharpFluentFile"] = Path.GetFileName(program);
                         entry["csharpNote"] = "This is a compiled PowerShell cmdlet class. Reference the installed module’s ConsoleMonster and ConsoleMonster.PowerShell assemblies in a PowerShell module project; ProcessRecord runs on the owning pipeline thread. Download the project beside the source file and build/run it from PowerShell 7.";

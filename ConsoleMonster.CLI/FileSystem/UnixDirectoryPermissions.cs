@@ -39,18 +39,6 @@ namespace ConsoleMonster.FileSystem {
             } catch (EntryPointNotFoundException error) { throw new IOException("Cannot verify private trash ownership on this system.", error); }
         }
 
-        internal static uint Mode(string path) {
-            if (!TryDirectoryStatus(path, out DirectoryStatus status)) { throw new IOException("Cannot verify directory permissions for '" + path + "'."); }
-            return (uint)(status.Mode & 0xFFF);
-        }
-
-        internal static void SetMode(string path, uint mode) {
-            if (ChangeMode(path, mode) != 0) { throw new IOException("Cannot preserve directory permissions for '" + path + "'."); }
-        }
-
-        [DllImport("libc", EntryPoint = "chmod", SetLastError = true)]
-        private static extern int ChangeMode(string path, uint mode);
-
         [StructLayout(LayoutKind.Explicit, Size = 256)]
         private struct DirectoryStatus {
             [FieldOffset(0)] internal uint Mask;

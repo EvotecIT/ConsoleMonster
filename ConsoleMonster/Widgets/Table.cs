@@ -260,7 +260,7 @@ namespace ConsoleMonster.Widgets {
         /// <param name="items">The items.</param>
         /// <returns>The table.</returns>
         public static Table<T> For<
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
             [System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties)]
 #endif
             T>(IEnumerable<T> items) => new Table<T>(items);

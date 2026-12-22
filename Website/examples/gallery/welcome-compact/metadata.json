@@ -14,8 +14,8 @@
     "height": 8
   },
   "runtime": {
-    "powershell": "7.4+",
-    "dotnet": "8.0+"
+    "powershell": "7.6+",
+    "dotnet": "10.0+"
   },
   "addons": [],
   "makeItYours": [

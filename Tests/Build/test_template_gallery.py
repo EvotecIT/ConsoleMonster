@@ -202,7 +202,7 @@ class TemplateGalleryTests(unittest.TestCase):
                          normalized(expected.replace(b"ConsoleMonsterApp", project.stem.encode())))
         tree = ET.parse(project)
         self.assertEqual(tree.findtext(".//PublishAot"), "true")
-        self.assertEqual(tree.findtext(".//TargetFramework"), "net8.0")
+        self.assertEqual(tree.findtext(".//TargetFramework"), "net10.0")
         self.assertEqual([r.attrib["Include"] for r in tree.findall(".//PackageReference")],
                          ["ConsoleMonster", "ConsoleMonster.Extensions.Logging",
                           "ConsoleMonster.Hosting", "Microsoft.Extensions.Hosting"])

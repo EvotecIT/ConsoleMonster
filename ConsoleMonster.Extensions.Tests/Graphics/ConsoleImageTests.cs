@@ -81,12 +81,12 @@ namespace ConsoleMonster.Extensions.Tests.Graphics {
                 using (FileStream file = File.OpenWrite(path)) {
                     file.SetLength(new RasterDecodeOptions().MaximumEncodedBytes + 1L);
                 }
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
                 long allocated = GC.GetAllocatedBytesForCurrentThread();
 #endif
                 InvalidDataException error = Assert.Throws<InvalidDataException>(() => ConsoleImage.FromFile(path));
                 Assert.Contains("byte limit", error.Message);
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
                 Assert.True(GC.GetAllocatedBytesForCurrentThread() - allocated < 1024 * 1024,
                     "An oversized file must be rejected before its contents are allocated.");
 #endif

@@ -205,7 +205,7 @@ namespace ConsoleMonster.Interactive {
 
         private IEnumerable<InspectMember> Members(IMemberSource source, object value, int limit) {
             if (source is DictionaryMemberSource dictionary) { return dictionary.GetMembers(value, limit, _options); }
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
             if (source is Values.JsonNodeMemberSource json) { return json.GetMembers(value, true); }
 #endif
             return source.GetMembers(value);
@@ -252,7 +252,7 @@ namespace ConsoleMonster.Interactive {
                     _prepared = true;
                     try {
                         object? value = ObjectInspector.UnwrapValue(Value, _options);
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
                         _preparedValue = value is System.Text.Json.Nodes.JsonArray ? value : Values.ValueShaper.Prepare(value);
 #else
                         _preparedValue = Values.ValueShaper.Prepare(value);

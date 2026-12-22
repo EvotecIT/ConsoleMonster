@@ -5,7 +5,7 @@ using System.Dynamic;
 using System.Linq;
 using ConsoleMonster.Data;
 using Xunit;
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
 using System.Text.Json;
 #endif
 
@@ -278,7 +278,7 @@ namespace ConsoleMonster.Tests.Data {
             Assert.True(ColumnInference.IsScalar(new byte[] { 1, 2 }));
         }
 
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
         [Fact]
         public void Inspect_JsonElementObjectArrayAndPrimitives_MapsBuiltInShapes() {
             using JsonDocument document = JsonDocument.Parse(
