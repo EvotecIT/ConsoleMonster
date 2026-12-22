@@ -31,7 +31,7 @@ Get-ItemProperty $key
 # Environment variables are masked the same way (both are the example's own and removed at the end)
 $env:CMEXAMPLE_API_KEY = 'example0only0not0a0real0key0aZ9xQ2mB7nR4tW8yK3pL6'
 $env:CMEXAMPLE_REGION = 'westeurope'
-Get-ChildItem Env:CMEXAMPLE_*
+Get-ChildItem Env:CMEXAMPLE_* | Sort-Object Name
 
 Remove-Item -Path $key -Recurse
 Remove-Item -Path Env:CMEXAMPLE_API_KEY, Env:CMEXAMPLE_REGION

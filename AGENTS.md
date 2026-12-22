@@ -48,8 +48,10 @@ Invoke-Pester -Path ./Module/Tests                    # after building ConsoleMo
 - Run Pester in both Windows PowerShell 5.1 and PowerShell 7.6 or later. CI pins Pester
   6.1.0. The source module loads development binaries from
   `ConsoleMonster.PowerShell/bin`.
-- Release only: `./Module/Build/Build-Module.ps1 -RunMode Publish` signs and
-  publishes NuGet, PowerShell Gallery and GitHub in that order.
+- Release only: `./Build/Prepare-Release.ps1` commits the version, changelog
+  section and rendered site; push that commit, then
+  `./Module/Build/Build-Module.ps1 -RunMode Publish` signs and publishes NuGet,
+  PowerShell Gallery and GitHub in that order and tags the same commit.
 
 ## Generated files
 
@@ -64,8 +66,8 @@ Invoke-Pester -Path ./Module/Tests                    # after building ConsoleMo
   (`capture`, `render`, `readme`). Never hand-edit them; see `Website/AGENTS.md`.
 - The site's versions, counts and target frameworks come from the manifest, the
   project files and the gallery (`Website/data/facts.json`), and its release notes
-  from `CHANGELOG.MD`. The release build moves `### Unreleased` into the new
-  version's section (`Build/Update-Changelog.ps1`); `Website/build/Update-SiteCaptures.ps1`
+  from `CHANGELOG.MD`. `Build/Prepare-Release.ps1` moves `### Unreleased` into
+  the new version's section; `Website/build/Update-SiteCaptures.ps1`
   regenerates every capture.
 - Golden files: set `CONSOLEMONSTER_UPDATE_GOLDEN=1` to rewrite them after an
   intended change, then review the diff.

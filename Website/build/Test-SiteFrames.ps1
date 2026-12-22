@@ -10,13 +10,13 @@ try {
     if ($RequireCurrentCaptures) { $env:SITEFRAMES_REQUIRE_CURRENT_CAPTURES = '1' }
     dotnet run --project Website/tools/SiteFrames -c Release -- render Website
     if ($LASTEXITCODE -ne 0) { throw 'SiteFrames rendering failed.' }
-    # Captures older than the current release are a warning on ordinary runs; the release refresh replaces them.
+    # Captures older than the current release are expected while they still look the same; the captures workflow compares them.
     $staleReport = Join-Path $PSScriptRoot '../_reports/stale-captures.json'
     if (Test-Path -LiteralPath $staleReport) {
         $stale = Get-Content -LiteralPath $staleReport -Raw | ConvertFrom-Json
         if (@($stale.stale).Count -gt 0) {
-            $message = "$(@($stale.stale).Count) captures were made before ConsoleMonster $($stale.release); run Website/build/Update-SiteCaptures.ps1 or the Website captures workflow."
-            if ($env:GITHUB_ACTIONS -eq 'true') { Write-Host "::warning title=Stale site captures::$message" } else { Write-Warning $message }
+            $message = "$(@($stale.stale).Count) captures were made before ConsoleMonster $($stale.release); the Website captures workflow proposes the ones that look different now."
+            if ($env:GITHUB_ACTIONS -eq 'true') { Write-Host "::notice title=Older site captures::$message" } else { Write-Host $message }
         }
     }
     # Every gallery initializer and fluent program compiles on its own, and fluent ones build UI through Ui and content builders.
