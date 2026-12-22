@@ -14,6 +14,7 @@ import time
 def start(command, result, scenario):
     master, slave = pty.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
+    before = termios.tcgetattr(slave)
     pid = os.fork()
     if pid == 0:
         os.close(master)
@@ -27,7 +28,7 @@ def start(command, result, scenario):
         for key in ("CI", "GITHUB_ACTIONS", "TF_BUILD", "CONSOLEMONSTER_INPUT", "CONSOLEMONSTER_SNAPSHOT", "NO_COLOR"):
             env.pop(key, None)
         os.execvpe(command[0], command + ["unix-lifetime", scenario, result], env)
-    return pid, master, slave
+    return pid, master, slave, before
 
 
 def drain(master, output, until, seconds, what):
@@ -69,10 +70,9 @@ def last_is(output, wanted, unwanted):
 
 def signalled(command, result, scenario, number):
     name = "%s after %s" % (scenario, signal.Signals(number).name)
-    pid, master, slave = start(command, result, scenario)
+    pid, master, slave, before = start(command, result, scenario)
     state, exited = reaper(pid)
     output = bytearray()
-    before = termios.tcgetattr(slave)
     try:
         drain(master, output, lambda: b"PROBE_READY" in output, 30, name + ": the view never opened")
         if scenario in ("app", "prompt"):
@@ -94,7 +94,7 @@ def signalled(command, result, scenario, number):
 
 
 def answers(command, result, typed, expected, what):
-    pid, master, slave = start(command, result, "answers")
+    pid, master, slave, _ = start(command, result, "answers")
     state, exited = reaper(pid)
     output = bytearray()
     try:

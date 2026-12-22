@@ -19,7 +19,10 @@ namespace ConsoleMonster.Input {
         private VtInputDecoder _decoder = new VtInputDecoder { IgnoreBackgroundReplies = true };
         private readonly Stopwatch _quiet = new Stopwatch();
         private readonly TerminalGuard _guard;
+        // Held while the mode changes, so a signal waits for a change in progress instead of ending the process halfway.
+        private readonly object _modeGate = new object();
         private volatile bool _active;
+        private bool _ending;
         // Set when more input was already waiting behind a carriage return: a line feed there belongs to the same pasted
         // line ending. It outlives a prompt that ended on that carriage return.
         private static bool _returnPending;
@@ -31,7 +34,9 @@ namespace ConsoleMonster.Input {
             _descriptor = descriptor;
             _saved = saved;
             // A signal that ends the process during a prompt must not leave the shell in raw mode.
-            _guard = new TerminalGuard(RestoreMode, false);
+            _guard = new TerminalGuard(() => {
+                lock (_modeGate) { _ending = true; RestoreMode(); }
+            }, false);
         }
 
         internal static UnixKeyInput? TryOpen() {
@@ -145,19 +150,26 @@ namespace ConsoleMonster.Input {
                 int outputSize = outputOffset;
                 for (int i = 0; i < outputSize; i++) { Marshal.WriteByte(raw, outputOffset + i, attributes[outputOffset + i]); }
                 // TCSAFLUSH is 2 on both supported ABIs: resume discards input typed while work owned the console.
-                if (UnixInputNative.SetAttributes(_descriptor, discardInput ? 2 : 0, raw) != 0) { throw new InputClosedException(ClosedMessage()); }
-                if (!_active) { BracketPastes(true); }
-                _active = true;
+                lock (_modeGate) {
+                    // The process is ending and the terminal is already restored; a prompt that is still waiting must not undo that.
+                    if (_ending) { return; }
+                    if (UnixInputNative.SetAttributes(_descriptor, discardInput ? 2 : 0, raw) != 0) { throw new InputClosedException(ClosedMessage()); }
+                    if (!_active) { BracketPastes(true); }
+                    _active = true;
+                }
             } finally { Marshal.FreeHGlobal(raw); }
         }
 
         private static string ClosedMessage() => Localization.LabelText.Get("Input.Closed");
 
         private void RestoreMode() {
-            if (!_active) { return; }
-            _active = false;
-            BracketPastes(false);
-            Restore();
+            lock (_modeGate) {
+                if (!_active) { return; }
+                try {
+                    BracketPastes(false);
+                    Restore();
+                } finally { _active = false; }
+            }
         }
 
         // With bracketed paste the terminal marks where a paste starts and ends, so a pasted line break is text and does not
