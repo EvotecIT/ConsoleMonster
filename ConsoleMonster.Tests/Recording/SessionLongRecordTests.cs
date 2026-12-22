@@ -115,6 +115,25 @@ namespace ConsoleMonster.Tests.Sessions {
             Assert.Equal(prefix + "[REDACTED]; visible\n", Output(options.RecordingPath!));
         }
 
+        // The value is complete and the commit point falls inside it, so what identifies it must stay for the next pass.
+        [Theory]
+        [InlineData(" tool --password ", " ", " ")]
+        [InlineData(" tool --password a` ", " --verbose\n", "\n")]
+        [InlineData(" tool --password a\\ ", " --verbose\n", "\n")]
+        [InlineData(" tool --password [", "] ", " ")]
+        [InlineData(" tool --password $(printf $(printf 'a ", "') b) --verbose\n", "\n")]
+        [InlineData(" https://user:", "@host/x ", "@host/x ")]
+        [InlineData("\u001b[2J--password ", " ", " ")]
+        public void BuiltInSecret_StaysRecognizableWhenTheCommitPointFallsInsideIt(string before, string after, string kept) {
+            SessionRecordingOptions options = Options();
+            string secret = new string('q', 80);
+            string text = new string('x', 65536 - before.Length - secret.Length - after.Length) + before + secret + after;
+            using (SessionCastWriter writer = new SessionCastWriter(options, "test")) { writer.Append(text); writer.Append("safe\n"); }
+            string output = Output(options.RecordingPath!);
+            Assert.DoesNotContain("qq", output);
+            Assert.EndsWith("[REDACTED]" + kept + "safe\n", output);
+        }
+
         [Fact]
         public void LiveCastReader_DoesNotPermitAnotherWriterOnWindows() {
             if (!System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows)) { return; }

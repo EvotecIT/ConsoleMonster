@@ -194,7 +194,7 @@ namespace ConsoleMonster.Values {
                             case System.Text.Json.JsonValueKind.String:
                                 return element.GetString();
                             case System.Text.Json.JsonValueKind.Number:
-                                return element.TryGetInt64(out long integer) ? integer : (object)element.GetDouble();
+                                return ConsoleMonster.Data.JsonNumber.ValueOf(element);
                             case System.Text.Json.JsonValueKind.True:
                                 return true;
                             case System.Text.Json.JsonValueKind.False:

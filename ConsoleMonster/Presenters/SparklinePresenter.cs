@@ -30,7 +30,7 @@ namespace ConsoleMonster.Presenters {
                 return new PresentedValue(StyledLine.Empty) { IsEmpty = true };
             }
             double last = series[series.Count - 1];
-            StyledLine line = StyledLine.From(last.ToString("#,0.##", context.Culture), context.Render.Style(ThemeToken.Muted));
+            StyledLine line = StyledLine.From(PresenterValues.FormatAutomatic(last, last, "#,0.##", context.Culture), context.Render.Style(ThemeToken.Muted));
             return new PresentedValue(line) { Visual = CellVisualKind.Sparkline, Series = series, VisualWidth = Width, Number = last };
         }
     }

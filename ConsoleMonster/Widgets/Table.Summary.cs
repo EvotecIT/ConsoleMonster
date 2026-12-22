@@ -229,10 +229,22 @@ namespace ConsoleMonster.Widgets {
             return new StyledLine(spans);
         }
 
+        private static decimal? TryAdd(decimal sum, decimal value) {
+            try {
+                return sum + value;
+            } catch (OverflowException) {
+                return null;
+            }
+        }
+
         private object? AggregateOf(TableColumn column, int c, List<int> rows) {
             int count = 0;
             int numbers = 0;
             bool allSpans = true;
+            // Integers and decimals add up exactly; a fraction held as a double, or a sum past decimal, falls back to doubles.
+            decimal? exactSum = 0;
+            decimal exactMin = decimal.MaxValue;
+            decimal exactMax = decimal.MinValue;
             double sum = 0;
             double min = double.MaxValue;
             double max = double.MinValue;
@@ -251,6 +263,13 @@ namespace ConsoleMonster.Widgets {
                 sum += number;
                 min = Math.Min(min, number);
                 max = Math.Max(max, number);
+                if (exactSum.HasValue && PresenterValues.TryGetExact(value, out decimal exact)) {
+                    exactMin = Math.Min(exactMin, exact);
+                    exactMax = Math.Max(exactMax, exact);
+                    exactSum = TryAdd(exactSum.Value, exact);
+                } else {
+                    exactSum = null;
+                }
             }
             ColumnAggregate aggregate = EffectiveAggregate(column);
             if (aggregate == ColumnAggregate.Count) {
@@ -258,6 +277,26 @@ namespace ConsoleMonster.Widgets {
             }
             if (numbers == 0) {
                 return null;
+            }
+            if (exactSum.HasValue) {
+                decimal exact;
+                switch (aggregate) {
+                    case ColumnAggregate.Average:
+                        exact = exactSum.Value / numbers;
+                        // A decimal stops at 28 places, so a very small average loses digits or becomes zero there.
+                        if (Math.Abs(exact) < (decimal)PresenterValues.SmallestExact && exact * numbers != exactSum.Value) { return (double)exactSum.Value / numbers; }
+                        break;
+                    case ColumnAggregate.Min:
+                        exact = exactMin;
+                        break;
+                    case ColumnAggregate.Max:
+                        exact = exactMax;
+                        break;
+                    default:
+                        exact = exactSum.Value;
+                        break;
+                }
+                return decimal.Truncate(exact) == exact && Math.Abs(exact) <= long.MaxValue ? (object)(long)exact : exact;
             }
             double result;
             switch (aggregate) {

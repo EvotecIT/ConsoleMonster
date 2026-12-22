@@ -22,5 +22,7 @@ namespace ConsoleMonster.PowerShell {
         public object[] ArgumentList { get; set; } = Array.Empty<object>();
         /// <summary>Modules loaded in the operation's runspace.</summary>
         public string[] ImportModule { get; set; } = Array.Empty<string>();
+        // The folder the cmdlet was called in; .NET hosts leave it out and get the runspace's own default.
+        internal RunspaceLocation? Location { get; set; }
     }
 }

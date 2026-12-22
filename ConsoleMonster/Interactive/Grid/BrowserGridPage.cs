@@ -220,7 +220,7 @@ namespace ConsoleMonster.Interactive {
             object? x = a.Value, y = b.Value;
             bool emptyX = PresenterValues.IsEmpty(x), emptyY = PresenterValues.IsEmpty(y);
             if (emptyX || emptyY) { return emptyX == emptyY ? 0 : emptyX ? 1 : -1; }
-            if (!(x is string) && !(y is string) && PresenterValues.TryGetNumber(x, out double dx) && PresenterValues.TryGetNumber(y, out double dy)) { return dx.CompareTo(dy); }
+            if (!(x is string) && !(y is string) && PresenterValues.TryCompareNumbers(x, y, out int order)) { return order; }
             if (!(x is string) && x is IComparable comparable && y != null && x.GetType() == y.GetType()) { return comparable.CompareTo(y); }
             return string.Compare(a.Search, b.Search, StringComparison.OrdinalIgnoreCase);
         }

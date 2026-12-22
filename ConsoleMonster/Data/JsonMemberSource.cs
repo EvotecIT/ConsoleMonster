@@ -36,9 +36,7 @@ namespace ConsoleMonster.Data {
                 case JsonValueKind.String:
                     return element.GetString();
                 case JsonValueKind.Number:
-                    if (element.TryGetInt64(out long integer))
-                        return integer;
-                    return element.GetDouble();
+                    return JsonNumber.ValueOf(element);
                 case JsonValueKind.True:
                     return true;
                 case JsonValueKind.False:

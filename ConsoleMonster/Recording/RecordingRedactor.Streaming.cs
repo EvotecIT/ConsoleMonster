@@ -7,7 +7,7 @@ namespace ConsoleMonster.Sessions {
         // Context-sensitive or unbounded regexes require complete records; never guess their overlap.
         internal const int MaximumPatternWidth = 8192;
         internal bool RequiresCompleteRecord { get; private set; }
-        private int _overlap = 32; // More than the longest built-in key/prefix, including its word boundary.
+        private int _overlap = 64; // More than the longest built-in key/prefix, including its word boundary.
 
         private void ConfigureStreaming(string pattern) {
             if (pattern == null) { throw new ArgumentNullException(nameof(pattern)); }
@@ -17,7 +17,9 @@ namespace ConsoleMonster.Sessions {
         }
 
         /// <summary>Keeps visible and raw pattern lookahead, incomplete controls and unfinished built-in credentials.</summary>
-        internal int PrefixLength(string text, IReadOnlyList<bool>? rowChanges = null) {
+        internal int PrefixLength(string text, IReadOnlyList<bool>? rowChanges = null) => TwiceIfInterrupted(() => SafePrefix(text, rowChanges));
+
+        private int SafePrefix(string text, IReadOnlyList<bool>? rowChanges) {
             int boundary = text.Length;
             foreach (TerminalInterpretation interpretation in Interpretations) {
                 boundary = Math.Min(boundary, ProjectionPrefixLength(text, interpretation, rowChanges));

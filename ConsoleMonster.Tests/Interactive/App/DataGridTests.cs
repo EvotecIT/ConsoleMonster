@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -44,6 +45,33 @@ namespace ConsoleMonster.Tests.Interactive.App {
             grid.Sort(0); Assert.Same(replacement, grid.CurrentRow.Item);
             grid.SetRows(new[] { new GridRow("C", "c") { Id = "c" } });
             Assert.Empty(grid.Marks); Assert.Equal("C", Assert.Single(grid.Selection));
+        }
+
+        [Fact]
+        public void NumericSortOrdersIntegersBeyondDoublePrecision() {
+            long[] ids = { 9007199254740993L, 9007199254740992L, 9007199254740991L };
+            Grid listing = new Grid("Ids"); listing.Column("Id");
+            foreach (long id in ids) { listing.Row(new GridRow(id, id)); }
+            using var grid = new DataGrid("Rows", listing);
+            grid.Sort(0); grid.Move(-10);
+            Assert.Equal(ids[2], grid.CurrentRow!.Item);
+            grid.Move(1);
+            Assert.Equal(ids[1], grid.CurrentRow!.Item);
+        }
+
+        [Theory]
+        [InlineData("100000000000000000001", 1e20, "99999999999999999999")]
+        [InlineData("100000000000000016385", 100000000000000020000d, "100000000000000010000")]
+        [InlineData("0.30000000000000005", 0.30000000000000004, "0.3000000000000000399")]
+        public void NumericSortOrdersMixedTypesThatShareADouble(string largest, double middle, string smallest) {
+            object[] values = { decimal.Parse(largest, CultureInfo.InvariantCulture), middle, decimal.Parse(smallest, CultureInfo.InvariantCulture) };
+            Grid listing = new Grid("Ids"); listing.Column("Id");
+            foreach (object value in values) { listing.Row(new GridRow(value, value)); }
+            using var grid = new DataGrid("Rows", listing);
+            grid.Sort(0); grid.Move(10);
+            Assert.Equal(values[0], grid.CurrentRow!.Item);
+            grid.Move(-1);
+            Assert.Equal(values[1], grid.CurrentRow!.Item);
         }
 
         [Fact]

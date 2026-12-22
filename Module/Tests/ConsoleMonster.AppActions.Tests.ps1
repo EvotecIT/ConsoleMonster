@@ -77,6 +77,21 @@ Describe 'In-app command actions' {
         ([ConsoleMonster.Terminal].Assembly.GetType('ConsoleMonster.Input.ConsoleInput'))::IsAcquired | Should -BeFalse
     }
 
+    It 'runs an action in the folder where it was defined' {
+        $folder = Join-Path $TestDrive 'action [1] folder'
+        New-Item -ItemType Directory -Path $folder | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path $folder 'here.txt'), 'Found in the folder')
+        Push-Location -LiteralPath $folder
+        try { $command = New-ConsoleCommand -Key Read -Label Read -Shortcut F5 -ScriptBlock { Get-Content ./here.txt } } finally { Pop-Location }
+        $text = Invoke-ActionGrid $command {
+            param($inputSource, $capture)
+            $inputSource.Append('F5')
+            $inputSource.WaitForOutput($capture, 'Action output', [timespan]::FromSeconds(30))
+            $inputSource.Append('Escape')
+        }
+        $text | Should -Match 'Found in the folder'
+    }
+
     It 'confirms hashtable shorthand before running the selected row through the palette' {
         $text = Invoke-ActionGrid @{ Inspect = { param($Row) "Inspected $($Row.Name)" } } {
             param($inputSource, $capture)

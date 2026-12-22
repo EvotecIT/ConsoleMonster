@@ -27,6 +27,7 @@ namespace ConsoleMonster.TestHost {
             try {
                 switch (args[0]) {
                     case "handoff-probe": return TerminalHandoffProbe.Run(args[1]);
+                    case "unix-lifetime": return UnixTerminalLifetimeProbe.Run(args[1], args[2]);
                     case "handoff-windows": return TerminalHandoffProbe.Windows(args[1]);
                     case "reduced-status": ReducedStatus(args.Length > 1 ? args[1] : "updates"); break;
                     case "activity-frame": WriteActivityFrame(); break;

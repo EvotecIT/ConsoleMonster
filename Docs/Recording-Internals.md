@@ -25,6 +25,16 @@ for built-in credentials and custom patterns whose maximum match span can be pro
 Rules match the original output, so overlapping patterns cannot hide a secret by replacing part of it first. Chapter
 markers and resizes preserve their ordering without breaking redaction across them.
 
+Built-in rules cover assignments and JSON members whose name contains a credential word (`DB_PASSWORD=`, `"client_secret":`),
+`Authorization` and bearer headers, options such as `--password value`, passwords in URLs, and tokens with a known prefix.
+Options and URLs lose only the value. A plain option value (bare characters and balanced quotes) ends at white space. When its
+end depends on the shell, as with a substitution, a group, a backtick or an escaped quote or space, the rest of the line is
+masked. Help placeholders such as `<password>` and `[value]` stay readable.
+An assignment follows the same idea: `$password = …` keeps later text only after a plain value that ends the statement, and
+`NAME=value` hides the rest of the line when the value has a substitution, a command, a `+` or text touching a quote. Fields that
+follow in connection strings, JSON, markup and `KEY=value` lists stay readable.
+Everyday views share the name words, token prefixes and URL rule through `SecretRules`.
+
 Patterns with unbounded quantifiers, anchors, lookarounds, backreferences or unsupported syntax use complete-record
 matching. A record ends at a newline, carriage return, stop control or end of capture. If uncommitted redaction or
 terminal context reaches 1,048,576 UTF-16 characters, the cast shows an explicit omission message and resumes after the

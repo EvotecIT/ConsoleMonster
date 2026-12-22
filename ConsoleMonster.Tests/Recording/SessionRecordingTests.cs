@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -23,14 +24,14 @@ namespace ConsoleMonster.Tests.Sessions {
             options.RedactionText = "•••••••";
             options.Redact.Add("synthetic-value");
             using (SessionRecorder recorder = SessionRecorder.Start(options)) {
-                recorder.CaptureOutput("\u001b[90mAPI_TOKEN=synthetic-");
+                recorder.CaptureOutput("\u001b[90mACCOUNT=synthetic-");
                 Thread.Sleep(30);
                 recorder.CapturePowerShellOutput("value (redacted)\u001b[0m\r\n");
                 recorder.AddMarker("Report");
             }
             SessionRecording recording = SessionRecording.Read(options.RecordingPath!);
             Assert.DoesNotContain("synthetic-", File.ReadAllText(options.RecordingPath!));
-            Assert.Contains("API_TOKEN=••••••• (redacted)", recording.Render(OutputFormat.Text).ToText());
+            Assert.Contains("ACCOUNT=••••••• (redacted)", recording.Render(OutputFormat.Text).ToText());
             Assert.Equal(ConsoleMonster.Styling.Color.FromAnsi16(8), recording.FinalFrame()[0, 0].Style.Color);
             Assert.Contains("Report", recording.ToPlayerData());
         }
@@ -94,6 +95,169 @@ namespace ConsoleMonster.Tests.Sessions {
             Assert.Contains("[REDACTED]", cast);
             Assert.Contains("in-process output only", cast);
             Assert.Contains("Deploy [REDACTED] [REDACTED]", SessionRecording.Read(options.RecordingPath!).ToPlayerData());
+        }
+
+        public static IEnumerable<object[]> CredentialForms() {
+            // The text, the secret inside it, and what must stay readable.
+            yield return new object[] { "{\"password\": \"x1y2z3\", \"user\": \"app\"}", "x1y2z3", "\"user\": \"app\"}" };
+            yield return new object[] { "{\"client_secret\":\"x1\\\"y2z3\", \"port\": 1}", "y2z3", "\"port\": 1}" };
+            yield return new object[] { "DB_PASSWORD=x1y2z3", "x1y2z3", "DB_" };
+            yield return new object[] { "SMTP_PASS=x1y2z3", "x1y2z3", "SMTP" };
+            yield return new object[] { "GITHUB_TOKEN=x1y2z3", "x1y2z3", "GITHUB_" };
+            yield return new object[] { "AWS_SECRET_ACCESS_KEY=x1y2z3", "x1y2z3", "AWS_" };
+            yield return new object[] { "clone https://user:x1y2z3@host.example/repo", "x1y2z3", "@host.example/repo" };
+            yield return new object[] { "redis://:x1y2z3@cache.example", "x1y2z3", "@cache.example" };
+            yield return new object[] { "Authorization: Basic dXNlcjpwYXNz", "dXNlcjpwYXNz", "" };
+            yield return new object[] { "tool --password x1y2z3 --verbose", "x1y2z3", "tool --password [REDACTED] --verbose" };
+            yield return new object[] { "tool -ClientSecret 'x1 y2z3' -Force", "y2z3", " -Force" };
+            yield return new object[] { "tool --password \"abc\\\"x1y2z3\" --verbose", "x1y2z3", "tool --password [REDACTED]" };
+            yield return new object[] { "tool --password 'abc''x1y2z3' --verbose", "x1y2z3", "[REDACTED] --verbose" };
+            yield return new object[] { "glpat-synthetic", "glpat-synthetic", "" };
+            yield return new object[] { "xoxb-synthetic", "xoxb-synthetic", "" };
+        }
+
+        [Theory]
+        [MemberData(nameof(CredentialForms))]
+        public void Writer_RedactsCommonCredentialFormsAlsoWhenReadOneCharacterAtATime(string text, string secret, string kept) {
+            foreach (int size in new[] { text.Length, 1 }) {
+                SessionRecordingOptions options = Options("forms-" + size);
+                options.Width = 80;
+                using (SessionRecorder recorder = SessionRecorder.Start(options)) {
+                    for (int i = 0; i < text.Length; i += size) { recorder.CapturePowerShellOutput(text.Substring(i, size)); }
+                    recorder.CapturePowerShellOutput("\r\nnext line\r\n");
+                }
+                string shown = ConsoleExporter.ToText(SessionRecording.Read(options.RecordingPath!).FinalFrame());
+                Assert.DoesNotContain(secret, shown);
+                Assert.Contains("[REDACTED]", shown);
+                Assert.Contains(kept, shown);
+                Assert.Contains("next line", shown);
+            }
+        }
+
+        [Theory]
+        [InlineData("qq")]
+        [InlineData("\"q q\"")]
+        [InlineData("'q''q q'qq")]
+        [InlineData("\"q\"\"q q\"")]
+        [InlineData("\"C:\\q\\q q\"")]
+        [InlineData("[qqqqqqqqq]")]
+        [InlineData("<q1>")]
+        [InlineData("-qq")]
+        [InlineData("q$q;q")]
+        public void Redaction_PlainOptionValueLeavesTheRestOfTheLine(string value) {
+            RecordingRedactor redactor = new RecordingRedactor(Array.Empty<string>());
+            Assert.Equal("tool --password [REDACTED] --verbose", redactor.Apply("tool --password " + value + " --verbose"));
+            Assert.Equal("tool \"--password\" [REDACTED] --verbose", redactor.Apply("tool \"--password\" " + value + " --verbose"));
+        }
+
+        /// <summary>Arguments in PowerShell, POSIX shells and cmd, alone and in pairs. Every q belongs to the secret.</summary>
+        private static IEnumerable<string> OptionValues() {
+            string[] pieces = {
+                "qq", "\"q q\"", "'q q'", "[q", "<q", "C:\\q\\", "\"C:\\q\\\"", "q` q", "q\\ q", "q`\"q", "\"q\\\"q q\"", "\"q`\"q q\"", "'q'\\''q q'",
+                "$'q\\'q q'", "\u201cq q\u201d", "q, 'q q'", "`printf \"q q\" q`", "$(printf \"q q\")", "\"$(printf \"q q\")\"", "${q:-\"q q\"}",
+                "(ConvertTo-SecureString 'q)q q' -Force)", "$(printf '%s' $(printf '%s' $(printf '%s' 'q')) 'q q')",
+                "\"$(X (Y \"q)\" $(Z 'q q')) 'q q')\"", "{ q 'q q' }", "\"q\\\" --token q q\"",
+            };
+            yield return "--token q";
+            foreach (string first in pieces) {
+                yield return first;
+                foreach (string second in pieces) { yield return first + second; }
+            }
+        }
+
+        private static IEnumerable<string> OptionLines(params string[] options) {
+            foreach (string value in OptionValues()) {
+                foreach (string option in options) { yield return "tool " + option + value + " --verbose"; }
+            }
+        }
+
+        // A PowerShell variable takes any expression; in a shell assignment the value is one word.
+        private static IEnumerable<string> AssignmentLines(string[] variables, string[] names) {
+            string[] expressions = {
+                "ConvertTo-SecureString 'q q' -AsPlainText -Force", "\"q\" + \"q q\"", "'q {0}' -f 'q q'", "if ($q) { \"q q\" } else { \"q\" }",
+                "\"q q\".Trim(\"q q\")", "[X]::Y('q q', \"q`\")",
+            };
+            foreach (string value in expressions.Concat(OptionValues())) {
+                foreach (string variable in variables) { yield return variable + value; }
+            }
+            string[] pieces = {
+                "qq", "\"q q\"", "'q q'", "\"q\"q", "'q'\\''q q'", "$'q\\'q q'", "q\\ q", "q\"q q\"", "q'q q'", "\"q\\\"q q\"", "q\\;q", "q\\\"q", "q\" q\"",
+                "$(printf \"q q\")", "\"$(printf \"q q\")\"", "$(printf '%s' $(printf '%s' $(printf 'q')) 'q q')", "`printf \"q q\" q`", "${q:-\"q q\"}",
+            };
+            foreach (string value in pieces.Concat(pieces.SelectMany(first => pieces.Select(second => first + second)))) {
+                foreach (string name in names) { yield return name + value; }
+            }
+        }
+
+        [Fact]
+        public void Redaction_NoPartOfASecretValueIsReadable() {
+            RecordingRedactor redactor = new RecordingRedactor(Array.Empty<string>());
+            IEnumerable<string> lines = OptionLines("--password ", "-ClientSecret:", "--password=", "\"--password\" ").Concat(AssignmentLines(
+                new[] { "$password = ", "$env:DB_PASSWORD = ", "$env:DB_PASSWORD=", "[string]$token += ", "$h[\"password\"] = " },
+                new[] { "DB_PASSWORD=", "export DB_PASSWORD=", "env A=1 GITHUB_TOKEN=" }));
+            foreach (string line in lines) {
+                string shown = redactor.Apply(line);
+                Assert.False(shown.Contains("q") || !shown.Contains("[REDACTED]"), line + " => " + shown);
+            }
+        }
+
+        [Theory]
+        [InlineData("PasswordLastSet : 1/5/2026 \"x y\"", "PasswordLastSet : 1/5/2026 \"x y\"")]
+        [InlineData("if ($password -eq \"abc\") { \"x y\" }", "if ($password -eq \"abc\") { \"x y\" }")]
+        [InlineData("Server=db;Password=\"abc\";Database=\"x y\"", "Server=db;[REDACTED];Database=\"x y\"")]
+        [InlineData("{\"conn\":\"Server=db;Password=abc\",\"port\":1}", "{\"conn\":\"Server=db;[REDACTED]\",\"port\":1}")]
+        [InlineData("{\"password\": \"abc\", \"user\": \"x y\"}", "{\"[REDACTED], \"user\": \"x y\"}")]
+        [InlineData("DB_PASSWORD=\"a b\" DB_USER=\"x y\"", "DB_[REDACTED] DB_USER=\"x y\"")]
+        [InlineData("DB_PASSWORD=${DB_PASSWORD} NAME=\"x y\"", "DB_[REDACTED]\"x y\"")]
+        [InlineData("level=info token=\"abc\" msg=\"x y\"", "level=info [REDACTED] msg=\"x y\"")]
+        [InlineData("token=\"abc\",user=\"x y\"", "[REDACTED],user=\"x y\"")]
+        [InlineData("<user password=\"abc\"/><user name=\"x y\"/>", "<user [REDACTED]/><user name=\"x y\"/>")]
+        [InlineData("curl \"https://h/x?token=abc\" -H \"x y\"", "curl \"https://h/x?[REDACTED]\" -H \"x y\"")]
+        [InlineData("$password = \"abc\"; Write-Host \"x y\"", "$[REDACTED]; Write-Host \"x y\"")]
+        public void Redaction_FieldsAfterASecretStayReadable(string text, string expected) {
+            Assert.Equal(expected, new RecordingRedactor(Array.Empty<string>()).Apply(text));
+        }
+
+        [Fact]
+        public void Redaction_ValueSplitAcrossWritesIsMaskedAsAWhole() {
+            RecordingRedactor redactor = new RecordingRedactor(Array.Empty<string>());
+            string[] placeholders = { "tool --password <password>", "tool --password [value]", "tool --password <your password>, or a prompt" };
+            foreach (string start in OptionLines("--password ").Concat(placeholders).Concat(AssignmentLines(new[] { "x $password = " }, new[] { "export DB_PASSWORD=" }))) {
+                string line = start + new string('.', 70);
+                string expected = redactor.Apply(line);
+                // The writer commits a prefix at a time and carries the rest over, with one visible character of context.
+                for (int cut = 6; cut < line.Length; cut += start.Length > 56 ? 7 : 1) {
+                    string text = line.Substring(0, cut), shown = string.Empty;
+                    int context = 0, taken = 0;
+                    int prefix = redactor.PrefixLength(text);
+                    if (prefix > 0) {
+                        RedactedOutput first = redactor.ApplyPrefix(text, prefix);
+                        shown = first.Text;
+                        if (first.SourceLength > 0) {
+                            taken = RecordingRedactor.ContextStart(text, first.SourceLength);
+                            context = first.SourceLength - taken;
+                        }
+                    }
+                    string rest = line.Substring(taken);
+                    shown += redactor.ApplyPrefix(rest, rest.Length, context).Text;
+                    Assert.True(expected == shown, line + " cut at " + cut + " => " + shown);
+                }
+            }
+        }
+
+        [Theory]
+        [InlineData("PasswordLastSet : 2026-01-05")]
+        [InlineData("PasswordPolicy = strict")]
+        [InlineData("tokens: 512")]
+        [InlineData("tool --password <password> [--verbose]")]
+        [InlineData("tool --password <your password>, or answer the prompt")]
+        [InlineData("tool --token [value] --password [<String>]")]
+        [InlineData("[[-Password] <securestring>] [-Force]")]
+        [InlineData("git log --author someone")]
+        [InlineData("https://example.com:8443/docs?mail=a@b")]
+        [InlineData("https://example.com:8443?mail=a@b")]
+        public void Redaction_TextAboutCredentialsStaysReadable(string text) {
+            Assert.Equal(text, new RecordingRedactor(Array.Empty<string>()).Apply(text));
         }
 
         [Fact]

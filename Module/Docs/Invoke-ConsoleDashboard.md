@@ -278,7 +278,7 @@ Accept wildcard characters: False
 ```
 
 ### -InputObject
-Items processed with -Parallel; each item is the script's first argument.
+Items processed with -Parallel; each item is the script's first argument. Without -Parallel the script runs once and a warning says the items were ignored.
 
 ```yaml
 Type: Object

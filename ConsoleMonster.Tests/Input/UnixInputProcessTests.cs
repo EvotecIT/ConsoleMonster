@@ -79,6 +79,30 @@ namespace ConsoleMonster.Tests.Input {
             } finally { Directory.Delete(directory, true); }
         }
 
+        [UnixFact]
+        public async Task SignalsRestoreTheTerminalAndTypedAheadKeysReachTheNextPrompt() {
+            string directory = Path.Combine(Path.GetTempPath(), "ConsoleMonster-Lifetime-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(directory);
+            try {
+                string script = Path.Combine(directory, "terminal_lifetime_pty.py");
+                using (Stream resource = typeof(UnixInputProcessTests).Assembly.GetManifestResourceStream("ConsoleMonster.Tests.Input.Fixtures.terminal_lifetime_pty.py")!)
+                using (FileStream target = File.Create(script)) { resource.CopyTo(target); }
+                string host = typeof(TestHost.Program).Assembly.Location;
+                string runtime = Path.ChangeExtension(typeof(UnixInputProcessTests).Assembly.Location, ".runtimeconfig.json");
+                string dotnet = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet";
+                ProcessStartInfo info = new ProcessStartInfo("python3",
+                    Quote(script) + " " + Quote(dotnet) + " " + Quote(host) + " " + Quote(runtime) + " " + Quote(Path.Combine(directory, "result"))) {
+                    UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true
+                };
+                using (Process process = Process.Start(info)!) {
+                    Task<string> output = process.StandardOutput.ReadToEndAsync();
+                    Task<string> error = process.StandardError.ReadToEndAsync();
+                    await Task.Run(() => process.WaitForExit());
+                    Assert.True(process.ExitCode == 0, await output + await error);
+                }
+            } finally { Directory.Delete(directory, true); }
+        }
+
         private static string Quote(string text) => CommandLine.Quote(text, CommandStyle.Windows);
 
         private sealed class UnixTheoryAttribute : TheoryAttribute {

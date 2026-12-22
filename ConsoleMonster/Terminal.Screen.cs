@@ -93,7 +93,7 @@ namespace ConsoleMonster {
             if (Interlocked.Exchange(ref _cursorHooks, 1) != 0) {
                 return;
             }
-            AppDomain.CurrentDomain.ProcessExit += (sender, e) => RestoreCursor();
+            ExitCleanup.Add(RestoreCursor);
             try {
                 Console.CancelKeyPress += (sender, e) => RestoreCursor();
             } catch (Exception) {

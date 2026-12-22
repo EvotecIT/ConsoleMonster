@@ -165,7 +165,7 @@ namespace ConsoleMonster.PowerShell {
             Grid grid = new Grid(Title) { OutputMode = OutputMode };
             PSGridListing listing = PSGridListing.Build(_items, Property, Culture, this, grid, out _);
             GridOptions options = new GridOptions { Filter = Filter, SortDescending = Descending.IsPresent, Interactive = PSInteractive.Options(this, Mode) };
-            foreach (AppCommand command in PSCommandActions.Collect(Command)) { options.Command.Add(command); }
+            foreach (AppCommand command in PSCommandActions.Collect(Command, RunspaceLocation.Of(SessionState))) { options.Command.Add(command); }
             if (RefreshRow != null) {
                 options.RefreshRow = (command, row) => {
                     System.Collections.ObjectModel.Collection<PSObject> output = RefreshRow.Invoke(row.Item, command.Key);

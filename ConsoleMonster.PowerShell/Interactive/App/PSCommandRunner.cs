@@ -9,12 +9,14 @@ namespace ConsoleMonster.PowerShell {
         private readonly string _source;
         private readonly string _arguments;
         private readonly string[] _modules;
+        private readonly RunspaceLocation? _location;
         private int _active;
 
-        internal PSCommandRunner(string source, string arguments, string[] modules) {
+        internal PSCommandRunner(string source, string arguments, string[] modules, RunspaceLocation? location) {
             _source = source;
             _arguments = arguments;
             _modules = modules;
+            _location = location;
         }
 
         internal async Task InvokeAsync(AppActionContext context, CancellationToken token) {
@@ -22,7 +24,7 @@ namespace ConsoleMonster.PowerShell {
             if (Interlocked.CompareExchange(ref _active, 1, 0) != 0) {
                 throw new InvalidOperationException("The previous invocation of this command is still stopping.");
             }
-            PSCommandOperation operation = new PSCommandOperation(context, _source, _arguments, _modules, token);
+            PSCommandOperation operation = new PSCommandOperation(context, _source, _arguments, _modules, _location, token);
             Task work;
             try {
                 // Only this worker disposes PowerShell resources. A native call may ignore BeginStop until it returns.

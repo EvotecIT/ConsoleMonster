@@ -66,6 +66,8 @@ namespace ConsoleMonster.Interop {
         internal static extern void MakeRaw(IntPtr attributes);
         [DllImport("libc", EntryPoint = "read", SetLastError = true)]
         internal static extern IntPtr Read(int descriptor, [Out] byte[] bytes, UIntPtr count);
+        [DllImport("libc", EntryPoint = "write", SetLastError = true)]
+        internal static extern IntPtr Write(int descriptor, byte[] bytes, UIntPtr count);
         [DllImport("libc", EntryPoint = "poll", SetLastError = true)]
         private static extern int Poll(ref PollDescriptor descriptor, UIntPtr count, int timeout);
     }

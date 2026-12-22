@@ -45,12 +45,12 @@
         $html = Join-Path $TestDrive 'redaction-label.html'
         $mask = ([char] 0x2022).ToString() * 7
         Invoke-ConsoleRecording {
-            Write-Host 'API_TOKEN=synthetic-value (redacted)' -ForegroundColor DarkGray
+            Write-Host 'ACCOUNT=synthetic-value (redacted)' -ForegroundColor DarkGray
         } -Path $html -Width 60 -Height 4 -Redact 'synthetic-value' -RedactionText $mask | Out-Null
         $cast = [IO.Path]::ChangeExtension($html, '.cast')
         Get-Content $cast -Raw | Should -Not -Match 'synthetic-value'
         $text = Export-ConsoleRecording -RecordingPath $cast -Format Text
-        $text | Should -Match ([regex]::Escape("API_TOKEN=$mask (redacted)"))
+        $text | Should -Match ([regex]::Escape("ACCOUNT=$mask (redacted)"))
     }
 
     It 'records a real child and exports every session format' {

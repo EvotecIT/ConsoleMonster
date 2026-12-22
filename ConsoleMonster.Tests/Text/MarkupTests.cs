@@ -118,11 +118,24 @@ namespace ConsoleMonster.Tests.Text {
         [InlineData("[bold", "[bold")]
         [InlineData("[red[blue]x", "[red[blue]x")]
         [InlineData("[/]text", "text")]
+        [InlineData("Failed at items[0]: value [255] rejected", "Failed at items[0]: value [255] rejected")]
+        [InlineData("[208]text[/] and row [7]", "text and row [7]")]
+        [InlineData("[red]items[0] bad[/] after", "items[0] bad after")]
+        [InlineData("value [x] is [208]hot[/]", "value [x] is hot")]
+        [InlineData("[x][0][208]hot[/] [bold]tail", "[x][0]hot tail")]
         [InlineData("a]b", "a]b")]
         [InlineData("[[red]]", "[red]")]
         [InlineData("[[[red]x[/]]]", "[x]")]
         public void LenientParsingDropsClosedUnknownTagsAndKeepsEscapes(string markup, string expected) {
             Assert.Equal(expected, Markup.Strip(markup));
+        }
+
+        [Fact]
+        public void NumberInsideAStyleLeavesTheClosingTagToTheStyle() {
+            StyledLine line = Markup.Parse("[red]items[0] bad[/] after").Lines[0];
+            Assert.Equal(new[] { "items[0] bad", " after" }, line.Select(span => span.Text));
+            Assert.Equal(Color.FromAnsi16(9), line[0].Style.Color);
+            Assert.True(line[1].Style.IsPlain);
         }
 
         [Fact]

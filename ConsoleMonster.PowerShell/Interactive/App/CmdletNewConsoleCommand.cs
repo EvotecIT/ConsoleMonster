@@ -80,7 +80,8 @@ namespace ConsoleMonster.PowerShell {
         protected override void EndProcessing() {
             WriteObject(ConsoleHostCommands.Create(new ConsoleCommandOptions {
                 Key = Key, Label = Label, Shortcut = Shortcut, ConfirmPrompt = ConfirmPrompt, ProgressDialog = ProgressDialog.IsPresent,
-                ScriptBlock = ScriptBlock, ArgumentList = ArgumentList, ImportModule = ImportModule
+                ScriptBlock = ScriptBlock, ArgumentList = ArgumentList, ImportModule = ImportModule,
+                Location = RunspaceLocation.Of(SessionState)
             }));
         }
     }

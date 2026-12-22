@@ -144,6 +144,10 @@ namespace ConsoleMonster.Interactive {
                     surface = PromptHost.Resolve(context, options.ResolveTarget()) ?? new InlineSurface(profile, options.ResolveSurfaceWriter(), options.MaxInlineHeight, options.ResolveSurfaceSize());
                     owns = true;
                 }
+                // Shows the cursor again when a signal ends the process while the question is open.
+                using TerminalGuard surfaceGuard = new TerminalGuard(() => {
+                    if (owns) { surface.Dispose(); }
+                }, false);
                 try {
                     using CancellationTokenSource? ownerCancellation = surface is LivePromptSurface live
                         ? CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, live.Cancellation) : null;

@@ -217,9 +217,8 @@ namespace ConsoleMonster.Data {
                 )
                     return new InspectScalar(name, "Boolean", path, element.GetBoolean());
                 if (element.ValueKind == JsonValueKind.Number) {
-                    if (element.TryGetInt64(out long integer))
-                        return new InspectScalar(name, "Int64", path, integer);
-                    return new InspectScalar(name, "Double", path, element.GetDouble());
+                    object number = JsonNumber.ValueOf(element);
+                    return new InspectScalar(name, number.GetType().Name, path, number);
                 }
             }
 #endif
