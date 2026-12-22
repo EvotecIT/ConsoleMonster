@@ -28,6 +28,15 @@ namespace ConsoleMonster.Apps.Commander {
             }
         }
 
+        private const string BackupPrefix = ".cmon-sync-";
+
+        // Files replaced by an earlier sync, or staged by an interrupted one: the prefix and 32 hexadecimal digits.
+        private static bool IsBackup(DirectoryDiff.Entry? entry) {
+            if (entry is not { Directory: false }) { return false; }
+            ReadOnlySpan<char> name = Path.GetFileName(entry.Path.AsSpan());
+            return name.StartsWith(BackupPrefix, StringComparison.Ordinal) && Guid.TryParseExact(name[BackupPrefix.Length..] is { Length: >= 32 } id ? id[..32] : default, "N", out _);
+        }
+
         private static void EnsureFolder(string path) {
             if (!Directory.Exists(path)) {
                 string parent = Path.GetDirectoryName(path) ?? throw new DirectoryNotFoundException(path);
@@ -49,7 +58,7 @@ namespace ConsoleMonster.Apps.Commander {
 
             string folder = Path.GetDirectoryName(item.Target)!;
             EnsureFolder(folder);
-            string stage = Path.Combine(folder, ".cmon-sync-" + Guid.NewGuid().ToString("N"));
+            string stage = Path.Combine(folder, BackupPrefix + Guid.NewGuid().ToString("N"));
             if (item.Before != null) {
                 // A cancelled batch may never reach the results pager. Identify each
                 // displaced file on disk without exceeding the component length limit.
@@ -66,11 +75,13 @@ namespace ConsoleMonster.Apps.Commander {
             bool staged = false;
             long remaining = ReadLimit;
             try {
+                DateTime modified = File.GetLastWriteTimeUtc(item.Source);
                 using (var output = new FileStream(stage, options)) {
                     staged = true;
                     if (HashFile(item.Source, ref remaining, token, output) != item.After) { throw new IOException("Source changed since comparison."); }
                     output.Flush(true);
                 }
+                File.SetLastWriteTimeUtc(stage, modified);
                 if (!OperatingSystem.IsWindows()) {
                     UnixFileMode mode = File.GetUnixFileMode(item.Before == null ? item.Source : item.Target);
                     if ((mode & (UnixFileMode.SetUser | UnixFileMode.SetGroup)) != 0) {

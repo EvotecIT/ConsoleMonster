@@ -242,18 +242,21 @@ namespace ConsoleMonster.FileSystem {
         /// <summary>A sentence for the summary.</summary>
         public string Message { get; }
 
+        // The whole item stayed where it was, so a retry may take it as a whole.
+        internal bool Untouched { get; init; }
+
         /// <summary>The underlying exception, when there was one.</summary>
         public Exception? Exception { get; }
 
         /// <inheritdoc />
-        public override string ToString() => Source + ": " + Message;
+        public override string ToString() => ExactPath.Plain(Source) + ": " + Message;
     }
 
     /// <summary>The summary of a finished operation. Failed items can be retried; leaving them is the skip.</summary>
     public sealed class FileOperationResult {
         private readonly FileOperation _operation;
 
-        internal FileOperationResult(FileOperation operation, int completed, int skipped, int notProcessed, long bytes, bool canceled, TimeSpan elapsed, IReadOnlyList<FileOperationError> errors) {
+        internal FileOperationResult(FileOperation operation, int completed, int skipped, int notProcessed, long bytes, bool canceled, TimeSpan elapsed, IReadOnlyList<FileOperationError> errors, IReadOnlyList<string> warnings) {
             _operation = operation;
             Completed = completed;
             Skipped = skipped;
@@ -262,6 +265,7 @@ namespace ConsoleMonster.FileSystem {
             Canceled = canceled;
             Elapsed = elapsed;
             Errors = errors;
+            Warnings = warnings;
         }
 
         /// <summary>The operation.</summary>
@@ -288,6 +292,9 @@ namespace ConsoleMonster.FileSystem {
         /// <summary>The items that failed, in the order they failed.</summary>
         public IReadOnlyList<FileOperationError> Errors { get; }
 
+        /// <summary>What a completed copy had to leave behind, such as an alternate data stream the destination volume can't hold.</summary>
+        public IReadOnlyList<string> Warnings { get; }
+
         /// <summary>Whether every item completed or was deliberately skipped.</summary>
         public bool Succeeded => !Canceled && Errors.Count == 0;
 
@@ -302,6 +309,7 @@ namespace ConsoleMonster.FileSystem {
             string text = Completed + " done";
             if (Skipped > 0) { text += ", " + Skipped + " skipped"; }
             if (Errors.Count > 0) { text += ", " + Errors.Count + " failed"; }
+            if (Warnings.Count > 0) { text += ", " + Warnings.Count + (Warnings.Count == 1 ? " warning" : " warnings"); }
             if (Canceled) { text += ", cancelled" + (NotProcessed > 0 ? " with " + NotProcessed + " left" : string.Empty); }
             return text;
         }

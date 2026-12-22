@@ -39,8 +39,7 @@ namespace ConsoleMonster.FileSystem {
 
         internal static string FullExistingPath(string path) {
             if (string.IsNullOrEmpty(path)) { throw new ArgumentException("A path is required.", nameof(path)); }
-            string full = Path.GetFullPath(path);
-            string trimmed = full.Length > (Path.GetPathRoot(full)?.Length ?? 0) ? full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) : full;
+            string trimmed = ExactPath.Full(path);
             if (!File.Exists(trimmed) && !Directory.Exists(trimmed) && !FileOperation.IsLink(trimmed)) { throw new FileNotFoundException("'" + trimmed + "' doesn't exist.", trimmed); }
             return trimmed;
         }

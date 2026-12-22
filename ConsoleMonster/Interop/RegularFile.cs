@@ -8,7 +8,8 @@ namespace ConsoleMonster {
     // Open first with O_NONBLOCK, then inspect that descriptor. A path-only check
     // leaves a window where a FIFO could replace the file before a blocking open.
     internal static class RegularFile {
-        internal static FileStream Open(string path, bool followLinks = false, FileShare share = FileShare.Read | FileShare.Delete, int bufferSize = 4096) {
+        // Reading shares with writers by default, so a log that another program has open can still be viewed.
+        internal static FileStream Open(string path, bool followLinks = false, FileShare share = FileShare.ReadWrite | FileShare.Delete, int bufferSize = 4096) {
 #if NET8_0_OR_GREATER
             if (OperatingSystem.IsWindows()) {
                 return new FileStream(path, FileMode.Open, FileAccess.Read, share, bufferSize);

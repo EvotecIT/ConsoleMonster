@@ -442,6 +442,17 @@ jobs:
           fish --no-config -c "source Artefacts/Cmon/completion.fish; complete -C \"cmon init 'z\"" | grep -x "'*zsh'*"
           # A quote inside the word, after an option's equals sign.
           fish --no-config -c "source Artefacts/Cmon/completion.fish; complete -C \"cmon prompt --shell='b\"" | grep "bash"
+      - name: Run cmon in zsh
+        run: |
+          ./Artefacts/Cmon/cmon init zsh > Artefacts/Cmon/init.zsh
+          zsh -n Artefacts/Cmon/init.zsh
+          # The hooks run between these commands, as they do at a prompt; the last one reports how long sleep took.
+          printf '%s\n' 'eval "$(<Artefacts/Cmon/init.zsh)"' 'false' 'print -r -- "STATUS=$CMON_PROMPT$CMON_RPROMPT"' 'sleep 3' 'print -r -- "TIMED=$CMON_PROMPT$CMON_RPROMPT"' 'exit 0' |
+            COLUMNS=200 zsh -f -i > Artefacts/Cmon/zsh.log 2>&1
+          cat Artefacts/Cmon/zsh.log
+          if grep -E 'unknown function|command not found|bad math' Artefacts/Cmon/zsh.log; then exit 1; fi
+          grep -F 'STATUS=' Artefacts/Cmon/zsh.log | grep -F 'FAIL 1'
+          grep -F 'TIMED=' Artefacts/Cmon/zsh.log | grep -E '3([.,][0-9]+)? ?s'
 
   pester-linux:
     needs: changes

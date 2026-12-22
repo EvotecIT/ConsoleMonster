@@ -36,7 +36,7 @@ namespace ConsoleMonster.Tests.FileSystem {
                 foreach (string file in Directory.EnumerateFiles(Path, "*", SearchOption.AllDirectories)) {
                     try { System.IO.File.SetAttributes(file, FileAttributes.Normal); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                 }
-                Directory.Delete(Path, true);
+                Directory.Delete((OperatingSystem.IsWindows() ? @"\\?\" : "") + Path, true);
             } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
     }

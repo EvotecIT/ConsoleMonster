@@ -45,6 +45,28 @@ namespace ConsoleMonster.Tests.Apps.Commander {
         }
 
         [Fact]
+        public void CopiesKeepTheirTimeAndEarlierBackupsAreNotOffered() {
+            using var temp = new TempFolder();
+            string left = temp.Folder("left"), right = temp.Folder("right");
+            var modified = new DateTime(2021, 2, 3, 4, 5, 6, DateTimeKind.Utc);
+            temp.File("left/new.txt", "new", modified);
+            temp.File("left/changed.txt", "after", modified);
+            temp.File("right/changed.txt", "before");
+            foreach (var change in FolderSync.Compare(left, right, CancellationToken.None)) {
+                FolderSync.Apply(change, CancellationToken.None);
+            }
+            Assert.Equal(modified, File.GetLastWriteTimeUtc(temp.Combine("right", "new.txt")));
+            Assert.Equal(modified, File.GetLastWriteTimeUtc(temp.Combine("right", "changed.txt")));
+            Assert.Single(Directory.GetFiles(right, ".cmon-sync-*"));
+            // The replaced file's backup is neither a new file in one direction nor an extra one in the other.
+            Assert.Empty(FolderSync.Compare(right, left, CancellationToken.None));
+            Assert.Empty(FolderSync.Compare(left, right, CancellationToken.None));
+            // A name that only starts like a backup is the user's own.
+            temp.File("right/.cmon-sync-notes.txt");
+            Assert.Equal(".cmon-sync-notes.txt", Assert.Single(FolderSync.Compare(right, left, CancellationToken.None)).Name);
+        }
+
+        [Fact]
         public void ComparisonDoesNotAuthorizeChangesMadeAfterReview() {
             using var temp = new TempFolder();
             string left = temp.Folder("left"), right = temp.Folder("right");
