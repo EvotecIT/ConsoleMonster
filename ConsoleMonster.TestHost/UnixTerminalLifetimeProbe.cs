@@ -17,11 +17,14 @@ namespace ConsoleMonster.TestHost {
                     }
                     return 0;
                 case "handled":
-                    // A host that adds its handler after the terminal's cleanup, takes the signal and stops in its own time.
-                    new Output.TerminalGuard(() => { }, false).Dispose();
+                case "handled-first":
+                    // A program that takes the signal and stops in its own time, with its handler added after or before the
+                    // terminal's cleanup.
+                    if (scenario == "handled") { new Output.TerminalGuard(() => { }, false).Dispose(); }
                     using (ManualResetEventSlim stopping = new ManualResetEventSlim())
 #if !NETFRAMEWORK
                     using (System.Runtime.InteropServices.PosixSignalRegistration.Create(System.Runtime.InteropServices.PosixSignal.SIGTERM, context => { context.Cancel = true; stopping.Set(); }))
+                    using (System.Runtime.InteropServices.PosixSignalRegistration.Create(System.Runtime.InteropServices.PosixSignal.SIGHUP, context => { context.Cancel = true; stopping.Set(); }))
 #endif
                     using (LiveSession session = new LiveSession(new TextBlock("PROBE_READY"), new LiveSessionOptions { Mode = LiveMode.FullScreen })) {
                         session.Start();

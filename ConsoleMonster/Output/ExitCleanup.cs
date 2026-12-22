@@ -23,7 +23,12 @@ namespace ConsoleMonster.Output {
             if (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS()) { return; }
             foreach (PosixSignal signal in new[] { PosixSignal.SIGTERM, PosixSignal.SIGHUP }) {
                 try {
-                    Signals.Add(PosixSignalRegistration.Create(signal, OnSignal));
+                    IntPtr before = Interop.UnixSignalNative.Handler(signal);
+                    PosixSignalRegistration registration = PosixSignalRegistration.Create(signal, OnSignal);
+                    // The newest handler runs first, so this one cannot see whether an earlier one goes on to take the signal,
+                    // and cleaning up would end a view the program keeps open. No change here means .NET was already handling
+                    // the signal for the program, or that it is ignored (nohup). Either way the program decides.
+                    if (Interop.UnixSignalNative.Handler(signal) == before) { registration.Dispose(); } else { Signals.Add(registration); }
                 } catch (Exception ex) when (ex is System.IO.IOException || ex is PlatformNotSupportedException) {
                     // Process exit still runs the cleanup.
                 }

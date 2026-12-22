@@ -81,7 +81,7 @@ def signalled(command, result, scenario, number):
         drain(master, output, exited, 15, name + ": the process did not end")
         while select.select([master], [], [], 0.1)[0]:
             output.extend(os.read(master, 65536))
-        assert state["status"] == 0 if scenario == "handled" else os.WIFSIGNALED(state["status"]) and os.WTERMSIG(state["status"]) == number \
+        assert state["status"] == 0 if scenario.startswith("handled") else os.WIFSIGNALED(state["status"]) and os.WTERMSIG(state["status"]) == number \
             or os.WIFEXITED(state["status"]) and os.WEXITSTATUS(state["status"]) == 128 + number, "%s: status %s" % (name, state["status"])
         assert scenario == "prompt" or b"\x1b[?1049h" in output, name + ": the view did not use the alternate screen"
         assert not b"\x1b[?1049h" in output or last_is(output, b"\x1b[?1049l", b"\x1b[?1049h"), name + ": the alternate screen stayed on"
@@ -115,7 +115,8 @@ def main(dotnet, host, runtime, result):
     command = [dotnet, "exec", "--runtimeconfig", runtime, host]
     checks = [lambda path, s=scenario, n=number: signalled(command, path, s, n)
               for scenario in ("live", "app", "prompt") for number in (signal.SIGTERM, signal.SIGHUP)]
-    checks.append(lambda path: signalled(command, path, "handled", signal.SIGTERM))
+    checks += [lambda path, s=scenario, n=number: signalled(command, path, s, n)
+               for scenario in ("handled", "handled-first") for number in (signal.SIGTERM, signal.SIGHUP)]
     checks += [lambda path, t=typed, e=expected, w=what: answers(command, path, t, e, w) for typed, expected, what in (
         (b"one\rtwo \xc5\xbb\rthree\n", ["one", "two \u017b", "three"], "typed ahead"),
         (b"one\r\ntwo\rthree\n", ["one", "two", "three"], "typed ahead with CRLF"),
