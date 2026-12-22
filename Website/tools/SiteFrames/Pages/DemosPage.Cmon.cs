@@ -19,7 +19,7 @@ namespace SiteFrames.Pages {
             Demo diff = CmonApp("cmon-diff", null, "cmon diff backup/settings.json release/settings.json", 100, 28, null);
             diff.Static = true;
             yield return diff;
-            yield return CmonApp("cmon-launch", "type to filter", "cmon launch", 100, 24, "File manager", (1500, down), (500, down), (500, down), (1500, escape));
+            yield return CmonApp("cmon-launch", "? ConsoleMonster", "cmon launch", 100, 24, "File manager", (1500, down), (500, down), (500, down), (1500, escape));
         }
 
         private static Demo CmonApp(string id, string? endsOn, string command, int width, int height, string? ready, params (int Wait, string Keys)[] steps) =>

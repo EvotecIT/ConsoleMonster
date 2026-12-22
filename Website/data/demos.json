@@ -1436,20 +1436,20 @@
   "cmon-launch": {
     "id": "cmon-launch",
     "title": "cmon launch",
-    "w": 98,
+    "w": 84,
     "h": 17,
     "terminal": "100×24",
     "url": "/replays/demo-cmon-launch.json",
-    "frames": 10,
-    "duration": 4375,
+    "frames": 9,
+    "duration": 4250,
     "fps": 8,
-    "start": 4375,
+    "start": 4250,
     "hero": 250,
-    "bytes": 3784,
+    "bytes": 3209,
     "poster": {
-      "w": 98,
+      "w": 84,
       "h": 17,
-      "dark": "<span class=\"f8b8f9a c16\"><i class=n>✗</i> ConsoleMonster</span><span class=\"f8b8f9a I\">  cancelled</span>\n<span class=c2>  </span><span class=\"f60a5fa c2\"><i class=n>›</i> </span><span class=\"f8b8f9a I\">type to filter</span>\n<span class=c4>    </span><span class=\"f8b8f9a B c5\">Files</span><span class=c32>                                </span><i class=\"g2503 f8b8f9a\">┃</i>\n<span class=c41>    File manager   files                 </span><i class=\"g2503 f8b8f9a\">┃</i>\n<span class=c41>    Document viewer   view               </span><i class=\"g2503 f8b8f9a\">┃</i>\n<span class=c41>    ZIP browser   browse                 </span><i class=\"g2503 f8b8f9a\">┃</i>\n<span class=c2>  </span><span class=\"f60a5fa k243b5e c2\"><i class=n>›</i> </span><span class=\"ff1f5f9 k243b5e B c18\">Text editor   edit</span><span class=\"k243b5e c19\">                   </span><i class=\"g2503 f8b8f9a\">┃</i>\n<span class=c41>    Compare files or folders   diff      </span><i class=\"g2503 f8b8f9a\">┃</i>\n<span class=c4>    </span><span class=\"f8b8f9a B c4\">Data</span><span class=c33>                                 </span><i class=\"g2503 f8b8f9a\">┃</i>\n<span class=c41>    Data explorer   explore              </span><i class=\"g2503 f8b8f9a\">┃</i>\n<span class=c41>    Log viewer   tail                    </span><i class=\"g2503 f8b8f9a\">┃</i>\n<span class=c4>    </span><span class=\"f8b8f9a B c6\">System</span><span class=c31>                               </span><i class=\"g2502 f3a3d45\">│</i>\n<span class=c41>    Processes   processes                </span><i class=\"g2502 f3a3d45\">│</i>\n<span class=c41>    System dashboard   dashboard         </span><i class=\"g2502 f3a3d45\">│</i>\n<span class=c4>    </span><span class=\"f8b8f9a B c14\">ConsoleMonster</span><span class=c23>                       </span><i class=\"g2502 f3a3d45\">│</i>\n<span class=c4>    </span><span class=f8b8f9a>cmon edit   Edit a text file. Ctrl+S saves, Ctrl+F finds, Ctrl+H or F6 replaces, Ctrl+G jumps<i class=n>…</i></span>\n<span class=c2>  </span><span class=\"f60a5fa c3\"><i class=n>↑</i><i class=n>↓</i> </span><span class=\"f8b8f9a c6\">move  </span><span class=\"f60a5fa c6\">enter </span><span class=\"f8b8f9a c8\">select  </span><span class=\"f60a5fa c4\">esc </span><span class=\"f8b8f9a c8\">cancel  </span><span class=\"f60a5fa c2\">? </span><span class=f8b8f9a>keys</span>"
+      "dark": "<span class=\"f60a5fa B c2\">? </span><span class=B>ConsoleMonster</span>\n<span class=c2>  </span><span class=\"f60a5fa c2\"><i class=n>›</i> </span><span class=\"f8b8f9a I\">type to filter</span>\n<span class=c4>    </span><span class=\"f8b8f9a B c5\">Files</span><span class=c32>                                </span><i class=\"g2503 f8b8f9a\">┃</i>\n<span class=c41>    File manager   files                 </span><i class=\"g2503 f8b8f9a\">┃</i>\n<span class=c41>    Document viewer   view               </span><i class=\"g2503 f8b8f9a\">┃</i>\n<span class=c41>    ZIP browser   browse                 </span><i class=\"g2503 f8b8f9a\">┃</i>\n<span class=c41>    Text editor   edit                   </span><i class=\"g2503 f8b8f9a\">┃</i>\n<span class=c41>    Compare files or folders   diff      </span><i class=\"g2503 f8b8f9a\">┃</i>\n<span class=c4>    </span><span class=\"f8b8f9a B c4\">Data</span><span class=c33>                                 </span><i class=\"g2503 f8b8f9a\">┃</i>\n<span class=c41>    Data explorer   explore              </span><i class=\"g2503 f8b8f9a\">┃</i>\n<span class=c41>    Log viewer   tail                    </span><i class=\"g2503 f8b8f9a\">┃</i>\n<span class=c4>    </span><span class=\"f8b8f9a B c6\">System</span><span class=c31>                               </span><i class=\"g2502 f3a3d45\">│</i>\n<span class=c41>    Processes   processes                </span><i class=\"g2502 f3a3d45\">│</i>\n<span class=c41>    System dashboard   dashboard         </span><i class=\"g2502 f3a3d45\">│</i>\n<span class=c4>    </span><span class=\"f8b8f9a B c14\">ConsoleMonster</span><span class=c23>                       </span><i class=\"g2502 f3a3d45\">│</i>\n<span class=c4>    </span><span class=f8b8f9a>cmon view   Read documents, tables, code, images and recordings in the terminal.</span>\n<span class=c2>  </span><span class=\"f60a5fa c3\"><i class=n>↑</i><i class=n>↓</i> </span><span class=\"f8b8f9a c6\">move  </span><span class=\"f60a5fa c6\">enter </span><span class=\"f8b8f9a c8\">select  </span><span class=\"f60a5fa c4\">esc </span><span class=\"f8b8f9a c8\">cancel  </span><span class=\"f60a5fa c2\">? </span><span class=f8b8f9a>keys</span>"
     },
     "program": "cmon launch"
   }
