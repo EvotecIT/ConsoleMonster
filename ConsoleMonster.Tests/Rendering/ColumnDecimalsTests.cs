@@ -84,6 +84,16 @@ namespace ConsoleMonster.Tests.Rendering {
         }
 
         [Fact]
+        public void Totals_AverageBelowADecimalsPrecision_IsNotZero() {
+            Table table = new Table { Border = TableBorder.Rounded, ShowTotals = true, RecordViewRows = 0 };
+            table.Column(new TableColumn("Name") { IsKey = true });
+            table.Column(new TableColumn("Value") { Aggregate = ColumnAggregate.Average, Presenter = new NumberPresenter(decimals: 30) });
+            table.Values("a", 0.0000000000000000000000000001m);
+            table.Values("b", 0m);
+            Assert.Equal("0.000000000000000000000000000050", Cell(Render(table), "Total"));
+        }
+
+        [Fact]
         public void Column_SeparatorsLineUp() {
             string[] lines = Render(Numbers(0.5, 120.25, 9.0));
             int[] positions = new[] { "row0", "row1", "row2" }.Select(row => lines.First(l => l.Contains(row + " ")).IndexOf('.')).ToArray();

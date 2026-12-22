@@ -283,6 +283,8 @@ namespace ConsoleMonster.Widgets {
                 switch (aggregate) {
                     case ColumnAggregate.Average:
                         exact = exactSum.Value / numbers;
+                        // A decimal stops at 28 places, so a very small average loses digits or becomes zero there.
+                        if (exact * numbers != exactSum.Value && Math.Abs(exact) < (decimal)PresenterValues.SmallestExact) { return (double)exactSum.Value / numbers; }
                         break;
                     case ColumnAggregate.Min:
                         exact = exactMin;

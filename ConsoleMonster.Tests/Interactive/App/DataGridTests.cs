@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -58,14 +59,19 @@ namespace ConsoleMonster.Tests.Interactive.App {
             Assert.Equal(ids[1], grid.CurrentRow!.Item);
         }
 
-        [Fact]
-        public void NumericSortOrdersMixedTypesThatShareADouble() {
-            object[] values = { 100000000000000000001m, 1e20, 100000000000000000000m };
+        [Theory]
+        [InlineData("100000000000000000001", 1e20, "99999999999999999999")]
+        [InlineData("100000000000000016385", 100000000000000020000d, "100000000000000010000")]
+        [InlineData("0.30000000000000005", 0.30000000000000004, "0.3000000000000000399")]
+        public void NumericSortOrdersMixedTypesThatShareADouble(string largest, double middle, string smallest) {
+            object[] values = { decimal.Parse(largest, CultureInfo.InvariantCulture), middle, decimal.Parse(smallest, CultureInfo.InvariantCulture) };
             Grid listing = new Grid("Ids"); listing.Column("Id");
             foreach (object value in values) { listing.Row(new GridRow(value, value)); }
             using var grid = new DataGrid("Rows", listing);
             grid.Sort(0); grid.Move(10);
             Assert.Equal(values[0], grid.CurrentRow!.Item);
+            grid.Move(-1);
+            Assert.Equal(values[1], grid.CurrentRow!.Item);
         }
 
         [Fact]

@@ -62,7 +62,7 @@ namespace ConsoleMonster.Presenters {
         }
 
         // Below this a decimal's fixed 28 decimal places hold fewer digits than a double does.
-        private const double SmallestExact = 1e-9;
+        internal const double SmallestExact = 1e-9;
 
         /// <summary>
         /// Converts a value to a decimal when that keeps digits a double would lose: integers, decimals, numeric strings, and
@@ -116,7 +116,12 @@ namespace ConsoleMonster.Presenters {
         private static decimal TieKey(object? value, double number) {
             if (TryGetExact(value, out decimal exact)) { return exact; }
             try {
-                return (decimal)number;
+                // A cast keeps only 15 digits. Fractions use the digits the number prints with, so 0.1 still equals 0.1m.
+                if (Math.Floor(number) != number) { return decimal.Parse(number.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture); }
+                // Whole numbers convert exactly in two halves that each fit a long.
+                const double half = 1L << 40;
+                double high = Math.Floor(number / half);
+                return high < long.MinValue || high >= long.MaxValue ? (decimal)number : (decimal)(long)high * (1L << 40) + (long)(number - high * half);
             } catch (OverflowException) {
                 return number > 0 ? decimal.MaxValue : decimal.MinValue;
             }
