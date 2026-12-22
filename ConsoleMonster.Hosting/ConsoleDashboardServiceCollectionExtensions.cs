@@ -27,6 +27,9 @@ namespace ConsoleMonster.Hosting {
                     return services;
                 }
             }
+            // From .NET 10 the newest signal handler runs first. Hooking terminal cleanup now, before the host adds its own SIGTERM handler at
+            // start, lets it see that the host took the signal, so the dashboard shows the services stopping.
+            new Output.TerminalGuard(() => { }, false).Dispose();
             ConsoleDashboardOptions options = new ConsoleDashboardOptions();
             configure?.Invoke(options);
             ConsoleDashboardTracker tracker = new ConsoleDashboardTracker();

@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using ConsoleMonster.Interop;
+using ConsoleMonster.Output;
 
 namespace ConsoleMonster.Input {
     /// <summary>Reads an exclusively leased Unix TTY through the shared VT decoder and restores its exact saved mode.</summary>
@@ -12,17 +13,26 @@ namespace ConsoleMonster.Input {
         private readonly IntPtr _saved;
         private readonly int _descriptor;
         private readonly Decoder _utf8 = new UTF8Encoding(false).GetDecoder();
-        private readonly byte[] _bytes = new byte[512];
-        private readonly char[] _chars = new char[Encoding.UTF8.GetMaxCharCount(512)];
+        private readonly byte[] _byte = new byte[1];
+        private readonly char[] _chars = new char[Encoding.UTF8.GetMaxCharCount(1)];
         private readonly List<InputEvent> _events = new List<InputEvent>();
         private VtInputDecoder _decoder = new VtInputDecoder { IgnoreBackgroundReplies = true };
         private readonly Stopwatch _quiet = new Stopwatch();
-        private bool _active;
+        private readonly TerminalGuard _guard;
+        private volatile bool _active;
+        // Set when more input was already waiting behind a carriage return: a line feed there belongs to the same pasted
+        // line ending. It outlives a prompt that ended on that carriage return.
+        private static bool _returnPending;
         private bool _suspended;
         private bool _disposed;
         private bool _cancelKeyProcessing;
 
-        private UnixKeyInput(int descriptor, IntPtr saved) { _descriptor = descriptor; _saved = saved; }
+        private UnixKeyInput(int descriptor, IntPtr saved) {
+            _descriptor = descriptor;
+            _saved = saved;
+            // A signal that ends the process during a prompt must not leave the shell in raw mode.
+            _guard = new TerminalGuard(RestoreMode, false);
+        }
 
         internal static UnixKeyInput? TryOpen() {
             if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux) && !RuntimeInformation.IsOSPlatform(OSPlatform.OSX)) { return null; }
@@ -36,11 +46,14 @@ namespace ConsoleMonster.Input {
             return null;
         }
 
+        /// <summary>
+        /// Reads the next event. Bytes are taken one at a time and only until they make an event, so whatever was typed or
+        /// pasted after it stays in the terminal's own queue for the next prompt, the script or the shell.
+        /// </summary>
         internal InputEvent? Read(TimeSpan timeout, CancellationToken cancellationToken) {
             if (_disposed) { throw new ObjectDisposedException(nameof(UnixKeyInput)); }
             if (!_active) { Activate(); }
             Stopwatch wait = Stopwatch.StartNew();
-            bool polled = false;
             do {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (_events.Count > 0) {
@@ -48,24 +61,21 @@ namespace ConsoleMonster.Input {
                     _events.RemoveAt(0);
                     return next;
                 }
-                if (polled && wait.Elapsed >= timeout) { return null; }
-                polled = true;
+                // Waiting bytes are read past the timeout, so a sequence that has arrived is one event even for a caller that
+                // only polls. The margin keeps a long paste from holding up a caller that also draws.
+                if (wait.Elapsed >= timeout + ReadAhead) { return null; }
                 if (UnixInputNative.PendingInput.TryDequeue(out byte pending)) {
-                    int length = _utf8.GetChars(new[] { pending }, 0, 1, _chars, 0, false);
-                    if (length > 0) { _decoder.Feed(new string(_chars, 0, length), _events); }
-                    _quiet.Restart();
+                    Decode(pending);
                     continue;
                 }
                 if (UnixInputNative.Ready(_descriptor)) {
-                    long count = UnixInputNative.Read(_descriptor, _bytes, new UIntPtr((uint)_bytes.Length)).ToInt64();
+                    long count = UnixInputNative.Read(_descriptor, _byte, new UIntPtr(1)).ToInt64();
                     if (count == 0) { throw new InputClosedException(ClosedMessage()); }
                     if (count < 0) {
                         if (Marshal.GetLastWin32Error() == 4) { continue; }
                         throw new InputClosedException(ClosedMessage());
                     }
-                    int length = _utf8.GetChars(_bytes, 0, (int)count, _chars, 0, false);
-                    if (length > 0) { _decoder.Feed(new string(_chars, 0, length), _events); }
-                    _quiet.Restart();
+                    Decode(_byte[0]);
                     continue;
                 }
                 if (_decoder.HasPending && _quiet.ElapsedMilliseconds >= 50) {
@@ -77,10 +87,22 @@ namespace ConsoleMonster.Input {
             } while (true);
         }
 
+        private static readonly TimeSpan ReadAhead = TimeSpan.FromMilliseconds(50);
+
+        private void Decode(byte value) {
+            _quiet.Restart();
+            bool sameLineEnding = value == '\n' && _returnPending;
+            _returnPending = value == '\r' && (!UnixInputNative.PendingInput.IsEmpty || UnixInputNative.Ready(_descriptor));
+            if (sameLineEnding) { return; }
+            _byte[0] = value;
+            int length = _utf8.GetChars(_byte, 0, 1, _chars, 0, false);
+            if (length > 0) { _decoder.Feed(new string(_chars, 0, length), _events); }
+        }
+
         internal void Suspend() {
             if (_disposed) { throw new ObjectDisposedException(nameof(UnixKeyInput)); }
             _suspended = true;
-            if (_active) { Restore(); _active = false; }
+            RestoreMode();
         }
 
         /// <summary>Restores the saved mode if a nested read reactivated a suspended input.</summary>
@@ -124,11 +146,27 @@ namespace ConsoleMonster.Input {
                 for (int i = 0; i < outputSize; i++) { Marshal.WriteByte(raw, outputOffset + i, attributes[outputOffset + i]); }
                 // TCSAFLUSH is 2 on both supported ABIs: resume discards input typed while work owned the console.
                 if (UnixInputNative.SetAttributes(_descriptor, discardInput ? 2 : 0, raw) != 0) { throw new InputClosedException(ClosedMessage()); }
+                if (!_active) { BracketPastes(true); }
                 _active = true;
             } finally { Marshal.FreeHGlobal(raw); }
         }
 
         private static string ClosedMessage() => Localization.LabelText.Get("Input.Closed");
+
+        private void RestoreMode() {
+            if (!_active) { return; }
+            _active = false;
+            BracketPastes(false);
+            Restore();
+        }
+
+        // With bracketed paste the terminal marks where a paste starts and ends, so a pasted line break is text and does not
+        // answer the question. Written to the terminal that input comes from; one opened read-only simply keeps plain pastes.
+        private void BracketPastes(bool enabled) {
+            if (Environment.GetEnvironmentVariable("TERM") == "dumb") { return; }
+            byte[] sequence = Encoding.ASCII.GetBytes(enabled ? "\u001b[?2004h" : "\u001b[?2004l");
+            UnixInputNative.Write(_descriptor, sequence, new UIntPtr((uint)sequence.Length));
+        }
 
         private void Restore() {
             int result;
@@ -141,10 +179,10 @@ namespace ConsoleMonster.Input {
             if (_disposed) { return; }
             _disposed = true;
             try {
-                if (_active) {
-                    Restore();
-                }
+                RestoreMode();
             } finally {
+                // Waits for a signal handler that is already restoring, before the saved mode is freed.
+                _guard.Dispose();
                 Marshal.FreeHGlobal(_saved);
                 UnixInputNative.Close(_descriptor);
             }

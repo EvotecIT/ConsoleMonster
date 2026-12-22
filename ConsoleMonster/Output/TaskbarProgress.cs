@@ -177,7 +177,7 @@ namespace ConsoleMonster.Output {
             if (Interlocked.Exchange(ref _hooked, 1) != 0) {
                 return;
             }
-            AppDomain.CurrentDomain.ProcessExit += (sender, e) => Clear();
+            ExitCleanup.Add(Clear);
             try {
                 Console.CancelKeyPress += (sender, e) => Clear();
             } catch (Exception) {

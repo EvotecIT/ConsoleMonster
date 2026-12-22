@@ -25,6 +25,7 @@
         <EmbeddedResource Include="Input/Fixtures/background_pty.py" />
         <EmbeddedResource Include="Input/Fixtures/palette_pty.py" />
         <EmbeddedResource Include="Input/Fixtures/terminal_handoff_pty.py" />
+        <EmbeddedResource Include="Input/Fixtures/terminal_lifetime_pty.py" />
         <EmbeddedResource Include="Text/Fixtures/Wgl4.codepoints.txt" />
         <EmbeddedResource Include="Recording/Fixtures/help-repeat/**/*.ansi" />
         <ProjectReference Include="..\ConsoleMonster\ConsoleMonster.csproj" />

@@ -12,7 +12,7 @@ namespace ConsoleMonster.Output {
         private static readonly List<TerminalGuard> Active = new List<TerminalGuard>();
 
         static TerminalGuard() {
-            AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
+            ExitCleanup.Add(RestoreAll);
             AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
         }
 
@@ -127,7 +127,6 @@ namespace ConsoleMonster.Output {
             }
         }
 
-        private static void OnProcessExit(object? sender, EventArgs e) => RestoreAll();
         private static void OnUnhandledException(object sender, UnhandledExceptionEventArgs e) => RestoreAll();
     }
 }
