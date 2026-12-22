@@ -61,6 +61,72 @@ namespace ConsoleMonster.Presenters {
             }
         }
 
+        // Below this a decimal's fixed 28 decimal places hold fewer digits than a double does.
+        private const double SmallestExact = 1e-9;
+
+        /// <summary>
+        /// Converts a value to a decimal when that keeps digits a double would lose: integers, decimals, numeric strings, and
+        /// whole doubles in the <see cref="long"/> range. Other values (fractions held as double or float) stay doubles.
+        /// </summary>
+        internal static bool TryGetExact(object? value, out decimal number) {
+            number = 0;
+            switch (value) {
+                case decimal m:
+                    number = m;
+                    return true;
+                case ulong ul:
+                    number = ul;
+                    return true;
+                case long _:
+                case int _:
+                case uint _:
+                case short _:
+                case ushort _:
+                case byte _:
+                case sbyte _:
+                    number = Convert.ToInt64(value, CultureInfo.InvariantCulture);
+                    return true;
+                case double _:
+                case float _:
+                    double whole = Convert.ToDouble(value, CultureInfo.InvariantCulture);
+                    if (Math.Abs(whole) >= long.MaxValue || Math.Floor(whole) != whole) { return false; }
+                    number = (long)whole;
+                    return true;
+                case string text:
+                    return TryGetNumber(text, out double parsed) && (parsed == 0 || Math.Abs(parsed) >= SmallestExact)
+                        && decimal.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out number);
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>Orders two numbers by value. Integers and decimals that round to the same double still differ.</summary>
+        /// <returns>False when either value is not a number.</returns>
+        internal static bool TryCompareNumbers(object? x, object? y, out int order) {
+            order = 0;
+            if (!TryGetNumber(x, out double dx) || !TryGetNumber(y, out double dy)) { return false; }
+            order = dx.CompareTo(dy);
+            if (order == 0 && TryGetExact(x, out decimal mx) && TryGetExact(y, out decimal my)) { order = mx.CompareTo(my); }
+            return true;
+        }
+
+        /// <summary>Formats a number with a numeric format string, keeping every digit an integer or a decimal holds.</summary>
+        internal static string FormatNumber(object? value, double number, string format, CultureInfo culture) =>
+            TryGetExact(value, out decimal exact) ? exact.ToString(format, culture) : number.ToString(format, culture);
+
+        /// <summary>
+        /// Formats a number with an automatic format. A value that is not zero but would read as zero (0.004 as <c>0</c>) gets
+        /// two significant digits instead: <c>0.004</c>, and scientific notation once it needs more than ten decimals.
+        /// </summary>
+        internal static string FormatAutomatic(object? value, double number, string format, CultureInfo culture) {
+            string text = FormatNumber(value, number, format, culture);
+            if (number == 0 || text.IndexOfAny(NonZeroDigits) >= 0) { return text; }
+            int decimals = 1 - (int)Math.Floor(Math.Log10(Math.Abs(number)));
+            return number.ToString(decimals <= 10 ? "0." + new string('#', decimals) : "0.#E+0", culture);
+        }
+
+        private static readonly char[] NonZeroDigits = "123456789".ToCharArray();
+
         /// <summary>The placeholder for a value that has no meaningful display (an unbounded duration, a non-finite number): an em dash, or "-" in the ASCII tier.</summary>
         /// <param name="context">The presenter context.</param>
         /// <returns>The dash.</returns>

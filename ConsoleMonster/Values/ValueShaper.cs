@@ -223,7 +223,7 @@ namespace ConsoleMonster.Values {
                         case JsonValueKind.String:
                             return json.GetString();
                         case JsonValueKind.Number:
-                            return json.TryGetInt64(out long integer) ? integer : (object)json.GetDouble();
+                            return JsonNumber.ValueOf(json);
                         case JsonValueKind.True:
                             return true;
                         case JsonValueKind.False:

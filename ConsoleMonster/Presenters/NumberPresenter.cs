@@ -7,12 +7,13 @@ using ConsoleMonster.Text;
 namespace ConsoleMonster.Presenters {
     /// <summary>
     /// A number, right-aligned, with the culture's thousand and decimal separators and an optional unit:
-    /// <c>12,480</c>, <c>8.4 rules/s</c>, <c>97.5 %</c>. Non-numeric values are shown as text.
+    /// <c>12,480</c>, <c>8.4 rules/s</c>, <c>97.5 %</c>. Integers and decimals keep every digit they hold. Non-numeric values
+    /// are shown as text.
     /// </summary>
     public sealed class NumberPresenter : ICellPresenter {
         /// <summary>Creates a number presenter.</summary>
         /// <param name="unit">A unit appended after a space (muted), or null.</param>
-        /// <param name="decimals">Fixed decimals, or null for automatic: in a table column the most decimals any of its numbers needs (at most two), elsewhere up to two (none for whole numbers).</param>
+        /// <param name="decimals">Fixed decimals, or null for automatic: in a table column the most decimals any of its numbers needs (at most two), elsewhere up to two (none for whole numbers). A value two decimals would show as zero, such as 0.004, keeps two significant digits instead; fixed decimals round as asked.</param>
         public NumberPresenter(string? unit = null, int? decimals = null) {
             Unit = unit;
             Decimals = decimals;
@@ -41,7 +42,9 @@ namespace ConsoleMonster.Presenters {
                 : context.ColumnDecimals.HasValue
                     ? ColumnFormat(Math.Max(context.ColumnDecimals.Value, PresenterContext.DecimalsNeeded(value)))
                     : "#,0.##";
-            string text = number.ToString(format, context.Culture);
+            string text = Decimals.HasValue
+                ? PresenterValues.FormatNumber(value, number, format, context.Culture)
+                : PresenterValues.FormatAutomatic(value, number, format, context.Culture);
             ThemeToken role = (number == 0 ? ZeroRole : NonZeroRole) ?? ThemeToken.Text;
             StyledLine line = Unit == null
                 ? StyledLine.From(text, context.Render.Style(role))

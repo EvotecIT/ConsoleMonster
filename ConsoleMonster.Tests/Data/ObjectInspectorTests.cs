@@ -295,6 +295,15 @@ namespace ConsoleMonster.Tests.Data {
             Assert.Equal(true, Scalar(items.Items[2]));
             Assert.Null(Scalar(items.Items[3]));
         }
+
+        [Fact]
+        public void Inspect_JsonNumbersBeyondDoublePrecision_KeepEveryDigit() {
+            using JsonDocument document = JsonDocument.Parse("[18446744073709551615,12345678901234567.89]");
+            InspectCollection items = Assert.IsType<InspectCollection>(InspectShape(document.RootElement));
+            Assert.Equal(18446744073709551615m, Scalar(items.Items[0]));
+            Assert.Equal(12345678901234567.89m, Scalar(items.Items[1]));
+            Assert.Equal("12345678901234567.89", Convert.ToString(ConsoleMonster.Values.ValueShaper.Cell(document.RootElement[1]), System.Globalization.CultureInfo.InvariantCulture));
+        }
 #endif
 
         private static object? Scalar(InspectNode node) => Assert.IsType<InspectScalar>(node).Value;

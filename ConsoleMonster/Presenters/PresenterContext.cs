@@ -65,12 +65,16 @@ namespace ConsoleMonster.Presenters {
 
         /// <summary>
         /// The decimals a number needs once rounded to two: 0 for whole numbers, 1 for 11.7, 2 for 3.14159 (numeric text
-        /// such as "1.5" counts by its digits). Integer types, and numbers too large to carry fractions, need none.
+        /// such as "1.5" counts by its digits). Integer types, and doubles too large to carry fractions, need none.
         /// </summary>
         /// <param name="value">The raw value.</param>
         /// <returns>0, 1 or 2; 0 for non-numbers.</returns>
         public static int DecimalsNeeded(object? value) {
             if (value is string || value is double || value is float || value is decimal) {
+                if (PresenterValues.TryGetExact(value, out decimal exact)) {
+                    decimal cents = Math.Round((exact - decimal.Truncate(exact)) * 100, MidpointRounding.AwayFromZero);
+                    return cents % 100 == 0 ? 0 : cents % 10 == 0 ? 1 : 2;
+                }
                 if (!PresenterValues.TryGetNumber(value, out double number) || Math.Abs(number) >= 1e15) {
                     return 0;
                 }

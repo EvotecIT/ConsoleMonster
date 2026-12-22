@@ -47,6 +47,18 @@ namespace ConsoleMonster.Tests.Interactive.App {
         }
 
         [Fact]
+        public void NumericSortOrdersIntegersBeyondDoublePrecision() {
+            long[] ids = { 9007199254740993L, 9007199254740992L, 9007199254740991L };
+            Grid listing = new Grid("Ids"); listing.Column("Id");
+            foreach (long id in ids) { listing.Row(new GridRow(id, id)); }
+            using var grid = new DataGrid("Rows", listing);
+            grid.Sort(0); grid.Move(-10);
+            Assert.Equal(ids[2], grid.CurrentRow!.Item);
+            grid.Move(1);
+            Assert.Equal(ids[1], grid.CurrentRow!.Item);
+        }
+
+        [Fact]
         public void PrefixSearchPatternMarksAndHiddenMarksUseDisplayOrder() {
             using var grid = new DataGrid("Rows", Listing("beta.txt", "alpha.log", "alpine.txt"));
             Assert.True(grid.SearchPrefix("alp")); Assert.Equal("alpha.log", grid.CurrentRow!.Item);

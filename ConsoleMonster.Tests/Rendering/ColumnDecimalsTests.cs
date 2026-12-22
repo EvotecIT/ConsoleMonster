@@ -56,6 +56,34 @@ namespace ConsoleMonster.Tests.Rendering {
         }
 
         [Fact]
+        public void Column_NumbersBeyondDoublePrecision_KeepEveryDigit() {
+            string[] lines = Render(Numbers(9007199254740993L, 9007199254740992L, ulong.MaxValue));
+            Assert.Equal("9,007,199,254,740,993", Cell(lines, "row0"));
+            Assert.Equal("9,007,199,254,740,992", Cell(lines, "row1"));
+            Assert.Equal("18,446,744,073,709,551,615", Cell(lines, "row2"));
+            Assert.Equal("12,345,678,901,234,567.89", Cell(Render(Numbers(12345678901234567.89m)), "row0"));
+        }
+
+        [Fact]
+        public void Column_NonZeroNumbersTooSmallForTheDecimals_DoNotShowAsZero() {
+            string[] lines = Render(Numbers(0.004, 0.0000001, -0.004m, 0));
+            Assert.Equal("0.004", Cell(lines, "row0"));
+            Assert.Equal("0.0000001", Cell(lines, "row1"));
+            Assert.Equal("-0.004", Cell(lines, "row2"));
+            Assert.Matches("^0(\\.0+)?$", Cell(lines, "row3"));
+        }
+
+        [Fact]
+        public void Totals_LargeIntegers_AddExactly() {
+            Table table = new Table { Border = TableBorder.Rounded, ShowTotals = true, RecordViewRows = 0 };
+            table.Column(new TableColumn("Name") { IsKey = true });
+            table.Column(new TableColumn("Value") { Aggregate = ColumnAggregate.Sum, Presenter = CellPresenters.Number });
+            table.Values("a", 9007199254740993L);
+            table.Values("b", 2L);
+            Assert.Equal("9,007,199,254,740,995", Cell(Render(table), "Total"));
+        }
+
+        [Fact]
         public void Column_SeparatorsLineUp() {
             string[] lines = Render(Numbers(0.5, 120.25, 9.0));
             int[] positions = new[] { "row0", "row1", "row2" }.Select(row => lines.First(l => l.Contains(row + " ")).IndexOf('.')).ToArray();

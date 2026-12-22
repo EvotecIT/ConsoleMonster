@@ -36,7 +36,7 @@ namespace ConsoleMonster.Interactive {
                 int compare;
                 bool emptyX = PresenterValues.IsEmpty(x), emptyY = PresenterValues.IsEmpty(y);
                 if (emptyX || emptyY) { compare = emptyX == emptyY ? 0 : emptyX ? 1 : -1; }
-                else if (!(x is string) && !(y is string) && PresenterValues.TryGetNumber(x, out double dx) && PresenterValues.TryGetNumber(y, out double dy)) { compare = dx.CompareTo(dy); }
+                else if (!(x is string) && !(y is string) && PresenterValues.TryCompareNumbers(x, y, out int order)) { compare = order; }
                 else if (!(x is string) && x is IComparable comparable && y != null && x.GetType() == y.GetType()) { compare = comparable.CompareTo(y); }
                 else { compare = string.Compare(Text(_rows[a], column), Text(_rows[b], column), StringComparison.OrdinalIgnoreCase); }
                 return compare == 0 ? a.CompareTo(b) : _descending ? -compare : compare;
