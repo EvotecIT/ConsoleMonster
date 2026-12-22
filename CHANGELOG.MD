@@ -1,17 +1,31 @@
 ### Unreleased
 
+#### Breaking changes
+- **[Supported runtimes](https://consolemonster.dev/docs/install/)**: ConsoleMonster now targets only runtimes that are still supported, so .NET 8, .NET 9 and PowerShell 7.0 to 7.5 are gone. The packages target net10.0 and net472, plus netstandard2.0 where they had it. The module needs Windows PowerShell 5.1 or PowerShell 7.6 or later, and says so when an older PowerShell 7 imports it. The `cmon` .NET tool and the app template need the .NET 10 SDK; the native `cmon` archives need no .NET. A .NET 8 or 9 app that updates gets the netstandard2.0 build, which has no trimming or AOT annotations and does not read `JsonElement` members; stay on 3.2.2 until the app moves to .NET 10.
+
 #### Changed
 - Lines and keys typed or pasted while a prompt is closing now reach the next prompt on Linux and macOS. Prompts and apps there turn on bracketed paste, so a pasted text with several lines stays in one answer.
 - Recordings and screens served to other programs redact more: the value after names such as `DB_PASSWORD`, `GITHUB_TOKEN` and `AWS_SECRET_ACCESS_KEY`, JSON members such as `"password": "…"`, passwords in URLs, `Authorization` headers, options such as `--password value`, and GitLab and Slack tokens.
 - `Invoke-ConsoleDashboard` warns when it receives pipeline input without `-Parallel`, because the script runs once and ignores the items.
 
+#### Improved
+- The native `cmon` for Windows x64 is less than half its previous size: 25.4 MB instead of 62.2 MB.
+
 #### Fixed
+- Commander and folder sync work on the exact file you chose. On Windows, deleting, moving, copying, viewing or editing a file named `report.` or `report ` could act on `report` beside it. The Recycle Bin can't take such names, so Commander reports that and leaves the file in place.
+- Moving a folder within a drive fails without moving anything when a file inside it is open, unless the destination folder already exists. Before, the folder could end up split between the old and new location. Retry moves the whole folder once the file is closed.
+- Copy, preview, `cmon view` and the other readers open files that another program is still writing, such as logs.
+- Permanent deletion removes read-only folders on Windows.
+- Copies keep NTFS alternate data streams, such as the mark on downloaded files. A copy warns about streams it could not keep, and a move leaves the original in place. Folder sync still copies only the file content.
+- Commander confirmations show whole paths, with the source and target of a copy or move. Help and output dialogs wrap long lines and no longer say "Paused".
+- Folder sync keeps each file's modification time and no longer offers its own `.cmon-sync-*` backups.
+- The zsh prompt no longer stops with `unknown function: int` after the first command.
 - Tables, totals and grid sorting keep every digit of large whole numbers and decimals. Before, `9007199254740993` and `9007199254740992` printed the same. JSON numbers keep their digits too.
 - A small number such as `0.004` no longer shows as `0`. Columns with an explicit number of decimals still round to it.
 - Everyday views mask `SMTP_PASS` and `redis://:password@host`, and show `PasswordLastSet`, `PasswordPolicy` and file digests such as SHA-256.
 - Markup keeps an unclosed number in brackets, so `Failed at items[0]: value [255] rejected` prints in full. `[208]text[/]` is still a colour.
 - `Invoke-ConsoleRun -Parallel` and `Invoke-ConsoleDashboard` run their scripts in the caller's current folder, and app actions run in the folder where they were defined, so relative paths resolve as they do outside.
-- On Linux and macOS a terminated process (SIGTERM on .NET 10, SIGHUP on every runtime) leaves the alternate screen, shows the cursor and restores normal input.
+- On Linux and macOS a process ended by SIGTERM or SIGHUP leaves the alternate screen, shows the cursor and restores normal input. Before, SIGHUP never did, and SIGTERM did not on .NET 10.
 
 ### 3.2.2 - 2026-12-21
 

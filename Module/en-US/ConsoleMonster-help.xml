@@ -19053,7 +19053,7 @@ New-ConsoleImage @imageOptions</dev:code>
       <command:example>
         <maml:title>EXAMPLE 3</maml:title>
         <dev:code>$keyValueOptions = @{&#xD;
-    InputObject = ([ordered] @{ Module = 'ConsoleMonster'; Frameworks = 'net472, net8.0' })&#xD;
+    InputObject = ([ordered] @{ Module = 'ConsoleMonster'; Frameworks = 'net472, net10.0' })&#xD;
     Content = {&#xD;
         [pscustomobject]@{ Key = 'Signing'; Value = 'skipped'; Status = 'Skip' }&#xD;
     }&#xD;

@@ -46,7 +46,7 @@ namespace ConsoleMonster.Interactive {
         /// <param name="interactive">Input, output and theme options.</param>
         /// <param name="cancellationToken">Stops an active session.</param>
         /// <returns>The selected node, or null after cancellation or static fallback.</returns>
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
         [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("The static fallback inspects object members. Supply member sources for trimmed applications.")]
 #endif
         public ExplorerNode? Show(InteractiveOptions? interactive = null, CancellationToken cancellationToken = default) {

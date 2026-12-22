@@ -16,6 +16,8 @@ namespace SiteFrames {
     /// and the committed captures. Deterministic: rerun it after a renderer change and commit what changed.</item>
     /// <item><c>capture [Website]</c>: runs the PowerShell examples on Windows PowerShell 5.1 and PowerShell 7 and records the
     /// live showcases through SessionRecorder on Windows, macOS and Linux, and saves the VT streams under <c>Website/captures/</c>.</item>
+    /// <item><c>visible-changes Before After [Report]</c>: lists the captures that look different after a refresh, leaving out
+    /// encoding, timings and the declared live measurements.</item>
     /// <item><c>check-facts [Website]</c>: fails when a page types a version, count or framework list the repository knows
     /// (see <see cref="SiteFactsCheck"/>) and reports captures made before the current release (<see cref="CaptureVersions"/>).</item>
     /// <item><c>capture-fullscreen-preview [Website]</c>: exports and stamps the paced service-browser GIF from its committed recording.</item>
@@ -64,6 +66,10 @@ namespace SiteFrames {
             switch (command) {
                 case "compare-captures":
                     return CaptureComparison.Run(website, only ?? throw new ArgumentException("Pass both capture directories."), args.Length > 3 ? args[3] : null);
+                case "visible-changes":
+                    return CaptureComparison.VisibleChanges(website, only ?? throw new ArgumentException("Pass the capture directories before and after the refresh."), args.Length > 3 ? args[3] : null);
+                case "propose-changes" when only != null && args.Length is 5 or 6:
+                    return CaptureComparison.ProposeChanges(website, only, args[3], args[4], args.Length == 6 && args[5] == "--measurements");
                 case "capture-fullscreen-preview":
                     FullScreenPreview.CaptureGif(new Site(website));
                     return 0;

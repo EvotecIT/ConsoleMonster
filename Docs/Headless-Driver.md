@@ -162,7 +162,7 @@ Version 2 added these layout fields; version 1 clients can ignore them.
 - **Local only.** The socket binds 127.0.0.1 (never a wildcard or external address) and closes any connection whose
   remote end is not loopback. It accepts at most four connections.
 - **A token per run.** A client proves it can read the discovery file, which lives in the user's own profile. On Linux
-  and macOS the folder and file are created readable by that user alone (this needs .NET 8 or later; older frameworks
+  and macOS the folder and file are created readable by that user alone (this needs .NET 10 or later; older frameworks
   refuse to start the socket there). Tokens are compared in constant time, and a process publishes one socket per folder.
 - **Bounded.** At most four connections; a client that has not said hello within 10 seconds is disconnected, however
   slowly it sends.

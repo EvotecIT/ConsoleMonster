@@ -56,18 +56,22 @@ namespace ConsoleMonster.Apps.Commander {
                 _ => plan.Kind.ToString()
             };
             bool permanent = plan.Kind == FileOperationKind.DeletePermanently;
-            var paths = new LogViewport("paths") { Height = Math.Min(6, plan.Sources.Count + 2), ShowElapsed = false, Capacity = Math.Max(20, plan.Sources.Count) };
-            var targets = plan.Targets;
-            for (int i = 0; i < plan.Sources.Count; i++) {
-                string path = plan.Sources[i];
-                if (targets[i] is string target && target != path) { path += " -> " + target; }
-                paths.Write(TextSanitizer.Clean(path));
+            // Whole paths, wrapped: the last characters are often what tells two files apart.
+            var lines = plan.Sources.Select(Shown).ToList();
+            if (plan.Kind is FileOperationKind.Copy or FileOperationKind.Move) {
+                string target = Shown(plan.Targets[0]!);
+                if (lines.Count == 1) { lines = new List<string> { "From  " + lines[0], "To    " + target }; }
+                else { lines.Insert(0, "To folder  " + System.IO.Path.GetDirectoryName(target)); }
             }
-            paths.ScrollOffset = int.MaxValue;
+            // Any path can wrap past a small terminal, so the list always scrolls.
+            int rows = lines.Sum(line => line.Length <= 90 ? 1 : line.Length / 90 + 3); // Wrapping starts a long name on its own row.
+            var paths = new DocumentViewer("paths", TextBlock.Plain(string.Join("\n", lines))) {
+                Label = rows > 10 ? "Tab here to scroll" : "Paths", Height = Math.Min(12, rows + 2)
+            };
             var content = new Rows().Add(TextBlock.Plain(permanent ? "Cannot be undone. Includes folder contents." :
                 "Check the paths. Ctrl+Enter confirms, Esc cancels.", permanent ? ThemeToken.Fail : ThemeToken.Text)).Add(paths);
             var form = new FormDialog<bool>((_operation == null ? "" : "Queue ") + title + " (" + plan.Sources.Count + ")", content, _ => true) {
-                AcceptText = permanent ? "Delete forever" : "Confirm", DefaultAccept = false, MaxWidth = 100
+                AcceptText = permanent ? "Delete" : "Confirm", DefaultAccept = false, MaxWidth = 100
             };
             _dialogs.Show(form, answer => {
                 if (!answer.Accepted) { return; }
@@ -75,6 +79,8 @@ namespace ConsoleMonster.Apps.Commander {
                 else if (_pending.Count < QueueLimit) { _pending.Add(plan); }
             });
         }
+
+        private static string Shown(string path) => TextSanitizer.Clean(ExactPath.Plain(path));
 
         private void Begin(FileOperation plan) {
             _operation = plan;
@@ -153,7 +159,7 @@ namespace ConsoleMonster.Apps.Commander {
         private void Finish(FileOperation plan, FileOperationResult result) {
             _model.AfterOperation(plan);
             _status = plan.Kind + "   " + result + "   Ctrl+O details";
-            _output = _status + "\n" + string.Join("\n", result.Errors.Select(error => TextSanitizer.Clean(error.ToString())));
+            _output = _status + "\n" + string.Join("\n", result.Errors.Select(error => error.ToString()).Concat(result.Warnings).Select(line => TextSanitizer.Clean(line)));
             if (result.RetryFailed() is not FileOperation retry) { return; }
             string first = TextSanitizer.Clean(result.Errors[0].ToString());
             string title = plan.Kind == FileOperationKind.DeletePermanently ? "Retry permanent deletion?" : "Retry " + plan.Kind + "?";

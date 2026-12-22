@@ -39,7 +39,7 @@ $rows = @(
         Size = 188416
         Built = [timespan]::FromSeconds(22.9)
         Created = $now.AddHours(-3)
-        Path = 'D:\Builds\Orion\Release\net8.0\Orion.PowerShell.dll'
+        Path = 'D:\Builds\Orion\Release\net10.0\Orion.PowerShell.dll'
         SHA256 = '77aa13f9b2c46e5d'
     }
     [pscustomobject] @{

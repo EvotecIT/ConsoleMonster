@@ -24,7 +24,7 @@ namespace ConsoleMonster.PowerShell {
     ///   <para>A hashtable and pairs together</para>
     ///   <code>
     /// $keyValueOptions = @{
-    ///     InputObject = ([ordered] @{ Module = 'ConsoleMonster'; Frameworks = 'net472, net8.0' })
+    ///     InputObject = ([ordered] @{ Module = 'ConsoleMonster'; Frameworks = 'net472, net10.0' })
     ///     Content = {
     ///         [pscustomobject]@{ Key = 'Signing'; Value = 'skipped'; Status = 'Skip' }
     ///     }

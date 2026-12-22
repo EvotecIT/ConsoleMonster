@@ -114,7 +114,7 @@ Build the module, capture its PowerShell output on any platform with PowerShell
 7, then regenerate site assets:
 
 ```terminal
-dotnet build ConsoleMonster.PowerShell -c Release -f net8.0
+dotnet build ConsoleMonster.PowerShell -c Release -f net10.0
 dotnet run --project Website/tools/SiteFrames -c Release -- capture Website gallery
 dotnet run --project Website/tools/SiteFrames -c Release -- render Website
 ```

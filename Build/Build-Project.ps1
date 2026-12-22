@@ -14,7 +14,10 @@ param(
 
     [Nullable[bool]] $Plan,
 
-    [string] $PlanPath
+    [string] $PlanPath,
+
+    # Publishing only: continue a release that already published some packages.
+    [switch] $Resume
 )
 
 Import-Module PSPublishModule -Force -ErrorAction Stop
@@ -51,12 +54,11 @@ if ($null -ne $PublishGitHub) { $invokeParams.PublishGitHub = $PublishGitHub }
 if ($null -ne $Plan) { $invokeParams.Plan = $Plan }
 if ($PlanPath) { $invokeParams.PlanPath = $PlanPath }
 
-# A release needs its changelog entries before it publishes; afterwards they move into the version's own section.
-$changelogScript = Join-Path $PSScriptRoot 'Update-Changelog.ps1'
-if ($invokeParams.PublishNuget -or $invokeParams.PublishGitHub) { & $changelogScript -Check }
+# The release tag goes on the checked-out commit, so that commit must already carry the version, changelog and website
+# (Build/Prepare-Release.ps1 makes it). The check returns the configuration pinned to that version. Without the catch, an
+# error PowerShell only ends a statement for (a missing git, a failed conversion) would let the publish continue.
+if (($invokeParams.PublishNuget -or $invokeParams.PublishGitHub) -and -not $invokeParams.Plan) {
+    try { $invokeParams.ConfigPath = & (Join-Path $PSScriptRoot 'Test-ReleaseCommit.ps1') -ConfigPath $ConfigPath -Resume:$Resume } catch { throw }
+}
 
 Invoke-ProjectBuild @invokeParams -ExitCode
-if (($invokeParams.PublishNuget -or $invokeParams.PublishGitHub) -and $?) {
-    # The build wrote the published version into the module manifest through its version bindings.
-    & $changelogScript
-}

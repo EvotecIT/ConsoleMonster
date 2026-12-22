@@ -305,7 +305,6 @@ namespace ConsoleMonster.Tests.FileSystem {
         [Fact]
         public async Task AccessDenied_ContinuesWithTheNextItem_AndRetrySucceedsOnceFixed() {
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || IsRoot()) { return; }
-#if NET8_0_OR_GREATER
             using TempFolder temp = new TempFolder();
             string locked = temp.Folder("src/locked");
             temp.File("src/locked/secret.txt", "s");
@@ -328,9 +327,6 @@ namespace ConsoleMonster.Tests.FileSystem {
             } finally {
                 File.SetUnixFileMode(locked, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             }
-#else
-            await Task.CompletedTask;
-#endif
         }
 
         [Fact]
@@ -420,7 +416,6 @@ namespace ConsoleMonster.Tests.FileSystem {
         [Fact]
         public async Task DeletePermanently_RemovesALinkButNotWhatItPointsTo() {
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) { return; }
-#if NET8_0_OR_GREATER
             using TempFolder temp = new TempFolder();
             string outside = temp.Folder("outside");
             string kept = temp.File("outside/keep.txt", "k");
@@ -430,15 +425,11 @@ namespace ConsoleMonster.Tests.FileSystem {
             Assert.True(result.Succeeded, string.Join("; ", result.Errors));
             Assert.False(Directory.Exists(tree));
             Assert.True(File.Exists(kept));
-#else
-            await Task.CompletedTask;
-#endif
         }
 
         [Fact]
         public async Task Copy_RecreatesLinksInsteadOfFollowingThem() {
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) { return; }
-#if NET8_0_OR_GREATER
             using TempFolder temp = new TempFolder();
             string outside = temp.Folder("outside");
             temp.File("outside/big.txt", "content");
@@ -449,9 +440,6 @@ namespace ConsoleMonster.Tests.FileSystem {
             DirectoryInfo copied = new DirectoryInfo(temp.Combine("dst", "tree", "link"));
             Assert.Equal(outside, copied.LinkTarget);
             Assert.False(File.Exists(temp.Combine("dst", "tree", "link", "big.txt")) && !copied.Attributes.HasFlag(FileAttributes.ReparsePoint));
-#else
-            await Task.CompletedTask;
-#endif
         }
 
         [Fact]

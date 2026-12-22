@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using ConsoleMonster.Apps.Commander;
 using ConsoleMonster.Capabilities;
@@ -73,6 +74,46 @@ namespace ConsoleMonster.Tests.Apps.Commander {
             Assert.False(session.Dialogs.Open);
             Assert.True(session.Screen.Supports("copy"));
             Assert.Equal("original", File.ReadAllText(session.Folder.Combine("left", "left.txt")));
+        }
+
+        [Fact]
+        public void ConfirmationsAndHelpShowWholePathsAndLines() {
+            using var session = new Session();
+            string name = new string('n', 110) + "-end.txt";
+            string source = session.Folder.File("left/" + name);
+            string target = session.Folder.Combine("right", name);
+            void Shows(params string[] expected) {
+                // Long text wraps inside the dialog, so join its rows without borders, padding or the panels behind it.
+                string frame = session.Frame();
+                string text = string.Concat(frame.Split('\n').Select(line => line.Split('│')).Where(cells => cells.Length >= 5)
+                    .Select(cells => string.Concat(cells.Skip(2).SkipLast(2)))).Replace(" ", "");
+                foreach (string item in expected) { Assert.True(text.Contains(item.Replace(" ", "")), item + "\n" + frame); }
+                Assert.DoesNotContain("Paused", frame);
+            }
+            session.Screen.Start(ConsoleMonster.FileSystem.FileOperation.DeletePermanently(new[] { source }));
+            Shows(source, "[ Delete ]");
+            session.Key(ConsoleKey.Escape);
+            session.Screen.Start(ConsoleMonster.FileSystem.FileOperation.Move(new[] { source }, session.Folder.Combine("right")));
+            session.Key(ConsoleKey.Enter, KeyModifiers.Control);
+            Shows(source, target);
+            session.Key(ConsoleKey.Escape);
+            string[] several = Enumerable.Range(0, 5).Select(index => session.Folder.File("left/" + index + ".txt")).ToArray();
+            session.Screen.Start(ConsoleMonster.FileSystem.FileOperation.Move(several, session.Folder.Combine("right")));
+            session.Key(ConsoleKey.Enter, KeyModifiers.Control);
+            Shows("To folder  " + session.Folder.Combine("right"), several[0], several[4]);
+            session.Key(ConsoleKey.Escape);
+            string[] wrapped = Enumerable.Range(0, 3).Select(index => session.Folder.Combine("left", new string((char)('a' + index), 230))).ToArray();
+            foreach (string path in wrapped) { File.WriteAllText(path, ""); }
+            session.Screen.Start(ConsoleMonster.FileSystem.FileOperation.DeletePermanently(wrapped));
+            Shows(wrapped[0], "[ Cancel ]");
+            session.Key(ConsoleKey.Tab);
+            session.Key(ConsoleKey.End);
+            Shows(wrapped[2]);
+            session.Key(ConsoleKey.Escape);
+            session.Key(ConsoleKey.F1);
+            Shows("Esc cancels it or stops a transfer after the current file.");
+            session.Key(ConsoleKey.Escape);
+            Assert.True(File.Exists(source));
         }
 
         [Fact]

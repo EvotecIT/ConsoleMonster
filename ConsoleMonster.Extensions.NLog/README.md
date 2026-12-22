@@ -75,6 +75,6 @@ Exceptions render through ConsoleMonster's `ExceptionView`. During a live sessio
 unless the configured log region exists, in which case they post to that region. Redirected output is plain,
 append-only text without escape codes.
 
-The package targets .NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10, using NLog 5.0.0 as its minimum API baseline.
+The package targets .NET Standard 2.0, .NET Framework 4.7.2 and .NET 10, using NLog 5.0.0 as its minimum API baseline.
 
 [Logging](https://consolemonster.dev/docs/logging/) · [ConsoleMonster](https://consolemonster.dev/)

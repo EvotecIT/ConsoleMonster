@@ -24,7 +24,7 @@ namespace ConsoleMonster.FileSystem {
     /// </remarks>
     public sealed partial class FileOperation {
         private static readonly bool Windows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
-        // .NET Framework keeps the MAX_PATH limit; .NET 8 and later lift it on Windows.
+        // .NET Framework keeps the MAX_PATH limit; modern .NET lifts it on Windows.
         private static readonly bool LegacyPaths = RuntimeInformation.FrameworkDescription.StartsWith(".NET Framework", StringComparison.Ordinal);
         private readonly Item[] _items;
         private readonly RetryPaths? _retry;
@@ -97,7 +97,7 @@ namespace ConsoleMonster.FileSystem {
         /// <returns>The operation, not yet started.</returns>
         public static FileOperation CreateFolder(string path, FileOperationOptions? options = null) {
             if (string.IsNullOrWhiteSpace(path)) { throw new ArgumentException("A folder path is required.", nameof(path)); }
-            string full = Full(path);
+            string full = ExactPath.IsPrefixed(path) ? Full(path) : Typed(path);
             return new FileOperation(FileOperationKind.CreateFolder, new[] { new Item(full, full) }, path, options);
         }
 
@@ -114,9 +114,11 @@ namespace ConsoleMonster.FileSystem {
                 Item retry = new Item(error.Source, error.Target);
                 if (paths != null) {
                     foreach (Item root in _items) {
-                        string prefix = EndsWithSeparator(root.Source) ? root.Source : root.Source + Path.DirectorySeparatorChar;
-                        if (error.Source == root.Source || error.Source.StartsWith(prefix, StringComparison.Ordinal)) {
+                        string prefix = ExactPath.Plain(root.Source);
+                        if (!EndsWithSeparator(prefix)) { prefix += Path.DirectorySeparatorChar; }
+                        if (error.Source == root.Source || ExactPath.Plain(error.Source).StartsWith(prefix, StringComparison.Ordinal)) {
                             paths.Include(root.Source, error.Source);
+                            if (error.Untouched) { paths.IncludeWhole(error.Source); }
                             retry = root;
                             break;
                         }
@@ -135,9 +137,9 @@ namespace ConsoleMonster.FileSystem {
             bool relative = !Path.IsPathRooted(destination);
             bool intoFolder = list.Count > 1 || EndsWithSeparator(destination);
             string folderBase = relative ? Path.GetDirectoryName(list[0]) ?? Directory.GetCurrentDirectory() : string.Empty;
-            string full = Full(relative ? Path.Combine(folderBase, destination) : destination);
+            string full = Typed(folderBase, destination);
             intoFolder = intoFolder || Directory.Exists(full) && !SamePath(full, list[0]);
-            IEnumerable<Item> items = list.Select(source => new Item(source, intoFolder ? Path.Combine(full, Path.GetFileName(source)) : full));
+            IEnumerable<Item> items = list.Select(source => new Item(source, intoFolder ? ExactPath.Join(full, Path.GetFileName(source)) : full));
             return new FileOperation(kind, items, destination, options);
         }
 
@@ -150,28 +152,21 @@ namespace ConsoleMonster.FileSystem {
 
         private static bool EndsWithSeparator(string path) => path.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal) || path.EndsWith(Path.AltDirectorySeparatorChar.ToString(), StringComparison.Ordinal);
 
-        private static string Full(string path) {
-            try {
-                string full = Path.GetFullPath(path);
-                string root = Path.GetPathRoot(full) ?? string.Empty;
-                return full.Length > root.Length ? full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) : full;
-            } catch (PathTooLongException) {
-                // .NET Framework refuses paths past MAX_PATH; keep the path so the item fails with PathTooLong when it runs.
-                return path.Length > 3 ? path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) : path;
-            }
-        }
+        private static string Full(string path) => ExactPath.Full(path);
+
+        // A typed destination follows the usual Windows rules, so a stray trailing space or dot never makes an odd name.
+        private static string Typed(string path) => Full(Path.GetFullPath(path));
+
+        // Only the typed part follows those rules; the folder is an exact entry already.
+        internal static string Typed(string folder, string path) => ExactPath.IsPrefixed(folder) && !Path.IsPathRooted(path) ? ExactPath.Join(folder, ExactPath.Trimmed(path)) : Typed(Path.Combine(folder, path));
 
         /// <summary>Whether a path is a symbolic link (or, on runtimes without link APIs, any reparse point).</summary>
         internal static bool IsLink(string path) {
             try {
                 FileAttributes attributes = File.GetAttributes(path);
                 if ((attributes & FileAttributes.ReparsePoint) == 0) { return false; }
-#if NET8_0_OR_GREATER
                 FileSystemInfo info = (attributes & FileAttributes.Directory) != 0 ? new DirectoryInfo(path) : new FileInfo(path);
                 return info.LinkTarget != null;
-#else
-                return true;
-#endif
             } catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; }
         }
 
@@ -190,6 +185,7 @@ namespace ConsoleMonster.FileSystem {
                 case IOException io:
                     int code = io.HResult & 0xFFFF;
                     if (Windows) {
+                        if (code == 5) { return FileOperationErrorKind.AccessDenied; }
                         if (code == 32 || code == 33) { return FileOperationErrorKind.InUse; }
                         if (code == 39 || code == 112) { return FileOperationErrorKind.DiskFull; }
                         if (code == 80 || code == 183) { return FileOperationErrorKind.AlreadyExists; }
@@ -224,7 +220,7 @@ namespace ConsoleMonster.FileSystem {
             string stem = folderName ? name : Path.GetFileNameWithoutExtension(name);
             string extension = folderName ? string.Empty : Path.GetExtension(name);
             for (int number = 2; ; number++) {
-                string candidate = Path.Combine(folder, stem + " (" + number.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")" + extension);
+                string candidate = ExactPath.Join(folder, stem + " (" + number.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")" + extension);
                 if (!File.Exists(candidate) && !Directory.Exists(candidate)) { return candidate; }
             }
         }
@@ -244,6 +240,7 @@ namespace ConsoleMonster.FileSystem {
             private readonly CancellationToken _token;
             private readonly Stopwatch _clock = Stopwatch.StartNew();
             private readonly List<FileOperationError> _errors = new List<FileOperationError>();
+            private readonly List<string> _warnings = new List<string>();
             private readonly Queue<KeyValuePair<double, long>> _samples = new Queue<KeyValuePair<double, long>>();
             private readonly byte[] _buffer;
             private FileConflictPolicy _policy;
@@ -298,7 +295,7 @@ namespace ConsoleMonster.FileSystem {
                 _phase = FileOperationPhase.Completed;
                 Report(true);
                 int notProcessed = _stopped ? Math.Max(0, _itemsTotal - _itemsDone) : 0;
-                return new FileOperationResult(_operation, _completed, _skipped, notProcessed, _written, _stopped, _clock.Elapsed, _errors.AsReadOnly());
+                return new FileOperationResult(_operation, _completed, _skipped, notProcessed, _written, _stopped, _clock.Elapsed, _errors.AsReadOnly(), _warnings.AsReadOnly());
             }
 
             private bool Stop() {
@@ -322,7 +319,7 @@ namespace ConsoleMonster.FileSystem {
                         if (Directory.Exists(path) && !IsLink(path)) {
                             if (_operation._retry != null || !rename || Directory.Exists(to!)) {
                                 foreach (string child in _operation.Children(path)) {
-                                    pending.Push(new KeyValuePair<string, string?>(child, to == null ? null : Path.Combine(to, Path.GetFileName(child))));
+                                    pending.Push(new KeyValuePair<string, string?>(child, to == null ? null : ExactPath.Join(to, Path.GetFileName(child))));
                                 }
                             }
                         } else if (!rename && File.Exists(path) && !IsLink(path)) {
@@ -383,13 +380,18 @@ namespace ConsoleMonster.FileSystem {
                         Fail(source, target, FileOperationErrorKind.AlreadyExists, "A file named '" + Path.GetFileName(target) + "' is in the way.", null);
                         return Outcome.Failed;
                     }
-                    if (move && SameVolume(source, target) && (caseRename || _operation._retry == null && !Directory.Exists(target))) {
+                    if (move && SameVolume(source, target) && (caseRename || (_operation._retry == null || _operation._retry.IsWhole(source)) && !Directory.Exists(target))) {
                         try {
                             if (caseRename) { CaseRename(source, target, true); } else { Directory.Move(source, target); }
                             Done(0);
                             return Outcome.Done;
-                        } catch (IOException) when (Directory.Exists(source) && !Directory.Exists(target)) {
+                        } catch (IOException error) when (!caseRename && IsCrossDevice(error)) {
                             // Some file systems refuse a rename across mount points that DriveInfo didn't reveal; copy instead.
+                        } catch (IOException error) when (Directory.Exists(source) && !Directory.Exists(target)) {
+                            // Never move the rest item by item: one open file would leave the folder split in two.
+                            string advice = Windows ? " Nothing was moved. A file inside may be open in another program." : " Nothing was moved.";
+                            Fail(source, target, Classify(error, target), error.Message + advice, error, untouched: true);
+                            return Outcome.Failed;
                         } catch (Exception error) when (IsFileError(error)) {
                             Fail(source, target, error);
                             return Outcome.Failed;
@@ -400,6 +402,19 @@ namespace ConsoleMonster.FileSystem {
                         Fail(source, target, error);
                         return Outcome.Failed;
                     }
+                    // Streams are never written into a folder that was already there.
+                    string? lost = null;
+                    if (created || !move) {
+                        using OpenSources streams = new OpenSources();
+                        lost = created ? NamedStreams.Copy(source, target, _buffer, SourceShare, streams) : NamedStreams.Missing(source, target, _buffer, SourceShare, streams);
+                    }
+                    if (lost != null && move && (_operation._retry == null || _operation._retry.IsWhole(source))) {
+                        try { Directory.Delete(target, false); } catch (Exception error) when (IsFileError(error)) { }
+                        Fail(source, target, FileOperationErrorKind.Other, lost + " Nothing was moved.", null, untouched: true);
+                        return Outcome.Failed;
+                    }
+                    // A retry of single items goes on: the check at the end keeps the source folder.
+                    if (lost != null && !move) { Warn(source, lost); }
                     List<string> children;
                     try { children = _operation.Children(source).ToList(); } catch (Exception error) when (IsFileError(error)) {
                         Fail(source, target, error);
@@ -407,7 +422,7 @@ namespace ConsoleMonster.FileSystem {
                     }
                     bool whole = true;
                     foreach (string child in children) {
-                        Outcome outcome = await TransferAsync(child, Path.Combine(target, Path.GetFileName(child))).ConfigureAwait(false);
+                        Outcome outcome = await TransferAsync(child, ExactPath.Join(target, Path.GetFileName(child))).ConfigureAwait(false);
                         whole &= outcome == Outcome.Done;
                         if (outcome == Outcome.Stopped) { return Outcome.Stopped; }
                     }
@@ -417,6 +432,14 @@ namespace ConsoleMonster.FileSystem {
                         catch (Exception error) when (IsFileError(error)) { Fail(source, target, error); return Outcome.Failed; }
                     }
                     if (move && whole) {
+                        // The source folder goes only when its streams are at the destination too.
+                        using OpenSources streams = new OpenSources();
+                        string? missing = NamedStreams.Missing(source, target, _buffer, SourceShare, streams);
+                        if (missing != null) {
+                            Warn(source, "The folder was kept. " + missing);
+                            Pass();
+                            return Outcome.Skipped;
+                        }
                         try { if (!RemoveEmptyFolder(source)) { return Outcome.Skipped; } } catch (Exception error) when (IsFileError(error)) {
                             Fail(source, target, error);
                             return Outcome.Failed;
@@ -441,7 +464,7 @@ namespace ConsoleMonster.FileSystem {
                     if (answer == FileConflictResolution.Rename) {
                         string renamed = conflict.RenameTarget;
                         if (string.IsNullOrWhiteSpace(renamed)) { renamed = FreeName(target); }
-                        target = Path.IsPathRooted(renamed) ? renamed : Path.Combine(Path.GetDirectoryName(target) ?? string.Empty, renamed);
+                        target = Typed(Path.GetDirectoryName(target) ?? string.Empty, renamed);
                         if (File.Exists(target) || Directory.Exists(target)) {
                             Fail(source, target, FileOperationErrorKind.AlreadyExists, "'" + Path.GetFileName(target) + "' exists too.", null);
                             return Outcome.Failed;
@@ -466,11 +489,11 @@ namespace ConsoleMonster.FileSystem {
                     if (link) {
                         CopyLink(source, target, overwrite, folder);
                     } else {
-                        await CopyFileAsync(source, target, overwrite).ConfigureAwait(false);
+                        using OpenSources sources = new OpenSources();
+                        await CopyFileAsync(source, target, overwrite, sources).ConfigureAwait(false);
+                        if (move) { DeleteFile(source); }
                     }
-                    if (move) {
-                        if (folder) { Directory.Delete(source, false); } else { DeleteFile(source); }
-                    }
+                    if (move && link) { DeleteFile(source); }
                     Done(0);
                     return Outcome.Done;
                 } catch (Exception error) when (IsFileError(error)) {
@@ -495,32 +518,46 @@ namespace ConsoleMonster.FileSystem {
                 return answer;
             }
 
-            private async Task CopyFileAsync(string source, string target, bool overwrite) {
+            // A copy may read a file that another program is still writing. A move deletes the source afterwards, so it
+            // needs a source that nobody is writing to. Unix locks are advisory, so there it can only check the length.
+            private FileShare SourceShare => Kind == FileOperationKind.Move ? FileShare.Read | FileShare.Delete : FileShare.ReadWrite | FileShare.Delete;
+
+            private async Task CopyFileAsync(string source, string target, bool overwrite, OpenSources sources) {
                 string folder = Path.GetDirectoryName(target) ?? string.Empty;
                 string partial = TemporaryName(folder);
                 bool created = false;
+                long copied = 0;
+                string? lost;
                 try {
-                    using (FileStream input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, _buffer.Length, true))
+                    FileStream input = sources.Open(source, SourceShare, _buffer.Length, true);
                     using (FileStream output = CreateStagingFile(partial)) {
                         created = true;
                         _currentBytes = input.Length;
                         _currentDone = 0;
                         // The file in progress always finishes; cancellation is honoured between files.
+                        // A copy ends at the length the file had when opened, so a growing log can't keep it running. A move
+                        // reads to the end, because the source goes away. So do virtual Unix files, which report no length.
+                        long length = input.Length;
+                        long left = Kind == FileOperationKind.Move || length == 0 && !Windows ? long.MaxValue : length;
                         int read;
-                        while ((read = await input.ReadAsync(_buffer, 0, _buffer.Length, CancellationToken.None).ConfigureAwait(false)) > 0) {
+                        while (left > 0 && (read = await input.ReadAsync(_buffer, 0, (int)Math.Min(_buffer.Length, left), CancellationToken.None).ConfigureAwait(false)) > 0) {
+                            left -= read;
+                            copied += read;
                             await output.WriteAsync(_buffer, 0, read, CancellationToken.None).ConfigureAwait(false);
                             _currentDone += read;
                             _bytesDone += read;
                             _written += read;
                             Report(false);
                         }
-#if NET8_0_OR_GREATER
                         // Preserve the mode before publication. A failed chmod must leave the previous target intact.
                         if (!OperatingSystem.IsWindows()) {
                             await output.FlushAsync(CancellationToken.None).ConfigureAwait(false);
                             File.SetUnixFileMode(output.SafeFileHandle, File.GetUnixFileMode(input.SafeFileHandle));
                         }
-#endif
+                        lost = NamedStreams.Copy(source, partial, _buffer, SourceShare, sources);
+                        if (lost != null && Kind == FileOperationKind.Move) { throw new IOException(lost + " The file was not moved."); }
+                        // Unix locks are advisory, so a writer may have added more after the last read.
+                        if (Kind == FileOperationKind.Move && input.Length > copied) { throw new IOException("The file is still being written. It was not moved."); }
                     }
                     if (overwrite) { Replace(partial, target); } else { File.Move(partial, target); }
                 } catch {
@@ -530,10 +567,10 @@ namespace ConsoleMonster.FileSystem {
                     _currentBytes = _currentDone = 0;
                 }
                 CopyAttributes(source, target);
+                if (lost != null) { Warn(source, lost); }
             }
 
             private FileStream CreateStagingFile(string path) {
-#if NET8_0_OR_GREATER
                 if (!OperatingSystem.IsWindows()) {
                     return new FileStream(path, new FileStreamOptions {
                         Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None,
@@ -541,7 +578,6 @@ namespace ConsoleMonster.FileSystem {
                         UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite
                     });
                 }
-#endif
                 return new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, _buffer.Length, true);
             }
 
@@ -570,7 +606,6 @@ namespace ConsoleMonster.FileSystem {
             }
 
             private static void CopyLink(string source, string target, bool overwrite, bool folder) {
-#if NET8_0_OR_GREATER
                 FileSystemInfo info = folder ? new DirectoryInfo(source) : new FileInfo(source);
                 string link = info.LinkTarget ?? throw new IOException("'" + source + "' is no longer a link.");
                 string staged = TemporaryName(Path.GetDirectoryName(target) ?? string.Empty);
@@ -580,16 +615,6 @@ namespace ConsoleMonster.FileSystem {
                 } finally {
                     if (IsLink(staged)) { DeleteFile(staged); }
                 }
-#else
-                if (folder) { throw new IOException("Linked folders aren't copied on this runtime; '" + source + "' was left out."); }
-                string staged = TemporaryName(Path.GetDirectoryName(target) ?? string.Empty);
-                try {
-                    File.Copy(source, staged);
-                    if (overwrite) { Replace(staged, target); } else { File.Move(staged, target); }
-                } finally {
-                    if (File.Exists(staged)) { File.Delete(staged); }
-                }
-#endif
             }
 
             private static void MoveFile(string source, string target, bool overwrite, bool folderLink) {
@@ -608,11 +633,7 @@ namespace ConsoleMonster.FileSystem {
             private static void Replace(string replacement, string target) {
                 FileAttributes attributes = File.GetAttributes(target);
                 if ((attributes & FileAttributes.ReadOnly) != 0) { File.SetAttributes(target, attributes & ~FileAttributes.ReadOnly); }
-#if NET8_0_OR_GREATER
                 try { File.Move(replacement, target, true); }
-#else
-                try { File.Replace(replacement, target, null, true); }
-#endif
                 catch {
                     if (File.Exists(target)) { File.SetAttributes(target, attributes); }
                     throw;
@@ -631,11 +652,26 @@ namespace ConsoleMonster.FileSystem {
             }
 
             private static void DeleteFile(string path) {
-                if (Directory.Exists(path) && IsLink(path)) { Directory.Delete(path, false); return; }
+                if (Directory.Exists(path) && IsLink(path)) { DeleteFolder(path); return; }
                 FileAttributes attributes = File.GetAttributes(path);
                 if ((attributes & FileAttributes.ReadOnly) != 0) { File.SetAttributes(path, attributes & ~FileAttributes.ReadOnly); }
                 File.Delete(path);
             }
+
+            // Removes an empty folder or a folder link. Windows refuses while it is marked read-only.
+            private static void DeleteFolder(string path) {
+                FileAttributes attributes = Windows ? File.GetAttributes(path) : default;
+                bool readOnly = (attributes & FileAttributes.ReadOnly) != 0;
+                if (readOnly) { File.SetAttributes(path, attributes & ~FileAttributes.ReadOnly); }
+                try { Directory.Delete(path, false); }
+                catch when (readOnly && Directory.Exists(path)) {
+                    File.SetAttributes(path, attributes);
+                    throw;
+                }
+            }
+
+            // ERROR_NOT_SAME_DEVICE, or EXDEV, which .NET reports as the raw errno.
+            private static bool IsCrossDevice(IOException error) => Windows ? error.HResult == unchecked((int)0x80070011) : error.HResult == 18;
 
             private void Trash(string path) {
                 _current = path;
@@ -701,7 +737,7 @@ namespace ConsoleMonster.FileSystem {
             private bool SameVolume(string source, string target) {
                 if (Windows) {
                     // A path past MAX_PATH on .NET Framework has no root to compare; the copy that follows reports it.
-                    try { return string.Equals(Path.GetPathRoot(Full(source)), Path.GetPathRoot(Full(target)), StringComparison.OrdinalIgnoreCase); } catch (PathTooLongException) { return false; }
+                    try { return string.Equals(Path.GetPathRoot(ExactPath.Plain(Full(source))), Path.GetPathRoot(ExactPath.Plain(Full(target))), StringComparison.OrdinalIgnoreCase); } catch (PathTooLongException) { return false; }
                 }
                 if (_volumes == null) {
                     try { _volumes = DriveInfo.GetDrives().Select(drive => drive.Name).ToArray(); } catch (IOException) { _volumes = Array.Empty<string>(); } catch (UnauthorizedAccessException) { _volumes = Array.Empty<string>(); }
@@ -746,11 +782,13 @@ namespace ConsoleMonster.FileSystem {
 
             private void Fail(string source, string? target, Exception error) => Fail(source, target, Classify(error, target ?? source), error.Message, error);
 
-            private void Fail(string source, string? target, FileOperationErrorKind kind, string message, Exception? error) {
-                _errors.Add(new FileOperationError(source, target, kind, message, error));
+            private void Fail(string source, string? target, FileOperationErrorKind kind, string message, Exception? error, bool untouched = false) {
+                _errors.Add(new FileOperationError(source, target, kind, message, error) { Untouched = untouched });
                 _itemsDone++;
                 Report(false);
             }
+
+            private void Warn(string source, string message) => _warnings.Add(ExactPath.Plain(source) + ": " + message);
 
             private void Report(bool force) {
                 IProgress<FileOperationProgress>? progress = _options.Progress;

@@ -37,12 +37,8 @@ namespace ConsoleMonster.Commands {
         /// A new array of the array type <typeparamref name="T"/>. The type is named by the caller's generic
         /// instantiation, so its code exists after native compilation.
         /// </summary>
-#if NET8_0_OR_GREATER
-        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AOT", "IL3050",
-            Justification = "T is an array type instantiated statically by the caller, so the compiler generated it; .NET 9 states this with CreateInstanceFromArrayType.")]
-#endif
         internal static Array NewArray<T>(int length) {
-#if NET9_0_OR_GREATER
+#if NET10_0_OR_GREATER
             return Array.CreateInstanceFromArrayType(typeof(T), length);
 #else
             return Array.CreateInstance(typeof(T).GetElementType()!, length);

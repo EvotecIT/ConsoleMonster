@@ -291,7 +291,7 @@ namespace ConsoleMonster.Layout {
         /// <summary>Adds a table over primary typed rows and configures its columns in one operation.</summary>
         /// <typeparam name="T">The row type.</typeparam><param name="items">The primary row sequence.</param><param name="configure">Configures typed columns.</param><returns>This builder.</returns>
         public ContentBuilder Table<
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
             [System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties)]
 #endif
             T>(IEnumerable<T> items, Action<Table<T>>? configure = null) { var widget = Ui.Table(items); configure?.Invoke(widget); return Add(widget); }

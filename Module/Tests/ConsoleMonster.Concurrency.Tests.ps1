@@ -53,7 +53,7 @@ try {
             "Import-Module '$($script:ConcurrencyModule.Replace("'", "''"))' -Force"
             '$references = @([ConsoleMonster.Terminal].Assembly.Location)'
             'if ($PSEdition -eq ''Core'') { $references += @(Get-ChildItem (Join-Path $PSHOME ''ref'') -Filter *.dll | ForEach-Object { $_.FullName }) } else { $references += ''System.Core'' }'
-            # The development loader deliberately uses the net8 binary on newer PowerShell runtimes too.
+            # The development loader deliberately uses the net10.0 binary on newer PowerShell runtimes too.
             '$compile = @{}; if ($PSEdition -eq ''Core'') { $compile.CompilerOptions = ''/nowarn:1701'' }'
             '$assemblyPath = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString(''N'') + ''.dll'')'
             "Add-Type -Path '$($script:ConcurrencyProbe.Replace("'", "''"))' -ReferencedAssemblies $" + 'references -OutputAssembly $assemblyPath @compile'

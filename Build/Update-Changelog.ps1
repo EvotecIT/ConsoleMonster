@@ -3,12 +3,12 @@
     Moves the changelog's Unreleased entries into a dated section for a release.
 
 .DESCRIPTION
-    The release build calls this after it has published a version, so the release commit carries the changelog section
+    Build/Prepare-Release.ps1 calls this before a version is published, so the tagged commit carries the changelog section
     for that version and the Unreleased section starts empty again. With -Check it only verifies that there is something
-    to release (before publishing) or, with -Version, that the version already has its section (the website check).
+    to release or, with -Version, that the version already has its section (the check before publishing).
 
 .PARAMETER Version
-    The released version. Defaults to ModuleVersion in Module/ConsoleMonster.psd1, which the release build updates.
+    The released version. Defaults to ModuleVersion in Module/ConsoleMonster.psd1, which the release preparation updates.
 
 .PARAMETER Date
     The release date (yyyy-MM-dd). Defaults to today in UTC.
@@ -56,7 +56,7 @@ $body = @($lines.GetRange($unreleased + 1, $next - $unreleased - 1))
 $entries = @($body | Where-Object { $_ -match '^\s*([-*]|\|)\s' }).Count
 
 if ($checkSection) {
-    if (-not $existing) { throw "CHANGELOG.MD has no section for $Version. Run Build/Update-Changelog.ps1 -Version $Version after the release." }
+    if (-not $existing) { throw "CHANGELOG.MD has no section for $Version. Run Build/Prepare-Release.ps1, or Build/Update-Changelog.ps1 -Version $Version for the changelog alone." }
     Write-Host "CHANGELOG.MD has a section for $Version."
     return
 }

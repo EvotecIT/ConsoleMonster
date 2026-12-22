@@ -123,8 +123,8 @@ namespace SiteFrames.Capture {
 
         private static CSharpCompilation CreateCompilation(string path, string code, string? assemblyName = null, string[]? companions = null,
             IReadOnlyDictionary<string, string>? sourceOverrides = null, IReadOnlyList<MetadataReference>? references = null) {
-            // C# 12 with the .NET 8 SDK's warning level: what a reader's `dotnet new console` project on .NET 8 compiles.
-            CSharpParseOptions parse = new CSharpParseOptions(LanguageVersion.CSharp12);
+            // C# 14 with the .NET 10 SDK's warning level: what a reader's `dotnet new console` project on .NET 10 compiles.
+            CSharpParseOptions parse = new CSharpParseOptions(LanguageVersion.CSharp14);
             SyntaxTree tree = CSharpSyntaxTree.ParseText(code, parse, path);
             SyntaxTree implicitUsings = CSharpSyntaxTree.ParseText(ImplicitUsings, parse, "GlobalUsings.g.cs");
             List<SyntaxTree> trees = new List<SyntaxTree> { tree, implicitUsings };
@@ -137,7 +137,7 @@ namespace SiteFrames.Capture {
                 trees,
                 references ?? ReferencesFor(path),
                 new CSharpCompilationOptions(IsHostSource(path) ? OutputKind.DynamicallyLinkedLibrary : OutputKind.ConsoleApplication,
-                    nullableContextOptions: NullableContextOptions.Enable, optimizationLevel: OptimizationLevel.Release, warningLevel: 8));
+                    nullableContextOptions: NullableContextOptions.Enable, optimizationLevel: OptimizationLevel.Release, warningLevel: 10));
         }
 
         private static byte[] Emit(string path, string code, string? assemblyName = null, string[]? companions = null,

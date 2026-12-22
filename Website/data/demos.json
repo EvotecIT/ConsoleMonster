@@ -276,7 +276,7 @@
     ],
     "hostProject": "/examples/HostExample.csproj",
     "hostBuild": "Import-Module ConsoleMonster\n$moduleBinary = Split-Path (Get-Command Show-Console).DLL\ndotnet build ./HostExample.csproj -c Release \"-p:ConsoleMonsterModuleDirectory=$moduleBinary\"",
-    "hostRun": "Import-Module ./bin/Release/net8.0/HostExample.dll\nInvoke-PesterExample",
+    "hostRun": "Import-Module ./bin/Release/net10.0/HostExample.dll\nInvoke-PesterExample",
     "csharpNote": "This is a compiled PowerShell cmdlet class. Reference the installed module’s ConsoleMonster and ConsoleMonster.PowerShell assemblies in a PowerShell module project; ProcessRecord runs on the owning pipeline thread. Download the project beside the source file and build/run it from PowerShell 7.",
     "csharpFluentNote": "This is a compiled PowerShell cmdlet class. Reference the installed module’s ConsoleMonster and ConsoleMonster.PowerShell assemblies in a PowerShell module project; ProcessRecord runs on the owning pipeline thread. Download the project beside the source file and build/run it from PowerShell 7."
   },
@@ -333,7 +333,7 @@
     ],
     "hostProject": "/examples/HostExample.csproj",
     "hostBuild": "Import-Module ConsoleMonster\n$moduleBinary = Split-Path (Get-Command Show-Console).DLL\ndotnet build ./HostExample.csproj -c Release \"-p:ConsoleMonsterModuleDirectory=$moduleBinary\"",
-    "hostRun": "Import-Module ./bin/Release/net8.0/HostExample.dll\nInvoke-FormattingExample",
+    "hostRun": "Import-Module ./bin/Release/net10.0/HostExample.dll\nInvoke-FormattingExample",
     "csharpNote": "This is a compiled PowerShell cmdlet class. Reference the installed module’s ConsoleMonster and ConsoleMonster.PowerShell assemblies in a PowerShell module project; ProcessRecord runs on the owning pipeline thread. Download the project beside the source file and build/run it from PowerShell 7.",
     "csharpFluentNote": "This is a compiled PowerShell cmdlet class. Reference the installed module’s ConsoleMonster and ConsoleMonster.PowerShell assemblies in a PowerShell module project; ProcessRecord runs on the owning pipeline thread. Download the project beside the source file and build/run it from PowerShell 7."
   },
@@ -375,7 +375,7 @@
     ],
     "hostProject": "/examples/HostExample.csproj",
     "hostBuild": "Import-Module ConsoleMonster\n$moduleBinary = Split-Path (Get-Command Show-Console).DLL\ndotnet build ./HostExample.csproj -c Release \"-p:ConsoleMonsterModuleDirectory=$moduleBinary\"",
-    "hostRun": "Import-Module ./bin/Release/net8.0/HostExample.dll\nInvoke-ShapingExample",
+    "hostRun": "Import-Module ./bin/Release/net10.0/HostExample.dll\nInvoke-ShapingExample",
     "csharpNote": "This is a compiled PowerShell cmdlet class. Reference the installed module’s ConsoleMonster and ConsoleMonster.PowerShell assemblies in a PowerShell module project; ProcessRecord runs on the owning pipeline thread. Download the project beside the source file and build/run it from PowerShell 7.",
     "csharpFluentNote": "This is a compiled PowerShell cmdlet class. Reference the installed module’s ConsoleMonster and ConsoleMonster.PowerShell assemblies in a PowerShell module project; ProcessRecord runs on the owning pipeline thread. Download the project beside the source file and build/run it from PowerShell 7."
   },
@@ -432,7 +432,7 @@
     ],
     "hostProject": "/examples/HostExample.csproj",
     "hostBuild": "Import-Module ConsoleMonster\n$moduleBinary = Split-Path (Get-Command Show-Console).DLL\ndotnet build ./HostExample.csproj -c Release \"-p:ConsoleMonsterModuleDirectory=$moduleBinary\"",
-    "hostRun": "Import-Module ./bin/Release/net8.0/HostExample.dll\nInvoke-FormatCommandsExample",
+    "hostRun": "Import-Module ./bin/Release/net10.0/HostExample.dll\nInvoke-FormatCommandsExample",
     "csharpNote": "This is a compiled PowerShell cmdlet class. Reference the installed module’s ConsoleMonster and ConsoleMonster.PowerShell assemblies in a PowerShell module project; ProcessRecord runs on the owning pipeline thread. Download the project beside the source file and build/run it from PowerShell 7.",
     "csharpFluentNote": "This is a compiled PowerShell cmdlet class. Reference the installed module’s ConsoleMonster and ConsoleMonster.PowerShell assemblies in a PowerShell module project; ProcessRecord runs on the owning pipeline thread. Download the project beside the source file and build/run it from PowerShell 7."
   },
@@ -482,7 +482,7 @@
     ],
     "hostProject": "/examples/HostExample.csproj",
     "hostBuild": "Import-Module ConsoleMonster\n$moduleBinary = Split-Path (Get-Command Show-Console).DLL\ndotnet build ./HostExample.csproj -c Release \"-p:ConsoleMonsterModuleDirectory=$moduleBinary\"",
-    "hostRun": "Import-Module ./bin/Release/net8.0/HostExample.dll\nInvoke-ModuleViewsExample",
+    "hostRun": "Import-Module ./bin/Release/net10.0/HostExample.dll\nInvoke-ModuleViewsExample",
     "csharpNote": "This is a compiled PowerShell cmdlet class. Reference the installed module’s ConsoleMonster and ConsoleMonster.PowerShell assemblies in a PowerShell module project; ProcessRecord runs on the owning pipeline thread. Download the project beside the source file and build/run it from PowerShell 7.",
     "csharpFluentNote": "This is a compiled PowerShell cmdlet class. Reference the installed module’s ConsoleMonster and ConsoleMonster.PowerShell assemblies in a PowerShell module project; ProcessRecord runs on the owning pipeline thread. Download the project beside the source file and build/run it from PowerShell 7."
   },
@@ -498,11 +498,11 @@
     "fps": 8,
     "start": 10625,
     "hero": 1625,
-    "bytes": 2570,
+    "bytes": 2672,
     "poster": {
       "w": 99,
       "h": 9,
-      "dark": "<span class=\"f60a5fa c2\">&gt; </span><span class=\"f2dd4bf c4\">git </span><span class=\"fcccccc c7\">status </span><span class=f60a5fa>--short</span>\n<span class=c1> </span><span class=\"fc50f1f c1\">M</span> README.md\n<span class=\"f60a5fa c2\">&gt; </span><span class=\"f2dd4bf c7\">dotnet </span><span class=f60a5fa>--version</span>\n10.0.405\n<span class=\"f60a5fa c2\">&gt; </span><span class=\"f2dd4bf c12\">Start-Sleep </span><span class=\"f60a5fa c9\">-Seconds </span><span class=ffbbf24>3</span>\n<span class=\"f60a5fa c2\">&gt; </span><span class=\"f2dd4bf c4\">git </span><span class=fcccccc>switch release</span>\nfatal: invalid reference: release\n<span class=\"f1f2a3c k60a5fa c9\"> ~\\orion </span><span class=\"f60a5fa kfbbf24 c2\"><i class=ge0b0>\uE0B0</i> </span><span class=\"f1f2a3c kfbbf24 c18\">feature/prompt ~1 </span><i class=\"ge0b0 ffbbf24\">\uE0B0</i><span class=c58>                                                          </span><i class=\"ge0b2 ff87171\">\uE0B2</i><span class=\"f1f2a3c kf87171\"> FAIL 128 </span>\n<span class=ff87171>&gt;</span>"
+      "dark": "<span class=\"f60a5fa c2\">&gt; </span><span class=\"f2dd4bf c4\">git </span><span class=\"fcccccc c7\">status </span><span class=f60a5fa>--short</span>\n<span class=c1> </span><span class=\"fc50f1f c1\">M</span> README.md\n<span class=\"f60a5fa c2\">&gt; </span><span class=\"f2dd4bf c7\">dotnet </span><span class=f60a5fa>--version</span>\n10.0.405\n<span class=\"f60a5fa c2\">&gt; </span><span class=\"f2dd4bf c12\">Start-Sleep </span><span class=\"f60a5fa c9\">-Seconds </span><span class=ffbbf24>3</span>\n<span class=\"f60a5fa c2\">&gt; </span><span class=\"f2dd4bf c3\">git</span><span class=\"f60a5fa c1\"> </span><span class=\"fcccccc c6\">switch</span><span class=\"f60a5fa c1\"> </span><span class=fcccccc>release</span>\nfatal: invalid reference: release\n<span class=\"f1f2a3c k60a5fa c9\"> ~\\orion </span><span class=\"f60a5fa kfbbf24 c2\"><i class=ge0b0>\uE0B0</i> </span><span class=\"f1f2a3c kfbbf24 c18\">feature/prompt ~1 </span><i class=\"ge0b0 ffbbf24\">\uE0B0</i><span class=c58>                                                          </span><i class=\"ge0b2 ff87171\">\uE0B2</i><span class=\"f1f2a3c kf87171\"> FAIL 128 </span>\n<span class=ff87171>&gt;</span>"
     },
     "powershell": "# A two-line Powerline prompt: the folder and Git on the left, the last command's result and duration on the right.\n# After Enter, the prompt left in scrollback keeps only its status. Typing a tool's name shows that tool's segment.\n$prompt = @{\n    Preset    = 'Powerline'\n    Left      = 'path', 'git'\n    Right     = 'status', 'duration'\n    Transient = 'status'\n    Hints     = $true\n    Segments  = @{\n        git    = @{ BudgetMilliseconds = 1000 }\n        dotnet = @{ BudgetMilliseconds = 1000 }\n    }\n}\nSet-ConsolePrompt @prompt\nEnable-ConsoleFormatting -Include Prompt",
     "powershellRepo": "Website/examples/demos/prompt.ps1",
@@ -578,7 +578,7 @@
     ],
     "hostProject": "/examples/HostExample.csproj",
     "hostBuild": "Import-Module ConsoleMonster\n$moduleBinary = Split-Path (Get-Command Show-Console).DLL\ndotnet build ./HostExample.csproj -c Release \"-p:ConsoleMonsterModuleDirectory=$moduleBinary\"",
-    "hostRun": "Import-Module ./bin/Release/net8.0/HostExample.dll\nInvoke-HelpExample",
+    "hostRun": "Import-Module ./bin/Release/net10.0/HostExample.dll\nInvoke-HelpExample",
     "csharpNote": "This is a compiled PowerShell cmdlet class. Reference the installed module’s ConsoleMonster and ConsoleMonster.PowerShell assemblies in a PowerShell module project; ProcessRecord runs on the owning pipeline thread. Download the project beside the source file and build/run it from PowerShell 7.",
     "csharpFluentNote": "This is a compiled PowerShell cmdlet class. Reference the installed module’s ConsoleMonster and ConsoleMonster.PowerShell assemblies in a PowerShell module project; ProcessRecord runs on the owning pipeline thread. Download the project beside the source file and build/run it from PowerShell 7."
   },
@@ -679,7 +679,7 @@
     ],
     "hostProject": "/examples/HostExample.csproj",
     "hostBuild": "Import-Module ConsoleMonster\n$moduleBinary = Split-Path (Get-Command Show-Console).DLL\ndotnet build ./HostExample.csproj -c Release \"-p:ConsoleMonsterModuleDirectory=$moduleBinary\"",
-    "hostRun": "Import-Module ./bin/Release/net8.0/HostExample.dll\nInvoke-ProgressExample",
+    "hostRun": "Import-Module ./bin/Release/net10.0/HostExample.dll\nInvoke-ProgressExample",
     "csharpNote": "This is a compiled PowerShell cmdlet class. Reference the installed module’s ConsoleMonster and ConsoleMonster.PowerShell assemblies in a PowerShell module project; ProcessRecord runs on the owning pipeline thread. Download the project beside the source file and build/run it from PowerShell 7.",
     "csharpFluentNote": "This is a compiled PowerShell cmdlet class. Reference the installed module’s ConsoleMonster and ConsoleMonster.PowerShell assemblies in a PowerShell module project; ProcessRecord runs on the owning pipeline thread. Download the project beside the source file and build/run it from PowerShell 7."
   },
@@ -1148,11 +1148,11 @@
     "fps": 6,
     "start": 3166,
     "hero": 0,
-    "bytes": 37298,
+    "bytes": 36950,
     "poster": {
       "w": 110,
       "h": 16,
-      "dark": "<span class=\"f8b8f9a c9\">12:00:00 </span><span class=\"ff87171 c7\"><i class=n>✗</i> ERR  </span><span class=\"f8b8f9a c6\">Host  </span>BackgroundService failed\n<span class=c4>    </span><span class=\"ff87171 c2\"><i class=n>✗</i> </span><span class=\"ff87171 B\">InvalidOperationException</span>\n      The report template folder is missing.\n<span class=c6>      </span><span class=\"f8b8f9a c3\">at </span><span class=c61>ReportBuilder.ExecuteAsync(CancellationToken stoppingToken)  </span><span class=f8b8f9a>Program.cs:57</span>\n<span class=c6>      </span><span class=f8b8f9a>+ 1 framework frame</span>\n<span class=\"fe2e8f0 k1f2a3c c1\"> </span><span class=\"f93c5fd k1f2a3c B c6\">Orders</span><span class=\"fe2e8f0 k1f2a3c c93\"> <i class=n>·</i> Staging                                                                  ctrl+c stops  <i class=n>·</i>  </span><span class=\"f93c5fd k1f2a3c B c8\">00:00:08</span><span class=\"fe2e8f0 k1f2a3c\"> </span>\n<span class=\"f60a5fa c2\"><i class=n>●</i> </span><span class=c15>Queue          </span><span class=\"f60a5fa c7\">running</span><span class=\"f8b8f9a c1\"> </span><span class=\"f60a5fa c5\">     </span><span class=f8b8f9a>8.5s  50 waiting</span>\n<span class=\"f4ade80 c2\"><i class=n>✓</i> </span><span class=c15>CacheWarmer    </span><span class=\"f4ade80 c13\">completed    </span><span class=f8b8f9a>2.5s</span>\n<span class=\"ff87171 c2\"><i class=n>✗</i> </span><span class=c15>ReportBuilder  </span><span class=\"ff87171 c7\">failed </span><span class=c1> </span><span class=\"ff87171 c5\">     </span><span class=\"f8b8f9a c6\">4.0s  </span><span class=\"ff87171 c26\">InvalidOperationException:</span><span class=c1> </span><span class=\"ff87171 c3\">The</span><span class=c1> </span><span class=\"ff87171 c6\">report</span><span class=c1> </span><span class=\"ff87171 c8\">template</span><span class=c1> </span><span class=\"ff87171 c6\">folder</span><span class=c1> </span><span class=\"ff87171 c2\">is</span><span class=c1> </span><span class=ff87171>missing.</span>\n<span class=\"f4b5060 c3\"><i class=\"g2500 c2\">──</i> </span><span class=\"f8b8f9a B c26\">log <i class=n>·</i> times since 12:00:00</span><span class=c1> </span><i class=\"g2500 c79 f4b5060\">───────────────────────────────────────────────────────────────────────────────</i>\n<span class=\"f8b8f9a c5\">00:04</span><span class=c1> </span><span class=\"f8b8f9a c1\"> </span><span class=\"ffbbf24 c1\"> </span><span class=\"f8b8f9a c4\">    </span><span class=\"ffbbf24 c1\"> </span><span class=\"f8b8f9a c12\">QueueWorker </span><span class=c16>Picked up order </span><span class=B>1046</span>\n<span class=\"f8b8f9a c5\">00:05</span><span class=c1> </span><span class=\"f8b8f9a c1\"> </span><span class=c1> </span><span class=\"f8b8f9a c3\">   </span><span class=\"ff87171 c1\"> </span><span class=c1> </span><span class=\"f8b8f9a c12\">QueueWorker </span><span class=c16>Picked up order </span><span class=B>1047</span>\n<span class=\"f8b8f9a c5\">00:06</span><span class=c1> </span><span class=\"f8b8f9a c1\"> </span><span class=c1> </span><span class=\"f8b8f9a c4\">    </span><span class=c1> </span><span class=\"f8b8f9a c11\">QueueWorker</span><span class=c17> Picked up order </span><span class=B>1048</span>\n<span class=\"f8b8f9a c5\">00:06</span><span class=c1> </span><i class=\"n ffbbf24\">▲</i><span class=c1> </span><span class=\"ffbbf24 c4\">WARN</span><span class=c1> </span><span class=\"f8b8f9a c12\">QueueWorker </span><span class=c23>Payment slow for order </span><span class=B>1048</span>\n<span class=\"f8b8f9a c5\">00:07</span><span class=c1> </span><span class=\"f8b8f9a c1\"> </span><span class=c1> </span><span class=\"f8b8f9a c4\">    </span><span class=c1> </span><span class=\"f8b8f9a c12\">QueueWorker </span><span class=c16>Picked up order </span><span class=B>1049</span>\n<span class=\"f8b8f9a c5\">00:08</span><span class=c1> </span><span class=\"f8b8f9a c1\"> </span><span class=c1> </span><span class=\"f8b8f9a c4\">    </span><span class=c1> </span><span class=\"f8b8f9a c12\">QueueWorker </span><span class=c16>Picked up order </span><span class=B>1050</span>"
+      "dark": "<span class=\"f8b8f9a c9\">12:00:00 </span><span class=\"ff87171 c7\"><i class=n>✗</i> ERR  </span><span class=\"f8b8f9a c6\">Host  </span>BackgroundService failed\n<span class=c4>    </span><span class=\"ff87171 c2\"><i class=n>✗</i> </span><span class=\"ff87171 B\">InvalidOperationException</span>\n      The report template folder is missing.\n<span class=c6>      </span><span class=\"f8b8f9a c3\">at </span><span class=c61>ReportBuilder.ExecuteAsync(CancellationToken stoppingToken)  </span><span class=f8b8f9a>Program.cs:57</span>\n<span class=c6>      </span><span class=f8b8f9a>+ 1 framework frame</span>\n<span class=\"fe2e8f0 k1f2a3c c1\"> </span><span class=\"f93c5fd k1f2a3c B c6\">Orders</span><span class=\"fe2e8f0 k1f2a3c c93\"> <i class=n>·</i> Staging                                                                  ctrl+c stops  <i class=n>·</i>  </span><span class=\"f93c5fd k1f2a3c B c8\">00:00:08</span><span class=\"fe2e8f0 k1f2a3c\"> </span>\n<span class=\"f60a5fa c2\"><i class=n>●</i> </span><span class=c15>Queue          </span><span class=\"f60a5fa c7\">running</span><span class=\"f8b8f9a c1\"> </span><span class=\"f60a5fa c5\">     </span><span class=\"f8b8f9a c4\">8.5s</span><span class=c1> </span><span class=f8b8f9a> 50 waiting</span>\n<span class=\"f4ade80 c2\"><i class=n>✓</i> </span><span class=c15>CacheWarmer    </span><span class=\"f4ade80 c13\">completed    </span><span class=f8b8f9a>2.5s</span>\n<i class=\"n ff87171\">✗</i><span class=\"f60a5fa c1\"> </span><span class=c15>ReportBuilder  </span><span class=\"ff87171 c7\">failed </span><span class=c1> </span><span class=\"f60a5fa c5\">     </span><span class=\"f8b8f9a c4\">4.0s</span><span class=c2>  </span><span class=\"ff87171 c26\">InvalidOperationException:</span><span class=c1> </span><span class=\"ff87171 c3\">The</span><span class=c1> </span><span class=\"ff87171 c6\">report</span><span class=c1> </span><span class=\"ff87171 c8\">template</span><span class=c1> </span><span class=\"ff87171 c6\">folder</span><span class=c1> </span><span class=\"ff87171 c2\">is</span><span class=c1> </span><span class=ff87171>missing.</span>\n<span class=\"f4b5060 c3\"><i class=\"g2500 c2\">──</i> </span><span class=\"f8b8f9a B c26\">log <i class=n>·</i> times since 12:00:00</span><span class=c1> </span><i class=\"g2500 c79 f4b5060\">───────────────────────────────────────────────────────────────────────────────</i>\n<span class=\"f8b8f9a c5\">00:04</span><span class=c1> </span><span class=\"f8b8f9a c1\"> </span><span class=\"ffbbf24 c1\"> </span><span class=\"f8b8f9a c4\">    </span><span class=\"ffbbf24 c1\"> </span><span class=\"f8b8f9a c12\">QueueWorker </span><span class=c16>Picked up order </span><span class=B>1046</span>\n<span class=\"f8b8f9a c5\">00:05</span><span class=c1> </span><span class=\"f8b8f9a c1\"> </span><span class=c1> </span><span class=\"f8b8f9a c3\">   </span><span class=\"ff87171 c1\"> </span><span class=c1> </span><span class=\"f8b8f9a c12\">QueueWorker </span><span class=c16>Picked up order </span><span class=B>1047</span>\n<span class=\"f8b8f9a c5\">00:06</span><span class=c1> </span><span class=\"f8b8f9a c1\"> </span><span class=c1> </span><span class=\"f8b8f9a c4\">    </span><span class=c1> </span><span class=\"f8b8f9a c11\">QueueWorker</span><span class=c17> Picked up order </span><span class=B>1048</span>\n<span class=\"f8b8f9a c5\">00:06</span><span class=c1> </span><i class=\"n ffbbf24\">▲</i><span class=c1> </span><span class=\"ffbbf24 c4\">WARN</span><span class=c1> </span><span class=\"f8b8f9a c12\">QueueWorker </span><span class=c23>Payment slow for order </span><span class=B>1048</span>\n<span class=\"f8b8f9a c5\">00:07</span><span class=c1> </span><span class=\"f8b8f9a c1\"> </span><span class=c1> </span><span class=\"f8b8f9a c4\">    </span><span class=c1> </span><span class=\"f8b8f9a c12\">QueueWorker </span><span class=c16>Picked up order </span><span class=B>1049</span>\n<span class=\"f8b8f9a c5\">00:08</span><span class=c1> </span><span class=\"f8b8f9a c1\"> </span><span class=c1> </span><span class=\"f8b8f9a c4\">    </span><span class=c1> </span><span class=\"f8b8f9a c12\">QueueWorker </span><span class=c16>Picked up order </span><span class=B>1050</span>"
     },
     "powershell": "# … 9 lines of help in the full program\n[CmdletBinding()]\nparam([string] $Project = '.')\n\n& dotnet run --project $Project -c Release\nif ($LASTEXITCODE -ne 0) { throw \"The .NET example exited with code $LASTEXITCODE.\" }",
     "powershellRepo": "Website/examples/demos/hosting/Run.ps1",
@@ -1311,12 +1311,12 @@
     "h": 26,
     "terminal": "100×26",
     "url": "/replays/demo-template.json",
-    "frames": 27,
-    "duration": 13166,
+    "frames": 28,
+    "duration": 12000,
     "fps": 6,
-    "start": 3000,
+    "start": 2666,
     "hero": 0,
-    "bytes": 40385,
+    "bytes": 40470,
     "poster": {
       "w": 100,
       "h": 26,

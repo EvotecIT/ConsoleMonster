@@ -4,7 +4,7 @@
         <AssemblyName>ConsoleMonster.Examples.Extensions</AssemblyName>
         <AssemblyTitle>ConsoleMonster Extensions Examples</AssemblyTitle>
         <Description>Runnable examples for ConsoleMonster.Extensions.Logging (logging), ConsoleMonster.Hosting (a generic host with the console dashboard) and a ConsoleMonster.Commands tool (cli).</Description>
-        <TargetFrameworks>net8.0</TargetFrameworks>
+        <TargetFrameworks>net10.0</TargetFrameworks>
         <IsPackable>false</IsPackable>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
     </PropertyGroup>

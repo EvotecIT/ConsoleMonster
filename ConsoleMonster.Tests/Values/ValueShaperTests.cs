@@ -122,7 +122,7 @@ namespace ConsoleMonster.Tests.Values {
             yield return new object?[] { "DBNull", DBNull.Value, ValueShape.Empty };
             yield return new object?[] { "Object", new Named(), ValueShape.Record };
             yield return new object?[] { "Thrower", new Thrower(), ValueShape.Record };
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
             yield return new object?[] { "JsonElement", System.Text.Json.JsonDocument.Parse("{\"a\":1,\"b\":[1,2]}").RootElement, ValueShape.Record };
             yield return new object?[] { "JsonArray", System.Text.Json.JsonDocument.Parse("[1,2]").RootElement, ValueShape.Collection };
             yield return new object?[] { "JsonNode", System.Text.Json.Nodes.JsonNode.Parse("{\"a\":1,\"b\":[1,2]}"), ValueShape.Record };

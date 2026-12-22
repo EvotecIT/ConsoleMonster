@@ -33,7 +33,7 @@ namespace SiteFrames.Capture {
             }
             foreach (MetadataReference reference in References) { if (reference.Display != null) { Add(reference.Display); } }
             JsonObject assets = JsonNode.Parse(File.ReadAllText(Path.Combine(directory, "obj", "project.assets.json")))!.AsObject();
-            JsonObject target = assets["targets"]!["net8.0"]!.AsObject();
+            JsonObject target = assets["targets"]!["net10.0"]!.AsObject();
             foreach (var library in target) {
                 string? relative = assets["libraries"]![library.Key]?["path"]?.GetValue<string>();
                 if (relative == null || assets["libraries"]![library.Key]!["type"]?.GetValue<string>() != "package" || library.Value?["compile"] is not JsonObject compile) { continue; }
@@ -44,7 +44,7 @@ namespace SiteFrames.Capture {
             }
             foreach (XElement reference in XDocument.Load(project).Descendants("ProjectReference")) {
                 string included = Path.GetFullPath(Path.Combine(directory, reference.Attribute("Include")!.Value.Replace('\\', Path.DirectorySeparatorChar)));
-                Add(Path.Combine(Path.GetDirectoryName(included)!, "bin", configuration, "net8.0", Path.GetFileNameWithoutExtension(included) + ".dll"));
+                Add(Path.Combine(Path.GetDirectoryName(included)!, "bin", configuration, "net10.0", Path.GetFileNameWithoutExtension(included) + ".dll"));
             }
             return paths.Values.Select(path => MetadataReference.CreateFromFile(path)).ToArray();
         }

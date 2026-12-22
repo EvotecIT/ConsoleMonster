@@ -16,6 +16,9 @@
 .PARAMETER SkipBuild
     Use the existing Release build of ConsoleMonster.PowerShell.
 
+.PARAMETER RenderOnly
+    Keep the committed captures and only render the site and the README from the current sources (Build/Prepare-Release.ps1).
+
 .PARAMETER RequireCurrent
     Fail the render when a capture this machine produces was made before the current release.
 
@@ -27,6 +30,7 @@
 param(
     [string[]] $Area,
     [switch] $SkipBuild,
+    [switch] $RenderOnly,
     [switch] $RequireCurrent
 )
 
@@ -44,6 +48,7 @@ try {
     # An empty name captures every area in one run.
     $areas = @($Area | Where-Object { $_ })
     if ($areas.Count -eq 0) { $areas = @('') }
+    if ($RenderOnly) { $areas = @() }
     foreach ($name in $areas) {
         $arguments = @('run', '--project', 'Website/tools/SiteFrames', '-c', 'Release', '--no-build', '--', 'capture', 'Website')
         if ($name) { $arguments += $name }

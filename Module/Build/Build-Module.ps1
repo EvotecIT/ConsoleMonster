@@ -10,14 +10,25 @@ param(
 
     [string] $PowerShellGalleryApiKeyPath = 'C:\Support\Important\PowerShellGalleryAPI.txt',
 
-    [string] $GitHubApiKeyPath = 'C:\Support\Important\GitHubAPI.txt'
+    [string] $GitHubApiKeyPath = 'C:\Support\Important\GitHubAPI.txt',
+
+    # Publish only: continue a release that already published some packages.
+    [switch] $Resume
 )
 
-Import-Module PSPublishModule -Force -ErrorAction Stop
+# 3.0.211 is the first release whose bootstrapper stops the import on a PowerShell 7 older than the module's .NET build.
+Import-Module PSPublishModule -MinimumVersion 3.0.211 -Force -ErrorAction Stop
 
-# A release needs its changelog entries before it publishes; afterwards they move into the version's own section.
-$ChangelogScript = [IO.Path]::Combine($PSScriptRoot, '..', '..', 'Build', 'Update-Changelog.ps1')
-if ($RunMode -eq 'Publish') { & $ChangelogScript -Check }
+# The release tag goes on the checked-out commit, so that commit must already carry the version, changelog and website
+# (Build/Prepare-Release.ps1 makes it). The check returns the configuration pinned to that version. Without the catch, an
+# error PowerShell only ends a statement for (a missing git, a failed conversion) would let the publish continue.
+if ($RunMode -eq 'Publish') {
+    try {
+        $releaseCheck = [IO.Path]::Combine($PSScriptRoot, '..', '..', 'Build', 'Test-ReleaseCommit.ps1')
+        # A relative configuration path counts from the module folder, as it does for the build.
+        $ProjectBuildConfigPath = & $releaseCheck -ConfigPath ([IO.Path]::Combine($PSScriptRoot, '..', $ProjectBuildConfigPath)) -Resume:$Resume
+    } catch { throw }
+}
 
 # The package takes root files from the module folder only ('License*' below), and LICENSE lives at the repository root.
 $ModuleLicensePath = [IO.Path]::Combine($PSScriptRoot, '..', 'LICENSE')
@@ -42,7 +53,7 @@ Build-Module -ModuleName 'ConsoleMonster' -RunMode $RunMode {
         # Copyright statement for this module
         Copyright            = "(c) 2011 - $((Get-Date).Year) Przemyslaw Klys @ Evotec. All rights reserved."
         # Description of the functionality provided by this module
-        Description          = 'Readable output for the commands you already run, and tables, trees, charts, live runs, dashboards, menus and forms when you need more. One engine for Windows PowerShell 5.1, PowerShell 7 and .NET, with no extra modules to install and plain text when output is redirected.'
+        Description          = 'Readable output for the commands you already run, and tables, trees, charts, live runs, dashboards, menus and forms when you need more. One engine for Windows PowerShell 5.1, PowerShell 7.6 or later and .NET, with no extra modules to install and plain text when output is redirected.'
         # Tags applied to this module. These help with module discovery in online galleries.
         Tags                 = @('Windows', 'MacOS', 'Linux', 'Console', 'Terminal', 'Formatting', 'Table', 'Tree', 'Chart', 'Progress', 'Dashboard', 'Menu', 'Prompt', 'TUI', 'ANSI')
         # A URL to the main website for this project: docs, the gallery, the command reference.
@@ -116,7 +127,7 @@ Build-Module -ModuleName 'ConsoleMonster' -RunMode $RunMode {
         NETProjectName                       = 'ConsoleMonster.PowerShell'
         NETProjectPath                       = '..\ConsoleMonster.PowerShell\ConsoleMonster.PowerShell.csproj'
         NETConfiguration                     = 'Release'
-        NETFramework                         = 'net8.0', 'net472'
+        NETFramework                         = 'net10.0', 'net472'
         NETHandleAssemblyWithSameName        = $true
         NETAssemblyLoadContext               = $true
         NETAssemblyTypeAcceleratorMode       = 'AllowList'
@@ -180,10 +191,6 @@ Build-Module -ModuleName 'ConsoleMonster' -RunMode $RunMode {
     New-ConfigurationPublish -Type PowerShellGallery -FilePath $PowerShellGalleryApiKeyPath -Enabled:$false
     New-ConfigurationPublish -Type GitHub -FilePath $GitHubTokenPath -UserName 'EvotecIT' -Enabled:$false -RepositoryName 'ConsoleMonster' -ID 'ToGitHub' -GenerateReleaseNotes -OverwriteTagName 'ConsoleMonster-v{ModuleVersionWithPreRelease}'
 } -SkipInstall:$SkipInstall -ExitCode
-if ($RunMode -eq 'Publish' -and $?) {
-    # The build wrote the published version into the manifest.
-    & $ChangelogScript
-}
 } finally {
     Remove-Item -LiteralPath $ModuleLicensePath -Force -ErrorAction SilentlyContinue
 }

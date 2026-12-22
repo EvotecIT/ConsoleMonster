@@ -5,7 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Reflection;
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 #endif
@@ -16,7 +16,7 @@ namespace ConsoleMonster.Data {
         private static readonly IMemberSource Dictionaries = new DictionaryMemberSource();
         private static readonly IMemberSource Reflection = new ReflectionMemberSource();
 
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
         /// <summary>Inspects a value without allowing member getter failures to escape.</summary>
         /// <param name="value">The root value.</param>
         /// <param name="options">Inspection limits and filters.</param>
@@ -60,7 +60,7 @@ namespace ConsoleMonster.Data {
             foreach (IMemberSource source in options.Sources)
                 if (source.CanRead(value))
                     return source;
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
             if (value is JsonElement)
                 return JsonMemberSource.Instance;
 #endif
@@ -202,7 +202,7 @@ namespace ConsoleMonster.Data {
                     value != null && TryGetEnumerable(value, out _) ? Summary(value) : limitedType
                 );
             }
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
             if (value is JsonElement element) {
                 if (
                     element.ValueKind == JsonValueKind.Null
@@ -308,7 +308,7 @@ namespace ConsoleMonster.Data {
             }
         }
 
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
         [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage(
             "Trimming",
             "IL2026",
@@ -396,7 +396,7 @@ namespace ConsoleMonster.Data {
         }
 
         internal static bool TryGetEnumerable(object value, out IEnumerable? enumerable) {
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
             if (value is JsonElement json && json.ValueKind == JsonValueKind.Array) {
                 enumerable = JsonMemberSource.ArrayValues(json);
                 return true;
@@ -409,7 +409,7 @@ namespace ConsoleMonster.Data {
             return Values.ValueShaper.TryGetItems(value, out enumerable);
         }
 
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
         [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage(
             "Trimming", "IL2065",
             Justification = "The optional reflected count is reached through RequiresUnreferencedCode inspection entry points; missing metadata falls back to an unknown count."
@@ -421,7 +421,7 @@ namespace ConsoleMonster.Data {
         )]
 #endif
         private static int? TryCount(object value) {
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
             if (value is JsonElement json && json.ValueKind == JsonValueKind.Array)
                 return json.GetArrayLength();
 #endif
@@ -484,7 +484,7 @@ namespace ConsoleMonster.Data {
             return false;
         }
 
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
         [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage(
             "Trimming",
             "IL2075",

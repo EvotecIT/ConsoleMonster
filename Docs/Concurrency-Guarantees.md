@@ -124,7 +124,7 @@ These phases remain serialized. Read mutable widget state after stopping or from
 ## Guarantees and their tests
 
 These tests assert identities, output, ordering, and synchronization. Watchdogs bound a deadlock, not throughput.
-Core tests run on net472, net8.0 and net10.0; PowerShell tests run on 5.1 and 7.
+Core tests run on net472 and net10.0; PowerShell tests run on 5.1 and 7.
 
 | Requirement | Evidence |
 | --- | --- |

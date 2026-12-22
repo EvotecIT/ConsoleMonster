@@ -78,7 +78,7 @@ namespace ConsoleMonster.PowerShell {
         }
 
         private static bool IsElevated() {
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
             if (OperatingSystem.IsWindows()) { return IsWindowsElevated(); }
 #else
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) { return IsWindowsElevated(); }
@@ -86,7 +86,7 @@ namespace ConsoleMonster.PowerShell {
             return geteuid() == 0;
         }
 
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
         [System.Runtime.Versioning.SupportedOSPlatform("windows")]
 #endif
         private static bool IsWindowsElevated() {

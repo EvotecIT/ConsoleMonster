@@ -69,7 +69,7 @@ pwsh Website/build/Render-SiteImages.ps1                                       #
   cells (`.cN` classes in `static/css/frames.css`), and the frame font size is snapped so cells are whole layout units, so
   bars and borders line up from row to row.
 - C# examples are complete programs under `examples/**/*.cs` (a `Program.cs` with its `using` lines and top-level
-  statements). `Capture/CSharpRunner.cs` compiles each exactly as a `dotnet new console` project would (C# 12, implicit
+  statements). `Capture/CSharpRunner.cs` compiles each exactly as a `dotnet new console` project would (C# 14, implicit
   usings, warnings and unused `using` lines fail) against this repository's ConsoleMonster only, and runs it to make the
   frame. Programs that need other packages (the hosting and logging demos) are projects of their own under
   `examples/demos/<name>/`, built with `dotnet build`. PowerShell examples live in `examples/**/*.ps1` (UTF-8 with a BOM
@@ -97,7 +97,7 @@ pwsh Website/build/Render-SiteImages.ps1                                       #
 The site never types what the repository knows, so a release updates it without hand edits:
 
 - **Facts.** `render` writes `data/facts.json` (`tools/SiteFrames/SiteFacts.cs`): the released version (ModuleVersion in
-  `Module/ConsoleMonster.psd1`, which the release build writes), the template's default version, the PowerShell editions,
+  `Module/ConsoleMonster.psd1`, which `Build/Prepare-Release.ps1` writes), the template's default version, the PowerShell editions,
   each package's target frameworks (its `.csproj`), the exported command count and the demo counts. Pages show them with
   `{{< cm-fact key="version" >}}` (also `template`, `commands`, `demos`, `showcases`, `starters`, `powershell.text`,
   `powershell.short`, and `key="targets" package="ConsoleMonster.Hosting"`); layouts read `data.facts`.
@@ -108,19 +108,25 @@ The site never types what the repository knows, so a release updates it without 
   invented product (`Orion`, `Contoso`), never ConsoleMonster's own versions. Historical text that must keep a number goes
   in `config/site-facts-allowlist.json` with its reason; `dotnet run --project tools/SiteFrames -c Release -- check-facts .`
   runs the check alone.
-- **Release notes.** `CHANGELOG.MD` is the source. The release build (`Module/Build/Build-Module.ps1 -RunMode Publish`,
-  `Build/Build-Project.ps1 -ConfigurationGateMode Publish`) refuses to publish with nothing under `### Unreleased`, then
-  moves those entries into `### <version> - <date>` (`Build/Update-Changelog.ps1`). `render` writes `data/changelog.json`;
+- **Release notes.** `CHANGELOG.MD` is the source. `Build/Prepare-Release.ps1` refuses to prepare a release with
+  nothing under `### Unreleased`, then moves those entries into `### <version> - <date>` (`Build/Update-Changelog.ps1`),
+  renders the site and commits it all as the commit that gets tagged. Publishing refuses any other commit. `render` writes `data/changelog.json`;
   `/docs/whats-new/` (`cm-changelog`), the home page's What's new block and `cm-since text="…"` (the release that brought a
   feature, or "coming in the next release" while it is unreleased) read it.
 - **Published documents.** `/docs/prompt/`, `/docs/product-views/` and `/guides/migrating-to-3/` are written by `render`
   from `Docs/Shell-Prompt.md`, `Docs/Module-Views.md` and `Docs/Migrating-to-3.0.md` (`Pages/PublishedDocs.cs`), with the
   figures and recordings that show them. Edit the document, never the generated page.
 - **Capture versions.** `captures/versions.json` records the ConsoleMonster release each capture was made with; `capture`
-  writes it. `render` reports captures older than the current release (`_reports/stale-captures.json`, a warning in CI)
+  writes it. `render` reports captures older than the current release (`_reports/stale-captures.json`, a notice in CI)
   and fails on them with `SITEFRAMES_REQUIRE_CURRENT_CAPTURES=1`. `pwsh build/Update-SiteCaptures.ps1` rebuilds the
   module, captures every area (or `-Area live, demos`), renders and writes the README; the `Website captures` workflow
-  runs it after a release, weekly and on demand, and opens a pull request with the result.
+  runs it with the tagged source after a release and on demand.
+- **Captures pull request.** The workflow keeps one pull request, on the `website/captures` branch, and proposes a result
+  only when a capture looks different from both the release's and master's (cells, styles, or the screens a scripted
+  recording pauses on). `propose-changes` puts every other capture back before the site is rendered again.
+  When a runner's PowerShell version moved, that host's captures are proposed together or not at all, so `hosts.json` labels them truthfully. Measured recordings (`captures/classes.json`) differ on every run and are left out; run the workflow with
+  `include_measurements` to refresh them. Captures that look the same keep the release that made them, so an older
+  version in `captures/versions.json` is expected. An example whose output order can vary must sort it.
 
 ## Design system
 

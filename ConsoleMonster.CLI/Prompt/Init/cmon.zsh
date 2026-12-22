@@ -9,7 +9,9 @@ __cmon_precmd() {
     local cmon_status=$?
     local cmon_duration=""
     if [[ -n $__cmon_start && -n $EPOCHREALTIME ]]; then
-        cmon_duration=$(( int((EPOCHREALTIME - __cmon_start) * 1000) ))
+        # An integer parameter drops the fraction without the zsh/mathfunc module.
+        local -i cmon_elapsed=$(( (EPOCHREALTIME - __cmon_start) * 1000 ))
+        cmon_duration=$cmon_elapsed
     fi
     unset __cmon_start
     # zsh does not split an unquoted expansion into words, so the option and its value go in an array.

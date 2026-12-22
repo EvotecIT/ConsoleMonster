@@ -17,7 +17,6 @@ permissions:
 
 env:
   DOTNET_VERSION: |
-    8.x
     10.x
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
@@ -115,7 +114,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        framework: [net472, net8.0, net10.0]
+        framework: [net472, net10.0]
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -131,6 +130,15 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
+      # The module's PowerShell 7 payload needs PowerShell 7.6 or later (.NET 10).
+      - name: Use PowerShell 7.6 when the runner has an older release
+        shell: pwsh
+        run: |
+          if ([Environment]::Version.Major -ge 10) { return }
+          $toolPath = Join-Path $env:RUNNER_TEMP "cm-pwsh-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          dotnet tool install PowerShell --tool-path $toolPath --version '7.6.*'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install PowerShell 7.6.' }
+          $toolPath | Out-File -LiteralPath $env:GITHUB_PATH -Encoding utf8 -Append
 
       - name: Restore
         run: dotnet restore ConsoleMonster.sln
@@ -147,17 +155,17 @@ jobs:
         timeout-minutes: 10
 
       - name: Test CLI app operations
-        if: matrix.framework == 'net8.0'
-        run: dotnet test ConsoleMonster.CLI.Tests/ConsoleMonster.CLI.Tests.csproj --configuration Release --no-build --framework net8.0 --verbosity ${{ env.TEST_VERBOSITY }} --logger trx
+        if: matrix.framework == 'net10.0'
+        run: dotnet test ConsoleMonster.CLI.Tests/ConsoleMonster.CLI.Tests.csproj --configuration Release --no-build --framework net10.0 --verbosity ${{ env.TEST_VERBOSITY }} --logger trx
         timeout-minutes: 10
 
       - name: Prepare the PowerForge development loader
-        if: matrix.framework == 'net8.0'
+        if: matrix.framework == 'net10.0'
         shell: pwsh
         run: ./.github/scripts/Initialize-PowerForgeLoader.ps1
 
       - name: Check the warm prompt latency budget
-        if: matrix.framework == 'net8.0'
+        if: matrix.framework == 'net10.0'
         shell: pwsh
         run: ./ConsoleMonster.Benchmarks.Prompt/Measure-Prompt.ps1
         timeout-minutes: 2
@@ -177,7 +185,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        framework: [net8.0, net10.0]
+        framework: [net10.0]
     steps:
       - uses: actions/checkout@v7
       # Hosted Windows runners keep the default NuGet cache on the slower C: drive.
@@ -236,6 +244,15 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
+      # The module's PowerShell 7 payload needs PowerShell 7.6 or later (.NET 10).
+      - name: Use PowerShell 7.6 when the runner has an older release
+        shell: pwsh
+        run: |
+          if ([Environment]::Version.Major -ge 10) { return }
+          $toolPath = Join-Path $env:RUNNER_TEMP "cm-pwsh-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          dotnet tool install PowerShell --tool-path $toolPath --version '7.6.*'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install PowerShell 7.6.' }
+          $toolPath | Out-File -LiteralPath $env:GITHUB_PATH -Encoding utf8 -Append
 
       - name: Prepare the PowerForge development loader
         shell: pwsh
@@ -325,7 +342,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        framework: [net8.0, net10.0]
+        framework: [net10.0]
     env:
       TERM: xterm-256color
       LANG: C.UTF-8
@@ -352,8 +369,8 @@ jobs:
         run: dotnet test ConsoleMonster.Extensions.Tests/ConsoleMonster.Extensions.Tests.csproj --configuration Release --no-build --framework ${{ matrix.framework }} --verbosity ${{ env.TEST_VERBOSITY }} --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
         timeout-minutes: 10
       - name: Test CLI app operations
-        if: matrix.framework == 'net8.0'
-        run: dotnet test ConsoleMonster.CLI.Tests/ConsoleMonster.CLI.Tests.csproj --configuration Release --framework net8.0 --verbosity ${{ env.TEST_VERBOSITY }} --logger trx
+        if: matrix.framework == 'net10.0'
+        run: dotnet test ConsoleMonster.CLI.Tests/ConsoleMonster.CLI.Tests.csproj --configuration Release --framework net10.0 --verbosity ${{ env.TEST_VERBOSITY }} --logger trx
         timeout-minutes: 10
       - uses: actions/upload-artifact@v7
         if: always()
@@ -371,7 +388,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        framework: [net8.0, net10.0]
+        framework: [net10.0]
     env:
       TERM: xterm-256color
       LANG: en_US.UTF-8
@@ -390,8 +407,8 @@ jobs:
           dotnet test ConsoleMonster.Tests/ConsoleMonster.Tests.csproj --configuration Release --no-build --framework ${{ matrix.framework }} --verbosity ${{ env.TEST_VERBOSITY }} --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx --blame-hang-timeout 3m --blame-hang-dump-type none
         timeout-minutes: 15
       - name: Test CLI app operations
-        if: matrix.framework == 'net8.0'
-        run: dotnet test ConsoleMonster.CLI.Tests/ConsoleMonster.CLI.Tests.csproj --configuration Release --framework net8.0 --verbosity ${{ env.TEST_VERBOSITY }} --logger trx
+        if: matrix.framework == 'net10.0'
+        run: dotnet test ConsoleMonster.CLI.Tests/ConsoleMonster.CLI.Tests.csproj --configuration Release --framework net10.0 --verbosity ${{ env.TEST_VERBOSITY }} --logger trx
         timeout-minutes: 10
       - uses: actions/upload-artifact@v7
         if: always()
@@ -442,6 +459,17 @@ jobs:
           fish --no-config -c "source Artefacts/Cmon/completion.fish; complete -C \"cmon init 'z\"" | grep -x "'*zsh'*"
           # A quote inside the word, after an option's equals sign.
           fish --no-config -c "source Artefacts/Cmon/completion.fish; complete -C \"cmon prompt --shell='b\"" | grep "bash"
+      - name: Run cmon in zsh
+        run: |
+          ./Artefacts/Cmon/cmon init zsh > Artefacts/Cmon/init.zsh
+          zsh -n Artefacts/Cmon/init.zsh
+          # The hooks run between these commands, as they do at a prompt; the last one reports how long sleep took.
+          printf '%s\n' 'eval "$(<Artefacts/Cmon/init.zsh)"' 'false' 'print -r -- "STATUS=$CMON_PROMPT$CMON_RPROMPT"' 'sleep 3' 'print -r -- "TIMED=$CMON_PROMPT$CMON_RPROMPT"' 'exit 0' |
+            COLUMNS=200 zsh -f -i > Artefacts/Cmon/zsh.log 2>&1
+          cat Artefacts/Cmon/zsh.log
+          if grep -E 'unknown function|command not found|bad math' Artefacts/Cmon/zsh.log; then exit 1; fi
+          grep -F 'STATUS=' Artefacts/Cmon/zsh.log | grep -F 'FAIL 1'
+          grep -F 'TIMED=' Artefacts/Cmon/zsh.log | grep -E '3([.,][0-9]+)? ?s'
 
   pester-linux:
     needs: changes
@@ -465,17 +493,26 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
+      # The module's PowerShell 7 payload needs PowerShell 7.6 or later (.NET 10).
+      - name: Use PowerShell 7.6 when the runner has an older release
+        shell: pwsh
+        run: |
+          if ([Environment]::Version.Major -ge 10) { return }
+          $toolPath = Join-Path $env:RUNNER_TEMP "cm-pwsh-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          dotnet tool install PowerShell --tool-path $toolPath --version '7.6.*'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install PowerShell 7.6.' }
+          $toolPath | Out-File -LiteralPath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Prepare the PowerForge development loader
         shell: pwsh
         run: ./.github/scripts/Initialize-PowerForgeLoader.ps1
-      - name: Build the module binaries (Debug, net8.0)
+      - name: Build the module binaries (Debug, net10.0)
         run: |
-          dotnet build ConsoleMonster.PowerShell/ConsoleMonster.PowerShell.csproj --configuration Debug --framework net8.0
+          dotnet build ConsoleMonster.PowerShell/ConsoleMonster.PowerShell.csproj --configuration Debug --framework net10.0
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build integration assemblies for the public API contract
-        run: dotnet build ConsoleMonster.Extensions.Tests/ConsoleMonster.Extensions.Tests.csproj --configuration Debug --framework net8.0 -warnaserror
-      - name: Build the console test host (Debug, net8.0)
-        run: dotnet build ConsoleMonster.TestHost/ConsoleMonster.TestHost.csproj --configuration Debug --framework net8.0 -warnaserror
+        run: dotnet build ConsoleMonster.Extensions.Tests/ConsoleMonster.Extensions.Tests.csproj --configuration Debug --framework net10.0 -warnaserror
+      - name: Build the console test host (Debug, net10.0)
+        run: dotnet build ConsoleMonster.TestHost/ConsoleMonster.TestHost.csproj --configuration Debug --framework net10.0 -warnaserror
       - name: Import smoke (exports match the manifest)
         if: matrix.shard == 1
         run: |
@@ -596,17 +633,26 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
+      # The module's PowerShell 7 payload needs PowerShell 7.6 or later (.NET 10).
+      - name: Use PowerShell 7.6 when the runner has an older release
+        shell: pwsh
+        run: |
+          if ([Environment]::Version.Major -ge 10) { return }
+          $toolPath = Join-Path $env:RUNNER_TEMP "cm-pwsh-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          dotnet tool install PowerShell --tool-path $toolPath --version '7.6.*'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install PowerShell 7.6.' }
+          $toolPath | Out-File -LiteralPath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Prepare the PowerForge development loader
         shell: pwsh
         run: ./.github/scripts/Initialize-PowerForgeLoader.ps1
-      - name: Build the module binaries (Debug, net8.0)
+      - name: Build the module binaries (Debug, net10.0)
         run: |
-          dotnet build ConsoleMonster.PowerShell/ConsoleMonster.PowerShell.csproj --configuration Debug --framework net8.0
+          dotnet build ConsoleMonster.PowerShell/ConsoleMonster.PowerShell.csproj --configuration Debug --framework net10.0
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build integration assemblies for the public API contract
-        run: dotnet build ConsoleMonster.Extensions.Tests/ConsoleMonster.Extensions.Tests.csproj --configuration Debug --framework net8.0 -warnaserror
-      - name: Build the console test host (Debug, net8.0)
-        run: dotnet build ConsoleMonster.TestHost/ConsoleMonster.TestHost.csproj --configuration Debug --framework net8.0 -warnaserror
+        run: dotnet build ConsoleMonster.Extensions.Tests/ConsoleMonster.Extensions.Tests.csproj --configuration Debug --framework net10.0 -warnaserror
+      - name: Build the console test host (Debug, net10.0)
+        run: dotnet build ConsoleMonster.TestHost/ConsoleMonster.TestHost.csproj --configuration Debug --framework net10.0 -warnaserror
       - name: Install Pester
         timeout-minutes: 5
         run: |

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using ConsoleMonster.FileSystem;
 using ConsoleMonster.Text;
 
 namespace ConsoleMonster.Apps.Commander {
@@ -496,7 +497,7 @@ namespace ConsoleMonster.Apps.Commander {
             List<PanelEntry> entries = new List<PanelEntry>();
             DirectoryInfo? parent = directory.Parent;
             if (parent != null) {
-                entries.Add(new PanelEntry(PanelEntry.ParentId, parent.FullName, true, true, 0, SafeTime(directory), FileAttributes.Directory));
+                entries.Add(new PanelEntry(PanelEntry.ParentId, ExactPath.Full(parent.FullName), true, true, 0, SafeTime(directory), FileAttributes.Directory));
             }
             foreach (FileSystemInfo info in directory.EnumerateFileSystemInfos()) {
                 FileAttributes attributes;
@@ -507,7 +508,7 @@ namespace ConsoleMonster.Apps.Commander {
                 if (!isFolder && info is FileInfo file) {
                     try { size = file.Length; } catch (IOException) { } catch (UnauthorizedAccessException) { }
                 }
-                entries.Add(new PanelEntry(info.Name, info.FullName, isFolder, false, size, SafeTime(info), attributes));
+                entries.Add(new PanelEntry(info.Name, ExactPath.Full(info.FullName), isFolder, false, size, SafeTime(info), attributes));
             }
             return entries.ToArray();
         }

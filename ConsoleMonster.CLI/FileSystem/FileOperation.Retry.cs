@@ -12,7 +12,7 @@ namespace ConsoleMonster.FileSystem {
 
             internal void Include(string root, string source) {
                 while (source != root) {
-                    string parent = Path.GetDirectoryName(source)!;
+                    string parent = ExactPath.Full(Path.GetDirectoryName(source)!);
                     if (!_children.TryGetValue(parent, out HashSet<string>? children)) {
                         _children[parent] = children = new HashSet<string>(StringComparer.Ordinal);
                     }
@@ -21,17 +21,31 @@ namespace ConsoleMonster.FileSystem {
                 }
             }
 
+            private readonly HashSet<string> _whole = new HashSet<string>(StringComparer.Ordinal);
+
+            // A folder whose rename failed before anything moved is retried as the folder it was confirmed as.
+            internal void IncludeWhole(string path) => _whole.Add(path);
+
+            internal bool IsWhole(string path) {
+                for (string? current = path; current != null; current = Path.GetDirectoryName(current)) {
+                    if (_whole.Contains(ExactPath.Full(current))) { return true; }
+                }
+                return false;
+            }
+
             internal bool IsAncestor(string path) => _children.ContainsKey(path);
 
             internal IEnumerable<string> Children(string path) =>
                 _children.TryGetValue(path, out HashSet<string>? children) ? children : Array.Empty<string>();
         }
 
-        private IEnumerable<string> Children(string path) => _retry?.Children(path) ?? Directory.EnumerateFileSystemEntries(path);
+        private IEnumerable<string> Children(string path) => _retry != null && !_retry.IsWhole(path) ? _retry.Children(path) :
+            Directory.EnumerateFileSystemEntries(path).Select(ExactPath.Full);
 
         private sealed partial class Run {
             private bool CheckRetrySource(string path, string? target, bool folder) {
-                if (_operation._retry!.IsAncestor(path)) {
+                if (_operation._retry!.IsWhole(path)) { return true; }
+                if (_operation._retry.IsAncestor(path)) {
                     if (folder) { return true; }
                     Fail(path, target, FileOperationErrorKind.Other, "A parent of a failed item is no longer a directory.", null);
                     return false;
@@ -52,7 +66,7 @@ namespace ConsoleMonster.FileSystem {
                     Pass();
                     return false;
                 }
-                Directory.Delete(path, false);
+                DeleteFolder(path);
                 return true;
             }
         }

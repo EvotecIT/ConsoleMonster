@@ -15,7 +15,7 @@ Add the provider to an existing project:
 dotnet add package ConsoleMonster.Extensions.Logging
 ```
 
-The provider depends only on `Microsoft.Extensions.Logging.Abstractions` and ConsoleMonster, and works with trimming and native AOT on .NET 8 and later.
+The provider depends only on `Microsoft.Extensions.Logging.Abstractions` and ConsoleMonster, and works with trimming and native AOT on .NET 10 and later.
 
 {{< cm-demo id="logging" heading="h2" >}}
 
@@ -46,7 +46,7 @@ Without dependency injection, use `loggerFactory.AddConsoleMonster()`. The provi
 ## Native Serilog and NLog
 
 These adapters use the logging framework's own events and event timestamps. Neither requires `Microsoft.Extensions.Logging`.
-Both target .NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10.
+Both target .NET Standard 2.0, .NET Framework 4.7.2 and .NET 10.
 All three logging adapters share ConsoleMonster's internal formatter; the core library remains dependency-free.
 
 ### Serilog

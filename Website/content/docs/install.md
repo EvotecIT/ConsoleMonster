@@ -111,7 +111,7 @@ Terminal.Write(Table.For(artifacts)
 
 This uses the fluent style. The same table can be written with object initializers or PowerShell parameters; [Three ways to write it](/docs/csharp-styles/) shows the translation.
 
-The package targets netstandard2.0, net472, net8.0 and net10.0 and has no package dependencies. Native AOT applications can use typed tables, rendering and export; to inspect objects in a trimmed build, set `InspectorOptions.UseReflection = false` and use dictionary, JSON or custom member sources.
+The package targets netstandard2.0, net472 and net10.0 and has no package dependencies. Native AOT applications can use typed tables, rendering and export; to inspect objects in a trimmed build, set `InspectorOptions.UseReflection = false` and use dictionary, JSON or custom member sources. JSON inspection (`JsonElement`) needs the net10.0 build; on the other targets, parse the JSON into dictionaries or pass a custom member source.
 
 ## The prompt in other shells
 

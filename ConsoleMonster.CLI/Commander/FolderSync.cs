@@ -79,7 +79,8 @@ namespace ConsoleMonster.Apps.Commander {
                 left.TryGetValue(key, out var from);
                 right.TryGetValue(key, out var to);
                 int slash = key.LastIndexOf('/');
-                string target = to?.Path ?? Path.Combine(destination, key);
+                string target = to?.Path ?? ExactPath.Join(destination, key);
+                if (IsBackup(from) || IsBackup(to)) { continue; }
                 string? reason = slash >= 0 && blocked.Contains(key[..slash]) ? "Blocked parent" :
                     from?.Link != null || to?.Link != null ? "Skip link" :
                     from != null && to != null && from.Directory != to.Directory ? "Type conflict" :

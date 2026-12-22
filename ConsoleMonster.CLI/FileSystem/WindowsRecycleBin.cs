@@ -17,6 +17,8 @@ namespace ConsoleMonster.FileSystem {
         public string? MoveToTrash(string path) {
             if (!IsAvailable) { throw new IOException("Recycle-only deletion requires Windows 8 or later; the item was left in place."); }
             string full = FileTrash.FullExistingPath(path);
+            // The shell reads "report." as "report", so it would recycle the neighbour instead.
+            if (ExactPath.IsPrefixed(full)) { throw new IOException("The Recycle Bin can't take a name that Windows would change, such as one ending in a dot or space. '" + ExactPath.Plain(full) + "' was left in place."); }
             if (Thread.CurrentThread.GetApartmentState() == ApartmentState.STA) { Recycle(full); }
             else {
                 Exception? failure = null;
