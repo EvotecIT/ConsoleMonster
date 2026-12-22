@@ -82,6 +82,7 @@ Terminal.Write(view);
 ```csharp
 using ConsoleMonster;
 using ConsoleMonster.Changes;
+using ConsoleMonster.Layout;
 
 string before = "host=web-01\nport=80\nprotocol=http\nworkers=4\n";
 string after = "host=web-01\nport=443\nprotocol=https\nworkers=4\n";

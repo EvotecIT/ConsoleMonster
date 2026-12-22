@@ -55,7 +55,6 @@ foreach (string decision in profile.Decisions) {
 ```csharp
 using ConsoleMonster;
 using ConsoleMonster.Capabilities;
-using ConsoleMonster.Widgets;
 
 // What ConsoleMonster detected about this console, and why.
 TerminalProfile profile = Terminal.Profile;
