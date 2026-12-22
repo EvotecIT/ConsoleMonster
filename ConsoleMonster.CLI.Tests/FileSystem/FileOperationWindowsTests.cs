@@ -123,96 +123,31 @@ namespace ConsoleMonster.Tests.FileSystem {
         }
 
         [WindowsFact]
-        public void NamedStreams_FinishOnlyTheirOwnUnchangedCopies() {
-            using TempFolder temp = new TempFolder();
-            string source = temp.File("source.txt"), target = temp.File("target.txt");
-            File.WriteAllText(source + ":note", "complete");
-            File.WriteAllText(target + ":note", "comp");
-            var own = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            string? Copy(out bool failed, FileShare share = FileShare.Read) {
-                using var sources = new OpenSources();
-                return NamedStreams.Copy(source, target, new byte[4], share, sources, own, out failed);
-            }
-
-            Assert.Contains("note", Copy(out bool failed));
-            Assert.False(failed);
-            Assert.Equal("comp", File.ReadAllText(target + ":note"));
-
-            File.Delete(target + ":note");
-            using (var locked = new FileStream(source + ":note", FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite)) {
-                // The first read works and the next one fails, after the copy was started.
-                locked.Lock(4, 4);
-                Assert.Contains("note", Copy(out failed, FileShare.ReadWrite));
-                Assert.True(failed);
-            }
-            Assert.False(File.Exists(target + ":note"));
-            Assert.Empty(own);
-
-            File.WriteAllText(target + ":note", "comp");
-            own.Add(target + ":note");
-            Assert.Null(Copy(out failed));
-            Assert.Equal("complete", File.ReadAllText(target + ":note"));
-
-            // Someone replaced the copy after the last attempt.
-            File.WriteAllText(target + ":note", "cost");
-            Assert.Contains("changed", Copy(out failed));
-            Assert.True(failed);
-            Assert.Equal("cost", File.ReadAllText(target + ":note"));
-        }
-
-        [WindowsFact]
-        public async Task Move_MergingFoldersKeepsTheSourceWhenAStreamCannotBeCopied() {
+        public async Task Move_MergingFoldersKeepsASourceFolderWithItsOwnStreams() {
             using TempFolder temp = new TempFolder();
             string source = temp.Folder("src/sub"), target = temp.Folder("dst/sub");
             temp.File("src/sub/a.txt");
-            File.WriteAllText(source + ":shared", "source");
-            File.WriteAllText(target + ":shared", "target");
+            File.WriteAllText(source + ":same", "same");
+            File.WriteAllText(target + ":same", "same");
+            File.WriteAllText(source + ":other", "source");
+            File.WriteAllText(target + ":other", "target");
             File.WriteAllText(source + ":unique", "only here");
-            FileOperationResult failed;
-            using (new FileStream(source + ":unique", FileMode.Open, FileAccess.ReadWrite, FileShare.None)) {
-                failed = await FileOperation.Move(new[] { source }, temp.Combine("dst")).RunAsync();
-            }
-            Assert.Equal(source, Assert.Single(failed.Errors).Source);
-            Assert.True(File.Exists(Path.Combine(source, "a.txt")));
 
-            FileOperationResult retried = await failed.RetryFailed()!.RunAsync();
-            Assert.True(retried.Succeeded, string.Join("; ", retried.Errors));
+            FileOperationResult result = await FileOperation.Move(new[] { source }, temp.Combine("dst")).RunAsync();
+            Assert.Empty(result.Errors);
+            Assert.EndsWith(": other, unique.", Assert.Single(result.Warnings));
+            Assert.True(File.Exists(Path.Combine(target, "a.txt")));
+            Assert.Empty(Directory.GetFileSystemEntries(source));
+            Assert.Equal("only here", File.ReadAllText(source + ":unique"));
+            Assert.Equal("target", File.ReadAllText(target + ":other"));
+            Assert.False(File.Exists(target + ":unique"));
+
+            // With identical streams at the destination there is nothing left to lose.
+            File.WriteAllText(target + ":other", "source");
+            File.WriteAllText(target + ":unique", "only here");
+            result = await FileOperation.Move(new[] { source }, temp.Combine("dst")).RunAsync();
+            Assert.True(result.Succeeded, string.Join("; ", result.Errors));
             Assert.False(Directory.Exists(source));
-            Assert.Equal("only here", File.ReadAllText(target + ":unique"));
-            Assert.Equal("target", File.ReadAllText(target + ":shared"));
-            Assert.Contains("shared", Assert.Single(retried.Warnings));
-        }
-
-        [WindowsFact]
-        public async Task Move_MergingFoldersNeverDropsALateStreamChange() {
-            using TempFolder temp = new TempFolder();
-            string source = temp.Folder("src/sub"), target = temp.Folder("dst/sub");
-            string file = temp.File("src/sub/a.txt", "source");
-            temp.File("dst/sub/a.txt", "target");
-            File.WriteAllText(source + ":note", "first");
-            bool refused = false;
-            var options = new FileOperationOptions { ResolveConflict = (_, _) => {
-                try { File.WriteAllText(source + ":note", "second"); } catch (IOException) { refused = true; }
-                return Task.FromResult(FileConflictResolution.Overwrite);
-            } };
-            FileOperationResult failed;
-            using (new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read)) {
-                failed = await FileOperation.Move(new[] { source }, temp.Combine("dst"), options).RunAsync();
-            }
-            Assert.True(refused);
-            Assert.Equal(file, Assert.Single(failed.Errors).Source);
-
-            // Between the attempts the stream can change. Retry must not delete the only copy of that change.
-            File.WriteAllText(source + ":note", "second");
-            FileOperationResult retried = await failed.RetryFailed()!.RunAsync();
-            Assert.Contains("changed", Assert.Single(retried.Errors).Message);
-            Assert.Equal("second", File.ReadAllText(source + ":note"));
-
-            File.WriteAllText(source + ":note", "first and more");
-            retried = await retried.RetryFailed()!.RunAsync();
-            Assert.True(retried.Succeeded, string.Join("; ", retried.Errors));
-            Assert.False(Directory.Exists(source));
-            Assert.Equal("first and more", File.ReadAllText(target + ":note"));
         }
 
         [WindowsFact]
@@ -278,17 +213,30 @@ namespace ConsoleMonster.Tests.FileSystem {
                 string locked = temp.File("locked.txt", "main");
                 File.WriteAllText(locked + ":note", "kept");
                 string growing = temp.File("growing.log", "line");
+                string folder = temp.Folder("folder"), held = temp.Folder("held");
+                temp.File("folder/a.txt");
+                File.WriteAllText(folder + ":note", "kept");
+                temp.File("held/a.txt");
+                File.WriteAllText(held + ":note", "kept");
                 FileOperationResult result;
+                using (new FileStream(held + ":note", FileMode.Open, FileAccess.ReadWrite, FileShare.None))
                 using (new FileStream(locked + ":note", FileMode.Open, FileAccess.ReadWrite, FileShare.None))
                 using (new FileStream(growing, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete)) {
-                    result = await FileOperation.Move(new[] { moved, locked, growing }, elsewhere).RunAsync();
+                    result = await FileOperation.Move(new[] { moved, locked, growing, folder, held }, elsewhere).RunAsync();
                 }
-                Assert.Equal(new[] { locked, growing }, result.Errors.Select(error => error.Source));
+                Assert.Equal(new[] { locked, growing, held }, result.Errors.Select(error => error.Source));
                 Assert.Equal("kept", File.ReadAllText(Path.Combine(elsewhere, "moved.txt") + ":note"));
                 Assert.False(File.Exists(moved));
                 Assert.Equal("kept", File.ReadAllText(locked + ":note"));
                 Assert.Equal("line", File.ReadAllText(growing));
                 Assert.Single(Directory.GetFiles(elsewhere));
+                Assert.Equal("kept", File.ReadAllText(Path.Combine(elsewhere, "folder") + ":note"));
+                Assert.False(Directory.Exists(folder));
+                Assert.True(File.Exists(Path.Combine(held, "a.txt")));
+                Assert.False(Directory.Exists(Path.Combine(elsewhere, "held")));
+                result = await result.RetryFailed()!.RunAsync();
+                Assert.True(result.Succeeded, string.Join("; ", result.Errors));
+                Assert.Equal("kept", File.ReadAllText(Path.Combine(elsewhere, "held") + ":note"));
             } finally { Directory.Delete(elsewhere, true); }
         }
 

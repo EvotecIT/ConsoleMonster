@@ -2,10 +2,10 @@
 
 #### Fixed
 - Commander and folder sync work on the exact file you chose. On Windows, deleting, moving, copying, viewing or editing a file named `report.` or `report ` could act on `report` beside it. The Recycle Bin can't take such names, so Commander reports that and leaves the file in place.
-- Moving a folder that has an open file inside it fails without moving anything. Before, the folder could end up split between the old and new location. Retry moves the whole folder once the file is closed.
+- Moving a folder to a new place fails without moving anything when a file inside it is open. Before, the folder could end up split between the old and new location. Retry moves the whole folder once the file is closed.
 - Copy, preview, `cmon view` and the other readers open files that another program is still writing, such as logs.
 - Permanent deletion removes read-only folders on Windows.
-- Copies keep NTFS alternate data streams, such as the mark on downloaded files. A copy warns about streams it could not keep, and a move to another drive leaves the original in place.
+- Copies keep NTFS alternate data streams, such as the mark on downloaded files. A copy warns about streams it could not keep, and a move leaves the original in place. Folder sync still copies only the file content.
 - Commander confirmations show whole paths, with the source and target of a copy or move. Help and output dialogs wrap long lines and no longer say "Paused".
 - Folder sync keeps each file's modification time and no longer offers its own `.cmon-sync-*` backups.
 - The zsh prompt no longer stops with `unknown function: int` after the first command.

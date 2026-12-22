@@ -12,9 +12,13 @@ namespace ConsoleMonster.Apps.Commander {
 
         // Bind confirmation to content rather than length and timestamps. Copy through the
         // checked handle so a selected file can never turn into a recursive folder copy.
-        private static string HashFile(string path, ref long remaining, CancellationToken token, Stream? copy = null, FileShare share = FileShare.ReadWrite | FileShare.Delete) {
+        private static string HashFile(string path, ref long remaining, CancellationToken token, Stream? copy = null) {
             if (DiffCommand.IsDirectory(path)) { throw new IOException("Expected a file: " + path); }
-            using var input = RegularFile.Open(path, share: share);
+            using var input = RegularFile.Open(path);
+            return HashFile(input, ref remaining, token, copy);
+        }
+
+        private static string HashFile(FileStream input, ref long remaining, CancellationToken token, Stream? copy = null) {
             if (input.Length > remaining) { throw new InvalidDataException("Folder sync exceeds 64 MiB combined."); }
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             byte[] buffer = new byte[32768];
@@ -95,8 +99,10 @@ namespace ConsoleMonster.Apps.Commander {
                     staged = false;
                     return null;
                 }
-                // An active writer would keep writing to the replaced file.
-                if (HashFile(item.Target, ref remaining, token, share: FileShare.Read | FileShare.Delete) != item.Before) { throw new IOException("Destination changed since comparison."); }
+                if (DiffCommand.IsDirectory(item.Target)) { throw new IOException("Expected a file: " + item.Target); }
+                // Stays open until the file is replaced: a writer would keep writing to the old one.
+                using var checkedTarget = RegularFile.Open(item.Target, share: FileShare.Read | FileShare.Delete);
+                if (HashFile(checkedTarget, ref remaining, token) != item.Before) { throw new IOException("Destination changed since comparison."); }
                 string backup = stage;
                 if (OperatingSystem.IsWindows()) {
                     backup = stage + ".old";

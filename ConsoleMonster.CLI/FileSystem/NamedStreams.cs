@@ -11,74 +11,68 @@ namespace ConsoleMonster.FileSystem {
     /// </summary>
     internal static class NamedStreams {
         /// <summary>
-        /// Copies every named stream that <paramref name="target"/> doesn't have yet. Returns null when all were copied, or a
-        /// sentence naming the ones that weren't. <paramref name="failed"/> says that some couldn't be copied, rather than
-        /// giving way to a stream the target already had. <paramref name="own"/> collects the streams written to the target, so
-        /// that a retry finishes or checks them instead of taking them for the target's own.
+        /// Copies every named stream to <paramref name="target"/>, a file or folder that was just created. Returns null when all
+        /// were copied, or a sentence naming the ones that weren't.
         /// </summary>
-        internal static string? Copy(string source, string target, byte[] buffer, FileShare share, OpenSources sources, ISet<string>? own, out bool failed) {
-            failed = false;
+        internal static string? Copy(string source, string target, byte[] buffer, FileShare share, OpenSources sources) {
             if (!OperatingSystem.IsWindows()) { return null; }
-            List<string> lost = new List<string>(), kept = new List<string>();
+            List<string> lost = new List<string>();
             string? reason = null;
             try {
-                List<string> names = List(source);
-                HashSet<string> existing = new HashSet<string>(names.Count == 0 ? names : List(target), StringComparer.OrdinalIgnoreCase);
-                foreach (string name in names) {
+                foreach (string name in List(source)) {
                     string copy = target + ":" + name;
-                    bool resume = existing.Contains(name);
-                    if (resume && own?.Contains(copy) != true) { kept.Add(name); continue; }
                     bool created = false;
                     try {
                         FileStream input = sources.Open(source + ":" + name, share);
+                        using FileStream output = new FileStream(copy, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                        created = true;
                         // Like the file itself, a stream ends at the length it had when opened.
                         long left = input.Length;
-                        using FileStream output = new FileStream(copy, resume ? FileMode.Open : FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
-                        if (resume) {
-                            // Whatever an earlier attempt wrote is the start of the source. Anything else was changed since.
-                            if (output.Length > left || !StartsWith(input, output, buffer)) {
-                                throw new IOException("The source or its copy at " + ExactPath.Plain(copy) + " changed since the last attempt.");
-                            }
-                            left -= output.Length;
-                        } else {
-                            created = true;
-                            own?.Add(copy);
-                        }
                         int read;
                         while (left > 0 && (read = input.Read(buffer, 0, (int)Math.Min(buffer.Length, left))) > 0) {
                             output.Write(buffer, 0, read);
                             left -= read;
                         }
-                    } catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is NotSupportedException || error is ArgumentException) {
+                    } catch (Exception error) when (IsStreamError(error)) {
                         lost.Add(name);
                         reason ??= error.Message;
-                        if (!created) { continue; }
-                        try {
-                            File.Delete(copy);
-                            own?.Remove(copy);
-                        } catch (Exception cleanup) when (cleanup is IOException || cleanup is UnauthorizedAccessException) {
-                            reason += " An incomplete copy is left at " + ExactPath.Plain(copy) + ".";
-                        }
+                        if (created) { try { File.Delete(copy); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
                     }
                 }
-            } catch (IOException error) {
-                failed = true;
-                return "Alternate data streams couldn't be listed: " + error.Message;
-            }
-            failed = lost.Count != 0;
-            if (failed) { return "Alternate data streams not copied: " + string.Join(", ", lost) + ". " + reason; }
-            return kept.Count == 0 ? null : "The destination kept its own alternate data streams: " + string.Join(", ", kept) + ".";
+            } catch (IOException error) { return "Alternate data streams couldn't be listed: " + error.Message; }
+            return lost.Count == 0 ? null : "Alternate data streams not copied: " + string.Join(", ", lost) + ". " + reason;
         }
 
-        // Leaves both streams at the end of what the copy already holds.
-        private static bool StartsWith(FileStream input, FileStream output, byte[] buffer) {
+        /// <summary>
+        /// Returns null when <paramref name="target"/> holds an identical copy of every named stream, or a sentence naming the
+        /// ones it doesn't. The source streams stay open in <paramref name="sources"/>, so the answer holds until it is disposed.
+        /// </summary>
+        internal static string? Missing(string source, string target, byte[] buffer, FileShare share, OpenSources sources) {
+            if (!OperatingSystem.IsWindows()) { return null; }
+            List<string> missing = new List<string>();
+            try {
+                foreach (string name in List(source)) {
+                    try {
+                        FileStream input = sources.Open(source + ":" + name, share);
+                        using FileStream copy = new FileStream(target + ":" + name, FileMode.Open, FileAccess.Read, FileShare.Read);
+                        if (input.Length != copy.Length || !SameContent(input, copy, buffer)) { missing.Add(name); }
+                    } catch (Exception error) when (IsStreamError(error)) { missing.Add(name); }
+                }
+            } catch (IOException error) { return "Alternate data streams couldn't be listed: " + error.Message; }
+            return missing.Count == 0 ? null : "The destination folder already existed and doesn't have these alternate data streams: " + string.Join(", ", missing) + ".";
+        }
+
+        private static bool SameContent(FileStream first, FileStream second, byte[] buffer) {
             int half = buffer.Length / 2, read;
-            while ((read = output.Read(buffer, 0, half)) > 0) {
-                Span<byte> expected = buffer.AsSpan(half, read);
-                if (input.ReadAtLeast(expected, read, false) != read || !expected.SequenceEqual(buffer.AsSpan(0, read))) { return false; }
+            while ((read = first.Read(buffer, 0, half)) > 0) {
+                Span<byte> other = buffer.AsSpan(half, read);
+                if (second.ReadAtLeast(other, read, false) != read || !other.SequenceEqual(buffer.AsSpan(0, read))) { return false; }
             }
             return true;
         }
+
+        private static bool IsStreamError(Exception error) =>
+            error is IOException || error is UnauthorizedAccessException || error is NotSupportedException || error is ArgumentException;
 
         private static List<string> List(string path) {
             List<string> names = new List<string>();
