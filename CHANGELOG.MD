@@ -5,7 +5,7 @@
 
 #### Changed
 - Lines and keys typed or pasted while a prompt is closing now reach the next prompt on Linux and macOS. Prompts and apps there turn on bracketed paste, so a pasted text with several lines stays in one answer.
-- Recordings and screens served to other programs redact more: the value after names such as `DB_PASSWORD`, `GITHUB_TOKEN` and `AWS_SECRET_ACCESS_KEY`, JSON members such as `"password": "…"`, passwords in URLs, `Authorization` headers, options such as `--password value`, and GitLab and Slack tokens.
+- Recordings and screens served to other programs redact more: the value after names such as `DB_PASSWORD`, `GITHUB_TOKEN` and `AWS_SECRET_ACCESS_KEY`, JSON members such as `"password": "…"`, passwords in URLs, `Authorization` headers, options such as `--password value` with any quoting or escapes, and GitLab and Slack tokens.
 - `Invoke-ConsoleDashboard` warns when it receives pipeline input without `-Parallel`, because the script runs once and ignores the items.
 
 #### Improved
@@ -25,7 +25,7 @@
 - Everyday views mask `SMTP_PASS` and `redis://:password@host`, and show `PasswordLastSet`, `PasswordPolicy` and file digests such as SHA-256.
 - Markup keeps an unclosed number in brackets, so `Failed at items[0]: value [255] rejected` prints in full. `[208]text[/]` is still a colour.
 - `Invoke-ConsoleRun -Parallel` and `Invoke-ConsoleDashboard` run their scripts in the caller's current folder, and app actions run in the folder where they were defined, so relative paths resolve as they do outside.
-- On Linux and macOS a process ended by SIGTERM or SIGHUP leaves the alternate screen, shows the cursor and restores normal input. Before, SIGHUP never did, and SIGTERM did not on .NET 10.
+- On Linux and macOS a process ended by SIGTERM or SIGHUP leaves the alternate screen, shows the cursor and restores normal input. Before, SIGHUP never did, and SIGTERM did not on .NET 10. A program that handles the signal itself keeps its view open until it stops.
 
 ### 3.2.2 - 2026-12-21
 
