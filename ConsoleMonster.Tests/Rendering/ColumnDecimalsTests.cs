@@ -94,6 +94,16 @@ namespace ConsoleMonster.Tests.Rendering {
         }
 
         [Fact]
+        public void Totals_AverageOfTheLargestDecimal_DoesNotOverflow() {
+            Table table = new Table { Border = TableBorder.Rounded, ShowTotals = true, RecordViewRows = 0 };
+            table.Column(new TableColumn("Name") { IsKey = true });
+            table.Column(new TableColumn("Value") { Aggregate = ColumnAggregate.Average, Presenter = new NumberPresenter(decimals: 0) });
+            table.Values("a", decimal.MaxValue);
+            table.Values("b", 0m);
+            Assert.Equal("39614081257132168796771975168", Cell(Render(table), "Total").Replace(",", ""));
+        }
+
+        [Fact]
         public void Column_SeparatorsLineUp() {
             string[] lines = Render(Numbers(0.5, 120.25, 9.0));
             int[] positions = new[] { "row0", "row1", "row2" }.Select(row => lines.First(l => l.Contains(row + " ")).IndexOf('.')).ToArray();
