@@ -15,25 +15,19 @@ namespace ConsoleMonster.Sessions {
             + @"[\\""']*[\s\x1f]*[=:][\s\x1f]*(?:" + Value + ")";
         // An option that names a secret, up to the end of its name: --password, -ClientSecret, --db-token.
         private const string OptionName = @"--?[A-Za-z0-9_-]{0,48}?(?:" + Values.SecretRules.NameWords + "|pwd|pass)" + KeyTail;
-        // A backslash or backtick at the end of a word is an escape in one shell and text in another (C:\temp\, "C:\temp\"). It
-        // joins what follows unless that is the next secret's option, whose own value would otherwise lose its name.
-        private const string NotNextOption = @"(?![ \t]*" + OptionName + @"[""']?[ \t=:])";
-        private const string DoubleQuoted = @"""(?:[^""\\`\x00-\x1f]|[\\`](?:""" + NotNextOption + @"|[^""\x00-\x1f]))*[\\`]?""?";
-        // POSIX continues a single-quoted value after '\''; PowerShell and cmd double the quote, which starts another piece.
-        private const string SingleQuoted = @"'[^'\x00-\x1f]*(?:'\\''[^'\x00-\x1f]*)*'?";
-        private const string Bare = @"[^\s""'\\`$\x00-\x1f]+|\$|`[^\s\x00-\x1f]|\\\\|[\\`](?:[ \t]" + NotNextOption + ")?";
-        // One piece of a command-line word; pieces that touch are one word: "a""b", 'it''s', a\ b, a` b.
-        private const string Word = "(?>" + DoubleQuoted + @"|\$'(?:[^'\\\x00-\x1f]|\\[^\x00-\x1f])*'?|" + SingleQuoted + "|" + Bare + ")";
-        // A value the shell computes, (ConvertTo-SecureString 'x y') or $(get x), runs to its closing parenthesis.
-        private const string Computed = @"(?>[$@]?\((?:" + DoubleQuoted + "|" + SingleQuoted + @"|[^()""'\x00-\x1f]|\((?:" + DoubleQuoted + "|" + SingleQuoted
-            + @"|[^()""'\x00-\x1f])*\)?)*\)?)";
+        private const string OptionSeparator = @"(?>[""']?(?:[ \t]+|[=:][ \t]*))";
         // Help text shows what goes there instead of a value: <password>, <your token>, [value], [<String>].
         private const string PlaceholderWords = @"(?:your |new )?[A-Za-z_-]{0,32}(?:" + Values.SecretRules.NameWords + "|pwd|pass|value|string|text|required|optional|redacted)";
-        private const string Placeholder = @"(?:<[A-Za-z][A-Za-z _|.-]{0,48}>|\[(?:<[A-Za-z][A-Za-z _|.-]{0,48}>|" + PlaceholderWords + @")\])(?=[\s\])},.;:|\x1f]|\z)";
-        private const string OptionSeparator = @"[""']?(?:[ \t]+|[=:][ \t]*)";
+        private const string Placeholder = @"(?:<[A-Za-z][A-Za-z _|.-]{0,48}>|\[(?:<[A-Za-z][A-Za-z _|.-]{0,48}>|" + PlaceholderWords + @")\])(?=[.,;:|\])}]*(?:[\s\x1f]|\z))";
+        // Text whose end is the same in PowerShell, POSIX shells and cmd: bare characters and balanced quotes. It has no
+        // substitution, group or backtick, and no backslash in front of a quote or a space.
+        private const string PlainText = @"(?>(?:[^\s""'`\\$({\u2018-\u201f\x00-\x1f]|\\(?![\s""'\x00-\x1f]|\z)|\$(?![({'""])"
+            + @"|""(?:[^""`\\$\x00-\x08\x0a-\x1f]|\\(?!"")|\$(?![({]))*""|'[^'\x00-\x08\x0a-\x1f]*')+)";
+        // A plain value ends at white space. One that reads on (a comma, an unclosed quote) or is itself the next secret's option
+        // is not plain. Rather than guess where any other value ends, it is masked to the end of the line.
+        private const string OptionValue = "(?>(?!" + Placeholder + ")(?:(?!" + OptionName + @"[""']?[ \t=:])" + PlainText + @"(?<!,)(?=[\s\x00-\x1f]|\z)(?![ \t]*,)|[^\s\x00-\x1f][^\x00-\x08\x0a-\x1f]*))";
         // --password value, -ClientSecret:'value', "--token" value: only the value is replaced.
-        private const string OptionPattern = @"(?i)(?:^|[\s\x1f""'])" + OptionName + OptionSeparator + "(?<" + SecretGroup + ">(?!" + Placeholder + ")" + NotNextOption
-            + "(?:" + Computed + Word + "*|" + Word + "+))";
+        private const string OptionPattern = @"(?i)(?:^|[\s\x1f""'])" + OptionName + OptionSeparator + "(?<" + SecretGroup + ">" + OptionValue + ")";
         // The part of a built-in match to replace, when that is not all of it.
         private const string SecretGroup = "consoleMonsterSecret";
         private const string TokenPattern = @"\b(?:" + Values.SecretRules.TokenShapes + "|" + Values.SecretRules.Jwt + @")\b";
@@ -53,7 +47,9 @@ namespace ConsoleMonster.Sessions {
         private const string PendingCredentialPattern = @"(?i)credentials?" + PendingKeySuffix;
         private const string PendingConnectionPattern = @"(?i)conn(?:ection)?[ _-]?str(?:ing)?" + PendingKeySuffix;
         private const string PendingAuthPattern = @"(?i)auth(?:orization|[ _-]?config)" + PendingKeySuffix;
-        private const string PendingOptionPattern = @"(?i)(?:^|[\s\x1f""'])--?[A-Za-z0-9_-]*(?:[""']?|" + OptionSeparator + "(?>(?:" + Computed + ")?" + Word + @"*)|[ \t]+\[?<[A-Za-z _|.-]*)\z";
+        // The same rule for a line still being written: the option's name, then a value that has not ended or a placeholder in progress.
+        private const string PendingOptionPattern = @"(?i)(?:^|[\s\x1f""'])(?:--?[A-Za-z0-9_-]*[""']?|" + OptionName + OptionSeparator
+            + "(?:" + OptionValue + @"?[ \t]*|[<\[][A-Za-z<>\[\] _|.,;:)}-]{0,96}))\z";
         private const string PendingGitHubShortPattern = @"(?i)\bgh[pousr]_[A-Za-z0-9_]*\z";
         private const string PendingGitHubPatPattern = @"(?i)\bgithub_pat_[A-Za-z0-9_]*\z";
         private const string PendingGitLabPattern = @"\bglpat-[A-Za-z0-9_-]*\z";

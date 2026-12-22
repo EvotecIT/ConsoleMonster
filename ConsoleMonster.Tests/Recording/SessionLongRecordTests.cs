@@ -118,10 +118,10 @@ namespace ConsoleMonster.Tests.Sessions {
         // The value is complete and the commit point falls inside it, so what identifies it must stay for the next pass.
         [Theory]
         [InlineData(" tool --password ", " ", " ")]
-        [InlineData(" tool --password a` ", " ", " ")]
-        [InlineData(" tool --password a\\ ", " ", " ")]
+        [InlineData(" tool --password a` ", " --verbose\n", "\n")]
+        [InlineData(" tool --password a\\ ", " --verbose\n", "\n")]
         [InlineData(" tool --password [", "] ", " ")]
-        [InlineData(" tool --password (ConvertTo-SecureString 'a ", "') ", " ")]
+        [InlineData(" tool --password $(printf $(printf 'a ", "') b) --verbose\n", "\n")]
         [InlineData(" https://user:", "@host/x ", "@host/x ")]
         [InlineData("\u001b[2J--password ", " ", " ")]
         public void BuiltInSecret_StaysRecognizableWhenTheCommitPointFallsInsideIt(string before, string after, string kept) {

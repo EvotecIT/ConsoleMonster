@@ -27,8 +27,10 @@ markers and resizes preserve their ordering without breaking redaction across th
 
 Built-in rules cover assignments and JSON members whose name contains a credential word (`DB_PASSWORD=`, `"client_secret":`),
 `Authorization` and bearer headers, options such as `--password value`, passwords in URLs, and tokens with a known prefix.
-Options and URLs lose only the value. An option's value is one argument in PowerShell, POSIX shells and cmd, including quotes, escapes and
-parentheses; help placeholders such as `<password>` and `[value]` stay readable. Everyday views share the name words, token prefixes and URL rule through `SecretRules`.
+Options and URLs lose only the value. A plain option value (bare characters and balanced quotes) ends at white space. When its
+end depends on the shell, as with a substitution, a group, a backtick or an escaped quote or space, the rest of the line is
+masked. Help placeholders such as `<password>` and `[value]` stay readable.
+Everyday views share the name words, token prefixes and URL rule through `SecretRules`.
 
 Patterns with unbounded quantifiers, anchors, lookarounds, backreferences or unsupported syntax use complete-record
 matching. A record ends at a newline, carriage return, stop control or end of capture. If uncommitted redaction or

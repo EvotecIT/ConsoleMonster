@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -109,7 +110,7 @@ namespace ConsoleMonster.Tests.Sessions {
             yield return new object[] { "Authorization: Basic dXNlcjpwYXNz", "dXNlcjpwYXNz", "" };
             yield return new object[] { "tool --password x1y2z3 --verbose", "x1y2z3", "tool --password [REDACTED] --verbose" };
             yield return new object[] { "tool -ClientSecret 'x1 y2z3' -Force", "y2z3", " -Force" };
-            yield return new object[] { "tool --password \"abc\\\"x1y2z3\" --verbose", "x1y2z3", "[REDACTED] --verbose" };
+            yield return new object[] { "tool --password \"abc\\\"x1y2z3\" --verbose", "x1y2z3", "tool --password [REDACTED]" };
             yield return new object[] { "tool --password 'abc''x1y2z3' --verbose", "x1y2z3", "[REDACTED] --verbose" };
             yield return new object[] { "glpat-synthetic", "glpat-synthetic", "" };
             yield return new object[] { "xoxb-synthetic", "xoxb-synthetic", "" };
@@ -133,30 +134,73 @@ namespace ConsoleMonster.Tests.Sessions {
             }
         }
 
-        // Every q belongs to the secret. The forms are what one argument looks like in PowerShell, POSIX shells or cmd.
         [Theory]
-        [InlineData("--password qq` qq")]
-        [InlineData("--password qq\\ qq")]
-        [InlineData("--password qq`\"qq")]
-        [InlineData("--password qq$'q\\'q q'")]
-        [InlineData("--password 'q'\\''q q'")]
-        [InlineData("--password 'q''q q'qq")]
-        [InlineData("--password \"q\"\"q q\"")]
-        [InlineData("--password [qqqqqqqqq]")]
-        [InlineData("--password [qq")]
-        [InlineData("--password <qq")]
-        [InlineData("--password -qq")]
-        [InlineData("--password (ConvertTo-SecureString 'q)q q' -Force)")]
-        [InlineData("--password $(printf (q) q)")]
-        [InlineData("\"--password\" qq")]
-        [InlineData("--password='q''q q'")]
-        [InlineData("--password C:\\q\\ --token qq")]
-        [InlineData("--password \"C:\\q\\\" --token \"q q\"")]
-        [InlineData("--password --token qq")]
-        public void Redaction_OptionValueIsMaskedWholeInEveryShellForm(string option) {
-            string shown = new RecordingRedactor(Array.Empty<string>()).Apply("tool " + option + " --verbose");
-            Assert.DoesNotContain("q", shown);
-            Assert.EndsWith("[REDACTED] --verbose", shown);
+        [InlineData("qq")]
+        [InlineData("\"q q\"")]
+        [InlineData("'q''q q'qq")]
+        [InlineData("\"q\"\"q q\"")]
+        [InlineData("\"C:\\q\\q q\"")]
+        [InlineData("[qqqqqqqqq]")]
+        [InlineData("<q1>")]
+        [InlineData("-qq")]
+        [InlineData("q$q;q")]
+        public void Redaction_PlainOptionValueLeavesTheRestOfTheLine(string value) {
+            RecordingRedactor redactor = new RecordingRedactor(Array.Empty<string>());
+            Assert.Equal("tool --password [REDACTED] --verbose", redactor.Apply("tool --password " + value + " --verbose"));
+            Assert.Equal("tool \"--password\" [REDACTED] --verbose", redactor.Apply("tool \"--password\" " + value + " --verbose"));
+        }
+
+        /// <summary>Arguments in PowerShell, POSIX shells and cmd, alone and in pairs. Every q belongs to the secret.</summary>
+        private static IEnumerable<string> OptionValues() {
+            string[] pieces = {
+                "qq", "\"q q\"", "'q q'", "[q", "<q", "C:\\q\\", "\"C:\\q\\\"", "q` q", "q\\ q", "q`\"q", "\"q\\\"q q\"", "\"q`\"q q\"", "'q'\\''q q'",
+                "$'q\\'q q'", "\u201cq q\u201d", "q, 'q q'", "`printf \"q q\" q`", "$(printf \"q q\")", "\"$(printf \"q q\")\"", "${q:-\"q q\"}",
+                "(ConvertTo-SecureString 'q)q q' -Force)", "$(printf '%s' $(printf '%s' $(printf '%s' 'q')) 'q q')",
+                "\"$(X (Y \"q)\" $(Z 'q q')) 'q q')\"", "{ q 'q q' }", "\"q\\\" --token q q\"",
+            };
+            yield return "--token q";
+            foreach (string first in pieces) {
+                yield return first;
+                foreach (string second in pieces) { yield return first + second; }
+            }
+        }
+
+        [Fact]
+        public void Redaction_NoPartOfAnOptionValueIsReadable() {
+            RecordingRedactor redactor = new RecordingRedactor(Array.Empty<string>());
+            foreach (string value in OptionValues()) {
+                foreach (string option in new[] { "--password ", "-ClientSecret:", "--password=", "\"--password\" " }) {
+                    string line = "tool " + option + value + " --verbose";
+                    string shown = redactor.Apply(line);
+                    Assert.False(shown.Contains("q") || !shown.Contains("[REDACTED]"), line + " => " + shown);
+                }
+            }
+        }
+
+        [Fact]
+        public void Redaction_OptionValueSplitAcrossWritesIsMaskedAsAWhole() {
+            RecordingRedactor redactor = new RecordingRedactor(Array.Empty<string>());
+            foreach (string value in OptionValues().Concat(new[] { "<password>", "[value]", "<your password>, or a prompt" })) {
+                string line = "tool --password " + value + " --verbose" + new string('.', 70);
+                string expected = redactor.Apply(line);
+                // The writer commits a prefix at a time and carries the rest over, with one visible character of context.
+                for (int cut = 6; cut < line.Length; cut += value.Length > 30 ? 7 : 1) {
+                    string text = line.Substring(0, cut), shown = string.Empty;
+                    int context = 0, taken = 0;
+                    int prefix = redactor.PrefixLength(text);
+                    if (prefix > 0) {
+                        RedactedOutput first = redactor.ApplyPrefix(text, prefix);
+                        shown = first.Text;
+                        if (first.SourceLength > 0) {
+                            taken = RecordingRedactor.ContextStart(text, first.SourceLength);
+                            context = first.SourceLength - taken;
+                        }
+                    }
+                    string rest = line.Substring(taken);
+                    shown += redactor.ApplyPrefix(rest, rest.Length, context).Text;
+                    Assert.True(expected == shown, line + " cut at " + cut + " => " + shown);
+                }
+            }
         }
 
         [Theory]
