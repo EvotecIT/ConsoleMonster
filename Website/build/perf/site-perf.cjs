@@ -88,7 +88,7 @@ async function wheel(page, steps, delta, pause) {
 }
 
 // The home page's recordings: the part of the address that names the replay, and text on the screen it stops on.
-const dashboard = { replay: '/assessment.json', ends: 'Run summary' };
+const dashboard = { replay: '/assessment.json', ends: '256 passed' };
 const monster = { replay: 'demo-app', ends: 'Fleet check finished' };
 
 // A poster that is the final screen also opens at the end: observe playback before accepting a stopped state.

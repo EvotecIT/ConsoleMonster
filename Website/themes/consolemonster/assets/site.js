@@ -280,22 +280,23 @@
   // group) show the chosen language's code through CSS; tabs that name a language (data-cm-lang, such as the home
   // page's install line) select the matching tab.
   var langs = { powershell: true, csharp: true, 'csharp-fluent': true };
-  // A PowerShell excerpt followed by its C# twin (.cm-lang blocks on docs pages) gets a switch of its own.
-  document.querySelectorAll('.cm-lang[data-lang="powershell"]').forEach(function (ps) {
-    var cs = ps.nextElementSibling;
-    if (!cs || !cs.matches('.cm-lang[data-lang="csharp"]')) return;
-    var fluent = cs.nextElementSibling;
-    if (!fluent || !fluent.matches('.cm-lang[data-lang="csharp-fluent"]')) fluent = null;
+  // The same excerpt in two or three styles (.cm-lang blocks side by side on docs pages) gets a switch of its own.
+  var langNames = { powershell: 'PowerShell', csharp: 'C#', 'csharp-fluent': 'C# fluent' };
+  document.querySelectorAll('.cm-lang[data-lang="powershell"], .cm-lang[data-lang="csharp"]').forEach(function (first) {
+    if (first.closest('.cm-langpair')) return;
+    var blocks = [first];
+    var order = Object.keys(langNames);
+    for (var next = first.nextElementSibling; next && next.matches('.cm-lang') && order.indexOf(next.getAttribute('data-lang')) > order.indexOf(blocks[blocks.length - 1].getAttribute('data-lang')); next = next.nextElementSibling) blocks.push(next);
+    if (blocks.length < 2) return;
     var pair = document.createElement('div');
     pair.className = 'cm-langpair';
     pair.innerHTML = '<div class="cm-try__bar"><div class="cm-seg cm-try__lang" role="radiogroup" aria-label="Language" data-cm-lang-switch hidden>' +
-      '<button type="button" role="radio" aria-checked="true" data-lang="powershell" style="--key: var(--cm-s3)">PowerShell</button>' +
-      '<button type="button" role="radio" aria-checked="false" data-lang="csharp" style="--key: var(--cm-s5)">C#</button>' +
-      (fluent ? '<button type="button" role="radio" aria-checked="false" data-lang="csharp-fluent" style="--key: var(--cm-s5)">C# fluent</button>' : '') + '</div></div>';
-    ps.parentNode.insertBefore(pair, ps);
-    pair.appendChild(ps);
-    pair.appendChild(cs);
-    if (fluent) pair.appendChild(fluent);
+      blocks.map(function (block) {
+        var name = block.getAttribute('data-lang');
+        return '<button type="button" role="radio" aria-checked="false" data-lang="' + name + '" style="--key: var(--cm-s' + (name === 'powershell' ? 3 : 5) + ')">' + langNames[name] + '</button>';
+      }).join('') + '</div></div>';
+    first.parentNode.insertBefore(pair, first);
+    blocks.forEach(function (block) { pair.appendChild(block); });
   });
   var currentLang = function () { return langs[root.dataset.lang] ? root.dataset.lang : 'powershell'; };
   var langTabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"][data-cm-lang]'));

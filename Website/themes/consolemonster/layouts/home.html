@@ -202,6 +202,7 @@
     <div class="cm-seg" role="tablist" aria-label="{{ copy.twins.codeLabel }}">
       <button type="button" role="tab" id="cm-twin-powershell-tab" aria-controls="cm-twin-powershell" aria-selected="true" data-cm-lang="powershell" style="--key: var(--cm-s3)">PowerShell</button>
       <button type="button" role="tab" id="cm-twin-csharp-tab" aria-controls="cm-twin-csharp" aria-selected="false" tabindex="-1" data-cm-lang="csharp" style="--key: var(--cm-s5)">C#</button>
+      <button type="button" role="tab" id="cm-twin-csharp-fluent-tab" aria-controls="cm-twin-csharp-fluent" aria-selected="false" tabindex="-1" data-cm-lang="csharp-fluent" style="--key: var(--cm-s5)">C# fluent</button>
     </div>
     <div id="cm-twin-powershell" role="tabpanel" aria-labelledby="cm-twin-powershell-tab">
     {{~ code_lang = "powershell"; code_label = "PowerShell"; code_file = c.powershellFile; code_text = c.powershell; code_full = c.powershellFull ~}}
@@ -209,6 +210,10 @@
     </div>
     <div id="cm-twin-csharp" role="tabpanel" aria-labelledby="cm-twin-csharp-tab" hidden>
     {{~ code_lang = "csharp"; code_label = "C#"; code_file = c.csharpFile; code_text = c.csharp; code_full = c.csharpFull ~}}
+    {{ include "code" }}
+    </div>
+    <div id="cm-twin-csharp-fluent" role="tabpanel" aria-labelledby="cm-twin-csharp-fluent-tab" hidden>
+    {{~ code_lang = "csharp"; code_label = "C# fluent"; code_file = c.csharpFluentFile; code_text = c.csharpFluent; code_full = c.csharpFluentFull ~}}
     {{ include "code" }}
     </div>
   </div>
@@ -232,8 +237,7 @@
     </div>
     <details class="cm-source">
       <summary>The program behind all four</summary>
-      {{~ code_lang = "csharp"; code_label = "C#"; code_file = "Program.cs"; code_text = ribbon.csharp; code_full = ribbon.csharpFull ~}}
-      {{ include "code" }}
+      <div class="cm-langpair">{{~ style_entry = ribbon ~}}{{ include "source-styles" }}</div>
     </details>
   </div>
 </section>

@@ -35,10 +35,26 @@ $dashboard = New-ConsoleDashboard -Title 'Deploy' -Content {
 
 ```csharp
 Lanes lanes = new Lanes();
-Dashboard dashboard = Ui.Dashboard().Title("Deploy")
+Dashboard dashboard = new Dashboard("Deploy", new Rows(
+    new Panel(lanes, "Servers") { HeaderRight = "3 workers" },
+    new Panel(new LogRegion(), "Log").Fill()));
+string[] steps = { "copying files", "stopping the site", "swapping folders", "starting the site" };
+foreach (string server in new[] { "SRV1", "SRV2", "SRV3" })
+{
+    lanes.Add(server, server, steps.Length);
+}
+```
+
+</div>
+<div class="cm-lang" data-lang="csharp-fluent">
+
+```csharp
+Lanes lanes = Ui.Lanes();
+Dashboard dashboard = Ui.Dashboard()
+    .Title("Deploy")
     .Content(body => body
-        .Panel(new Panel(lanes, "Servers") { HeaderRight = "3 workers" })
-        .Add(new Panel(new LogRegion(), "Log").Fill()));
+        .Panel(p => p.Title("Servers").HeaderRight("3 workers").Content(c => c.Add(lanes)))
+        .Add(Ui.Panel().Title("Log").Content(c => c.LogRegion()).Fill()));
 string[] steps = { "copying files", "stopping the site", "swapping folders", "starting the site" };
 foreach (string server in new[] { "SRV1", "SRV2", "SRV3" })
 {

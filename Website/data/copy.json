@@ -91,11 +91,19 @@
           "line": "Better output for the commands you already run: one line turns it on for the session.",
           "url": "/guides/everyday-powershell/",
           "linkText": "Everyday PowerShell output",
-          "note": "Shows PowerShell's own output, then the same service inventory, version and dictionary after Enable-ConsoleFormatting. It plays once when it comes into view and stops on the after view; Play runs it again. Before and After under the player jump to each half. Recorded at an interactive PowerShell 7 prompt from the script in the tab beside it.",
+          "note": "Shows PowerShell's own output, then the same service inventory, version and dictionary after Enable-ConsoleFormatting. It plays once when it comes into view and stops on the after view; Play runs it again. Before and After under the player jump to each half. Recorded at an interactive PowerShell 7 prompt from the PowerShell script. The C# versions are compiled cmdlets that run the same steps.",
           "code": [
             {
               "tab": "PowerShell",
               "source": "powershell"
+            },
+            {
+              "tab": "C#",
+              "source": "csharp"
+            },
+            {
+              "tab": "C# fluent",
+              "source": "csharp-fluent"
             }
           ],
           "codeTitle": "The script behind this recording"
@@ -176,7 +184,11 @@
         "id": "monster-features",
         "title": "For the tools you build",
         "body": "Menus, forms, live screens and results that work with the keyboard and the mouse.",
-        "usedBy": { "url": "https://github.com/EvotecIT/PSPublishModule", "name": "PSPublishModule", "text": ", the PowerShell module builder, draws its console output with ConsoleMonster." },
+        "usedBy": {
+          "url": "https://github.com/EvotecIT/PSPublishModule",
+          "name": "PSPublishModule",
+          "text": ", the PowerShell module builder, draws its console output with ConsoleMonster."
+        },
         "links": [
           {
             "title": "Apps with menus and forms",
@@ -393,7 +405,37 @@
               "body": "Replace Program.cs with this, then type dotnet run.",
               "lang": "csharp",
               "label": "C#",
-              "code": "using ConsoleMonster;\nusing ConsoleMonster.Widgets;\n\nvar files = new DirectoryInfo(\".\").GetFiles()\n    .Select(f => new { f.Name, f.Length });\nTable.For(files).Title(\"Files\").Show();"
+              "code": "using ConsoleMonster;\nusing ConsoleMonster.Widgets;\n\nvar files = new DirectoryInfo(\".\").GetFiles()\n    .Select(f => new { f.Name, f.Length });\nvar table = Table.For(files);\ntable.Title = \"Files\";\nTerminal.Write(table);"
+            }
+          ]
+        },
+        {
+          "id": "csharp-fluent",
+          "tab": "C# fluent",
+          "key": 5,
+          "url": "/docs/install/",
+          "linkText": "More ways to install",
+          "steps": [
+            {
+              "title": "Create a project",
+              "body": "Any console project works; this one starts empty.",
+              "lang": "bash",
+              "label": "Terminal",
+              "code": "dotnet new console -n FirstTable\ncd FirstTable"
+            },
+            {
+              "title": "Add the package",
+              "body": "It brings no other packages with it.",
+              "lang": "bash",
+              "label": "Terminal",
+              "code": "dotnet add package ConsoleMonster"
+            },
+            {
+              "title": "Draw a table",
+              "body": "Replace Program.cs with this, then type dotnet run.",
+              "lang": "csharp",
+              "label": "C# fluent",
+              "code": "using ConsoleMonster;\nusing ConsoleMonster.Widgets;\n\nvar files = new DirectoryInfo(\".\").GetFiles()\n    .Select(f => new { f.Name, f.Length });\nUi.Table(files).Title(\"Files\").Show();"
             }
           ]
         }

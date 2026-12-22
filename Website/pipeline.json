@@ -33,7 +33,7 @@
       "command": "pwsh",
       "argsList": ["-NoProfile", "-File", "./build/Test-SiteFrames.ps1"],
       "workingDirectory": ".",
-      "timeoutSeconds": 240
+      "timeoutSeconds": 360
     },
     {
       "task": "engine-lock",

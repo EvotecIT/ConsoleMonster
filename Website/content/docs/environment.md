@@ -89,6 +89,8 @@ Get-ConsoleCapability -Refresh | Select-Object Kind, SupportsHyperlinks
 
 The same choices are available without the environment: `TerminalProfile.Fixed(width, height, colors, glyphs)` for a profile with no detection, and `WithCulture`, `WithThemeMode`, `WithPalette`, `WithSize`, `WithColorDepth` and `WithMode` to change one value. Live sessions take `LiveSessionOptions.Profile`, `Theme` and `Culture`.
 
+<div class="cm-lang" data-lang="csharp">
+
 ```csharp
 using ConsoleMonster;
 using ConsoleMonster.Capabilities;
@@ -99,6 +101,22 @@ KeyValueList facts = new KeyValueList().Add("Status", "passed").Add("Duration", 
 Terminal.Write(facts, Terminal.Profile.WithColorDepth(ColorDepth.None));
 Terminal.Write(facts, Terminal.Profile.WithMode(OutputMode.Plain));
 ```
+
+</div>
+<div class="cm-lang" data-lang="csharp-fluent">
+
+```csharp
+using ConsoleMonster;
+using ConsoleMonster.Capabilities;
+using ConsoleMonster.Widgets;
+
+KeyValueList facts = Ui.KeyValue().Add("Status", "passed").Add("Duration", "4.2 s");
+// No colour, then plain output, for these two writes only:
+facts.Show(Terminal.Profile.WithColorDepth(ColorDepth.None));
+facts.Show(Terminal.Profile.WithMode(OutputMode.Plain));
+```
+
+</div>
 
 In PowerShell, `Get-ConsoleCapability` shows the profile these variables produced, with the reason for each value.
 

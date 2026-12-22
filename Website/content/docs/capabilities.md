@@ -29,6 +29,8 @@ Detection runs once and produces a `TerminalProfile`: the output mode, the colou
 
 In C#, `Terminal.Profile` holds the same values and `Decisions` the same reasons. This program prints a shorter list than the script above:
 
+<div class="cm-lang" data-lang="csharp">
+
 ```csharp
 using ConsoleMonster;
 using ConsoleMonster.Capabilities;
@@ -47,6 +49,29 @@ foreach (string decision in profile.Decisions) {
 }
 ```
 
+</div>
+<div class="cm-lang" data-lang="csharp-fluent">
+
+```csharp
+using ConsoleMonster;
+using ConsoleMonster.Capabilities;
+using ConsoleMonster.Widgets;
+
+// What ConsoleMonster detected about this console, and why.
+TerminalProfile profile = Terminal.Profile;
+Ui.KeyValue()
+    .Add("Mode", profile.Mode.ToString())
+    .Add("ColorDepth", profile.ColorDepth.ToString())
+    .Add("Glyphs", profile.Glyphs.ToString())
+    .Add("Size", profile.Width + " × " + profile.Height)
+    .Show();
+foreach (string decision in profile.Decisions) {
+    Terminal.WriteMarkupLine("  " + ConsoleMonster.Text.Markup.Escape(decision));
+}
+```
+
+</div>
+
 ## Overriding detection
 
 Any decision can be pinned with an environment variable (see [Environment overrides](/docs/environment/)). The site pins the colour depth, glyph tier, theme, culture and language for its captures, and the same script then reports each of them as pinned:
@@ -54,6 +79,8 @@ Any decision can be pinned with an environment variable (see [Environment overri
 {{< cm-frame id="profile" script="false" caption="The profile the site uses for its captures: `CONSOLEMONSTER_COLOR`, `_GLYPHS`, `_THEME`, `_CULTURE` and `_LANGUAGE` pinned." >}}
 
 In code, `TerminalProfile.Fixed(width, height, colors, glyphs)` builds a profile without detection, and `TerminalProfile.WithCulture`, `WithThemeMode`, `WithPalette` and `WithSize` change one value. `Terminal.Write(widget, profile)` renders with it:
+
+<div class="cm-lang" data-lang="csharp">
 
 ```csharp
 using ConsoleMonster;
@@ -65,6 +92,22 @@ Terminal.Write(rule);                                                          /
 Terminal.Write(rule, Terminal.Profile.WithColorDepth(ColorDepth.None));       // the same console, no colour
 Terminal.Write(rule, TerminalProfile.Fixed(40, 10, ColorDepth.Ansi16, GlyphTier.Ascii));  // a fixed profile
 ```
+
+</div>
+<div class="cm-lang" data-lang="csharp-fluent">
+
+```csharp
+using ConsoleMonster;
+using ConsoleMonster.Capabilities;
+using ConsoleMonster.Widgets;
+
+Rule rule = Ui.Rule("[bold]Release notes[/]");
+rule.Show();                                                                     // as detected
+rule.Show(Terminal.Profile.WithColorDepth(ColorDepth.None));                     // the same console, no colour
+rule.Show(TerminalProfile.Fixed(40, 10, ColorDepth.Ansi16, GlyphTier.Ascii));    // a fixed profile
+```
+
+</div>
 
 ## Fonts and resizing during a session
 
