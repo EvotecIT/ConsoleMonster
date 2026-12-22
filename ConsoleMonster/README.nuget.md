@@ -3,9 +3,9 @@
 **Everyday output in one line. The monster when you need it.**
 
 ConsoleMonster makes the output of the commands you already run readable, and draws tables, trees, charts, live
-runs, dashboards, menus and forms when you need more. It is one engine for Windows PowerShell 5.1, PowerShell 7 and
-.NET, with no package dependencies. A setting has one name everywhere (`-Title` in PowerShell, `Title =` and
-`.Title()` in C#), and when the output goes to a file, a log or CI, it writes plain lines instead of escape codes.
+runs, dashboards, menus and forms when you need more. It is one engine for Windows PowerShell 5.1, PowerShell 7.6
+or later and .NET, with no package dependencies. A setting has one name everywhere (`-Title` in PowerShell, `Title =`
+and `.Title()` in C#), and when the output goes to a file, a log or CI, it writes plain lines instead of escape codes.
 
 ![A live assessment dashboard: progress per target, a results summary, charts, failures by category and the log](https://raw.githubusercontent.com/EvotecIT/ConsoleMonster/master/Website/static/readme/hero-light.png)
 

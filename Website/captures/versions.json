@@ -17,7 +17,7 @@
     "app/live-filter-initial-60-dark.ps7.ansi": "3.2.1",
     "app/live-filter-initial-60-light.ps5.ansi": "3.2.1",
     "app/live-filter-initial-60-light.ps7.ansi": "3.2.1",
-    "benchmarks/benchmarks.macos.cast": "2.4.0",
+    "benchmarks/benchmarks.macos.cast": "3.2.2",
     "benchmarks/benchmarks.windows.cast": "3.2.2",
     "demos/app.cast": "3.2.1",
     "demos/errors.cast": "3.2.1",
