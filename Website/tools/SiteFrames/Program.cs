@@ -68,6 +68,8 @@ namespace SiteFrames {
                     return CaptureComparison.Run(website, only ?? throw new ArgumentException("Pass both capture directories."), args.Length > 3 ? args[3] : null);
                 case "visible-changes":
                     return CaptureComparison.VisibleChanges(website, only ?? throw new ArgumentException("Pass the capture directories before and after the refresh."), args.Length > 3 ? args[3] : null);
+                case "propose-changes" when only != null && args.Length is 5 or 6:
+                    return CaptureComparison.ProposeChanges(website, only, args[3], args[4], args.Length == 6 && args[5] == "--measurements");
                 case "capture-fullscreen-preview":
                     FullScreenPreview.CaptureGif(new Site(website));
                     return 0;

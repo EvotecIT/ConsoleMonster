@@ -17,28 +17,41 @@ namespace SiteFrames.Capture {
         /// Where a scripted recording pauses, the paused screens decide: a repaint may catch typing one letter earlier or later.
         /// </summary>
         internal static int VisibleChanges(string before, string after, string? report = null) {
-            Dictionary<string, CaptureClasses.LiveMeasured> classes = CaptureClasses.Read(after);
+            VisibleComparison comparison = CompareVisible(before, after);
             var changed = new JsonArray();
-            var measured = new JsonArray();
-            var invisible = new JsonArray();
+            foreach (KeyValuePair<string, string> change in comparison.Changed) { changed.Add(new JsonObject { ["file"] = change.Key, ["reason"] = change.Value }); }
+            string json = new JsonObject {
+                ["changed"] = changed,
+                ["measured"] = new JsonArray(comparison.Measured.Select(f => (JsonNode?)f).ToArray()),
+                ["invisible"] = new JsonArray(comparison.Invisible.Select(f => (JsonNode?)f).ToArray())
+            }.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+            if (report != null) { File.WriteAllText(report, json + "\n"); }
+            Console.WriteLine(report == null ? json : comparison.Changed.Count + " captures look different; " + comparison.Measured.Count
+                + " differ only as measurements and " + comparison.Invisible.Count + " only in encoding. Report: " + Path.GetFullPath(report));
+            return 0;
+        }
+
+        /// <summary>The captures that differ: with what a reader sees differently, as measured recordings, or in bytes only.</summary>
+        private sealed record VisibleComparison(SortedDictionary<string, string> Changed, List<string> Measured, List<string> Invisible);
+
+        private static VisibleComparison CompareVisible(string before, string after) {
+            Dictionary<string, CaptureClasses.LiveMeasured> classes = CaptureClasses.Read(after);
+            var changed = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            var measured = new List<string>();
+            var invisible = new List<string>();
             foreach (string file in CaptureNames(before).Union(CaptureNames(after)).OrderBy(f => f, StringComparer.Ordinal)) {
                 string left = Path.Combine(before, file), right = Path.Combine(after, file);
                 if (!File.Exists(left) || !File.Exists(right)) {
-                    changed.Add(new JsonObject { ["file"] = file, ["reason"] = File.Exists(right) ? "new capture" : "removed capture" });
+                    changed[file] = File.Exists(right) ? "new capture" : "removed capture";
                     continue;
                 }
                 byte[] a = File.ReadAllBytes(left), b = File.ReadAllBytes(right);
                 if (a.AsSpan().SequenceEqual(b)) { continue; }
-                if (classes.ContainsKey(CapturePlatforms.LogicalName(file))) { measured.Add((JsonNode?)file); continue; }
+                if (classes.ContainsKey(CapturePlatforms.LogicalName(file))) { measured.Add(file); continue; }
                 string? reason = VisibleDifference(file, before, after, a, b);
-                if (reason == null) { invisible.Add((JsonNode?)file); } else { changed.Add(new JsonObject { ["file"] = file, ["reason"] = reason }); }
+                if (reason == null) { invisible.Add(file); } else { changed[file] = reason; }
             }
-            string json = new JsonObject { ["changed"] = changed, ["measured"] = measured, ["invisible"] = invisible }
-                .ToJsonString(new JsonSerializerOptions { WriteIndented = true });
-            if (report != null) { File.WriteAllText(report, json + "\n"); }
-            Console.WriteLine(report == null ? json : changed.Count + " captures look different; " + measured.Count
-                + " differ only as measurements and " + invisible.Count + " only in encoding. Report: " + Path.GetFullPath(report));
-            return 0;
+            return new VisibleComparison(changed, measured, invisible);
         }
 
         private static IEnumerable<string> CaptureNames(string root) => Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
@@ -63,8 +76,8 @@ namespace SiteFrames.Capture {
                 List<CellBuffer> framesB = Shown(Frames(y, extension, sizeB.Width, sizeB.Height, out _, out _), current);
                 if (extension == ".cast" && HeldFrames(x, sizeA.Width, sizeA.Height) is { Count: > 1 } heldA
                     && HeldFrames(y, sizeB.Width, sizeB.Height) is { Count: > 1 } heldB) {
-                    framesA = heldA;
-                    framesB = heldB;
+                    framesA = Shown(heldA, old);
+                    framesB = Shown(heldB, current);
                 }
                 if (framesA.Count != framesB.Count) { return "frames (" + framesA.Count + " / " + framesB.Count + ")"; }
                 int frame = Enumerable.Range(0, framesA.Count).FirstOrDefault(i => !SameFrame(framesA[i], framesB[i]), -1);

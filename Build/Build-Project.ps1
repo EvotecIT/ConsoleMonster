@@ -55,9 +55,10 @@ if ($null -ne $Plan) { $invokeParams.Plan = $Plan }
 if ($PlanPath) { $invokeParams.PlanPath = $PlanPath }
 
 # The release tag goes on the checked-out commit, so that commit must already carry the version, changelog and website
-# (Build/Prepare-Release.ps1 makes it).
+# (Build/Prepare-Release.ps1 makes it). The check returns the configuration pinned to that version. Without the catch, an
+# error PowerShell only ends a statement for (a missing git, a failed conversion) would let the publish continue.
 if (($invokeParams.PublishNuget -or $invokeParams.PublishGitHub) -and -not $invokeParams.Plan) {
-    & (Join-Path $PSScriptRoot 'Test-ReleaseCommit.ps1') -Resume:$Resume
+    try { $invokeParams.ConfigPath = & (Join-Path $PSScriptRoot 'Test-ReleaseCommit.ps1') -ConfigPath $ConfigPath -Resume:$Resume } catch { throw }
 }
 
 Invoke-ProjectBuild @invokeParams -ExitCode

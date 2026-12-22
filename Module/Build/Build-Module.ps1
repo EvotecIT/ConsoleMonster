@@ -19,8 +19,15 @@ param(
 Import-Module PSPublishModule -Force -ErrorAction Stop
 
 # The release tag goes on the checked-out commit, so that commit must already carry the version, changelog and website
-# (Build/Prepare-Release.ps1 makes it).
-if ($RunMode -eq 'Publish') { & ([IO.Path]::Combine($PSScriptRoot, '..', '..', 'Build', 'Test-ReleaseCommit.ps1')) -Resume:$Resume }
+# (Build/Prepare-Release.ps1 makes it). The check returns the configuration pinned to that version. Without the catch, an
+# error PowerShell only ends a statement for (a missing git, a failed conversion) would let the publish continue.
+if ($RunMode -eq 'Publish') {
+    try {
+        $releaseCheck = [IO.Path]::Combine($PSScriptRoot, '..', '..', 'Build', 'Test-ReleaseCommit.ps1')
+        # A relative configuration path counts from the module folder, as it does for the build.
+        $ProjectBuildConfigPath = & $releaseCheck -ConfigPath ([IO.Path]::Combine($PSScriptRoot, '..', $ProjectBuildConfigPath)) -Resume:$Resume
+    } catch { throw }
+}
 
 # The package takes root files from the module folder only ('License*' below), and LICENSE lives at the repository root.
 $ModuleLicensePath = [IO.Path]::Combine($PSScriptRoot, '..', 'LICENSE')

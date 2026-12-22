@@ -122,8 +122,8 @@ The site never types what the repository knows, so a release updates it without 
   module, captures every area (or `-Area live, demos`), renders and writes the README; the `Website captures` workflow
   runs it with the tagged source after a release and on demand.
 - **Captures pull request.** The workflow keeps one pull request, on the `website/captures` branch, and proposes a result
-  only when `visible-changes` finds a capture that looks different (cells, styles, or the screens a scripted recording
-  pauses on). Measured recordings (`captures/classes.json`) differ on every run and are left out; run the workflow with
+  only when a capture looks different from both the release's and master's (cells, styles, or the screens a scripted
+  recording pauses on). `propose-changes` puts every other capture back before the site is rendered again. Measured recordings (`captures/classes.json`) differ on every run and are left out; run the workflow with
   `include_measurements` to refresh them. Captures that look the same keep the release that made them, so an older
   version in `captures/versions.json` is expected. An example whose output order can vary must sort it.
 

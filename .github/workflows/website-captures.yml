@@ -116,26 +116,36 @@ jobs:
           INCLUDE_MEASUREMENTS: ${{ inputs.include_measurements }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $before = Join-Path $env:RUNNER_TEMP 'committed-captures'
-          $null = New-Item -ItemType Directory -Path $before -Force
-          git archive --format=tar --output="$before.tar" HEAD Website/captures
-          if ($LASTEXITCODE -ne 0) { throw 'Could not read the committed captures.' }
-          tar -xf "$before.tar" -C $before
-          if ($LASTEXITCODE -ne 0) { throw 'Could not extract the committed captures.' }
-          $report = Join-Path $env:RUNNER_TEMP 'visible-changes.json'
-          dotnet run --project Website/tools/SiteFrames -c Release --no-build -- visible-changes "$before/Website/captures" Website/captures $report
+          # The release's captures and master's: a refresh that was merged since the release is not proposed again.
+          git fetch --quiet origin master
+          if ($LASTEXITCODE -ne 0) { throw 'Could not fetch master.' }
+          foreach ($side in @{ released = 'HEAD'; current = 'FETCH_HEAD' }.GetEnumerator()) {
+              $folder = Join-Path $env:RUNNER_TEMP "$($side.Key)-captures"
+              git archive --format=zip --output="$folder.zip" $side.Value Website/captures
+              if ($LASTEXITCODE -ne 0) { throw "Could not read the $($side.Key) captures." }
+              Expand-Archive -LiteralPath "$folder.zip" -DestinationPath $folder
+          }
+          # Captures that look the same go back to the committed files, with the version that made them.
+          $report = Join-Path $env:RUNNER_TEMP 'proposed-changes.json'
+          $arguments = @("$env:RUNNER_TEMP/released-captures/Website/captures", "$env:RUNNER_TEMP/current-captures/Website/captures", 'Website/captures', $report)
+          if ($env:INCLUDE_MEASUREMENTS -eq 'true') { $arguments += '--measurements' }
+          dotnet run --project Website/tools/SiteFrames -c Release --no-build -- propose-changes @arguments
           if ($LASTEXITCODE -ne 0) { throw 'Comparing the captures failed.' }
-          $changes = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
-          $changed = @($changes.changed)
-          $propose = $changed.Count -gt 0 -or ($env:INCLUDE_MEASUREMENTS -eq 'true' -and @($changes.measured).Count -gt 0)
-          "PROPOSE=$("$propose".ToLowerInvariant())" >> $env:GITHUB_ENV
+          $result = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
+          $proposed = @($result.proposed)
+          "PROPOSE=$("$($proposed.Count -gt 0)".ToLowerInvariant())" >> $env:GITHUB_ENV
           @(
-              "$($changed.Count) captures look different with $env:RELEASE_TAG. $(@($changes.measured).Count) recordings differ in timings and measurements, $(@($changes.invisible).Count) captures only in encoding."
+              "$($proposed.Count) captures changed with $env:RELEASE_TAG. $($result.restored) more differ only in timings, measurements or encoding, or are on master already, and keep their committed files."
               ''
-              $changed | Select-Object -First 50 | ForEach-Object { "- ``$($_.file)``: $($_.reason)" }
-              if ($changed.Count -gt 50) { "- and $($changed.Count - 50) more" }
+              $proposed | Select-Object -First 50 | ForEach-Object { "- ``$($_.file)``: $($_.reason)" }
+              if ($proposed.Count -gt 50) { "- and $($proposed.Count - 50) more" }
           ) | Set-Content -LiteralPath "$env:RUNNER_TEMP/visible-changes.md" -Encoding utf8
           Get-Content -LiteralPath "$env:RUNNER_TEMP/visible-changes.md" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Render the site from the proposed captures
+        if: env.PROPOSE == 'true'
+        shell: pwsh
+        run: ./Website/build/Update-SiteCaptures.ps1 -RenderOnly -SkipBuild
 
       - name: Update the captures pull request
         if: env.PROPOSE == 'true'
@@ -154,7 +164,7 @@ jobs:
           git push --force origin "HEAD:refs/heads/$env:BRANCH"
           $body = Join-Path $env:RUNNER_TEMP 'captures-pull-request.md'
           @(
-              "The website's captures and recordings, made again from their committed scripts with ConsoleMonster $env:RELEASE_VERSION, and the site rendered from them."
+              "The website's captures and recordings, made again from their committed scripts with ConsoleMonster $env:RELEASE_VERSION where they look different, and the site rendered from them."
               ''
               Get-Content -LiteralPath "$env:RUNNER_TEMP/visible-changes.md"
               ''

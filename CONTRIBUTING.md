@@ -65,8 +65,10 @@ git push origin HEAD:master
 The coordinated command builds packages before the module, uses the C# package as the shared version source, and
 publishes in this order: **NuGet, PowerShell Gallery, GitHub**. Both publishers use the `ConsoleMonster-v{version}`
 release identity, and the tag is created on the checked-out commit. Publishing therefore stops unless that commit is
-pushed and already carries its own version, changelog section and website (`Build/Test-ReleaseCommit.ps1`). Add `-Resume`
-to continue a release that stopped after publishing some packages. GitHub receives the C# release archive and the PowerShell module ZIP, with generated release notes.
+pushed and already carries its own version, changelog section and website (`Build/Test-ReleaseCommit.ps1`). It then
+publishes exactly that version, from a pinned copy of the build configuration (`Build/project.build.publish.json`,
+ignored by Git), instead of the next free `3.2.X`. Add `-Resume` to continue a release that stopped after publishing
+some packages. GitHub receives the C# release archive and the PowerShell module ZIP, with generated release notes.
 The release signs the C# assemblies, NuGet package and PowerShell module with the configured certificate.
 
 Publishing needs the configured signing certificate and destination credentials. Credential file paths can be
