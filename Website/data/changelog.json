@@ -8,6 +8,58 @@
       "anchor": "unreleased",
       "sections": [
         {
+          "title": "Fixed",
+          "items": [
+            {
+              "html": "Commander and folder sync work on the exact file you chose. On Windows, deleting, moving, copying, viewing or editing a file named <code>report.</code> or <code>report </code> could act on <code>report</code> beside it. The Recycle Bin can&#39;t take such names, so Commander reports that and leaves the file in place.",
+              "summary": "Commander and folder sync work on the exact file you chose.",
+              "text": "Commander and folder sync work on the exact file you chose. On Windows, deleting, moving, copying, viewing or editing a file named report. or report  could act on report beside it. The Recycle Bin can't take such names, so Commander reports that and leaves the file in place."
+            },
+            {
+              "html": "Moving a folder that has an open file inside it fails without moving anything. Before, the folder could end up split between the old and new location. Retry moves the whole folder once the file is closed.",
+              "summary": "Moving a folder that has an open file inside it fails without moving anything.",
+              "text": "Moving a folder that has an open file inside it fails without moving anything. Before, the folder could end up split between the old and new location. Retry moves the whole folder once the file is closed."
+            },
+            {
+              "html": "Copy, preview, <code>cmon view</code> and the other readers open files that another program is still writing, such as logs.",
+              "summary": "Copy, preview, <code>cmon view</code> and the other readers open files that another program is still writing, such as logs.",
+              "text": "Copy, preview, cmon view and the other readers open files that another program is still writing, such as logs."
+            },
+            {
+              "html": "Permanent deletion removes read-only folders on Windows.",
+              "summary": "Permanent deletion removes read-only folders on Windows.",
+              "text": "Permanent deletion removes read-only folders on Windows."
+            },
+            {
+              "html": "Copies keep NTFS alternate data streams, such as the mark on downloaded files. A copy warns about streams it could not keep, and a move to another drive leaves the original in place.",
+              "summary": "Copies keep NTFS alternate data streams, such as the mark on downloaded files.",
+              "text": "Copies keep NTFS alternate data streams, such as the mark on downloaded files. A copy warns about streams it could not keep, and a move to another drive leaves the original in place."
+            },
+            {
+              "html": "Commander confirmations show whole paths, with the source and target of a copy or move. Help and output dialogs wrap long lines and no longer say &quot;Paused&quot;.",
+              "summary": "Commander confirmations show whole paths, with the source and target of a copy or move.",
+              "text": "Commander confirmations show whole paths, with the source and target of a copy or move. Help and output dialogs wrap long lines and no longer say \"Paused\"."
+            },
+            {
+              "html": "Folder sync keeps each file&#39;s modification time and no longer offers its own <code>.cmon-sync-*</code> backups.",
+              "summary": "Folder sync keeps each file&#39;s modification time and no longer offers its own <code>.cmon-sync-*</code> backups.",
+              "text": "Folder sync keeps each file's modification time and no longer offers its own .cmon-sync-* backups."
+            },
+            {
+              "html": "The zsh prompt no longer stops with <code>unknown function: int</code> after the first command.",
+              "summary": "The zsh prompt no longer stops with <code>unknown function: int</code> after the first command.",
+              "text": "The zsh prompt no longer stops with unknown function: int after the first command."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "3.2.2",
+      "unreleased": false,
+      "anchor": "v3-2-2",
+      "sections": [
+        {
           "title": "What's new",
           "items": [
             {
@@ -44,10 +96,16 @@
               "html": "Live sessions handle failures from the initial render clock, reject cyclic region updates and keep queued state when a widget leaves and rejoins the layout.",
               "summary": "Live sessions handle failures from the initial render clock, reject cyclic region updates and keep queued state when a widget leaves and rejoins the layout.",
               "text": "Live sessions handle failures from the initial render clock, reject cyclic region updates and keep queued state when a widget leaves and rejoins the layout."
+            },
+            {
+              "html": "Non-breaking hyphens, narrow spaces, superscript digits and the figure dash now print in their plain form on the Basic and ASCII tiers instead of showing as <code>?</code>. ASCII fallback keeps the original cell width. The figure dash prints as a hyphen under every width profile.",
+              "summary": "Non-breaking hyphens, narrow spaces, superscript digits and the figure dash now print in their plain form on the Basic and ASCII tiers instead of showing as <code>?</code>.",
+              "text": "Non-breaking hyphens, narrow spaces, superscript digits and the figure dash now print in their plain form on the Basic and ASCII tiers instead of showing as ?. ASCII fallback keeps the original cell width. The figure dash prints as a hyphen under every width profile."
             }
           ]
         }
-      ]
+      ],
+      "date": "2026-12-21"
     },
     {
       "version": "3.2.1",
