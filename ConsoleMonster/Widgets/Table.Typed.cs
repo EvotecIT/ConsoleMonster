@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
 using System.Diagnostics.CodeAnalysis;
 #endif
 
@@ -27,7 +27,7 @@ namespace ConsoleMonster.Widgets {
     /// </summary>
     /// <typeparam name="T">The item type.</typeparam>
     public sealed class Table<
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)]
 #endif
         T> : Table {

@@ -159,7 +159,7 @@ namespace ConsoleMonster.Values {
         }
     }
 
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
     // System.Text.Json.Nodes: objects are records, arrays collections and values scalars.
     internal sealed class JsonNodeMemberSource : IMemberSource {
         public bool CanRead(object value) => value is System.Text.Json.Nodes.JsonObject;

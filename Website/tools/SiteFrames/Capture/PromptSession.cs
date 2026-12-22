@@ -47,7 +47,7 @@ namespace SiteFrames.Capture {
                 environment["GIT_CONFIG_NOSYSTEM"] = "1";
                 // An invented repository: a project file, a committed README and a change on a feature branch.
                 File.WriteAllText(Path.Combine(repository, "README.md"), "# Orion\n\nInventory tools.\n", new UTF8Encoding(false));
-                File.WriteAllText(Path.Combine(repository, "Orion.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n", new UTF8Encoding(false));
+                File.WriteAllText(Path.Combine(repository, "Orion.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n", new UTF8Encoding(false));
                 File.Copy(Path.Combine(site.Repository, "global.json"), Path.Combine(repository, "global.json"));
                 Git(repository, environment, "init", "--quiet");
                 Git(repository, environment, "add", ".");

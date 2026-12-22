@@ -10,7 +10,7 @@ namespace ConsoleMonster {
         /// <summary>A table over a primary sequence, preserving row identity and typed column selectors.</summary>
         /// <typeparam name="T">The row type.</typeparam><param name="items">The primary row sequence.</param><returns>The typed table.</returns>
         public static Table<T> Table<
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
             [System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties)]
 #endif
             T>(IEnumerable<T> items) => Widgets.Table.For(items);

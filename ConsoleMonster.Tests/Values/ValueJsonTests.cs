@@ -28,7 +28,7 @@ namespace ConsoleMonster.Tests.Values {
             Assert.Equal(0, hidden);
         }
 
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
         [Fact]
         public void Serialize_PreservesConstructedJsonNodePrimitiveTypes() {
             System.Text.Json.Nodes.JsonObject value = new System.Text.Json.Nodes.JsonObject {
@@ -70,7 +70,7 @@ namespace ConsoleMonster.Tests.Values {
             Assert.True(ValueJson.TryReindent(text, out string formatted));
             Assert.True(ValueJson.TryReindent(formatted, out string repeated));
             Assert.Equal(formatted, repeated);
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
             using (System.Text.Json.JsonDocument original = System.Text.Json.JsonDocument.Parse(text))
             using (System.Text.Json.JsonDocument result = System.Text.Json.JsonDocument.Parse(formatted)) {
                 Assert.Equal(System.Text.Json.JsonSerializer.Serialize(original.RootElement), System.Text.Json.JsonSerializer.Serialize(result.RootElement));

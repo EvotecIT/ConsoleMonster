@@ -6,14 +6,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using ConsoleMonster.FileSystem;
 using Xunit;
-#if NET8_0_OR_GREATER
 using System.Security.AccessControl;
 using System.Security.Principal;
-#endif
 
 namespace ConsoleMonster.Tests.FileSystem {
     public sealed class FileOperationSafetyTests {
-#if NET8_0_OR_GREATER
         [Fact]
         public async Task Copy_RejectsDestinationInsideTheSourceThroughADirectoryAlias() {
             using TempFolder temp = new TempFolder();
@@ -193,6 +190,5 @@ namespace ConsoleMonster.Tests.FileSystem {
         private sealed class CallbackProgress(Action<FileOperationProgress> callback) : IProgress<FileOperationProgress> {
             public void Report(FileOperationProgress value) => callback(value);
         }
-#endif
     }
 }

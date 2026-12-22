@@ -45,7 +45,7 @@ namespace SiteFrames.Pages {
                     throw new InvalidOperationException("Building ConsoleMonster.Benchmarks failed.");
                 }
             }
-            string exe = Path.Combine(site.Repository, "ConsoleMonster.Benchmarks", "bin", "Release", "net8.0", "ConsoleMonster.Benchmarks.dll");
+            string exe = Path.Combine(site.Repository, "ConsoleMonster.Benchmarks", "bin", "Release", "net10.0", "ConsoleMonster.Benchmarks.dll");
             List<OutputChunk> chunks = CSharpRunner.RecordPrinted(exe, new[] { "600" }, 110, 20, PowerShellRunner.Environment("dark"), site.Repository, TimeSpan.FromMinutes(5));
             Directory.CreateDirectory(Path.GetDirectoryName(CastPath(site))!);
             File.WriteAllText(CastPath(site), Replay.Replays.Stamp(Replay.Replays.ToCast(chunks, 110, 20, "ConsoleMonster.Benchmarks 600"), Fingerprint(site)), new UTF8Encoding(false));

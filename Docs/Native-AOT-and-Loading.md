@@ -4,7 +4,7 @@ Details behind the short notes on the site's [Install](https://consolemonster.de
 
 ## Native AOT and trimming
 
-The net8.0 and net10.0 targets are marked AOT-compatible. The object inspector's reflection member source is marked
+The net10.0 target is marked AOT-compatible. The object inspector's reflection member source is marked
 `RequiresUnreferencedCode`, and `InspectorOptions.UseReflection = false` keeps trimmed builds safe.
 
 Native AOT applications can use typed tables and the rendering and export APIs. For inspection, use dictionary, JSON or
@@ -17,7 +17,7 @@ PowerShell or PowerShell 7 and is not itself a standalone native executable.
 
 ## How the module loads
 
-The module ships net472 and net8.0 payloads for Windows PowerShell 5.1 and PowerShell 7. On PowerShell 7 it loads in its
+The module ships net472 and net10.0 payloads for Windows PowerShell 5.1 and PowerShell 7.6 or later. On PowerShell 7 it loads in its
 own assembly load context, so binary modules that need different ConsoleMonster versions stay isolated. Windows
 PowerShell 5.1 loads only one version of an assembly per session.
 

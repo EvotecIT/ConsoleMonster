@@ -146,7 +146,7 @@
         "minDurationSeconds": 0.05,
         "maxDurationSeconds": 10
       },
-      "sha256": "a332e0f369e3aaf46ab09157db97ac9be592ff13563595a8052369f26591f0e6",
+      "sha256": "59f3ed74807c251bbfaa32ee421c9ad618a61c1df6099532be516044cbd60e54",
       "screen": "dark",
       "width": 110,
       "height": 20
@@ -218,7 +218,7 @@
         "minDurationSeconds": 0.1,
         "maxDurationSeconds": 120
       },
-      "sha256": "986e17e2cd2c3894feee3c7c7b90a2fbe77932a232cae1ec89018918c8b38e7e",
+      "sha256": "5ad108c0201172823550373ff86864622a6d5d8ffbf39899be650e6583604670",
       "screen": "dark",
       "width": 110,
       "height": 30
@@ -226,7 +226,7 @@
     "demos/logging.cast": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "f22bc6d262b83ed23dbf0b04f4d2cdb9a2f9214941a69047432a75d4ff684eec",
+      "sha256": "0d0e8644f8b5b32eae9a331c9cb81c3fbebb9d0ffb01568c69e0acc7fa633ee7",
       "screen": "dark",
       "width": 110,
       "height": 30
@@ -290,7 +290,7 @@
     "demos/prompt.cast": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "596a770c6f94bf064f2b9af4ba56f4cc0cd84e3ccb56e9850fcd606839964841",
+      "sha256": "b2576067439ab57074758e088f5c722d2f91979a7c8e282c035b0f24edf2d92d",
       "screen": "dark",
       "width": 100,
       "height": 18
@@ -338,7 +338,7 @@
         "minDurationSeconds": 0.2,
         "maxDurationSeconds": 180
       },
-      "sha256": "5b0d0164055aa1eff4d8d61c2e5a7a40e5c89b17ac7a6cef826eabbdafecf099",
+      "sha256": "6fe5f5c30819f5d95eed522b856e969a2028da4a711771137f0e328be97367a4",
       "screen": "dark",
       "width": 100,
       "height": 26
@@ -394,7 +394,7 @@
     "demos/topology.cast": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "8b90ed584aa83dabbb66bca756fff0a7100ed90b9e7d7fb3b119d31b4529c173",
+      "sha256": "4e8721b83b34c18493f63d041d46b192485305c1faae49a55a23a0ed6ee04b65",
       "screen": "dark",
       "width": 170,
       "height": 32
@@ -1817,7 +1817,7 @@
     "gallery/pipeline-0.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "d780e28ee19b3bcbfd3f366d2698f51905967e997ed0dd6536b27d4b57aa6585",
+      "sha256": "b2a94be8b971330969c8eb0aa3c66e4e305253514aae394df20d97057a1ab775",
       "screen": "dark",
       "width": 140,
       "height": 40
@@ -1825,7 +1825,7 @@
     "gallery/pipeline-1.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "7b38f04959e62885bad26e454d8d9eba673d9794ed536998e90c792bda9ea837",
+      "sha256": "4fb1b6815a65b59e8275896558f4307c1ad2b704d60ff9358c825536e87c6bf6",
       "screen": "dark",
       "width": 140,
       "height": 40
@@ -1833,7 +1833,7 @@
     "gallery/pipeline-2.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "7590f893f2f9a0442e0b336b4b2cbb02f22fa626b1c8a8c408f5eb7b39387896",
+      "sha256": "8abcb93dc4026a9273634cf6a2edec198a7d0538430f8bfa4256914cfec88399",
       "screen": "dark",
       "width": 140,
       "height": 40
@@ -1841,7 +1841,7 @@
     "gallery/pipeline-3.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "35e8b5133c9564ba3e63a7d0088169cb5b32a234aa5554950f29ea7b526423cf",
+      "sha256": "4b1a9524f4eb8c9a6df9225af0ea29964161dbba29550781c2bddea11e2a54de",
       "screen": "dark",
       "width": 140,
       "height": 40
@@ -1849,7 +1849,7 @@
     "gallery/pipeline-4.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "c21c5a6bbb248c8c9168c291bbbb843fbb9c8044c099a277e185e09450fb4431",
+      "sha256": "1ad610bb103fce5e6339ea0bad5aeb94bb2d65618b2095c9fdac45b391ba63e9",
       "screen": "dark",
       "width": 140,
       "height": 40
@@ -1857,7 +1857,7 @@
     "gallery/pipeline-5.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "44b64868d58915d690369e1a2dbf73f73b1807ec55531c44e5ef8e9a4c41ffb2",
+      "sha256": "3c9827ecf2b81d0e14a593c9ead1ba76c6c83968a8926d704da4dfa17dc49dfd",
       "screen": "dark",
       "width": 140,
       "height": 40
@@ -1865,7 +1865,7 @@
     "gallery/pipeline-6.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "b7e553861032536f1a878fdff1d1f18e21fb2830987016f82b40fcc560c90b03",
+      "sha256": "60365044be4d36136ac0e99e76764e9f6d91e4b2611a32bbcc5aad7be7fdfcce",
       "screen": "dark",
       "width": 140,
       "height": 40
@@ -1873,7 +1873,7 @@
     "gallery/pipeline-7.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "0c679a507e2939f9114d0529ab67065ec21502d4f31b5fc7530846a53c27fe8b",
+      "sha256": "6205ef76548ee75e66c5bc203dec4980573dfb156441adf3b8c3da2cdba6880b",
       "screen": "dark",
       "width": 140,
       "height": 40
@@ -1881,7 +1881,7 @@
     "gallery/pipeline-8.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "36cb2cb21dc5c1ca74e66efe1f434280f823f96193a5ac9724819bd7a7d7c18d",
+      "sha256": "b2a5f9ab9d5e19aef77bcee3e873043cd731d9cd29f48b081c46e00c3f4829a6",
       "screen": "dark",
       "width": 140,
       "height": 40
@@ -1889,7 +1889,7 @@
     "gallery/pipeline-9.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "de0350a1b8607442651abf108cf44ff450f1c3635a8fbda18b6378a75e5c0900",
+      "sha256": "819f868e445b50602506c000f8de43c285aac3eba392b93fbcf23550c225f4b5",
       "screen": "dark",
       "width": 140,
       "height": 40
@@ -2353,7 +2353,7 @@
     "gallery/welcome-rich-0.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "10ef6a1d72d0862d44c3fb0979517f76cd033566422192c599402b1c8e7471a4",
+      "sha256": "dcb01a8127dcc4573756332b313cd3bf15fc1f2569e1ab1b47dfbe0993f4e66e",
       "screen": "dark",
       "width": 88,
       "height": 24
@@ -3401,7 +3401,7 @@
     "live/pipeline-csharp.cast": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "08a51406a3121a0b30f8ba97b0848bc945a6719e80b9e2ddfdbe8b275e75b936",
+      "sha256": "4c6298faa27872369ed86db3d39636622c51759762efef0e76b6a697fd277bed",
       "screen": "dark",
       "width": 110,
       "height": 32
@@ -3409,7 +3409,7 @@
     "live/pipeline-ps5.cast": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "0da555e87c4c2c1eb6df5a18ee78e0be1d1c6b1930d25f6427c4d9be4c4a4627",
+      "sha256": "31f68393630909335e50cc39642223208424904dd059e437bc5645438c24c8ef",
       "screen": "dark",
       "width": 110,
       "height": 32
@@ -3417,7 +3417,7 @@
     "live/pipeline-ps7.cast": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "2f1de858a945643d19d177f365d414426994bbd00ea81ef93a81e5bec0e66bcd",
+      "sha256": "65d615a79aa7fbcf38d23f267b77d5a52e86a10f2bdd79ea7c7fd3ab7370b89d",
       "screen": "dark",
       "width": 110,
       "height": 32
@@ -3457,7 +3457,7 @@
         "minDurationSeconds": 0.5,
         "maxDurationSeconds": 180
       },
-      "sha256": "33f22ebe002db50b83d638dfe6f77c5f6c7ae66a281ea2f5834719dbfd727b6d",
+      "sha256": "c45a3bf6ce11cf20870ef1b6c289d2fb1cff9cebc1708f140a899e2d39eab898",
       "screen": "dark",
       "width": 120,
       "height": 40
@@ -3985,7 +3985,7 @@
     "widgets/keyvalue.ps5.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "79c48141c1bd9a44e8796a5af621b02d5b87347423fd59cbba102f67c85505a7",
+      "sha256": "102a96f8d1c901e6002f7059422155f64ab4aaf7c6b411cb73026c383f67ada4",
       "screen": "dark",
       "width": 60,
       "height": 80
@@ -3993,7 +3993,7 @@
     "widgets/keyvalue.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "79c48141c1bd9a44e8796a5af621b02d5b87347423fd59cbba102f67c85505a7",
+      "sha256": "102a96f8d1c901e6002f7059422155f64ab4aaf7c6b411cb73026c383f67ada4",
       "screen": "dark",
       "width": 60,
       "height": 80

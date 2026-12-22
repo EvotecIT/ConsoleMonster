@@ -11,7 +11,7 @@ namespace ConsoleMonster.Data {
         public string GetTypeName(object value) =>
             ObjectInspector.FriendlyTypeName(value.GetType());
 
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
         [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage(
             "Trimming", "IL2075",
             Justification = "This fallback is selected only when UseReflection is true. Values callers must preserve reflected members when trimming, or use explicit adapters with UseReflection=false; ObjectInspector entry points also carry RequiresUnreferencedCode."

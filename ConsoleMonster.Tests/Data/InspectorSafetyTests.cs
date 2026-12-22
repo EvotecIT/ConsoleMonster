@@ -17,7 +17,7 @@ namespace ConsoleMonster.Tests.Data {
             public Task<int> Task { get; }
 
             public Lazy<int> Lazy { get; }
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
 
             public ValueTask<int> ValueTask => new ValueTask<int>(Task);
 #endif
@@ -88,7 +88,7 @@ namespace ConsoleMonster.Tests.Data {
             Assert.True(ReferenceEquals(finished, inspection), "inspection blocked on a pending getter");
             InspectObject root = Assert.IsType<InspectObject>(await inspection);
             Assert.Contains("not completed", Assert.IsType<InspectScalar>(root.Members.Single(m => m.Name == "Task")).Value as string);
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
             Assert.Contains("not completed", Assert.IsType<InspectScalar>(root.Members.Single(m => m.Name == "ValueTask")).Value as string);
 #endif
             Assert.Equal("(value not created)", Assert.IsType<InspectScalar>(root.Members.Single(m => m.Name == "Lazy")).Value);

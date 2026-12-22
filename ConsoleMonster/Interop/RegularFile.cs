@@ -9,7 +9,7 @@ namespace ConsoleMonster {
     // leaves a window where a FIFO could replace the file before a blocking open.
     internal static class RegularFile {
         internal static FileStream Open(string path, bool followLinks = false, FileShare share = FileShare.Read | FileShare.Delete, int bufferSize = 4096) {
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
             if (OperatingSystem.IsWindows()) {
                 return new FileStream(path, FileMode.Open, FileAccess.Read, share, bufferSize);
             }
@@ -61,7 +61,7 @@ namespace ConsoleMonster {
 #endif
         }
 
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
         // On Unix the displaced file must land at the staging name in the same
         // operation. A backup link followed by rename can miss a concurrent writer.
         internal static void Exchange(string stage, string path) {

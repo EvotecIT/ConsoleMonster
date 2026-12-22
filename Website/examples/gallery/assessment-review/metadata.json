@@ -5,7 +5,7 @@
   "category": "Everyday",
   "tags": ["table", "assessment", "source", "export"],
   "terminal": { "width": 88, "height": 24 },
-  "runtime": { "powershell": "7.4+", "dotnet": "8.0+" },
+  "runtime": { "powershell": "7.6+", "dotnet": "10.0+" },
   "addons": [],
   "makeItYours": [
     "Project results from your assessment into check, target, status, and detail.",

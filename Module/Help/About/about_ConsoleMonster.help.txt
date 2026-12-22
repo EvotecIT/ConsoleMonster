@@ -23,7 +23,7 @@ LONG DESCRIPTION
     choose features relative to the defaults; Disable-ConsoleFormatting
     restores the native behavior. Preview the change with WhatIf.
 
-    The module supports Windows PowerShell 5.1 and PowerShell 7. It includes
+    The module supports Windows PowerShell 5.1 and PowerShell 7.6 or later. It includes
     the Markdown and graphics capabilities, so no add-on modules are needed.
     Redirected output stays readable without terminal control sequences.
 

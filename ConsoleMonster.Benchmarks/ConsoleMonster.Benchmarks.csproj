@@ -4,7 +4,7 @@
         <AssemblyName>ConsoleMonster.Benchmarks</AssemblyName>
         <AssemblyTitle>ConsoleMonster Benchmarks</AssemblyTitle>
         <Description>Frame time, bytes per frame, allocations and updates per second for ConsoleMonster live rendering.</Description>
-        <TargetFramework>net8.0</TargetFramework>
+        <TargetFramework>net10.0</TargetFramework>
         <IsPackable>false</IsPackable>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
     </PropertyGroup>

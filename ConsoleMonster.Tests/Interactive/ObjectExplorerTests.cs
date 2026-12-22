@@ -147,7 +147,7 @@ namespace ConsoleMonster.Tests.Interactive {
             Assert.Contains("more items", last);
         }
 
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
         [Fact]
         public void JsonArrays_KeepOriginalIdentityAndBoundTheirPage() {
             var items = new System.Text.Json.Nodes.JsonArray();

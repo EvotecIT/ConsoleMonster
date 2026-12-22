@@ -157,6 +157,8 @@ Assert-StreamsState $streamBaseline
 
     It 'keeps every loaded Write cmdlet native with the defaults and restores exact progress colors without changing View' {
         Invoke-NativeStylingChild @'
+# Most Write cmdlets live here, and importing ConsoleMonster does not load it.
+Import-Module Microsoft.PowerShell.Utility
 $native = @(Get-Command -Name Write-* -CommandType Cmdlet -ListImported)
 if ($native.Count -lt 8) { throw 'The native command oracle is incomplete.' }
 $baseline = Get-ReadLineState

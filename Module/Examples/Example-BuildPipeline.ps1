@@ -21,7 +21,7 @@ $dashboard = New-ConsoleDashboard -Title '[bold]Module build[/]' -Subtitle 'Buil
     New-ConsoleColumns -Content {
         New-ConsolePanel -Title 'Steps' -Weight 1.5 -Content { New-ConsoleStatusList -WidgetId steps -Content { $steps.Label } }
         New-ConsolePanel -Title 'Module' -Content {
-            New-ConsoleKeyValue -WidgetId module -InputObject ([ordered] @{ Module = 'ConsoleMonster'; Version = '2.0.0'; Frameworks = 'netstandard2.0 · net472 · net8.0'; Elapsed = '-' })
+            New-ConsoleKeyValue -WidgetId module -InputObject ([ordered] @{ Module = 'ConsoleMonster'; Version = '2.0.0'; Frameworks = 'netstandard2.0 · net472 · net10.0'; Elapsed = '-' })
             New-ConsoleRule
             New-ConsoleProgress -WidgetId overall -Label 'Overall' -Total $steps.Count
         }

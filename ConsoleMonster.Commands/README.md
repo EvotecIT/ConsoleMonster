@@ -1,7 +1,7 @@
 # ConsoleMonster.Commands
 
 Command-line parsing for tools that write with ConsoleMonster. It depends on nothing but ConsoleMonster, targets
-.NET Framework 4.7.2, .NET Standard 2.0, .NET 8 and .NET 10, and works with trimming and native AOT.
+.NET Framework 4.7.2, .NET Standard 2.0 and .NET 10, and works with trimming and native AOT.
 
 ```bash
 dotnet add package ConsoleMonster.Commands

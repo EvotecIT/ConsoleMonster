@@ -13,7 +13,7 @@ var hostData = new HostDataRow[]
 {
     new("Host", "comet-devbox"),
     new("Platform", "Cross-platform development"),
-    new("Runtime", "PowerShell 7.4+ / .NET 8+"),
+    new("Runtime", "PowerShell 7.6+ / .NET 10+"),
     new("Workspace", "comet-notes")
 };
 ViewFacts git = new ViewFacts()

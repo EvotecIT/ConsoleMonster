@@ -24,7 +24,7 @@ namespace ConsoleMonster.FileSystem {
     /// </remarks>
     public sealed partial class FileOperation {
         private static readonly bool Windows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
-        // .NET Framework keeps the MAX_PATH limit; .NET 8 and later lift it on Windows.
+        // .NET Framework keeps the MAX_PATH limit; modern .NET lifts it on Windows.
         private static readonly bool LegacyPaths = RuntimeInformation.FrameworkDescription.StartsWith(".NET Framework", StringComparison.Ordinal);
         private readonly Item[] _items;
         private readonly RetryPaths? _retry;
@@ -166,12 +166,8 @@ namespace ConsoleMonster.FileSystem {
             try {
                 FileAttributes attributes = File.GetAttributes(path);
                 if ((attributes & FileAttributes.ReparsePoint) == 0) { return false; }
-#if NET8_0_OR_GREATER
                 FileSystemInfo info = (attributes & FileAttributes.Directory) != 0 ? new DirectoryInfo(path) : new FileInfo(path);
                 return info.LinkTarget != null;
-#else
-                return true;
-#endif
             } catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; }
         }
 
@@ -514,13 +510,11 @@ namespace ConsoleMonster.FileSystem {
                             _written += read;
                             Report(false);
                         }
-#if NET8_0_OR_GREATER
                         // Preserve the mode before publication. A failed chmod must leave the previous target intact.
                         if (!OperatingSystem.IsWindows()) {
                             await output.FlushAsync(CancellationToken.None).ConfigureAwait(false);
                             File.SetUnixFileMode(output.SafeFileHandle, File.GetUnixFileMode(input.SafeFileHandle));
                         }
-#endif
                     }
                     if (overwrite) { Replace(partial, target); } else { File.Move(partial, target); }
                 } catch {
@@ -533,7 +527,6 @@ namespace ConsoleMonster.FileSystem {
             }
 
             private FileStream CreateStagingFile(string path) {
-#if NET8_0_OR_GREATER
                 if (!OperatingSystem.IsWindows()) {
                     return new FileStream(path, new FileStreamOptions {
                         Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None,
@@ -541,7 +534,6 @@ namespace ConsoleMonster.FileSystem {
                         UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite
                     });
                 }
-#endif
                 return new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, _buffer.Length, true);
             }
 
@@ -570,7 +562,6 @@ namespace ConsoleMonster.FileSystem {
             }
 
             private static void CopyLink(string source, string target, bool overwrite, bool folder) {
-#if NET8_0_OR_GREATER
                 FileSystemInfo info = folder ? new DirectoryInfo(source) : new FileInfo(source);
                 string link = info.LinkTarget ?? throw new IOException("'" + source + "' is no longer a link.");
                 string staged = TemporaryName(Path.GetDirectoryName(target) ?? string.Empty);
@@ -580,16 +571,6 @@ namespace ConsoleMonster.FileSystem {
                 } finally {
                     if (IsLink(staged)) { DeleteFile(staged); }
                 }
-#else
-                if (folder) { throw new IOException("Linked folders aren't copied on this runtime; '" + source + "' was left out."); }
-                string staged = TemporaryName(Path.GetDirectoryName(target) ?? string.Empty);
-                try {
-                    File.Copy(source, staged);
-                    if (overwrite) { Replace(staged, target); } else { File.Move(staged, target); }
-                } finally {
-                    if (File.Exists(staged)) { File.Delete(staged); }
-                }
-#endif
             }
 
             private static void MoveFile(string source, string target, bool overwrite, bool folderLink) {
@@ -608,11 +589,7 @@ namespace ConsoleMonster.FileSystem {
             private static void Replace(string replacement, string target) {
                 FileAttributes attributes = File.GetAttributes(target);
                 if ((attributes & FileAttributes.ReadOnly) != 0) { File.SetAttributes(target, attributes & ~FileAttributes.ReadOnly); }
-#if NET8_0_OR_GREATER
                 try { File.Move(replacement, target, true); }
-#else
-                try { File.Replace(replacement, target, null, true); }
-#endif
                 catch {
                     if (File.Exists(target)) { File.SetAttributes(target, attributes); }
                     throw;

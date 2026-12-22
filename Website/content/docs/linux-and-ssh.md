@@ -9,7 +9,7 @@ chips: [Linux, SSH]
 summary: "Detection on Unix terminals and a login overview for your servers."
 ---
 
-The module runs on PowerShell 7 on Linux and macOS, and the .NET library on every platform .NET runs on. Detection follows the terminal, not the operating system:
+The module runs on PowerShell 7.6 or later on Linux and macOS, and the .NET library on every platform .NET runs on. Detection follows the terminal, not the operating system:
 
 - **Glyphs follow the locale.** Unix terminals draw what the locale's character set allows: `LC_ALL`, then `LC_CTYPE`, then `LANG` decide, as POSIX says. A UTF-8 locale gets the full glyph set (box drawing, braille, status symbols); `C`, `POSIX` and other non-UTF-8 locales get ASCII, so nothing prints as question marks.
 - **Colour follows `TERM` and `COLORTERM`.** `COLORTERM=truecolor` (or `24bit`) gives 24-bit colour, a `TERM` containing `256color` gives 256 colours, and other xterm-style terminals 16. `TERM=dumb` and `NO_COLOR` turn colour off.

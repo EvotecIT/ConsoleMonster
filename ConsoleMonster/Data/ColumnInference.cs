@@ -2,14 +2,14 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
 using System.Diagnostics.CodeAnalysis;
 #endif
 
 namespace ConsoleMonster.Data {
     /// <summary>Infers whether a sequence has record-like items and which columns to display.</summary>
     public static class ColumnInference {
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
         /// <summary>Returns the ordered union of member names for tabular items, or an empty list for non-tabular items.</summary>
         /// <remarks>Reflection based inference is not trim safe. Trimmed or AOT applications should provide an <see cref="IMemberSource"/> or disable reflection.</remarks>
         [RequiresUnreferencedCode(

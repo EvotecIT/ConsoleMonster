@@ -28,14 +28,14 @@ namespace SiteFrames.Capture {
             if (repository == null) { throw new InvalidOperationException("A compiled cmdlet example must belong to the repository: " + path); }
             string module = Path.Combine(repository.FullName, "ConsoleMonster.PowerShell");
             JsonObject assets = JsonNode.Parse(File.ReadAllText(Path.Combine(module, "obj", "project.assets.json")))!.AsObject();
-            JsonObject target = assets["targets"]!["net8.0"]!.AsObject();
+            JsonObject target = assets["targets"]!["net10.0"]!.AsObject();
             string package = target.Select(pair => pair.Key).Single(name => name.StartsWith("PowerShellStandard.Library/", StringComparison.OrdinalIgnoreCase));
             string relative = assets["libraries"]![package]!["path"]!.GetValue<string>();
             string reference = target[package]!["compile"]!.AsObject().Select(pair => pair.Key).Single(name => name.EndsWith("/System.Management.Automation.dll", StringComparison.Ordinal));
             string automation = assets["packageFolders"]!.AsObject().Select(pair => Path.Combine(pair.Key, relative, reference)).Single(File.Exists);
             string configuration = new FileInfo(typeof(CSharpRunner).Assembly.Location).Directory!.Parent!.Name;
             return References.Concat(new[] {
-                MetadataReference.CreateFromFile(Path.Combine(module, "bin", configuration, "net8.0", "ConsoleMonster.PowerShell.dll")),
+                MetadataReference.CreateFromFile(Path.Combine(module, "bin", configuration, "net10.0", "ConsoleMonster.PowerShell.dll")),
                 MetadataReference.CreateFromFile(automation)
             }).ToArray();
         }

@@ -497,7 +497,7 @@ namespace ConsoleMonster.PowerShell {
         private static string CaptureText(PSCmdlet cmdlet, IWidget widget, int width, CultureInfo? culture) =>
             WidgetFormatter.Render(widget, cmdlet.Host, string.Equals(OutputRendering(cmdlet), "Ansi", StringComparison.OrdinalIgnoreCase) ? "Ansi" : "PlainText", width, culture);
 
-        // $PSStyle.OutputRendering as text (PowerShell 7.2+), or null without $PSStyle (Windows PowerShell 5.1, 7.0, 7.1).
+        // $PSStyle.OutputRendering as text (PowerShell 7.2+), or null without $PSStyle (Windows PowerShell 5.1).
         private static string? OutputRendering(PSCmdlet cmdlet) {
             try {
                 object? style = cmdlet.SessionState.PSVariable.GetValue("PSStyle");

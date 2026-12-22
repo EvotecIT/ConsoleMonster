@@ -44,6 +44,14 @@ namespace SiteFrames {
             throw new InvalidDataException("Unknown target framework '" + moniker + "'.");
         }
 
+        /// <summary>The first PowerShell 7 release that runs a module built for these frameworks: .NET 10 is 7.6, .NET 11 is 7.7.</summary>
+        public static string MinimumPowerShell(IEnumerable<string> monikers) {
+            int[] runtimes = monikers.Select(m => Regex.Match(m, @"^net(?<v>\d+)\.0$")).Where(m => m.Success)
+                .Select(m => int.Parse(m.Groups["v"].Value, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            if (runtimes.Length == 0) { throw new InvalidDataException("ConsoleMonster.PowerShell targets no .NET version."); }
+            return "7." + (runtimes.Min() - 4).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         /// <summary>Names joined as a sentence: "a, b and c".</summary>
         public static string Sentence(IReadOnlyList<string> names) =>
             names.Count <= 1 ? string.Join(string.Empty, names) : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[names.Count - 1];
@@ -55,7 +63,7 @@ namespace SiteFrames {
             return names;
         }
 
-        /// <summary>Every project in the repository with its target framework monikers (net472, net8.0).</summary>
+        /// <summary>Every project in the repository with its target framework monikers (net472, net10.0).</summary>
         public static SortedDictionary<string, List<string>> ProjectMonikers(Site site) {
             SortedDictionary<string, List<string>> projects = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
             foreach (string project in Directory.EnumerateFiles(site.Repository, "*.csproj", SearchOption.AllDirectories)) {
@@ -80,7 +88,8 @@ namespace SiteFrames {
             string minimum = Match(PowerShellVersion, manifest, "PowerShellVersion");
             List<string> hosts = new List<string>();
             if (editions.Contains("Desktop")) { hosts.Add("Windows PowerShell " + minimum); }
-            if (editions.Contains("Core")) { hosts.Add("PowerShell 7"); }
+            string core = MinimumPowerShell(ProjectMonikers(site)["ConsoleMonster.PowerShell"]);
+            if (editions.Contains("Core")) { hosts.Add("PowerShell " + core + " or later"); }
             int commands = Quoted.Matches(Match(Cmdlets, manifest, "CmdletsToExport")).Count;
 
             JsonObject targets = new JsonObject();
@@ -109,7 +118,7 @@ namespace SiteFrames {
                     ["minimum"] = minimum,
                     ["editions"] = string.Join(", ", editions),
                     ["text"] = Sentence(hosts),
-                    ["short"] = editions.Contains("Desktop") && editions.Contains("Core") ? "PowerShell " + minimum + " and 7" : Sentence(hosts)
+                    ["short"] = editions.Contains("Desktop") && editions.Contains("Core") ? "PowerShell " + minimum + " and " + core + "+" : Sentence(hosts)
                 },
                 ["targets"] = targets,
                 ["monikers"] = monikers,

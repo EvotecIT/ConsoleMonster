@@ -9,7 +9,7 @@ Import-Module -Name ConsoleMonster
 $hostSummary = [ordered]@{
     Host = 'comet-devbox'
     Platform = 'Cross-platform development'
-    Runtime = 'PowerShell 7.4+ / .NET 8+'
+    Runtime = 'PowerShell 7.6+ / .NET 10+'
     Workspace = 'comet-notes'
 }
 $git = New-ConsoleFacts -Content {
