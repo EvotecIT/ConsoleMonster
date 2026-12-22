@@ -14,7 +14,7 @@ import time
 def start(command, result, scenario):
     master, slave = pty.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
-    before = termios.tcgetattr(slave)
+    before = modes(master)
     pid = os.fork()
     if pid == 0:
         os.close(master)
@@ -31,17 +31,33 @@ def start(command, result, scenario):
     return pid, master, slave, before
 
 
+def receive(master, output):
+    """Read what is waiting. False once the terminal is closed, which macOS reports as endless empty reads."""
+    try:
+        data = os.read(master, 65536)
+    except OSError as error:
+        if error.errno != errno.EIO:
+            raise
+        data = b""
+    output.extend(data)
+    return bool(data)
+
+
+def modes(master):
+    """The terminal's settings. macOS closes the slave when its session leader exits, but the master still reports them."""
+    value = termios.tcgetattr(master)[:4]
+    if sys.platform == "darwin":
+        value[3] &= ~0x20000000  # PENDIN, which the kernel sets itself on the way back to line input.
+    return value
+
+
 def drain(master, output, until, seconds, what):
     deadline = time.monotonic() + seconds
     while not until():
         if time.monotonic() >= deadline:
             raise AssertionError("%s; output %r" % (what, bytes(output[-3000:])))
-        if select.select([master], [], [], 0.05)[0]:
-            try:
-                output.extend(os.read(master, 65536))
-            except OSError as error:
-                if error.errno != errno.EIO:
-                    raise
+        if select.select([master], [], [], 0.05)[0] and not receive(master, output):
+            time.sleep(0.05)
 
 
 def reaper(pid):
@@ -76,19 +92,19 @@ def signalled(command, result, scenario, number):
     try:
         drain(master, output, lambda: b"PROBE_READY" in output, 30, name + ": the view never opened")
         if scenario in ("app", "prompt"):
-            drain(master, output, lambda: not termios.tcgetattr(slave)[3] & termios.ICANON, 10, name + ": input never became raw")
+            drain(master, output, lambda: not modes(master)[3] & termios.ICANON, 10, name + ": input never became raw")
         os.kill(pid, number)
         drain(master, output, exited, 15, name + ": the process did not end")
-        while select.select([master], [], [], 0.1)[0]:
-            output.extend(os.read(master, 65536))
+        while select.select([master], [], [], 0.1)[0] and receive(master, output):
+            pass
         assert state["status"] == 0 if scenario.startswith("handled") else os.WIFSIGNALED(state["status"]) and os.WTERMSIG(state["status"]) == number \
             or os.WIFEXITED(state["status"]) and os.WEXITSTATUS(state["status"]) == 128 + number, "%s: status %s" % (name, state["status"])
         assert scenario == "prompt" or b"\x1b[?1049h" in output, name + ": the view did not use the alternate screen"
         assert not b"\x1b[?1049h" in output or last_is(output, b"\x1b[?1049l", b"\x1b[?1049h"), name + ": the alternate screen stayed on"
         assert last_is(output, b"\x1b[?25h", b"\x1b[?25l"), "%s: the cursor stayed hidden: %r" % (name, bytes(output[-300:]))
         assert not b"\x1b[?2004h" in output or last_is(output, b"\x1b[?2004l", b"\x1b[?2004h"), name + ": bracketed paste stayed on"
-        after = termios.tcgetattr(slave)
-        assert after[3] & termios.ICANON and after[3] & termios.ECHO and after[:4] == before[:4], name + ": input stayed raw"
+        after = modes(master)
+        assert after[3] & termios.ICANON and after[3] & termios.ECHO and after == before, name + ": input stayed raw"
     finally:
         finish(pid, master, slave, state)
 
@@ -98,7 +114,7 @@ def answers(command, result, typed, expected, what):
     state, exited = reaper(pid)
     output = bytearray()
     try:
-        drain(master, output, lambda: not termios.tcgetattr(slave)[3] & termios.ICANON and b"First" in output, 30, what + ": no prompt")
+        drain(master, output, lambda: not modes(master)[3] & termios.ICANON and b"First" in output, 30, what + ": no prompt")
         os.write(master, typed)
         drain(master, output, exited, 15, what + ": keys were lost")
         assert state["status"] == 0, "%s: status %s: %r" % (what, state["status"], bytes(output[-2000:]))
@@ -109,6 +125,10 @@ def answers(command, result, typed, expected, what):
         assert b"\x1b[?2004h" in output, what + ": pastes are not bracketed"
     finally:
         finish(pid, master, slave, state)
+
+
+def expired(number, frame):
+    raise AssertionError("the check did not finish within 90 seconds")
 
 
 def main(dotnet, host, runtime, result):
@@ -127,6 +147,9 @@ def main(dotnet, host, runtime, result):
         pid = os.fork()
         if pid == 0:
             code = 1
+            # Longer than all the waits of one check together, so a check that stops moving fails instead of hanging the run.
+            signal.signal(signal.SIGALRM, expired)
+            signal.alarm(90)
             try:
                 check(result + str(index))
                 code = 0
