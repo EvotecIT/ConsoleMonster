@@ -151,6 +151,57 @@ namespace ConsoleMonster.Tests.FileSystem {
         }
 
         [WindowsFact]
+        public async Task Move_RetryOfSingleItemsSurvivesALockedFolderStream() {
+            using TempFolder temp = new TempFolder();
+            string source = temp.Folder("src/sub"), target = temp.Folder("dst/sub");
+            string busy = temp.File("src/sub/busy.txt", "busy");
+            File.WriteAllText(source + ":note", "kept");
+            FileOperationResult result;
+            using (new FileStream(busy, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) {
+                result = await FileOperation.Move(new[] { source }, temp.Combine("dst")).RunAsync();
+            }
+            Assert.Equal(busy, Assert.Single(result.Errors).Source);
+
+            Directory.Delete(target, true);
+            temp.File("src/sub/later.txt");
+            using (new FileStream(source + ":note", FileMode.Open, FileAccess.ReadWrite, FileShare.None)) {
+                result = await result.RetryFailed()!.RunAsync();
+            }
+            Assert.Empty(result.Errors);
+            Assert.Equal("busy", File.ReadAllText(Path.Combine(target, "busy.txt")));
+            Assert.True(File.Exists(Path.Combine(source, "later.txt")));
+            Assert.Equal("kept", File.ReadAllText(source + ":note"));
+        }
+
+        [WindowsFact]
+        public void NamedStreams_StayClosedToWritersWhileTheyCount() {
+            using TempFolder temp = new TempFolder();
+            string source = temp.Folder("source"), target = temp.Folder("target");
+            File.WriteAllText(source + ":note", "kept");
+            File.WriteAllText(target + ":note", "kept");
+            using (OpenSources streams = new OpenSources()) {
+                Assert.Null(NamedStreams.Missing(source, target, new byte[4096], FileShare.Read | FileShare.Delete, streams));
+                Assert.Throws<IOException>(() => File.WriteAllText(target + ":note", "changed"));
+            }
+            File.WriteAllText(target + ":note", "changed");
+        }
+
+        [WindowsFact]
+        public async Task TypedNamesFollowWindowsRulesInsideAFolderWithAnExactName() {
+            using TempFolder temp = new TempFolder();
+            string folder = Exact(temp.Combine("odd."));
+            Directory.CreateDirectory(folder);
+            string file = Path.Combine(folder, "file");
+            File.WriteAllText(file, "text");
+            Assert.True((await FileOperation.Copy(new[] { file }, "new.").RunAsync()).Succeeded);
+            Assert.True((await FileOperation.Copy(new[] { file }, @"..\sibling. \new. ").RunAsync()).Succeeded);
+            Assert.Equal(new[] { "file", "new" }, Directory.GetFiles(folder).Select(Path.GetFileName).OrderBy(name => name));
+            Assert.Equal("text", File.ReadAllText(temp.Combine("sibling", "new")));
+            Assert.Equal(new[] { "odd.", "sibling" }, Directory.GetDirectories(temp.Path).Select(Path.GetFileName).OrderBy(name => name));
+            Assert.Equal(Path.Combine(folder, "made"), FileOperation.Typed(folder, "made."));
+        }
+
+        [WindowsFact]
         public async Task Move_AcrossVolumesNeverDropsALateWrite() {
             using TempFolder temp = new TempFolder();
             string elsewhere = Path.Combine(AppContext.BaseDirectory, "cm-volume-" + Guid.NewGuid().ToString("N"));

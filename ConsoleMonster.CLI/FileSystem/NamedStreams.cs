@@ -45,7 +45,7 @@ namespace ConsoleMonster.FileSystem {
 
         /// <summary>
         /// Returns null when <paramref name="target"/> holds an identical copy of every named stream, or a sentence naming the
-        /// ones it doesn't. The source streams stay open in <paramref name="sources"/>, so the answer holds until it is disposed.
+        /// ones it doesn't. Both sides stay open in <paramref name="sources"/>, so the answer holds until it is disposed.
         /// </summary>
         internal static string? Missing(string source, string target, byte[] buffer, FileShare share, OpenSources sources) {
             if (!OperatingSystem.IsWindows()) { return null; }
@@ -54,12 +54,12 @@ namespace ConsoleMonster.FileSystem {
                 foreach (string name in List(source)) {
                     try {
                         FileStream input = sources.Open(source + ":" + name, share);
-                        using FileStream copy = new FileStream(target + ":" + name, FileMode.Open, FileAccess.Read, FileShare.Read);
+                        FileStream copy = sources.Open(target + ":" + name, FileShare.Read);
                         if (input.Length != copy.Length || !SameContent(input, copy, buffer)) { missing.Add(name); }
                     } catch (Exception error) when (IsStreamError(error)) { missing.Add(name); }
                 }
             } catch (IOException error) { return "Alternate data streams couldn't be listed: " + error.Message; }
-            return missing.Count == 0 ? null : "The destination folder already existed and doesn't have these alternate data streams: " + string.Join(", ", missing) + ".";
+            return missing.Count == 0 ? null : "The destination folder doesn't have these alternate data streams: " + string.Join(", ", missing) + ".";
         }
 
         private static bool SameContent(FileStream first, FileStream second, byte[] buffer) {

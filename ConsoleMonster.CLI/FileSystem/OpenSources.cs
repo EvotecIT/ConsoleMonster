@@ -4,7 +4,7 @@ using System.IO;
 
 namespace ConsoleMonster.FileSystem {
     /// <summary>
-    /// The sources read by one move, kept open until they have been deleted. On Windows nobody can write to them in between.
+    /// The sources read by one move, and folder streams checked at the destination, kept open until the source has been deleted. On Windows nobody can write to them in between.
     /// </summary>
     internal sealed class OpenSources : IDisposable {
         private readonly List<FileStream> _streams = new List<FileStream>();

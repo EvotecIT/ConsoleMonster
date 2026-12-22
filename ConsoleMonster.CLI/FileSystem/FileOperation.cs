@@ -97,7 +97,7 @@ namespace ConsoleMonster.FileSystem {
         /// <returns>The operation, not yet started.</returns>
         public static FileOperation CreateFolder(string path, FileOperationOptions? options = null) {
             if (string.IsNullOrWhiteSpace(path)) { throw new ArgumentException("A folder path is required.", nameof(path)); }
-            string full = Typed(path);
+            string full = ExactPath.IsPrefixed(path) ? Full(path) : Typed(path);
             return new FileOperation(FileOperationKind.CreateFolder, new[] { new Item(full, full) }, path, options);
         }
 
@@ -137,7 +137,7 @@ namespace ConsoleMonster.FileSystem {
             bool relative = !Path.IsPathRooted(destination);
             bool intoFolder = list.Count > 1 || EndsWithSeparator(destination);
             string folderBase = relative ? Path.GetDirectoryName(list[0]) ?? Directory.GetCurrentDirectory() : string.Empty;
-            string full = Typed(relative ? Path.Combine(folderBase, destination) : destination);
+            string full = Typed(folderBase, destination);
             intoFolder = intoFolder || Directory.Exists(full) && !SamePath(full, list[0]);
             IEnumerable<Item> items = list.Select(source => new Item(source, intoFolder ? ExactPath.Join(full, Path.GetFileName(source)) : full));
             return new FileOperation(kind, items, destination, options);
@@ -156,6 +156,9 @@ namespace ConsoleMonster.FileSystem {
 
         // A typed destination follows the usual Windows rules, so a stray trailing space or dot never makes an odd name.
         private static string Typed(string path) => Full(Path.GetFullPath(path));
+
+        // Only the typed part follows those rules; the folder is an exact entry already.
+        internal static string Typed(string folder, string path) => ExactPath.IsPrefixed(folder) && !Path.IsPathRooted(path) ? ExactPath.Join(folder, ExactPath.Trimmed(path)) : Typed(Path.Combine(folder, path));
 
         /// <summary>Whether a path is a symbolic link (or, on runtimes without link APIs, any reparse point).</summary>
         internal static bool IsLink(string path) {
@@ -409,13 +412,13 @@ namespace ConsoleMonster.FileSystem {
                         using OpenSources streams = new OpenSources();
                         lost = created ? NamedStreams.Copy(source, target, _buffer, SourceShare, streams) : NamedStreams.Missing(source, target, _buffer, SourceShare, streams);
                     }
-                    if (lost != null && move) {
+                    if (lost != null && move && (_operation._retry == null || _operation._retry.IsWhole(source))) {
                         try { Directory.Delete(target, false); } catch (Exception error) when (IsFileError(error)) { }
-                        // A retry of single items must not grow into the whole folder.
-                        Fail(source, target, FileOperationErrorKind.Other, lost + " Nothing was moved.", null, untouched: _operation._retry == null || _operation._retry.IsWhole(source));
+                        Fail(source, target, FileOperationErrorKind.Other, lost + " Nothing was moved.", null, untouched: true);
                         return Outcome.Failed;
                     }
-                    if (lost != null) { Warn(source, lost); }
+                    // A retry of single items goes on: the check at the end keeps the source folder.
+                    if (lost != null && !move) { Warn(source, lost); }
                     List<string> children;
                     try { children = _operation.Children(source).ToList(); } catch (Exception error) when (IsFileError(error)) {
                         Fail(source, target, error);
@@ -465,7 +468,7 @@ namespace ConsoleMonster.FileSystem {
                     if (answer == FileConflictResolution.Rename) {
                         string renamed = conflict.RenameTarget;
                         if (string.IsNullOrWhiteSpace(renamed)) { renamed = FreeName(target); }
-                        target = Typed(Path.IsPathRooted(renamed) ? renamed : Path.Combine(Path.GetDirectoryName(target) ?? string.Empty, renamed));
+                        target = Typed(Path.GetDirectoryName(target) ?? string.Empty, renamed);
                         if (File.Exists(target) || Directory.Exists(target)) {
                             Fail(source, target, FileOperationErrorKind.AlreadyExists, "'" + Path.GetFileName(target) + "' exists too.", null);
                             return Outcome.Failed;

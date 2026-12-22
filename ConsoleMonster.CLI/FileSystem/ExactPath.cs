@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 
 namespace ConsoleMonster.FileSystem {
     /// <summary>
@@ -34,6 +35,10 @@ namespace ConsoleMonster.FileSystem {
 
         /// <summary>An entry inside a folder, by its literal name.</summary>
         internal static string Join(string folder, string name) => Full(Path.Combine(folder, name));
+
+        /// <summary>A relative path with each name changed the way Windows changes it in an ordinary path.</summary>
+        internal static string Trimmed(string relative) => string.Join('\\', relative.Split('\\', '/').Select(name =>
+            name == "." || name == ".." ? name : Path.GetFileName(Path.GetFullPath(@"C:\" + name))));
 
         /// <summary>The path as a person writes it, for display and comparison; not for opening files.</summary>
         internal static string Plain(string path) =>
