@@ -1,5 +1,18 @@
 ### Unreleased
 
+#### Changed
+- Lines and keys typed or pasted while a prompt is closing now reach the next prompt on Linux and macOS. Prompts and apps there turn on bracketed paste, so a pasted text with several lines stays in one answer.
+- Recordings and screens served to other programs redact more: the value after names such as `DB_PASSWORD`, `GITHUB_TOKEN` and `AWS_SECRET_ACCESS_KEY`, JSON members such as `"password": "…"`, passwords in URLs, `Authorization` headers, options such as `--password value`, and GitLab and Slack tokens.
+- `Invoke-ConsoleDashboard` warns when it receives pipeline input without `-Parallel`, because the script runs once and ignores the items.
+
+#### Fixed
+- Tables, totals and grid sorting keep every digit of large whole numbers and decimals. Before, `9007199254740993` and `9007199254740992` printed the same. JSON numbers keep their digits too.
+- A small number such as `0.004` no longer shows as `0`. Columns with an explicit number of decimals still round to it.
+- Everyday views mask `SMTP_PASS` and `redis://:password@host`, and show `PasswordLastSet`, `PasswordPolicy` and file digests such as SHA-256.
+- Markup keeps an unclosed number in brackets, so `Failed at items[0]: value [255] rejected` prints in full. `[208]text[/]` is still a colour.
+- `Invoke-ConsoleRun -Parallel` and `Invoke-ConsoleDashboard` run their scripts in the caller's current folder, so relative paths resolve as they do outside.
+- On Linux and macOS a terminated process (SIGTERM on .NET 10, SIGHUP on every runtime) leaves the alternate screen, shows the cursor and restores normal input.
+
 ### 3.2.2 - 2026-12-21
 
 #### What's new
