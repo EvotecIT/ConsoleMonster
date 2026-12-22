@@ -1,26 +1,39 @@
 name: Website captures
 
-# Every frame and recording on consolemonster.dev comes from a committed script. When a release is published (and once a
-# week, or on demand), this job runs those scripts again with the released code, renders the site from the new captures
-# and opens a pull request with the result, so the site never keeps showing what an older release drew. Windows produces
-# the Windows PowerShell 5.1 captures as well; the macOS-tagged measurements keep their committed files.
+# Every frame and recording on consolemonster.dev comes from a committed script. When a release is published (or on
+# demand), this job checks out that release, runs those scripts again with it and renders the site from the new captures.
+# It proposes the result only when a capture looks different: recordings of real work change on every run through their
+# timings and measurements, which is no reason for a review. All runs share one branch and one pull request, so a newer
+# result replaces an older one. Windows produces the Windows PowerShell 5.1 captures as well; the macOS-tagged
+# measurements keep their committed files.
+#
+# There is no schedule: between releases master holds unreleased changes, whose captures would carry the old version, and
+# Website CI already rejects rendered output that no longer matches the sources.
 
 on:
   release:
     types: [published]
-  schedule:
-    - cron: '17 4 * * 1'
   workflow_dispatch:
     inputs:
+      tag:
+        description: 'The release to capture, for example ConsoleMonster-v3.2.3 (empty: the latest)'
+        required: false
+        default: ''
       area:
         description: 'SiteFrames capture areas to refresh, comma separated (empty: all)'
         required: false
         default: ''
+      include_measurements:
+        description: 'Propose the result even when only timings and measurements changed'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
+  # Starts Website CI on the captures branch.
+  actions: write
   contents: write
   pull-requests: write
-
 concurrency:
   group: website-captures
   cancel-in-progress: false
@@ -33,15 +46,35 @@ env:
 
 jobs:
   refresh:
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'ConsoleMonster-v')
     name: Refresh site captures
     runs-on: windows-latest
     timeout-minutes: 120
+    env:
+      BRANCH: website/captures
     steps:
+      - name: Find the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          $tag = if ($env:TAG) { $env:TAG } else { gh release view --repo $env:GITHUB_REPOSITORY --json tagName --jq .tagName }
+          if ($tag -notmatch '^ConsoleMonster-v(\d+\.\d+\.\d+)$') { throw "Not a ConsoleMonster release tag: $tag" }
+          "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
+          "RELEASE_VERSION=$($Matches[1])" >> $env:GITHUB_ENV
+
       - uses: actions/checkout@v7
         with:
-          ref: master
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           fetch-depth: 0
 
+      # Captures are labelled with the manifest's version, so the tagged source has to name its own release.
+      - name: Check that the tag carries its version
+        shell: pwsh
+        run: |
+          $version = (Import-PowerShellDataFile -LiteralPath Module/ConsoleMonster.psd1).ModuleVersion
+          if ($version -ne $env:RELEASE_VERSION) { throw "$env:RELEASE_TAG contains the source of $version, so its captures would be labelled $version. Prepare releases with Build/Prepare-Release.ps1." }
       - name: Use the runner temp drive for NuGet and capture scratch
         shell: pwsh
         run: |
@@ -77,28 +110,68 @@ jobs:
           if (-not [string]::IsNullOrWhiteSpace($env:AREA)) { $parameters.Area = @($env:AREA -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
           ./Website/build/Update-SiteCaptures.ps1 @parameters
 
-      - name: Open a pull request with the refreshed captures
+      - name: Compare the captures
+        shell: pwsh
+        env:
+          INCLUDE_MEASUREMENTS: ${{ inputs.include_measurements }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The release's captures and master's: a refresh that was merged since the release is not proposed again.
+          git fetch --quiet origin master
+          if ($LASTEXITCODE -ne 0) { throw 'Could not fetch master.' }
+          foreach ($side in @{ released = 'HEAD'; current = 'FETCH_HEAD' }.GetEnumerator()) {
+              $folder = Join-Path $env:RUNNER_TEMP "$($side.Key)-captures"
+              git archive --format=zip --output="$folder.zip" $side.Value Website/captures
+              if ($LASTEXITCODE -ne 0) { throw "Could not read the $($side.Key) captures." }
+              Expand-Archive -LiteralPath "$folder.zip" -DestinationPath $folder
+          }
+          # Captures that look the same go back to the committed files, with the version that made them.
+          $report = Join-Path $env:RUNNER_TEMP 'proposed-changes.json'
+          $arguments = @("$env:RUNNER_TEMP/released-captures/Website/captures", "$env:RUNNER_TEMP/current-captures/Website/captures", 'Website/captures', $report)
+          if ($env:INCLUDE_MEASUREMENTS -eq 'true') { $arguments += '--measurements' }
+          dotnet run --project Website/tools/SiteFrames -c Release --no-build -- propose-changes @arguments
+          if ($LASTEXITCODE -ne 0) { throw 'Comparing the captures failed.' }
+          $result = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
+          $proposed = @($result.proposed)
+          "PROPOSE=$("$($proposed.Count -gt 0)".ToLowerInvariant())" >> $env:GITHUB_ENV
+          @(
+              "$($proposed.Count) captures changed with $env:RELEASE_TAG. $($result.restored) more differ only in timings, measurements or encoding, or are on master already, and keep their committed files."
+              ''
+              $proposed | Select-Object -First 50 | ForEach-Object { "- ``$($_.file)``: $($_.reason)" }
+              if ($proposed.Count -gt 50) { "- and $($proposed.Count - 50) more" }
+          ) | Set-Content -LiteralPath "$env:RUNNER_TEMP/visible-changes.md" -Encoding utf8
+          Get-Content -LiteralPath "$env:RUNNER_TEMP/visible-changes.md" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Render the site from the proposed captures
+        if: env.PROPOSE == 'true'
+        shell: pwsh
+        run: ./Website/build/Update-SiteCaptures.ps1 -RenderOnly -SkipBuild
+
+      - name: Update the captures pull request
+        if: env.PROPOSE == 'true'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          EVENT: ${{ github.event_name }}
-          RELEASE: ${{ github.event.release.tag_name }}
         run: |
           $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           git add -A -- Website README.md ConsoleMonster/README.nuget.md Docs/Api-Parity.md
-          git diff --cached --quiet
-          if ($LASTEXITCODE -eq 0) { Write-Host 'The captures are current; nothing to propose.'; exit 0 }
-          $version = (Import-PowerShellDataFile -LiteralPath Module/ConsoleMonster.psd1).ModuleVersion
-          $branch = "website/captures-$version-$env:GITHUB_RUN_ID"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git switch -c $branch
-          git commit -m "Refresh the site's captures with ConsoleMonster $version"
-          git push origin $branch
-          $reason = if ($env:EVENT -eq 'release') { "the $env:RELEASE release" } else { 'the current master' }
-          $body = @(
-            "Every capture and recording on the site was made again from its committed script with $reason, and the site was rendered from the new captures."
-            ''
-            'Review the changed frames before merging: Website/captures/versions.json records the release each capture was made with.'
-          ) -join "`n"
-          gh pr create --base master --head $branch --title "Refresh the site's captures with ConsoleMonster $version" --body $body
+          $title = "Refresh the site's captures with ConsoleMonster $env:RELEASE_VERSION"
+          git commit --quiet -m $title
+          # Each run starts from its release, so the branch is replaced rather than extended.
+          git push --force origin "HEAD:refs/heads/$env:BRANCH"
+          $body = Join-Path $env:RUNNER_TEMP 'captures-pull-request.md'
+          @(
+              "The website's captures and recordings, made again from their committed scripts with ConsoleMonster $env:RELEASE_VERSION where they look different, and the site rendered from them."
+              ''
+              Get-Content -LiteralPath "$env:RUNNER_TEMP/visible-changes.md"
+              ''
+              "The next run replaces this branch, so make other changes elsewhere. Website CI was started on the branch itself; approve the waiting pull request runs to check it merged with master."
+          ) | Set-Content -LiteralPath $body -Encoding utf8
+          $open = gh pr list --base master --head $env:BRANCH --state open --json number --jq '.[0].number'
+          if ($open) { gh pr edit $open --title $title --body-file $body }
+          else { gh pr create --base master --head $env:BRANCH --title $title --body-file $body }
+          # Runs that this token's pull request triggers wait for approval; a dispatched run starts at once and reports on the same commit.
+          gh workflow run website-ci.yml --ref $env:BRANCH

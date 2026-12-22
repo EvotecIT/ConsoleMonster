@@ -3,6 +3,8 @@ Ignore/*
 .vscode/*
 Releases/*
 Artefacts/*
+# The build configuration pinned to the version being published (Build/Test-ReleaseCommit.ps1)
+*.publish.json
 ReleasedUnpacked/*
 .vs
 */.vs

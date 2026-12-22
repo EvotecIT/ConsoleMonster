@@ -10,14 +10,24 @@ param(
 
     [string] $PowerShellGalleryApiKeyPath = 'C:\Support\Important\PowerShellGalleryAPI.txt',
 
-    [string] $GitHubApiKeyPath = 'C:\Support\Important\GitHubAPI.txt'
+    [string] $GitHubApiKeyPath = 'C:\Support\Important\GitHubAPI.txt',
+
+    # Publish only: continue a release that already published some packages.
+    [switch] $Resume
 )
 
 Import-Module PSPublishModule -Force -ErrorAction Stop
 
-# A release needs its changelog entries before it publishes; afterwards they move into the version's own section.
-$ChangelogScript = [IO.Path]::Combine($PSScriptRoot, '..', '..', 'Build', 'Update-Changelog.ps1')
-if ($RunMode -eq 'Publish') { & $ChangelogScript -Check }
+# The release tag goes on the checked-out commit, so that commit must already carry the version, changelog and website
+# (Build/Prepare-Release.ps1 makes it). The check returns the configuration pinned to that version. Without the catch, an
+# error PowerShell only ends a statement for (a missing git, a failed conversion) would let the publish continue.
+if ($RunMode -eq 'Publish') {
+    try {
+        $releaseCheck = [IO.Path]::Combine($PSScriptRoot, '..', '..', 'Build', 'Test-ReleaseCommit.ps1')
+        # A relative configuration path counts from the module folder, as it does for the build.
+        $ProjectBuildConfigPath = & $releaseCheck -ConfigPath ([IO.Path]::Combine($PSScriptRoot, '..', $ProjectBuildConfigPath)) -Resume:$Resume
+    } catch { throw }
+}
 
 # The package takes root files from the module folder only ('License*' below), and LICENSE lives at the repository root.
 $ModuleLicensePath = [IO.Path]::Combine($PSScriptRoot, '..', 'LICENSE')
@@ -180,10 +190,6 @@ Build-Module -ModuleName 'ConsoleMonster' -RunMode $RunMode {
     New-ConfigurationPublish -Type PowerShellGallery -FilePath $PowerShellGalleryApiKeyPath -Enabled:$false
     New-ConfigurationPublish -Type GitHub -FilePath $GitHubTokenPath -UserName 'EvotecIT' -Enabled:$false -RepositoryName 'ConsoleMonster' -ID 'ToGitHub' -GenerateReleaseNotes -OverwriteTagName 'ConsoleMonster-v{ModuleVersionWithPreRelease}'
 } -SkipInstall:$SkipInstall -ExitCode
-if ($RunMode -eq 'Publish' -and $?) {
-    # The build wrote the published version into the manifest.
-    & $ChangelogScript
-}
 } finally {
     Remove-Item -LiteralPath $ModuleLicensePath -Force -ErrorAction SilentlyContinue
 }

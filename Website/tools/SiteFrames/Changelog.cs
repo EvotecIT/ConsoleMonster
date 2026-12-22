@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 namespace SiteFrames {
     /// <summary>
     /// Reads <c>CHANGELOG.MD</c> (<c>### version - date</c> releases with <c>####</c> sections) into <c>data/changelog.json</c>,
-    /// which the What's new page and the home page show. The release build moves Unreleased entries into a version's
+    /// which the What's new page and the home page show. Build/Prepare-Release.ps1 moves Unreleased entries into a version's
     /// section, so the site's release notes follow the changelog without being written twice.
     /// </summary>
     internal static class Changelog {

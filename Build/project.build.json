@@ -32,6 +32,12 @@
       "Replacement": "    ModuleVersion          = '{Version}'"
     },
     {
+      "Path": "Module/Docs/Readme.md",
+      "Project": "ConsoleMonster",
+      "Pattern": "(?m)^Help Version:[ \\t]*[^\\r\\n]+",
+      "Replacement": "Help Version: {Version}"
+    },
+    {
       "Path": "Templates/ConsoleMonster.Templates/content/ConsoleMonsterApp/.template.config/template.json",
       "Project": "ConsoleMonster",
       "Pattern": "\"description\": \"The ConsoleMonster package version \\(default: [^)]+\\)\\.\",\\r?\\n[ \\t]*\"datatype\": \"string\",\\r?\\n[ \\t]*\"defaultValue\": \"[^\"]+\"",

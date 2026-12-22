@@ -44,7 +44,7 @@
       "failOnDrift": true,
       "requireImmutableRef": false,
       "repository": "EvotecIT/PSPublishModule",
-      "ref": "c74dd1d9e69c9300995fc303945fa4cf6cfd558f",
+      "ref": "3d4137b6b6346ba74c1d7776b666c66a1d40efcf",
       "channel": "next",
       "reportPath": "./_reports/engine-lock.json",
       "summaryPath": "./_reports/engine-lock.md"

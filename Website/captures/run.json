@@ -3521,7 +3521,7 @@
     "powershell/everyday-registry.rich.ps7.ansi": {
       "platform": "windows",
       "category": "neutral",
-      "sha256": "7ed0d46df811aa262c21563257d37672a18e18e91fb1d922c8eb50ce784eff5b",
+      "sha256": "d9780502ea0f8060a78cb196e3eb1fe0bbf6124f79da9e6c078c2b6c239d685f",
       "screen": "dark",
       "width": 100,
       "height": 120
