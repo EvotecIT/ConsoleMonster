@@ -501,4 +501,151 @@
     });
     group.hidden = false;
   });
+
+  // Search: one form in a dialog on every page and on /search/ itself. It reads the lists the site build writes (pages and
+  // guides, cmdlets, .NET types) when the reader first opens it, so a page that is never searched downloads none of them.
+  var searchLists = [
+    { title: 'Pages', url: '/search/index.json', limit: 8, map: function (e) { return { title: e.title, text: e.description || e.snippet || '', url: e.url, body: e.searchText || '' }; } },
+    { title: 'PowerShell commands', url: '/powershell/commands/search.json', limit: 6, map: function (e) { return { title: e.displayName || e.title, text: e.summary || '', url: '/powershell/commands/' + e.slug + '/', body: '' }; } },
+    { title: '.NET types', url: '/api/search.json', limit: 6, map: function (e) { return { title: e.displayName || e.title, text: e.summary || '', url: '/api/' + e.slug + '/', body: e.namespace || '' }; } }
+  ];
+  function plain(text) { return String(text).replace(/\[\[cref:[A-Z]:([^\]]+)\]\]/g, function (_, name) { return name.split('.').pop(); }); }
+  function searchList(list) {
+    if (!list.items) {
+      list.items = fetch(list.url).then(function (r) {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      }).then(function (data) {
+        return (Array.isArray(data) ? data : data.items || []).filter(function (e) { return e.title && (e.url || e.slug); }).map(function (e) {
+          var entry = list.map(e);
+          entry.text = plain(entry.text);
+          entry.find = entry.title.toLowerCase();
+          entry.rest = (entry.text + ' ' + entry.body).toLowerCase();
+          return entry;
+        });
+      });
+      // A failed download is tried again with the next search.
+      list.items.catch(function () { list.items = null; });
+    }
+    return list.items;
+  }
+  // Every word must appear; a word in the title counts most, and more at its start or when it is the whole title.
+  function searchScore(entry, words, query) {
+    var score = entry.find === query ? 100 : 0;
+    for (var i = 0; i < words.length; i++) {
+      var at = entry.find.indexOf(words[i]);
+      if (at === 0) score += 30;
+      else if (at > 0) score += /[^a-z0-9]/.test(entry.find.charAt(at - 1)) ? 24 : 14;
+      else if (entry.rest.indexOf(words[i]) >= 0) score += 3;
+      else return 0;
+    }
+    return score - Math.min(entry.find.length, 60) / 60;
+  }
+  function wireSearch(root, onQuery) {
+    var input = root.querySelector('input');
+    var results = root.querySelector('[data-cm-search-results]');
+    var status = root.querySelector('[role="status"]');
+    var run = 0;
+    function links() { return Array.prototype.slice.call(results.querySelectorAll('a')); }
+    function show() {
+      var query = input.value.trim().toLowerCase();
+      var mine = ++run;
+      if (onQuery) onQuery(input.value.trim());
+      if (query.length < 2) { results.textContent = ''; status.textContent = query ? 'Type at least two letters.' : ''; return; }
+      var words = query.split(/\s+/);
+      status.textContent = 'Searching';
+      Promise.all(searchLists.map(function (list) {
+        return searchList(list).then(function (items) {
+          return items.map(function (entry) { return { entry: entry, score: searchScore(entry, words, query) }; })
+            .filter(function (hit) { return hit.score > 0; }).sort(function (a, b) { return b.score - a.score; });
+        }, function () { return null; });
+      })).then(function (found) {
+        if (mine !== run) return;
+        var total = 0;
+        var shown = 0;
+        results.textContent = '';
+        found.forEach(function (hits, i) {
+          if (!hits || !hits.length) return;
+          total += hits.length;
+          shown += Math.min(hits.length, searchLists[i].limit);
+          var group = document.createElement('section');
+          var heading = document.createElement('h2');
+          var list = document.createElement('ul');
+          heading.textContent = searchLists[i].title;
+          hits.slice(0, searchLists[i].limit).forEach(function (hit) {
+            var item = document.createElement('li');
+            var link = document.createElement('a');
+            var title = document.createElement('strong');
+            var text = document.createElement('span');
+            link.href = hit.entry.url;
+            title.textContent = hit.entry.title;
+            text.textContent = hit.entry.text;
+            link.append(title, text);
+            item.append(link);
+            list.append(item);
+          });
+          group.append(heading, list);
+          results.append(group);
+        });
+        var failed = found.filter(function (hits) { return !hits; }).length;
+        status.textContent = (total > shown ? 'The best ' + shown + ' of ' + total + ' results' : total ? total + (total === 1 ? ' result' : ' results') : 'Nothing matches "' + input.value.trim() + '". Try fewer or shorter words.')
+          + (failed ? ' Part of the search could not load. Type again to retry.' : '');
+      });
+    }
+    var timer = 0;
+    input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(show, 90); });
+    root.addEventListener('submit', function (event) { event.preventDefault(); var first = links()[0]; if (first) first.click(); });
+    root.addEventListener('keydown', function (event) {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      var all = links();
+      if (!all.length) return;
+      event.preventDefault();
+      var at = all.indexOf(document.activeElement) + (event.key === 'ArrowDown' ? 1 : -1);
+      if (at < 0) input.focus(); else all[Math.min(at, all.length - 1)].focus();
+    });
+    return { input: input, show: show };
+  }
+  var searchPage = document.querySelector('[data-cm-search-page]');
+  if (searchPage) {
+    searchPage.hidden = false;
+    var pageSearch = wireSearch(searchPage, function (query) {
+      if (history.replaceState) history.replaceState(null, '', query ? '?q=' + encodeURIComponent(query) : location.pathname);
+    });
+    pageSearch.input.value = new URLSearchParams(location.search).get('q') || '';
+    pageSearch.input.focus();
+    if (pageSearch.input.value) pageSearch.show();
+  }
+  var searchDialog = null;
+  function openSearch() {
+    if (searchPage) { searchPage.querySelector('input').focus(); return; }
+    if (!searchDialog) {
+      var dialog = document.createElement('dialog');
+      dialog.className = 'cm-search';
+      dialog.setAttribute('aria-label', 'Search');
+      dialog.innerHTML = '<form class="cm-searchbox" role="search"><div class="cm-searchbox__bar"><input type="search" aria-label="Search the site" placeholder="Search docs, commands and types" autocomplete="off" spellcheck="false" />'
+        + '<button type="button">Close</button></div><p role="status"></p><div class="cm-searchbox__results" data-cm-search-results></div></form>';
+      document.body.append(dialog);
+      dialog.querySelector('button').addEventListener('click', function () { dialog.close(); });
+      // A press on the backdrop lands on the dialog itself; the form covers the rest of it.
+      dialog.addEventListener('mousedown', function (event) { if (event.target === dialog) dialog.close(); });
+      searchDialog = { dialog: dialog, search: wireSearch(dialog.querySelector('form')) };
+    }
+    if (!searchDialog.dialog.open) searchDialog.dialog.showModal();
+    searchDialog.search.input.select();
+    searchLists.forEach(function (list) { searchList(list).catch(function () { }); });
+  }
+  document.addEventListener('click', function (event) {
+    var opener = event.target.closest && event.target.closest('[data-cm-search-open]');
+    if (!opener || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !window.HTMLDialogElement) return;
+    event.preventDefault();
+    openSearch();
+  });
+  document.addEventListener('keydown', function (event) {
+    var typing = event.target.closest && event.target.closest('input, textarea, select, [contenteditable], .cm-replay');
+    var slash = event.key === '/' && !typing && !event.ctrlKey && !event.metaKey && !event.altKey;
+    var quick = (event.key === 'k' || event.key === 'K') && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey;
+    if ((!slash && !quick) || event.defaultPrevented || !window.HTMLDialogElement) return;
+    event.preventDefault();
+    openSearch();
+  });
 })();

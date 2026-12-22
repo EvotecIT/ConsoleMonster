@@ -28,46 +28,45 @@
     "caption": "Choose nodes"
   },
   "home": {
-    "title": "Everyday output in one line. The monster when you need it.",
-    "lede": "ConsoleMonster makes the output of the commands you already run readable, and draws tables, trees, charts, live runs, dashboards, menus and forms when you need more. One engine for .NET and PowerShell 5.1 and 7, with no package dependencies and plain lines when the output is a log.",
+    "title": "Rich consoles for .NET and PowerShell",
+    "lede": "Draw tables, charts, live dashboards and whole terminal apps from one library, or improve the output of the commands you already run.",
     "paths": {
-      "label": "Choose a path",
+      "label": "Choose a recording",
       "items": [
         {
-          "id": "everyday",
-          "title": "Everyday",
-          "key": 3,
-          "demo": "formatting",
-          "line": "Better output for the commands you already run: one line turns it on for the session.",
-          "url": "/guides/everyday-powershell/",
-          "linkText": "Everyday PowerShell output",
-          "note": "Shows PowerShell's own output, then the same service inventory, version and dictionary after Enable-ConsoleFormatting. It plays once when it comes into view and stops on the after view; Play runs it again. Before and After under the player jump to each half. Recorded at an interactive PowerShell 7 prompt from the script in the tab beside it.",
-          "codeTitle": "Two lines",
+          "id": "dashboard",
+          "title": "Dashboard",
+          "key": 2,
+          "live": "assessment",
+          "compact": "assessmentCompact",
+          "window": "Nightly checks",
+          "label": "A live assessment dashboard: progress for each target, results, charts, failures by category and the log",
+          "line": "Every target, chart and log line updates in place while the work runs.",
+          "threads": "Any thread can post: {workers} workers sent {rate} updates a second in the stress test, and none were dropped.",
+          "url": "/live/",
+          "linkText": "Live dashboards",
+          "note": "The program feeds a saved assessment run into the dashboard, so the names and results are invented and the drawing is real. It plays once when it comes into view.",
+          "codeTitle": "The program behind this recording",
           "code": [
             {
-              "tab": "Your session",
-              "lang": "powershell",
-              "label": "PowerShell",
-              "text": "# 1. Install once\nInstall-Module ConsoleMonster -Scope CurrentUser\n\n# 2. Turn it on for this session\nEnable-ConsoleFormatting\n\n# 3. Keep it on: paste the lines this prints into your profile (notepad $PROFILE), then open a new session\nEnable-ConsoleFormatting -ProfileSnippet"
+              "tab": "C#",
+              "source": "csharp"
             },
             {
-              "tab": "The recorded script",
-              "source": "powershell"
+              "tab": "C# fluent",
+              "source": "csharp-fluent"
             }
           ]
         },
         {
           "id": "monster",
-          "title": "Monster",
+          "title": "Application",
           "key": 5,
           "demo": "app",
           "line": "Full console applications: menus, forms, live dashboards and results, from one library.",
           "url": "/interactive/",
           "linkText": "Menus, forms and apps",
-          "threads": "Any thread can update the screen: {workers} workers, {rate} updates a second, none dropped.",
-          "threadsLink": "Threads and concurrency",
           "note": "A whole console application, recorded from its program in the C# tab with dotnet run -- --demo, pressing its own keys: a preset in the Shell menu, a form whose servers load for the chosen domain, the review with the equivalent command, the live dashboard, and the results with next steps. Menu, Form, Dashboard and Results under the player jump to each part. It plays once when you choose Monster and stops on the results; Play runs it again.",
-          "codeTitle": "The app's program",
           "code": [
             {
               "tab": "PowerShell",
@@ -81,34 +80,34 @@
               "tab": "C# fluent",
               "source": "csharp-fluent"
             }
-          ]
+          ],
+          "codeTitle": "The program behind this recording"
+        },
+        {
+          "id": "everyday",
+          "title": "Everyday",
+          "key": 3,
+          "demo": "formatting",
+          "line": "Better output for the commands you already run: one line turns it on for the session.",
+          "url": "/guides/everyday-powershell/",
+          "linkText": "Everyday PowerShell output",
+          "note": "Shows PowerShell's own output, then the same service inventory, version and dictionary after Enable-ConsoleFormatting. It plays once when it comes into view and stops on the after view; Play runs it again. Before and After under the player jump to each half. Recorded at an interactive PowerShell 7 prompt from the script in the tab beside it.",
+          "code": [
+            {
+              "tab": "PowerShell",
+              "source": "powershell"
+            }
+          ],
+          "codeTitle": "The script behind this recording"
         }
       ]
     },
     "whatsNew": {
       "title": "What's new in {line}",
-      "body": "The latest additions on the {line} line, from the changelog the release build keeps.",
-      "all": "Every release",
-      "migrate": "Migrating to 3.0"
+      "body": "The gallery has {widgets} widget examples with their source, and the module has {cmdlets} cmdlets with full help.",
+      "docs": "Read the docs",
+      "all": "Every release"
     },
-    "packagesTitle": "Packages",
-    "packages": [
-      {
-        "title": "NuGet",
-        "body": "ConsoleMonster for .NET",
-        "url": "https://www.nuget.org/packages/ConsoleMonster/{version}"
-      },
-      {
-        "title": "PowerShell Gallery",
-        "body": "The ConsoleMonster module",
-        "url": "https://www.powershellgallery.com/packages/ConsoleMonster/{version}"
-      },
-      {
-        "title": "GitHub release",
-        "body": "Notes and downloads",
-        "url": "https://github.com/EvotecIT/ConsoleMonster/releases/tag/ConsoleMonster-v{version}"
-      }
-    ],
     "quick": {
       "label": "Install with",
       "factsLabel": "At a glance",
@@ -141,120 +140,105 @@
     "sides": [
       {
         "id": "everyday-features",
-        "title": "Everyday",
-        "body": "You don't need both. Formatting changes what you already type; Show-Console* is for when you want control.",
-        "choices": [
+        "title": "For the commands you already run",
+        "body": "Turn on formatting once, or choose exactly what one result should look like.",
+        "links": [
           {
-            "title": "Make everything nicer, automatically",
-            "body": "Turn on formatting, then use your normal PowerShell commands. See the same output before and after.",
-            "command": "Enable-ConsoleFormatting; Get-Process",
-            "links": [
-              {
-                "title": "Everyday output",
-                "url": "/guides/everyday-powershell/",
-                "key": 3,
-                "body": "A fixed service inventory, versions and hashtables, before and after.",
-                "command": "Enable-ConsoleFormatting"
-              },
-              {
-                "title": "Errors, help and progress",
-                "url": "/docs/help-and-defaults/",
-                "key": 4,
-                "body": "The default styles errors and native streams; opt in to compact errors and help.",
-                "command": "Enable-ConsoleFormatting -Include Help"
-              }
-            ]
+            "title": "Everyday output",
+            "url": "/guides/everyday-powershell/",
+            "key": 3,
+            "body": "Files, processes, services and hashtables as readable tables.",
+            "command": "Enable-ConsoleFormatting",
+            "from": "demos",
+            "id": "formatting"
           },
           {
-            "title": "Show any objects exactly how you want",
-            "body": "Choose the columns and groups for a particular result. The explicit commands are safe to use in scripts.",
-            "command": "$objects | Show-ConsoleTable -Property Name, Site, State -GroupBy Site",
-            "links": [
-              {
-                "title": "Tables",
-                "url": "/tables/",
-                "key": 6,
-                "body": "Priority columns, cards, presenters and totals.",
-                "command": "Show-ConsoleTable"
-              },
-              {
-                "title": "Arrays and groups",
-                "url": "/guides/everyday-powershell/#demo-shaping",
-                "key": 2,
-                "body": "Collections in cells and a heading per group.",
-                "command": "-GroupBy Site"
-              },
-              {
-                "title": "Lists and trees",
-                "url": "/guides/format-table/",
-                "key": 1,
-                "body": "Records, nested objects and hierarchies.",
-                "command": "Show-Console -View Tree"
-              },
-              {
-                "title": "Every widget",
-                "url": "/widgets/",
-                "key": 5,
-                "body": "Panels, trees, charts and status lists, in one grammar.",
-                "command": "New-ConsoleTree"
-              }
-            ]
+            "title": "Tables that fit",
+            "url": "/tables/",
+            "key": 6,
+            "body": "Columns hide by priority, and narrow windows get cards.",
+            "command": "Show-ConsoleTable",
+            "from": "home",
+            "id": "controllers"
+          },
+          {
+            "title": "Errors and help",
+            "url": "/docs/help-and-defaults/",
+            "key": 4,
+            "body": "The cause and the position first, help you can search.",
+            "command": "Show-ConsoleHelp",
+            "from": "demos",
+            "id": "help"
           }
         ]
       },
       {
         "id": "monster-features",
-        "title": "Monster",
-        "body": "Complete console applications: an admin tool with menus and forms, live dashboards, parallel runs and test runs, recorded and replayed.",
+        "title": "For the tools you build",
+        "body": "Menus, forms, live screens and results that work with the keyboard and the mouse.",
+        "usedBy": { "url": "https://github.com/EvotecIT/PSPublishModule", "name": "PSPublishModule", "text": ", the PowerShell module builder, draws its console output with ConsoleMonster." },
         "links": [
           {
-            "title": "An admin tool",
+            "title": "Apps with menus and forms",
             "url": "/interactive/",
             "key": 5,
-            "body": "A shell with menus and forms, then a run and its results.",
-            "command": "Show-ConsoleMenu"
+            "body": "A shell, a form, a run and its results in one program.",
+            "command": "Show-ConsoleMenu",
+            "from": "demos",
+            "id": "app"
           },
           {
-            "title": "Live operations dashboard",
-            "url": "/live/",
-            "key": 1,
-            "body": "Phases, lanes and logs updated from many threads.",
-            "command": "Invoke-ConsoleDashboard"
+            "title": "Mouse-driven workbenches",
+            "url": "/demos/incident-workbench/",
+            "key": 6,
+            "body": "Linked charts, tables and panes you can click through.",
+            "command": "Show-ConsoleDemo incident-workbench",
+            "from": "gallery",
+            "id": "incident-workbench"
           },
           {
-            "title": "Parallel fleet run",
+            "title": "Many servers at once",
             "url": "/docs/live-runs/",
             "key": 2,
-            "body": "Many servers at once, with failures and a time limit.",
-            "command": "Invoke-ConsoleRun -Parallel"
+            "body": "Parallel work with failures and a time limit.",
+            "command": "Invoke-ConsoleRun -Parallel",
+            "from": "gallery",
+            "id": "parallel-patch"
           },
           {
-            "title": "Test runs",
-            "url": "/docs/live-runs/#demo-pester",
-            "key": 4,
-            "body": "Pester results as they run, failures with expected and actual.",
-            "command": "Invoke-ConsolePester"
+            "title": "Diagrams",
+            "url": "/docs/diagrams/",
+            "key": 1,
+            "body": "Networks and architectures drawn in the terminal.",
+            "command": "New-ConsoleDiagram",
+            "from": "figures",
+            "id": "diagram-2-120"
           },
           {
-            "title": ".NET host dashboard",
-            "url": "/docs/hosting/",
-            "key": 6,
-            "body": "A generic host with each service's state and the log.",
-            "command": "AddConsoleDashboard()"
-          },
-          {
-            "title": "Recording and replay",
+            "title": "Recording and export",
             "url": "/docs/recording/",
-            "key": 3,
-            "body": "Record a run, replay it, export it to HTML.",
-            "command": "Show-ConsoleReplay"
+            "key": 4,
+            "body": "Replay a session, or save it as HTML or SVG.",
+            "command": "Show-ConsoleReplay",
+            "from": "demos",
+            "id": "record"
+          },
+          {
+            "title": "Every widget",
+            "url": "/widgets/",
+            "key": 1,
+            "body": "Panels, charts, gauges and more, on every kind of console.",
+            "command": "New-ConsoleChart",
+            "from": "gallery",
+            "id": "welcome-rich"
           }
         ]
       }
     ],
     "twins": {
       "title": "One engine for C# and PowerShell",
-      "body": "The module's cmdlets are a thin layer over the same .NET library. Both programs shown here ran for this page, the script on Windows PowerShell 5.1 and PowerShell 7 and the C# program on .NET 10, each 92 columns wide, and every cell they drew was compared."
+      "body": "The cmdlets are a thin layer over the .NET library. Both programs ran for this page, and every cell they drew was compared.",
+      "codeLabel": "Language"
     },
     "tiers": {
       "title": "Readable on every console",
@@ -265,21 +249,12 @@
         "NO_COLOR and the CONSOLEMONSTER_COLOR, _GLYPHS, _MODE and _THEME overrides"
       ]
     },
-    "fit": {
-      "title": "Tables that fit the window",
-      "body": "Tables negotiate their width instead of overflowing it. This is the table above at 44 columns: below 60 cells, when the columns no longer fit, each row becomes a card titled with its key.",
-      "points": [
-        "Columns hide by priority, and a footer names the hidden ones",
-        "Text wraps after separators, so paths and DNS names break where you would break them",
-        "A single record renders as a record view"
-      ]
-    },
     "live": {
-      "title": "Live dashboards from many threads",
-      "body": "A live session takes updates from any thread through a lock-free queue and draws about 15 frames a second, writing only the cells that changed. Console output and PowerShell streams are captured into a log region instead of tearing the screen.",
+      "title": "Fast on screen, plain in a log",
+      "body": "A live screen takes updates from any thread and writes only the cells that changed. When the output is redirected or runs in CI, the same program writes plain lines instead.",
       "source": "Measured during the recorded runs: the stress test program (32 workers, with stray Console.WriteLine calls) and the benchmark program.",
-      "richTitle": "On a console",
-      "streamTitle": "In CI and redirected output"
+      "streamTitle": "The same run in CI",
+      "streamBody": "Nothing in the program changes. This is the end of the log."
     },
     "start": {
       "title": "Where to go next",
@@ -354,6 +329,152 @@
           "visual": "docs",
           "key": 5,
           "body": "Install first, then detection, themes, live sessions and recording."
+        }
+      ]
+    },
+    "tryIt": {
+      "title": "Try it in a minute",
+      "body": "Three steps from nothing installed to something on your screen.",
+      "label": "Language",
+      "tabs": [
+        {
+          "id": "powershell",
+          "tab": "PowerShell",
+          "key": 3,
+          "url": "/docs/install/",
+          "linkText": "More ways to install",
+          "steps": [
+            {
+              "title": "Install the module",
+              "body": "From the PowerShell Gallery, for your account only.",
+              "lang": "powershell",
+              "label": "PowerShell",
+              "code": "Install-Module ConsoleMonster -Scope CurrentUser"
+            },
+            {
+              "title": "Watch a demo",
+              "body": "Pick one from the list and it runs in your terminal.",
+              "lang": "powershell",
+              "label": "PowerShell",
+              "code": "Show-ConsoleDemo"
+            },
+            {
+              "title": "Improve your own output",
+              "body": "Files, processes, services and errors read better until you close the session.",
+              "lang": "powershell",
+              "label": "PowerShell",
+              "code": "Enable-ConsoleFormatting\nGet-Process | Select-Object -First 8"
+            }
+          ]
+        },
+        {
+          "id": "csharp",
+          "tab": "C#",
+          "key": 5,
+          "url": "/docs/install/",
+          "linkText": "More ways to install",
+          "steps": [
+            {
+              "title": "Create a project",
+              "body": "Any console project works; this one starts empty.",
+              "lang": "bash",
+              "label": "Terminal",
+              "code": "dotnet new console -n FirstTable\ncd FirstTable"
+            },
+            {
+              "title": "Add the package",
+              "body": "It brings no other packages with it.",
+              "lang": "bash",
+              "label": "Terminal",
+              "code": "dotnet add package ConsoleMonster"
+            },
+            {
+              "title": "Draw a table",
+              "body": "Replace Program.cs with this, then type dotnet run.",
+              "lang": "csharp",
+              "label": "C#",
+              "code": "using ConsoleMonster;\nusing ConsoleMonster.Widgets;\n\nvar files = new DirectoryInfo(\".\").GetFiles()\n    .Select(f => new { f.Name, f.Length });\nTable.For(files).Title(\"Files\").Show();"
+            }
+          ]
+        }
+      ]
+    },
+    "cmon": {
+      "title": "cmon, a toolbox for your terminal",
+      "body": "A two-panel file manager, a document viewer, an editor, a diff and more in one command. It is built with ConsoleMonster, and it runs on Windows, macOS and Linux.",
+      "linkText": "See what cmon does"
+    },
+    "compare": {
+      "title": "Which library to choose",
+      "body": "All three are good. They were built for different jobs.",
+      "names": [
+        "ConsoleMonster",
+        "Spectre.Console",
+        "Terminal.Gui"
+      ],
+      "rows": [
+        {
+          "name": "Choose it when",
+          "values": [
+            "You want printed output, live dashboards and apps from one library, or you work in PowerShell",
+            "You want printed output and prompts from a mature library that many projects use",
+            "You want a full-screen app built like desktop software, with windows and dialogs"
+          ]
+        },
+        {
+          "name": ".NET",
+          "values": [
+            "{targets}",
+            ".NET 8 or later, and older .NET through .NET Standard 2.0",
+            ".NET 10"
+          ]
+        },
+        {
+          "name": "Package dependencies",
+          "values": [
+            "None",
+            "Its own Ansi package; two more on netstandard2.0",
+            "Several"
+          ]
+        },
+        {
+          "name": "PowerShell",
+          "values": [
+            "Own module, {powershell}",
+            "PwshSpectreConsole, a community module for PowerShell 7",
+            "No module of its own"
+          ]
+        },
+        {
+          "name": "Full-screen apps with a mouse",
+          "values": [
+            "Yes",
+            "No, it has prompts and live displays",
+            "Yes"
+          ]
+        },
+        {
+          "name": "Output in CI",
+          "values": [
+            "Switches to plain lines",
+            "Recognises CI services and turns interaction off",
+            "Not its purpose"
+          ]
+        }
+      ],
+      "source": "Checked in December 2026 against the packages on NuGet: Spectre.Console 0.57.2 and Terminal.Gui 2.6.0.",
+      "links": [
+        {
+          "title": "Coming from Spectre.Console",
+          "url": "/guides/spectre-console/"
+        },
+        {
+          "title": "Coming from PwshSpectreConsole",
+          "url": "/guides/pwshspectreconsole/"
+        },
+        {
+          "title": "Coming from other tools",
+          "url": "/guides/coming-from/"
         }
       ]
     }
@@ -521,8 +642,8 @@
       ],
       "partsTitle": "Each part on its own",
       "partsBody": "Every part below is a small app of its own, and each screen is what it drew after the keys in its caption.",
-        "partsLink": "App parts, one by one",
-        "partsLinkBody": "explains each part with its options, in PowerShell, C# and C# fluent.",
+      "partsLink": "App parts, one by one",
+      "partsLinkBody": "explains each part with its options, in PowerShell, C# and C# fluent.",
       "items": [
         {
           "id": "splitter",
@@ -766,8 +887,14 @@
         "label": "PowerShell 5.1 and 7",
         "install": "Install-Module ConsoleMonster -Scope CurrentUser\n# Put the script's lines in your profile (notepad $PROFILE), then open a new window",
         "links": [
-          { "title": "Prompt", "url": "/docs/prompt/" },
-          { "title": "Set-ConsolePrompt", "url": "/powershell/commands/set-consoleprompt/" }
+          {
+            "title": "Prompt",
+            "url": "/docs/prompt/"
+          },
+          {
+            "title": "Set-ConsolePrompt",
+            "url": "/powershell/commands/set-consoleprompt/"
+          }
         ]
       }
     },
@@ -867,7 +994,10 @@
         "label": "PowerShell 5.1 and 7, with a compiled module",
         "install": "# In the module's import hook (C#), with ConsoleMonster.PowerShell.Display beside its binaries:\n# ModuleLease lease = DefaultDisplay.RegisterModule(\"YourModule\", version, ownedTypeNames, minimumFeatureLevel: 5);\n# lease.RegisterGenericView(\"YourModule.Generic\", new Version(1, 0), new[] { \"YourModule\" });\nImport-Module YourModule\nImport-Module ConsoleMonster\nEnable-ConsoleFormatting",
         "links": [
-          { "title": "Product module views", "url": "/docs/product-views/" }
+          {
+            "title": "Product module views",
+            "url": "/docs/product-views/"
+          }
         ]
       }
     },
@@ -955,12 +1085,12 @@
     },
     "markdown-reader": {
       "title": "Read an operations runbook",
-      "body": "The upcoming PowerShell reader builds a table of contents from the headings. Page through the Mermaid diagram and the rollout checklist, then jump to the rollback instructions with End.",
+      "body": "The PowerShell reader builds a table of contents from the headings. Page through the Mermaid diagram and the rollout checklist, then jump to the rollback instructions with End.",
       "label": "A Markdown runbook in the terminal with a table of contents, a diagram and rollback instructions",
       "try": {
         "install": "Import-Module ConsoleMonster",
         "run": "pwsh ./markdown-reader.ps1",
-        "runNote": "The script needs a build with -TableOfContents. It writes the sample to a temporary file and removes it when you quit."
+        "runNote": "The script writes the sample to a temporary file and removes it when you quit."
       },
       "use": {
         "links": [
@@ -986,7 +1116,8 @@
           }
         ]
       }
-    },    "session": {
+    },
+    "session": {
       "title": "A dashboard updated from three threads",
       "body": "Each server is deployed in parallel and updates its own lane by key. The session applies the updates on its render thread about 15 times a second, and output written from any thread lands in the log panel.",
       "label": "Three servers deployed in parallel into one dashboard",
@@ -1229,6 +1360,26 @@
           }
         ]
       }
+    },
+    "cmon-files": {
+      "title": "Copy files with cmon",
+      "body": "Recorded from cmon in an invented project folder. The keys mark two files, copy them to the other panel and preview the README.",
+      "label": "Two folders side by side in cmon files: two files are marked and copied to the backup folder"
+    },
+    "cmon-view": {
+      "title": "Read a document with cmon",
+      "body": "Recorded from cmon view.",
+      "label": "A release document in cmon view, with headings, a diagram and a table"
+    },
+    "cmon-diff": {
+      "title": "Compare two files with cmon",
+      "body": "Printed by cmon diff.",
+      "label": "The differences between two settings files, printed by cmon diff"
+    },
+    "cmon-launch": {
+      "title": "The cmon launcher",
+      "body": "Recorded from cmon launch.",
+      "label": "The cmon launcher with its apps grouped by files, data and system"
     }
   },
   "docsCatalog": {
@@ -1304,5 +1455,111 @@
         "from": 40
       }
     ]
+  },
+  "cmon": {
+    "install": {
+      "title": "Install it once",
+      "body": "You need only one of these. Then type `cmon` to pick an app.",
+      "commands": [
+        {
+          "label": "With the .NET SDK",
+          "code": "dotnet tool install --global ConsoleMonster.Cmon"
+        },
+        {
+          "label": "Start",
+          "code": "cmon"
+        }
+      ],
+      "points": [
+        "No .NET on the machine? The download is a single program that needs nothing else.",
+        "Downloads are ready for Windows, macOS and Linux, on x64 and Arm.",
+        "`cmon doctor` explains what your terminal can show."
+      ],
+      "downloads": "Download a release from GitHub"
+    },
+    "tools": [
+      {
+        "id": "launcher",
+        "title": "Everything from one list",
+        "demo": "cmon-launch",
+        "body": "Run `cmon` on its own and type to find an app.",
+        "points": [
+          "`cmon config set startup files` opens the file manager instead.",
+          "When the output is redirected, it prints the list and exits."
+        ]
+      },
+      {
+        "id": "read",
+        "title": "Read almost anything",
+        "demo": "cmon-view",
+        "body": "`cmon view` draws documents, code, data, images and recordings. Long documents open in a pager with search.",
+        "points": [
+          "Markdown tables and Mermaid diagrams are drawn, and code is highlighted.",
+          "`--watch` draws the file again each time you save it.",
+          "Pipe text in: `git show HEAD:README.md | cmon view -`"
+        ]
+      },
+      {
+        "id": "compare",
+        "title": "Compare files and folders",
+        "demo": "cmon-diff",
+        "body": "`cmon diff` shows what changed. The exit code tells a script whether the two sides match.",
+        "points": [
+          "Compare whole folders by content: `cmon diff src backup`",
+          "Exit code 0 means equal, 1 different and 2 an error.",
+          "In the file manager, Alt+D compares both panels and copies the entries you choose."
+        ]
+      }
+    ],
+    "commands": {
+      "title": "Every command",
+      "body": "Add `--help` to any of them for its options.",
+      "items": [
+        {
+          "command": "cmon files",
+          "body": "Browse, copy, move and delete in two panels. Deleted files go to the trash."
+        },
+        {
+          "command": "cmon view README.md",
+          "body": "Read a document, table, image or recording."
+        },
+        {
+          "command": "cmon edit notes.md",
+          "body": "Edit a small text file, with search, replace and undo."
+        },
+        {
+          "command": "cmon diff a.txt b.txt",
+          "body": "Compare two files or folders."
+        },
+        {
+          "command": "cmon browse release.zip",
+          "body": "Look inside a ZIP without unpacking it."
+        },
+        {
+          "command": "cmon explore data.json",
+          "body": "Walk through JSON or XML, or sort a CSV."
+        },
+        {
+          "command": "cmon tail app.log --follow",
+          "body": "Follow a log and filter its lines."
+        },
+        {
+          "command": "cmon processes",
+          "body": "See which processes use the most memory or CPU time."
+        },
+        {
+          "command": "cmon dashboard",
+          "body": "Watch this computer at a glance."
+        },
+        {
+          "command": "cmon pick red green blue",
+          "body": "Ask for one choice in a script and print only the answer."
+        },
+        {
+          "command": "cmon init zsh",
+          "body": "Draw the ConsoleMonster prompt in bash, zsh, fish, nushell or cmd."
+        }
+      ]
+    }
   }
 }

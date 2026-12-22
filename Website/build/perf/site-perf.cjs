@@ -87,27 +87,31 @@ async function wheel(page, steps, delta, pause) {
     for (let i = 0; i < steps; i++) { await page.mouse.wheel(0, -delta); await wait(pause); }
 }
 
-// The result poster also opens at the end: observe playback before accepting a stopped state.
-async function monsterPlaying(page) {
-    await page.waitForFunction(() => {
-        const host = document.querySelector('[data-cm-replay*="demo-app"]');
+// The home page's recordings: the part of the address that names the replay, and text on the screen it stops on.
+const dashboard = { replay: '/assessment.json', ends: 'Run summary' };
+const monster = { replay: 'demo-app', ends: 'Fleet check finished' };
+
+// A poster that is the final screen also opens at the end: observe playback before accepting a stopped state.
+async function heroPlaying(page, hero) {
+    await page.waitForFunction(replay => {
+        const host = document.querySelector('[data-cm-replay*="' + replay + '"]');
         const player = host && host.__cmPlayer;
         if (!player || !player.state) return false;
         const s = player.state();
         return s.playing && s.wanted && s.time < s.duration;
-    }, null, { timeout: 15000, polling: 100 });
+    }, hero.replay, { timeout: 15000, polling: 100 });
 }
 
-// Waits until the Monster hero's player has played to its results and stopped (it plays once).
-async function monsterEnded(page) {
-    await monsterPlaying(page);
-    await page.waitForFunction(() => {
-        const host = document.querySelector('[data-cm-replay*="demo-app"]');
+// Waits until the recording has played to its last screen and stopped (each plays once).
+async function heroEnded(page, hero) {
+    await heroPlaying(page, hero);
+    await page.waitForFunction(({ replay, ends }) => {
+        const host = document.querySelector('[data-cm-replay*="' + replay + '"]');
         const player = host && host.__cmPlayer;
         if (!player || !player.state) return false;
         const s = player.state();
-        return !s.playing && !s.wanted && s.time >= s.duration && host.querySelector('.cm-screen').textContent.includes('Fleet check finished');
-    }, null, { timeout: 90000, polling: 500 });
+        return !s.playing && !s.wanted && s.time >= s.duration && host.querySelector('.cm-screen').textContent.includes(ends);
+    }, hero, { timeout: 90000, polling: 500 });
     await wait(500);
 }
 
@@ -149,13 +153,13 @@ const scenarios = {
     },
     docs: { url: '/docs/live-runs/', async run(page) { await wheel(page, 30, 350, 90); } },
     api: { url: '/api/consolemonster-widgets-table/', async run(page) { await wheel(page, 30, 400, 80); } },
-    // At rest. The home page's Everyday hero (one player, in view) holds its final screen six seconds, plays once and stops;
-    // everything else should cost about nothing.
-    'idle-home': idle('/'),
-    // The Monster hero plays once when opened (from the beginning to the results) and then stops: measured while it
-    // plays, and at rest once it has ended, which must cost about nothing.
-    'playing-home-monster': idle('/#monster', { async before(page) { await monsterPlaying(page); } }),
-    'idle-home-monster': idle('/#monster', { async before(page) { await monsterEnded(page); } }),
+    // The home page plays its dashboard recording once when it opens and then stops: measured while it plays, and at rest
+    // once it has ended, which should cost about nothing.
+    'playing-home': idle('/', { async before(page) { await heroPlaying(page, dashboard); } }),
+    'idle-home': idle('/', { async before(page) { await heroEnded(page, dashboard); } }),
+    // The Monster recording does the same when its tab is opened.
+    'playing-home-monster': idle('/#monster', { async before(page) { await heroPlaying(page, monster); } }),
+    'idle-home-monster': idle('/#monster', { async before(page) { await heroEnded(page, monster); } }),
     'idle-home-below': idle('/', { async before(page) { await wait(2500); await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await wait(1000); } }),
     'idle-widgets': idle('/widgets/'),
     'idle-tables': idle('/tables/'),

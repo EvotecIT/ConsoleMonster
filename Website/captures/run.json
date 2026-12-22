@@ -159,6 +159,38 @@
       "width": 140,
       "height": 40
     },
+    "demos/cmon-diff.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "237c393e7b237a2c4029bd72784de6cde5c63d47dc286f426e27514d0f67f883",
+      "screen": "dark",
+      "width": 100,
+      "height": 28
+    },
+    "demos/cmon-files.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "04dc40ce157a6c302b7e9b1bace7551f96460e3d05c5d0ecbbe5a1ff620bf3d3",
+      "screen": "dark",
+      "width": 110,
+      "height": 24
+    },
+    "demos/cmon-launch.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "11580dfcf89d561bccf730e2e7cae8a6b383975cb5961493a11dc0fd31bf835b",
+      "screen": "dark",
+      "width": 100,
+      "height": 24
+    },
+    "demos/cmon-view.cast": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "65c093b564e7b710161fa87616d00423656b41406c9bb9833079ac8593be4394",
+      "screen": "dark",
+      "width": 100,
+      "height": 30
+    },
     "demos/errors.cast": {
       "platform": "windows",
       "category": "neutral",

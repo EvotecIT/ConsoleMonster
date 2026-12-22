@@ -16,9 +16,9 @@
 {{~ h = data.home; live = data.live; copy = data.copy.home; ribbon = data.figures["tier-ribbon"] ~}}
 {{~ ## The published release from GitHub (release-hub), or the manifest's version (data/facts.json) when it is unavailable. ## ~}}
 {{~ version = data.release_hub.latest.stableTag | string.replace "ConsoleMonster-v" ""; if !version || version == ""; version = data.facts.version; end ~}}
-{{~ ## The hero is one centred column: the headline and lede, the path switch, the chosen path's line and link, and its
-     player on a stage of one width (--cm-stage-w) for both paths, so switching never moves or resizes the window; the
-     install lines and the code sit side by side under it, as wide as the stage. ## ~}}
+{{~ ## The hero is one centred column: the headline, the lede, the install line, then the recordings on a stage of one
+     width (--cm-stage-w), so switching never moves or resizes the window. What a recording shows and the program that
+     made it follow under the player. ## ~}}
 <section class="cm-stage cm-tone-dark cm-hero" aria-labelledby="cm-hero-title">
   <div class="cm-wrap">
     <div class="cm-hero__intro">
@@ -44,46 +44,34 @@
         {{~ for f in copy.facts ~}}<li>{{ f | string.replace "{version}" version | string.replace "{powershell}" data.facts.powershell.short | string.replace "{targets}" data.facts.monikers.ConsoleMonster }}</li>{{~ end ~}}
       </ul>
     </div>
-    {{~ ## Two paths with equal weight: the switch is the ARIA tab pattern; site.js keeps the choice in the URL hash
-         (#everyday, #monster). Without JavaScript both panels show, Everyday first (pages.css). ## ~}}
+    {{~ ## The switch is the ARIA tab pattern; site.js keeps the choice in the URL hash (#dashboard, #monster, #everyday).
+         Without JavaScript every panel shows, one under the other (pages.css). ## ~}}
     <div class="cm-paths" data-cm-tabs data-cm-paths>
       <div class="cm-seg cm-paths__switch" role="tablist" aria-label="{{ copy.paths.label }}">
         {{~ for path in copy.paths.items ~}}
         <button type="button" role="tab" id="cm-path-{{ path.id }}-tab" aria-controls="cm-path-{{ path.id }}" aria-selected="{{ if for.first }}true{{ else }}false{{ end }}"{{ if !for.first }} tabindex="-1"{{ end }} data-cm-path="{{ path.id }}" style="--key: var(--cm-s{{ path.key }})">{{ path.title }}</button>
         {{~ end ~}}
       </div>
-      {{~ for path in copy.paths.items; pd = data.demos[path.demo] ~}}
+      {{~ for path in copy.paths.items; pd = path.live ? live[path.live] : data.demos[path.demo]; alt = path.compact ? live[path.compact] : null ~}}
       <div class="cm-paths__panel" id="cm-path-{{ path.id }}" role="tabpanel" aria-labelledby="cm-path-{{ path.id }}-tab"{{ if !for.first }} hidden{{ end }}>
-        <div class="cm-paths__lead">
-          <p class="cm-paths__line">{{ path.line }}</p>
-          <a class="cm-paths__more" href="{{ path.url }}">{{ path.linkText }}</a>
-          {{~ ## One measured line about threads (the stress run in data/benchmarks.json), linking the page that explains it. ## ~}}
-          {{~ ts = data.benchmarks.stress; if path.threads && ts && ts.avgRate && ts.dropped == "0" ~}}
-          <p class="cm-paths__threads">{{ path.threads | string.replace "{workers}" ts.workers | string.replace "{rate}" (ts.avgRate | string.replace "/s" "" | string.to_int | math.format "N0") }} <a href="/docs/threads/">{{ path.threadsLink }}</a></p>
-          {{~ end ~}}
-        </div>
         <div class="cm-hero__stage">
-          {{~ player_data = pd; player_title = pd.title; player_meta = [pd.terminal ?? (pd.w + "×" + pd.h), "24-bit", "Full"]; player_label = data.copy.demos[path.demo].label; player_autoplay = for.first; player_loop = path.loop; player_max = 18; player_class = "cm-window--fill" ~}}
+          {{~ player_data = pd; player_title = pd.title ?? path.window; player_meta = [pd.terminal ?? (pd.w + "×" + pd.h), "24-bit", "Full"]; player_label = path.label; if path.demo; player_label = data.copy.demos[path.demo].label; end; player_autoplay = for.first; player_loop = path.loop; player_max = 18; player_class = "cm-window--fill"; if alt; player_compact = alt.url; player_alt = alt.poster; end ~}}
           {{ include "player" }}
-          <p class="cm-hero__note">{{ path.note }}</p>
         </div>
-        <div class="cm-hero__take">
-          {{~ ## The install commands are in the bar under the lede; this column says where the packages live. ## ~}}
-          <div class="cm-hero__install">
-            <h2 class="cm-hero__take-title">{{ copy.packagesTitle }}</h2>
-            <ul class="cm-packages">
-              {{~ for k in copy.packages ~}}
-              <li><a href="{{ k.url | string.replace "{version}" version }}"><strong>{{ k.title }}</strong><span>{{ k.body }} · {{ version }}</span></a></li>
-              {{~ end ~}}
-            </ul>
-          </div>
-          <div class="cm-hero__code" data-cm-tabs>
-            <h2 class="cm-hero__take-title">{{ path.codeTitle }}</h2>
+        <div class="cm-paths__lead">
+          <p class="cm-paths__line">{{ path.line }}
+          {{~ ## The measured stress run (data/benchmarks.json), linking the page that explains it. ## ~}}
+          {{~ ts = data.benchmarks.stress; if path.threads && ts && ts.avgRate && ts.dropped == "0" ~}} {{ path.threads | string.replace "{workers}" ts.workers | string.replace "{rate}" (ts.avgRate | string.replace "/s" "" | string.to_int | math.format "N0") }}{{~ end ~}}</p>
+          <a class="cm-paths__more" href="{{ path.url }}">{{ path.linkText }}</a>
+        </div>
+        <details class="cm-hero__code">
+          <summary>{{ path.codeTitle }}</summary>
+          <p class="cm-hero__note">{{ path.note }}</p>
+          <div class="cm-hero__tabs" data-cm-tabs>
             {{~ ## Code tabs that are the two languages of one program follow the reader's language (site.js). ## ~}}
-            {{~ both_langs = false; for t in path.code; if t.source == "csharp" || t.source == "csharp-fluent"; both_langs = true; end; end ~}}
             <div class="cm-seg" role="tablist" aria-label="{{ path.codeTitle }}">
               {{~ for t in path.code ~}}
-              <button type="button" role="tab" id="cm-code-{{ path.id }}-{{ for.index }}-tab" aria-controls="cm-code-{{ path.id }}-{{ for.index }}" aria-selected="{{ if for.first }}true{{ else }}false{{ end }}"{{ if !for.first }} tabindex="-1"{{ end }}{{ if both_langs && t.source }} data-cm-lang="{{ t.source }}"{{ end }} style="--key: var(--cm-s{{ for.index + 3 }})">{{ t.tab }}</button>
+              <button type="button" role="tab" id="cm-code-{{ path.id }}-{{ for.index }}-tab" aria-controls="cm-code-{{ path.id }}-{{ for.index }}" aria-selected="{{ if for.first }}true{{ else }}false{{ end }}"{{ if !for.first }} tabindex="-1"{{ end }}{{ if path.code.size > 1 }} data-cm-lang="{{ t.source }}"{{ end }} style="--key: var(--cm-s{{ for.index + 3 }})">{{ t.tab }}</button>
               {{~ end ~}}
             </div>
             {{~ for t in path.code ~}}
@@ -93,10 +81,8 @@
               {{~ code_lang = "csharp"; code_label = "C#"; code_repo = pd.csharpRepo; code_file = pd.csharpFile; code_text = pd.csharp; code_full = pd.csharpFull; other_files = pd.csharpFiles ~}}
               {{~ else if t.source == "csharp-fluent" ~}}
               {{~ code_lang = "csharp"; code_label = "C# fluent"; code_file = pd.csharpFluentFile; code_text = pd.csharpFluent; code_full = pd.csharpFluentFull; other_files = pd.csharpFluentFiles ~}}
-              {{~ else if t.source == "powershell" ~}}
-              {{~ code_lang = "powershell"; code_label = "PowerShell"; code_repo = pd.powershellRepo; code_text = pd.powershell; code_full = pd.powershellFull ~}}
               {{~ else ~}}
-              {{~ code_lang = t.lang; code_label = t.label; code_text = t.text ~}}
+              {{~ code_lang = "powershell"; code_label = "PowerShell"; code_repo = pd.powershellRepo; code_text = pd.powershell; code_full = pd.powershellFull ~}}
               {{~ end ~}}
               {{ include "code" }}
               {{~ ## A program of several files: the others, each whole under its name, as on the demo pages. ## ~}}
@@ -110,58 +96,92 @@
             </div>
             {{~ end ~}}
           </div>
-        </div>
+        </details>
       </div>
       {{~ end ~}}
     </div>
   </div>
 </section>
 
-{{~ ## What's new on the current release line, newest first, from data/changelog.json (SiteFrames reads CHANGELOG.MD,
-     which the release build keeps); each card opens that release's notes. ## ~}}
-{{~ cl = data.changelog; wn = copy.whatsNew; if cl && cl.highlights && cl.highlights.size > 0 ~}}
-<section class="cm-section cm-wrap cm-news" id="whats-new" aria-labelledby="whats-new-title">
-  <div class="cm-section__head">
-    <h2 id="whats-new-title">{{ wn.title | string.replace "{line}" cl.line }}</h2>
-    <p>{{ wn.body | string.replace "{line}" cl.line }}</p>
+{{~ ## From nothing to a drawn screen: the steps for each language, every one a copyable block. ## ~}}
+{{~ try = copy.tryIt ~}}
+<section class="cm-section cm-wrap" id="try" aria-labelledby="cm-try-title" data-cm-tabs>
+  <div class="cm-tryit__head">
+    <div class="cm-section__head">
+      <h2 id="cm-try-title">{{ try.title }}</h2>
+      <p>{{ try.body }}</p>
+    </div>
+    <div class="cm-seg" role="tablist" aria-label="{{ try.label }}">
+      {{~ for t in try.tabs ~}}
+      <button type="button" role="tab" id="cm-try-{{ t.id }}-tab" aria-controls="cm-try-{{ t.id }}" aria-selected="{{ if for.first }}true{{ else }}false{{ end }}"{{ if !for.first }} tabindex="-1"{{ end }} data-cm-lang="{{ t.id }}" style="--key: var(--cm-s{{ t.key }})">{{ t.tab }}</button>
+      {{~ end ~}}
+    </div>
   </div>
-  <ul class="cm-demos">
-    {{~ for h in cl.highlights limit:6 ~}}
-    <li style="--key: var(--cm-s{{ (for.index % 6) + 1 }})"><a href="{{ h.url }}"><strong class="cm-demos__title">{{ h.title }}</strong><span class="cm-news__version">{{ h.version }}</span></a></li>
+  {{~ for t in try.tabs ~}}
+  <div id="cm-try-{{ t.id }}" role="tabpanel" aria-labelledby="cm-try-{{ t.id }}-tab"{{ if !for.first }} hidden{{ end }}>
+    <ol class="cm-tryit">
+      {{~ for step in t.steps ~}}
+      <li>
+        <h3>{{ step.title }}</h3>
+        <p>{{ step.body }}</p>
+        {{~ code_lang = step.lang; code_label = step.label; code_file = null; code_repo = null; code_full = null; code_text = step.code ~}}
+        {{ include "code" }}
+      </li>
+      {{~ end ~}}
+    </ol>
+    <p><a href="{{ t.url }}">{{ t.linkText }}</a></p>
+  </div>
+  {{~ end ~}}
+</section>
+
+{{~ ## What it is for: cards with a real screen each, taken from the demos, the gallery, the figures or the live runs
+     (copy.json: from, id). They are pictures of the page behind the card, so assistive technology skips them. ## ~}}
+{{~ func card_screen(from, id)
+      case from
+        when "demos"; ret data.demos[id].poster ?? data.demos[id].frame
+        when "figures"; ret data.figures[id].frame
+        when "home"; ret data.home[id].frame
+        when "live"; ret data.live[id].poster
+        when "gallery"
+          for g in data.gallery.demos; if g.slug == id; ret g.frame; end; end
+      end
+    end ~}}
+{{~ for side in copy.sides ~}}
+<section class="cm-section cm-wrap" id="{{ side.id }}" aria-labelledby="{{ side.id }}-title">
+  <div class="cm-section__head">
+    <h2 id="{{ side.id }}-title">{{ side.title }}</h2>
+    <p>{{ side.body }}{{ if side.usedBy }} <a href="{{ side.usedBy.url }}">{{ side.usedBy.name }}</a>{{ side.usedBy.text }}{{ end }}</p>
+  </div>
+  <ul class="cm-looks">
+    {{~ for l in side.links ~}}
+    <li class="cm-card cm-look" style="--key: var(--cm-s{{ l.key }})">
+      <div class="cm-card__thumb cm-look__screen cm-tone-dark" aria-hidden="true" inert>
+        {{~ screen_frame = card_screen l.from l.id; screen_title = l.title; screen_meta = null; screen_dark = true; screen_label = ""; screen_class = "cm-window--thumb" ~}}
+        {{ include "screen" }}
+      </div>
+      <h3 class="cm-card__title"><a href="{{ l.url }}">{{ l.title }}</a></h3>
+      <p class="cm-card__body">{{ l.body }}</p>
+      <code class="cm-look__command">{{ l.command }}</code>
+    </li>
     {{~ end ~}}
   </ul>
-  <p class="cm-news__more"><a href="/docs/whats-new/">{{ wn.all }}</a> · <a href="/guides/migrating-to-3/">{{ wn.migrate }}</a></p>
 </section>
 {{~ end ~}}
 
-{{~ for side in copy.sides ~}}
-<section class="cm-section cm-wrap cm-side" id="{{ side.id }}" aria-labelledby="{{ side.id }}-title">
+{{~ ## cmon, the command-line tool: its file manager, recorded. ## ~}}
+{{~ cm = copy.cmon; files = data.demos["cmon-files"] ~}}
+<div class="cm-band cm-band--dark cm-tone-dark">
+<section class="cm-wrap" id="cmon" aria-labelledby="cm-cmon-title">
   <div class="cm-section__head">
-    <h2 id="{{ side.id }}-title">{{ side.title }}</h2>
-    <p>{{ side.body }}</p>
+    <h2 id="cm-cmon-title">{{ cm.title }}</h2>
+    <p>{{ cm.body }}</p>
+    <p><a href="/cmon/">{{ cm.linkText }}</a></p>
   </div>
-  {{~ if side.choices ~}}
-  {{~ for choice in side.choices ~}}
-  <div class="cm-choice">
-    <h3>{{ choice.title }}</h3>
-    <p>{{ choice.body }}</p>
-    <code class="cm-choice__command">{{ choice.command }}</code>
-    <ul class="cm-demos">
-      {{~ for l in choice.links ~}}
-      <li style="--key: var(--cm-s{{ l.key }})"><a href="{{ l.url }}"><strong class="cm-demos__title">{{ l.title }}</strong><p class="cm-demos__body">{{ l.body }}</p><code class="cm-demos__command">{{ l.command }}</code></a></li>
-      {{~ end ~}}
-    </ul>
-  </div>
-  {{~ end ~}}
-  {{~ else ~}}
-  <ul class="cm-demos">
-    {{~ for l in side.links ~}}
-    <li style="--key: var(--cm-s{{ l.key }})"><a href="{{ l.url }}"><strong class="cm-demos__title">{{ l.title }}</strong><p class="cm-demos__body">{{ l.body }}</p><code class="cm-demos__command">{{ l.command }}</code></a></li>
-    {{~ end ~}}
-  </ul>
-  {{~ end ~}}
+  {{~ player_data = files; player_title = files.title; player_meta = [files.terminal, "24-bit", "Full"]; player_label = data.copy.demos["cmon-files"].label; player_max = 16; player_class = "cm-window--fill" ~}}
+  {{ include "player" }}
 </section>
-{{~ end ~}}
+</div>
+
 <section class="cm-section cm-wrap cm-twins" aria-labelledby="cm-twins-title">
   <div class="cm-twins__output">
     <div class="cm-section__head">
@@ -178,11 +198,19 @@
       {{~ end; end ~}}
     </p>
   </div>
-  <div class="cm-twins__code">
+  <div class="cm-twins__code" data-cm-tabs>
+    <div class="cm-seg" role="tablist" aria-label="{{ copy.twins.codeLabel }}">
+      <button type="button" role="tab" id="cm-twin-powershell-tab" aria-controls="cm-twin-powershell" aria-selected="true" data-cm-lang="powershell" style="--key: var(--cm-s3)">PowerShell</button>
+      <button type="button" role="tab" id="cm-twin-csharp-tab" aria-controls="cm-twin-csharp" aria-selected="false" tabindex="-1" data-cm-lang="csharp" style="--key: var(--cm-s5)">C#</button>
+    </div>
+    <div id="cm-twin-powershell" role="tabpanel" aria-labelledby="cm-twin-powershell-tab">
     {{~ code_lang = "powershell"; code_label = "PowerShell"; code_file = c.powershellFile; code_text = c.powershell; code_full = c.powershellFull ~}}
     {{ include "code" }}
+    </div>
+    <div id="cm-twin-csharp" role="tabpanel" aria-labelledby="cm-twin-csharp-tab" hidden>
     {{~ code_lang = "csharp"; code_label = "C#"; code_file = c.csharpFile; code_text = c.csharp; code_full = c.csharpFull ~}}
     {{ include "code" }}
+    </div>
   </div>
 </section>
 <div class="cm-band cm-band--surface">
@@ -211,23 +239,8 @@
 </section>
 </div>
 
-<section class="cm-section cm-wrap cm-split cm-split--narrow" aria-labelledby="cm-fit-title">
-  <div class="cm-section__head">
-    <h2 id="cm-fit-title">{{ copy.fit.title }}</h2>
-    <p>{{ copy.fit.body }}</p>
-    <ul class="cm-points">
-      {{~ for p in copy.fit.points ~}}<li>{{ p }}</li>{{~ end ~}}
-    </ul>
-    <p><a href="/tables/">Change the width on the tables page</a></p>
-  </div>
-  <div>
-    {{~ screen_frame = h.controllers.narrow; screen_title = "the same table"; screen_meta = [h.controllers.narrow.w + "×" + h.controllers.narrow.h, "24-bit", "Full"]; screen_label = "The domain controllers table at 44 columns, as cards" ~}}
-    {{ include "screen" }}
-  </div>
-</section>
-
 <div class="cm-band cm-band--dark cm-tone-dark">
-<section class="cm-wrap" aria-labelledby="cm-live-title">
+<section class="cm-wrap cm-logs" aria-labelledby="cm-live-title">
   <div class="cm-section__head">
     <h2 id="cm-live-title">{{ copy.live.title }}</h2>
     <p>{{ copy.live.body }}</p>
@@ -241,27 +254,48 @@
     <div><dt>Updates dropped</dt><dd>{{ bs.dropped }}</dd></div>
   </dl>
   <p class="cm-section__source">{{ copy.live.source }} <a href="/live/">The programs and their run steps</a> · <a href="/benchmarks/">the benchmarks</a>.</p>
-  <div class="cm-compare cm-compare--live">
-    <div>
-      <h3>{{ copy.live.richTitle }}</h3>
-      {{~ p = live.pipeline.csharp; player_data = p; player_title = p.command; player_meta = [p.w + "×" + p.h, "24-bit", "Full"]; player_label = "The build pipeline dashboard, recorded from a real run" ~}}
-      {{ include "player" }}
-    </div>
-    <div>
-      <h3>{{ copy.live.streamTitle }}</h3>
-      {{~ s = live.stream; screen_frame = s.frame; screen_title = s.title; screen_meta = s.meta; screen_dark = true; screen_label = "The assessment narrated as plain lines in stream mode"; screen_class = "cm-stream" ~}}
-      {{ include "screen" }}
-    </div>
-  </div>
+  <h3>{{ copy.live.streamTitle }}</h3>
+  <p>{{ copy.live.streamBody }}</p>
+  {{~ s = live.stream; screen_frame = s.frame; screen_title = s.title; screen_meta = s.meta; screen_dark = true; screen_label = "The assessment narrated as plain lines in stream mode"; screen_class = "cm-stream" ~}}
+  {{ include "screen" }}
 </section>
 </div>
 
-<section class="cm-section cm-wrap" aria-labelledby="cm-start-title">
+{{~ ## How it differs from the two libraries people ask about; the facts and the date they were checked are in copy.json. ## ~}}
+{{~ cx = copy.compare ~}}
+<section class="cm-section cm-wrap" id="compare" aria-labelledby="cm-compare-title">
   <div class="cm-section__head">
-    <h2 id="cm-start-title">{{ copy.start.title }}</h2>
-    <p>{{ copy.start.body | string.replace "{cmdlets}" h.cmdlets | string.replace "{widgets}" h.widgets }}</p>
+    <h2 id="cm-compare-title">{{ cx.title }}</h2>
+    <p>{{ cx.body }}</p>
   </div>
-  {{ include "start-cards" }}
+  <div class="cm-tablewrap" tabindex="0" role="region" aria-labelledby="cm-compare-title">
+    <table class="cm-table cm-versus">
+      <thead><tr><th scope="col"><span class="cm-visually-hidden">Topic</span></th>{{~ for n in cx.names ~}}<th scope="col">{{ n }}</th>{{~ end ~}}</tr></thead>
+      <tbody>
+        {{~ for r in cx.rows ~}}
+        <tr><th scope="row">{{ r.name }}</th>{{~ for v in r.values ~}}<td>{{ v | string.replace "{targets}" data.facts.monikers.ConsoleMonster | string.replace "{powershell}" data.facts.powershell.short }}</td>{{~ end ~}}</tr>
+        {{~ end ~}}
+      </tbody>
+    </table>
+  </div>
+  <p class="cm-section__source">{{ cx.source }}</p>
+  <p class="cm-news__more">{{~ for l in cx.links ~}}{{ if !for.first }} · {{ end }}<a href="{{ l.url }}">{{ l.title }}</a>{{~ end ~}}</p>
+</section>
+
+{{~ ## What's new on the current release line, newest first, from data/changelog.json (SiteFrames reads CHANGELOG.MD,
+     which the release build keeps); each line opens that release's notes. Then the places to read on. ## ~}}
+{{~ cl = data.changelog; wn = copy.whatsNew ~}}
+<section class="cm-section cm-wrap cm-split" id="whats-new" aria-labelledby="whats-new-title">
+  <div class="cm-section__head">
+    <h2 id="whats-new-title">{{ wn.title | string.replace "{line}" cl.line }}</h2>
+    <p>{{ wn.body | string.replace "{cmdlets}" h.cmdlets | string.replace "{widgets}" h.widgets }}</p>
+    <p class="cm-news__more"><a href="/docs/">{{ wn.docs }}</a> · <a href="/docs/whats-new/">{{ wn.all }}</a></p>
+  </div>
+  <ul class="cm-news">
+    {{~ for n in cl.highlights limit:5 ~}}
+    <li><a href="{{ n.url }}">{{ n.title }}</a><span class="cm-news__version">{{ n.version }}</span></li>
+    {{~ end ~}}
+  </ul>
 </section>
 </main>{{ include "site-footer" }}
 {{ assets.js_html }}

@@ -315,6 +315,14 @@
         ]
       },
       {
+        "Match": "/cmon/**",
+        "Bundles": [
+          "replays",
+          "docs",
+          "pages"
+        ]
+      },
+      {
         "Match": "/interactive/**",
         "Bundles": [
           "replays",
@@ -485,6 +493,13 @@
                 "Description": "One themed prompt for PowerShell, bash, zsh, fish and more."
               },
               {
+                "Id": "cmon",
+                "Title": "cmon toolbox",
+                "Url": "/cmon/",
+                "Meta": { "key": 6 },
+                "Description": "A file manager, viewer, editor and diff in one command."
+              },
+              {
                 "Id": "diagrams",
                 "Title": "Diagrams",
                 "Url": "/docs/diagrams/",
@@ -554,6 +569,7 @@
           { "Title": "Live runs", "Url": "/docs/live-runs/" },
           { "Title": "Interactive", "Url": "/interactive/" },
           { "Title": "Prompt for any shell", "Url": "/prompt/" },
+          { "Title": "cmon toolbox", "Url": "/cmon/" },
           { "Title": "Diagrams", "Url": "/docs/diagrams/" },
           { "Title": "PowerShell", "Url": "/powershell/" }
         ]

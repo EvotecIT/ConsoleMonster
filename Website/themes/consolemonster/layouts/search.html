@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+{{ include "head" }}
+  {{ assets.preloads_html }}
+  {{ assets.critical_css_html }}
+  {{ include "theme-tokens" }}
+  {{ extra_css_html }}
+  {{ assets.css_html }}
+  {{ opengraph_html }}
+  {{ structured_data_html }}
+  {{ head_html }}
+</head><body class="cm-body cm-body--search{{ if body_class != "" }} {{ body_class }}{{ end }}">
+{{ include "site-header" }}
+<main id="main" class="cm-main">
+{{~ ## The search every page opens in a dialog, at an address that can be shared (/search/?q=table). Without JavaScript the
+     box stays hidden and the links lead to the lists it would have searched. ## ~}}
+<div class="cm-wrap cm-section cm-searchpage">
+  <h1>{{ page.title }}</h1>
+  <p>{{ page.description }}</p>
+  <form class="cm-searchbox" role="search" data-cm-search-page hidden>
+    <div class="cm-searchbox__bar"><input type="search" aria-label="Search the site" placeholder="Search docs, commands and types" autocomplete="off" spellcheck="false" /></div>
+    <p role="status"></p>
+    <div class="cm-searchbox__results" data-cm-search-results></div>
+  </form>
+  <p>You can also browse the <a href="/docs/">docs</a>, the <a href="/guides/">guides</a>, the <a href="/powershell/commands/">PowerShell commands</a> or the <a href="/api/">.NET types</a>.</p>
+</div>
+</main>{{ include "site-footer" }}
+{{ assets.js_html }}
+{{ extra_scripts_html }}
+</body>
+</html>
