@@ -7,7 +7,7 @@ namespace ConsoleMonster.Sessions {
         // Context-sensitive or unbounded regexes require complete records; never guess their overlap.
         internal const int MaximumPatternWidth = 8192;
         internal bool RequiresCompleteRecord { get; private set; }
-        private int _overlap = 32; // More than the longest built-in key/prefix, including its word boundary.
+        private int _overlap = 64; // More than the longest built-in key/prefix, including its word boundary.
 
         private void ConfigureStreaming(string pattern) {
             if (pattern == null) { throw new ArgumentNullException(nameof(pattern)); }

@@ -84,7 +84,7 @@ Export-ConsoleRecording -RecordingPath ./command-review.cast -Path ./command-rev
 
 ### Redact values and bound a recording
 
-Input bytes are forwarded but never stored. A password prompt that disables terminal echo therefore adds no password text to the cast. Built-in output patterns mask bearer tokens, common API-key prefixes and assignments such as `password=`, `api_key=` and `client_secret=`. Add regular expressions for your own values:
+Input bytes are forwarded but never stored. A password prompt that disables terminal echo therefore adds no password text to the cast. Built-in output patterns mask `Authorization` headers and bearer tokens, common API-key prefixes, passwords in URLs, options such as `--password value`, and assignments and JSON members such as `DB_PASSWORD=`, `api_key=` and `"client_secret":`. Add regular expressions for your own values:
 
 ```powershell
 Invoke-ConsoleRecording {

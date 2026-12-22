@@ -8,34 +8,40 @@ namespace ConsoleMonster.Values {
     /// environment variables, structured data). The objects are never changed; only the text drawn on the console is.
     /// </summary>
     /// <remarks>
-    /// A value is masked when its name says it is a secret (PASSWORD, PASSWD, PWD, PASSPHRASE, SECRET, TOKEN, APIKEY,
-    /// API_KEY, ACCESSKEY, PRIVATEKEY, CONNECTIONSTRING, CREDENTIAL, AUTH_CONFIG, and names ending in KEY when the value is shaped like
-    /// a key) or when the value itself looks like one (a JWT, a PEM private key, a well-known token prefix, a connection
-    /// string or URL with a password, an app password in groups of four, or a long base64 or hex blob). The <c>Secrets</c> setting (<c>CONSOLEMONSTER_SECRETS</c>)
+    /// A value is masked when its name says it is a secret (the words in <see cref="SecretRules.NameWords"/>, names ending in
+    /// PWD or _PASS, and names ending in KEY when the value is shaped like a key) or when the value itself looks like one (a JWT,
+    /// a PEM private key, a well-known token prefix, a connection string or URL with a password, an app password in groups of
+    /// four, or a long base64 or hex blob). Names that describe a secret (PasswordLastSet, TokenLifetime) and file digests such
+    /// as SHA-256 stay readable. The <c>Secrets</c> setting (<c>CONSOLEMONSTER_SECRETS</c>)
     /// turns it off with <c>Shown</c>; PowerShell also reads <c>$ConsoleMaskSecrets = $false</c> for the session.
     /// </remarks>
     internal static class SecretValues {
-        // Matched against the name with separators removed and upper-cased: OPENAI_API_KEY → OPENAIAPIKEY.
-        private static readonly string[] SecretNames = {
-            "PASSWORD", "PASSWD", "PASSPHRASE", "SECRET", "TOKEN", "APIKEY", "ACCESSKEY", "PRIVATEKEY",
-            "CONNECTIONSTRING", "CONNSTR", "CREDENTIAL", "AUTHCONFIG"
-        };
-
         private const RegexOptions Options = RegexOptions.CultureInvariant;
         private static readonly TimeSpan Timeout = TimeSpan.FromMilliseconds(100);
 
-        private static readonly Regex Jwt = new Regex(@"^eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*$", Options, Timeout);
+        // Matched against the name with separators removed: OPENAI_API_KEY → OPENAIAPIKEY.
+        private static readonly Regex NameWord = new Regex(SecretRules.NameWords, Options | RegexOptions.IgnoreCase, Timeout);
+        // What follows the secret's word when the value is about the secret and not the secret itself: PasswordLastSet, TOKEN_TYPE.
+        private static readonly Regex Description = new Regex(
+            "^(LAST|SET|POLIC|EXPIR|AGE|LENGTH|TYPE|ID|COUNT|LIFE|REQUIRED|ENABLED|DATE|TIME|NAME|URL|URI|ENDPOINT|ISSUE|PROVIDER|HISTORY|COMPLEX"
+            + "|STATUS|STATE|NEVER|CHANGE|CANNOT|CANT|NOT|MIN|MAX|FORMAT|SCOPE|LIMIT|LESS|MANAGE|PROPERT|IZE|ARY)", Options | RegexOptions.IgnoreCase, Timeout);
+        // SMTP_PASS, db-pass, SmtpPass: a whole word, so BYPASS and a "Pass" column of results are not passwords.
+        private static readonly Regex PassName = new Regex(
+            @"(^|[_.-])(pass|PASS)$|[_.-]Pass$|(?i:(smtp|db|sql|user|proxy|auth|login|admin|root|ftp|mail|http|cert)pass$)", Options, Timeout);
+        // PasswordHash is a secret by its name; FileHash, Digest or SHA256 say the value is public.
+        private static readonly Regex DigestName = new Regex("(HASH|DIGEST|CHECKSUM|INTEGRITY|FINGERPRINT|THUMBPRINT|SHA[0-9]*|MD5)$", Options | RegexOptions.IgnoreCase, Timeout);
+        private static readonly Regex Jwt = new Regex("^" + SecretRules.Jwt + "$", Options, Timeout);
         private static readonly Regex Pem = new Regex(@"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----", Options, Timeout);
-        private static readonly Regex KnownToken = new Regex(
-            @"^(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|glpat-[A-Za-z0-9_-]{20,}|xox[abposr]-[A-Za-z0-9-]{10,}"
-            + @"|sk-[A-Za-z0-9_-]{20,}|npm_[A-Za-z0-9]{36}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35})$", Options, Timeout);
+        private static readonly Regex KnownToken = new Regex("^(?:" + SecretRules.TokenShapes + ")$", Options, Timeout);
         // Password=..., Pwd=..., AccountKey=..., SharedAccessKey=... inside a connection string.
         private static readonly Regex ConnectionSecret = new Regex(@"(?i)(^|;)\s*(password|pwd|accountkey|sharedaccesskey|sharedaccesssignature)\s*=\s*[^;\s]", Options, Timeout);
-        // scheme://user:password@host
-        private static readonly Regex UrlPassword = new Regex(@"^[A-Za-z][A-Za-z0-9+.-]*://[^/\s:@]+:[^/\s@]+@", Options, Timeout);
+        private static readonly Regex UrlPassword = new Regex(SecretRules.UrlCredentials, Options, Timeout);
         // Generated app passwords: groups of four letters and digits (abcd efgh ijkl mnop).
         private static readonly Regex AppPassword = new Regex(@"^[A-Za-z0-9]{4}( [A-Za-z0-9]{4}){3,7}$", Options, Timeout);
         private static readonly Regex Hex = new Regex(@"^[0-9A-Fa-f]{48,}$", Options, Timeout);
+        // SHA-224, SHA-256, SHA-384 and SHA-512 in hex, and the sha256-… form of subresource integrity.
+        private static readonly Regex Digest = new Regex(@"^([0-9A-Fa-f]{56}|[0-9A-Fa-f]{64}|[0-9A-Fa-f]{96}|[0-9A-Fa-f]{128}|sha(256|384|512)-[A-Za-z0-9+/]+={0,2})$", Options, Timeout);
+        private static readonly Regex HexKey = new Regex(@"^[0-9A-Fa-f]{32,}$", Options, Timeout);
         private static readonly Regex Base64 = new Regex(@"^[A-Za-z0-9+/_-]{40,}={0,2}$", Options, Timeout);
         // Identifiers built from a GUID ({GUID}_is1 uninstall keys, product codes) are not key material.
         private static readonly Regex Guid = new Regex(@"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}", Options, Timeout);
@@ -75,9 +81,15 @@ namespace ConsoleMonster.Values {
         public static bool IsSecretName(string? name) {
             string squashed = Squash(name);
             if (squashed.Length == 0) { return false; }
-            foreach (string word in SecretNames) {
-                if (squashed.IndexOf(word, StringComparison.Ordinal) >= 0) { return true; }
+            Match word = NameWord.Match(squashed);
+            if (word.Success) {
+                // The last word decides: PasswordPolicySecret is a secret, TokenSecretName is a name.
+                for (Match next = word.NextMatch(); next.Success; next = next.NextMatch()) { word = next; }
+                string rest = squashed.Substring(word.Index + word.Length);
+                // VAULT_SECRET_ID is a credential of its own; ACCESS_KEY_ID and TOKEN_ID only identify one.
+                return rest == "ID" && word.Value == "SECRET" || !Description.IsMatch(rest);
             }
+            if (PassName.IsMatch(name!)) { return true; }
             // PWD is the working directory on Unix (PWD, OLDPWD); DB_PWD and SqlPwd are passwords.
             return squashed.EndsWith("PWD", StringComparison.Ordinal) && squashed != "PWD" && squashed != "OLDPWD";
         }
@@ -90,7 +102,9 @@ namespace ConsoleMonster.Values {
             try {
                 if (Pem.IsMatch(value) || ConnectionSecret.IsMatch(value) || UrlPassword.IsMatch(value) || AppPassword.IsMatch(value)) { return true; }
                 if (value.Length > 4096 || HasWhiteSpace(value)) { return false; }
-                if (Jwt.IsMatch(value) || KnownToken.IsMatch(value) || Hex.IsMatch(value)) { return true; }
+                if (Jwt.IsMatch(value) || KnownToken.IsMatch(value)) { return true; }
+                if (Digest.IsMatch(value)) { return false; }
+                if (Hex.IsMatch(value)) { return true; }
                 return Base64.IsMatch(value) && Mixed(value, 4) && !IsPath(value) && !Guid.IsMatch(value);
             } catch (RegexMatchTimeoutException) {
                 return false;
@@ -102,12 +116,12 @@ namespace ConsoleMonster.Values {
         /// <param name="value">The value; only text is masked.</param>
         public static bool ShouldMask(string? name, object? value) {
             if (!(value is string text) || text.Trim().Length == 0) { return false; }
-            if (LooksSecret(text)) { return true; }
-            if (IsSecretName(name)) { return !Harmless(text); }
+            if (IsSecretName(name)) { return LooksSecret(text) || !Harmless(text); }
+            if (LooksSecret(text)) { return !(Base64.IsMatch(text.Trim()) && DigestName.IsMatch(Squash(name)) && !KnownToken.IsMatch(text.Trim())); }
             // OPENAI_KEY, STORAGE_KEY: a key only when the value is shaped like one.
             string squashed = Squash(name);
             return squashed.Length > 3 && squashed.EndsWith("KEY", StringComparison.Ordinal) && !squashed.StartsWith("HKEY", StringComparison.Ordinal)
-                && KeyShaped.IsMatch(text.Trim()) && Mixed(text.Trim()) && !IsPath(text) && !Guid.IsMatch(text);
+                && KeyShaped.IsMatch(text.Trim()) && (Mixed(text.Trim()) || HexKey.IsMatch(text.Trim())) && !IsPath(text) && !Guid.IsMatch(text);
         }
 
         /// <summary>The masked text: <c>•••••• (masked, 24 chars)</c>, with a placeholder drawn for the glyph tier.</summary>

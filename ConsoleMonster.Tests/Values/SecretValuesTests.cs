@@ -21,7 +21,13 @@ namespace ConsoleMonster.Tests.Values {
         [InlineData("Feed", "https://user:p4ss@example.com/feed")]
         [InlineData("Export", "abcd efgh ijkl mnop")]
         [InlineData("Blob", "Zm9vYmFyQmF6UXV4MTIzNDU2Nzg5MEFCQ0RFRmdoaWprbG1u")]
-        [InlineData("Digest", "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")]
+        [InlineData("SMTP_PASS", "hunter22")]
+        [InlineData("SmtpPass", "hunter22")]
+        [InlineData("VAULT_SECRET_ID", "3f1c9a52-0d7e-4a41-9f55-1b2c3d4e5f60")]
+        [InlineData("Cache", "redis://:s3cret@cache.example:6379/0")]
+        [InlineData("ENCRYPTION_KEY", "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")]
+        [InlineData("PasswordHash", "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")]
+        [InlineData("PasswordPolicy", "ghp_abcdefghijklmnopqrstuvwxyz0123456789")]
         public void ShouldMask_SecretNameOrShape_IsMasked(string name, string value) {
             Assert.True(SecretValues.ShouldMask(name, value));
         }
@@ -41,6 +47,11 @@ namespace ConsoleMonster.Tests.Values {
         [InlineData("SSH_AUTH_SOCK", "/tmp/ssh-XXXXabc123/agent.1234")]
         [InlineData("Description", "Keeps your PC up to date with the latest updates")]
         [InlineData("ApiTokenLifetime", "")]
+        [InlineData("PasswordLastSet", "2026-01-05 08:00")]
+        [InlineData("PasswordPolicy", "14 characters")]
+        [InlineData("Digest", "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")]
+        [InlineData("Feed", "https://example.com:8443/feed?owner=a@b")]
+        [InlineData("BYPASS", "all")]
         public void ShouldMask_OrdinaryValue_IsShown(string name, string value) {
             Assert.False(SecretValues.ShouldMask(name, value));
         }

@@ -26,7 +26,8 @@ namespace ConsoleMonster.Sessions {
             try {
                 foreach (Regex pattern in AllPatterns()) {
                     foreach (Match match in pattern.Matches(plain)) {
-                        if (match.Length > 0) { ranges.Add(new KeyValuePair<int, int>(match.Index, match.Length)); }
+                        Capture secret = SecretOf(match);
+                        if (secret.Length > 0) { ranges.Add(new KeyValuePair<int, int>(secret.Index, secret.Length)); }
                     }
                 }
             } catch (RegexMatchTimeoutException) {
@@ -46,9 +47,10 @@ namespace ConsoleMonster.Sessions {
                 MaskProjections(text, startAt, runBreaks: true, RunPatterns, masked, ranges, rowChanges);
                 foreach (Regex pattern in AllPatterns()) {
                     foreach (Match match in pattern.Matches(text, startAt)) {
-                        if (match.Length == 0) { continue; }
-                        ranges.Add(new SourceRange(match.Index, match.Index + match.Length));
-                        for (int i = match.Index; i < match.Index + match.Length; i++) { masked[i] = true; }
+                        Capture secret = SecretOf(match);
+                        if (secret.Length == 0) { continue; }
+                        ranges.Add(new SourceRange(secret.Index, secret.Index + secret.Length));
+                        for (int i = secret.Index; i < secret.Index + secret.Length; i++) { masked[i] = true; }
                     }
                 }
                 List<SourceRange> merged = MergeRanges(ranges);
@@ -71,6 +73,12 @@ namespace ConsoleMonster.Sessions {
             }
         }
 
+        // Built-in rules can name the part to replace; every other match is replaced whole.
+        private static Capture SecretOf(Match match) {
+            Group group = match.Groups[SecretGroup];
+            return group.Success ? group : (Capture)match;
+        }
+
         private IEnumerable<Regex> AllPatterns() {
             foreach (Regex pattern in RunPatterns) { yield return pattern; }
             foreach (Regex pattern in _patterns) { yield return pattern; }
@@ -91,7 +99,8 @@ namespace ConsoleMonster.Sessions {
                 foreach (Regex pattern in patterns) {
                     foreach (Match match in pattern.Matches(plain, visibleStart)) {
                         int first = -1, last = -1;
-                        for (int i = match.Index; i < match.Index + match.Length; i++) {
+                        Capture secret = SecretOf(match);
+                        for (int i = secret.Index; i < secret.Index + secret.Length; i++) {
                             if (IsRunBreak(text, plain, positions, i)) { continue; }
                             masked[positions[i]] = true;
                             if (first < 0) { first = positions[i]; }

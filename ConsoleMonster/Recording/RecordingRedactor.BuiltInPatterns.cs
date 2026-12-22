@@ -5,40 +5,80 @@ namespace ConsoleMonster.Sessions {
     internal sealed partial class RecordingRedactor {
         private const int PatternTimeoutMilliseconds = 100;
         private const string BearerPattern = @"(?i)\bbearer\s+[^\s;""'\x00-\x1f]+";
+        // The value a key introduces. A quoted one runs to its closing quote; an escaped quote (JSON inside a string) does not end it.
+        private const string Value = @"\\*""(?:[^""\\\x00-\x1f]|\\[^\x00-\x1f])*""?|\\*'[^'\x00-\x1f]*'?|[^;""'\x00-\x1f]+";
+        // PASSWORD_1, SECRET_KEY_BASE and tokenValue still name the secret; tokens, TokenType and PasswordPolicy do not.
+        private const string KeyTail = @"(?:[_-]?(?:key|base|value|hash|text|[0-9]{1,4})){0,3}";
+        // No word boundary in front, so DB_PASSWORD and accessToken count. "pass" alone also means an outcome, so it needs a separator or a quote.
         // A label may be separated from its value by a run break (a value cell placed with CUP); the value itself ends at one.
-        private const string CredentialPattern = @"(?i)\b(?:password|pwd|api[_-]?key|access[_-]?token|client[_-]?secret|token)[\s\x1f]*[=:][\s\x1f]*(?:""[^""\x00-\x1f]*""?|'[^'\x00-\x1f]*'?|[^;""'\x00-\x1f]+)";
-        private const string TokenPattern = @"\b(?:gh[pousr]_[A-Za-z0-9_]+|github_pat_[A-Za-z0-9_]+|sk-[A-Za-z0-9_-]{8,}|AKIA[A-Z0-9]{16})\b";
-        private const string PendingKeySuffix = @"(?:[\s\x1f]*(?:[=:][\s\x1f]*(?:""[^""\x00-\x1f]*|'[^'\x00-\x1f]*|[^;""'\x00-\x1f]*))?)?\z";
+        private const string CredentialPattern = @"(?i)(?:" + Values.SecretRules.NameWords + @"|pwd|[_""'-]pass|authorization)" + KeyTail
+            + @"[\\""']*[\s\x1f]*[=:][\s\x1f]*(?:" + Value + ")";
+        // --password value, -ClientSecret 'value': only the value is replaced.
+        private const string OptionPattern = @"(?i)(?:^|[\s\x1f""'])--?[A-Za-z0-9_-]{0,48}?(?:" + Values.SecretRules.NameWords + "|pwd|pass)" + KeyTail
+            + @"[ \t]+(?<" + SecretGroup + @">""[^""\x00-\x1f]*""?|'[^'\x00-\x1f]*'?|[^\s""'<\[\x00-\x1f][^\s""'\x00-\x1f]*)";
+        // The part of a built-in match to replace, when that is not all of it.
+        private const string SecretGroup = "consoleMonsterSecret";
+        private const string TokenPattern = @"\b(?:" + Values.SecretRules.TokenShapes + "|" + Values.SecretRules.Jwt + @")\b";
+        private const string UrlPattern = Values.SecretRules.UrlCredentials;
+        private const string PendingKeySuffix = KeyTail + @"[\\""']*(?:[\s\x1f]*(?:[=:][\s\x1f]*(?:\\*""(?:[^""\\\x00-\x1f]|\\[^\x00-\x1f])*\\?|\\*'[^'\x00-\x1f]*|[^;""'\x00-\x1f]*))?)?\z";
         private const string PendingBearerPattern = @"(?i)\bbearer(?:\s+[^\s;""'\x00-\x1f]*)?\z";
-        private const string PendingPasswordPattern = @"(?i)\bpassword" + PendingKeySuffix;
-        private const string PendingPwdPattern = @"(?i)\bpwd" + PendingKeySuffix;
-        private const string PendingApiKeyPattern = @"(?i)\bapi[_-]?key" + PendingKeySuffix;
-        private const string PendingAccessTokenPattern = @"(?i)\baccess[_-]?token" + PendingKeySuffix;
-        private const string PendingClientSecretPattern = @"(?i)\bclient[_-]?secret" + PendingKeySuffix;
-        private const string PendingTokenPattern = @"(?i)\btoken" + PendingKeySuffix;
+        private const string PendingPassPattern = @"(?i)pass(?:word|wd|phrase)" + PendingKeySuffix;
+        private const string PendingShortPassPattern = @"(?i)[_""'-]pass" + PendingKeySuffix;
+        private const string PendingPwdPattern = @"(?i)pwd" + PendingKeySuffix;
+        private const string PendingSecretPattern = @"(?i)secret" + PendingKeySuffix;
+        private const string PendingTokenPattern = @"(?i)token" + PendingKeySuffix;
+        private const string PendingApiPattern = @"(?i)api[ _-]?key" + PendingKeySuffix;
+        private const string PendingAccessPattern = @"(?i)access[ _-]?key" + PendingKeySuffix;
+        private const string PendingAccountPattern = @"(?i)account[ _-]?key" + PendingKeySuffix;
+        private const string PendingPrivatePattern = @"(?i)private[ _-]?key" + PendingKeySuffix;
+        private const string PendingSharedPattern = @"(?i)shared[ _-]?access[ _-]?signature" + PendingKeySuffix;
+        private const string PendingCredentialPattern = @"(?i)credentials?" + PendingKeySuffix;
+        private const string PendingConnectionPattern = @"(?i)conn(?:ection)?[ _-]?str(?:ing)?" + PendingKeySuffix;
+        private const string PendingAuthPattern = @"(?i)auth(?:orization|[ _-]?config)" + PendingKeySuffix;
+        private const string PendingOptionPattern = @"(?:^|[\s\x1f""'])--?[A-Za-z0-9_-]*(?:[ \t]+(?:""[^""\x00-\x1f]*|'[^'\x00-\x1f]*|[^\s""'\x00-\x1f]*))?\z";
         private const string PendingGitHubShortPattern = @"(?i)\bgh[pousr]_[A-Za-z0-9_]*\z";
         private const string PendingGitHubPatPattern = @"(?i)\bgithub_pat_[A-Za-z0-9_]*\z";
+        private const string PendingGitLabPattern = @"\bglpat-[A-Za-z0-9_-]*\z";
+        private const string PendingSlackPattern = @"\bxox[abeposr]-[A-Za-z0-9-]*\z";
         private const string PendingSkPattern = @"(?i)\bsk-[A-Za-z0-9_-]*\z";
+        private const string PendingNpmPattern = @"\bnpm_[A-Za-z0-9]*\z";
+        private const string PendingGooglePattern = @"\bAIza[0-9A-Za-z_-]*\z";
+        private const string PendingJwtPattern = @"\beyJ[A-Za-z0-9_.-]*\z";
+        private const string PendingUrlPattern = @"://[^/\s""'\x00-\x1f]*\z";
 
         // Open-ended key/value rules end at a visible run boundary; otherwise a value written before a full-screen
         // repaint would absorb every later frame. Word-shaped tokens and custom rules still span all controls.
-        private static readonly Regex[] RunPatterns = { BearerRegex(), CredentialRegex() };
+        private static readonly Regex[] RunPatterns = { BearerRegex(), CredentialRegex(), OptionRegex(), UrlRegex() };
         private static readonly Regex[] BuiltInPatterns = { TokenRegex() };
         // A fixed keyword prefix lets each engine skip safe text. Keep one deadline across all candidate
         // positions for a rule; restarting Match for every candidate would allow quadratic scans to run unbounded.
         private static readonly Regex[] PendingRunPatterns = {
             PendingBearerRegex(),
-            PendingPasswordRegex(),
+            PendingPassRegex(),
+            PendingShortPassRegex(),
             PendingPwdRegex(),
-            PendingApiKeyRegex(),
-            PendingAccessTokenRegex(),
-            PendingClientSecretRegex(),
+            PendingSecretRegex(),
             PendingTokenRegex(),
+            PendingApiRegex(),
+            PendingAccessRegex(),
+            PendingAccountRegex(),
+            PendingPrivateRegex(),
+            PendingSharedRegex(),
+            PendingCredentialRegex(),
+            PendingConnectionRegex(),
+            PendingAuthRegex(),
+            PendingOptionRegex(),
+            PendingUrlRegex(),
         };
         private static readonly Regex[] PendingWordPatterns = {
             PendingGitHubShortRegex(),
             PendingGitHubPatRegex(),
+            PendingGitLabRegex(),
+            PendingSlackRegex(),
             PendingSkRegex(),
+            PendingNpmRegex(),
+            PendingGoogleRegex(),
+            PendingJwtRegex(),
         };
 
 #if NET8_0_OR_GREATER
@@ -50,29 +90,59 @@ namespace ConsoleMonster.Sessions {
         private static Regex CredentialRegex() => new Regex(CredentialPattern,
             RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, TimeSpan.FromMilliseconds(PatternTimeoutMilliseconds));
 
+        [GeneratedRegex(OptionPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex OptionRegex();
+
         [GeneratedRegex(TokenPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
         private static partial Regex TokenRegex();
+
+        [GeneratedRegex(UrlPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex UrlRegex();
 
         [GeneratedRegex(PendingBearerPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
         private static partial Regex PendingBearerRegex();
 
-        [GeneratedRegex(PendingPasswordPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
-        private static partial Regex PendingPasswordRegex();
+        [GeneratedRegex(PendingPassPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex PendingPassRegex();
+
+        [GeneratedRegex(PendingShortPassPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex PendingShortPassRegex();
 
         [GeneratedRegex(PendingPwdPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
         private static partial Regex PendingPwdRegex();
 
-        [GeneratedRegex(PendingApiKeyPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
-        private static partial Regex PendingApiKeyRegex();
-
-        [GeneratedRegex(PendingAccessTokenPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
-        private static partial Regex PendingAccessTokenRegex();
-
-        [GeneratedRegex(PendingClientSecretPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
-        private static partial Regex PendingClientSecretRegex();
+        [GeneratedRegex(PendingSecretPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex PendingSecretRegex();
 
         [GeneratedRegex(PendingTokenPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
         private static partial Regex PendingTokenRegex();
+
+        [GeneratedRegex(PendingApiPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex PendingApiRegex();
+
+        [GeneratedRegex(PendingAccessPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex PendingAccessRegex();
+
+        [GeneratedRegex(PendingAccountPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex PendingAccountRegex();
+
+        [GeneratedRegex(PendingPrivatePattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex PendingPrivateRegex();
+
+        [GeneratedRegex(PendingSharedPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex PendingSharedRegex();
+
+        [GeneratedRegex(PendingCredentialPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex PendingCredentialRegex();
+
+        [GeneratedRegex(PendingConnectionPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex PendingConnectionRegex();
+
+        [GeneratedRegex(PendingAuthPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex PendingAuthRegex();
+
+        [GeneratedRegex(PendingOptionPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex PendingOptionRegex();
 
         [GeneratedRegex(PendingGitHubShortPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
         private static partial Regex PendingGitHubShortRegex();
@@ -80,23 +150,57 @@ namespace ConsoleMonster.Sessions {
         [GeneratedRegex(PendingGitHubPatPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
         private static partial Regex PendingGitHubPatRegex();
 
+        [GeneratedRegex(PendingGitLabPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex PendingGitLabRegex();
+
+        [GeneratedRegex(PendingSlackPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex PendingSlackRegex();
+
         [GeneratedRegex(PendingSkPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
         private static partial Regex PendingSkRegex();
+
+        [GeneratedRegex(PendingNpmPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex PendingNpmRegex();
+
+        [GeneratedRegex(PendingGooglePattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex PendingGoogleRegex();
+
+        [GeneratedRegex(PendingJwtPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex PendingJwtRegex();
+
+        [GeneratedRegex(PendingUrlPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex PendingUrlRegex();
 
 #else
         private static Regex BearerRegex() => CreateBuiltInRegex(BearerPattern);
         private static Regex CredentialRegex() => CreateBuiltInRegex(CredentialPattern);
+        private static Regex OptionRegex() => CreateBuiltInRegex(OptionPattern);
         private static Regex TokenRegex() => CreateBuiltInRegex(TokenPattern);
+        private static Regex UrlRegex() => CreateBuiltInRegex(UrlPattern);
         private static Regex PendingBearerRegex() => CreateBuiltInRegex(PendingBearerPattern);
-        private static Regex PendingPasswordRegex() => CreateBuiltInRegex(PendingPasswordPattern);
+        private static Regex PendingPassRegex() => CreateBuiltInRegex(PendingPassPattern);
+        private static Regex PendingShortPassRegex() => CreateBuiltInRegex(PendingShortPassPattern);
         private static Regex PendingPwdRegex() => CreateBuiltInRegex(PendingPwdPattern);
-        private static Regex PendingApiKeyRegex() => CreateBuiltInRegex(PendingApiKeyPattern);
-        private static Regex PendingAccessTokenRegex() => CreateBuiltInRegex(PendingAccessTokenPattern);
-        private static Regex PendingClientSecretRegex() => CreateBuiltInRegex(PendingClientSecretPattern);
+        private static Regex PendingSecretRegex() => CreateBuiltInRegex(PendingSecretPattern);
         private static Regex PendingTokenRegex() => CreateBuiltInRegex(PendingTokenPattern);
+        private static Regex PendingApiRegex() => CreateBuiltInRegex(PendingApiPattern);
+        private static Regex PendingAccessRegex() => CreateBuiltInRegex(PendingAccessPattern);
+        private static Regex PendingAccountRegex() => CreateBuiltInRegex(PendingAccountPattern);
+        private static Regex PendingPrivateRegex() => CreateBuiltInRegex(PendingPrivatePattern);
+        private static Regex PendingSharedRegex() => CreateBuiltInRegex(PendingSharedPattern);
+        private static Regex PendingCredentialRegex() => CreateBuiltInRegex(PendingCredentialPattern);
+        private static Regex PendingConnectionRegex() => CreateBuiltInRegex(PendingConnectionPattern);
+        private static Regex PendingAuthRegex() => CreateBuiltInRegex(PendingAuthPattern);
+        private static Regex PendingOptionRegex() => CreateBuiltInRegex(PendingOptionPattern);
         private static Regex PendingGitHubShortRegex() => CreateBuiltInRegex(PendingGitHubShortPattern);
         private static Regex PendingGitHubPatRegex() => CreateBuiltInRegex(PendingGitHubPatPattern);
+        private static Regex PendingGitLabRegex() => CreateBuiltInRegex(PendingGitLabPattern);
+        private static Regex PendingSlackRegex() => CreateBuiltInRegex(PendingSlackPattern);
         private static Regex PendingSkRegex() => CreateBuiltInRegex(PendingSkPattern);
+        private static Regex PendingNpmRegex() => CreateBuiltInRegex(PendingNpmPattern);
+        private static Regex PendingGoogleRegex() => CreateBuiltInRegex(PendingGooglePattern);
+        private static Regex PendingJwtRegex() => CreateBuiltInRegex(PendingJwtPattern);
+        private static Regex PendingUrlRegex() => CreateBuiltInRegex(PendingUrlPattern);
 
         private static Regex CreateBuiltInRegex(string pattern) => new Regex(pattern,
             RegexOptions.CultureInvariant | RegexOptions.Compiled, TimeSpan.FromMilliseconds(PatternTimeoutMilliseconds));

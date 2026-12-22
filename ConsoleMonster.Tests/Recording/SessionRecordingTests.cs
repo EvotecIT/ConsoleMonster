@@ -23,14 +23,14 @@ namespace ConsoleMonster.Tests.Sessions {
             options.RedactionText = "•••••••";
             options.Redact.Add("synthetic-value");
             using (SessionRecorder recorder = SessionRecorder.Start(options)) {
-                recorder.CaptureOutput("\u001b[90mAPI_TOKEN=synthetic-");
+                recorder.CaptureOutput("\u001b[90mACCOUNT=synthetic-");
                 Thread.Sleep(30);
                 recorder.CapturePowerShellOutput("value (redacted)\u001b[0m\r\n");
                 recorder.AddMarker("Report");
             }
             SessionRecording recording = SessionRecording.Read(options.RecordingPath!);
             Assert.DoesNotContain("synthetic-", File.ReadAllText(options.RecordingPath!));
-            Assert.Contains("API_TOKEN=••••••• (redacted)", recording.Render(OutputFormat.Text).ToText());
+            Assert.Contains("ACCOUNT=••••••• (redacted)", recording.Render(OutputFormat.Text).ToText());
             Assert.Equal(ConsoleMonster.Styling.Color.FromAnsi16(8), recording.FinalFrame()[0, 0].Style.Color);
             Assert.Contains("Report", recording.ToPlayerData());
         }
@@ -94,6 +94,51 @@ namespace ConsoleMonster.Tests.Sessions {
             Assert.Contains("[REDACTED]", cast);
             Assert.Contains("in-process output only", cast);
             Assert.Contains("Deploy [REDACTED] [REDACTED]", SessionRecording.Read(options.RecordingPath!).ToPlayerData());
+        }
+
+        public static IEnumerable<object[]> CredentialForms() {
+            // The text, the secret inside it, and what must stay readable.
+            yield return new object[] { "{\"password\": \"x1y2z3\", \"user\": \"app\"}", "x1y2z3", "\"user\": \"app\"}" };
+            yield return new object[] { "{\"client_secret\":\"x1\\\"y2z3\", \"port\": 1}", "y2z3", "\"port\": 1}" };
+            yield return new object[] { "DB_PASSWORD=x1y2z3", "x1y2z3", "DB_" };
+            yield return new object[] { "SMTP_PASS=x1y2z3", "x1y2z3", "SMTP" };
+            yield return new object[] { "GITHUB_TOKEN=x1y2z3", "x1y2z3", "GITHUB_" };
+            yield return new object[] { "AWS_SECRET_ACCESS_KEY=x1y2z3", "x1y2z3", "AWS_" };
+            yield return new object[] { "clone https://user:x1y2z3@host.example/repo", "x1y2z3", "@host.example/repo" };
+            yield return new object[] { "redis://:x1y2z3@cache.example", "x1y2z3", "@cache.example" };
+            yield return new object[] { "Authorization: Basic dXNlcjpwYXNz", "dXNlcjpwYXNz", "" };
+            yield return new object[] { "tool --password x1y2z3 --verbose", "x1y2z3", "tool --password [REDACTED] --verbose" };
+            yield return new object[] { "tool -ClientSecret 'x1 y2z3' -Force", "y2z3", " -Force" };
+            yield return new object[] { "glpat-synthetic", "glpat-synthetic", "" };
+            yield return new object[] { "xoxb-synthetic", "xoxb-synthetic", "" };
+        }
+
+        [Theory]
+        [MemberData(nameof(CredentialForms))]
+        public void Writer_RedactsCommonCredentialFormsAlsoWhenReadOneCharacterAtATime(string text, string secret, string kept) {
+            foreach (int size in new[] { text.Length, 1 }) {
+                SessionRecordingOptions options = Options("forms-" + size);
+                options.Width = 80;
+                using (SessionRecorder recorder = SessionRecorder.Start(options)) {
+                    for (int i = 0; i < text.Length; i += size) { recorder.CapturePowerShellOutput(text.Substring(i, size)); }
+                    recorder.CapturePowerShellOutput("\r\nnext line\r\n");
+                }
+                string shown = ConsoleExporter.ToText(SessionRecording.Read(options.RecordingPath!).FinalFrame());
+                Assert.DoesNotContain(secret, shown);
+                Assert.Contains("[REDACTED]", shown);
+                Assert.Contains(kept, shown);
+                Assert.Contains("next line", shown);
+            }
+        }
+
+        [Theory]
+        [InlineData("PasswordLastSet : 2026-01-05")]
+        [InlineData("PasswordPolicy = strict")]
+        [InlineData("tokens: 512")]
+        [InlineData("git log --author someone")]
+        [InlineData("https://example.com:8443/docs?mail=a@b")]
+        public void Redaction_TextAboutCredentialsStaysReadable(string text) {
+            Assert.Equal(text, new RecordingRedactor(Array.Empty<string>()).Apply(text));
         }
 
         [Fact]
