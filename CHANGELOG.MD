@@ -10,7 +10,7 @@
 - A small number such as `0.004` no longer shows as `0`. Columns with an explicit number of decimals still round to it.
 - Everyday views mask `SMTP_PASS` and `redis://:password@host`, and show `PasswordLastSet`, `PasswordPolicy` and file digests such as SHA-256.
 - Markup keeps an unclosed number in brackets, so `Failed at items[0]: value [255] rejected` prints in full. `[208]text[/]` is still a colour.
-- `Invoke-ConsoleRun -Parallel` and `Invoke-ConsoleDashboard` run their scripts in the caller's current folder, so relative paths resolve as they do outside.
+- `Invoke-ConsoleRun -Parallel` and `Invoke-ConsoleDashboard` run their scripts in the caller's current folder, and app actions run in the folder where they were defined, so relative paths resolve as they do outside.
 - On Linux and macOS a terminated process (SIGTERM on .NET 10, SIGHUP on every runtime) leaves the alternate screen, shows the cursor and restores normal input.
 
 ### 3.2.2 - 2026-12-21

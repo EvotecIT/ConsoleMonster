@@ -11,7 +11,7 @@ namespace ConsoleMonster.PowerShell {
         public static AppCommand Create(ConsoleCommandOptions options) {
             if (options == null) { throw new ArgumentNullException(nameof(options)); }
             if (options.ScriptBlock == null) { throw new ArgumentException("ScriptBlock is required.", nameof(options)); }
-            AppCommand command = PSCommandActions.Create(options.Key, options.Label ?? options.Key, options.ScriptBlock.ToString(), options.ArgumentList, options.ImportModule);
+            AppCommand command = PSCommandActions.Create(options.Key, options.Label ?? options.Key, options.ScriptBlock.ToString(), options.ArgumentList, options.ImportModule, options.Location);
             command.ConfirmPrompt = options.ConfirmPrompt;
             command.ProgressDialog = options.ProgressDialog;
             if (!string.IsNullOrWhiteSpace(options.Shortcut)) { command.Shortcut = KeyChord.Parse(options.Shortcut!); }

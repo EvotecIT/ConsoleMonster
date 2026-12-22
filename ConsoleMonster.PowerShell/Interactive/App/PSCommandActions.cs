@@ -8,11 +8,11 @@ using ConsoleMonster.Interactive;
 namespace ConsoleMonster.PowerShell {
     /// <summary>Translates explicit PowerShell action definitions into isolated, cancellable core commands.</summary>
     internal static class PSCommandActions {
-        internal static AppCommand Create(string key, string label, string source, object[] arguments, string[] modules) {
+        internal static AppCommand Create(string key, string label, string source, object[] arguments, string[] modules, RunspaceLocation? location) {
             // Capture on the caller's runspace. Workers receive serialized values, never the caller's PSObject graph.
             string argumentData = PSSerializer.Serialize(arguments, 3);
             string[] imports = modules == null ? Array.Empty<string>() : (string[])modules.Clone();
-            PSCommandRunner runner = new PSCommandRunner(source, argumentData, imports);
+            PSCommandRunner runner = new PSCommandRunner(source, argumentData, imports, location);
             AppCommand command = new AppCommand(key, label, runner.InvokeAsync);
             command.CaptureRows = rows => {
                 List<object?> snapshots = new List<object?>();
@@ -22,7 +22,7 @@ namespace ConsoleMonster.PowerShell {
             return command;
         }
 
-        internal static IEnumerable<AppCommand> Collect(object[]? definitions) {
+        internal static IEnumerable<AppCommand> Collect(object[]? definitions, RunspaceLocation location) {
             if (definitions == null) { yield break; }
             foreach (object definition in definitions) {
                 object value = PSObject.AsPSObject(definition).BaseObject;
@@ -36,7 +36,7 @@ namespace ConsoleMonster.PowerShell {
                     keys.Sort(StringComparer.OrdinalIgnoreCase);
                     foreach (string key in keys) {
                         if (!(dictionary[key] is ScriptBlock script)) { throw new ArgumentException("Each action value must be a script block. Use New-ConsoleCommand for confirmation, arguments or modules."); }
-                        AppCommand shorthand = Create(key, key, script.ToString(), Array.Empty<object>(), Array.Empty<string>());
+                        AppCommand shorthand = Create(key, key, script.ToString(), Array.Empty<object>(), Array.Empty<string>(), location);
                         shorthand.ConfirmPrompt = key + " the selected rows?";
                         yield return shorthand;
                     }

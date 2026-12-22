@@ -11,15 +11,17 @@ namespace ConsoleMonster.PowerShell {
         private readonly string _source;
         private readonly string _arguments;
         private readonly string[] _modules;
+        private readonly RunspaceLocation? _location;
         private readonly CancellationToken _token;
         private readonly object _gate = new object();
         private System.Management.Automation.PowerShell? _pipeline;
 
-        internal PSCommandOperation(AppActionContext context, string source, string arguments, string[] modules, CancellationToken token) {
+        internal PSCommandOperation(AppActionContext context, string source, string arguments, string[] modules, RunspaceLocation? location, CancellationToken token) {
             _context = context;
             _source = source;
             _arguments = arguments;
             _modules = modules;
+            _location = location;
             _token = token;
         }
 
@@ -46,7 +48,7 @@ namespace ConsoleMonster.PowerShell {
                     string row = _context.Rows.Count == 0 ? PSSerializer.Serialize(null) : ((PSCommandActions.RowData)_context.Rows[index]!).Xml;
                     using (System.Management.Automation.PowerShell pipeline = System.Management.Automation.PowerShell.Create()) {
                         pipeline.Runspace = runspace;
-                        pipeline.AddScript(script);
+                        if (_location == null) { pipeline.AddScript(script); } else { _location.AddScript(pipeline, script); }
                         pipeline.AddArgument(row).AddArgument(_arguments);
                         using (PSDataCollection<PSObject> output = new PSDataCollection<PSObject>()) {
                             AttachStreams(pipeline, output);

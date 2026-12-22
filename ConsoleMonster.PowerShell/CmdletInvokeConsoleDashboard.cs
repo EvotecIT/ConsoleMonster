@@ -297,11 +297,12 @@ namespace ConsoleMonster.PowerShell {
 
         /// <inheritdoc />
         protected override void ProcessRecord() {
-            if (InputObject == null || _host == null) {
+            if (!Parallel.IsPresent) {
+                // Runs once without any input too; a null item from the pipeline still counts.
+                if (InputObject != null || MyInvocation.ExpectingInput) { _ignoredItems++; }
                 return;
             }
-            if (!Parallel.IsPresent) {
-                _ignoredItems++;
+            if (InputObject == null || _host == null) {
                 return;
             }
             object item = InputObject is PSObject ps ? ps.BaseObject : InputObject;

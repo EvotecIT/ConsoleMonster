@@ -221,9 +221,13 @@ Set-Location -LiteralPath '$folder'
     It 'warns when pipeline input arrives without -Parallel' {
         $text = Invoke-ConsoleChild -Script @'
 $d = New-ConsoleDashboard -Title 'Input' -Content { New-ConsoleLogRegion }
-$out = 1..3 | Invoke-ConsoleDashboard $d { 'ran' } -WarningVariable warnings -WarningAction SilentlyContinue
+$out = 1, $null, 3 | Invoke-ConsoleDashboard $d { 'ran' } -WarningVariable warnings -WarningAction SilentlyContinue
 "OUT=$out WARNINGS=$($warnings.Count) $($warnings[0])"
+$d = New-ConsoleDashboard -Title 'Input' -Content { New-ConsoleLogRegion }
+$null = Invoke-ConsoleDashboard $d { 'ran' } -WarningVariable none -WarningAction SilentlyContinue
+"NOINPUT=$($none.Count)"
 '@
+        $text | Should -Match 'NOINPUT=0'
         $text | Should -Match 'OUT=ran WARNINGS=1 3 input item\(s\) were ignored.*-Parallel'
     }
 

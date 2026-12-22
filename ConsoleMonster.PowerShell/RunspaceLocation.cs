@@ -13,6 +13,7 @@ namespace ConsoleMonster.PowerShell {
         private const string Script = @"param($ConsoleRunFolder, $ConsoleRunLocation, $ConsoleRunBody)
 & {
     param($path, $folder, $location)
+    $ErrorActionPreference = 'Stop'
     $null = $path.SetLocation('Microsoft.PowerShell.Core\FileSystem::' + $folder)
     $null = $path.SetLocation($folder)
     if ($location) { try { $null = $path.SetLocation($location) } catch { } }
