@@ -123,33 +123,41 @@ namespace ConsoleMonster.Tests.FileSystem {
         }
 
         [WindowsFact]
-        public void NamedStreams_ReplaceOnlyTheirOwnIncompleteCopies() {
+        public void NamedStreams_FinishOnlyTheirOwnUnchangedCopies() {
             using TempFolder temp = new TempFolder();
             string source = temp.File("source.txt"), target = temp.File("target.txt");
             File.WriteAllText(source + ":note", "complete");
             File.WriteAllText(target + ":note", "comp");
-            var partial = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            string? Copy(out bool failed) => NamedStreams.Copy(source, target, new byte[4], FileShare.Read, partial, out failed);
+            var own = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            string? Copy(out bool failed, FileShare share = FileShare.Read) {
+                using var sources = new OpenSources();
+                return NamedStreams.Copy(source, target, new byte[4], share, sources, own, out failed);
+            }
 
             Assert.Contains("note", Copy(out bool failed));
             Assert.False(failed);
             Assert.Equal("comp", File.ReadAllText(target + ":note"));
 
-            partial.Add(target + ":note");
+            File.Delete(target + ":note");
             using (var locked = new FileStream(source + ":note", FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite)) {
                 // The first read works and the next one fails, after the copy was started.
                 locked.Lock(4, 4);
-                Assert.Contains("note", NamedStreams.Copy(source, target, new byte[4], FileShare.ReadWrite, partial, out failed));
+                Assert.Contains("note", Copy(out failed, FileShare.ReadWrite));
                 Assert.True(failed);
             }
             Assert.False(File.Exists(target + ":note"));
-            Assert.Empty(partial);
+            Assert.Empty(own);
 
             File.WriteAllText(target + ":note", "comp");
-            partial.Add(target + ":note");
+            own.Add(target + ":note");
             Assert.Null(Copy(out failed));
             Assert.Equal("complete", File.ReadAllText(target + ":note"));
-            Assert.Empty(partial);
+
+            // Someone replaced the copy after the last attempt.
+            File.WriteAllText(target + ":note", "cost");
+            Assert.Contains("changed", Copy(out failed));
+            Assert.True(failed);
+            Assert.Equal("cost", File.ReadAllText(target + ":note"));
         }
 
         [WindowsFact]
@@ -173,6 +181,84 @@ namespace ConsoleMonster.Tests.FileSystem {
             Assert.Equal("only here", File.ReadAllText(target + ":unique"));
             Assert.Equal("target", File.ReadAllText(target + ":shared"));
             Assert.Contains("shared", Assert.Single(retried.Warnings));
+        }
+
+        [WindowsFact]
+        public async Task Move_MergingFoldersNeverDropsALateStreamChange() {
+            using TempFolder temp = new TempFolder();
+            string source = temp.Folder("src/sub"), target = temp.Folder("dst/sub");
+            string file = temp.File("src/sub/a.txt", "source");
+            temp.File("dst/sub/a.txt", "target");
+            File.WriteAllText(source + ":note", "first");
+            bool refused = false;
+            var options = new FileOperationOptions { ResolveConflict = (_, _) => {
+                try { File.WriteAllText(source + ":note", "second"); } catch (IOException) { refused = true; }
+                return Task.FromResult(FileConflictResolution.Overwrite);
+            } };
+            FileOperationResult failed;
+            using (new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read)) {
+                failed = await FileOperation.Move(new[] { source }, temp.Combine("dst"), options).RunAsync();
+            }
+            Assert.True(refused);
+            Assert.Equal(file, Assert.Single(failed.Errors).Source);
+
+            // Between the attempts the stream can change. Retry must not delete the only copy of that change.
+            File.WriteAllText(source + ":note", "second");
+            FileOperationResult retried = await failed.RetryFailed()!.RunAsync();
+            Assert.Contains("changed", Assert.Single(retried.Errors).Message);
+            Assert.Equal("second", File.ReadAllText(source + ":note"));
+
+            File.WriteAllText(source + ":note", "first and more");
+            retried = await retried.RetryFailed()!.RunAsync();
+            Assert.True(retried.Succeeded, string.Join("; ", retried.Errors));
+            Assert.False(Directory.Exists(source));
+            Assert.Equal("first and more", File.ReadAllText(target + ":note"));
+        }
+
+        [WindowsFact]
+        public async Task Move_AcrossVolumesNeverDropsALateWrite() {
+            using TempFolder temp = new TempFolder();
+            string elsewhere = Path.Combine(AppContext.BaseDirectory, "cm-volume-" + Guid.NewGuid().ToString("N"));
+            if (string.Equals(Path.GetPathRoot(elsewhere), Path.GetPathRoot(temp.Path), StringComparison.OrdinalIgnoreCase)) { return; }
+            Directory.CreateDirectory(elsewhere);
+            try {
+                for (int index = 0; index < 30; index++) {
+                    string source = temp.File(index + ".log", "start");
+                    long length = 5;
+                    using var stop = new CancellationTokenSource();
+                    Task writer = Task.Run(() => {
+                        while (!stop.IsCancellationRequested) {
+                            try {
+                                using var log = new FileStream(source, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+                                log.Seek(0, SeekOrigin.End);
+                                log.WriteByte(65);
+                                length++;
+                            } catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { }
+                            Thread.Yield();
+                        }
+                    });
+                    bool moved = false;
+                    for (int attempt = 0; !moved && attempt < 200; attempt++) {
+                        moved = (await FileOperation.Move(new[] { source }, elsewhere).RunAsync()).Succeeded;
+                    }
+                    stop.Cancel();
+                    await writer;
+                    Assert.Equal(length, new FileInfo(moved ? Path.Combine(elsewhere, index + ".log") : source).Length);
+                }
+            } finally { Directory.Delete(elsewhere, true); }
+        }
+
+        [WindowsFact]
+        public void FolderSync_KeepsADestinationThatIsBeingWritten() {
+            using TempFolder temp = new TempFolder();
+            temp.File("left/a.log", "new");
+            string target = temp.File("right/a.log", "old");
+            FolderSync.Change change = Assert.Single(FolderSync.Compare(temp.Combine("left"), temp.Combine("right"), CancellationToken.None));
+            using (new FileStream(target, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete)) {
+                Assert.Throws<IOException>(() => FolderSync.Apply(change, CancellationToken.None));
+            }
+            Assert.Equal("old", File.ReadAllText(target));
+            Assert.Single(Directory.GetFiles(temp.Combine("right")));
         }
 
         [WindowsFact]

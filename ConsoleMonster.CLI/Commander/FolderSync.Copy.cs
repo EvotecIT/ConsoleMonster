@@ -12,9 +12,9 @@ namespace ConsoleMonster.Apps.Commander {
 
         // Bind confirmation to content rather than length and timestamps. Copy through the
         // checked handle so a selected file can never turn into a recursive folder copy.
-        private static string HashFile(string path, ref long remaining, CancellationToken token, Stream? copy = null) {
+        private static string HashFile(string path, ref long remaining, CancellationToken token, Stream? copy = null, FileShare share = FileShare.ReadWrite | FileShare.Delete) {
             if (DiffCommand.IsDirectory(path)) { throw new IOException("Expected a file: " + path); }
-            using var input = RegularFile.Open(path);
+            using var input = RegularFile.Open(path, share: share);
             if (input.Length > remaining) { throw new InvalidDataException("Folder sync exceeds 64 MiB combined."); }
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             byte[] buffer = new byte[32768];
@@ -95,7 +95,8 @@ namespace ConsoleMonster.Apps.Commander {
                     staged = false;
                     return null;
                 }
-                if (HashFile(item.Target, ref remaining, token) != item.Before) { throw new IOException("Destination changed since comparison."); }
+                // An active writer would keep writing to the replaced file.
+                if (HashFile(item.Target, ref remaining, token, share: FileShare.Read | FileShare.Delete) != item.Before) { throw new IOException("Destination changed since comparison."); }
                 string backup = stage;
                 if (OperatingSystem.IsWindows()) {
                     backup = stage + ".old";

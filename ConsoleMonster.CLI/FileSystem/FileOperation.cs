@@ -28,8 +28,8 @@ namespace ConsoleMonster.FileSystem {
         private static readonly bool LegacyPaths = RuntimeInformation.FrameworkDescription.StartsWith(".NET Framework", StringComparison.Ordinal);
         private readonly Item[] _items;
         private readonly RetryPaths? _retry;
-        // Shared with the retries of this operation.
-        private HashSet<string> _partialStreams = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // Folder streams this operation wrote. Shared with its retries.
+        private HashSet<string> _ownStreams = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         private FileOperation(FileOperationKind kind, IEnumerable<Item> items, string? destination, FileOperationOptions? options, RetryPaths? retry = null) {
             Kind = kind;
@@ -128,7 +128,7 @@ namespace ConsoleMonster.FileSystem {
                 }
                 if (seen.Add((retry.Source, retry.Target))) { items.Add(retry); }
             }
-            return new FileOperation(Kind, items, Destination, Options, paths) { _partialStreams = _partialStreams };
+            return new FileOperation(Kind, items, Destination, Options, paths) { _ownStreams = _ownStreams };
         }
 
         private static FileOperation Transfer(FileOperationKind kind, IEnumerable<string> sources, string destination, FileOperationOptions? options) {
@@ -405,7 +405,9 @@ namespace ConsoleMonster.FileSystem {
                         Fail(source, target, error);
                         return Outcome.Failed;
                     }
-                    string? lost = NamedStreams.Copy(source, target, _buffer, SourceShare, _operation._partialStreams, out bool streamsFailed);
+                    using OpenSources sources = new OpenSources();
+                    string? lost = NamedStreams.Copy(source, target, _buffer, SourceShare, sources, _operation._ownStreams, out bool streamsFailed);
+                    if (!move) { sources.Dispose(); }
                     if (streamsFailed && move) {
                         if (created) { try { Directory.Delete(target, false); } catch (Exception error) when (IsFileError(error)) { } }
                         Fail(source, target, FileOperationErrorKind.Other, lost + " Nothing was moved.", null, untouched: true);
@@ -478,11 +480,11 @@ namespace ConsoleMonster.FileSystem {
                     if (link) {
                         CopyLink(source, target, overwrite, folder);
                     } else {
-                        await CopyFileAsync(source, target, overwrite).ConfigureAwait(false);
+                        using OpenSources sources = new OpenSources();
+                        await CopyFileAsync(source, target, overwrite, sources).ConfigureAwait(false);
+                        if (move) { DeleteFile(source); }
                     }
-                    if (move) {
-                        DeleteFile(source);
-                    }
+                    if (move && link) { DeleteFile(source); }
                     Done(0);
                     return Outcome.Done;
                 } catch (Exception error) when (IsFileError(error)) {
@@ -508,16 +510,17 @@ namespace ConsoleMonster.FileSystem {
             }
 
             // A copy may read a file that another program is still writing. A move deletes the source afterwards, so it
-            // waits until nobody can add to it.
+            // needs a source that nobody is writing to. Unix locks are advisory, so there it can only check the length.
             private FileShare SourceShare => Kind == FileOperationKind.Move ? FileShare.Read | FileShare.Delete : FileShare.ReadWrite | FileShare.Delete;
 
-            private async Task CopyFileAsync(string source, string target, bool overwrite) {
+            private async Task CopyFileAsync(string source, string target, bool overwrite, OpenSources sources) {
                 string folder = Path.GetDirectoryName(target) ?? string.Empty;
                 string partial = TemporaryName(folder);
                 bool created = false;
+                long copied = 0;
                 string? lost;
                 try {
-                    using (FileStream input = new FileStream(source, FileMode.Open, FileAccess.Read, SourceShare, _buffer.Length, true))
+                    FileStream input = sources.Open(source, SourceShare, _buffer.Length, true);
                     using (FileStream output = CreateStagingFile(partial)) {
                         created = true;
                         _currentBytes = input.Length;
@@ -525,7 +528,7 @@ namespace ConsoleMonster.FileSystem {
                         // The file in progress always finishes; cancellation is honoured between files.
                         // A copy ends at the length the file had when opened, so a growing log can't keep it running. A move
                         // reads to the end, because the source goes away. So do virtual Unix files, which report no length.
-                        long length = input.Length, copied = 0;
+                        long length = input.Length;
                         long left = Kind == FileOperationKind.Move || length == 0 && !Windows ? long.MaxValue : length;
                         int read;
                         while (left > 0 && (read = await input.ReadAsync(_buffer, 0, (int)Math.Min(_buffer.Length, left), CancellationToken.None).ConfigureAwait(false)) > 0) {
@@ -544,8 +547,7 @@ namespace ConsoleMonster.FileSystem {
                             File.SetUnixFileMode(output.SafeFileHandle, File.GetUnixFileMode(input.SafeFileHandle));
                         }
 #endif
-                        // The source stays open meanwhile, so a move can't miss a late write.
-                        lost = NamedStreams.Copy(source, partial, _buffer, SourceShare, _operation._partialStreams, out bool streamsFailed);
+                        lost = NamedStreams.Copy(source, partial, _buffer, SourceShare, sources, null, out bool streamsFailed);
                         if (streamsFailed && Kind == FileOperationKind.Move) { throw new IOException(lost + " The file was not moved."); }
                         // Unix locks are advisory, so a writer may have added more after the last read.
                         if (Kind == FileOperationKind.Move && input.Length > copied) { throw new IOException("The file is still being written. It was not moved."); }
