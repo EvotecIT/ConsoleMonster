@@ -3,25 +3,27 @@
   "producer": "windows",
   "complete": true,
   "scope": "produced-only",
-  "requestedSet": "benchmarks",
-  "filters": {},
+  "requestedSet": "live",
+  "filters": {
+    "SITEFRAMES_LIVE": "stress"
+  },
   "allSetsCompleted": false,
   "files": {
-    "benchmarks/benchmarks.windows.cast": {
+    "live/stress.windows.cast": {
       "platform": "windows",
       "category": "measurements",
       "comparison": {
         "class": "live-measured",
-        "reason": "Actual event-apply throughput, rendering rates and durations measured by the benchmark program.",
-        "minFrames": 2,
-        "maxFrames": 100,
-        "minDurationSeconds": 0.05,
-        "maxDurationSeconds": 10
+        "reason": "Actual throughput, render cost and sampled concurrent updates from 32 workers under load.",
+        "minFrames": 10,
+        "maxFrames": 10000,
+        "minDurationSeconds": 0.5,
+        "maxDurationSeconds": 180
       },
-      "sha256": "59f3ed74807c251bbfaa32ee421c9ad618a61c1df6099532be516044cbd60e54",
+      "sha256": "c45a3bf6ce11cf20870ef1b6c289d2fb1cff9cebc1708f140a899e2d39eab898",
       "screen": "dark",
-      "width": 110,
-      "height": 20
+      "width": 120,
+      "height": 40
     }
   }
 }

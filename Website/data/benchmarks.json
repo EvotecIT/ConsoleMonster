@@ -41,16 +41,16 @@
     }
   ],
   "stress": {
-    "line": "STRESS seconds=12.8 workers=32 posted=1000547 avgRate=78198/s peakRate=84841/s frames=193 fps=15.1 cpuOneCore=57.3% cpuMachine=14.3% captured=208 dropped=0 errors=0 runtime=.NET 8.0.34",
+    "line": "STRESS seconds=12.8 workers=32 posted=1019258 avgRate=79789/s peakRate=83839/s frames=192 fps=15.0 cpuOneCore=37.2% cpuMachine=1.2% captured=208 dropped=0 errors=0 runtime=.NET 10.0.16",
     "seconds": "12.8",
     "workers": "32",
-    "posted": "1000547",
-    "avgRate": "78198/s",
-    "peakRate": "84841/s",
-    "frames": "193",
-    "fps": "15.1",
-    "cpuOneCore": "57.3%",
-    "cpuMachine": "14.3%",
+    "posted": "1019258",
+    "avgRate": "79789/s",
+    "peakRate": "83839/s",
+    "frames": "192",
+    "fps": "15.0",
+    "cpuOneCore": "37.2%",
+    "cpuMachine": "1.2%",
     "captured": "208",
     "dropped": "0",
     "errors": "0",
@@ -58,15 +58,15 @@
     "facts": [
       {
         "label": "Updates posted in 12.8 s",
-        "value": "1,000,547"
+        "value": "1,019,258"
       },
       {
         "label": "Average update rate",
-        "value": "78,198/s"
+        "value": "79,789/s"
       },
       {
         "label": "Frames drawn",
-        "value": "193 (15.1 fps)"
+        "value": "192 (15.0 fps)"
       },
       {
         "label": "Dropped updates and errors",
@@ -74,7 +74,7 @@
       },
       {
         "label": "CPU, share of one core",
-        "value": "57.3%"
+        "value": "37.2%"
       }
     ]
   },
@@ -123,16 +123,16 @@
         }
       ],
       "stress": {
-        "line": "STRESS seconds=12.8 workers=32 posted=1000547 avgRate=78198/s peakRate=84841/s frames=193 fps=15.1 cpuOneCore=57.3% cpuMachine=14.3% captured=208 dropped=0 errors=0 runtime=.NET 8.0.34",
+        "line": "STRESS seconds=12.8 workers=32 posted=1019258 avgRate=79789/s peakRate=83839/s frames=192 fps=15.0 cpuOneCore=37.2% cpuMachine=1.2% captured=208 dropped=0 errors=0 runtime=.NET 10.0.16",
         "seconds": "12.8",
         "workers": "32",
-        "posted": "1000547",
-        "avgRate": "78198/s",
-        "peakRate": "84841/s",
-        "frames": "193",
-        "fps": "15.1",
-        "cpuOneCore": "57.3%",
-        "cpuMachine": "14.3%",
+        "posted": "1019258",
+        "avgRate": "79789/s",
+        "peakRate": "83839/s",
+        "frames": "192",
+        "fps": "15.0",
+        "cpuOneCore": "37.2%",
+        "cpuMachine": "1.2%",
         "captured": "208",
         "dropped": "0",
         "errors": "0",
@@ -140,15 +140,15 @@
         "facts": [
           {
             "label": "Updates posted in 12.8 s",
-            "value": "1,000,547"
+            "value": "1,019,258"
           },
           {
             "label": "Average update rate",
-            "value": "78,198/s"
+            "value": "79,789/s"
           },
           {
             "label": "Frames drawn",
-            "value": "193 (15.1 fps)"
+            "value": "192 (15.0 fps)"
           },
           {
             "label": "Dropped updates and errors",
@@ -156,7 +156,7 @@
           },
           {
             "label": "CPU, share of one core",
-            "value": "57.3%"
+            "value": "37.2%"
           }
         ]
       },
