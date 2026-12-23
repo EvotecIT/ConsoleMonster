@@ -51,8 +51,8 @@ namespace ConsoleMonster.Markdown {
             if (root == null) { throw new ArgumentNullException(nameof(root)); }
             using MarkdownDocument document = MarkdownDocument.Create();
             foreach (RecordedFrame frame in Recording.CaptureFrames(root, events, options)) {
-                document.H3(TimeSpan.FromMilliseconds(frame.Start).ToString("c", System.Globalization.CultureInfo.InvariantCulture));
-                document.Code("text", ConsoleExporter.ToText(frame.Frame).TrimEnd('\n'));
+                document.AddHeading(TimeSpan.FromMilliseconds(frame.Start).ToString("c", System.Globalization.CultureInfo.InvariantCulture), 3);
+                document.AddCode("text", ConsoleExporter.ToText(frame.Frame).TrimEnd('\n'));
             }
             return document.ToMarkdown().Replace("\r\n", "\n").TrimEnd('\n') + "\n";
         }

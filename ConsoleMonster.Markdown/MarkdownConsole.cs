@@ -7,6 +7,7 @@ using ConsoleMonster.Layout;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Text;
 using ConsoleMonster.Widgets;
+using OfficeIMO;
 using OfficeIMO.Markdown;
 
 namespace ConsoleMonster.Markdown {
@@ -144,7 +145,7 @@ namespace ConsoleMonster.Markdown {
             return view;
         }
 
-        private static void AddList(MarkdownView view, List<ListItem> items, int? start, MarkdownSource? source) =>
+        private static void AddList(MarkdownView view, IReadOnlyList<ListItem> items, int? start, MarkdownSource? source) =>
             view.List(items.Select(item => ConvertBlocks(item.ChildBlocks, source)).ToList(),
                 items.Select(item => item.IsTask ? item.Checked : (bool?)null).ToList(), start, !items.Any(item => item.ForceLoose));
 
@@ -178,9 +179,9 @@ namespace ConsoleMonster.Markdown {
             IEnumerable<IReadOnlyList<RichText>> rows = table.RowInlines.Select(row =>
                 (IReadOnlyList<RichText>)row.Select(MarkdownInlines.Read).ToArray());
             HorizontalAlignment?[] alignments = table.Alignments.Select(alignment => alignment switch {
-                MarkdownColumnAlignment.Left => (HorizontalAlignment?)HorizontalAlignment.Left,
-                MarkdownColumnAlignment.Center => HorizontalAlignment.Center,
-                MarkdownColumnAlignment.Right => HorizontalAlignment.Right,
+                OfficeAlignment.Left => (HorizontalAlignment?)HorizontalAlignment.Left,
+                OfficeAlignment.Center => HorizontalAlignment.Center,
+                OfficeAlignment.Right => HorizontalAlignment.Right,
                 _ => null
             }).ToArray();
             view.Table(headers, rows, alignments);
