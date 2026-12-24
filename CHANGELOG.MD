@@ -3,6 +3,9 @@
 #### Breaking changes
 - **[Supported runtimes](https://consolemonster.dev/docs/install/)**: ConsoleMonster now targets only runtimes that are still supported, so .NET 8, .NET 9 and PowerShell 7.0 to 7.5 are gone. The packages target net10.0 and net472, plus netstandard2.0 where they had it. The module needs Windows PowerShell 5.1 or PowerShell 7.6 or later, and says so when an older PowerShell 7 imports it. The `cmon` .NET tool and the app template need the .NET 10 SDK; the native `cmon` archives need no .NET. A .NET 8 or 9 app that updates gets the netstandard2.0 build, which has no trimming or AOT annotations and does not read `JsonElement` members; stay on 3.2.2 until the app moves to .NET 10.
 
+#### What's new
+- **[Metrics and traces in the hosting dashboard](https://consolemonster.dev/docs/hosting/)**: `AddConsoleDashboard(dashboard => dashboard.ShowTelemetry = true)` shows a .NET host's own `Meter` and `ActivitySource` data live, with no exporter or collector. Counters and gauges have trends, histograms show p50, p95 and p99, and recent activities are drawn as a waterfall with errors marked. Filter by meter, instrument and activity source. `Telemetry.PlainSummary` writes a plain summary at the end when there is no interactive terminal.
+
 #### Changed
 - `ConsoleMonster.Markdown` and the module use OfficeIMO.Markdown 4.0.1, so they load next to other packages that already moved to OfficeIMO 4.
 - Lines and keys typed or pasted while a prompt is closing now reach the next prompt on Linux and macOS. Prompts and apps there turn on bracketed paste, so a pasted text with several lines stays in one answer.

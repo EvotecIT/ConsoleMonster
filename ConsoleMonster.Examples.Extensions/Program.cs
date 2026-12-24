@@ -8,10 +8,10 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace ConsoleMonster.Examples.Extensions {
-    /// <summary>Examples for logging, hosting and command-line tools: <c>logging</c>, <c>serilog</c>, <c>nlog</c>, <c>hosting [seconds]</c>, <c>cli [--servers N]</c> or <c>topology [--live [seconds]]</c>.</summary>
+    /// <summary>Examples for logging, hosting and command-line tools: <c>logging</c>, <c>serilog</c>, <c>nlog</c>, <c>hosting [seconds]</c>, <c>telemetry [seconds] [--summary]</c>, <c>cli [--servers N]</c> or <c>topology [--live [seconds]]</c>.</summary>
     public static class Program {
         /// <summary>Runs an example.</summary>
-        /// <param name="args"><c>logging</c>, <c>serilog</c>, <c>nlog</c>, <c>hosting [seconds]</c>, <c>cli [--servers N]</c> or <c>topology [--live [seconds]]</c>.</param>
+        /// <param name="args"><c>logging</c>, <c>serilog</c>, <c>nlog</c>, <c>hosting [seconds]</c>, <c>telemetry [seconds] [--summary]</c>, <c>cli [--servers N]</c> or <c>topology [--live [seconds]]</c>.</param>
         /// <returns>The exit code.</returns>
         public static async Task<int> Main(string[] args) {
             string name = args.Length > 0 ? args[0].ToLowerInvariant() : "logging";
@@ -31,6 +31,10 @@ namespace ConsoleMonster.Examples.Extensions {
                     int seconds = args.Length > 1 && int.TryParse(args[1], out int value) ? value : 12;
                     await HostingAsync(seconds).ConfigureAwait(false);
                     return 0;
+                case "telemetry":
+                    int length = args.Length > 1 && int.TryParse(args[1], out int given) ? given : 20;
+                    await TelemetryExample.RunAsync(length, Array.IndexOf(args, "--summary") >= 0).ConfigureAwait(false);
+                    return 0;
                 case "topology":
                     string[] topologyArgs = new string[Math.Max(0, args.Length - 1)];
                     Array.Copy(args, 1, topologyArgs, 0, topologyArgs.Length);
@@ -40,7 +44,7 @@ namespace ConsoleMonster.Examples.Extensions {
                     Array.Copy(args, 1, rest, 0, rest.Length);
                     return CommandLineExample.Run(rest);
                 default:
-                    Console.Error.WriteLine("Use: logging | serilog | nlog | hosting [seconds] | cli [--servers N] | topology [--live [seconds]]");
+                    Console.Error.WriteLine("Use: logging | serilog | nlog | hosting [seconds] | telemetry [seconds] [--summary] | cli [--servers N] | topology [--live [seconds]]");
                     return 1;
             }
         }
