@@ -12,7 +12,27 @@ summary: "The view and summary line each everyday command gets, the features you
 
 `Enable-ConsoleFormatting` gives everyday commands a ConsoleMonster view when their output reaches the console. This page lists what each command shows, the features behind the switch and what stays as PowerShell writes it. To turn it on and keep it on, follow [Everyday PowerShell output](/guides/everyday-powershell/).
 
-{{< cm-frame ids="everyday-commands-ps5,everyday-commands-ps7" caption="Formatted at a Windows PowerShell 5.1 and PowerShell 7 prompt with invented inventory records. Switch the site theme to see the light or dark run." >}}
+## Before and after
+
+The same command before and after `Enable-ConsoleFormatting`, at a PowerShell 7 prompt.
+
+**JSON records** become a table with nested values in words.
+
+{{< cm-frame ids="everyday-json-before,everyday-json-after" script="false" >}}
+
+**Groups** get a bar against the largest one.
+
+{{< cm-frame ids="everyday-group-before,everyday-group-after" script="false" >}}
+
+**Comparisons** start with the counts and show each side in its own column.
+
+{{< cm-frame ids="everyday-compare-before,everyday-compare-after" script="false" >}}
+
+**Durations** read as a duration, with the exact value beside it.
+
+{{< cm-frame ids="everyday-timespan-before,everyday-timespan-after" script="false" >}}
+
+{{< cm-frame ids="everyday-before-after" fold="The whole session and its code" >}}
 
 ## What changes and what stays
 
@@ -53,7 +73,9 @@ A line under the view sums it up. Small results get no line, and only the consol
 | `Get-History` | Commands, failures, the time they took and the slowest. |
 | Certificates, `Select-String`, `Get-Job` | Expired and expiring certificates; matches and files; jobs by state. |
 
-{{< cm-frame ids="everyday-summaries" script="true" >}}
+{{< cm-frame ids="everyday-files" script="false" >}}
+
+{{< cm-frame ids="everyday-summaries" script="true" fold="More summary lines and their code" >}}
 
 ## File names
 
@@ -100,6 +122,8 @@ Omitted items show a `+N more` hint. CSV keeps its header order and original str
 
 `Select-String -Raw` and `-Quiet` keep their native strings and booleans.
 
+{{< cm-frame ids="everyday-commands-ps5,everyday-commands-ps7" fold="These views at a Windows PowerShell 5.1 and a PowerShell 7 prompt" caption="Invented inventory records. Switch the site theme to see the light or dark run." >}}
+
 ## Windows inventory and network
 
 | Command | Shows |
@@ -123,7 +147,9 @@ Omitted items show a `+N more` hint. CSV keeps its header order and original str
 
 Unless marked, these are Windows commands. No view sends network requests or loads a module: the command you run supplies the objects.
 
-{{< cm-frame ids="everyday-admin" script="true" >}}
+{{< cm-frame ids="everyday-drives" script="false" >}}
+
+{{< cm-frame ids="everyday-admin" script="true" fold="More inventory and network views and their code" >}}
 
 ## Registry and secrets
 
@@ -131,19 +157,21 @@ Registry output reads like regedit: each key under its parent with its subkey an
 
 Values that look like secrets are masked as `•••••• (masked, 24 chars)` in registry views, `Get-ChildItem Env:` and JSON, REST and CSV records: by name (`PASSWORD`, `SECRET`, `TOKEN`, `API_KEY`, `CONNECTIONSTRING`, `CREDENTIAL` and more) or by shape (JWTs, PEM private keys, well-known token prefixes, passwords in connection strings and URLs, long hex and base64 blobs). Names that only describe a secret (`PasswordLastSet`, `PasswordPolicy`) and file digests such as SHA-256 stay readable. Masking is display-only: the objects, variables, exports and redirected output keep their values. `$ConsoleMaskSecrets = $false` turns it off for the session, `Set-ConsoleSetting -Name Secrets -Value Shown -Save` everywhere, and an explicit `Format-*` command always shows the values.
 
-{{< cm-frame ids="everyday-registry" script="true" >}}
+{{< cm-frame ids="everyday-registry-key" script="false" >}}
+
+{{< cm-frame ids="everyday-registry" script="true" fold="More registry views and their code" >}}
 
 ## Compare-Object
 
 `Compare-Object` results show the counts, then each item marked `-` when only the reference set has it, `+` when only the difference set has it and `=` for both (`-IncludeEqual`). With `-Property`, the first property names the item. The objects still carry `SideIndicator`, so filters and files work as before. [`Compare-ConsoleObject`](/docs/object-drift/) matches by key and lists changed properties.
 
-{{< cm-frame ids="compare-object-ps5,compare-object-ps7" script="true" >}}
+{{< cm-frame ids="compare-object-ps5,compare-object-ps7" script="true" fold="Compare-Object in Windows PowerShell 5.1 and PowerShell 7" >}}
 
 ## Messages and the command-line editor
 
 `Streams` gives warning, verbose and debug messages the theme's colours on Windows PowerShell 5.1 and PowerShell 7; their prefixes, preferences and redirection stay PowerShell's. `ReadLine` colours the PSReadLine editor, including selection and inline predictions; editing mode, key bindings and prediction source stay yours. Re-run `Enable-ConsoleFormatting` after `Set-ConsoleTheme` to apply a new theme.
 
-{{< cm-frame ids="streams-ps5,streams-ps7" caption="Before and after `-Include Streams`; the light-theme runs show when the site is light." >}}
+{{< cm-frame ids="streams-ps5,streams-ps7" fold="Messages before and after, in both hosts" caption="Before and after `-Include Streams`; the light-theme runs show when the site is light." >}}
 
 ## Out-GridView without a desktop
 
