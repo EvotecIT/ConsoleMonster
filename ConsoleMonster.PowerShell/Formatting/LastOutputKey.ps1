@@ -1,4 +1,4 @@
-param([string] $Action, [string] $Chord, $Key)
+param([string] $Action, [string] $Chord, $Key, [string] $Next)
 # Get-Module only inspects loaded modules. Command lookup by name could autoload PSReadLine.
 $editor = Microsoft.PowerShell.Core\Get-Module -Name PSReadLine | Microsoft.PowerShell.Utility\Select-Object -First 1
 $get = if ($editor) { $editor.ExportedCmdlets['Get-PSReadLineKeyHandler'] }
@@ -21,7 +21,9 @@ $bound = @(& $get -Bound | Microsoft.PowerShell.Core\Where-Object {
     })
 $others = @($bound | Microsoft.PowerShell.Core\Where-Object { $_.Function -ne $name })
 if ($Action -eq 'Test') { return $(if ($bound.Count -gt 0 -and $others.Count -eq 0) { 'Active' }) }
-if ($Action -eq 'Remove') {
+# The next key may be the same one spelled another way (f9, F9); Alt+g and Alt+G are different keys.
+if ($Action -eq 'Release' -and $wanted[0].Equals($converter::Convert($Next)[0])) { return 'Kept' }
+if ($Action -in 'Remove', 'Release') {
     if ($bound.Count -gt 0 -and $others.Count -eq 0) { & $remove -Chord $Chord }
     return 'Removed'
 }

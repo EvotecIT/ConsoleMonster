@@ -125,6 +125,8 @@ namespace ConsoleMonster.PowerShell {
         private static bool IsData(object? value, int depth) {
             object? raw = Unwrap(value);
             if (raw == null || ValueShaper.IsScalar(raw)) { return true; }
+            // A type with a registered view or shaper is shown through it, not field by field.
+            if (value is PSObject typed && ConsoleFormatting.Find(typed) is ConsoleViewRegistration view && !view.IsBuiltIn) { return false; }
             if (IsRecord(value)) {
                 return depth > ExpansionDepth || ReadRecord(value!).Fields.All(field => IsData(field.Value, depth + 1));
             }

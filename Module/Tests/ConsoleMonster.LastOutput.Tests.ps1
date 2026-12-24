@@ -138,23 +138,23 @@ Write-Host "ALIVE=`$(`$held.IsAlive)"
             $text | Should -Match 'ALIVE=False'
         }
 
-        It 'adds nothing to a transcript' {
+        It 'keeps the originals of a transcribed command and adds nothing to the transcript' {
             $body = @'
 $rows = [pscustomobject]@{ Name = 'one'; Value = 1 }, [pscustomobject]@{ Name = 'two'; Value = 2 }
 Start-Transcript -LiteralPath '__PATH__' | Out-Null
-$rows
+'before'
 $rows | Format-Table Name
 Stop-Transcript | Out-Null
 '@
             $plain = Join-Path $TestDrive 'plain.txt'
             $kept = Join-Path $TestDrive 'kept.txt'
             $null = Invoke-Submission ("Enable-ConsoleFormatting -Exclude LastOutput`n" + $body.Replace('__PATH__', $plain))
-            $text = Invoke-Submission ("Enable-ConsoleFormatting`n" + $body.Replace('__PATH__', $kept) + "`nWrite-Host `"KEPT=`$(@(Get-ConsoleLastOutput).Count)`"")
+            $text = Invoke-Submission ("Enable-ConsoleFormatting`n" + $body.Replace('__PATH__', $kept) + "`n`$last = @(Get-ConsoleLastOutput)`nWrite-Host `"KEPT=`$(`$last.Count):`$([object]::ReferenceEquals(`$last[0], `$rows[0]))`"")
             # Everything between the header and footer, which carry times and process ids.
             $bodies = foreach ($path in $plain, $kept) { ([IO.File]::ReadAllText($path) -split '\*{10,}')[2].Trim() }
             $bodies[0] | Should -Match 'two'
             $bodies[1] | Should -BeExactly $bodies[0]
-            $text | Should -Match 'KEPT=2'
+            $text | Should -Match 'KEPT=2:True'
         }
 
         It 'opens the last output from a key and returns to the line being typed' {
@@ -229,6 +229,10 @@ Enable-ConsoleFormatting -LastOutputKey F9
 "BOUND=$(Get-Handler F9) STATE=$((Get-ConsoleFormatting).LastOutputKey)"
 Enable-ConsoleFormatting -LastOutputKey F12
 "MOVED=$(Get-Handler F9)/$(Get-Handler F12)"
+Enable-ConsoleFormatting -LastOutputKey Alt+g -WarningAction SilentlyContinue
+"REFUSED=$(Get-Handler F12) STATE=$((Get-ConsoleFormatting).LastOutputKey)"
+Enable-ConsoleFormatting -LastOutputKey f12
+"SAME=$(Get-Handler F12)"
 Remove-Module ConsoleMonster
 "REMOVED=$(Get-Handler F12)."
 '@
@@ -236,6 +240,8 @@ Remove-Module ConsoleMonster
         $text | Should -Match "PLAIN=LastOutputKey 'g' was not bound"
         $text | Should -Match 'BOUND=ConsoleMonsterLastOutput STATE=F9'
         $text | Should -Match 'MOVED=/ConsoleMonsterLastOutput'
+        $text | Should -Match 'REFUSED=ConsoleMonsterLastOutput STATE=F12'
+        $text | Should -Match 'SAME=ConsoleMonsterLastOutput'
         $text | Should -Match 'REMOVED=\.'
 
         $text = Invoke-Child @'

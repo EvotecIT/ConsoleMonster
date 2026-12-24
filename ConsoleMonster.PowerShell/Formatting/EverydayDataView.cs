@@ -40,8 +40,6 @@ namespace ConsoleMonster.PowerShell {
                 foreach (KeyValuePair<string, object?> field in ReadRecord(item).Fields) {
                     if (!IsNested(field.Value)) { continue; }
                     if (!IsNestedData(field.Value)) { return false; }
-                    // A type with its own view or shaper keeps it in the ordinary table.
-                    if (field.Value is PSObject child && ConsoleFormatting.Find(child) is ConsoleViewRegistration view && !view.IsBuiltIn) { return false; }
                     // A list of plain values is one cell in every table.
                     nested |= IsRecord(field.Value) || (Unwrap(field.Value) is IList list && list.Cast<object?>().Take(InlineItemLimit).Any(IsNested));
                     recordArrays |= IsRecordArray(field.Value);

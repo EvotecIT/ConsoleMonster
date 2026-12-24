@@ -6,8 +6,11 @@ begin {
     $cmPipeline = $null
     $cmExplicitInput = $PSBoundParameters.ContainsKey('InputObject')
     $cmAdapter = [System.Management.Automation.CmdletInfo]::new('Out-ConsoleFormatCommand', (Get-Command Show-Console).ImplementingType.Assembly.GetType('ConsoleMonster.PowerShell.CmdletOutConsoleFormatCommand'))
-    if (((Get-Command Show-Console).ImplementingType.Assembly.GetType('ConsoleMonster.PowerShell.FormatCommandRouter'))::IsDirectHost($PSCmdlet)) {
+    $cmRouter = (Get-Command Show-Console).ImplementingType.Assembly.GetType('ConsoleMonster.PowerShell.FormatCommandRouter')
+    if ($cmRouter::FeedsHost($PSCmdlet)) {
         $cmLastOutput = [Activator]::CreateInstance((Get-Command Show-Console).ImplementingType.Assembly.GetType('ConsoleMonster.PowerShell.FormattedOutput', $true))
+    }
+    if ($cmRouter::IsDirectHost($PSCmdlet)) {
         if ('__COMMAND__' -ne 'Format-Wide') {
             $cmCaptureType = (Get-Command Show-Console).ImplementingType.Assembly.GetType('ConsoleMonster.PowerShell.NativeFormatCapture', $true)
             $cmCapture = [Activator]::CreateInstance($cmCaptureType, [object[]] @($PSCmdlet, '__COMMAND__'.Substring(7), $PSBoundParameters))

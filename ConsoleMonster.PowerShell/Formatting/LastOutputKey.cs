@@ -14,11 +14,11 @@ namespace ConsoleMonster.PowerShell {
         internal string? Active() => Chord != null && Run("Test", Chord) == "Active" ? Chord : null;
 
         internal void Bind(PSCmdlet cmdlet, string chord) {
-            // Alt+g and Alt+G are different keys.
-            if (Chord != null && !string.Equals(Chord, chord, StringComparison.Ordinal)) { Remove(); }
+            // The key in use is released only once the new one is bound.
             string result = Run("Bind", chord);
             switch (result) {
                 case "Bound":
+                    if (Chord != null) { Run("Release", Chord, chord); }
                     Chord = chord;
                     break;
                 case "Missing":
@@ -53,8 +53,8 @@ namespace ConsoleMonster.PowerShell {
                 : "Last output";
         }
 
-        private string Run(string action, string chord) {
-            Collection<PSObject> output = ScriptBlock.Create(Script).Invoke(action, chord, this);
+        private string Run(string action, string chord, string? next = null) {
+            Collection<PSObject> output = ScriptBlock.Create(Script).Invoke(action, chord, this, next);
             return output.Count == 0 ? string.Empty : Convert.ToString(output[output.Count - 1].BaseObject, CultureInfo.InvariantCulture) ?? string.Empty;
         }
     }
