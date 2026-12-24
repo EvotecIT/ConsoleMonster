@@ -44,13 +44,13 @@ Get-ConsoleLastOutput | Show-ConsoleGrid -OutputMode None
 Get-ConsoleLastOutput | Show-ConsoleObject
 ```
 
-`Get-ConsoleLastOutput` returns the original objects, not text or copies, so a disposed or changed object comes back in its current state. Objects styled by `Format-Table`, `Format-List` and `Format-Wide` come back as they were before formatting. The commands above display objects too, so what they show becomes the new last output; keep the original in a variable to use it more than once.
+`Get-ConsoleLastOutput` returns the original objects, not text or copies, so a disposed or changed object comes back in its current state. Objects styled by `Format-Table`, `Format-List` and `Format-Wide` come back as they were before formatting. The first command above displays objects at the prompt too, so those five become the new last output; keep the originals in a variable to use them more than once. Commands that draw a view themselves, such as `Show-ConsoleTable` and `Show-ConsoleGrid -OutputMode None`, leave the last output as it is.
 
 | Question | Answer |
 | --- | --- |
 | What is kept? | Objects shown at a local console prompt. Errors, warnings, assigned, redirected or captured output, and text that native programs write to the terminal are not kept. |
 | How many? | The first 1000 objects. The rest are counted, and a warning says how many are missing. `-LastOutputLimit` changes the limit. |
-| For how long? | Until another command displays an object. A command that displays nothing leaves them in place. `Disable-ConsoleFormatting`, removing the module and closing the session release them. |
+| For how long? | Until another command sends an object to the prompt. A command that displays nothing, or only draws a view, leaves them in place. A command stopped with Ctrl+C keeps what it had sent, also when it was not drawn yet. `Disable-ConsoleFormatting`, removing the module and closing the session release them. |
 | How do I turn it off? | `Enable-ConsoleFormatting -Exclude LastOutput`. Nothing is kept when Output is off either. |
 
 A PSReadLine key can open the last output in the grid and then return to the line you were typing. No key is bound unless you choose one:

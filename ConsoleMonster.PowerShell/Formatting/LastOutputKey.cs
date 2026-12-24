@@ -8,11 +8,14 @@ namespace ConsoleMonster.PowerShell {
     internal sealed class LastOutputKey {
         private static readonly string Script = PSScriptResources.Read("Formatting.LastOutputKey.ps1");
 
-        /// <summary>The key this session bound, or null.</summary>
-        internal string? Chord { get; private set; }
+        private string? Chord { get; set; }
+
+        /// <summary>The key that opens the last output, or null when none was bound or it was bound to something else since.</summary>
+        internal string? Active() => Chord != null && Run("Test", Chord) == "Active" ? Chord : null;
 
         internal void Bind(PSCmdlet cmdlet, string chord) {
-            if (Chord != null && !string.Equals(Chord, chord, StringComparison.OrdinalIgnoreCase)) { Remove(); }
+            // Alt+g and Alt+G are different keys.
+            if (Chord != null && !string.Equals(Chord, chord, StringComparison.Ordinal)) { Remove(); }
             string result = Run("Bind", chord);
             switch (result) {
                 case "Bound":

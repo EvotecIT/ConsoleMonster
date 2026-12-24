@@ -627,7 +627,7 @@ namespace ConsoleMonster.PowerShell {
                     continue;
                 }
                 object? prepared = ValueShaper.Prepare(value, shape);
-                if (nested != null && prepared != null && column.Presenter == null && NeedsNesting(prepared, shape) && nested.TryAdd(label, value)) {
+                if (nested != null && prepared != null && column.Presenter == null && NeedsNesting(prepared, shape) && nested.TryAdd(label, prepared)) {
                     continue;
                 }
                 if (summarizeNested && prepared != null && column.Presenter == null && NeedsNesting(prepared, shape)) {

@@ -22,7 +22,10 @@ begin {
     }
 }
 process {
-    if ($null -ne $cmLastOutput) { $cmLastOutput.Add($(if ($cmExplicitInput) { $PSBoundParameters['InputObject'] } else { $_ })) }
+    if ($null -ne $cmLastOutput) {
+        # Passed directly: $(if ...) would unroll a list into a new array.
+        if ($cmExplicitInput) { $cmLastOutput.Add($PSBoundParameters['InputObject']) } else { $cmLastOutput.Add($_) }
+    }
     if ($null -ne $cmCapture) {
         $cmSource = if ($cmExplicitInput) { $PSBoundParameters['InputObject'] } else { $_ }
         if ($null -eq $cmPipeline) {

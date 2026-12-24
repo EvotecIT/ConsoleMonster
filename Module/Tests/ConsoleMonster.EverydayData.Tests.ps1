@@ -152,6 +152,31 @@ Describe 'Everyday structured data and discovery views' {
         $xml.root.auth.password.'#cdata-section' | Should -BeExactly 'hunter2'
     }
 
+    It 'masks a token split by <Split> in an XML element' -ForEach @(
+        @{ Split = 'a comment'; Text = '{0}<!-- c -->{1}' }
+        @{ Split = 'a CDATA section'; Text = '{0}<![CDATA[{1}]]>' }
+        @{ Split = 'a child element'; Text = '{0}<br/>{1}' }
+    ) {
+        $start, $end = 'ghp_a1B2c3D4', 'e5F6g7H8i9J0k1L2m3N4o5P6'
+        foreach ($attribute in '', ' x="1"') {
+            $element = ([xml]"<root><value$attribute>$($Text -f $start, $end)</value></root>").root
+            foreach ($shown in ($element | ConvertTo-TestEverydayText), ($element | ConvertTo-TestEverydayText -ShowConsole)) {
+                $shown | Should -Match 'masked'
+                $shown | Should -Not -Match 'a1B2|e5F6'
+            }
+        }
+    }
+
+    It 'shows a nested object through its registered shaper for <Count> record(s)' -ForEach @(@{ Count = 1 }, @{ Count = 2 }) {
+        $records = 1..$Count | ForEach-Object { [pscustomobject]@{ Name = "row$_"; Child = [pscustomobject]@{ PSTypeName = 'Test.Shaped'; Original = 'unshaped' } } }
+        try {
+            Register-ConsoleView -TypeName Test.Shaped -Shaper { [ordered]@{ Label = 'replacement' } }
+            $text = $records | ConvertTo-TestEverydayText -ShowConsole
+            $text | Should -Match 'replacement'
+            $text | Should -Not -Match 'unshaped'
+        } finally { Unregister-ConsoleView -TypeName Test.Shaped }
+    }
+
     It 'shows the requested title above <Shape>' -ForEach @(
         @{ Shape = 'an XML element'; Value = { ([xml]'<root><value>1</value></root>').root }; Expected = '^Configuration\s+root\s+value\s+1$' }
         @{ Shape = 'an XML document'; Value = { [xml]'<root><value>1</value></root>' }; Expected = '^Configuration\s+root\s+value=1$' }

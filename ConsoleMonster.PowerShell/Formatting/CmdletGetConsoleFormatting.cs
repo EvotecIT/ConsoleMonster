@@ -33,7 +33,7 @@ namespace ConsoleMonster.PowerShell {
             result.Properties.Add(new PSNoteProperty("BuiltIn", state.TakeOverBuiltIns));
             bool keepsOutput = (state.Features & ConsoleFormattingFeature.LastOutput) != 0;
             result.Properties.Add(new PSNoteProperty("LastOutputLimit", keepsOutput ? state.LastOutput.Limit : 0));
-            result.Properties.Add(new PSNoteProperty("LastOutputKey", state.LastOutputKey.Chord));
+            result.Properties.Add(new PSNoteProperty("LastOutputKey", state.LastOutputKey.Active()));
             WriteObject(result);
         }
     }

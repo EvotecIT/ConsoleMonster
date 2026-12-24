@@ -79,6 +79,32 @@ Write-Host "TYPES=`$(`$last.ForEach({ `$_.GetType().FullName }) -join ',')"
             $text | Should -Match 'TYPES=System.Version\s'
         }
 
+        It 'keeps a list passed to Format-Wide as that list' {
+            $text = Invoke-Submission @'
+Enable-ConsoleFormatting
+$list = [Collections.Generic.List[int]] (1, 2)
+Format-Wide -InputObject $list
+$last = @(Get-ConsoleLastOutput)
+Write-Host "LIST=$($last.Count):$([object]::ReferenceEquals($last[0], $list))"
+'@
+            $text | Should -Match 'LIST=1:True'
+        }
+
+        It 'releases the objects of a failed command without the shared display broker' {
+            $text = Invoke-Submission @'
+$env:CONSOLEMONSTER_DEFAULT_VIEWS = '0'
+Enable-ConsoleFormatting
+& { $made = [Text.StringBuilder]::new('held'); $global:held = [WeakReference]::new($made); $made; throw 'stopped' }
+$null = 1; [GC]::Collect(); [GC]::WaitForPendingFinalizers(); [GC]::Collect()
+Write-Host "BEFORE=$($held.IsAlive)"
+'next'
+$null = 1; [GC]::Collect(); [GC]::WaitForPendingFinalizers(); [GC]::Collect()
+Write-Host "AFTER=$($held.IsAlive):$(Get-ConsoleLastOutput)"
+'@
+            $text | Should -Match 'BEFORE=True'
+            $text | Should -Match 'AFTER=False:next'
+        }
+
         It 'releases the objects when <Reason>' -ForEach @(
             @{ Reason = 'another command displays output'; Command = "'next'" }
             @{ Reason = 'formatting is disabled'; Command = 'Disable-ConsoleFormatting' }
@@ -216,10 +242,34 @@ Remove-Module ConsoleMonster
 Import-Module PSReadLine
 Enable-ConsoleFormatting -LastOutputKey F9
 Set-PSReadLineKeyHandler -Chord F9 -BriefDescription Mine -ScriptBlock { }
+"TAKEN=$((Get-ConsoleFormatting).LastOutputKey)."
 Disable-ConsoleFormatting
 "AFTER=$((Get-PSReadLineKeyHandler -Bound | Where-Object Key -eq F9).Function)"
 '@
+        $text | Should -Match 'TAKEN=\.'
         $text | Should -Match 'AFTER=Mine'
+    }
+
+    It 'releases a key that differs from the next one only by Shift' {
+        $text = Invoke-Child @'
+Import-Module PSReadLine
+Enable-ConsoleFormatting -LastOutputKey Alt+j
+Enable-ConsoleFormatting -LastOutputKey Alt+J
+"MOVED=$((Get-ConsoleFormatting).LastOutputKey)"
+Disable-ConsoleFormatting
+"LEFT=$(@(Get-PSReadLineKeyHandler -Bound | Where-Object Function -eq ConsoleMonsterLastOutput).Count)"
+'@
+        $text | Should -MatchExactly 'MOVED=Alt\+J'
+        $text | Should -Match 'LEFT=0'
+    }
+
+    It 'lets an exclusion win over including the feature' {
+        $text = Invoke-Child @'
+Enable-ConsoleFormatting -Include LastOutput -Exclude LastOutput
+"FEATURES=$((Get-ConsoleFormatting).Features -join ',')"
+'@
+        $text | Should -Match 'FEATURES=.*Output'
+        $text | Should -Not -Match 'LastOutput'
     }
 
     It 'records the choices in the profile lines and refuses them without the feature' {

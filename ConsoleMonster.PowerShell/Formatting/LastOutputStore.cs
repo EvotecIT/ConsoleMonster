@@ -45,8 +45,11 @@ namespace ConsoleMonster.PowerShell {
         /// <summary>Observes the host's own output of one submitted command; null when there is nothing to keep for it.</summary>
         internal static IDefaultDisplayNativeSink? Observe(PSCmdlet sink, bool topLevel) {
             if (!topLevel || (ConsoleFormatting.Features & ConsoleFormattingFeature.LastOutput) == 0 || !ConsoleFormatting.Displayed(sink)) { return null; }
-            return new Capture(FormattingSessionState.Current.LastOutput);
+            return new Capture(FormattingSessionState.Current.LastOutput, PromptLevel(sink));
         }
+
+        private static int PromptLevel(PSCmdlet sink) =>
+            LanguagePrimitives.TryConvertTo(sink.SessionState.PSVariable.GetValue("NestedPromptLevel"), out int level) ? level : 0;
 
         internal void AddFormatted(PSObject value) => _current?.Process(value);
 
@@ -65,10 +68,14 @@ namespace ConsoleMonster.PowerShell {
 
         private sealed class Capture : IDefaultDisplayNativeSink {
             private readonly LastOutputStore _store;
+            private readonly int _level;
             private Output? _output;
             private bool _stopped;
 
-            internal Capture(LastOutputStore store) { _store = store; }
+            internal Capture(LastOutputStore store, int level) {
+                _store = store;
+                _level = level;
+            }
 
             // A nested prompt submits commands while the outer one is still running. Each keeps its own output, and the one
             // that displayed something last is the last output.
@@ -80,7 +87,10 @@ namespace ConsoleMonster.PowerShell {
             }
 
             public void Begin() {
+                // A prompt runs one command at a time, so an earlier capture of this level is over: a command that fails
+                // upstream may never end its own, and keeping the link would keep its objects.
                 Outer = _store._current;
+                while (Outer != null && Outer._level >= _level) { Outer = Outer.Outer; }
                 _store._current = this;
             }
 

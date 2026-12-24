@@ -54,7 +54,7 @@ namespace ConsoleMonster.PowerShell {
                 throw new ArgumentException("ErrorLayout requires the Errors feature.");
             }
             if (options.LastOutputLimit < 1) { throw new ArgumentException("LastOutputLimit must be at least 1. Use Exclude LastOutput to keep nothing.", nameof(options)); }
-            if ((options.LastOutputLimit != null || options.LastOutputKey != null || (Combine(options.Include) & ConsoleFormattingFeature.LastOutput) != 0)
+            if ((options.LastOutputLimit != null || options.LastOutputKey != null || (Combine(options.Include) & ~Combine(options.Exclude) & ConsoleFormattingFeature.LastOutput) != 0)
                 && (wanted & ConsoleFormattingFeature.LastOutput) == 0) {
                 throw new ArgumentException("LastOutput, LastOutputLimit and LastOutputKey require the Output and LastOutput features.");
             }

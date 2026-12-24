@@ -71,10 +71,12 @@ namespace ConsoleMonster.PowerShell {
             OrderedDictionary fields = new OrderedDictionary(StringComparer.OrdinalIgnoreCase);
             IEnumerable<XmlNode> nodes = node.ChildNodes.Cast<XmlNode>().Where(child => !(child is XmlWhitespace) && !(child is XmlSignificantWhitespace));
             if (node.Attributes != null) { nodes = node.Attributes.Cast<XmlNode>().Concat(nodes); }
-            foreach (IGrouping<string, XmlNode> named in nodes.GroupBy(child => child.LocalName, StringComparer.OrdinalIgnoreCase)) {
+            // An element's text is one value however it is written: a secret split by a comment, a child element or CDATA is still that secret.
+            bool text = node.ChildNodes.Cast<XmlNode>().Any(child => child is XmlText);
+            foreach (IGrouping<string, XmlNode> named in nodes.GroupBy(child => text && child is XmlCDataSection ? "#text" : child.LocalName, StringComparer.OrdinalIgnoreCase)) {
                 object[] values = named.Select(XmlValue).ToArray();
-                // Text split by a comment or a child element is still one text.
-                fields.Add(named.Key, values.Length == 1 ? values[0] : named.Key.StartsWith("#", StringComparison.Ordinal) ? string.Join(" ", values) : new RepeatedElement(values));
+                fields.Add(named.Key, values.Length == 1 ? values[0] : !named.Key.StartsWith("#", StringComparison.Ordinal) ? new RepeatedElement(values)
+                    : string.Join(named.Key == "#comment" ? " " : string.Empty, values));
             }
             return fields;
         }

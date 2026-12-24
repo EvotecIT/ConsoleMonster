@@ -39,17 +39,20 @@ internal static class EmbeddedDisplayIntegration {
     }
     internal static void Join() {
         FormattingSessionState state = FormattingSessionState.Current;
-        if (state.DisplayLease != null) { return; }
-        ModuleLease lease = DefaultDisplay.RegisterModule("ConsoleMonster", typeof(EmbeddedDisplayIntegration).Assembly.GetName().Version ?? new Version(1, 0),
-            Array.Empty<string>(), source: DefaultDisplaySource.CommandModule);
-        lease.JoinCommandModule((sink, topLevel, transcript) => new CommandModuleSink(sink, topLevel, transcript),
-            value => (ConsoleFormatting.Features & ConsoleFormattingFeature.Output) != 0 && ConsoleFormatting.Find(value, false) != null);
-        try { ObserveOutput(lease); }
+        if (state.DisplayLease == null) { state.DisplayLease = Register(); }
+        // Every enable turns the feature on again, so a joined display is checked again too.
+        try { ObserveOutput(state.DisplayLease); }
         catch (Exception error) when (error is MemberAccessException || error is TypeLoadException) {
             // Another module loaded a display copy without observers first: Get-ConsoleLastOutput then has nothing to return.
             ConsoleFormatting.Features &= ~ConsoleFormattingFeature.LastOutput;
         }
-        state.DisplayLease = lease;
+    }
+    private static ModuleLease Register() {
+        ModuleLease lease = DefaultDisplay.RegisterModule("ConsoleMonster", typeof(EmbeddedDisplayIntegration).Assembly.GetName().Version ?? new Version(1, 0),
+            Array.Empty<string>(), source: DefaultDisplaySource.CommandModule);
+        lease.JoinCommandModule((sink, topLevel, transcript) => new CommandModuleSink(sink, topLevel, transcript),
+            value => (ConsoleFormatting.Features & ConsoleFormattingFeature.Output) != 0 && ConsoleFormatting.Find(value, false) != null);
+        return lease;
     }
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static void ObserveOutput(ModuleLease lease) => lease.OutputObserver = LastOutputStore.Observe;

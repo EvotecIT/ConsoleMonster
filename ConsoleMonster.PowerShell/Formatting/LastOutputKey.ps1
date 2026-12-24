@@ -20,6 +20,7 @@ $bound = @(& $get -Bound | Microsoft.PowerShell.Core\Where-Object {
         $keys.Count -gt 0 -and $keys[0].Equals($wanted[0])
     })
 $others = @($bound | Microsoft.PowerShell.Core\Where-Object { $_.Function -ne $name })
+if ($Action -eq 'Test') { return $(if ($bound.Count -gt 0 -and $others.Count -eq 0) { 'Active' }) }
 if ($Action -eq 'Remove') {
     if ($bound.Count -gt 0 -and $others.Count -eq 0) { & $remove -Chord $Chord }
     return 'Removed'
