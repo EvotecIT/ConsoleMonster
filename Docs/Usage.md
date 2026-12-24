@@ -94,6 +94,8 @@ Dashboard problems are reported once the screen is restored:
 
 ## C#
 
+To show a value, write a one-file app or edit a running app, start with the [C# quick start](CSharp-Quick-Start.md).
+
 ```csharp
 using ConsoleMonster;
 using ConsoleMonster.Building;
