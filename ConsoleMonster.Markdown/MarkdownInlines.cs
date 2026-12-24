@@ -32,10 +32,10 @@ namespace ConsoleMonster.Markdown {
                         }
                         break;
                     case ImageLinkInline badge:
-                        result.Append(MarkdownMessages.Format("Image", badge.PlainAlt), style.WithLink(badge.LinkUrl));
+                        result.Append(MarkdownMessages.Format("Image", badge.PlainAltText), style.WithLink(badge.Hyperlink));
                         break;
                     case ImageInline image:
-                        result.Append(MarkdownMessages.Format("Image", image.PlainAlt), style.WithLink(style.Link ?? image.Src));
+                        result.Append(MarkdownMessages.Format("Image", image.PlainAltText), style.WithLink(style.Link ?? image.Src));
                         break;
                     case CodeSpanInline code:
                         result.Append(code.Text, style.WithColor(ThemeToken.Accent));
