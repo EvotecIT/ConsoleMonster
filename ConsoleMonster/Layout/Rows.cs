@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ConsoleMonster.Canvas;
+using ConsoleMonster.Rendering;
 
 namespace ConsoleMonster.Layout {
     /// <summary>
@@ -66,7 +67,7 @@ namespace ConsoleMonster.Layout {
                     LayoutSize spec = _sizes[i];
                     if ((spec.Kind == LayoutSizeKind.Fraction) != (pass == 1)) { continue; }
                     int available = constraints.IsHeightUnbounded ? Constraints.Unbounded : Math.Max(0, constraints.MaxHeight - height);
-                    Size size = _children[i].Measure(new Constraints(constraints.MaxWidth, spec.Kind == LayoutSizeKind.Fixed ? (int)spec.Value : available), context);
+                    Size size = _children[i].MeasureChild(new Constraints(constraints.MaxWidth, spec.Kind == LayoutSizeKind.Fixed ? (int)spec.Value : available), context);
                     width = Math.Max(width, size.Width);
                     height += spec.Kind == LayoutSizeKind.Fixed ? (int)spec.Value : Math.Max(spec.Min, size.Height);
                 }
@@ -86,13 +87,13 @@ namespace ConsoleMonster.Layout {
             int[] heights = ComputeHeights(region.Width, region.Height, context);
             if (LayoutNotes.IsRecording) {
                 for (int i = 0; i < _children.Count; i++) {
-                    LayoutNotes.Record(_children[i], _sizes[i], _children[i].Measure(new Constraints(region.Width), context), new Size(region.Width, heights[i]), true);
+                    LayoutNotes.Record(_children[i], _sizes[i], _children[i].MeasureChild(new Constraints(region.Width), context), new Size(region.Width, heights[i]), true);
                 }
             }
             int y = 0;
             for (int i = 0; i < _children.Count; i++) {
                 if (heights[i] > 0) {
-                    _children[i].Render(region.Sub(0, y, region.Width, heights[i]), context);
+                    _children[i].RenderChild(region.Sub(0, y, region.Width, heights[i]), context);
                 }
                 y += heights[i] + Gap;
             }
@@ -109,7 +110,7 @@ namespace ConsoleMonster.Layout {
             for (int i = 0; i < count; i++) {
                 LayoutSize spec = _sizes[i];
                 int least = _children[i] is Prioritized prioritized ? prioritized.MinimumSize.Height : 0;
-                int measured = _children[i].Measure(new Constraints(width, Constraints.Unbounded), context).Height;
+                int measured = _children[i].MeasureChild(new Constraints(width, Constraints.Unbounded), context).Height;
                 switch (spec.Kind) {
                     case LayoutSizeKind.Fixed: minimum[i] = natural[i] = Math.Max((int)spec.Value, least); break;
                     case LayoutSizeKind.Fraction:
@@ -154,7 +155,7 @@ namespace ConsoleMonster.Layout {
         }
 
         private int[] ComputeHeights(int width, int height, RenderContext context) {
-            Func<int, int, int> measure = (index, remaining) => _children[index].Measure(new Constraints(width, remaining), context).Height;
+            Func<int, int, int> measure = (index, remaining) => _children[index].MeasureChild(new Constraints(width, remaining), context).Height;
             int[] natural = TrackAllocator.Allocate(height, _sizes, Gap, measure, true);
             int used = TrackAllocator.Sum(natural) + (Gap * Math.Max(0, _children.Count - 1));
             int extra = height - used;

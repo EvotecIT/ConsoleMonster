@@ -77,6 +77,9 @@ namespace ConsoleMonster.Canvas {
         // The frame a live session leaves behind when it stops: nothing reads keys any more, so key hints are left out.
         internal bool FinalFrame { get; private set; }
 
+        // Set by a live session: containers report a child that throws here and draw a note in its place.
+        internal Action<Exception>? ChildFailed { get; set; }
+
         internal RenderContext AsFinalFrame() {
             RenderContext final = WithClock(_tick, Elapsed);
             final.FinalFrame = true;
@@ -135,7 +138,7 @@ namespace ConsoleMonster.Canvas {
         /// <returns>A context sharing profile, theme and glyphs.</returns>
         public RenderContext WithClock(long tick, TimeSpan elapsed) {
             // A final frame stays final with another clock, so its key hints stay out.
-            RenderContext next = new RenderContext(Profile, Theme, Glyphs, tick, elapsed, _tokenStyles, _markupCache) { FinalFrame = FinalFrame };
+            RenderContext next = new RenderContext(Profile, Theme, Glyphs, tick, elapsed, _tokenStyles, _markupCache) { FinalFrame = FinalFrame, ChildFailed = ChildFailed };
             return next;
         }
 

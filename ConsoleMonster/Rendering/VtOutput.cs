@@ -13,7 +13,7 @@ namespace ConsoleMonster.Rendering {
     /// <summary>
     /// The interactive VT output. Print-once blocks are appended to scrollback; live frames are drawn on the alternate
     /// screen, diffed against the previous frame and written in one synchronized update (DEC mode 2026), so the screen never
-    /// shows a half-drawn frame. The bottom-right cell is never written, which avoids an unwanted scroll on any terminal.
+    /// shows a half-drawn frame. The bottom-right cell is inserted rather than printed there, so no terminal scrolls the screen.
     /// </summary>
     internal sealed class VtOutput : ITerminalOutput {
         private const string Esc = "\u001b[";
@@ -141,17 +141,13 @@ namespace ConsoleMonster.Rendering {
                 for (int y = 0; y < frame.Height; y++) {
                     MoveTo(0, y);
                     current = null;
-                    CellEncoder.AppendRun(_sb, frame, y, 0, RowLimit(frame, y), depth, ref current, true, Hyperlinks, Profile);
+                    AppendFrameRun(frame, y, 0, frame.Width, depth, ref current);
                 }
             } else {
                 List<DiffRun> runs = FrameDiff.Compute(_previous!, frame);
                 foreach (DiffRun run in runs) {
-                    int end = Math.Min(run.Start + run.Length, RowLimit(frame, run.Row));
-                    if (end <= run.Start) {
-                        continue;
-                    }
                     MoveTo(run.Start, run.Row);
-                    CellEncoder.AppendRun(_sb, frame, run.Row, run.Start, end, depth, ref current, true, Hyperlinks, Profile);
+                    AppendFrameRun(frame, run.Row, run.Start, Math.Min(run.Start + run.Length, frame.Width), depth, ref current);
                 }
             }
             if (depth != ColorDepth.None) {
@@ -215,8 +211,25 @@ namespace ConsoleMonster.Rendering {
             }
         }
 
-        private static int RowLimit(CellBuffer frame, int y) {
-            return y == frame.Height - 1 ? frame.Width - 1 : frame.Width;
+        private void AppendFrameRun(CellBuffer frame, int y, int start, int end, ColorDepth depth, ref Style? current) {
+            int edge = frame.Width - 1;
+            if (y != frame.Height - 1 || end <= edge) {
+                CellEncoder.AppendRun(_sb, frame, y, start, end, depth, ref current, true, Hyperlinks, Profile);
+                return;
+            }
+            CellEncoder.AppendRun(_sb, frame, y, start, edge, depth, ref current, true, Hyperlinks, Profile);
+            if (edge == 0 || frame[edge, y].Width != 1) {
+                return;
+            }
+            // A glyph printed in the bottom-right cell can scroll the screen by a line, depending on the terminal and its
+            // modes. Print it one column earlier, push it to the edge by inserting a cell, then draw the cell before it again.
+            int before = frame[edge - 1, y].IsContinuation && edge > 1 ? edge - 2 : edge - 1;
+            MoveTo(edge - 1, y);
+            CellEncoder.AppendRun(_sb, frame, y, edge, frame.Width, depth, ref current, true, Hyperlinks, Profile);
+            MoveTo(edge - 1, y);
+            _sb.Append(Esc).Append('@');
+            MoveTo(before, y);
+            CellEncoder.AppendRun(_sb, frame, y, before, edge, depth, ref current, true, Hyperlinks, Profile);
         }
 
         private void AppendLine(CellBuffer buffer, int y) {

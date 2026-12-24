@@ -7,7 +7,7 @@ using ConsoleMonster.Styling;
 using Xunit;
 
 namespace ConsoleMonster.Tests.Rendering {
-    /// <summary>Contracts of live VT rendering: diffing, synchronized frames, no writes to the scrolling corner, clean restore.</summary>
+    /// <summary>Contracts of live VT rendering: diffing, synchronized frames, a corner that never scrolls, clean restore.</summary>
     public sealed class VtOutputTests {
         private static readonly TerminalProfile Profile = TerminalProfile.Fixed(20, 5, ColorDepth.TrueColor, GlyphTier.Full);
 
@@ -40,16 +40,27 @@ namespace ConsoleMonster.Tests.Rendering {
             }
         }
 
-        [Fact]
-        public void BottomRightCellIsNeverWritten() {
+        [Theory]
+        [InlineData("abcdefghijklmnopqrs╯")]
+        [InlineData("abcdefghijklmnopq界╯")]
+        public void BottomRightCellIsDrawnWithoutScrolling(string bottom) {
             StringTerminalWriter writer = new StringTerminalWriter();
             using (VtOutput output = new VtOutput(writer, Profile.WithColorDepth(ColorDepth.None), false)) {
                 CellBuffer frame = new CellBuffer(20, 5);
-                frame.Write(0, 4, new string('x', 20), Style.Plain);
-                output.BeginLive();
-                writer.Clear();
+                frame.Write(0, 0, "top", Style.Plain);
+                frame.Write(0, 4, bottom, Style.Plain);
+                FakeVtScreen screen = new FakeVtScreen(20, 5, glyph => glyph == "界" ? 2 : 1) { WrapsAtOnce = true };
                 output.RenderFrame(frame);
-                Assert.Contains("\u001b[5;1H" + new string('x', 19) + "\u001b[?2026l", writer.ToString());
+                screen.Feed(writer.ToString());
+                Assert.Equal("top", screen.Row(0));
+                Assert.Equal(bottom, screen.Row(4));
+
+                writer.Clear();
+                frame.Write(19, 4, "x", Style.Plain);
+                output.RenderFrame(frame);
+                screen.Feed(writer.ToString());
+                Assert.Equal("top", screen.Row(0));
+                Assert.Equal(bottom.Replace('╯', 'x'), screen.Row(4));
             }
         }
 

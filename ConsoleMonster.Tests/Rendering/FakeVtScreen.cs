@@ -27,6 +27,9 @@ namespace ConsoleMonster.Tests.Rendering {
 
         internal int Height { get; }
 
+        /// <summary>Scrolls as soon as a glyph is printed in the bottom-right cell, as terminals without delayed wrapping do.</summary>
+        internal bool WrapsAtOnce { get; set; }
+
         internal void Feed(string stream) {
             int i = 0;
             while (i < stream.Length) {
@@ -128,6 +131,10 @@ namespace ConsoleMonster.Tests.Rendering {
                 _cells[_x + k, _y] = string.Empty;
             }
             _x = Math.Min(Width, _x + w);
+            if (WrapsAtOnce && _x == Width && _y == Height - 1) {
+                ScrollUp();
+                _x = 0;
+            }
         }
 
         // Writing into either half of a wide glyph erases the whole glyph, as real terminals do.
@@ -180,6 +187,12 @@ namespace ConsoleMonster.Tests.Rendering {
                     for (int x = _x; x < Width; x++) {
                         _cells[x, _y] = " ";
                     }
+                    break;
+                case '@':
+                    for (int x = Width - 1; x > _x; x--) {
+                        _cells[x, _y] = _cells[x - 1, _y];
+                    }
+                    _cells[_x, _y] = " ";
                     break;
                 case 'A':
                     _y = Math.Max(0, _y - First(1));

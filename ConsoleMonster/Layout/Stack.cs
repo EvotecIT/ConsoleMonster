@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ConsoleMonster.Canvas;
+using ConsoleMonster.Rendering;
 
 namespace ConsoleMonster.Layout {
     /// <summary>
@@ -36,7 +37,7 @@ namespace ConsoleMonster.Layout {
             int width = 0;
             int height = 0;
             foreach (IWidget layer in _layers) {
-                Size size = layer.Measure(constraints, context);
+                Size size = layer.MeasureChild(constraints, context);
                 width = Math.Max(width, size.Width);
                 height = Math.Max(height, size.Height);
             }
@@ -46,7 +47,7 @@ namespace ConsoleMonster.Layout {
         /// <inheritdoc />
         public void Render(Region region, RenderContext context) {
             foreach (IWidget layer in _layers) {
-                layer.Render(region, context);
+                layer.RenderChild(region, context);
             }
         }
     }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Glyphs;
 using ConsoleMonster.Layout;
+using ConsoleMonster.Rendering;
 using ConsoleMonster.Live;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Text;
@@ -101,7 +102,7 @@ namespace ConsoleMonster.Widgets {
         /// <inheritdoc />
         public override Size Measure(Constraints constraints, RenderContext context) {
             int chrome = 1 + (HasFooter(context) ? 1 : 0);
-            Size body = Content.Measure(constraints.Shrink(0, chrome + 1), context);
+            Size body = Content.MeasureChild(constraints.Shrink(0, chrome + 1), context);
             int height = body.Height + chrome + 1;
             return new Size(constraints.MaxWidth, constraints.IsHeightUnbounded ? height : Math.Min(height, constraints.MaxHeight));
         }
@@ -115,7 +116,7 @@ namespace ConsoleMonster.Widgets {
             bool footer = HasFooter(context) && region.Height > 3;
             int bodyHeight = region.Height - 2 - (footer ? 1 : 0);
             if (bodyHeight > 0) {
-                BodyForRegion().Render(region.Sub(0, 2, region.Width, bodyHeight), context);
+                BodyForRegion().RenderChild(region.Sub(0, 2, region.Width, bodyHeight), context);
             }
             if (footer) {
                 DrawFooter(region.Sub(0, region.Height - 1, region.Width, 1), context);

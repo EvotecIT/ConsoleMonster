@@ -427,10 +427,8 @@ namespace ConsoleMonster.Tests.Interactive.App {
             InteractionLoop.Draw(view, surface, context, 1, TimeSpan.Zero);
             string text = surface.Frames.Last().ToPlainText();
             Assert.Contains("the needle", text); Assert.Contains("1 of 1", text);
-            // The bar is the screen's last row, whose last cell the terminal output never writes: the count ends before it.
             string bar = text.Split('\n')[9];
             Assert.EndsWith("1 of 1", bar.TrimEnd());
-            Assert.True(bar.TrimEnd().Length < 40);
 
             view.Handle(InputEvent.Press(ConsoleKey.Escape));
             InteractionLoop.Draw(view, surface, context, 2, TimeSpan.Zero);

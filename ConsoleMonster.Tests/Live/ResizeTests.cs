@@ -2,8 +2,10 @@ using System;
 using System.Diagnostics;
 using System.Threading;
 using ConsoleMonster.Canvas;
+using ConsoleMonster.Headless;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Live;
+using ConsoleMonster.Widgets;
 using Xunit;
 
 namespace ConsoleMonster.Tests.Live {
@@ -60,6 +62,25 @@ namespace ConsoleMonster.Tests.Live {
                 int before = Volatile.Read(ref output.Invalidations);
                 Volatile.Write(ref top, 40);
                 Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref output.Invalidations) > before, TimeSpan.FromSeconds(10)));
+            }
+        }
+
+        [Fact]
+        public void RenderError_OneWidgetThrows_TheRestOfTheDashboardStays() {
+            using HeadlessTerminal terminal = new HeadlessTerminal(60, 16);
+            FakeTarget broken = new FakeTarget("broken");
+            broken.Rendering = context => throw new InvalidOperationException("no data");
+            Dashboard dashboard = new Dashboard("Nightly", new Rows(new Panel(broken, "Disks"), new Panel(TextBlock.Plain("all good"), "Services")));
+            using (LiveSession session = new LiveSession(dashboard, new LiveSessionOptions { Target = terminal, CaptureConsole = false, TaskbarProgress = false, PrintFinalState = false })) {
+                session.Start();
+                terminal.WaitForText("InvalidOperationException", TimeSpan.FromSeconds(10));
+                string screen = terminal.Snapshot().ToPlainText();
+                Assert.Contains("Nightly", screen);
+                Assert.Contains("Disks", screen);
+                Assert.Contains("all good", screen);
+                Assert.Equal("no data", session.LastError?.Message);
+                Assert.True(session.RenderErrors > 0);
+                Assert.True(session.IsRunning);
             }
         }
 
