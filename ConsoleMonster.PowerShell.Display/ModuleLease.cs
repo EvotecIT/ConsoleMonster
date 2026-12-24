@@ -19,6 +19,8 @@ public sealed class ModuleLease : IDisposable {
     internal bool Released { get; private set; }
     internal Func<PSCmdlet, bool, bool, IDefaultDisplayNativeSink>? NativeSinkFactory { get; private set; }
     internal Func<PSObject, bool>? NativeOverride { get; private set; }
+    /// <summary>Sees every original object of one Out-Default invocation, whoever draws it. Null when nothing observes it.</summary>
+    internal Func<PSCmdlet, bool, IDefaultDisplayNativeSink?>? OutputObserver { get; set; }
     /// <summary>Owning import identity.</summary>
     public string ModuleName { get; }
     /// <summary>Owning module version.</summary>

@@ -897,6 +897,7 @@
     "ConsoleMonster.PowerShell.CmdletGetConsoleCapability",
     "ConsoleMonster.PowerShell.CmdletGetConsoleDemo",
     "ConsoleMonster.PowerShell.CmdletGetConsoleFormatting",
+    "ConsoleMonster.PowerShell.CmdletGetConsoleLastOutput",
     "ConsoleMonster.PowerShell.CmdletGetConsoleSetting",
     "ConsoleMonster.PowerShell.CmdletImportConsoleCodeFrame",
     "ConsoleMonster.PowerShell.CmdletImportConsoleTheme",

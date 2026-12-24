@@ -996,6 +996,46 @@
           "Static": false
         },
         {
+          "Parameter": "LastOutputKey",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.PowerShell.ConsoleFormattingOptions",
+          "Member": "LastOutputKey",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.String",
+          "Nullable": "Nullable",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "LastOutputLimit",
+          "ParameterType": "System.Int32",
+          "Default": 1000,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.PowerShell.ConsoleFormattingOptions",
+          "Member": "LastOutputLimit",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Nullable`1[System.Int32]",
+          "Nullable": "Nullable",
+          "Writable": true,
+          "Static": false
+        },
+        {
           "Parameter": "NoBuiltIn",
           "ParameterType": "System.Management.Automation.SwitchParameter",
           "Default": false,
@@ -1063,7 +1103,7 @@
           ],
           "MemberKind": "HostPolicy",
           "Conversion": "SettingsFile",
-          "Reason": "Writes the Include, Exclude, ErrorLayout and BuiltIn choices to the Formatting section of the settings file; a later call without them reads that section."
+          "Reason": "Writes the Include, Exclude, ErrorLayout, LastOutputLimit, LastOutputKey and BuiltIn choices to the Formatting section of the settings file; a later call without them reads that section."
         }
       ]
     },
@@ -2306,6 +2346,28 @@
       "Command": "Get-ConsoleFormatting",
       "Job": "Get-ConsoleFormatting",
       "CSharpType": "ConsoleMonster.PowerShell.CmdletGetConsoleFormatting",
+      "Bindings": [
+        {
+          "Parameter": "PipelineInput",
+          "ParameterType": "System.Management.Automation.PSObject",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "PipelineInputPolicy",
+          "Reason": "Rejects unsupported pipeline objects once at the PowerShell boundary."
+        }
+      ]
+    },
+    {
+      "Command": "Get-ConsoleLastOutput",
+      "Job": "Get-ConsoleLastOutput",
+      "CSharpType": "ConsoleMonster.PowerShell.CmdletGetConsoleLastOutput",
       "Bindings": [
         {
           "Parameter": "PipelineInput",
@@ -31184,7 +31246,7 @@
   ],
   "SchemaVersion": 2,
   "BaselineCount": 144,
-  "ExpectedCount": 125,
+  "ExpectedCount": 126,
   "ConfigurableRoots": [
     "ConsoleMonster.Interactive.BrowserGridOptions",
     "ConsoleMonster.Capabilities.CapabilityDetector",

@@ -207,6 +207,11 @@ internal sealed class DisplayRunspaceState {
         ModuleLease? joined = _leases.LastOrDefault(lease => lease.IsCompatible && Mode(lease) != DefaultDisplayMode.Off && lease.NativeSinkFactory != null);
         return joined?.NativeSinkFactory?.Invoke(owner, topLevel, transcript) ?? new NativeDefaultDisplaySink(owner, transcript);
     }
+    internal IDefaultDisplayNativeSink? ObserveOutput(PSCmdlet owner, bool topLevel) {
+        IDefaultDisplayNativeSink? observer = _leases.LastOrDefault(lease => lease.OutputObserver != null)?.OutputObserver!.Invoke(owner, topLevel);
+        observer?.Begin();
+        return observer;
+    }
     internal void SetMode(DefaultDisplayMode mode, string? module) {
         if (!Enum.IsDefined(typeof(DefaultDisplayMode), mode)) { throw new ArgumentOutOfRangeException(nameof(mode)); }
         if (module == null) { _allMode = mode; _modes.Clear(); } else { _modes[module] = mode; }

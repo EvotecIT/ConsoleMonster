@@ -3,6 +3,11 @@
 #### Breaking changes
 - **[Supported runtimes](https://consolemonster.dev/docs/install/)**: ConsoleMonster now targets only runtimes that are still supported, so .NET 8, .NET 9 and PowerShell 7.0 to 7.5 are gone. The packages target net10.0 and net472, plus netstandard2.0 where they had it. The module needs Windows PowerShell 5.1 or PowerShell 7.6 or later, and says so when an older PowerShell 7 imports it. The `cmon` .NET tool and the app template need the .NET 10 SDK; the native `cmon` archives need no .NET. A .NET 8 or 9 app that updates gets the netstandard2.0 build, which has no trimming or AOT annotations and does not read `JsonElement` members; stay on 3.2.2 until the app moves to .NET 10.
 
+#### What's new
+- [`Get-ConsoleLastOutput`](Docs/Everyday-Formatting.md#reopen-the-last-output) returns the objects the last command displayed, so you can sort, filter or browse them without running it again: `Get-ConsoleLastOutput | Show-ConsoleGrid`. `Enable-ConsoleFormatting` keeps the first 1000 objects until the next command displays something. `-LastOutputLimit` changes the limit and `-Exclude LastOutput` keeps nothing.
+- `Enable-ConsoleFormatting -LastOutputKey F9` binds a free PSReadLine key that opens the last output in the grid and returns to the line you were typing. A key that is already in use is left alone.
+- XML elements and documents typed at the prompt show their attributes, child elements and text instead of PowerShell's table of nodes.
+
 #### Changed
 - `ConsoleMonster.Markdown` and the module use OfficeIMO.Markdown 4.0.1, so they load next to other packages that already moved to OfficeIMO 4.
 - Lines and keys typed or pasted while a prompt is closing now reach the next prompt on Linux and macOS. Prompts and apps there turn on bracketed paste, so a pasted text with several lines stays in one answer.
@@ -10,6 +15,7 @@
 - `Invoke-ConsoleDashboard` warns when it receives pipeline input without `-Parallel`, because the script runs once and ignores the items.
 
 #### Improved
+- `Show-Console` expands nested objects and lists as the prompt does. Before, nested JSON showed `x  +1 field` and `2 items` where the prompt showed the fields and a table. Secrets in expanded values are masked.
 - The native `cmon` for Windows x64 is less than half its previous size: 25.4 MB instead of 62.2 MB.
 
 #### Fixed

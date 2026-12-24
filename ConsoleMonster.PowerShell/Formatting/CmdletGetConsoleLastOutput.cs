@@ -1,0 +1,56 @@
+using System;
+using System.Globalization;
+using System.Management.Automation;
+
+namespace ConsoleMonster.PowerShell {
+    /// <summary>Returns the objects the last command displayed, without running it again.</summary>
+    /// <remarks>
+    /// <para>Enable-ConsoleFormatting keeps the original objects of the last command that displayed any, so you can sort, filter or browse them after they were shown. Pipe them to Show-ConsoleGrid or Show-ConsoleObject to open them, or to any other command.</para>
+    /// <para>What is kept
+    /// ------------</para>
+    /// <para>Only objects shown at a local console prompt are kept, while the Output feature is on. Objects styled by Format-Table, Format-List and Format-Wide are kept as they were before formatting. Errors, warnings, output that is assigned, redirected or captured, and the text of native programs that write to the terminal themselves are not. Commands that display nothing leave the previous objects in place. When you display these objects again, the ones you display become the last output.</para>
+    /// <para>How long it is kept
+    /// ------------------</para>
+    /// <para>The first 1000 objects are kept and the rest are counted; a warning says when some are missing. Enable-ConsoleFormatting -LastOutputLimit changes the limit and -Exclude LastOutput keeps nothing. The objects are released when another command displays its first object, when Disable-ConsoleFormatting turns the feature off, when the module is removed and when the session ends. They are the same objects, not copies, so a changed or disposed object is returned in its current state.</para>
+    /// </remarks>
+    /// <example>
+    ///   <para>Browse the objects of the previous command in the grid</para>
+    ///   <code>
+    /// Enable-ConsoleFormatting
+    /// Get-Process
+    /// Get-ConsoleLastOutput | Show-ConsoleGrid -OutputMode None</code>
+    /// </example>
+    /// <example>
+    ///   <para>Filter what was just displayed</para>
+    ///   <code>Get-ConsoleLastOutput | Where-Object WorkingSet64 -gt 200MB | Sort-Object WorkingSet64 -Descending</code>
+    /// </example>
+    /// <example>
+    ///   <para>Explore the members of the displayed objects</para>
+    ///   <code>Get-ConsoleLastOutput | Show-ConsoleObject</code>
+    /// </example>
+    [Cmdlet(VerbsCommon.Get, "ConsoleLastOutput", HelpUri = "https://consolemonster.dev/powershell/commands/get-consolelastoutput/")]
+    [OutputType(typeof(object))]
+    public sealed class CmdletGetConsoleLastOutput : NoPipelineInputCmdlet {
+        /// <inheritdoc />
+        protected override void EndProcessing() {
+            if ((ConsoleFormatting.Features & ConsoleFormattingFeature.LastOutput) == 0) {
+                WriteError(new ErrorRecord(new InvalidOperationException("The last output is not kept in this session. Run Enable-ConsoleFormatting, then the command again."),
+                    "LastOutputNotEnabled", ErrorCategory.InvalidOperation, null));
+                return;
+            }
+            LastOutputStore output = FormattingSessionState.Current.LastOutput;
+            // Displaying these objects replaces the list, so everything is read before the first one is written.
+            PSObject[] items = output.Snapshot();
+            long total = output.Total;
+            if (items.Length == 0) {
+                WriteWarning("No command has displayed objects since Enable-ConsoleFormatting.");
+                return;
+            }
+            if (total > items.Length) {
+                WriteWarning("Kept the first " + items.Length.ToString("N0", CultureInfo.CurrentCulture) + " of " + total.ToString("N0", CultureInfo.CurrentCulture)
+                    + " displayed objects. Use Enable-ConsoleFormatting -LastOutputLimit to keep more.");
+            }
+            foreach (PSObject item in items) { WriteObject(item, false); }
+        }
+    }
+}

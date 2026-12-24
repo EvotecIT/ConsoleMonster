@@ -44,8 +44,15 @@ internal static class EmbeddedDisplayIntegration {
             Array.Empty<string>(), source: DefaultDisplaySource.CommandModule);
         lease.JoinCommandModule((sink, topLevel, transcript) => new CommandModuleSink(sink, topLevel, transcript),
             value => (ConsoleFormatting.Features & ConsoleFormattingFeature.Output) != 0 && ConsoleFormatting.Find(value, false) != null);
+        try { ObserveOutput(lease); }
+        catch (Exception error) when (error is MemberAccessException || error is TypeLoadException) {
+            // Another module loaded a display copy without observers first: Get-ConsoleLastOutput then has nothing to return.
+            ConsoleFormatting.Features &= ~ConsoleFormattingFeature.LastOutput;
+        }
         state.DisplayLease = lease;
     }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static void ObserveOutput(ModuleLease lease) => lease.OutputObserver = LastOutputStore.Observe;
     private sealed class CommandModuleSink : IDefaultDisplayNativeSink {
         private readonly PSCmdlet _sink;
         private readonly bool _topLevel;

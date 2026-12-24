@@ -3,7 +3,7 @@ using System.Management.Automation;
 
 namespace ConsoleMonster.PowerShell {
     /// <summary>Shows the formatting features enabled in this runspace.</summary>
-    /// <remarks><para>Returns the enabled feature names, whether compact errors are enabled, and whether built-in views are included. A refused installation is not reported as enabled. AddOptIns shows how to add Help, Prompt, Progress or GridView.</para></remarks>
+    /// <remarks><para>Returns the enabled feature names, whether compact errors are enabled, whether built-in views are included, how many displayed objects are kept for Get-ConsoleLastOutput (0 when none) and the key that opens them. A refused installation is not reported as enabled. AddOptIns shows how to add Help, Prompt, Progress or GridView.</para></remarks>
     /// <example>
     /// <para>Inspect the current session's formatting</para>
     /// <code>
@@ -31,6 +31,9 @@ namespace ConsoleMonster.PowerShell {
             result.Properties.Add(new PSNoteProperty("OptionalFeatures", new[] { "Help", "Prompt", "Progress", "GridView" }));
             result.Properties.Add(new PSNoteProperty("ErrorLayout", state.DetailedErrors ? "Detailed" : state.CompactErrors ? "Compact" : "Standard"));
             result.Properties.Add(new PSNoteProperty("BuiltIn", state.TakeOverBuiltIns));
+            bool keepsOutput = (state.Features & ConsoleFormattingFeature.LastOutput) != 0;
+            result.Properties.Add(new PSNoteProperty("LastOutputLimit", keepsOutput ? state.LastOutput.Limit : 0));
+            result.Properties.Add(new PSNoteProperty("LastOutputKey", state.LastOutputKey.Chord));
             WriteObject(result);
         }
     }

@@ -26,9 +26,40 @@ Get-Process | Format-Table Name, Id | Out-File ./processes.txt
 Get-Process | Format-Table Name, Id > ./processes.txt
 ```
 
-The default enables Output, FormatCommands, Errors, Streams and ReadLine. Use `-Include Help` to add an opt-in, `-Exclude FormatCommands, Errors` to omit features. `Get-ConsoleFormatting` shows the current selection. Help, Prompt, Progress, GridView and compact errors remain explicit choices. `Disable-ConsoleFormatting` restores all enabled features; `Disable-ConsoleFormatting -Feature FormatCommands` restores just the format commands.
+The default enables Output, FormatCommands, Errors, Streams, ReadLine and LastOutput. Use `-Include Help` to add an opt-in, `-Exclude FormatCommands, Errors` to omit features. `Get-ConsoleFormatting` shows the current selection. Help, Prompt, Progress, GridView and compact errors remain explicit choices. `Disable-ConsoleFormatting` restores all enabled features; `Disable-ConsoleFormatting -Feature FormatCommands` restores just the format commands.
 
 Custom functions are preserved unless `-Force` is supplied, then restored on disable or module removal. A custom alias named `Format-Table`, `Format-List` or `Format-Wide` prevents installation; remove it explicitly first. Aliases such as `ft`, `fl` and `fw` continue to resolve their normal command names.
+
+## Reopen the last output
+
+With default formatting on, the objects the last command displayed can be used again without running it a second time:
+
+```powershell
+Enable-ConsoleFormatting
+Get-Process
+
+# Sort, filter or browse what was just shown.
+Get-ConsoleLastOutput | Sort-Object WorkingSet64 -Descending | Select-Object -First 5
+Get-ConsoleLastOutput | Show-ConsoleGrid -OutputMode None
+Get-ConsoleLastOutput | Show-ConsoleObject
+```
+
+`Get-ConsoleLastOutput` returns the original objects, not text or copies, so a disposed or changed object comes back in its current state. Objects styled by `Format-Table`, `Format-List` and `Format-Wide` come back as they were before formatting. The commands above display objects too, so what they show becomes the new last output; keep the original in a variable to use it more than once.
+
+| Question | Answer |
+| --- | --- |
+| What is kept? | Objects shown at a local console prompt. Errors, warnings, assigned, redirected or captured output, and text that native programs write to the terminal are not kept. |
+| How many? | The first 1000 objects. The rest are counted, and a warning says how many are missing. `-LastOutputLimit` changes the limit. |
+| For how long? | Until another command displays an object. A command that displays nothing leaves them in place. `Disable-ConsoleFormatting`, removing the module and closing the session release them. |
+| How do I turn it off? | `Enable-ConsoleFormatting -Exclude LastOutput`. Nothing is kept when Output is off either. |
+
+A PSReadLine key can open the last output in the grid and then return to the line you were typing. No key is bound unless you choose one:
+
+```powershell
+Enable-ConsoleFormatting -LastOutputKey F9
+```
+
+A key that already does something is left alone, with a warning. `Disable-ConsoleFormatting` removes the key, unless you have bound it to something else since. `-Save` and `-ProfileSnippet` include the limit and the key.
 
 ## Compact host errors
 
@@ -351,8 +382,12 @@ Custom prompts with dynamic parameters, a process block or pipeline input keep t
 
 `Enable-ConsoleFormatting -Include Prompt` separately opts into the shortened path, cached git branch and dirty mark, last-command status and completed-history duration above two seconds. It is not enabled by default. `-ProfileSnippet` prints the opt-in profile lines. oh-my-posh and Starship require `-Force`. Disable or module removal restores the original prompt, including its closure scope; later user replacements are kept. Captures, transcripts, recordings, remoting and nested prompts use the original prompt. PSReadLine handlers stay untouched. See [the guide](https://consolemonster.dev/docs/help-and-defaults/#minimal-shell-prompt) for cache timing, examples and renderer frames.
 
-## JSON, CSV and discovery output
+## JSON, XML, CSV and discovery output
 
 `Enable-ConsoleFormatting` also displays JSON/REST and CSV `PSCustomObject` records, command metadata, modules, history and network replies. The [everyday formatting reference](../Website/content/docs/everyday-formatting.md) covers the columns, before/after examples, truncation limits and platform availability. JSON/CSV display limits do not truncate captured objects or exported files. Windows networking views register only on Windows; PowerShell 7 ping and .NET DNS/address views work across platforms.
+
+XML elements and documents show their attributes, child elements and text instead of .NET members, headed by the element name; repeated elements become a table. XML in a namespace that has its own format data, such as WS-Management replies, keeps that format.
+
+`Show-Console` expands nested records, lists and XML the same way as the prompt. A nested object with more than six fields in a record stays a one-line summary such as `daxian-dbw (127450)  +5 fields`. Expanded nested values follow the same secret masking as the prompt.
 
 The discovery views read only what the command returned. `Get-Module -ListAvailable` shows the exported-command metadata PowerShell supplies; the view never imports a module to discover more commands. None of the network views sends a request, probes installed commands or loads an optional networking module. The ACL view reads rules through the security object's own methods, so it behaves the same before and after `Microsoft.PowerShell.Security` is loaded. Search, ACL and certificate objects are unchanged: `$acl.Access`, `$match.Line` and `$cert.NotAfter` keep their native values.

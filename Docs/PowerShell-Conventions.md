@@ -12,6 +12,7 @@ Application controls (`New-ConsoleSelect` and friends inside `Show-ConsoleApp`) 
 | Show ordinary objects or a widget | `Show-Console` | Automatic view selection; accepts an `IWidget` directly. |
 | Show a table, record or hierarchy | `Show-ConsoleTable`, `Show-Console -View List`, `Show-Console -View Tree` | `New-ConsoleTable`, `New-ConsoleKeyValue`, `New-ConsoleTree` build definitions. `Show-Console -View List` accepts a hashtable or ordered dictionary directly. |
 | Inspect an object | `Show-ConsoleObject` | Keyboard explorer, or `-Mode Snapshot`. |
+| Reuse the last displayed output | `Get-ConsoleLastOutput` | Returns the original objects while `Enable-ConsoleFormatting` is on. Pipe them to `Show-ConsoleGrid` or `Show-ConsoleObject` to open them. |
 | Show a separator | `New-ConsoleRule -Title 'Section' | Show-Console` | `New-ConsoleRule` builds the same widget for a layout. |
 | Show data as a chart | `New-ConsoleChart | Show-Console` | `New-ConsoleChart -Type Bar|Stacked|Line|Scatter|Histogram|Sparkline` builds a reusable numeric chart; `New-ConsoleCellMap` builds a categorical outcome grid. |
 | Write text | `Write-ConsoleText` | `New-ConsoleText` creates rich text for another widget. |
