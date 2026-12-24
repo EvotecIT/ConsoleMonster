@@ -79,28 +79,36 @@ Write-Host '### end ###'
         $ci | Should -BeExactly $before
     }
 
-    It 'leaves namespaced XML with its own format data to that format, as for WS-Management replies' -Skip:([Environment]::OSVersion.Platform -ne [PlatformID]::Unix) {
+    It 'leaves XML with its own format data to that format: <Type>' -ForEach @(
+        # As for WS-Management replies.
+        @{ Type = 'System.Xml.XmlElement#urn:test#Reply'; Other = 'styled' }
+        @{ Type = 'Test.Reply'; Other = 'styled' }
+        @{ Type = 'System.Xml.XmlElement'; Other = 'native' }
+    ) -Skip:([Environment]::OSVersion.Platform -ne [PlatformID]::Unix) {
         $modulePath = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../ConsoleMonster.psd1'))
         $format = Join-Path $TestDrive 'reply.format.ps1xml'
-        [IO.File]::WriteAllText($format, @'
+        [IO.File]::WriteAllText($format, @"
 <Configuration><ViewDefinitions><View><Name>Reply</Name>
-<ViewSelectedBy><TypeName>System.Xml.XmlElement#urn:test#Reply</TypeName></ViewSelectedBy>
+<ViewSelectedBy><TypeName>$Type</TypeName></ViewSelectedBy>
 <ListControl><ListEntries><ListEntry><ListItems><ListItem><Label>OwnView</Label><PropertyName>Vendor</PropertyName></ListItem></ListItems></ListEntry></ListEntries></ListControl>
 </View></ViewDefinitions></Configuration>
-'@)
+"@)
         $file = Join-Path $TestDrive 'xml-host.ps1'
         $capture = Join-Path $TestDrive 'xml-host.ansi'
         [IO.File]::WriteAllText($file, @"
 Import-Module '$($modulePath.Replace("'", "''"))'
 Update-FormatData -PrependPath '$($format.Replace("'", "''"))'
 Enable-ConsoleFormatting
-([xml]'<Reply xmlns="urn:test"><Vendor>native</Vendor></Reply>').Reply
+`$reply = ([xml]'<Reply xmlns="urn:test"><Vendor>native</Vendor></Reply>').Reply
+if ('$Type' -eq 'Test.Reply') { `$reply.PSObject.TypeNames.Insert(0, 'Test.Reply') }
+`$reply
 ([xml]'<Other xmlns="urn:test"><Vendor>styled</Vendor></Other>').Other
 "@)
         & python3 (Join-Path $PSScriptRoot 'Support/formatting_pty.py') ([Diagnostics.Process]::GetCurrentProcess().Path) $file $capture 30 120 --submissions
         $LASTEXITCODE | Should -Be 0
         $text = [IO.File]::ReadAllText($capture) -replace '\x1b\[[0-?]*[ -/]*[@-~]', ''
         $text | Should -Match 'OwnView\s+: native'
-        $text | Should -Match 'Other\s*\n\s*(xmlns\s+urn:test\s*\n\s*)?Vendor\s+styled'
+        if ($Other -eq 'native') { $text | Should -Match 'OwnView\s+: styled' }
+        else { $text | Should -Match 'Other\s*\n\s*(xmlns\s+urn:test\s*\n\s*)?Vendor\s+styled' }
     }
 }

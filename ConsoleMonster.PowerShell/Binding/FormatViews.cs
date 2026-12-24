@@ -41,15 +41,19 @@ namespace ConsoleMonster.PowerShell.Binding {
         }
 
         /// <summary>
-        /// Whether format data declares how to show this structured record: a typed PSCustomObject's table, or any view for an
-        /// XML element's namespace (WS-Management and help elements have list and custom views).
+        /// Whether format data declares how to show this structured record: a typed PSCustomObject's table, or any view for one
+        /// of an XML node's type names (WS-Management and help elements have list and custom views for their namespace).
         /// </summary>
-        internal static bool HasNativeView(PSObject item, PSCmdlet cmdlet) {
+        /// <param name="item">The record.</param>
+        /// <param name="cmdlet">The calling cmdlet, whose session holds the format data.</param>
+        /// <param name="known">The answers one command already has for XML type names: a document has many nodes of a few types.</param>
+        internal static bool HasNativeView(PSObject item, PSCmdlet cmdlet, IDictionary<string, bool> known) {
             if (item.BaseObject is PSCustomObject) { return HasTypedTableView(item, cmdlet); }
             if (!(item.BaseObject is System.Xml.XmlNode)) { return false; }
             foreach (string typeName in item.TypeNames) {
-                // Elements outside a namespace have no qualified name, so most XML needs no lookup.
-                if (typeName.IndexOf('#') >= 0 && Definitions(typeName, cmdlet).Count > 0) { return true; }
+                if (typeName == typeof(object).FullName) { continue; }
+                if (!known.TryGetValue(typeName, out bool found)) { known[typeName] = found = Definitions(typeName, cmdlet).Count > 0; }
+                if (found) { return true; }
             }
             return false;
         }
