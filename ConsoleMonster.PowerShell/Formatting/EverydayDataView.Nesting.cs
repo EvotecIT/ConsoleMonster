@@ -30,6 +30,9 @@ namespace ConsoleMonster.PowerShell {
             /// <summary>The XML element's name, which heads its record: a name or id attribute stays a field.</summary>
             internal string? Element;
 
+            /// <summary>The name that says whether a field is secret: text in an XML element ("#text", "#cdata-section") belongs to the element.</summary>
+            internal string SecretName(string field) => Element != null && field.StartsWith("#", StringComparison.Ordinal) ? Element : field;
+
             // Column selection belongs to the whole table, not each row's property order. Keep all names available
             // without reading discarded values, and resolve a selected field even when it occurs later in this row.
             internal IEnumerable<string> Names() {
@@ -58,20 +61,21 @@ namespace ConsoleMonster.PowerShell {
         }
 
         // The fields PowerShell reads from a node ($node.name): attributes, then child nodes under their local names. A repeated
-        // name is a list, and an element with only text is that text. PSObject.Properties would add every .NET member of the node.
+        // name is a list, and an element with only text (or CDATA) is that text. PSObject.Properties would add every .NET member of the node.
         private static OrderedDictionary XmlFields(XmlNode node) {
             OrderedDictionary fields = new OrderedDictionary(StringComparer.OrdinalIgnoreCase);
             IEnumerable<XmlNode> nodes = node.ChildNodes.Cast<XmlNode>().Where(child => !(child is XmlWhitespace) && !(child is XmlSignificantWhitespace));
             if (node.Attributes != null) { nodes = node.Attributes.Cast<XmlNode>().Concat(nodes); }
             foreach (IGrouping<string, XmlNode> named in nodes.GroupBy(child => child.LocalName, StringComparer.OrdinalIgnoreCase)) {
                 object[] values = named.Select(XmlValue).ToArray();
-                fields.Add(named.Key, values.Length == 1 ? values[0] : values);
+                // Text split by a comment or a child element is still one text.
+                fields.Add(named.Key, values.Length == 1 ? values[0] : named.Key.StartsWith("#", StringComparison.Ordinal) ? string.Join(" ", values) : values);
             }
             return fields;
         }
 
         private static object XmlValue(XmlNode node) =>
-            node is XmlElement element && (element.HasAttributes || element.ChildNodes.Cast<XmlNode>().Any(child => !(child is XmlText))) ? node
+            node is XmlElement element && (element.HasAttributes || element.ChildNodes.Cast<XmlNode>().Any(child => child is XmlElement)) ? node
                 : node is XmlElement || node is XmlAttribute ? node.InnerText : node.Value ?? string.Empty;
 
         private static object? Unwrap(object? value) => value is PSObject wrapped ? wrapped.BaseObject : value;
@@ -138,7 +142,7 @@ namespace ConsoleMonster.PowerShell {
             internal bool TryAdd(string name, object? value) {
                 if (!IsNestedData(value)) { return false; }
                 if (IsRecord(value) && !IsBranch(value, 0) && ReadRecord(value!).Count > InlineItemLimit) { return false; }
-                AddField(_view, _level, new KeyValuePair<string, object?>(name, value), 0, _budget, _branches);
+                AddField(_view, _level, new KeyValuePair<string, object?>(name, value), name, 0, _budget, _branches);
                 return true;
             }
 
@@ -171,7 +175,7 @@ namespace ConsoleMonster.PowerShell {
             List<KeyValuePair<string, object?>> branches = new List<KeyValuePair<string, object?>>();
             for (int i = 0; i < record.Fields.Count; i++) {
                 if (i == key) { continue; }
-                AddField(view, 0, record.Fields[i], depth, budget, branches);
+                AddField(view, 0, record.Fields[i], record.SecretName(record.Fields[i].Key), depth, budget, branches);
             }
             AddBranches(view, 0, branches, depth, budget);
             if (record.Count > ColumnLimit) { view.Summary = More(record.Count - ColumnLimit, "fields"); }
@@ -183,11 +187,11 @@ namespace ConsoleMonster.PowerShell {
         private static bool IsBranch(object? value, int depth) => depth < ExpansionDepth
             && (IsRecordArray(value) || (IsRecord(value) && ReadRecord(value!).Fields.Any(child => IsRecordArray(child.Value))));
 
-        private static void AddField(RecordView view, int level, KeyValuePair<string, object?> field, int depth, ExpansionBudget budget, List<KeyValuePair<string, object?>> branches) {
+        private static void AddField(RecordView view, int level, KeyValuePair<string, object?> field, string secretName, int depth, ExpansionBudget budget, List<KeyValuePair<string, object?>> branches) {
             if (budget.Rows > 0 && IsBranch(field.Value, depth)) {
                 branches.Add(field);
             } else {
-                view.FieldAt(level, BoundedText(field.Key, 48), ToCell(MaskedOr(field.Key, field.Value) ?? FormatValue(field.Value, depth + 1, budget)));
+                view.FieldAt(level, BoundedText(field.Key, 48), ToCell(MaskedOr(secretName, field.Value) ?? FormatValue(field.Value, depth + 1, budget)));
             }
         }
 
@@ -235,7 +239,7 @@ namespace ConsoleMonster.PowerShell {
                     return "{" + Placeholders.Ellipsis + "} " + record.Count.ToString("N0", CultureInfo.CurrentCulture) + (record.Count == 1 ? " key" : " keys");
                 }
                 string text = string.Join(", ", record.Fields.Select(field => BoundedText(field.Key, 48, Placeholders.Ellipsis) + "="
-                    + (Secret(field.Key, field.Value) is string secret ? SecretValues.Masked(secret) : InlineText(ShapeValue(field.Value, depth + 1, budget)))));
+                    + (Secret(record.SecretName(field.Key), field.Value) is string secret ? SecretValues.Masked(secret) : InlineText(ShapeValue(field.Value, depth + 1, budget)))));
                 return BoundedText(depth > 1 ? "{" + text + "}" : text, 160, Placeholders.Ellipsis);
             }
             if (raw is IList list) {

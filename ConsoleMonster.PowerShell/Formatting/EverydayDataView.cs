@@ -31,13 +31,13 @@ namespace ConsoleMonster.PowerShell {
             return BuildTable(records, omittedRows, 0, budget, false);
         }
 
-        /// <summary>Whether several records need this view to show their nested data; flat ones suit any table.</summary>
+        /// <summary>Whether several records need this view to show their nested data; flat ones suit any table. Only stored values are read.</summary>
         internal static bool HasNestedData(IReadOnlyList<PSObject> items, out bool recordArrays) {
             recordArrays = false;
             bool nested = false;
             foreach (PSObject item in items) {
                 if (!IsRecord(item)) { return false; }
-                foreach (KeyValuePair<string, object?> field in ReadRecord(item, false).Fields) {
+                foreach (KeyValuePair<string, object?> field in ReadRecord(item).Fields) {
                     if (!IsNested(field.Value)) { continue; }
                     if (!IsNestedData(field.Value)) { return false; }
                     // A list of plain values is one cell in every table.
@@ -66,7 +66,7 @@ namespace ConsoleMonster.PowerShell {
                 object?[] row = new object?[names.Count];
                 for (int c = 0; c < names.Count; c++) {
                     object? value = item.Count == 0 && c == key ? null : item.GetValue(names[c]);
-                    row[c] = item.Count == 0 && c == key ? "(none)" : MaskedOr(names[c], value) ?? FormatValue(value, depth + 1, budget);
+                    row[c] = item.Count == 0 && c == key ? "(none)" : MaskedOr(item.SecretName(names[c]), value) ?? FormatValue(value, depth + 1, budget);
                 }
                 rows.Add(row);
             }

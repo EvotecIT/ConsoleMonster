@@ -24,7 +24,7 @@ namespace ConsoleMonster.PowerShell {
             // Nested JSON and XML records keep their fields here as they do at the prompt with formatting enabled.
             bool recordArrays = false;
             bool xml = items.Count > 0 && items.All(EverydayDataView.IsXml);
-            if ((property == null || property.Length == 0) && (xml || items.Count > 1 && EverydayDataView.HasNestedData(items, out recordArrays)) && AreData(items, cmdlet)) {
+            if ((property == null || property.Length == 0) && (xml || items.Count > 1) && AreData(items, cmdlet) && (xml || EverydayDataView.HasNestedData(items, out recordArrays))) {
                 if (recordArrays) { return PSFormatting.BuildList(items, property, null, false, 1, title, null, cmdlet, summarizeNested: true); }
                 IWidget data = EverydayDataView.Build(items, 0);
                 if (title != null && data is Table named) { named.Title = title; }

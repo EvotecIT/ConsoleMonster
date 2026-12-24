@@ -137,6 +137,35 @@ Describe 'Everyday structured data and discovery views' {
         $text.Values | ForEach-Object { $_ } | Should -Not -Match 'OuterXml|LocalName|NamespaceURI'
     }
 
+    It 'masks the text of a secret XML element in every form' {
+        $xml = [xml]'<root><auth><password><![CDATA[hunter2]]></password><user>x</user></auth><db><password type="plain">hunter2</password></db><api><password>hun<!-- c -->ter2</password></api><mail><password type="plain">hun<!-- c -->ter2</password></mail></root>'
+        $record = [pscustomobject]@{ Name = 'config'; Xml = $xml.root.auth }
+        $rows = $xml.SelectNodes('//password')
+        foreach ($value in $record, $xml, $xml.root.auth, $xml.root.db, $xml.root.db.password, $xml.root.api, $xml.root.mail, $xml.root.mail.password, @($rows)) {
+            foreach ($text in ($value | ConvertTo-TestEverydayText), ($value | ConvertTo-TestEverydayText -ShowConsole)) {
+                $text | Should -Match 'masked'
+                $text | Should -Not -Match 'hunter2|ter2'
+            }
+        }
+        $xml.root.auth.password.'#cdata-section' | Should -BeExactly 'hunter2'
+    }
+
+    It 'does not run script properties of records shown by their own view' {
+        $global:cmGetterRuns = 0
+        $records = 1..3 | ForEach-Object {
+            $record = [pscustomobject]@{ PSTypeName = 'Test.OwnView'; Name = "row$_"; Child = [pscustomobject]@{ A = 1 } }
+            $record | Add-Member ScriptProperty Expensive { $global:cmGetterRuns++; 'read' } -PassThru
+        }
+        try {
+            Register-ConsoleView -TypeName Test.OwnView -Property Name
+            $records | ConvertTo-TestEverydayText -ShowConsole | Should -Match 'row3'
+            $global:cmGetterRuns | Should -Be 0
+        } finally {
+            Unregister-ConsoleView -TypeName Test.OwnView
+            Remove-Variable cmGetterRuns -Scope Global
+        }
+    }
+
     It 'keeps CSV values strings, preserves header order and aligns numeric and date text without converting it' {
         $rows = @(Get-EverydayViewSample csv)
         $text = $rows | ConvertTo-TestEverydayText -Width 96
