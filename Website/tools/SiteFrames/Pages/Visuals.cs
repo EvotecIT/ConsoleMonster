@@ -29,6 +29,7 @@ namespace SiteFrames.Pages {
                 ["widgets"] = theme => Site.Render(WidgetGallery.Build(), 70, ColorDepth.TrueColor, GlyphTier.Full, theme),
                 ["tables"] = theme => TablesPage.Run(site, "dns", 80, theme),
                 ["live"] = theme => LivePage.FrameAt(site, "assessment", 1.0),
+                ["runs"] = theme => DocCards.Frame("parallel"),
                 ["interactive"] = theme => InteractivePage.Thumbnail(site, theme),
                 ["diagrams"] = theme => DiagramLadderFigures.Frame(site, 4, theme),
                 // The presets preview fills the thumbnail; a single prompt is two rows, which a card stretches into bars.
@@ -50,7 +51,7 @@ namespace SiteFrames.Pages {
             }
             foreach (KeyValuePair<string, Func<ITheme, CellBuffer?>> item in items) {
                 bool gallery = item.Key == "demos" || item.Key.StartsWith("demos/", StringComparison.Ordinal);
-                bool wide = item.Key == "live" || item.Key == "benchmarks" || item.Key == "interactive" || item.Key == "diagrams" || item.Key == "cmon" || gallery;
+                bool wide = item.Key == "live" || item.Key == "runs" || item.Key == "benchmarks" || item.Key == "interactive" || item.Key == "diagrams" || item.Key == "cmon" || gallery;
                 JsonObject entry = new JsonObject { ["w"] = 96, ["h"] = 60 };
                 foreach ((Screen screen, ITheme theme) in new[] { (Screen.Dark, (ITheme)Theme.Dark), (Screen.Light, Theme.Light) }) {
                     CellBuffer? frame = item.Value(theme);
@@ -58,7 +59,7 @@ namespace SiteFrames.Pages {
                         continue;
                     }
                     // Recorded runs and captures exist in the dark theme only; the light thumbnail shows the same frame.
-                    Screen shown = item.Key == "benchmarks" || item.Key == "live" || item.Key == "prompt" || item.Key == "cmon" || gallery ? Screen.Dark : screen;
+                    Screen shown = item.Key == "benchmarks" || item.Key == "live" || item.Key == "runs" || item.Key == "prompt" || item.Key == "cmon" || gallery ? Screen.Dark : screen;
                     int rows = wide ? Math.Min(frame.Height, 36) : Rows;
                     int columns = wide ? (int)Math.Round(rows * 3.2) : Columns;
                     string svg = FrameMinimap.Svg(frame, ColorDepth.TrueColor, shown, columns, rows);
@@ -68,7 +69,17 @@ namespace SiteFrames.Pages {
                 }
                 nav[item.Key] = entry;
             }
+            WidgetsPage.Report(MissingThumbnails(site, nav), "navigation");
             site.WriteJson(site.Data("visuals"), new JsonObject { ["nav"] = nav, ["cards"] = DocCards.Render(site) });
+        }
+
+        /// <summary>Header menu items (site.json, menu "main") without a miniature: their place in the menu would be an empty box.</summary>
+        internal static List<string> MissingThumbnails(Site site, JsonObject nav) {
+            JsonNode config = JsonNode.Parse(File.ReadAllText(Path.Combine(site.Website, "site.json")))!;
+            JsonNode menu = config["Navigation"]!["Menus"]!.AsArray().Single(m => m!["Name"]!.GetValue<string>() == "main")!;
+            return menu["Items"]!.AsArray().SelectMany(group => group!["Items"]!.AsArray()).Select(item => item!["Id"]!.GetValue<string>())
+                .Where(id => nav[id]?["dark"] == null)
+                .Select(id => "site.json menu item \"" + id + "\" has no miniature; add one to Visuals.Render.").ToList();
         }
 
         // The last live frame of the recorded stress test.
