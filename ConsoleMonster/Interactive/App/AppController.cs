@@ -434,6 +434,9 @@ namespace ConsoleMonster.Interactive {
             if (value is string text && int.TryParse(text, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int parsed)) { return parsed; }
             return null;
         }
+        /// <summary>Runs the visible bindings again on the next refresh; state, inputs, focus and screens stay.</summary>
+        internal void Rebuild() => Invalidate();
+
         private void Invalidate() => Interlocked.Exchange(ref _dirty, 1);
 
         public void Dispose() {

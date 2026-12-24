@@ -68,6 +68,8 @@ namespace ConsoleMonster.Live {
             return changed;
         }
 
+        public void Invalidate() => _session.Invalidate();
+
         // The same dialog as menu dialogs and prompts over a menu; the live output has no cursor, so the caret is drawn.
         public void Present(CellBuffer frame, Caret? caret) {
             CellBuffer composite = DialogChrome.Compose(_pause.Backdrop, _width, _height, frame, caret, _context, out Caret? moved);

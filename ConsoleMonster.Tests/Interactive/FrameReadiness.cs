@@ -21,6 +21,7 @@ namespace ConsoleMonster.Tests.Interactive {
         public int Height => _inner.Height;
         public bool IsInline => _inner.IsInline;
         public bool Refresh() => _inner.Refresh();
+        public void Invalidate() => _inner.Invalidate();
 
         public void Present(CellBuffer frame, Caret? caret) {
             lock (_gate) {

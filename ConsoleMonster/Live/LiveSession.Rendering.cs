@@ -39,6 +39,7 @@ namespace ConsoleMonster.Live {
                     // and animations depend on the producer's speed instead of the selected updates.
                     if (SupportsLiveFrames && _recordingTarget?.SkipDelays != true) {
                         if (Volatile.Read(ref _paused) == 0) {
+                            if (_hotReload.Take()) { RedrawAfterHotReload(); }
                             RenderFinal();
                         }
                     } else if (_recordingTarget?.SkipDelays != true && _options.StreamHeartbeat > TimeSpan.Zero && Elapsed - heartbeat >= _options.StreamHeartbeat) {
@@ -172,6 +173,13 @@ namespace ConsoleMonster.Live {
         }
 
         private TimeSpan? _lastMotionFrame;
+
+        // Widgets and their live values stay; the next frame runs the edited code and is written completely.
+        private void RedrawAfterHotReload() {
+            Attempt(() => HotReload.RefreshTables(_root));
+            _lastMotionFrame = null;
+            Invalidate();
+        }
 
         private void RenderFinal(bool finalState = false) {
             if (_output == null || !SupportsLiveFrames || _context == null) {

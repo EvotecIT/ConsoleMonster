@@ -106,6 +106,11 @@ namespace ConsoleMonster.Interactive {
             return true;
         }
 
+        public void Invalidate() {
+            _moveUpOnFullDraw = _cursorRow;
+            _full = true;
+        }
+
         public void Present(CellBuffer frame, Caret? caret) {
             if (frame == null) {
                 throw new ArgumentNullException(nameof(frame));

@@ -33,6 +33,9 @@ namespace ConsoleMonster.Interactive {
         /// <summary>Re-reads the window size; returns true when it changed (the next frame is drawn completely).</summary>
         bool Refresh();
 
+        /// <summary>The next frame is drawn completely, over whatever another writer left there.</summary>
+        void Invalidate();
+
         /// <summary>Draws a frame, changing only what differs from the previous one, and places the caret.</summary>
         void Present(CellBuffer frame, Caret? caret);
 
