@@ -440,7 +440,7 @@ namespace ConsoleMonster.Data {
             Justification = "The Count property is read from an implemented IReadOnlyCollection<T> interface, whose contract includes the property."
         )]
 #endif
-        private static int? TryCount(object value) {
+        internal static int? TryCount(object value) {
 #if NET10_0_OR_GREATER
             if (value is JsonElement json && json.ValueKind == JsonValueKind.Array)
                 return json.GetArrayLength();

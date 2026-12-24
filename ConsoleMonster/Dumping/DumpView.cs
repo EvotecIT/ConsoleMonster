@@ -66,7 +66,7 @@ namespace ConsoleMonster.Dumping {
 
         private static readonly ConsoleViewOptions Options = new ConsoleViewOptions();
 
-        private static ConsoleView.Record? RecordOf(object? item) => item == null || ValueShaper.IsScalar(item) ? null : new ConsoleView.Record(item, Options);
+        private static ConsoleView.Record? RecordOf(object? item) => item == null || ValueShaper.IsScalar(item) ? null : new ConsoleView.Record(item, Options, keepLazy: true);
 
         // Lines keep every value exact; the automatic view would draw numbers as a chart and cut long strings it reads as code.
         private static IWidget Lines(List<object?> items) =>

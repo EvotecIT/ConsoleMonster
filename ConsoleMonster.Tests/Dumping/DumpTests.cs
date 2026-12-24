@@ -110,6 +110,20 @@ namespace ConsoleMonster.Tests.Dumping {
             Assert.Contains(expected, Shown(() => Enumerable.Range(0, count).Select(_ => new Flaky()).Dump()));
         }
 
+        private sealed class Report {
+            private readonly Queue<string> _lines = new Queue<string>(Enumerable.Range(1, 9).Select(line => "line " + line));
+            public string Name { get; set; } = "nightly";
+            public IEnumerable<string> Lines { get { while (_lines.Count > 0) { yield return _lines.Dequeue(); } } }
+        }
+
+        [Fact]
+        public void Dump_LazySequenceWithAOneTimeMember_ShowsWhatAnArrayShows() {
+            string array = Shown(() => new[] { new Report() }.Dump());
+            Assert.Contains("line 5", array);
+            Assert.Equal(array, Shown(() => new[] { new Report() }.Select(report => report).Dump()));
+            Assert.Contains("line 5", Shown(() => new[] { new Report(), new Report() }.Select(report => report).Dump()));
+        }
+
         [Theory]
         [InlineData(true)]
         [InlineData(false)]

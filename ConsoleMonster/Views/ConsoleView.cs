@@ -350,8 +350,11 @@ namespace ConsoleMonster.Views {
         /// <summary>One record's members as they were when it was read; later changes to the object do not show.</summary>
         internal sealed class Record {
             private readonly Dictionary<string, object?> _values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+            private readonly Dictionary<string, object> _unread = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
 
-            internal Record(object item, ConsoleViewOptions options) {
+            /// <summary>Reads the record. With <paramref name="keepLazy"/>, lazy sequences among its members are read only
+            /// when a cell asks for them: another view may be chosen, and some can be read only once.</summary>
+            internal Record(object item, ConsoleViewOptions options, bool keepLazy = false) {
                 ItemType = item.GetType();
                 // The result of a task that still runs, or a lazy value nobody made yet, would block or be forced: its state shows instead.
                 bool pending = ObjectInspector.TryDescribePending(item, out string? state);
@@ -360,7 +363,11 @@ namespace ConsoleMonster.Views {
                     if (options.Property != null && !options.Property.Contains(member.Name, StringComparer.OrdinalIgnoreCase)) { continue; }
                     object? value = pending && (member.Name == "Result" || member.Name == "Value") ? state : SafeRead(member);
                     Fields.Add(new KeyValuePair<string, Type?>(member.Name, value?.GetType()));
-                    _values[member.Name] = SafePlain(value);
+                    if (keepLazy && value is IEnumerable && !IsScalar(value) && !(value is Text.RichText) && ObjectInspector.TryCount(value) == null) {
+                        _unread[member.Name] = value;
+                    } else {
+                        _values[member.Name] = SafePlain(value);
+                    }
                 }
             }
 
@@ -368,7 +375,13 @@ namespace ConsoleMonster.Views {
 
             internal List<KeyValuePair<string, Type?>> Fields { get; } = new List<KeyValuePair<string, Type?>>();
 
-            internal bool TryGetValue(string name, out object? value) => _values.TryGetValue(name, out value);
+            internal bool TryGetValue(string name, out object? value) {
+                if (_unread.TryGetValue(name, out object? sequence)) {
+                    _unread.Remove(name);
+                    _values[name] = SafePlain(sequence);
+                }
+                return _values.TryGetValue(name, out value);
+            }
         }
 
         /// <summary>
