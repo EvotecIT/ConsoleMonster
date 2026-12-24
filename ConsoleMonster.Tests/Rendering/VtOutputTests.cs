@@ -42,14 +42,14 @@ namespace ConsoleMonster.Tests.Rendering {
 
         [Theory]
         [InlineData("abcdefghijklmnopqrs╯")]
-        [InlineData("abcdefghijklmnopq界╯")]
+        [InlineData("──────────────────█╯")]
         public void BottomRightCellIsDrawnWithoutScrolling(string bottom) {
             StringTerminalWriter writer = new StringTerminalWriter();
             using (VtOutput output = new VtOutput(writer, Profile.WithColorDepth(ColorDepth.None), false)) {
                 CellBuffer frame = new CellBuffer(20, 5);
                 frame.Write(0, 0, "top", Style.Plain);
                 frame.Write(0, 4, bottom, Style.Plain);
-                FakeVtScreen screen = new FakeVtScreen(20, 5, glyph => glyph == "界" ? 2 : 1) { WrapsAtOnce = true };
+                FakeVtScreen screen = new FakeVtScreen(20, 5, glyph => 1) { WrapsAtOnce = true };
                 output.RenderFrame(frame);
                 screen.Feed(writer.ToString());
                 Assert.Equal("top", screen.Row(0));
@@ -61,6 +61,35 @@ namespace ConsoleMonster.Tests.Rendering {
                 screen.Feed(writer.ToString());
                 Assert.Equal("top", screen.Row(0));
                 Assert.Equal(bottom.Replace('╯', 'x'), screen.Row(4));
+            }
+        }
+
+        // A terminal may draw these wider than measured, which would reach the corner and scroll. The corner is blank instead,
+        // and nothing of the glyph that was there before stays behind.
+        [Theory]
+        [InlineData("abcdefghijklmnopqrs▲", "abcdefghijklmnopqrs")]
+        [InlineData("abcdefghijklmnopqr界", "abcdefghijklmnopqr")]
+        [InlineData("abcdefghijklmnopq界╯", "abcdefghijklmnopq界")]
+        public void BottomRightCellIsBlankWhenItsGlyphMayBeWider(string bottom, string shown) {
+            StringTerminalWriter writer = new StringTerminalWriter();
+            using (VtOutput output = new VtOutput(writer, Profile.WithColorDepth(ColorDepth.None), false)) {
+                CellBuffer frame = new CellBuffer(20, 5);
+                frame.Write(0, 0, "top", Style.Plain);
+                frame.Write(0, 4, "abcdefghijklmnopqrs╯", Style.Plain);
+                FakeVtScreen screen = new FakeVtScreen(20, 5, glyph => glyph == "▲" || glyph == "界" ? 2 : 1) { WrapsAtOnce = true };
+                output.RenderFrame(frame);
+                frame.Write(0, 4, bottom, Style.Plain);
+                output.RenderFrame(frame);
+                screen.Feed(writer.ToString());
+                Assert.Empty(screen.Scrollback);
+                Assert.Equal("top", screen.Row(0));
+                Assert.Equal(shown, screen.Row(4));
+
+                writer.Clear();
+                frame.Write(0, 4, "abcdefghijklmnopqrs╯", Style.Plain);
+                output.RenderFrame(frame);
+                screen.Feed(writer.ToString());
+                Assert.Equal("abcdefghijklmnopqrs╯", screen.Row(4));
             }
         }
 

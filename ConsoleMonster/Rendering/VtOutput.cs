@@ -213,23 +213,33 @@ namespace ConsoleMonster.Rendering {
 
         private void AppendFrameRun(CellBuffer frame, int y, int start, int end, ColorDepth depth, ref Style? current) {
             int edge = frame.Width - 1;
-            if (y != frame.Height - 1 || end <= edge) {
+            // The cell before the corner decides how the corner is drawn, so a change to either one draws both.
+            if (y != frame.Height - 1 || end < edge) {
                 CellEncoder.AppendRun(_sb, frame, y, start, end, depth, ref current, true, Hyperlinks, Profile);
                 return;
             }
             CellEncoder.AppendRun(_sb, frame, y, start, edge, depth, ref current, true, Hyperlinks, Profile);
-            if (edge == 0 || frame[edge, y].Width != 1) {
+            if (edge == 0) {
+                return;
+            }
+            if (!GlyphTrust.IsTrusted(frame[edge, y].Glyph) || !GlyphTrust.IsTrusted(frame[edge - 1, y].Glyph)) {
+                // A glyph drawn wider than measured would reach the corner on its way there. Erasing the cell never scrolls.
+                MoveTo(edge, y);
+                if (depth != ColorDepth.None) {
+                    current = frame[edge, y].Style;
+                    SgrEncoder.Append(_sb, current.Value, depth, Profile);
+                }
+                _sb.Append(Esc).Append('K');
                 return;
             }
             // A glyph printed in the bottom-right cell can scroll the screen by a line, depending on the terminal and its
             // modes. Print it one column earlier, push it to the edge by inserting a cell, then draw the cell before it again.
-            int before = frame[edge - 1, y].IsContinuation && edge > 1 ? edge - 2 : edge - 1;
             MoveTo(edge - 1, y);
             CellEncoder.AppendRun(_sb, frame, y, edge, frame.Width, depth, ref current, true, Hyperlinks, Profile);
             MoveTo(edge - 1, y);
             _sb.Append(Esc).Append('@');
-            MoveTo(before, y);
-            CellEncoder.AppendRun(_sb, frame, y, before, edge, depth, ref current, true, Hyperlinks, Profile);
+            MoveTo(edge - 1, y);
+            CellEncoder.AppendRun(_sb, frame, y, edge - 1, edge, depth, ref current, true, Hyperlinks, Profile);
         }
 
         private void AppendLine(CellBuffer buffer, int y) {
