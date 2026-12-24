@@ -1,5 +1,5 @@
 {{~ ## The picture on a card: a frame from data/previews.json, made for a card's width so its text can be read. Set
      preview_key ("gallery/fleet"). It shows the page behind the card, so assistive technology and the keyboard skip it. ## ~}}
 {{~ pv = data.previews[preview_key] ~}}
-<div class="cm-card__thumb cm-preview cm-tone-dark" aria-hidden="true" inert><pre class="cm-screen cm-screen--dark" style="--cols:{{ pv.w }}">{{ pv.dark | string.replace "\n" "&#10;" }}</pre></div>
+<div class="cm-card__thumb cm-preview cm-tone-dark" inert><pre aria-hidden="true" class="cm-screen cm-screen--dark" style="--cols:{{ pv.w }}">{{ pv.dark | string.replace "\n" "&#10;" }}</pre></div>
 {{~ preview_key = null; pv = null ~}}
