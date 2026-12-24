@@ -1,5 +1,6 @@
 #if NET10_0_OR_GREATER
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -75,14 +76,19 @@ namespace ConsoleMonster.Tests.Live {
             LiveSessionOptions options = LiveSessionTests.Options(output);
             options.ReducedMotion = true;
             Stopwatch clock = Stopwatch.StartNew();
+            ConcurrentQueue<(TimeSpan At, int Invalidations)> frames = new ConcurrentQueue<(TimeSpan At, int Invalidations)>();
+            output.Frame = () => frames.Enqueue((clock.Elapsed, Volatile.Read(ref output.Invalidations)));
             using (LiveSession session = new LiveSession(TextBlock.Plain("steady"), options)) {
                 session.Start();
-                Wait(() => Volatile.Read(ref output.Frames) > 0);
+                Wait(() => !frames.IsEmpty);
                 int before = Volatile.Read(ref output.Invalidations);
                 ApplyEdit();
-                Wait(() => Volatile.Read(ref output.Invalidations) > before);
-                Assert.True(clock.Elapsed >= TimeSpan.FromSeconds(1), "The edit was drawn within a second of the previous frame.");
+                Wait(() => frames.Any(frame => frame.Invalidations > before));
             }
+            (TimeSpan At, int Invalidations)[] drawn = frames.ToArray();
+            int edited = Array.FindIndex(drawn, 1, frame => frame.Invalidations > drawn[0].Invalidations);
+            // The limit is one second; half of it leaves room for a slow machine between the decision and the write.
+            Assert.True(drawn[edited].At - drawn[edited - 1].At >= TimeSpan.FromSeconds(0.5), "The edit was drawn right after the previous frame.");
         }
 
         [Fact]

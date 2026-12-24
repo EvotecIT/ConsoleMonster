@@ -17,9 +17,10 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $examples = Join-Path $root 'ConsoleMonster.Examples.FileBased'
 
-# What each example must print, however it is built. An example without an entry fails, so a new one is not forgotten.
+# What each example must print, however it is built, as patterns. An example without an entry fails, so a new one is not
+# forgotten. The rows under Busy are looked for between their headings, because the first table has the same names.
 $expected = @{
-    'dump.cs'   = 'All servers', 'web-02', 'Degraded', 'Busy', 'One server', 'eu-west', 'Checked'
+    'dump.cs'   = 'All servers', 'web-02', 'Degraded', '(?s)Busy\n.*web-01.*sql-01.*Names\n', 'One server', 'eu-west', 'Checked'
     'stream.cs' = 'Checks', 'Certificate', 'Milliseconds', '1 failed'
     'reload.cs' = 'Checks', '5 of 5 checks finished'
 }
@@ -29,7 +30,7 @@ function Assert-Output([string] $Name, [string] $How, [string[]] $Lines) {
     Write-Host "--- $Name ($How)`n$text"
     if ($LASTEXITCODE -ne 0) { throw "$Name ($How) exited with code $LASTEXITCODE." }
     foreach ($part in $expected[$Name]) {
-        if (-not $text.Contains($part)) { throw "$Name ($How) did not print '$part'." }
+        if ($text -cnotmatch $part) { throw "$Name ($How) did not print '$part'." }
     }
 }
 

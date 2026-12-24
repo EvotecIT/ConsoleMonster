@@ -115,25 +115,30 @@ namespace ConsoleMonster.Tests.Dumping {
         }
 
         [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public async Task Dump_OutputFailsBetweenItems_IsReportedUnlessTheSourceFailed(bool sourceFails) {
+        [InlineData("", "output failed")]
+        [InlineData("reading", "source failed")]
+        [InlineData("closing", "source failed")]
+        public async Task Dump_OutputFailsBetweenItems_IsReportedUnlessTheSourceFailed(string sourceFailsWhile, string expected) {
             BrokenOutput writer = new BrokenOutput();
             using IDisposable use = Terminal.Use(writer);
             async IAsyncEnumerable<Job> Source() {
-                yield return new Job("first", 1);
-                await writer.Failed.Task.WaitAsync(TimeSpan.FromSeconds(30));
-                if (sourceFails) { throw new InvalidOperationException("source failed"); }
+                try {
+                    yield return new Job("first", 1);
+                    await writer.Failed.Task.WaitAsync(TimeSpan.FromSeconds(30));
+                    throw new InvalidOperationException("source failed");
+                } finally {
+                    if (sourceFailsWhile == "closing") { throw new InvalidOperationException("source failed"); }
+                }
             }
             Exception error = await Assert.ThrowsAnyAsync<Exception>(async () => {
                 await foreach (Job job in Source().Dump()) {
-                    if (sourceFails) { continue; }
+                    if (sourceFailsWhile == "reading") { continue; }
                     // The sample is shown while the caller works on the item; the caller then leaves early.
                     await writer.Failed.Task.WaitAsync(TimeSpan.FromSeconds(30));
                     break;
                 }
             });
-            Assert.Equal(sourceFails ? "source failed" : "output failed", error.Message);
+            Assert.Equal(expected, error.Message);
         }
 
         [Fact]
