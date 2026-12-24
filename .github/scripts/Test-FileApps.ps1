@@ -9,7 +9,8 @@ installed into a cache of its own, so neither a published version nor the shared
 AOT warning fails the run, and so does output that loses a value in the native build.
 #>
 param(
-    [string] $WorkFolder = (Join-Path ([IO.Path]::GetTempPath()) "cm-file-apps-$PID")
+    # Where the run creates its own folder, which it deletes at the end.
+    [string] $WorkFolder = [IO.Path]::GetTempPath()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -32,18 +33,20 @@ function Assert-Output([string] $Name, [string] $How, [string[]] $Lines) {
     }
 }
 
+$parent = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($WorkFolder)
+$WorkFolder = Join-Path $parent "cm-file-apps-$([Guid]::NewGuid().ToString('N'))"
 $feed = Join-Path $WorkFolder 'feed'
 $apps = Join-Path $WorkFolder 'apps'
 $null = New-Item -ItemType Directory -Force -Path $feed, $apps
 $saved = @{}
-foreach ($name in 'NUGET_PACKAGES', 'CONSOLEMONSTER_CULTURE', 'CONSOLEMONSTER_SNAPSHOT') { $saved[$name] = [Environment]::GetEnvironmentVariable($name) }
+foreach ($name in 'NUGET_PACKAGES', 'CONSOLEMONSTER_COLOR', 'CONSOLEMONSTER_CULTURE', 'CONSOLEMONSTER_SNAPSHOT') { $saved[$name] = [Environment]::GetEnvironmentVariable($name) }
 try {
     dotnet pack (Join-Path $root 'ConsoleMonster/ConsoleMonster.csproj') -c Release -p:PackageVersion=999.0.0 -o $feed | Out-Host
     if ($LASTEXITCODE -ne 0) { throw 'Could not pack ConsoleMonster.' }
 
     @"
 <configuration>
-  <packageSources><clear /><add key="local" value="$feed" /><add key="nuget.org" value="https://api.nuget.org/v3/index.json" /></packageSources>
+  <packageSources><clear /><add key="local" value="$([Security.SecurityElement]::Escape($feed))" /><add key="nuget.org" value="https://api.nuget.org/v3/index.json" /></packageSources>
   <packageSourceMapping>
     <packageSource key="local"><package pattern="ConsoleMonster" /></packageSource>
     <packageSource key="nuget.org"><package pattern="*" /></packageSource>
@@ -51,6 +54,8 @@ try {
 </configuration>
 "@ | Set-Content -LiteralPath (Join-Path $apps 'nuget.config') -Encoding utf8
     $env:NUGET_PACKAGES = Join-Path $WorkFolder 'packages'
+    # CI logs are coloured by default, and a colour change inside a line would split the expected text.
+    $env:CONSOLEMONSTER_COLOR = 'none'
     $env:CONSOLEMONSTER_CULTURE = 'en-US'
     $env:CONSOLEMONSTER_SNAPSHOT = '1'
 
