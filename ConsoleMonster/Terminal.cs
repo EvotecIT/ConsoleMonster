@@ -271,16 +271,20 @@ namespace ConsoleMonster {
             TerminalProfile p = profile ?? GetCurrentProfile();
             writer = writer ?? Target.Writer;
             RenderContext context = CreateContext(p, theme);
-            int width = LineWidth(widget, p, context);
+            WriteBlocks(RenderChunks(widget, LineWidth(widget, p, context), context), p, writer);
+        }
+
+        // Blocks for one destination: above a live session that owns the console, otherwise straight to the writer.
+        internal static void WriteBlocks(IEnumerable<CellBuffer> blocks, TerminalProfile p, ITerminalWriter? writer) {
             Live.LiveSession? owner = writer == null ? ConsoleOwner : null;
             if (owner != null) {
-                Live.ConsoleWriteBlock prepared = new Live.ConsoleWriteBlock(RenderChunks(widget, width, context));
+                Live.ConsoleWriteBlock prepared = new Live.ConsoleWriteBlock(blocks);
                 if (!owner.TryWriteAbove(prepared) && !owner.TryWriteFallback(prepared)) { WritePrepared(prepared, p, writer); }
                 return;
             }
             lock (WriteGate) {
                 using (ITerminalOutput output = CreateOutput(p, writer)) {
-                    foreach (CellBuffer block in RenderChunks(widget, width, context)) {
+                    foreach (CellBuffer block in blocks) {
                         output.WriteBlock(block);
                     }
                 }

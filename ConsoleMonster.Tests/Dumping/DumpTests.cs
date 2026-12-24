@@ -1,0 +1,137 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using ConsoleMonster.Dumping;
+using ConsoleMonster.Output;
+using ConsoleMonster.Testing;
+using ConsoleMonster.Values;
+using ConsoleMonster.Widgets;
+using Xunit;
+
+namespace ConsoleMonster.Tests.Dumping {
+    /// <summary><c>Dump</c> shows a value on the ambient target and hands the same value on.</summary>
+    public sealed class DumpTests {
+        private sealed class Server {
+            public string Name { get; set; } = string.Empty;
+            public int Load { get; set; }
+        }
+
+        private static class Box<T> {
+            public sealed class Entry {
+                public T? Size { get; set; }
+            }
+        }
+
+        // Nothing to read by reflection, as every type of a trimmed app that kept no properties.
+        private sealed class Opaque {
+            private readonly string _text;
+            public Opaque(string text) { _text = text; }
+            public override string ToString() => _text;
+        }
+
+        private sealed class Holder {
+            public string Name { get; set; } = "holder";
+            public Opaque Inner { get; set; } = new Opaque("inner text");
+        }
+
+        private static readonly Server[] Servers = { new Server { Name = "web-01", Load = 91 }, new Server { Name = "sql-01", Load = 12 } };
+
+        private static string Shown(Action dump) {
+            RecordingTarget target = TestTerminal.Target(60);
+            using (Terminal.Use(target)) { dump(); }
+            return target.Text;
+        }
+
+        [Fact]
+        public void Dump_InsideAChain_ShowsEachStageAndPassesItOn() {
+            string[] names = Array.Empty<string>();
+            string text = Shown(() => names = Servers.Dump("All [1]").Where(server => server.Load > 50).Dump("Busy").Select(server => server.Name).ToArray());
+            Assert.Equal(new[] { "web-01" }, names);
+            string[] stages = text.Split(new[] { "Busy" }, StringSplitOptions.None);
+            Assert.Contains("All [1]", stages[0]);
+            Assert.Contains("Load", stages[0]);
+            Assert.Contains("sql-01", stages[0]);
+            Assert.DoesNotContain("sql-01", stages[1]);
+        }
+
+        [Fact]
+        public void Dump_NamesCompilerAndNestedGenericTypesReadably() {
+            Assert.Matches(@"(?m)^AnonymousType\d+\b", Shown(() => new { Checked = 3, State = "ready" }.Dump()));
+            Assert.Contains("Entry", Shown(() => new Box<int>.Entry { Size = 7 }.Dump()));
+        }
+
+        [Fact]
+        public void Dump_ReturnsTheSameInstanceWithItsStaticType() {
+            List<Server> list = Servers.ToList();
+            Server one = Servers[0];
+            Shown(() => {
+                List<Server> sameList = list.Dump();
+                Server sameItem = one.Dump();
+                Assert.Same(list, sameList);
+                Assert.Same(one, sameItem);
+                Assert.Equal(5, 5.Dump());
+                Assert.Null(((Server?)null).Dump());
+            });
+        }
+
+        [Fact]
+        public void Dump_Scalars_AreExactLines() {
+            string text = Shown(() => new long?[] { 9007199254740993, null, 3 }.Dump());
+            Assert.Equal(new[] { "9007199254740993", "null", "3" }, Lines(text));
+        }
+
+        [Fact]
+        public void Dump_NullItemInATable_KeepsItsRow() {
+            string text = Shown(() => new Server?[] { Servers[0], null, Servers[1] }.Dump());
+            string[] rows = Lines(text).ToArray();
+            int first = Array.FindIndex(rows, row => row.Contains("web-01"));
+            Assert.Contains("sql-01", rows[first + 2]);
+        }
+
+        [Fact]
+        public void Dump_EndlessSequence_StopsAndSaysSo() {
+            int read = 0;
+            IEnumerable<int> Endless() { while (true) { read++; yield return read; } }
+            string[] lines = Lines(Shown(() => Endless().Dump())).ToArray();
+            Assert.Equal("1000", lines[lines.Length - 2]);
+            Assert.Equal("+ more", lines[lines.Length - 1]);
+            Assert.Equal(1001, read);
+        }
+
+        [Fact]
+        public void Dump_LongList_CountsWhatItLeftOut() {
+            Assert.Equal("+234 more", Lines(Shown(() => Enumerable.Range(0, 1234).ToList().Dump())).Last());
+        }
+
+        [Theory]
+        [InlineData(null, "null")]
+        [InlineData(new int[0], "(empty)")]
+        public void Dump_NothingToShow_IsStillVisible(object? value, string expected) {
+            Assert.Equal(expected, Assert.Single(Lines(Shown(() => value.Dump()))));
+        }
+
+        [Fact]
+        public void Dump_ObjectsWithoutReadableProperties_ShowTheirText() {
+            Assert.Contains("inner text", Shown(() => new Holder().Dump()));
+            Assert.Equal(new[] { "first", "second" }, Lines(Shown(() => new[] { new Opaque("first"), new Opaque("second") }.Dump())));
+        }
+
+        [Fact]
+        public void Dump_ExceptionAndWidget_UseTheirOwnViews() {
+            Assert.Contains("disk is full", Shown(() => new InvalidOperationException("disk is full").Dump()));
+            Assert.Equal("plain widget", Assert.Single(Lines(Shown(() => TextBlock.Plain("plain widget").Dump()))));
+        }
+
+        [Fact]
+        public void Dump_UsesRegisteredShapers() {
+            ValueShaper.Register<Holder>(holder => new Dictionary<string, object?> { ["Shaped"] = holder.Name });
+            try {
+                string text = Shown(() => new[] { new Holder(), new Holder() }.Dump());
+                Assert.Contains("Shaped", text);
+                Assert.DoesNotContain("Inner", text);
+            } finally { ValueShaper.Unregister(typeof(Holder)); }
+        }
+
+        private static IEnumerable<string> Lines(string text) => text.Replace("\r", string.Empty).Split('\n').Select(line => line.TrimEnd()).Where(line => line.Length > 0);
+    }
+}
