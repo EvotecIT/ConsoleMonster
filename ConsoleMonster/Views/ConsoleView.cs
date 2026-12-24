@@ -356,7 +356,8 @@ namespace ConsoleMonster.Views {
                 foreach (InspectMember member in Members(item, options)) {
                     object? value = SafeRead(member);
                     Fields.Add(new KeyValuePair<string, Type?>(member.Name, value?.GetType()));
-                    _values[member.Name] = Plain(value);
+                    // Turning a value into cell text can run its code or read a lazy sequence, so members nobody asked for stay alone.
+                    if (options.Property == null || options.Property.Contains(member.Name, StringComparer.OrdinalIgnoreCase)) { _values[member.Name] = Plain(value); }
                 }
             }
 

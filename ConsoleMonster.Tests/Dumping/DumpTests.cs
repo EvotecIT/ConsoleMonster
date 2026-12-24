@@ -81,6 +81,23 @@ namespace ConsoleMonster.Tests.Dumping {
         }
 
         [Fact]
+        public void Dump_OneLongJsonString_KeepsItsEnd() {
+            string json = "{\"items\":[" + string.Join(",", Enumerable.Range(1000, 40)) + "],\"last\":\"tail\"}";
+            Assert.Contains("tail", Shown(() => json.Dump()));
+        }
+
+        [Fact]
+        public void Dump_LazySequenceReusesOneRecord_KeepsEachRow() {
+            IEnumerable<Server> Reused() {
+                Server server = new Server();
+                foreach (string name in new[] { "alpha", "beta" }) { server.Name = name; yield return server; }
+            }
+            string text = Shown(() => Reused().Dump());
+            Assert.Contains("alpha", text);
+            Assert.Contains("beta", text);
+        }
+
+        [Fact]
         public void Dump_NullItemInATable_KeepsItsRow() {
             string text = Shown(() => new Server?[] { Servers[0], null, Servers[1] }.Dump());
             string[] rows = Lines(text).ToArray();

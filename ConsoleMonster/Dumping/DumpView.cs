@@ -40,18 +40,23 @@ namespace ConsoleMonster.Dumping {
             if (value is Exception) { return new[] { ConsoleView.Auto(new[] { value }, new ConsoleViewOptions { View = ConsoleViewKind.Error }) }; }
             object? prepared = ValueShaper.Prepare(value);
             if (prepared == null) { return new[] { Note(_ => "null") }; }
-            return ValueShaper.TryGetItems(prepared, out IEnumerable? items) ? Items(prepared, items!) : new[] { ConsoleView.Auto(new[] { prepared }) };
+            if (ValueShaper.TryGetItems(prepared, out IEnumerable? items)) { return Items(prepared, items!); }
+            return new[] { ValueShaper.IsScalar(prepared) ? Lines(new List<object?> { prepared }) : ConsoleView.Auto(new[] { prepared }) };
         }
 
         private static IEnumerable<IWidget> Items(object source, IEnumerable sequence) {
             List<object?> items = new List<object?>();
+            // A lazy sequence may hand out one instance again and again, so its items are read before it moves on.
+            List<ConsoleView.Record?>? records = sequence is ICollection ? null : new List<ConsoleView.Record?>();
             bool more = false;
             foreach (object? item in sequence) {
                 if (items.Count == MaxItems) { more = true; break; }
-                items.Add(ValueShaper.Prepare(item));
+                object? prepared = ValueShaper.Prepare(item);
+                items.Add(prepared);
+                records?.Add(RecordOf(prepared));
             }
             if (items.Count == 0) { yield return EmptyNote(); yield break; }
-            yield return View(items);
+            yield return View(items, records);
             if (more) {
                 int? total = source is ICollection collection ? collection.Count : source is DataTable table ? table.Rows.Count : (int?)null;
                 yield return Note(labels => total.HasValue
@@ -59,16 +64,20 @@ namespace ConsoleMonster.Dumping {
             }
         }
 
-        private static IWidget View(List<object?> items) {
-            // Lines keep every value exact; the automatic view would draw numbers as a chart and may read strings as code.
-            if (items.All(item => item == null || ValueShaper.IsScalar(item))) {
-                return ConsoleView.Auto(items.Select(item => item ?? "null").ToList(), new ConsoleViewOptions { View = ConsoleViewKind.Text });
-            }
+        private static readonly ConsoleViewOptions Options = new ConsoleViewOptions();
+
+        private static ConsoleView.Record? RecordOf(object? item) => item == null || ValueShaper.IsScalar(item) ? null : new ConsoleView.Record(item, Options);
+
+        // Lines keep every value exact; the automatic view would draw numbers as a chart and cut long strings it reads as code.
+        private static IWidget Lines(List<object?> items) =>
+            ConsoleView.Auto(items.Select(item => item ?? "null").ToList(), new ConsoleViewOptions { View = ConsoleViewKind.Text });
+
+        private static IWidget View(List<object?> items, List<ConsoleView.Record?>? records) {
+            if (items.All(item => item == null || ValueShaper.IsScalar(item))) { return Lines(items); }
             if (ConsoleView.Decide(items) != ConsoleViewKind.Table) { return ConsoleView.Auto(items); }
             // A null item keeps its place as an empty row.
-            ConsoleViewOptions options = new ConsoleViewOptions();
-            List<ConsoleView.Record?> records = items.Select(item => item == null ? null : new ConsoleView.Record(item, options)).ToList();
-            ConsoleView.RecordColumns columns = new ConsoleView.RecordColumns(records.Where(record => record != null).Select(record => record!).ToList(), options);
+            records ??= items.Select(RecordOf).ToList();
+            ConsoleView.RecordColumns columns = new ConsoleView.RecordColumns(records.Where(record => record != null).Select(record => record!).ToList(), Options);
             Table table = new Table();
             foreach (TableColumn column in columns.Columns) { table.Column(column); }
             foreach (ConsoleView.Record? record in records) { table.Values(columns.Values(record)); }
