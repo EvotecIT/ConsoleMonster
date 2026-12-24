@@ -149,8 +149,7 @@ namespace ConsoleMonster.PowerShell {
             FlushRegistryValues();
             ConsoleViewRegistration? view = _active && _types ? ConsoleFormatting.Find(item, ConsoleFormatting.TakeOverBuiltIns) ?? DictionaryView(item) : null;
             // Generic structured data must not replace an explicit native type table view.
-            if (view?.IsBuiltIn == true && view.IsStructuredData
-                && item.BaseObject is PSCustomObject && Binding.FormatViews.HasTypedTableView(item, _host)) {
+            if (view?.IsBuiltIn == true && view.IsStructuredData && Binding.FormatViews.HasNativeView(item, _host)) {
                 view = null;
             }
             if (view != null) {

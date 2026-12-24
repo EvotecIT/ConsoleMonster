@@ -356,8 +356,8 @@ namespace ConsoleMonster.PowerShell {
             }
         }
 
-        // summarizeNested is the automatic view: nested records and collections of records become one summary line each
-        // instead of an expanded block, and hidden empty fields and fields past the limit are counted.
+        // summarizeNested is the automatic view: nested JSON-like data shows its fields within the same limits as the prompt,
+        // other nested objects and collections become one summary line each instead of an expanded block, and hidden empty fields and fields past the limit are counted.
         internal static IWidget BuildList(IReadOnlyList<PSObject> items, object[]? property, object? groupBy, bool showEmpty, int depth, string? title, CultureInfo? culture = null, PSCmdlet? cmdlet = null, bool summarizeNested = false) {
             if (cmdlet != null) { ConsoleModuleViews.Discover(cmdlet); }
             CultureInfo resolved = ResolveCulture(culture);
@@ -606,6 +606,7 @@ namespace ConsoleMonster.PowerShell {
             }
             int shown = 0;
             int visible = 0;
+            EverydayDataView.NestedFields? nested = summarizeNested ? new EverydayDataView.NestedFields(view, fieldLevel) : null;
             for (int c = 0; c < columns.Count; c++) {
                 if (heading && c == key) {
                     continue;
@@ -626,6 +627,9 @@ namespace ConsoleMonster.PowerShell {
                     continue;
                 }
                 object? prepared = ValueShaper.Prepare(value, shape);
+                if (nested != null && prepared != null && column.Presenter == null && NeedsNesting(prepared, shape) && nested.TryAdd(label, value)) {
+                    continue;
+                }
                 if (summarizeNested && prepared != null && column.Presenter == null && NeedsNesting(prepared, shape)) {
                     view.FieldAt(fieldLevel, label, new TableCell(NestedSummary(value!, prepared, shape, record)));
                     continue;
@@ -644,6 +648,7 @@ namespace ConsoleMonster.PowerShell {
                 view.FieldAt(fieldLevel, label, cell as TableCell ?? TableCell.FromValue(cell), column.Presenter ?? CellPresenters.ForStatus(columns[c].Name, prepared)
                     ?? (prepared == null ? null : CellPresenters.ForMember(columns[c].Name, prepared.GetType(), SourceType(item))));
             }
+            nested?.Complete();
             if (shown == 0) {
                 view.FieldAt(fieldLevel, "fields", new TableCell("[muted]none[/]"));
             } else if (visible == 0 && view.HideEmpty) {

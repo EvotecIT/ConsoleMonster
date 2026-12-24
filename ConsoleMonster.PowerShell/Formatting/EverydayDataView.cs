@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -22,12 +23,29 @@ namespace ConsoleMonster.PowerShell {
             ExpansionBudget budget = new ExpansionBudget();
             List<DataRecord> records = items.Select(item => ReadRecord(item, false)).ToList();
             if (records.Any(record => record.Fields.Any(field => IsRecordArray(field.Value)))
-                || (records.Count == 1 && (records[0].Count == 0 || records[0].Fields.Any(field => IsNested(field.Value))))) {
+                || (records.Count == 1 && (records[0].Count == 0 || records[0].Element != null || records[0].Fields.Any(field => IsNested(field.Value))))) {
                 List<IWidget> parts = records.Select(record => (IWidget)BuildRecord(record, 0, budget, true)).ToList();
                 if (omittedRows > 0) { parts.Add(TextBlock.FromMarkup("[muted]" + More(omittedRows, "rows") + "[/]")); }
                 return PSFormatting.Combine(parts);
             }
             return BuildTable(records, omittedRows, 0, budget, false);
+        }
+
+        /// <summary>Whether several records need this view to show their nested data; flat ones suit any table.</summary>
+        internal static bool HasNestedData(IReadOnlyList<PSObject> items, out bool recordArrays) {
+            recordArrays = false;
+            bool nested = false;
+            foreach (PSObject item in items) {
+                if (!IsRecord(item)) { return false; }
+                foreach (KeyValuePair<string, object?> field in ReadRecord(item, false).Fields) {
+                    if (!IsNested(field.Value)) { continue; }
+                    if (!IsNestedData(field.Value)) { return false; }
+                    // A list of plain values is one cell in every table.
+                    nested |= IsRecord(field.Value) || (Unwrap(field.Value) is IList list && list.Cast<object?>().Take(InlineItemLimit).Any(IsNested));
+                    recordArrays |= IsRecordArray(field.Value);
+                }
+            }
+            return nested;
         }
 
         private static Table BuildTable(IReadOnlyList<DataRecord> items, int omittedRows, int depth, ExpansionBudget budget, bool nested) {

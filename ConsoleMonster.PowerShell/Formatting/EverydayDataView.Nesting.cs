@@ -1,9 +1,11 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.Globalization;
 using System.Linq;
 using System.Management.Automation;
+using System.Xml;
 using ConsoleMonster.Text;
 using ConsoleMonster.Values;
 using ConsoleMonster.Widgets;
@@ -25,6 +27,8 @@ namespace ConsoleMonster.PowerShell {
             internal int Count;
             internal object Source = null!;
             internal bool StoredOnly;
+            /// <summary>The XML element's name, which heads its record: a name or id attribute stays a field.</summary>
+            internal string? Element;
 
             // Column selection belongs to the whole table, not each row's property order. Keep all names available
             // without reading discarded values, and resolve a selected field even when it occurs later in this row.
@@ -53,12 +57,36 @@ namespace ConsoleMonster.PowerShell {
             }
         }
 
+        // The fields PowerShell reads from a node ($node.name): attributes, then child nodes under their local names. A repeated
+        // name is a list, and an element with only text is that text. PSObject.Properties would add every .NET member of the node.
+        private static OrderedDictionary XmlFields(XmlNode node) {
+            OrderedDictionary fields = new OrderedDictionary(StringComparer.OrdinalIgnoreCase);
+            IEnumerable<XmlNode> nodes = node.ChildNodes.Cast<XmlNode>().Where(child => !(child is XmlWhitespace) && !(child is XmlSignificantWhitespace));
+            if (node.Attributes != null) { nodes = node.Attributes.Cast<XmlNode>().Concat(nodes); }
+            foreach (IGrouping<string, XmlNode> named in nodes.GroupBy(child => child.LocalName, StringComparer.OrdinalIgnoreCase)) {
+                object[] values = named.Select(XmlValue).ToArray();
+                fields.Add(named.Key, values.Length == 1 ? values[0] : values);
+            }
+            return fields;
+        }
+
+        private static object XmlValue(XmlNode node) =>
+            node is XmlElement element && (element.HasAttributes || element.ChildNodes.Cast<XmlNode>().Any(child => !(child is XmlText))) ? node
+                : node is XmlElement || node is XmlAttribute ? node.InnerText : node.Value ?? string.Empty;
+
         private static object? Unwrap(object? value) => value is PSObject wrapped ? wrapped.BaseObject : value;
-        private static bool IsRecord(object? value) => Unwrap(value) is PSCustomObject || Unwrap(value) is IDictionary;
+        // An XML element's attributes and child elements are its fields, under the names PowerShell gives them.
+        private static bool IsRecord(object? value) => Unwrap(value) is PSCustomObject || Unwrap(value) is IDictionary || IsXml(value);
+        internal static bool IsXml(object? value) => Unwrap(value) is XmlElement || Unwrap(value) is XmlDocument;
         private static bool IsNested(object? value) => Unwrap(value) is object raw && !ValueShaper.IsScalar(raw);
 
         // Only stored JSON/data fields are visited below the root. Script properties and arbitrary .NET getters stay out.
         private static DataRecord ReadRecord(object value, bool nested = true) {
+            if (Unwrap(value) is XmlNode node) {
+                DataRecord xml = ReadRecord(XmlFields(node), nested);
+                xml.Element = (node as XmlElement)?.Name;
+                return xml;
+            }
             DataRecord record = new DataRecord { Source = value as PSObject ?? PSObject.AsPSObject(value), StoredOnly = nested };
             if (Unwrap(value) is IDictionary dictionary) {
                 record.Count = dictionary.Count;
@@ -80,6 +108,44 @@ namespace ConsoleMonster.PowerShell {
 
         private static bool Readable(PSPropertyInfo property, bool storedOnly) => property.IsGettable && (!storedOnly || property.MemberType == PSMemberTypes.NoteProperty);
 
+        /// <summary>Whether a value is nested JSON-like or XML data all the way to the depth shown here, so its fields can be listed without running .NET getters.</summary>
+        internal static bool IsNestedData(object? value) => IsNested(value) && IsData(value, 0);
+
+        private static bool IsData(object? value, int depth) {
+            object? raw = Unwrap(value);
+            if (raw == null || ValueShaper.IsScalar(raw)) { return true; }
+            if (IsRecord(value)) {
+                return depth > ExpansionDepth || ReadRecord(value!).Fields.All(field => IsData(field.Value, depth + 1));
+            }
+            if (!(raw is IList list)) { return false; }
+            for (int i = 0; i < Math.Min(list.Count, InlineItemLimit); i++) {
+                if (depth <= ExpansionDepth && !IsData(list[i], depth + 1)) { return false; }
+            }
+            return true;
+        }
+
+        /// <summary>Adds nested data fields to a record that another builder lays out, as they are shown at the prompt.</summary>
+        internal sealed class NestedFields {
+            private readonly RecordView _view;
+            private readonly int _level;
+            private readonly ExpansionBudget _budget;
+            private readonly List<KeyValuePair<string, object?>> _branches = new List<KeyValuePair<string, object?>>();
+
+            internal NestedFields(RecordView view, int level) : this(view, level, new ExpansionBudget()) { }
+            private NestedFields(RecordView view, int level, ExpansionBudget budget) { _view = view; _level = level; _budget = budget; }
+
+            /// <summary>Returns false, adding nothing, for a record this view would only count the keys of: the caller's summary names it.</summary>
+            internal bool TryAdd(string name, object? value) {
+                if (!IsNestedData(value)) { return false; }
+                if (IsRecord(value) && !IsBranch(value, 0) && ReadRecord(value!).Count > InlineItemLimit) { return false; }
+                AddField(_view, _level, new KeyValuePair<string, object?>(name, value), 0, _budget, _branches);
+                return true;
+            }
+
+            /// <summary>Tables and nested records follow the plain fields, so a field is never read as part of the table above it.</summary>
+            internal void Complete() => AddBranches(_view, _level, _branches, 0, _budget);
+        }
+
         private static object? ReadValue(PSPropertyInfo property) {
             try { return property.Value; }
             catch (Exception ex) when (!(ex is PipelineStoppedException) && !(ex is OperationCanceledException)) { return "<unavailable>"; }
@@ -94,40 +160,51 @@ namespace ConsoleMonster.PowerShell {
         }
 
         private static RecordView BuildRecord(DataRecord record, int depth, ExpansionBudget budget, bool title) {
-            int key = title ? ValueShaper.TitleIndex(record.Fields.Select(field => field.Key).ToList()) : -1;
+            int key = title && record.Element == null ? ValueShaper.TitleIndex(record.Fields.Select(field => field.Key).ToList()) : -1;
             string? heading = null;
             if (key >= 0 && !IsNested(record.Fields[key].Value)) { heading = Placeholders.Resolve(InlineText(record.Fields[key].Value), Capabilities.GlyphTier.Full); }
-            else { key = -1; }
+            else {
+                key = -1;
+                if (title) { heading = record.Element; }
+            }
             RecordView view = new RecordView(heading == null ? null : Markup.Escape(heading)) { HideEmpty = false };
             List<KeyValuePair<string, object?>> branches = new List<KeyValuePair<string, object?>>();
             for (int i = 0; i < record.Fields.Count; i++) {
                 if (i == key) { continue; }
-                KeyValuePair<string, object?> field = record.Fields[i];
-                bool array = IsRecordArray(field.Value);
-                bool nestedBranch = IsRecord(field.Value) && depth < ExpansionDepth
-                    && ReadRecord(field.Value!).Fields.Any(child => IsRecordArray(child.Value));
-                if (depth < ExpansionDepth && budget.Rows > 0 && (array || nestedBranch)) {
-                    branches.Add(field);
-                } else {
-                    view.FieldAt(0, BoundedText(field.Key, 48), ToCell(MaskedOr(field.Key, field.Value) ?? FormatValue(field.Value, depth + 1, budget)));
-                }
+                AddField(view, 0, record.Fields[i], depth, budget, branches);
             }
+            AddBranches(view, 0, branches, depth, budget);
+            if (record.Count > ColumnLimit) { view.Summary = More(record.Count - ColumnLimit, "fields"); }
+            if (record.Count == 0) { view.FieldAt(0, "fields", TableCell.FromValue("(none)")); }
+            return view;
+        }
+
+        // Shown under its own heading: a list of records, or a record holding one.
+        private static bool IsBranch(object? value, int depth) => depth < ExpansionDepth
+            && (IsRecordArray(value) || (IsRecord(value) && ReadRecord(value!).Fields.Any(child => IsRecordArray(child.Value))));
+
+        private static void AddField(RecordView view, int level, KeyValuePair<string, object?> field, int depth, ExpansionBudget budget, List<KeyValuePair<string, object?>> branches) {
+            if (budget.Rows > 0 && IsBranch(field.Value, depth)) {
+                branches.Add(field);
+            } else {
+                view.FieldAt(level, BoundedText(field.Key, 48), ToCell(MaskedOr(field.Key, field.Value) ?? FormatValue(field.Value, depth + 1, budget)));
+            }
+        }
+
+        private static void AddBranches(RecordView view, int level, List<KeyValuePair<string, object?>> branches, int depth, ExpansionBudget budget) {
             foreach (KeyValuePair<string, object?> branch in branches) {
-                view.Heading(Markup.Escape(BoundedText(branch.Key, 48)), 0);
+                view.Heading(Markup.Escape(BoundedText(branch.Key, 48)), level);
                 if (Unwrap(branch.Value) is IList list) {
                     int count = Math.Min(Math.Min(list.Count, NestedRowLimit), budget.Rows);
                     budget.Rows -= count;
                     List<DataRecord> rows = new List<DataRecord>();
                     for (int i = 0; i < count; i++) { rows.Add(ReadRecord(list[i]!)); }
-                    if (count > 0) { view.WidgetAt(1, BuildTable(rows, list.Count - count, depth + 1, budget, true)); }
-                    else { view.FieldAt(1, "items", TableCell.FromValue(ItemCount(list.Count))); }
+                    if (count > 0) { view.WidgetAt(level + 1, BuildTable(rows, list.Count - count, depth + 1, budget, true)); }
+                    else { view.FieldAt(level + 1, "items", TableCell.FromValue(ItemCount(list.Count))); }
                 } else {
-                    view.WidgetAt(1, BuildRecord(ReadRecord(branch.Value!), depth + 1, budget, false));
+                    view.WidgetAt(level + 1, BuildRecord(ReadRecord(branch.Value!), depth + 1, budget, false));
                 }
             }
-            if (record.Count > ColumnLimit) { view.Summary = More(record.Count - ColumnLimit, "fields"); }
-            if (record.Count == 0) { view.FieldAt(0, "fields", TableCell.FromValue("(none)")); }
-            return view;
         }
 
         // A cell value: ConsoleMonster's placeholders (missing, cut, nested) are drawn for the glyph tier of the output.

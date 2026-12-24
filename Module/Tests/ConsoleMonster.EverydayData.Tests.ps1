@@ -86,6 +86,57 @@ Describe 'Everyday structured data and discovery views' {
         $record.auth.client_secret | Should -BeExactly 'not-a-real-secret'
     }
 
+    It 'expands nested <Shape> in Show-Console as the prompt does, with nested secrets masked' -ForEach @(
+        @{ Shape = 'JSON'; Copies = 1 }
+        @{ Shape = 'JSON records'; Copies = 2 }
+        @{ Shape = 'dictionaries'; Copies = 1 }
+    ) {
+        $record = if ($Shape -eq 'dictionaries') {
+            [ordered]@{ id = 7; user = [ordered]@{ name = 'x'; api_token = 'not-a-real-token' }; items = @([ordered]@{ sku = 'a-1'; qty = 1 }, [ordered]@{ sku = 'b-2'; qty = 2 }) }
+        } else {
+            '{"id":7,"user":{"name":"x","api_token":"not-a-real-token"},"items":[{"sku":"a-1","qty":1},{"sku":"b-2","qty":2}]}' | ConvertFrom-Json
+        }
+        $text = @($record) * $Copies | ConvertTo-TestEverydayText -ShowConsole
+        [regex]::Matches($text, 'user\s+name=x, api_token=\S+ \(masked, 16 chars\)').Count | Should -Be $Copies
+        [regex]::Matches($text, 'sku\s+│\s+qty').Count | Should -Be $Copies
+        [regex]::Matches($text, 'b-2\s+│\s+2').Count | Should -Be $Copies
+        $text | Should -Not -Match 'not-a-real|\+1 field|2 items'
+    }
+
+    It 'shows XML by element, attribute and text at the prompt and in Show-Console' {
+        $xml = [xml]'<shop xmlns:p="urn:p"><name>Main</name><item id="1" p:kind="new">first</item><item id="2">second</item><empty/></shop>'
+        $views = @{
+            Document = $xml
+            Element  = $xml.shop
+            Repeated = $xml.shop.item
+            One      = $xml.shop.item[0]
+        }
+        $text = @{}
+        foreach ($name in $views.Keys) {
+            $text[$name] = @(
+                $views[$name] | ConvertTo-TestEverydayText
+                $views[$name] | ConvertTo-TestEverydayText -ShowConsole
+            )
+            $text[$name].Count | Should -Be 2
+        }
+        foreach ($view in $text.Document + $text.Element) {
+            $view | Should -Match '^shop\s'
+            $view | Should -Match 'name\s+Main'
+        }
+        foreach ($view in $text.Document + $text.Element + $text.Repeated) {
+            $view | Should -Match 'id\s+│\s+kind\s+│\s+#text'
+            $view | Should -Match '1\s+│\s+new\s+│\s+first'
+            $view | Should -Match '2\s+│\s+\S+\s+│\s+second'
+        }
+        foreach ($view in $text.One) {
+            $view | Should -Match '^item\s'
+            $view | Should -Match 'kind\s+new'
+            $view | Should -Match '#text\s+first'
+        }
+        # The element's .NET members are not its data.
+        $text.Values | ForEach-Object { $_ } | Should -Not -Match 'OuterXml|LocalName|NamespaceURI'
+    }
+
     It 'keeps CSV values strings, preserves header order and aligns numeric and date text without converting it' {
         $rows = @(Get-EverydayViewSample csv)
         $text = $rows | ConvertTo-TestEverydayText -Width 96
