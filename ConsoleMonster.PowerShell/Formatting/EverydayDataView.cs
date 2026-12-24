@@ -38,8 +38,8 @@ namespace ConsoleMonster.PowerShell {
             foreach (PSObject item in items) {
                 if (!IsRecord(item)) { return false; }
                 foreach (KeyValuePair<string, object?> field in ReadRecord(item).Fields) {
+                    if (!IsData(field.Value, 0)) { return false; }
                     if (!IsNested(field.Value)) { continue; }
-                    if (!IsNestedData(field.Value)) { return false; }
                     // A list of plain values is one cell in every table.
                     nested |= IsRecord(field.Value) || (Unwrap(field.Value) is IList list && list.Cast<object?>().Take(InlineItemLimit).Any(IsNested));
                     recordArrays |= IsRecordArray(field.Value);

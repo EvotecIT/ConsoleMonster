@@ -205,6 +205,19 @@ Describe 'Everyday structured data and discovery views' {
         } finally { Unregister-ConsoleView -TypeName System.Collections.Hashtable }
     }
 
+    It 'shows plain values through their registered shaper beside nested data, <Where>' -ForEach @(
+        @{ Where = 'in a field'; Record = { [pscustomobject]@{ Number = 42; Child = @{ Region = 'eu' } } } }
+        @{ Where = 'in the nested object'; Record = { [pscustomobject]@{ Name = 'row'; Child = @{ Number = 42 } } } }
+    ) {
+        $records = (& $Record), (& $Record)
+        try {
+            Register-ConsoleView -TypeName System.Int32 -Shaper { 'replacement' }
+            $text = $records | ConvertTo-TestEverydayText -ShowConsole
+            $text | Should -Match 'replacement'
+            $text | Should -Not -Match '42'
+        } finally { Unregister-ConsoleView -TypeName System.Int32 }
+    }
+
     It 'keeps keys that differ only by case and still joins names spelled differently per record' {
         $records = foreach ($row in 1..3) {
             $record = [Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)

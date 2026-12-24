@@ -131,11 +131,13 @@ namespace ConsoleMonster.PowerShell {
         /// <summary>Whether a value is nested JSON-like or XML data all the way to the depth shown here, so its fields can be listed without running .NET getters.</summary>
         internal static bool IsNestedData(object? value) => IsNested(value) && IsData(value, 0);
 
+        // A type with a registered view or shaper is shown through it, not as plain data.
+        private static bool HasOwnView(object? value) => value != null && ConsoleFormatting.Find(PSObject.AsPSObject(value), includeBuiltIns: false) != null;
+
         private static bool IsData(object? value, int depth) {
             object? raw = Unwrap(value);
+            if (HasOwnView(value)) { return false; }
             if (raw == null || ValueShaper.IsScalar(raw)) { return true; }
-            // A type with a registered view or shaper is shown through it, not field by field.
-            if (ConsoleFormatting.Find(PSObject.AsPSObject(value!)) is ConsoleViewRegistration view && !view.IsBuiltIn) { return false; }
             if (IsRecord(value)) {
                 return depth > ExpansionDepth || ReadRecord(value!).Fields.All(field => IsData(field.Value, depth + 1));
             }
