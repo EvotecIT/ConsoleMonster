@@ -34,6 +34,31 @@ $columns = ((Get-Command Show-Console).ImplementingType.Assembly.GetType('Consol
         $result | Should -Be @('Name', 'Count')
     }
 
+    It 'names the fields a wide object leaves out of a table, a card and an export' {
+        $result = Invoke-BindingChild @'
+$fields = [ordered]@{}
+1..15 | ForEach-Object { $fields["c$_"] = $_ }
+$items = 1..4 | ForEach-Object { [pscustomobject] $fields }
+$path = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N') + '.txt')
+try {
+    $items | New-ConsoleTable | Export-ConsoleFrame -Path $path -Width 160
+    $export = [IO.File]::ReadAllText($path)
+} finally { Remove-Item -LiteralPath $path -ErrorAction SilentlyContinue }
+$result = [ordered]@{
+    Export = $export
+    Cards = ($items | New-ConsoleTable -CardsBelow 80 | Out-String -Width 40)
+    Chosen = ($items | New-ConsoleTable -Property 'c1', 'c15' | Out-String -Width 80)
+    Quiet = ($items | New-ConsoleTable -NoHiddenColumns | Out-String -Width 80)
+}
+'BINDING:' + ($result | ConvertTo-Json -Compress)
+'@
+        $result.Export | Should -Match '\+3 columns \(c13, c14, c15\)'
+        $result.Cards | Should -Match '\+3 columns \(c13, c14, c15\)'
+        $result.Chosen | Should -Match 'c15'
+        $result.Chosen | Should -Not -Match '\+\d+ column'
+        $result.Quiet | Should -Not -Match 'c13'
+    }
+
     It 'evaluates calculated ScriptBlock and string expressions' {
         $result = Invoke-BindingChild @'
 $item = [pscustomobject]@{ Name = 'Ada'; Score = 42 }

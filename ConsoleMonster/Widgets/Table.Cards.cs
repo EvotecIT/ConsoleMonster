@@ -32,7 +32,17 @@ namespace ConsoleMonster.Widgets {
             if (!string.IsNullOrEmpty(Caption)) {
                 view.Summary = Markup.Strip(Caption!);
             }
+            NoteOmitted(view, presenter);
             return view;
+        }
+
+        // A record or card shows every column; fields the caller left out before that are still named.
+        private void NoteOmitted(RecordView view, PresenterContext presenter) {
+            if (OmittedColumns.Count == 0 || !ShowHiddenColumns) { return; }
+            Localization.WidgetLabels labels = presenter.Render.Labels;
+            string note = Localization.WidgetLabels.Format(OmittedColumns.Count == 1 ? labels.OneHiddenColumn : labels.ManyHiddenColumns,
+                OmittedColumns.Count.ToString(CultureInfo.InvariantCulture), string.Join(", ", OmittedColumns));
+            view.Summary = string.IsNullOrEmpty(view.Summary) ? note : view.Summary + "  " + note;
         }
 
         // Narrow widths: every row becomes a card titled by the key column, with all other columns as labelled fields,
