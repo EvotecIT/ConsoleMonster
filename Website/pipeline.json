@@ -202,7 +202,7 @@
       "packageId": "ConsoleMonster",
       "project": "../ConsoleMonster/ConsoleMonster.csproj",
       "overview": "ConsoleMonster draws tables, trees, panels, charts and live dashboards for .NET, Windows PowerShell 5.1 and PowerShell 7.6 or later. Its core has no package dependencies; the optional Markdown add-on owns Markdown display and export through OfficeIMO.Markdown, and Graphics uses ChartForgeX for image and animation exports.",
-      "packageFiles": ["../ConsoleMonster/ConsoleMonster.csproj", "../ConsoleMonster.Markdown/ConsoleMonster.Markdown.csproj", "../ConsoleMonster.Graphics/ConsoleMonster.Graphics.csproj", "../Module/ConsoleMonster.psd1"],
+      "packageFiles": ["../ConsoleMonster/ConsoleMonster.csproj", "../ConsoleMonster.Markdown/ConsoleMonster.Markdown.csproj", "../ConsoleMonster.Graphics/ConsoleMonster.Graphics.csproj", "../ConsoleMonster.Commands/ConsoleMonster.Commands.csproj", "../ConsoleMonster.Hosting/ConsoleMonster.Hosting.csproj", "../ConsoleMonster.Extensions.Logging/ConsoleMonster.Extensions.Logging.csproj", "../ConsoleMonster.Extensions.NLog/ConsoleMonster.Extensions.NLog.csproj", "../ConsoleMonster.Extensions.Serilog/ConsoleMonster.Extensions.Serilog.csproj", "../ConsoleMonster.Cmon/ConsoleMonster.Cmon.csproj", "../Module/ConsoleMonster.psd1"],
       "apiIndexes": ["./_site/api/index.json", "./_site/powershell/commands/index.json"],
       "discovery": "./config/llms-discovery.md",
       "apiLevel": "summary",
