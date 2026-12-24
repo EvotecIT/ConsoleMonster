@@ -19,7 +19,7 @@ namespace ConsoleMonster.Hosting {
         internal TelemetrySection(Func<TelemetrySnapshot> latest, ConsoleTelemetryOptions options) {
             if (options.ShowMetrics) {
                 _metrics = new Rows(new Rule("metrics"), new MetricsView(latest, options.MetricRows));
-                _distribution = options.ShowDistribution ? new DistributionView(latest) : null;
+                _distribution = options.ShowDistribution ? new DistributionView(latest, options.SampleInterval) : null;
             }
             if (options.ShowActivities) {
                 _activities = new Rows(new Rule("activities"), new ActivitiesView(latest, options.ActivityRows));

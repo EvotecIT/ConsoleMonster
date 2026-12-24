@@ -11,9 +11,11 @@ namespace ConsoleMonster.Hosting {
         private const int BarWidth = 6;
 
         private readonly Func<TelemetrySnapshot> _latest;
+        private readonly string _period;
 
-        internal DistributionView(Func<TelemetrySnapshot> latest) {
+        internal DistributionView(Func<TelemetrySnapshot> latest, TimeSpan sampleInterval) {
             _latest = latest;
+            _period = sampleInterval > TimeSpan.FromMinutes(1) ? "since the last sample" : "last minute";
         }
 
         internal const int Height = BarRows + 2;
@@ -28,7 +30,7 @@ namespace ConsoleMonster.Hosting {
             if (distribution == null || region.Height < 3) {
                 return;
             }
-            string title = Markup.Escape(distribution.Name) + " [muted]" + context.Glyphs.Get(Glyphs.Glyph.Dot) + " last minute[/]";
+            string title = Markup.Escape(distribution.Name) + " [muted]" + context.Glyphs.Get(Glyphs.Glyph.Dot) + " " + _period + "[/]";
             new Rule(title).Render(region.Sub(0, 0, region.Width, 1), context);
             Build(distribution, Math.Max(2, Math.Min(24, region.Width / BarWidth))).Render(region.Sub(0, 1, region.Width, region.Height - 1), context);
         }

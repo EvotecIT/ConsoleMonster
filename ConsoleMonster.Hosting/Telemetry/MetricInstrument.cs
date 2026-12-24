@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Threading;
 
 namespace ConsoleMonster.Hosting {
@@ -31,7 +32,6 @@ namespace ConsoleMonster.Hosting {
         private readonly SeriesBudget _instrumentBudget;
         private readonly SeriesBudget _sharedBudget;
         private readonly bool _additive;
-        private readonly bool _startsAtZero;
         private MetricSeries? _other;
         private int _round;
         private int _leftOutIn = -1;
@@ -45,7 +45,6 @@ namespace ConsoleMonster.Hosting {
             AddsUp = addsUp;
             // Observable instruments report their value; the others report what to add to it.
             _additive = addsUp && !observable;
-            _startsAtZero = !observable;
             _instrumentBudget = new SeriesBudget(maxTagCombinations);
             _sharedBudget = sharedBudget;
             int size = 8;
@@ -81,7 +80,13 @@ namespace ConsoleMonster.Hosting {
             : _shownName ?? (_shownName = TelemetryText.Text(Name));
 
         /// <summary>Starts a round of readings; series an observable instrument no longer reports are not shown.</summary>
-        internal void BeginRound() => Interlocked.Increment(ref _round);
+        internal void BeginRound(long now) {
+            RoundStarted = now;
+            Interlocked.Increment(ref _round);
+        }
+
+        /// <summary>The timestamp of the round; for the sampling thread.</summary>
+        internal long RoundStarted { get; private set; }
 
         /// <summary>Records a measurement and returns the series it went to, if any.</summary>
         internal MetricSeries? Record(double value, ReadOnlySpan<KeyValuePair<string, object?>> tags) {
@@ -128,7 +133,7 @@ namespace ConsoleMonster.Hosting {
                 _instrumentBudget.Return();
                 return Other();
             }
-            MetricSeries added = new MetricSeries(Kind, TagSet.Copy(tags), hash, false, _startsAtZero);
+            MetricSeries added = new MetricSeries(Kind, TagSet.Copy(tags), hash, false);
             while (true) {
                 added.Next = first;
                 MetricSeries? found = Interlocked.CompareExchange(ref head, added, first);
@@ -163,7 +168,7 @@ namespace ConsoleMonster.Hosting {
             if (other != null) {
                 return other;
             }
-            MetricSeries created = new MetricSeries(Kind, Array.Empty<KeyValuePair<string, object?>>(), 0, true, _startsAtZero);
+            MetricSeries created = new MetricSeries(Kind, Array.Empty<KeyValuePair<string, object?>>(), 0, true);
             return Interlocked.CompareExchange(ref _other, created, null) ?? created;
         }
 
@@ -192,11 +197,11 @@ namespace ConsoleMonster.Hosting {
     /// </summary>
     internal sealed class ObservedInstrument {
         private readonly MetricInstrument _target;
-        private readonly Dictionary<MetricSeries, double>? _totals;
+        private readonly Dictionary<MetricSeries, KeyValuePair<long, double>>? _totals;
 
         internal ObservedInstrument(MetricInstrument target) {
             _target = target;
-            _totals = target.Kind == MetricKind.Counter ? new Dictionary<MetricSeries, double>() : null;
+            _totals = target.Kind == MetricKind.Counter ? new Dictionary<MetricSeries, KeyValuePair<long, double>>() : null;
         }
 
         internal void Record(double value, ReadOnlySpan<KeyValuePair<string, object?>> tags) {
@@ -208,8 +213,10 @@ namespace ConsoleMonster.Hosting {
                 series.Observe(value, _target.AddsUp, _target.Round);
                 return;
             }
-            series.ObserveTotal(value, _totals.TryGetValue(series, out double previous) ? previous : (double?)null, _target.Round);
-            _totals[series] = value;
+            bool known = _totals.TryGetValue(series, out KeyValuePair<long, double> last);
+            double seconds = (double)(_target.RoundStarted - last.Key) / Stopwatch.Frequency;
+            series.ObserveTotal(value, known ? last.Value : (double?)null, seconds, _target.Round);
+            _totals[series] = new KeyValuePair<long, double>(_target.RoundStarted, value);
         }
     }
 }

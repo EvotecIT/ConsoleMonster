@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Threading;
 
 namespace ConsoleMonster.Hosting {
@@ -29,18 +28,15 @@ namespace ConsoleMonster.Hosting {
         private long _minimum = BitConverter.DoubleToInt64Bits(double.PositiveInfinity);
         private long _maximum = BitConverter.DoubleToInt64Bits(double.NegativeInfinity);
         private int _observedIn = -1;
-        private double _sampledSum = double.NaN;
+        private double _sampledSum;
         private long _sampledCount;
-        private long? _sampledAt;
         private string? _tagText;
 
-        internal MetricSeries(MetricKind kind, KeyValuePair<string, object?>[] tags, int hash, bool isOther, bool startsAtZero) {
+        internal MetricSeries(MetricKind kind, KeyValuePair<string, object?>[] tags, int hash, bool isOther) {
             Tags = tags;
             Hash = hash;
             IsOther = isOther;
             _histogram = kind == MetricKind.Histogram ? new HistogramCounts() : null;
-            // The first reading of an observable counter is where the application already was, not a jump from zero.
-            _sampledSum = startsAtZero ? 0 : double.NaN;
         }
 
         internal KeyValuePair<string, object?>[] Tags { get; }
@@ -99,12 +95,12 @@ namespace ConsoleMonster.Hosting {
         /// <summary>A total read from a callback. Every instrument adds what its own total grew by, so several do not overwrite each other and a disposed one's share stays.</summary>
         /// <param name="value">The total the instrument reports.</param>
         /// <param name="previous">What it reported before, or null the first time.</param>
+        /// <param name="seconds">How long ago that was; more than one round when it left the series out meanwhile.</param>
         /// <param name="round">The round of readings.</param>
-        internal void ObserveTotal(double value, double? previous, int round) {
-            if (previous == null) {
-                // Where the instrument already was, not a jump; a new series has no sample to compare with anyway.
-                _sampledSum += value;
-            }
+        internal void ObserveTotal(double value, double? previous, double seconds, int round) {
+            // The first reading is where the instrument already was, not a jump from zero.
+            double growth = previous == null || seconds <= 0 ? 0 : Math.Max(0, (value - previous.Value) / seconds);
+            Rate = ObservedIn(round) ? Rate + growth : growth;
             Set(Sum + value - (previous ?? 0));
             Volatile.Write(ref _observedIn, round);
         }
@@ -112,15 +108,15 @@ namespace ConsoleMonster.Hosting {
         /// <summary>Whether an observable instrument reported this series in the given round of readings.</summary>
         internal bool ObservedIn(int round) => Volatile.Read(ref _observedIn) == round;
 
-        /// <summary>Computes the rate and the trend since this series was last sampled, which is longer ago when an observable instrument left it out for a while.</summary>
-        internal void Sample(MetricKind kind, long now, long lastSample) {
-            double seconds = (double)(now - (_sampledAt ?? lastSample)) / Stopwatch.Frequency;
-            _sampledAt = now;
+        internal void Sample(MetricKind kind, double seconds) {
             double sum = Sum;
             long count = Count;
             switch (kind) {
                 case MetricKind.Counter:
-                    Rate = double.IsNaN(_sampledSum) || seconds <= 0 ? 0 : Math.Max(0, (sum - _sampledSum) / seconds);
+                    if (_observedIn < 0) {
+                        // Otherwise the readings brought the rate.
+                        Rate = seconds <= 0 ? 0 : Math.Max(0, (sum - _sampledSum) / seconds);
+                    }
                     Keep(Rate);
                     break;
                 case MetricKind.Gauge:
@@ -130,7 +126,7 @@ namespace ConsoleMonster.Hosting {
                     long added = count - _sampledCount;
                     Rate = seconds <= 0 ? 0 : added / seconds;
                     // The trend of a distribution is the average of each interval.
-                    Keep(added > 0 ? (sum - (double.IsNaN(_sampledSum) ? 0 : _sampledSum)) / added : 0);
+                    Keep(added > 0 ? (sum - _sampledSum) / added : 0);
                     break;
             }
             _sampledSum = sum;

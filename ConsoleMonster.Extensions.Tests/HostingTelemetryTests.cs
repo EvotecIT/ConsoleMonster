@@ -339,6 +339,26 @@ namespace ConsoleMonster.Extensions.Tests {
         }
 
         [Fact]
+        public void ObservableCounter_RateOfSeveralSpansTheRoundsEachWasNotReportedIn() {
+            long now = 0;
+            using (Meter steady = new Meter(_name))
+            using (Meter pausing = new Meter(_name))
+            using (TelemetryRecorder recorder = Record(timestamp: () => now)) {
+                steady.CreateObservableCounter("orders", () => now / Stopwatch.Frequency);
+                pausing.CreateObservableCounter("orders", () => now == Stopwatch.Frequency
+                    ? Array.Empty<Measurement<long>>()
+                    : new[] { new Measurement<long>(now / Stopwatch.Frequency) });
+                recorder.Sample();
+                now += Stopwatch.Frequency;
+                Assert.Equal(1, Assert.Single(Rows(recorder)).Rate);
+                now += Stopwatch.Frequency;
+                MetricRow row = Assert.Single(Rows(recorder));
+                Assert.Equal(4, row.Value);
+                Assert.Equal(2, row.Rate);
+            }
+        }
+
+        [Fact]
         public void ObservableInstrument_HidesTagsItNoLongerReports() {
             using (Meter meter = new Meter(_name))
             using (TelemetryRecorder recorder = Record()) {
@@ -533,8 +553,10 @@ namespace ConsoleMonster.Extensions.Tests {
                 using (Activity activity = source.StartActivity("connect")!) {
                     activity.SetStatus(ActivityStatusCode.Error, "No answer from https://bob:" + password + "@shop.example/");
                 }
+                using (source.StartActivity("PUT https://bob:\u001b[31m" + password + "@shop.example/")) { }
                 recorder.Sample();
                 string text = Draw(recorder, 300);
+                Assert.Contains("PUT https", text);
                 Assert.DoesNotContain("ppp", text);
                 Assert.Contains("GET https", text);
                 Assert.Contains("No answer from https", text);

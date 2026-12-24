@@ -202,8 +202,9 @@ namespace ConsoleMonster.Hosting {
                 lock (_instrumentGate) {
                     instruments = _instruments.ToArray();
                 }
+                long readAt = _timestamp();
                 foreach (MetricInstrument instrument in instruments) {
-                    instrument.BeginRound();
+                    instrument.BeginRound(readAt);
                 }
                 try {
                     _meterListener?.RecordObservableInstruments();
@@ -211,7 +212,7 @@ namespace ConsoleMonster.Hosting {
                     // A failing callback of the application; the other instruments were still read.
                 }
                 long now = _timestamp();
-                long lastSample = _lastSample;
+                double seconds = (double)(now - _lastSample) / Stopwatch.Frequency;
                 _lastSample = now;
                 bool rotate = now - _lastRotation >= HistogramCounts.SlotLength.TotalSeconds * Stopwatch.Frequency;
                 if (rotate) {
@@ -223,7 +224,7 @@ namespace ConsoleMonster.Hosting {
                     string name = NameOf(instrument, instruments);
                     long[]? merged = null;
                     foreach (MetricSeries series in instrument.Series(wholeRun: false)) {
-                        series.Sample(instrument.Kind, now, lastSample);
+                        series.Sample(instrument.Kind, seconds);
                         MetricRow row = Row(instrument, name, series);
                         if (series.Histogram != null) {
                             long[] recent = series.Histogram.Recent(now);
