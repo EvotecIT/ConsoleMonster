@@ -227,10 +227,11 @@ namespace ConsoleMonster.Hosting {
                         series.Sample(instrument.Kind, seconds);
                         MetricRow row = Row(instrument, name, series);
                         if (series.Histogram != null) {
-                            long[] recent = series.Histogram.Recent(now);
+                            // Before reading: a value recorded in between is in the new slot and counts next time too.
                             if (rotate) {
                                 series.Histogram.Rotate(now);
                             }
+                            long[] recent = series.Histogram.Recent(now);
                             Percentiles(row, recent, series);
                             merged = Merge(merged, recent);
                         }

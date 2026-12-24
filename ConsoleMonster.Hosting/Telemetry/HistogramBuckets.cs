@@ -73,12 +73,13 @@ namespace ConsoleMonster.Hosting {
     }
 
     /// <summary>
-    /// A histogram series: the whole run plus the last minute in six slots, so percentiles follow what
+    /// A histogram series: the whole run plus the last minute in slots, so percentiles follow what
     /// happens now. The sampler moves on to the next slot, at most once per sample and every ten seconds, so what was recorded
     /// since the sample before is always counted, however long ago that was.
     /// </summary>
     internal sealed class HistogramCounts {
-        internal const int Slots = 6;
+        // Six full ones and the current one.
+        private const int Slots = 7;
         internal static readonly TimeSpan SlotLength = TimeSpan.FromSeconds(10);
         private static readonly long Minute = 60 * Stopwatch.Frequency;
 
