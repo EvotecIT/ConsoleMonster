@@ -49,30 +49,32 @@ namespace ConsoleMonster.PowerShell {
         }
 
         private static Table BuildTable(IReadOnlyList<DataRecord> items, int omittedRows, int depth, ExpansionBudget budget, bool nested) {
-            List<string> names = new List<string>();
-            HashSet<string> columns = new HashSet<string>(StringComparer.Ordinal);
-            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (DataRecord item in items) {
-                foreach (string name in item.Names()) {
-                    if (columns.Contains(name)) { continue; }
-                    // Records may spell one name differently. Only a record that has both spellings has two fields.
-                    if (seen.Add(name) || item.Names().Any(other => columns.Contains(other) && string.Equals(other, name, StringComparison.OrdinalIgnoreCase))) {
-                        columns.Add(name);
-                        names.Add(name);
-                    }
-                }
+            FieldColumns columns = new FieldColumns();
+            List<List<string>> fields = items.Select(item => item.Names().Distinct(StringComparer.Ordinal).ToList()).ToList();
+            foreach (List<string> record in fields) {
+                columns.Match(record, out List<string> unmatched);
+                unmatched.ForEach(columns.Add);
             }
+            List<string> names = columns.Names;
             int omittedColumns = Math.Max(0, names.Count - ColumnLimit);
             names = names.Take(ColumnLimit).ToList();
             if (names.Count == 0) { names.Add("Value"); }
             int title = ValueShaper.TitleIndex(names);
             int key = title >= 0 ? title : 0;
             List<object?[]> rows = new List<object?[]>(items.Count);
-            foreach (DataRecord item in items) {
+            // Only the columns shown take part: a field whose own column was left out may fill another spelling's.
+            columns = new FieldColumns(names);
+            for (int r = 0; r < items.Count; r++) {
+                DataRecord item = items[r];
+                Dictionary<string, string> matched = columns.Match(fields[r], out _);
                 object?[] row = new object?[names.Count];
                 for (int c = 0; c < names.Count; c++) {
-                    object? value = item.Count == 0 && c == key ? null : item.GetValue(names[c], columns);
-                    row[c] = item.Count == 0 && c == key ? "(none)" : MaskedOr(item.SecretName(names[c]), value) ?? FormatValue(value, item.SecretName(names[c]), depth + 1, budget);
+                    if (!matched.TryGetValue(names[c], out string? field)) {
+                        row[c] = item.Count == 0 && c == key ? "(none)" : FormatValue(null, names[c], depth + 1, budget);
+                        continue;
+                    }
+                    object? value = item.GetValue(field);
+                    row[c] = MaskedOr(item.SecretName(field), value) ?? FormatValue(value, item.SecretName(field), depth + 1, budget);
                 }
                 rows.Add(row);
             }

@@ -47,24 +47,50 @@ namespace ConsoleMonster.PowerShell {
                 }
             }
 
-            /// <summary>The field for this column: its own spelling first, or another one that has no column itself.</summary>
-            internal object? GetValue(string name, HashSet<string> columns) {
-                bool Fills(string key) => string.Equals(key, name, StringComparison.OrdinalIgnoreCase) && (key == name || !columns.Contains(key));
-                if (Unwrap(Source) is IDictionary dictionary) {
-                    // Only a dictionary can hold two spellings of one name.
-                    object? value = null;
-                    foreach (DictionaryEntry entry in dictionary) {
-                        string key = Convert.ToString(entry.Key, CultureInfo.CurrentCulture) ?? string.Empty;
-                        if (key == name) { return entry.Value; }
-                        if (value == null && Fills(key)) { value = entry.Value; }
-                    }
-                    return value;
-                }
+            internal object? GetValue(string name) {
                 foreach (KeyValuePair<string, object?> field in Fields) {
-                    if (Fills(field.Key)) { return field.Value; }
+                    if (field.Key == name) { return field.Value; }
                 }
-                PSPropertyInfo? property = Count > Fields.Count ? ((PSObject)Source).Properties[name] : null;
-                return property != null && Fills(property.Name) && Readable(property, StoredOnly) ? ReadValue(property) : null;
+                if (Count <= Fields.Count) { return null; }
+                if (Unwrap(Source) is IDictionary dictionary) {
+                    foreach (DictionaryEntry entry in dictionary) {
+                        if ((Convert.ToString(entry.Key, CultureInfo.CurrentCulture) ?? string.Empty) == name) { return entry.Value; }
+                    }
+                    return null;
+                }
+                PSPropertyInfo? property = ((PSObject)Source).Properties[name];
+                return property != null && Readable(property, StoredOnly) ? ReadValue(property) : null;
+            }
+        }
+
+        /// <summary>
+        /// The columns of a table of records. Records may spell one name differently and share its column, while a case-sensitive
+        /// dictionary may hold several spellings as separate fields. Each field gets one column.
+        /// </summary>
+        private sealed class FieldColumns {
+            private readonly Dictionary<string, List<string>> _spellings = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+            internal readonly List<string> Names = new List<string>();
+
+            internal FieldColumns() { }
+            internal FieldColumns(List<string> names) { names.ForEach(Add); }
+
+            internal void Add(string name) {
+                if (!_spellings.TryGetValue(name, out List<string>? spellings)) { _spellings[name] = spellings = new List<string>(); }
+                spellings.Add(name);
+                Names.Add(name);
+            }
+
+            /// <summary>One record's field for each column: the same spelling, or else one no other field of the record uses.</summary>
+            internal Dictionary<string, string> Match(List<string> fields, out List<string> unmatched) {
+                Dictionary<string, string> matched = new Dictionary<string, string>(StringComparer.Ordinal);
+                HashSet<string> own = new HashSet<string>(fields, StringComparer.Ordinal);
+                unmatched = new List<string>();
+                foreach (string field in fields) {
+                    string? column = !_spellings.TryGetValue(field, out List<string>? spellings) ? null
+                        : spellings.Contains(field) ? field : spellings.Find(name => !own.Contains(name) && !matched.ContainsKey(name));
+                    if (column == null) { unmatched.Add(field); } else { matched[column] = field; }
+                }
+                return matched;
             }
         }
 

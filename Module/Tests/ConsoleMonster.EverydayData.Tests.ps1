@@ -205,6 +205,23 @@ Describe 'Everyday structured data and discovery views' {
         } finally { Unregister-ConsoleView -TypeName System.Collections.Hashtable }
     }
 
+    It 'shows every field once when <Case>' -ForEach @(
+        @{ Case = 'a later record has two other spellings'; Rows = @('code'), @('Code', 'CODE'); Expected = 'code1', 'Code2', 'CODE2' }
+        @{ Case = 'a later record has a third spelling'; Rows = @('code', 'Code'), @('CODE'); Expected = 'code1', 'Code1', 'CODE2' }
+        @{ Case = 'the other spelling is past the column limit'; Rows = @(@('code') + (1..22 | ForEach-Object { "f$_" })), @('code', 'Code'), @('Code'); Expected = 'code1', 'code2', 'Code3' }
+    ) {
+        $number = 0
+        $records = foreach ($names in $Rows) {
+            $number++
+            $record = [Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
+            foreach ($name in $names) { $record[$name] = "$name$number" }
+            $record['auth'] = @{ region = 'eu' }
+            $record
+        }
+        $text = $records | ConvertTo-TestEverydayText -ShowConsole
+        foreach ($value in $Expected) { [regex]::Matches($text, "\b$value\b").Count | Should -Be 1 -Because "$value is one field in`n$text" }
+    }
+
     It 'shows plain values through their registered shaper beside nested data, <Where>' -ForEach @(
         @{ Where = 'in a field'; Record = { [pscustomobject]@{ Number = 42; Child = @{ Region = 'eu' } } } }
         @{ Where = 'in the nested object'; Record = { [pscustomobject]@{ Name = 'row'; Child = @{ Number = 42 } } } }
