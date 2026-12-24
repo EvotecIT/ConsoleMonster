@@ -105,6 +105,14 @@
     },
     {
       "task": "dotnet-build",
+      "id": "api-build-commands",
+      "dependsOn": ["api-build-consolemonster"],
+      "project": "../ConsoleMonster.Commands/ConsoleMonster.Commands.csproj",
+      "configuration": "Release",
+      "framework": "net10.0"
+    },
+    {
+      "task": "dotnet-build",
       "id": "api-build-hosting",
       "dependsOn": ["api-build-consolemonster"],
       "project": "../ConsoleMonster.Hosting/ConsoleMonster.Hosting.csproj",
@@ -138,10 +146,10 @@
     {
       "task": "apidocs",
       "id": "build-apidocs",
-      "dependsOn": ["build-site", "api-chrome", "api-build-consolemonster", "api-build-markdown", "api-build-graphics", "api-build-hosting", "api-build-extensions-logging", "api-build-extensions-serilog", "api-build-extensions-nlog"],
+      "dependsOn": ["build-site", "api-chrome", "api-build-consolemonster", "api-build-markdown", "api-build-graphics", "api-build-commands", "api-build-hosting", "api-build-extensions-logging", "api-build-extensions-serilog", "api-build-extensions-nlog"],
       "config": "./site.json",
-      "assemblies": ["../ConsoleMonster/bin/Release/net10.0/ConsoleMonster.dll", "../ConsoleMonster.Markdown/bin/Release/net10.0/ConsoleMonster.Markdown.dll", "../ConsoleMonster.Graphics/bin/Release/net10.0/ConsoleMonster.Graphics.dll", "../ConsoleMonster.Hosting/bin/Release/net10.0/ConsoleMonster.Hosting.dll", "../ConsoleMonster.Extensions.Logging/bin/Release/net10.0/ConsoleMonster.Extensions.Logging.dll", "../ConsoleMonster.Extensions.Serilog/bin/Release/net10.0/ConsoleMonster.Extensions.Serilog.dll", "../ConsoleMonster.Extensions.NLog/bin/Release/net10.0/ConsoleMonster.Extensions.NLog.dll"],
-      "xmls": ["../ConsoleMonster/bin/Release/net10.0/ConsoleMonster.xml", "../ConsoleMonster.Markdown/bin/Release/net10.0/ConsoleMonster.Markdown.xml", "../ConsoleMonster.Graphics/bin/Release/net10.0/ConsoleMonster.Graphics.xml", "../ConsoleMonster.Hosting/bin/Release/net10.0/ConsoleMonster.Hosting.xml", "../ConsoleMonster.Extensions.Logging/bin/Release/net10.0/ConsoleMonster.Extensions.Logging.xml", "../ConsoleMonster.Extensions.Serilog/bin/Release/net10.0/ConsoleMonster.Extensions.Serilog.xml", "../ConsoleMonster.Extensions.NLog/bin/Release/net10.0/ConsoleMonster.Extensions.NLog.xml"],
+      "assemblies": ["../ConsoleMonster/bin/Release/net10.0/ConsoleMonster.dll", "../ConsoleMonster.Markdown/bin/Release/net10.0/ConsoleMonster.Markdown.dll", "../ConsoleMonster.Graphics/bin/Release/net10.0/ConsoleMonster.Graphics.dll", "../ConsoleMonster.Commands/bin/Release/net10.0/ConsoleMonster.Commands.dll", "../ConsoleMonster.Hosting/bin/Release/net10.0/ConsoleMonster.Hosting.dll", "../ConsoleMonster.Extensions.Logging/bin/Release/net10.0/ConsoleMonster.Extensions.Logging.dll", "../ConsoleMonster.Extensions.Serilog/bin/Release/net10.0/ConsoleMonster.Extensions.Serilog.dll", "../ConsoleMonster.Extensions.NLog/bin/Release/net10.0/ConsoleMonster.Extensions.NLog.dll"],
+      "xmls": ["../ConsoleMonster/bin/Release/net10.0/ConsoleMonster.xml", "../ConsoleMonster.Markdown/bin/Release/net10.0/ConsoleMonster.Markdown.xml", "../ConsoleMonster.Graphics/bin/Release/net10.0/ConsoleMonster.Graphics.xml", "../ConsoleMonster.Commands/bin/Release/net10.0/ConsoleMonster.Commands.xml", "../ConsoleMonster.Hosting/bin/Release/net10.0/ConsoleMonster.Hosting.xml", "../ConsoleMonster.Extensions.Logging/bin/Release/net10.0/ConsoleMonster.Extensions.Logging.xml", "../ConsoleMonster.Extensions.Serilog/bin/Release/net10.0/ConsoleMonster.Extensions.Serilog.xml", "../ConsoleMonster.Extensions.NLog/bin/Release/net10.0/ConsoleMonster.Extensions.NLog.xml"],
       "out": "./_site/api",
       "title": "ConsoleMonster .NET API reference",
       "baseUrl": "/api",
