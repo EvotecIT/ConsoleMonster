@@ -54,7 +54,8 @@ await foreach (Check check in RunChecks().Dump("Checks")) {
 - The first rows set the columns and their widths: 20 rows, or those that arrive within a quarter of a second. Longer
   values that come later are shortened to fit.
 - Rows are only appended, never redrawn, so there is no item limit and redirected output reads the same.
-- The table stays on the output where it opened, also when `Terminal.Target` changes before the sequence ends.
+- The table keeps the output and the terminal profile it opened with, also when `Terminal.Target` or the profile policy
+  changes before the sequence ends.
 
 ## Single-file apps
 

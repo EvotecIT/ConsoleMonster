@@ -100,14 +100,30 @@ namespace ConsoleMonster.Tests.Dumping {
 
         private sealed class Flaky {
             public string Name { get; set; } = "web-01";
-            public IEnumerable<int> Broken { get { yield return 1; throw new InvalidOperationException("no more"); } }
+            internal int Yields = 1;
+            public IEnumerable<int> Broken { get { for (int i = 0; i < Yields; i++) { yield return i; } throw new InvalidOperationException("no more"); } }
+        }
+
+        private sealed class Branch {
+            public string Name { get; set; } = "root";
+            public IEnumerable<Branch> Children { get { yield return new Branch { Name = "leaf", End = true }; if (!End) { throw new InvalidOperationException("no more"); } } }
+            internal bool End;
         }
 
         [Theory]
-        [InlineData(1, "no more")]
-        [InlineData(2, "web-01")]
-        public void Dump_LazySequenceWhoseItemsFailWhileRead_IsStillShown(int count, string expected) {
-            Assert.Contains(expected, Shown(() => Enumerable.Range(0, count).Select(_ => new Flaky()).Dump()));
+        [InlineData(1, 1, "no more")]
+        [InlineData(1, 0, "no more")]
+        [InlineData(2, 1, "web-01")]
+        [InlineData(2, 0, "web-01")]
+        public void Dump_LazySequenceWhoseItemsFailWhileRead_IsStillShown(int count, int yields, string expected) {
+            Assert.Contains(expected, Shown(() => Enumerable.Range(0, count).Select(_ => new Flaky { Yields = yields }).Dump()));
+        }
+
+        [Fact]
+        public void Dump_ATreeWhoseChildrenFail_ShowsTheOnesReadAndTheError() {
+            string text = Shown(() => new Branch().Dump());
+            Assert.Contains("leaf", text);
+            Assert.Contains("no more", text);
         }
 
         private sealed class Report {

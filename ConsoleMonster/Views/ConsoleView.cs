@@ -259,10 +259,14 @@ namespace ConsoleMonster.Views {
             }
             InspectMember? children = members.FirstOrDefault(member => string.Equals(member.Name, child, StringComparison.OrdinalIgnoreCase));
             if (children != null && SafeRead(children) is IEnumerable sequence && !(sequence is string)) {
-                foreach (object? grandchild in sequence) {
-                    if (grandchild != null) {
-                        AddNode(node, grandchild, child, options, depth + 1);
+                try {
+                    foreach (object? grandchild in sequence) {
+                        if (grandchild != null) {
+                            AddNode(node, grandchild, child, options, depth + 1);
+                        }
                     }
+                } catch (Exception ex) when (IsReadFailure(ex)) {
+                    node.Add(Markup.Escape(ex.Message));
                 }
             }
         }
@@ -299,13 +303,17 @@ namespace ConsoleMonster.Views {
             Values.ShapeBudget budget = new Values.ShapeBudget(TimeSpan.FromSeconds(2), int.MaxValue);
             foreach (InspectMember member in Members(item, options)) {
                 object? value = budget.Guard(member.Name, () => SafeRead(member));
-                if (found == null && IsChildren(value, type, options)) {
-                    found = member.Name;
-                    if (!containersOnly) {
-                        return found;
+                try {
+                    if (found == null && IsChildren(value, type, options)) {
+                        found = member.Name;
+                        if (!containersOnly) {
+                            return found;
+                        }
+                    } else if (containersOnly && !IsEmpty(value) && !LabelMembers.Contains(member.Name, StringComparer.OrdinalIgnoreCase)) {
+                        return null;
                     }
-                } else if (containersOnly && !IsEmpty(value) && !LabelMembers.Contains(member.Name, StringComparer.OrdinalIgnoreCase)) {
-                    return null;
+                } catch (Exception ex) when (IsReadFailure(ex)) {
+                    // A lazy sequence that fails on its first item says nothing about the view; the view reports it.
                 }
             }
             return found;
@@ -447,11 +455,14 @@ namespace ConsoleMonster.Views {
             }
         }
 
+        // What a lazy sequence threw while it was read; cancellation still stops the view.
+        private static bool IsReadFailure(Exception ex) => !(ex is OutOfMemoryException) && !ObjectInspector.IsCancellation(ex);
+
         // A lazy sequence runs its code while it is read: when that fails the cell stays empty, as for a member that cannot be read.
         private static object? SafePlain(object? value) {
             try {
                 return Plain(value);
-            } catch (Exception ex) when (!(ex is OutOfMemoryException) && !ObjectInspector.IsCancellation(ex)) {
+            } catch (Exception ex) when (IsReadFailure(ex)) {
                 return null;
             }
         }
