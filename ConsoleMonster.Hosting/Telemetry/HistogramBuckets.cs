@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Threading;
 
 namespace ConsoleMonster.Hosting {
@@ -71,13 +72,19 @@ namespace ConsoleMonster.Hosting {
         }
     }
 
-    /// <summary>A histogram series: the whole run plus the last minute in six slots of ten seconds, so percentiles follow what happens now.</summary>
+    /// <summary>
+    /// A histogram series: the whole run plus the last minute in six slots, so percentiles follow what
+    /// happens now. The sampler moves on to the next slot, at most once per sample and every ten seconds, so what was recorded
+    /// since the sample before is always counted, however long ago that was.
+    /// </summary>
     internal sealed class HistogramCounts {
         internal const int Slots = 6;
         internal static readonly TimeSpan SlotLength = TimeSpan.FromSeconds(10);
+        private static readonly long Minute = 60 * Stopwatch.Frequency;
 
         private readonly long[] _all = new long[HistogramBuckets.Count];
         private readonly int[][] _slots = new int[Slots][];
+        private readonly long[] _ended = new long[Slots];
         private int _slot;
 
         internal HistogramCounts() {
@@ -93,7 +100,8 @@ namespace ConsoleMonster.Hosting {
         }
 
         /// <summary>Starts the next slot, dropping the oldest. A recorder that read the old slot just before still counts there, which is a minute of history either way.</summary>
-        internal void Rotate() {
+        internal void Rotate(long now) {
+            _ended[_slot] = now;
             int next = (_slot + 1) % Slots;
             Array.Clear(_slots[next], 0, _slots[next].Length);
             Volatile.Write(ref _slot, next);
@@ -107,11 +115,15 @@ namespace ConsoleMonster.Hosting {
             return counts;
         }
 
-        internal long[] Recent() {
+        /// <summary>The counts of the current slot and of those that ended within the last minute.</summary>
+        internal long[] Recent(long now) {
             long[] counts = new long[HistogramBuckets.Count];
-            foreach (int[] slot in _slots) {
+            for (int slot = 0; slot < Slots; slot++) {
+                if (slot != _slot && now - _ended[slot] >= Minute) {
+                    continue;
+                }
                 for (int i = 0; i < counts.Length; i++) {
-                    counts[i] += Volatile.Read(ref slot[i]);
+                    counts[i] += Volatile.Read(ref _slots[slot][i]);
                 }
             }
             return counts;

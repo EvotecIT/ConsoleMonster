@@ -114,10 +114,7 @@ namespace ConsoleMonster.Hosting {
         private void StartTelemetry(bool summarize) {
             _telemetry = new TelemetryRecorder(_options.Telemetry, summarize);
             _telemetry.Start();
-            if (summarize) {
-                // Nobody watches: one sample at the end is enough.
-                return;
-            }
+            // Also when nobody watches: a meter disposed before the host stops can only be read while it is there.
             TimeSpan interval = _options.Telemetry.SampleInterval;
             if (interval < ShortestInterval || interval > LongestInterval) {
                 interval = interval < ShortestInterval ? ShortestInterval : LongestInterval;

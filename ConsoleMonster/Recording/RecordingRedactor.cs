@@ -40,6 +40,17 @@ namespace ConsoleMonster.Sessions {
         private static CustomPatternSlot CreateCustomPatternSlot(string pattern) => new CustomPatternSlot();
         public string Apply(string text) => ApplyWithOffsets(text).Text;
 
+        /// <summary>Redacts the start of a longer text. A credential the cut left unfinished cannot be recognized whole, so it is masked from where it may begin.</summary>
+        internal string ApplyCut(string text) {
+            int pending;
+            try {
+                pending = TwiceIfInterrupted(() => Math.Min(PendingCredentialStart(text, PendingRunPatterns), PendingCredentialStart(text, PendingWordPatterns)));
+            } catch (RegexMatchTimeoutException) {
+                return _replacement;
+            }
+            return pending == text.Length ? Apply(text) : ApplyPrefix(text, pending).Text + _replacement;
+        }
+
         /// <summary>The ranges of plain visible text (no control sequences) that hold a secret, for masking screen cells.</summary>
         internal List<KeyValuePair<int, int>> MatchRanges(string plain) {
             try {

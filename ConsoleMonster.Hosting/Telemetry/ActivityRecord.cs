@@ -40,6 +40,12 @@ namespace ConsoleMonster.Hosting {
         /// <summary>The outermost recorded activity it ran in when that one was still running, or null.</summary>
         internal ActivityRecord? OpenRoot { get; private set; }
 
+        // Only for a failure, which can outlast its root in the log; anything else leaves before the root does.
+        private WeakReference<Activity>? _root;
+
+        /// <summary>Whether <see cref="OpenRoot"/> finished since, as far as that is known.</summary>
+        internal bool RootHasFinished => _root != null && (!_root.TryGetTarget(out Activity? root) || root.IsStopped);
+
         internal string Source { get; }
 
         internal DateTime Start { get; }
@@ -85,9 +91,9 @@ namespace ConsoleMonster.Hosting {
             }
             Array.Resize(ref tags, count);
             if (failed) {
-                error = Limited(activity.StatusDescription ?? error ?? ExceptionOf(activity) ?? errorType);
+                error = TelemetryText.Kept(activity.StatusDescription ?? error ?? ExceptionOf(activity) ?? errorType);
             }
-            ActivityRecord record = new ActivityRecord(KeyOf(activity), Limited(activity.DisplayName) ?? string.Empty, activity.Source.Name, activity.StartTimeUtc, activity.Duration, failed,
+            ActivityRecord record = new ActivityRecord(KeyOf(activity), TelemetryText.Kept(activity.DisplayName) ?? string.Empty, activity.Source.Name, activity.StartTimeUtc, activity.Duration, failed,
                 failed ? error ?? "failed" : null, tags);
             record.FindParents(activity, isRecorded);
             return record;
@@ -106,9 +112,10 @@ namespace ConsoleMonster.Hosting {
                 // Started from a context, for example one that travelled with a queue message: the parent may be recorded too.
                 ParentKey = activity.Parent == null ? RemoteParentOf(activity) : null;
             } else if (!root.IsStopped) {
-                OpenRoot = new ActivityRecord(KeyOf(root), Limited(root.DisplayName) ?? string.Empty, root.Source.Name, root.StartTimeUtc, TimeSpan.Zero, false, null, Array.Empty<KeyValuePair<string, object?>>()) {
+                OpenRoot = new ActivityRecord(KeyOf(root), TelemetryText.Kept(root.DisplayName) ?? string.Empty, root.Source.Name, root.StartTimeUtc, TimeSpan.Zero, false, null, Array.Empty<KeyValuePair<string, object?>>()) {
                     IsRunning = true
                 };
+                _root = Failed ? new WeakReference<Activity>(root) : null;
             }
         }
 
@@ -132,7 +139,7 @@ namespace ConsoleMonster.Hosting {
                     if (tag.Key == "exception.type") {
                         type = tag.Value as string;
                     } else if (tag.Key == "exception.message") {
-                        message = Limited(tag.Value as string);
+                        message = TelemetryText.Kept(tag.Value as string);
                     }
                 }
                 return type == null ? message : message == null ? type : type + ": " + message;
@@ -141,9 +148,6 @@ namespace ConsoleMonster.Hosting {
         }
 
         // Application objects are not kept alive, and long text is kept only as far as it is looked at later.
-        private static object? Kept(object? value) => value is string text ? Limited(text) : TagSet.Normalize(value);
-
-        private static string? Limited(string? text) =>
-            text == null || text.Length <= TelemetryText.MaxSourceLength ? text : text.Substring(0, TelemetryText.MaxSourceLength);
+        private static object? Kept(object? value) => value is string text ? TelemetryText.Kept(text) : TagSet.Normalize(value);
     }
 }

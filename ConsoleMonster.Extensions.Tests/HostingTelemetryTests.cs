@@ -12,6 +12,7 @@ using ConsoleMonster.Hosting;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Output;
 using ConsoleMonster.Styling;
+using ConsoleMonster.Widgets;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Xunit;
@@ -97,8 +98,10 @@ namespace ConsoleMonster.Extensions.Tests {
             }
         }
 
-        [Fact]
-        public void Histogram_LivePercentilesCoverTheLastMinuteAndTheSummaryTheWholeRun() {
+        [Theory]
+        [InlineData(1)]
+        [InlineData(15)]
+        public void Histogram_LivePercentilesCoverTheLastMinuteAndTheSummaryTheWholeRun(int interval) {
             long now = 0;
             using (Meter meter = new Meter(_name))
             using (TelemetryRecorder recorder = Record(timestamp: () => now)) {
@@ -107,13 +110,99 @@ namespace ConsoleMonster.Extensions.Tests {
                     histogram.Record(1000);
                 }
                 Assert.InRange(Rows(recorder)[0].P50, 890, 1000);
-                for (int second = 0; second < 70; second++) {
-                    now += Stopwatch.Frequency;
+                for (int second = 0; second < 75; second += interval) {
+                    now += interval * Stopwatch.Frequency;
                     recorder.Sample();
                 }
                 histogram.Record(10);
                 Assert.InRange(Rows(recorder)[0].P99, 10, 11.25);
                 Assert.InRange(recorder.WholeRun()[0].P50, 890, 1000);
+            }
+        }
+
+        [Fact]
+        public void Histogram_KeepsWhatWasRecordedSinceTheLastSampleHoweverLongAgo() {
+            long now = 0;
+            using (Meter meter = new Meter(_name))
+            using (TelemetryRecorder recorder = Record(timestamp: () => now)) {
+                Histogram<double> histogram = meter.CreateHistogram<double>("latency");
+                foreach (int value in new[] { 1000, 10 }) {
+                    histogram.Record(value);
+                    now += 300 * Stopwatch.Frequency;
+                    Assert.Equal(value, Rows(recorder)[0].P50, value / 8.0);
+                    Assert.Equal(1, recorder.Latest.Distribution!.Total);
+                }
+            }
+        }
+
+        [Fact]
+        public void ObservableInstruments_OfTheSameNameAddUpAndKeepADisposedCountersShare() {
+            long now = 0;
+            using (Meter first = new Meter(_name))
+            using (Meter second = new Meter(_name))
+            using (TelemetryRecorder recorder = Record(timestamp: () => now)) {
+                int produced = 20;
+                first.CreateObservableCounter("orders", () => 10);
+                first.CreateObservableUpDownCounter("open", () => 1);
+                first.CreateObservableGauge("temperature", () => 21);
+                Assert.Equal(10, Rows(recorder)[0].Value);
+                second.CreateObservableCounter("orders", () => produced);
+                second.CreateObservableUpDownCounter("open", () => 2);
+                second.CreateObservableGauge("temperature", () => 21);
+                now += Stopwatch.Frequency;
+                Dictionary<string, MetricRow> rows = Rows(recorder).ToDictionary(row => row.Name);
+                Assert.Equal(30, rows["orders"].Value);
+                // The second counter was at 20 already; that is no burst of 20 orders.
+                Assert.Equal(0, rows["orders"].Rate);
+                Assert.Equal(3, rows["open"].Value);
+                Assert.Equal(21, rows["temperature"].Value);
+
+                first.Dispose();
+                produced = 25;
+                now += Stopwatch.Frequency;
+                rows = Rows(recorder).ToDictionary(row => row.Name);
+                Assert.Equal(35, rows["orders"].Value);
+                Assert.Equal(5, rows["orders"].Rate);
+                Assert.Equal(2, rows["open"].Value);
+            }
+        }
+
+        [Fact]
+        public async Task FinalSample_FollowsTheOneInProgress() {
+            using (ManualResetEventSlim reading = new ManualResetEventSlim())
+            using (ManualResetEventSlim go = new ManualResetEventSlim())
+            using (Meter meter = new Meter(_name))
+            using (TelemetryRecorder recorder = Record()) {
+                int reads = 0;
+                meter.CreateObservableGauge("reads", () => {
+                    reads++;
+                    reading.Set();
+                    go.Wait(TimeSpan.FromSeconds(20));
+                    return reads;
+                });
+                Task periodic = Task.Run(() => recorder.Sample());
+                Assert.True(reading.Wait(TimeSpan.FromSeconds(20)));
+                Task final = Task.Run(() => recorder.Sample(final: true));
+                await Task.WhenAny(final, Task.Delay(TimeSpan.FromMilliseconds(500)));
+                Assert.False(final.IsCompleted);
+                go.Set();
+                await final;
+                Assert.Equal(2, Assert.Single(recorder.Latest.Metrics).Value);
+                await periodic;
+            }
+        }
+
+        [Fact]
+        public void ActivityTotals_CountFailuresPastTheNameLimit() {
+            using (ActivitySource source = new ActivitySource(_name))
+            using (TelemetryRecorder recorder = Record(summarize: true)) {
+                for (int i = 0; i < 100; i++) {
+                    using (source.StartActivity("work " + i)) { }
+                }
+                Finish(source, "late", DateTime.UtcNow, 5, "declined");
+                KeyValuePair<MetricRow, long> other = recorder.ActivityTotals().Single(total => total.Value > 0);
+                Assert.Equal("other activities", other.Key.Name);
+                Assert.Equal(1, other.Value);
             }
         }
 
@@ -212,6 +301,22 @@ namespace ConsoleMonster.Extensions.Tests {
                 Assert.Equal(1, rows.Single(row => row.Name == "requests").Value);
                 Assert.Equal(4, rows.Single(row => row.Name == "working").Value);
                 Assert.Contains("faulty=(FaultyTag)", Draw(recorder));
+            }
+        }
+
+        [Fact]
+        public void ObservableCounter_RateSpansTheRoundsItWasNotReportedIn() {
+            long now = 0;
+            using (Meter meter = new Meter(_name))
+            using (TelemetryRecorder recorder = Record(timestamp: () => now)) {
+                meter.CreateObservableCounter("orders", () => now == Stopwatch.Frequency
+                    ? Array.Empty<Measurement<long>>()
+                    : new[] { new Measurement<long>(100 + now / Stopwatch.Frequency) });
+                recorder.Sample();
+                now += Stopwatch.Frequency;
+                Assert.Empty(Rows(recorder));
+                now += Stopwatch.Frequency;
+                Assert.Equal(1, Assert.Single(Rows(recorder)).Rate);
             }
         }
 
@@ -315,6 +420,48 @@ namespace ConsoleMonster.Extensions.Tests {
         }
 
         [Fact]
+        public void Activities_FailureStaysWhileOthersOverrunTheLog() {
+            using (ActivitySource source = new ActivitySource(_name))
+            using (TelemetryRecorder recorder = Record(options => options.MaxActivities = 10)) {
+                using (Activity root = source.StartActivity("order")!) {
+                    root.SetStartTime(DateTime.UtcNow.AddSeconds(-30));
+                    Finish(source, "payment", DateTime.UtcNow, 0, "declined");
+                    Overrun();
+                    recorder.Sample();
+                    Assert.Contains("payment", Shown());
+                }
+                Overrun();
+                recorder.Sample(final: true);
+                // Its root finished and left the log, so it is not shown as if that were still running.
+                Assert.Contains("payment", Shown());
+                Assert.DoesNotContain(recorder.Latest.Traces.SelectMany(trace => trace.Rows), row => row.Activity.IsRunning);
+
+                void Overrun() {
+                    Activity? order = Activity.Current;
+                    Activity.Current = null;
+                    for (int i = 0; i < 20; i++) {
+                        using (source.StartActivity("work")) { }
+                    }
+                    Activity.Current = order;
+                }
+
+                IEnumerable<string> Shown() => recorder.Latest.Traces.SelectMany(trace => trace.Rows).Select(row => row.Activity.Name);
+            }
+        }
+
+        [Fact]
+        public void Distribution_KeepsProportionsAtHighCounts() {
+            long[] counts = new long[HistogramBuckets.Count];
+            int bucket = HistogramBuckets.IndexOf(1);
+            foreach (long unit in new[] { 4000000L, 4000000000L }) {
+                counts[bucket] = 2 * unit;
+                counts[bucket + 1] = unit;
+                Histogram histogram = DistributionView.Build(new Distribution("latency", null, counts, 3 * unit), 2);
+                Assert.Equal(2.0, (double)histogram.Counts[0] / histogram.Counts[1], 3);
+            }
+        }
+
+        [Fact]
         public void Activities_AreBoundedAndTheNewestStay() {
             using (ActivitySource source = new ActivitySource(_name))
             using (TelemetryRecorder recorder = Record(options => {
@@ -356,6 +503,27 @@ namespace ConsoleMonster.Extensions.Tests {
             }
         }
 
+        [Fact]
+        public void SecretsCutByTheLengthLimit_AreNeverShown() {
+            string password = new string('p', 3000);
+            using (ActivitySource source = new ActivitySource(_name))
+            using (TelemetryRecorder recorder = Record()) {
+                using (Activity activity = source.StartActivity("GET https://bob:" + password + "@shop.example/")!) {
+                    activity.SetTag("target", "https://bob:" + password + "@shop.example/");
+                    activity.SetTag("note", "plain " + string.Concat(Enumerable.Repeat("words ", 1000)));
+                }
+                using (Activity activity = source.StartActivity("connect")!) {
+                    activity.SetStatus(ActivityStatusCode.Error, "No answer from https://bob:" + password + "@shop.example/");
+                }
+                recorder.Sample();
+                string text = Draw(recorder, 300);
+                Assert.DoesNotContain("ppp", text);
+                Assert.Contains("GET https", text);
+                Assert.Contains("No answer from https", text);
+                Assert.Contains("note=plain words words", text);
+            }
+        }
+
         private sealed class MeasuredWorker : BackgroundService {
             private readonly string _name;
 
@@ -367,6 +535,8 @@ namespace ConsoleMonster.Extensions.Tests {
                 using (Meter meter = new Meter(_name))
                 using (ActivitySource source = new ActivitySource(_name)) {
                     meter.CreateCounter<int>("orders").Add(41);
+                    // Can only be read until the worker stops and disposes the meter.
+                    meter.CreateObservableCounter("handled", () => 7);
                     using (source.StartActivity("handle order")) { }
                     try {
                         await Task.Delay(Timeout.Infinite, stoppingToken);
@@ -412,16 +582,20 @@ namespace ConsoleMonster.Extensions.Tests {
             RecordingTarget target = new RecordingTarget(TerminalProfile.Fixed(80, 20, ColorDepth.None, GlyphTier.Ascii, OutputMode.Stream));
             using (Terminal.Use(target))
             using (ActivitySource probe = new ActivitySource(_name))
-            using (IHost host = Build(options => options.Telemetry.PlainSummary = summary)) {
+            using (IHost host = Build(options => {
+                options.Telemetry.PlainSummary = summary;
+                options.Telemetry.SampleInterval = TimeSpan.FromMilliseconds(100);
+            })) {
                 await host.StartAsync();
                 Assert.Equal(summary, probe.HasListeners());
                 // The worker starts on the pool; its activity is the last thing it does before waiting.
-                Assert.True(!summary || SpinWait.SpinUntil(() => HostedRecorder(host).ActivityTotals().Count > 0, TimeSpan.FromSeconds(20)));
+                Assert.True(!summary || SpinWait.SpinUntil(() => HostedRecorder(host).ActivityTotals().Count > 0
+                    && HostedRecorder(host).WholeRun().Any(row => row.Name == "handled"), TimeSpan.FromSeconds(20)));
                 await host.StopAsync();
                 Assert.False(probe.HasListeners());
             }
             if (summary) {
-                Assert.Matches(@"Metrics\s+orders +42\s+Activities\s+handle order +1 run,", target.Output);
+                Assert.Matches(@"Metrics\s+orders +42\s+handled +7\s+Activities\s+handle order +1 run,", target.Output);
             } else {
                 Assert.Equal(string.Empty, target.Output);
             }

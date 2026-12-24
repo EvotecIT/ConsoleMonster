@@ -45,8 +45,14 @@ namespace ConsoleMonster.Hosting {
                 edges[i] = HistogramBuckets.LowerEdge(first + i * group);
             }
             Histogram histogram = new Histogram(edges) { Height = BarRows, EdgeFormat = value => TelemetryText.Number(value, distribution.Unit) };
+            long[] shown = new long[bars];
             for (int i = first; i <= last; i++) {
-                histogram.Add(edges[(i - first) / group], (int)Math.Min(int.MaxValue / counts.Length, counts[i]));
+                shown[(i - first) / group] += counts[i];
+            }
+            // The chart counts in int: past that, all bars shrink by the same factor.
+            double scale = Math.Min(1, (double)int.MaxValue / distribution.Total);
+            for (int i = 0; i < bars; i++) {
+                histogram.Add(edges[i], (int)(shown[i] * scale));
             }
             return histogram;
         }

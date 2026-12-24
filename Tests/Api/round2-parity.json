@@ -34629,7 +34629,6 @@
         "ShowLog",
         "LogHeight",
         "ShowTelemetry",
-        "Telemetry",
         "KeepFinalState",
         "ServiceName"
       ]

@@ -15,7 +15,7 @@ namespace ConsoleMonster.Hosting {
     internal static class TelemetryText {
         internal const string Redacted = "[REDACTED]";
 
-        /// <summary>The most text looked at. What lies beyond is never shown, so it cannot leak half a secret.</summary>
+        /// <summary>The most text looked at. A secret that this cuts in two is masked as well.</summary>
         internal const int MaxSourceLength = 2048;
 
         private const int MaxShownLength = 160;
@@ -42,7 +42,7 @@ namespace ConsoleMonster.Hosting {
             }
             // Some rules need the name (an Authorization header), so the value is also checked behind its last part.
             string prefix = name.Substring(name.LastIndexOf('.') + 1) + ": ";
-            string withName = Redactor.Value.Apply(prefix + Cut(text));
+            string withName = Redact(prefix, text);
             return withName.StartsWith(prefix, StringComparison.Ordinal) ? Clean(withName.Substring(prefix.Length)) : Redacted;
         }
 
@@ -51,10 +51,15 @@ namespace ConsoleMonster.Hosting {
             if (string.IsNullOrEmpty(text)) {
                 return string.Empty;
             }
-            return Clean(SecretValues.Enabled ? Redactor.Value.Apply(Cut(text!)) : text!);
+            return Clean(SecretValues.Enabled ? Redact(string.Empty, text!) : text!);
         }
 
-        private static string Cut(string text) => text.Length <= MaxSourceLength ? text : text.Substring(0, MaxSourceLength);
+        /// <summary>What is worth keeping of a text to show later: one character more than is looked at, so it still shows that it was cut.</summary>
+        internal static string? Kept(string? text) => text == null || text.Length <= MaxSourceLength ? text : text.Substring(0, MaxSourceLength + 1);
+
+        private static string Redact(string prefix, string text) => text.Length <= MaxSourceLength
+            ? Redactor.Value.Apply(prefix + text)
+            : Redactor.Value.ApplyCut(prefix + text.Substring(0, MaxSourceLength));
 
         private static string Format(object? value) {
             try {

@@ -89,7 +89,8 @@ It reads the `Meter` and `ActivitySource` types that .NET already has, so code i
 unchanged and both can run side by side.
 
 - Counters show their total and rate, gauges their current value. The trend covers the last 60 samples.
-- Histograms show how many values they recorded, and p50, p95 and p99 of the last minute. A percentile is within 12.5% of
+- Histograms show how many values they recorded, and p50, p95 and p99 of the last minute (or since the last sample, when
+  `SampleInterval` is longer). A percentile is within 12.5% of
   the exact value. Their trend is the average of each interval. When the terminal is tall enough, the busiest histogram is
   also drawn as a bar chart.
 - Finished activities appear as traces: children are indented below their parent, each bar sits where the activity ran,
@@ -107,7 +108,8 @@ builder.Services.AddConsoleDashboard(dashboard => {
 });
 ```
 
-By default, everything except `System.*`, `Microsoft.*` and `Experimental.*` is recorded.
+By default, everything except `System.*`, `Microsoft.*` and `Experimental.*` is recorded. Meters and activity sources
+belong to the process, so with several hosts in one process, use the name patterns to keep them apart.
 
 Recording happens inside the application's own calls, so it takes no locks and lets no exception out. Observable
 instruments are read once per `SampleInterval`; raise it when their callbacks are slow. Memory is bounded: past
@@ -123,7 +125,8 @@ the host adds trace and span ids to log scopes (`builder.Logging.Configure(o => 
 ActivityTrackingOptions.None)` removes those). Set `Telemetry.ShowActivities` to `false` to record metrics only.
 
 Where the dashboard isn't drawn, nothing is recorded or written. Set `Telemetry.PlainSummary` to `true` to record anyway
-and write a plain summary of the whole run when the host stops:
+and write a plain summary of the whole run when the host stops. Observable instruments whose meter is gone by then appear
+with their last reading:
 
 ```text
 Metrics
@@ -170,7 +173,7 @@ Options of `Telemetry`:
 | `MetricRows`, `ActivityRows` | `10`, `8` | The most rows of each. |
 | `MaxTagCombinations` | `20` | Tag combinations kept per instrument. |
 | `MaxSeries` | `500` | Tag combinations kept in all. |
-| `MaxActivities` | `500` | Finished activities kept. |
+| `MaxActivities` | `500` | Finished activities kept, besides up to 100 recent failures. |
 | `SampleInterval` | 1 second | How often rates are computed and observable instruments read. |
 | `PlainSummary` | `false` | Writes a plain summary at the end when the dashboard wasn't drawn. |
 

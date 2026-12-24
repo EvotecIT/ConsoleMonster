@@ -64,8 +64,8 @@ namespace ConsoleMonster.Hosting {
         /// <summary>Whether the values come from callbacks, read once per sample.</summary>
         internal bool IsObservable { get; }
 
-        /// <summary>Whether tag combinations of a value that cannot be added up were left out (in the last sample, for an observable instrument).</summary>
-        internal bool LeavesOut => IsObservable ? Volatile.Read(ref _leftOutIn) == _round : Volatile.Read(ref _leftOutIn) >= 0;
+        /// <summary>Whether tag combinations of a value that cannot be added up were left out: ever, or in the last round of an observable instrument.</summary>
+        internal bool LeavesOut(bool wholeRun) => IsObservable && !wholeRun ? Volatile.Read(ref _leftOutIn) == _round : Volatile.Read(ref _leftOutIn) >= 0;
 
         private string? _shownName;
         private string? _shownFullName;
@@ -78,19 +78,30 @@ namespace ConsoleMonster.Hosting {
         /// <summary>Starts a round of readings; series an observable instrument no longer reports are not shown.</summary>
         internal void BeginRound() => Interlocked.Increment(ref _round);
 
-        internal void Record(double value, ReadOnlySpan<KeyValuePair<string, object?>> tags) {
+        /// <summary>Records a measurement and returns the series it went to, if any.</summary>
+        internal MetricSeries? Record(double value, ReadOnlySpan<KeyValuePair<string, object?>> tags) {
+            MetricSeries? series = SeriesFor(value, tags);
+            if (_additive) {
+                series?.Add(value);
+            } else {
+                series?.Set(value);
+            }
+            return series;
+        }
+
+        /// <summary>The series a measurement belongs to, or null when it cannot be recorded.</summary>
+        internal MetricSeries? SeriesFor(double value, ReadOnlySpan<KeyValuePair<string, object?>> tags) {
             if (double.IsNaN(value) || double.IsInfinity(value)) {
-                return;
+                return null;
             }
             MetricSeries? series = Find(tags);
             if (series == null) {
                 Volatile.Write(ref _leftOutIn, Volatile.Read(ref _round));
-            } else if (_additive) {
-                series.Add(value);
-            } else {
-                series.Set(value, Volatile.Read(ref _round));
             }
+            return series;
         }
+
+        internal int Round => Volatile.Read(ref _round);
 
         // The series of these tags, the one for other tags, or null when the value cannot be added to others.
         private MetricSeries? Find(ReadOnlySpan<KeyValuePair<string, object?>> tags) {
@@ -151,12 +162,12 @@ namespace ConsoleMonster.Hosting {
             return Interlocked.CompareExchange(ref _other, created, null) ?? created;
         }
 
-        /// <summary>The series to show, "other tags" last.</summary>
-        internal List<MetricSeries> Series() {
+        /// <summary>The series to show, "other tags" last: all of the run, or without those an observable instrument no longer reports.</summary>
+        internal List<MetricSeries> Series(bool wholeRun) {
             List<MetricSeries> result = new List<MetricSeries>();
             for (int i = 0; i < _table.Length; i++) {
                 for (MetricSeries? series = Volatile.Read(ref _table[i]); series != null; series = series.Next) {
-                    if (!IsObservable || series.ObservedIn(_round)) {
+                    if (wholeRun || !IsObservable || series.ObservedIn(_round)) {
                         result.Add(series);
                     }
                 }
@@ -167,6 +178,35 @@ namespace ConsoleMonster.Hosting {
                 result.Add(other);
             }
             return result;
+        }
+    }
+
+    /// <summary>
+    /// One observable instrument of the application. Several can share a <see cref="MetricInstrument"/>, for example when each
+    /// scope creates its own meter. Read on the sampling thread only; it goes when the application disposes the instrument.
+    /// </summary>
+    internal sealed class ObservedInstrument {
+        private readonly MetricInstrument _target;
+        private readonly bool _addsUp;
+        private readonly Dictionary<MetricSeries, double>? _totals;
+
+        internal ObservedInstrument(MetricInstrument target, bool addsUp) {
+            _target = target;
+            _addsUp = addsUp;
+            _totals = target.Kind == MetricKind.Counter ? new Dictionary<MetricSeries, double>() : null;
+        }
+
+        internal void Record(double value, ReadOnlySpan<KeyValuePair<string, object?>> tags) {
+            MetricSeries? series = _target.SeriesFor(value, tags);
+            if (series == null) {
+                return;
+            }
+            if (_totals == null) {
+                series.Observe(value, _addsUp, _target.Round);
+                return;
+            }
+            series.ObserveTotal(value, _totals.TryGetValue(series, out double previous) ? previous : (double?)null, _target.Round);
+            _totals[series] = value;
         }
     }
 }

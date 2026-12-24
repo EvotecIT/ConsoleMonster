@@ -56,16 +56,29 @@ namespace ConsoleMonster.Hosting {
         // A root that started this recently most likely finishes soon and is shown then, complete.
         private static readonly TimeSpan RunningShownAfter = TimeSpan.FromSeconds(1);
 
+        private const int MaxFailures = 100;
+
         private readonly ActivityRecord?[] _ring;
+        // Failures once more, so that they stay in view however many other activities finish meanwhile.
+        private readonly ActivityRecord?[] _failures;
         private long _next;
+        private long _nextFailure;
 
         internal ActivityLog(int capacity) {
             _ring = new ActivityRecord?[capacity];
+            _failures = new ActivityRecord?[Math.Min(capacity, MaxFailures)];
         }
 
         internal void Add(ActivityRecord record) {
-            long position = Interlocked.Increment(ref _next) - 1;
-            Volatile.Write(ref _ring[(int)(position % _ring.Length)], record);
+            Add(_ring, ref _next, record);
+            if (record.Failed) {
+                Add(_failures, ref _nextFailure, record);
+            }
+        }
+
+        private static void Add(ActivityRecord?[] ring, ref long next, ActivityRecord record) {
+            long position = Interlocked.Increment(ref next) - 1;
+            Volatile.Write(ref ring[(int)(position % ring.Length)], record);
         }
 
         /// <summary>
@@ -81,6 +94,14 @@ namespace ConsoleMonster.Hosting {
                     byKey[record.Key] = record;
                 }
             }
+            HashSet<ActivityRecord> kept = new HashSet<ActivityRecord>(records);
+            for (int i = 0; i < _failures.Length; i++) {
+                ActivityRecord? record = Volatile.Read(ref _failures[i]);
+                if (record != null && now - record.End < FailureStays && kept.Add(record)) {
+                    records.Add(record);
+                    byKey[record.Key] = record;
+                }
+            }
             List<ActivityRecord> roots = new List<ActivityRecord>();
             Dictionary<string, List<ActivityRecord>> children = new Dictionary<string, List<ActivityRecord>>(StringComparer.Ordinal);
             foreach (ActivityRecord record in records) {
@@ -89,7 +110,7 @@ namespace ConsoleMonster.Hosting {
                     continue;
                 }
                 ActivityRecord? open = record.OpenRoot;
-                if (open == null) {
+                if (open == null || (!byKey.ContainsKey(open.Key) && record.RootHasFinished)) {
                     roots.Add(record);
                     continue;
                 }

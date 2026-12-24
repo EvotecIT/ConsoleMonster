@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Threading;
 
 namespace ConsoleMonster.Hosting {
@@ -24,11 +25,13 @@ namespace ConsoleMonster.Hosting {
         private readonly HistogramCounts? _histogram;
         private long _sum;
         private long _count;
+        private long _failures;
         private long _minimum = BitConverter.DoubleToInt64Bits(double.PositiveInfinity);
         private long _maximum = BitConverter.DoubleToInt64Bits(double.NegativeInfinity);
         private int _observedIn = -1;
         private double _sampledSum = double.NaN;
         private long _sampledCount;
+        private long? _sampledAt;
         private string? _tagText;
 
         internal MetricSeries(MetricKind kind, KeyValuePair<string, object?>[] tags, int hash, bool isOther, bool startsAtZero) {
@@ -54,6 +57,9 @@ namespace ConsoleMonster.Hosting {
 
         internal long Count => Interlocked.Read(ref _count);
 
+        /// <summary>How many of the measurements belong to something that failed.</summary>
+        internal long Failures => Interlocked.Read(ref _failures);
+
         internal double Minimum => BitConverter.Int64BitsToDouble(Interlocked.Read(ref _minimum));
 
         internal double Maximum => BitConverter.Int64BitsToDouble(Interlocked.Read(ref _maximum));
@@ -77,16 +83,39 @@ namespace ConsoleMonster.Hosting {
             }
         }
 
-        internal void Set(double value, int round) {
+        internal void AddFailure() => Interlocked.Increment(ref _failures);
+
+        internal void Set(double value) {
             Interlocked.Exchange(ref _sum, BitConverter.DoubleToInt64Bits(value));
             Interlocked.Increment(ref _count);
+        }
+
+        /// <summary>A level read from a callback. Where levels add up, those of several instruments in one round do.</summary>
+        internal void Observe(double value, bool addsUp, int round) {
+            Set(addsUp && ObservedIn(round) ? Sum + value : value);
+            Volatile.Write(ref _observedIn, round);
+        }
+
+        /// <summary>A total read from a callback. Every instrument adds what its own total grew by, so several do not overwrite each other and a disposed one's share stays.</summary>
+        /// <param name="value">The total the instrument reports.</param>
+        /// <param name="previous">What it reported before, or null the first time.</param>
+        /// <param name="round">The round of readings.</param>
+        internal void ObserveTotal(double value, double? previous, int round) {
+            if (previous == null) {
+                // Where the instrument already was, not a jump; a new series has no sample to compare with anyway.
+                _sampledSum += value;
+            }
+            Set(Sum + value - (previous ?? 0));
             Volatile.Write(ref _observedIn, round);
         }
 
         /// <summary>Whether an observable instrument reported this series in the given round of readings.</summary>
         internal bool ObservedIn(int round) => Volatile.Read(ref _observedIn) == round;
 
-        internal void Sample(MetricKind kind, double seconds) {
+        /// <summary>Computes the rate and the trend since this series was last sampled, which is longer ago when an observable instrument left it out for a while.</summary>
+        internal void Sample(MetricKind kind, long now, long lastSample) {
+            double seconds = (double)(now - (_sampledAt ?? lastSample)) / Stopwatch.Frequency;
+            _sampledAt = now;
             double sum = Sum;
             long count = Count;
             switch (kind) {

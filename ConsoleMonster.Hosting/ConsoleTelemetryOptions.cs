@@ -46,7 +46,7 @@ namespace ConsoleMonster.Hosting {
         /// <summary>The most metric series (an instrument with one tag combination) kept in all (default 500). Instruments published after that many others are not recorded.</summary>
         public int MaxSeries { get; set; } = 500;
 
-        /// <summary>How many finished activities are kept (default 500); the oldest leave first.</summary>
+        /// <summary>How many finished activities are kept (default 500); the oldest leave first. Up to 100 recent failures stay besides.</summary>
         public int MaxActivities { get; set; } = 500;
 
         /// <summary>How often rates are computed and observable instruments are read (default one second, at least 100 ms).</summary>

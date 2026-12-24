@@ -26,13 +26,13 @@ namespace ConsoleMonster.Hosting {
         private readonly GlobPattern _sourceFilter;
         private readonly ConcurrentDictionary<string, bool> _sources = new ConcurrentDictionary<string, bool>(StringComparer.Ordinal);
         private readonly object _instrumentGate = new object();
+        private readonly object _sampleGate = new object();
         private readonly List<MetricInstrument> _instruments = new List<MetricInstrument>();
         private readonly SeriesBudget _series;
         private readonly int _maxSeries;
         private readonly int _maxTagCombinations;
         private readonly ActivityLog _activities;
         private readonly MetricInstrument? _activityDurations;
-        private readonly MetricInstrument? _activityFailures;
         private MeterListener? _meterListener;
         private ActivityListener? _activityListener;
         private TelemetrySnapshot _latest = TelemetrySnapshot.Empty;
@@ -40,7 +40,6 @@ namespace ConsoleMonster.Hosting {
         private long _tracesChosen;
         private long _lastSample;
         private long _lastRotation;
-        private int _sampling;
         private int _disposed;
 
         internal TelemetryRecorder(ConsoleTelemetryOptions options, bool summarizeActivities = false, Func<long>? timestamp = null) {
@@ -55,9 +54,7 @@ namespace ConsoleMonster.Hosting {
             _activities = new ActivityLog(Math.Max(1, options.MaxActivities));
             if (summarizeActivities) {
                 // The same bounded aggregation, by activity name.
-                SeriesBudget budget = new SeriesBudget(2 * SummaryNames);
-                _activityDurations = new MetricInstrument(string.Empty, "duration", "s", MetricKind.Histogram, false, false, SummaryNames, budget);
-                _activityFailures = new MetricInstrument(string.Empty, "failures", null, MetricKind.Counter, false, false, SummaryNames, budget);
+                _activityDurations = new MetricInstrument(string.Empty, "duration", "s", MetricKind.Histogram, false, false, SummaryNames, new SeriesBudget(SummaryNames));
             }
             _lastSample = _lastRotation = _timestamp();
         }
@@ -97,7 +94,7 @@ namespace ConsoleMonster.Hosting {
         // On the thread that creates the instrument (or on Start, for the ones that exist). The gate is held for a list lookup only.
         private void Publish(Instrument instrument, MeterListener listener) {
             try {
-                if (!_meterFilter.IsMatch(instrument.Meter.Name) || !_instrumentFilter.IsMatch(instrument.Name) || !TryDescribe(instrument, out MetricKind kind, out bool sets)) {
+                if (!_meterFilter.IsMatch(instrument.Meter.Name) || !_instrumentFilter.IsMatch(instrument.Name) || !TryDescribe(instrument, out MetricKind kind, out bool sets, out bool addsUp)) {
                     return;
                 }
                 MetricInstrument? target;
@@ -113,16 +110,18 @@ namespace ConsoleMonster.Hosting {
                         _instruments.Add(target);
                     }
                 }
-                listener.EnableMeasurementEvents(instrument, target);
+                listener.EnableMeasurementEvents(instrument, instrument.IsObservable ? new ObservedInstrument(target, addsUp) : (object)target);
             } catch (Exception) {
                 // The application's instrument works without being shown.
             }
         }
 
-        // Whether measurements replace the value (gauges, and observable instruments, which report totals) or add to it.
-        private static bool TryDescribe(Instrument instrument, out MetricKind kind, out bool sets) {
+        // Whether measurements replace the value (gauges, and observable instruments, which report totals) or add to it, and
+        // whether the values of several instruments of that name make a sum.
+        private static bool TryDescribe(Instrument instrument, out MetricKind kind, out bool sets, out bool addsUp) {
             kind = MetricKind.Gauge;
             sets = true;
+            addsUp = true;
             Type type = instrument.GetType();
             if (!type.IsGenericType) {
                 return false;
@@ -138,7 +137,9 @@ namespace ConsoleMonster.Hosting {
                 sets = false;
             } else if (definition == typeof(UpDownCounter<>)) {
                 sets = false;
-            } else if (definition != typeof(Gauge<>) && definition != typeof(ObservableGauge<>) && definition != typeof(ObservableUpDownCounter<>)) {
+            } else if (definition == typeof(Gauge<>) || definition == typeof(ObservableGauge<>)) {
+                addsUp = false;
+            } else if (definition != typeof(ObservableUpDownCounter<>)) {
                 return false;
             }
             return true;
@@ -147,7 +148,11 @@ namespace ConsoleMonster.Hosting {
         // On the application's thread, inside its Add or Record call.
         private static void Record(object? state, double value, ReadOnlySpan<KeyValuePair<string, object?>> tags) {
             try {
-                (state as MetricInstrument)?.Record(value, tags);
+                if (state is MetricInstrument instrument) {
+                    instrument.Record(value, tags);
+                } else {
+                    (state as ObservedInstrument)?.Record(value, tags);
+                }
             } catch (Exception) {
                 // A tag value whose own GetHashCode or Equals fails must not fail the application's call.
             }
@@ -160,9 +165,10 @@ namespace ConsoleMonster.Hosting {
                 _activities.Add(record);
                 if (_activityDurations != null) {
                     KeyValuePair<string, object?>[] name = { new KeyValuePair<string, object?>("name", record.RawName) };
-                    _activityDurations.Record(record.Duration.TotalSeconds, name);
+                    MetricSeries? series = _activityDurations.Record(record.Duration.TotalSeconds, name);
                     if (record.Failed) {
-                        _activityFailures!.Record(1, name);
+                        // Counted where the run is, also when that is the row for all further names.
+                        series?.AddFailure();
                     }
                 }
             } catch (Exception) {
@@ -184,14 +190,22 @@ namespace ConsoleMonster.Hosting {
 
         /// <summary>
         /// Reads the observable instruments, computes rates and percentiles, and publishes a new <see cref="Latest"/>.
-        /// Returns at once when another thread is sampling.
+        /// Returns at once when another thread is sampling, unless this is the final sample.
         /// </summary>
-        /// <param name="final">Whether nothing follows: the traces are chosen anew however short the last ones were shown.</param>
+        /// <param name="final">
+        /// Whether nothing follows: a sample in progress is waited for, since it may have missed the last measurements, and the
+        /// traces are chosen anew however short the last ones were shown.
+        /// </param>
         internal void Sample(bool final = false) {
-            if (Interlocked.CompareExchange(ref _sampling, 1, 0) != 0) {
+            if (final) {
+                Monitor.Enter(_sampleGate);
+            } else if (!Monitor.TryEnter(_sampleGate)) {
                 return;
             }
             try {
+                if (Volatile.Read(ref _disposed) != 0) {
+                    return;
+                }
                 MetricInstrument[] instruments;
                 lock (_instrumentGate) {
                     instruments = _instruments.ToArray();
@@ -205,11 +219,10 @@ namespace ConsoleMonster.Hosting {
                     // A failing callback of the application; the other instruments were still read.
                 }
                 long now = _timestamp();
-                double seconds = (double)(now - _lastSample) / Stopwatch.Frequency;
+                long lastSample = _lastSample;
                 _lastSample = now;
-                double sinceRotation = (double)(now - _lastRotation) / Stopwatch.Frequency;
-                int rotations = (int)Math.Min(HistogramCounts.Slots, sinceRotation / HistogramCounts.SlotLength.TotalSeconds);
-                if (rotations > 0) {
+                bool rotate = now - _lastRotation >= HistogramCounts.SlotLength.TotalSeconds * Stopwatch.Frequency;
+                if (rotate) {
                     _lastRotation = now;
                 }
                 List<MetricRow> rows = new List<MetricRow>();
@@ -217,20 +230,20 @@ namespace ConsoleMonster.Hosting {
                 foreach (MetricInstrument instrument in instruments) {
                     string name = NameOf(instrument, instruments);
                     long[]? merged = null;
-                    foreach (MetricSeries series in instrument.Series()) {
-                        series.Sample(instrument.Kind, seconds);
+                    foreach (MetricSeries series in instrument.Series(wholeRun: false)) {
+                        series.Sample(instrument.Kind, now, lastSample);
                         MetricRow row = Row(instrument, name, series);
                         if (series.Histogram != null) {
-                            for (int i = 0; i < rotations; i++) {
-                                series.Histogram.Rotate();
+                            long[] recent = series.Histogram.Recent(now);
+                            if (rotate) {
+                                series.Histogram.Rotate(now);
                             }
-                            long[] recent = series.Histogram.Recent();
                             Percentiles(row, recent, series);
                             merged = Merge(merged, recent);
                         }
                         rows.Add(row);
                     }
-                    if (instrument.LeavesOut) {
+                    if (instrument.LeavesOut(wholeRun: false)) {
                         rows.Add(new MetricRow(name, "other tags", instrument.Kind, null) { IsLeftOut = true });
                     }
                     long total = 0;
@@ -249,11 +262,11 @@ namespace ConsoleMonster.Hosting {
             } catch (Exception) {
                 // This runs on a timer, where an exception would end the application. The previous sample stays.
             } finally {
-                Volatile.Write(ref _sampling, 0);
+                Monitor.Exit(_sampleGate);
             }
         }
 
-        /// <summary>The metrics of the whole run, with percentiles over all of it rather than the last minute.</summary>
+        /// <summary>The metrics of the whole run, with percentiles over all of it rather than the last minute, and the last readings of observable instruments that are gone.</summary>
         internal IReadOnlyList<MetricRow> WholeRun() {
             MetricInstrument[] instruments;
             lock (_instrumentGate) {
@@ -272,30 +285,23 @@ namespace ConsoleMonster.Hosting {
             if (_activityDurations == null) {
                 return totals;
             }
-            Dictionary<string, long> failures = new Dictionary<string, long>(StringComparer.Ordinal);
-            foreach (MetricSeries series in _activityFailures!.Series()) {
-                failures[ActivityName(series)] = (long)series.Sum;
-            }
-            foreach (MetricSeries series in _activityDurations.Series()) {
-                MetricRow row = Row(_activityDurations, series.IsOther ? "other activities" : TelemetryText.Text(ActivityName(series)), series);
+            foreach (MetricSeries series in _activityDurations.Series(wholeRun: true)) {
+                MetricRow row = Row(_activityDurations, series.IsOther ? "other activities" : TelemetryText.Text(series.Tags[0].Value as string), series);
                 Percentiles(row, series.Histogram!.All(), series);
-                totals.Add(new KeyValuePair<MetricRow, long>(row, failures.TryGetValue(ActivityName(series), out long failed) ? failed : 0));
+                totals.Add(new KeyValuePair<MetricRow, long>(row, series.Failures));
             }
             return totals;
         }
 
-        // Empty for the series of all further names; an activity without a name counts there too.
-        private static string ActivityName(MetricSeries series) => series.IsOther ? string.Empty : series.Tags[0].Value as string ?? string.Empty;
-
         private static IEnumerable<MetricRow> WholeRun(MetricInstrument instrument, string name) {
-            foreach (MetricSeries series in instrument.Series()) {
+            foreach (MetricSeries series in instrument.Series(wholeRun: true)) {
                 MetricRow row = Row(instrument, name, series);
                 if (series.Histogram != null) {
                     Percentiles(row, series.Histogram.All(), series);
                 }
                 yield return row;
             }
-            if (instrument.LeavesOut) {
+            if (instrument.LeavesOut(wholeRun: true)) {
                 yield return new MetricRow(name, "other tags", instrument.Kind, null) { IsLeftOut = true };
             }
         }
