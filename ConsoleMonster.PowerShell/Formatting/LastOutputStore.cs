@@ -25,8 +25,17 @@ namespace ConsoleMonster.PowerShell {
         private const string FormatRecords = "Microsoft.PowerShell.Commands.Internal.Format.";
         private Output _output = new Output();
         private Capture? _current;
+        private int _limit = DefaultLimit;
 
-        internal int Limit { get; set; } = DefaultLimit;
+        /// <summary>How many objects to keep. A lower limit also drops those already kept past it.</summary>
+        internal int Limit {
+            get => _limit;
+            set {
+                _limit = value;
+                _output.Trim(value);
+                for (Capture? capture = _current; capture != null; capture = capture.Outer) { capture.Trim(value); }
+            }
+        }
 
         /// <summary>How many objects the command displayed, including those past the limit.</summary>
         internal long Total => _output.Total;
@@ -64,6 +73,16 @@ namespace ConsoleMonster.PowerShell {
         private sealed class Output {
             internal readonly List<PSObject> Items = new List<PSObject>();
             internal long Total;
+
+            internal void Add(PSObject value, int limit) {
+                // Only the first objects are kept, so a limit raised after some were left out adds no later ones.
+                if (Items.Count == Total && Items.Count < limit) { Items.Add(value); }
+                Total++;
+            }
+
+            internal void Trim(int limit) {
+                if (Items.Count > limit) { Items.RemoveRange(limit, Items.Count - limit); }
+            }
         }
 
         private sealed class Capture : IDefaultDisplayNativeSink {
@@ -80,6 +99,8 @@ namespace ConsoleMonster.PowerShell {
             // A nested prompt submits commands while the outer one is still running. Each keeps its own output, and the one
             // that displayed something last is the last output.
             internal Capture? Outer { get; private set; }
+
+            internal void Trim(int limit) => _output?.Trim(limit);
 
             internal void Stop() {
                 _stopped = true;
@@ -98,8 +119,7 @@ namespace ConsoleMonster.PowerShell {
                 if (_stopped || value == null || IsPresentation(value)) { return; }
                 _output ??= new Output();
                 _store._output = _output;
-                _output.Total++;
-                if (_output.Items.Count < _store.Limit) { _output.Items.Add(value); }
+                _output.Add(value, _store.Limit);
             }
 
             public void End() => Dispose();

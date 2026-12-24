@@ -29,9 +29,11 @@ namespace ConsoleMonster.PowerShell {
             internal bool StoredOnly;
             /// <summary>The XML element's name, which heads its record: a name or id attribute stays a field.</summary>
             internal string? Element;
+            /// <summary>The element's name without its namespace prefix, as its parent's field is named.</summary>
+            internal string? ElementField;
 
             /// <summary>The name that says whether a field is secret: text in an XML element ("#text", "#cdata-section") belongs to the element.</summary>
-            internal string SecretName(string field) => Element != null && field.StartsWith("#", StringComparison.Ordinal) ? Element : field;
+            internal string SecretName(string field) => ElementField != null && field.StartsWith("#", StringComparison.Ordinal) ? ElementField : field;
 
             // Column selection belongs to the whole table, not each row's property order. Keep all names available
             // without reading discarded values, and resolve a selected field even when it occurs later in this row.
@@ -102,6 +104,7 @@ namespace ConsoleMonster.PowerShell {
             if (Unwrap(value) is XmlNode node) {
                 DataRecord xml = ReadRecord(XmlFields(node), nested);
                 xml.Element = (node as XmlElement)?.Name;
+                xml.ElementField = (node as XmlElement)?.LocalName;
                 return xml;
             }
             DataRecord record = new DataRecord { Source = value as PSObject ?? PSObject.AsPSObject(value), StoredOnly = nested };

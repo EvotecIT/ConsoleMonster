@@ -65,6 +65,19 @@ Write-Host "KEPT=$($last -join ',') WARNING=$missing"
             $text | Should -Match 'KEPT=1,2,3 WARNING=Kept the first 3 of 20 displayed objects'
         }
 
+        It 'drops kept objects past a lowered limit and leaves no gap when it is raised again' {
+            $text = Invoke-Submission @'
+Enable-ConsoleFormatting
+1..5
+Enable-ConsoleFormatting -LastOutputLimit 2
+Write-Host "LOWER=$(@(Get-ConsoleLastOutput -WarningVariable missing -WarningAction SilentlyContinue) -join ',') WARNING=$missing"
+1..5; Enable-ConsoleFormatting -LastOutputLimit 10; 6..7
+Write-Host "RAISED=$(@(Get-ConsoleLastOutput -WarningAction SilentlyContinue) -join ',')."
+'@
+            $text | Should -Match 'LOWER=1,2 WARNING=Kept the first 2 of 5 displayed objects'
+            $text | Should -Match 'RAISED=1,2\.'
+        }
+
         It 'keeps the originals that <Command> styles, not its format records' -ForEach @(
             @{ Command = 'Format-Table' }
             @{ Command = 'Format-List' }

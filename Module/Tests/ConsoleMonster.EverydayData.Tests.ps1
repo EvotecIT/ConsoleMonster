@@ -152,6 +152,18 @@ Describe 'Everyday structured data and discovery views' {
         $xml.root.auth.password.'#cdata-section' | Should -BeExactly 'hunter2'
     }
 
+    It 'masks a secret XML element with a namespace prefix and keeps the prefix in its title' {
+        # "pass" is a secret only as a whole name.
+        $element = ([xml]'<r xmlns:p="urn:p"><p:pass type="plain">hunter2</p:pass></r>').r
+        foreach ($value in $element, $element.pass, @($element.pass, $element.pass)) {
+            foreach ($text in ($value | ConvertTo-TestEverydayText), ($value | ConvertTo-TestEverydayText -ShowConsole)) {
+                $text | Should -Match 'masked'
+                $text | Should -Not -Match 'hunter2'
+            }
+        }
+        $element.pass | ConvertTo-TestEverydayText | Should -Match 'p:pass'
+    }
+
     It 'masks a token split by <Split> in an XML element' -ForEach @(
         @{ Split = 'a comment'; Text = '{0}<!-- c -->{1}' }
         @{ Split = 'a CDATA section'; Text = '{0}<![CDATA[{1}]]>' }
