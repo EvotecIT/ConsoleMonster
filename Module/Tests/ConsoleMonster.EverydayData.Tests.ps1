@@ -168,16 +168,17 @@ Describe 'Everyday structured data and discovery views' {
     }
 
     It 'shows a nested object through its registered shaper in <Count> <Shape>' -ForEach @(
-        @{ Count = 1; Shape = 'record(s)'; Record = { param($child) [pscustomobject]@{ Name = 'row'; Child = $child } } }
-        @{ Count = 2; Shape = 'record(s)'; Record = { param($child) [pscustomobject]@{ Name = 'row'; Child = $child } } }
-        @{ Count = 1; Shape = 'dictionaries, one level deeper'; Record = { param($child) [ordered]@{ Name = 'row'; Child = [ordered]@{ Leaf = $child } } } }
-        @{ Count = 2; Shape = 'dictionaries, one level deeper'; Record = { param($child) [ordered]@{ Name = 'row'; Child = [ordered]@{ Leaf = $child } } } }
+        @{ Count = 1; Shape = 'record(s)'; Expected = 'replacement'; Record = { param($child) [pscustomobject]@{ Name = 'row'; Child = $child } } }
+        @{ Count = 2; Shape = 'record(s)'; Expected = 'replacement'; Record = { param($child) [pscustomobject]@{ Name = 'row'; Child = $child } } }
+        # A single record sums up a dictionary that holds such an object; a table cell lists its fields.
+        @{ Count = 1; Shape = 'dictionaries, one level deeper'; Expected = 'Child\s+1 field'; Record = { param($child) [ordered]@{ Name = 'row'; Child = [ordered]@{ Leaf = $child } } } }
+        @{ Count = 2; Shape = 'dictionaries, one level deeper'; Expected = 'replacement'; Record = { param($child) [ordered]@{ Name = 'row'; Child = [ordered]@{ Leaf = $child } } } }
     ) {
         $records = @(1..$Count | ForEach-Object { & $Record ([pscustomobject]@{ PSTypeName = 'Test.Shaped'; Original = 'unshaped' }) })
         try {
             Register-ConsoleView -TypeName Test.Shaped -Shaper { [ordered]@{ Label = 'replacement' } }
             $text = $records | ConvertTo-TestEverydayText -ShowConsole
-            if ($Shape -eq 'record(s)') { $text | Should -Match 'replacement' }
+            $text | Should -Match $Expected
             $text | Should -Not -Match 'unshaped'
         } finally { Unregister-ConsoleView -TypeName Test.Shaped }
     }
