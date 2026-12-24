@@ -45,18 +45,24 @@ namespace ConsoleMonster.PowerShell {
                 }
             }
 
-            internal object? GetValue(string name) {
-                foreach (KeyValuePair<string, object?> field in Fields) {
-                    if (string.Equals(field.Key, name, StringComparison.OrdinalIgnoreCase)) { return field.Value; }
-                }
+            /// <summary>The field for this column: its own spelling first, or another one that has no column itself.</summary>
+            internal object? GetValue(string name, HashSet<string> columns) {
+                bool Fills(string key) => string.Equals(key, name, StringComparison.OrdinalIgnoreCase) && (key == name || !columns.Contains(key));
                 if (Unwrap(Source) is IDictionary dictionary) {
+                    // Only a dictionary can hold two spellings of one name.
+                    object? value = null;
                     foreach (DictionaryEntry entry in dictionary) {
-                        if (string.Equals(Convert.ToString(entry.Key, CultureInfo.CurrentCulture), name, StringComparison.OrdinalIgnoreCase)) { return entry.Value; }
+                        string key = Convert.ToString(entry.Key, CultureInfo.CurrentCulture) ?? string.Empty;
+                        if (key == name) { return entry.Value; }
+                        if (value == null && Fills(key)) { value = entry.Value; }
                     }
-                    return null;
+                    return value;
                 }
-                PSPropertyInfo? property = ((PSObject)Source).Properties[name];
-                return property != null && Readable(property, StoredOnly) ? ReadValue(property) : null;
+                foreach (KeyValuePair<string, object?> field in Fields) {
+                    if (Fills(field.Key)) { return field.Value; }
+                }
+                PSPropertyInfo? property = Count > Fields.Count ? ((PSObject)Source).Properties[name] : null;
+                return property != null && Fills(property.Name) && Readable(property, StoredOnly) ? ReadValue(property) : null;
             }
         }
 
@@ -126,7 +132,7 @@ namespace ConsoleMonster.PowerShell {
             object? raw = Unwrap(value);
             if (raw == null || ValueShaper.IsScalar(raw)) { return true; }
             // A type with a registered view or shaper is shown through it, not field by field.
-            if (value is PSObject typed && ConsoleFormatting.Find(typed) is ConsoleViewRegistration view && !view.IsBuiltIn) { return false; }
+            if (ConsoleFormatting.Find(PSObject.AsPSObject(value!)) is ConsoleViewRegistration view && !view.IsBuiltIn) { return false; }
             if (IsRecord(value)) {
                 return depth > ExpansionDepth || ReadRecord(value!).Fields.All(field => IsData(field.Value, depth + 1));
             }

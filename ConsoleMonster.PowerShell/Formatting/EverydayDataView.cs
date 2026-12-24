@@ -50,10 +50,16 @@ namespace ConsoleMonster.PowerShell {
 
         private static Table BuildTable(IReadOnlyList<DataRecord> items, int omittedRows, int depth, ExpansionBudget budget, bool nested) {
             List<string> names = new List<string>();
+            HashSet<string> columns = new HashSet<string>(StringComparer.Ordinal);
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (DataRecord item in items) {
                 foreach (string name in item.Names()) {
-                    if (seen.Add(name)) { names.Add(name); }
+                    if (columns.Contains(name)) { continue; }
+                    // Records may spell one name differently. Only a record that has both spellings has two fields.
+                    if (seen.Add(name) || item.Names().Any(other => columns.Contains(other) && string.Equals(other, name, StringComparison.OrdinalIgnoreCase))) {
+                        columns.Add(name);
+                        names.Add(name);
+                    }
                 }
             }
             int omittedColumns = Math.Max(0, names.Count - ColumnLimit);
@@ -65,7 +71,7 @@ namespace ConsoleMonster.PowerShell {
             foreach (DataRecord item in items) {
                 object?[] row = new object?[names.Count];
                 for (int c = 0; c < names.Count; c++) {
-                    object? value = item.Count == 0 && c == key ? null : item.GetValue(names[c]);
+                    object? value = item.Count == 0 && c == key ? null : item.GetValue(names[c], columns);
                     row[c] = item.Count == 0 && c == key ? "(none)" : MaskedOr(item.SecretName(names[c]), value) ?? FormatValue(value, item.SecretName(names[c]), depth + 1, budget);
                 }
                 rows.Add(row);

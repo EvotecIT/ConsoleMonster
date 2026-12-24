@@ -182,6 +182,32 @@ Describe 'Everyday structured data and discovery views' {
         } finally { Unregister-ConsoleView -TypeName Test.Shaped }
     }
 
+    It 'shows a nested raw hashtable through its registered shaper for <Count> record(s)' -ForEach @(@{ Count = 1 }, @{ Count = 2 }) {
+        $records = @(1..$Count | ForEach-Object { [pscustomobject]@{ Name = 'row'; Child = @{ Original = 'unshaped' } } })
+        try {
+            Register-ConsoleView -TypeName System.Collections.Hashtable -Shaper { [ordered]@{ Label = 'replacement' } }
+            $text = $records | ConvertTo-TestEverydayText -ShowConsole
+            $text | Should -Match 'replacement'
+            $text | Should -Not -Match 'unshaped'
+        } finally { Unregister-ConsoleView -TypeName System.Collections.Hashtable }
+    }
+
+    It 'keeps keys that differ only by case and still joins names spelled differently per record' {
+        $records = foreach ($row in 1..3) {
+            $record = [Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
+            if ($row -ne 2) { $record['code'] = "lower$row" }
+            if ($row -ne 1) { $record['Code'] = "upper$row" }
+            $record[$(if ($row -eq 1) { 'state' } else { 'State' })] = "state$row"
+            $record['auth'] = @{ region = 'eu' }
+            $record
+        }
+        $text = $records | ConvertTo-TestEverydayText -ShowConsole
+        $text | Should -MatchExactly 'code\W+state\W+auth\W+Code\W'
+        $text | Should -Match 'lower1\W+state1\W+region=eu\W+\n'
+        $text | Should -Match '│ \W+state2\W+region=eu\W+upper2'
+        $text | Should -Match 'lower3\W+state3\W+region=eu\W+upper3'
+    }
+
     It 'shows the requested title above <Shape>' -ForEach @(
         @{ Shape = 'an XML element'; Value = { ([xml]'<root><value>1</value></root>').root }; Expected = '^Configuration\s+root\s+value\s+1$' }
         @{ Shape = 'an XML document'; Value = { [xml]'<root><value>1</value></root>' }; Expected = '^Configuration\s+root\s+value=1$' }
