@@ -28,7 +28,9 @@ its own and appears only after `using ConsoleMonster.Dumping;`.
 | A widget | itself |
 | `null`, or an empty sequence | `null` or `(empty)` |
 
-Output goes to `Terminal.Target`. During a live session it lands above the session or in its log, like any other output.
+Output goes to `Terminal.Target`. During an inline live session it lands above the session. A full-screen session or app
+owns the whole window, so the output waits in memory and shows after it closes; in one, avoid dumping long asynchronous
+sequences.
 
 - A dump shows up to 1,000 items and says how many it left out.
 - A lazy sequence runs once for the dump and again for whatever follows it. Add `ToList()` before `Dump` when the query is

@@ -271,20 +271,21 @@ namespace ConsoleMonster {
             TerminalProfile p = profile ?? GetCurrentProfile();
             writer = writer ?? Target.Writer;
             RenderContext context = CreateContext(p, theme);
-            WriteBlocks(RenderChunks(widget, LineWidth(widget, p, context), context), p, writer);
+            WriteBlocks(() => RenderChunks(widget, LineWidth(widget, p, context), context), p, writer);
         }
 
-        // Blocks for one destination: above a live session that owns the console, otherwise straight to the writer.
-        internal static void WriteBlocks(IEnumerable<CellBuffer> blocks, TerminalProfile p, ITerminalWriter? writer) {
+        // Blocks for one destination: above a live session that owns the console, otherwise straight to the writer. Direct
+        // output renders under the gate, so two writes of one widget never prepare it at the same time.
+        internal static void WriteBlocks(Func<IEnumerable<CellBuffer>> render, TerminalProfile p, ITerminalWriter? writer) {
             Live.LiveSession? owner = writer == null ? ConsoleOwner : null;
             if (owner != null) {
-                Live.ConsoleWriteBlock prepared = new Live.ConsoleWriteBlock(blocks);
+                Live.ConsoleWriteBlock prepared = new Live.ConsoleWriteBlock(render());
                 if (!owner.TryWriteAbove(prepared) && !owner.TryWriteFallback(prepared)) { WritePrepared(prepared, p, writer); }
                 return;
             }
             lock (WriteGate) {
                 using (ITerminalOutput output = CreateOutput(p, writer)) {
-                    foreach (CellBuffer block in blocks) {
+                    foreach (CellBuffer block in render()) {
                         output.WriteBlock(block);
                     }
                 }

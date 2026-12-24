@@ -66,10 +66,12 @@ namespace ConsoleMonster.Dumping {
             }
             if (ConsoleView.Decide(items) != ConsoleViewKind.Table) { return ConsoleView.Auto(items); }
             // A null item keeps its place as an empty row.
-            ConsoleView.RecordColumns columns = new ConsoleView.RecordColumns(items.Where(item => item != null).Select(item => item!).ToList(), new ConsoleViewOptions());
+            ConsoleViewOptions options = new ConsoleViewOptions();
+            List<ConsoleView.Record?> records = items.Select(item => item == null ? null : new ConsoleView.Record(item, options)).ToList();
+            ConsoleView.RecordColumns columns = new ConsoleView.RecordColumns(records.Where(record => record != null).Select(record => record!).ToList(), options);
             Table table = new Table();
             foreach (TableColumn column in columns.Columns) { table.Column(column); }
-            foreach (object? item in items) { table.Values(columns.Values(item)); }
+            foreach (ConsoleView.Record? record in records) { table.Values(columns.Values(record)); }
             return table;
         }
 

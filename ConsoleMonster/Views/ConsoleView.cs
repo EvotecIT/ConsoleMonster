@@ -169,13 +169,14 @@ namespace ConsoleMonster.Views {
         public static Table BuildTable(IReadOnlyList<object?> items, ConsoleViewOptions? options = null) {
             options ??= new ConsoleViewOptions();
             List<object> present = items.Where(item => item != null).Select(item => item!).ToList();
-            RecordColumns columns = new RecordColumns(present, options);
+            List<Record> records = present.Select(item => new Record(item, options)).ToList();
+            RecordColumns columns = new RecordColumns(records, options);
             Table table = new Table { Title = options.Title };
             foreach (TableColumn column in columns.Columns) {
                 table.Column(column);
             }
-            foreach (object item in present) {
-                table.Values(columns.Values(item));
+            foreach (Record record in records) {
+                table.Values(columns.Values(record));
             }
             return table;
         }
@@ -335,8 +336,10 @@ namespace ConsoleMonster.Views {
         }
 
         /// <summary>An item as text: shaped like a table cell, or the object's own text when it has no fields to shape.</summary>
-        internal static string TextOf(object? item, ConsoleViewOptions options) => item != null && HasNoFields(item, options)
-            ? Convert.ToString(item, CultureInfo.CurrentCulture) ?? string.Empty : Values.ValueShaper.ShapedText(item, new Values.ShapeOptions());
+        internal static string TextOf(object? item, ConsoleViewOptions options) => PreparedTextOf(Values.ValueShaper.Prepare(item), options);
+
+        internal static string PreparedTextOf(object? item, ConsoleViewOptions options) => item != null && HasNoFields(item, options)
+            ? Convert.ToString(item, CultureInfo.CurrentCulture) ?? string.Empty : Values.ValueShaper.PreparedText(item, new Values.ShapeOptions());
 
         // An object nothing can be read from: no public properties, or a trimmed app that dropped them. Its text says more
         // than a table without columns. Empty dictionaries and collections keep their own views.
@@ -344,30 +347,48 @@ namespace ConsoleMonster.Views {
             !IsScalar(item) && !options.Sources.Any(source => source.CanRead(item)) && !Values.ValueShaper.IsStructural(item)
             && !Values.ValueShaper.TryGetItems(item, out _) && !Members(item, options).Any();
 
+        /// <summary>One record's members as they were when it was read; later changes to the object do not show.</summary>
+        internal sealed class Record {
+            private readonly Dictionary<string, object?> _values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+
+            internal Record(object item, ConsoleViewOptions options) {
+                ItemType = item.GetType();
+                foreach (InspectMember member in Members(item, options)) {
+                    object? value = SafeRead(member);
+                    Fields.Add(new KeyValuePair<string, Type?>(member.Name, value?.GetType()));
+                    _values[member.Name] = Plain(value);
+                }
+            }
+
+            internal Type ItemType { get; }
+
+            internal List<KeyValuePair<string, Type?>> Fields { get; } = new List<KeyValuePair<string, Type?>>();
+
+            internal bool TryGetValue(string name, out object? value) => _values.TryGetValue(name, out value);
+        }
+
         /// <summary>
         /// The columns some records share and how one record becomes a row: the union of the sampled records' members, with
         /// presenters chosen by member name and type. Tables built at once and tables that grow use the same projection.
         /// </summary>
         internal sealed class RecordColumns {
-            private readonly ConsoleViewOptions _options;
             private readonly List<string> _names;
 
-            internal RecordColumns(IReadOnlyList<object> sample, ConsoleViewOptions options) {
-                _options = options;
+            internal RecordColumns(IReadOnlyList<Record> sample, ConsoleViewOptions options) {
                 _names = options.Property != null ? new List<string>(options.Property) : new List<string>();
                 Dictionary<string, Type?> types = new Dictionary<string, Type?>(StringComparer.OrdinalIgnoreCase);
-                foreach (object item in sample) {
-                    foreach (InspectMember member in Members(item, options)) {
-                        if (options.Property == null && !_names.Contains(member.Name, StringComparer.OrdinalIgnoreCase)) {
-                            _names.Add(member.Name);
+                foreach (Record record in sample) {
+                    foreach (KeyValuePair<string, Type?> field in record.Fields) {
+                        if (options.Property == null && !_names.Contains(field.Key, StringComparer.OrdinalIgnoreCase)) {
+                            _names.Add(field.Key);
                         }
-                        if (!types.TryGetValue(member.Name, out Type? known) || known == null) {
-                            types[member.Name] = SafeRead(member)?.GetType();
+                        if (!types.TryGetValue(field.Key, out Type? known) || known == null) {
+                            types[field.Key] = field.Value;
                         }
                     }
                 }
                 // A bare Length or Size is a byte count only on files and streams, so the items' type takes part in the choice.
-                Type? source = sample.Count > 0 && sample.All(item => CellPresenters.IsFileSource(item.GetType())) ? sample[0].GetType() : null;
+                Type? source = sample.Count > 0 && sample.All(record => CellPresenters.IsFileSource(record.ItemType)) ? sample[0].ItemType : null;
                 foreach (string name in _names) {
                     types.TryGetValue(name, out Type? type);
                     Columns.Add(new TableColumn(Markup.Escape(name)) { Presenter = CellPresenters.ForMember(name, type, source) });
@@ -376,15 +397,10 @@ namespace ConsoleMonster.Views {
 
             internal List<TableColumn> Columns { get; } = new List<TableColumn>();
 
-            internal object?[] Values(object? item) {
-                Dictionary<string, object?> values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-                if (item != null) {
-                    foreach (InspectMember member in Members(item, _options)) {
-                        values[member.Name] = SafeRead(member);
-                    }
-                }
-                return _names.Select(name => values.TryGetValue(name, out object? value) ? Plain(value) : null).ToArray();
-            }
+            /// <summary>Whether the record has any of the columns, with or without a value.</summary>
+            internal bool Matches(Record record) => _names.Any(name => record.TryGetValue(name, out _));
+
+            internal object?[] Values(Record? record) => _names.Select(name => record != null && record.TryGetValue(name, out object? value) ? value : null).ToArray();
         }
 
         private static IEnumerable<InspectMember> Members(object item, ConsoleViewOptions options) {

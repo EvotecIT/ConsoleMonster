@@ -111,9 +111,13 @@ namespace ConsoleMonster.Dumping {
 
         private static async IAsyncEnumerable<T> Follow<T>(IAsyncEnumerable<T> source, string? title, [EnumeratorCancellation] CancellationToken cancellationToken = default) {
             using DumpStream rows = new DumpStream(title);
-            await foreach (T item in source.WithCancellation(cancellationToken).ConfigureAwait(false)) {
-                rows.Add(item);
-                yield return item;
+            await using ConfiguredCancelableAsyncEnumerable<T>.Enumerator items = source.WithCancellation(cancellationToken).ConfigureAwait(false).GetAsyncEnumerator();
+            while (true) {
+                bool more;
+                try { more = await items.MoveNextAsync(); } catch { rows.SourceFailed(); throw; }
+                if (!more) { break; }
+                rows.Add(items.Current);
+                yield return items.Current;
             }
             rows.Complete();
         }

@@ -79,16 +79,19 @@ namespace ConsoleMonster.Widgets {
 
         private IEnumerable<CellBuffer> Read(IEnumerable<T> source, int width, RenderContext context) {
             using (IEnumerator<T> input = source.GetEnumerator()) {
-                List<T> sample = new List<T>();
-                while (sample.Count < SampleRows && input.MoveNext()) sample.Add(input.Current);
-                if (sample.Count == 0) yield break;
-                Feed feed = new Feed(this, sample, width, context);
+                Feed feed = new Feed(this, Sample(input), width, context);
+                if (feed.IsEmpty) yield break;
                 foreach (CellBuffer block in feed.Open()) yield return block;
                 while (input.MoveNext()) {
                     foreach (CellBuffer block in feed.Add(input.Current)) yield return block;
                 }
                 foreach (CellBuffer block in feed.Close()) yield return block;
             }
+        }
+
+        // Read lazily: the feed projects each record before the source moves on and may reuse the same instance.
+        private IEnumerable<T> Sample(IEnumerator<T> input) {
+            for (int i = 0; i < SampleRows && input.MoveNext(); i++) yield return input.Current;
         }
 
         /// <summary>
@@ -147,6 +150,9 @@ namespace ConsoleMonster.Widgets {
                     _frozen.Add(copy);
                 }
             }
+
+            /// <summary>Whether the sample had no records; there is nothing to open then.</summary>
+            internal bool IsEmpty => _sample.Count == 0;
 
             /// <summary>The hidden-column note, the header and the sampled rows.</summary>
             internal IEnumerable<CellBuffer> Open() {

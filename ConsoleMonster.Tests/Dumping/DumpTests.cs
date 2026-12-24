@@ -113,7 +113,13 @@ namespace ConsoleMonster.Tests.Dumping {
         [Fact]
         public void Dump_ObjectsWithoutReadableProperties_ShowTheirText() {
             Assert.Contains("inner text", Shown(() => new Holder().Dump()));
-            Assert.Equal(new[] { "first", "second" }, Lines(Shown(() => new[] { new Opaque("first"), new Opaque("second") }.Dump())));
+            Opaque[] items = { new Opaque("first"), new Opaque("second") };
+            Assert.Equal(new[] { "first", "second" }, Lines(Shown(() => items.Dump())));
+            ValueShaper.Register<Opaque>(item => "shaped " + item);
+            try {
+                // The automatic view shapes the items itself, as Show-Console does.
+                Assert.Equal(new[] { "shaped first", "shaped second" }, Lines(TestTerminal.RenderText(ConsoleMonster.Views.ConsoleView.Auto(items))));
+            } finally { ValueShaper.Unregister(typeof(Opaque)); }
         }
 
         [Fact]

@@ -23,23 +23,48 @@ namespace ConsoleMonster.Dumping {
 
         private readonly object _gate = new object();
         private readonly string? _title;
-        private readonly List<object?> _sample = new List<object?>();
+        private readonly List<Row> _sample = new List<Row>();
         private Timer? _timer;
-        private GroupedStreamingTable<object?, int>.Feed? _feed;
+        private GroupedStreamingTable<Row, int>.Feed? _feed;
         private TerminalProfile _profile = null!;
         private ITerminalWriter? _writer;
         private RenderContext _context = null!;
         private ExceptionDispatchInfo? _failure;
+        private bool _sourceFailed;
         private bool _ended;
 
         internal DumpStream(string? title) { _title = title; }
 
+        // What an item said when it arrived: the caller gets it back at once and may change it before the sample is drawn.
+        private sealed class Row {
+            private static readonly ConsoleViewOptions Options = new ConsoleViewOptions();
+
+            internal Row(object? item) {
+                object? prepared = ValueShaper.Prepare(item);
+                if (prepared == null) { return; }
+                TypeName = ValueShaper.TypeName(prepared);
+                if (ValueShaper.IsScalar(prepared)) { _alone = () => prepared; return; }
+                Record = new ConsoleView.Record(prepared, Options);
+                _alone = () => Placeholders.Cell(ConsoleView.PreparedTextOf(prepared, Options));
+                // A sampled record has columns of its own unless it has no fields; later rows are drawn before the caller goes on.
+                if (Record.Fields.Count == 0) { object? text = _alone(); _alone = () => text; }
+            }
+
+            private readonly Func<object?>? _alone;
+
+            internal string? TypeName { get; }
+            internal ConsoleView.Record? Record { get; }
+
+            /// <summary>The whole item in one cell, for one that has none of the columns.</summary>
+            internal object? Alone => _alone?.Invoke();
+        }
+
         internal void Add(object? item) {
             lock (_gate) {
                 _failure?.Throw();
-                object? prepared = ValueShaper.Prepare(item);
-                if (_feed != null) { Write(_feed.Add(prepared)); return; }
-                _sample.Add(prepared);
+                Row row = new Row(item);
+                if (_feed != null) { Write(() => _feed.Add(row)); return; }
+                _sample.Add(row);
                 if (_sample.Count == SampleRows) { Open(); return; }
                 // A slow source must not hold back the rows that are already here.
                 _timer ??= new Timer(_ => OpenLate(), null, SampleTime, Timeout.InfiniteTimeSpan);
@@ -57,39 +82,50 @@ namespace ConsoleMonster.Dumping {
             }
         }
 
+        /// <summary>The source threw: that is the failure to report, whatever happens to the output afterwards.</summary>
+        internal void SourceFailed() {
+            lock (_gate) { _sourceFailed = true; }
+        }
+
         /// <summary>Also runs when the source fails or the caller stops early: rows that arrived are shown.</summary>
         public void Dispose() {
             lock (_gate) {
                 _ended = true;
                 _timer?.Dispose();
-                if (_feed == null && _sample.Count > 0 && _failure == null) { Open(); }
+                try {
+                    _failure?.Throw();
+                    if (_feed == null && _sample.Count > 0) { Open(); }
+                } catch (Exception) when (_sourceFailed) { }
             }
         }
 
         private void OpenLate() {
             lock (_gate) {
                 if (_ended || _feed != null) { return; }
-                // A timer callback has no caller: the enumeration reports the failure.
-                try { Open(); } catch (Exception ex) { _failure = ExceptionDispatchInfo.Capture(ex); }
+                // A timer callback has no caller: Open keeps the failure and the enumeration reports it.
+                try { Open(); } catch (Exception) { }
             }
         }
 
         private void Open() {
+            try { OpenTable(); } catch (Exception ex) { _failure = ExceptionDispatchInfo.Capture(ex); throw; }
+        }
+
+        private void OpenTable() {
             _profile = Terminal.GetCurrentProfile();
             _writer = Terminal.Target.Writer;
             _context = Terminal.CreateContext(_profile);
-            List<object> present = _sample.Where(item => item != null).Select(item => item!).ToList();
-            ConsoleView.RecordColumns columns = new ConsoleView.RecordColumns(present.Where(item => !ValueShaper.IsScalar(item)).ToList(), new ConsoleViewOptions());
+            ConsoleView.RecordColumns columns = new ConsoleView.RecordColumns(_sample.Where(row => row.Record != null).Select(row => row.Record!).ToList(), new ConsoleViewOptions());
             List<TableColumn> headers = columns.Columns;
             // Scalars, and objects nothing can be read from, are one column of values.
-            if (headers.Count == 0) { headers = new List<TableColumn> { new TableColumn(Text.Markup.Escape(present.Count == 0 ? "null" : ValueShaper.TypeName(present[0]))) }; }
-            LeaveRoom(headers, _sample.Select(item => Cells(columns, item)).ToList(), _profile.Width);
-            GroupedStreamingTable<object?, int> table = new GroupedStreamingTable<object?, int>(headers, _ => string.Empty, item => Cells(columns, item), _ => 0, (count, _) => count, (_, _, _) => null) {
+            if (headers.Count == 0) { headers = new List<TableColumn> { new TableColumn(Text.Markup.Escape(_sample.Select(row => row.TypeName).FirstOrDefault(name => name != null) ?? "null")) }; }
+            LeaveRoom(headers, _sample.Select(row => Cells(columns, row)).ToList(), _profile.Width);
+            GroupedStreamingTable<Row, int> table = new GroupedStreamingTable<Row, int>(headers, _ => string.Empty, row => Cells(columns, row), _ => 0, (count, _) => count, (_, _, _) => null) {
                 RepeatHeaderPerGroup = false, Border = TableBorder.Rule
             };
             DumpView.WriteTitle(_title);
-            _feed = new GroupedStreamingTable<object?, int>.Feed(table, _sample, _profile.Width, _context);
-            Write(_feed.Open());
+            _feed = new GroupedStreamingTable<Row, int>.Feed(table, _sample, _profile.Width, _context);
+            Write(_feed.Open);
             _sample.Clear();
         }
 
@@ -106,15 +142,15 @@ namespace ConsoleMonster.Dumping {
             }
         }
 
-        private static TableCell[] Cells(ConsoleView.RecordColumns columns, object? item) {
-            object?[] values = columns.Values(item);
+        private static TableCell[] Cells(ConsoleView.RecordColumns columns, Row row) {
+            object?[] values = columns.Values(row.Record);
             if (values.Length == 0) { values = new object?[1]; }
-            // An item that shares no column with the sample keeps its text in the first one.
-            if (item != null && values.All(value => value == null)) { values[0] = ValueShaper.IsScalar(item) ? item : Placeholders.Cell(ConsoleView.TextOf(item, new ConsoleViewOptions())); }
+            // An item that has none of the sample's columns keeps its text in the first one.
+            if (row.Record == null || !columns.Matches(row.Record)) { values[0] = row.Alone; }
             return values.Select(value => value as TableCell ?? TableCell.FromValue(value)).ToArray();
         }
 
-        private void Write(IEnumerable<CellBuffer> blocks) => Terminal.WriteBlocks(FrameComposer.RenderStream(blocks, _context), _profile, _writer);
+        private void Write(Func<IEnumerable<CellBuffer>> blocks) => Terminal.WriteBlocks(() => FrameComposer.RenderStream(blocks(), _context), _profile, _writer);
     }
 }
 #endif

@@ -5,8 +5,10 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
+using ConsoleMonster.Capabilities;
 using ConsoleMonster.Dumping;
 using ConsoleMonster.Output;
+using ConsoleMonster.Styling;
 using ConsoleMonster.Testing;
 using Xunit;
 
@@ -73,6 +75,67 @@ namespace ConsoleMonster.Tests.Dumping {
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => dump);
         }
 
+        private sealed class Change {
+            public string? Name { get; set; }
+            public string? State { get; set; }
+        }
+
+        [Fact]
+        public async Task Dump_ShowsItemsAsTheyArrivedNotAsTheCallerLeftThem() {
+            RecordingTarget target = TestTerminal.Target(60);
+            using IDisposable use = Terminal.Use(target);
+            async IAsyncEnumerable<Change> Reused() {
+                Change change = new Change();
+                foreach (string name in new[] { "alpha", "beta" }) {
+                    await Task.Yield();
+                    change.Name = name;
+                    change.State = "queued";
+                    yield return change;
+                }
+            }
+            await foreach (Change change in Reused().Dump()) { change.State = "finished"; }
+            Assert.Equal(1, Count(target.Text, "alpha"));
+            Assert.Equal(1, Count(target.Text, "beta"));
+            Assert.Equal(2, Count(target.Text, "queued"));
+            Assert.DoesNotContain("finished", target.Text);
+        }
+
+        [Fact]
+        public async Task Dump_RecordWithOnlyNullValues_KeepsItsCellsEmpty() {
+            RecordingTarget target = TestTerminal.Target(60);
+            using IDisposable use = Terminal.Use(target);
+            async IAsyncEnumerable<Change> Changes() {
+                await Task.Yield();
+                yield return new Change { Name = "alpha", State = "queued" };
+                yield return new Change();
+            }
+            await Changes().DumpAsync();
+            Assert.Contains("alpha", target.Text);
+            Assert.DoesNotContain("Change", target.Text);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task Dump_OutputFailsBetweenItems_IsReportedUnlessTheSourceFailed(bool sourceFails) {
+            BrokenOutput writer = new BrokenOutput();
+            using IDisposable use = Terminal.Use(writer);
+            async IAsyncEnumerable<Job> Source() {
+                yield return new Job("first", 1);
+                await writer.Failed.Task.WaitAsync(TimeSpan.FromSeconds(30));
+                if (sourceFails) { throw new InvalidOperationException("source failed"); }
+            }
+            Exception error = await Assert.ThrowsAnyAsync<Exception>(async () => {
+                await foreach (Job job in Source().Dump()) {
+                    if (sourceFails) { continue; }
+                    // The sample is shown while the caller works on the item; the caller then leaves early.
+                    await writer.Failed.Task.WaitAsync(TimeSpan.FromSeconds(30));
+                    break;
+                }
+            });
+            Assert.Equal(sourceFails ? "source failed" : "output failed", error.Message);
+        }
+
         [Fact]
         public async Task Dump_ScalarsAndEmptySources_AreReadable() {
             RecordingTarget target = TestTerminal.Target(60);
@@ -85,6 +148,22 @@ namespace ConsoleMonster.Tests.Dumping {
             Assert.Contains("beta", target.Text);
             await Words().DumpAsync("Nothing");
             Assert.EndsWith("(empty)", target.Text.TrimEnd());
+        }
+
+        private sealed class BrokenOutput : ITerminalTarget, ITerminalWriter {
+            internal TaskCompletionSource Failed { get; } = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            public string Name => "broken";
+            public TerminalProfile Profile { get; } = TestTerminal.Profile(60);
+            public ITheme? Theme => null;
+            public ITerminalWriter? Writer => this;
+            public ConsoleMonster.Input.IInputSource? Input => null;
+            public bool IsConsole => false;
+            public void Write(string text) {
+                Failed.TrySetResult();
+                throw new System.IO.IOException("output failed");
+            }
+            public void Flush() { }
+            public void Dispose() { }
         }
 
         private static string Name(int index) => "job-" + index.ToString("000");
