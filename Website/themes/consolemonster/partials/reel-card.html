@@ -15,7 +15,11 @@
     {{~ for a in card_demo.addons ~}}<li class="cm-reel__chip cm-reel__chip--addon">Needs {{ a }}</li>{{~ end ~}}
   </ul>
   <p class="cm-reel__foot">
-    <code class="cm-reel__command">{{ card_demo.run.powershell | html.escape }}</code>
+    <span class="cm-reel__command">
+      <code class="cm-reel__cmd" data-lang="powershell">{{ card_demo.run.powershell | html.escape }}</code>
+      {{~ if card_demo.run.csharp ~}}<code class="cm-reel__cmd" data-lang="csharp">{{ card_demo.run.csharp | html.escape }}</code>{{~ end ~}}
+      {{~ if card_demo.run.csharpFluent ~}}<code class="cm-reel__cmd" data-lang="csharp-fluent">{{ card_demo.run.csharpFluent | html.escape }}</code>{{~ end ~}}
+    </span>
     <a class="cm-reel__build" href="/demos/{{ card_demo.slug }}/#build" aria-label="How it's built: {{ card_demo.title | html.escape }}">How it's built</a>
   </p>
 </article>

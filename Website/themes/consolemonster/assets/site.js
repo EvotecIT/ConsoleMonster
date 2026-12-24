@@ -454,7 +454,7 @@
 
   // A link to a folded section (an older release in What's new) opens it.
   function openTarget() {
-    var id = decodeURIComponent((location.hash || '').slice(1));
+    var id = (location.hash || '').slice(1);
     var target = id && document.getElementById(id);
     if (target && target.tagName === 'DETAILS' && !target.open) { target.open = true; target.scrollIntoView(); }
   }
@@ -483,7 +483,7 @@
     if (pre && pre.matches && pre.matches('.cm-code pre')) atEnd(pre);
   }, { capture: true, passive: true });
   document.addEventListener('contentvisibilityautostatechange', function (event) { if (!event.skipped) markCode(event.target); }, true);
-  document.addEventListener('toggle', function (event) { if (event.target.matches && event.target.matches('.cm-code__full')) remark(); }, true);
+  document.addEventListener('toggle', function (event) { if (event.target.matches && event.target.matches('.cm-code__full, .cm-fold > details')) remark(); }, true);
   document.addEventListener('cm:tab', remark);
   window.addEventListener('resize', function () { clearTimeout(codeTimer); codeTimer = setTimeout(remark, 150); });
   window.addEventListener('load', remark);

@@ -37,10 +37,9 @@ p { margin: 0 0 1em; }
 .cm-nav { display: flex; align-items: center; flex: 1; gap: 16px; min-width: 0; }
 .cm-nav__groups { display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; flex: 1; min-width: 0; }
 .cm-navgroup { position: relative; }
-.cm-navgroup__trigger { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--cm-ink-2); font: 500 14px/1 var(--cm-mono); cursor: pointer; }
+.cm-navgroup__trigger { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 20px; border: 0; border-radius: 6px; background: transparent; color: var(--cm-ink-2); font: 500 14px/1 var(--cm-mono); cursor: pointer; }
 .cm-navgroup__trigger:hover, .cm-navgroup__trigger[aria-expanded="true"] { background: var(--cm-hover); color: var(--cm-ink); }
-/* Only the group that holds the current page has a mark. */
-.is-current > .cm-navgroup__trigger { padding-left: 20px; }
+/* Only the group that holds the current page has a mark; every button keeps room for it, so none changes width between pages. */
 .cm-navgroup__mark { position: absolute; left: 7px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 2px; background: var(--key); }
 .cm-navgroup__chevron { transition: transform .15s ease; }
 .cm-navgroup__trigger[aria-expanded="true"] .cm-navgroup__chevron { transform: rotate(180deg); }

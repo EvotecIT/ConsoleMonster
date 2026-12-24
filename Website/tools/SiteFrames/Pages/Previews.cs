@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text.Json.Nodes;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Styling;
@@ -31,6 +32,11 @@ namespace SiteFrames.Pages {
             List<string> problems = new List<string>();
             foreach (string key in demos.Keys) {
                 if (!config.ContainsKey(key)) { problems.Add("config/previews.json has no entry for " + key + ", so its card has no picture."); }
+            }
+            JsonNode home = JsonNode.Parse(File.ReadAllText(site.Data("copy")))!["home"]!;
+            foreach (JsonNode? link in home["sides"]!.AsArray().SelectMany(side => side!["links"]!.AsArray())) {
+                string key = link!["from"]!.GetValue<string>() + "/" + link["id"]!.GetValue<string>();
+                if (!demos.ContainsKey(key) && !config.ContainsKey(key)) { problems.Add("config/previews.json has no entry for " + key + ", so its home page card has no picture."); }
             }
             JsonObject previews = new JsonObject();
             foreach (KeyValuePair<string, JsonNode?> entry in config) {
