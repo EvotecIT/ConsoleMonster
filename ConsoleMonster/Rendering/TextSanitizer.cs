@@ -1,3 +1,4 @@
+using System;
 using System.Text;
 
 namespace ConsoleMonster.Rendering {
@@ -63,8 +64,8 @@ namespace ConsoleMonster.Rendering {
 
         private static bool IsControl(char c) => c < 0x20 || c == 0x7F || (c >= 0x80 && c <= 0x9F);
 
-        // Returns the index after the escape sequence that starts at start.
-        private static int SkipEscape(string text, int start) {
+        /// <summary>Returns the index after the escape sequence that starts at <paramref name="start"/>.</summary>
+        internal static int SkipEscape(string text, int start) {
             int i = start + 1;
             if (i >= text.Length) {
                 return i;
@@ -76,7 +77,7 @@ namespace ConsoleMonster.Rendering {
                 while (i < text.Length && (text[i] < 0x40 || text[i] > 0x7E)) {
                     i++;
                 }
-                return i + 1;
+                return Math.Min(i + 1, text.Length);
             }
             if (kind == ']' || kind == 'P' || kind == '_' || kind == '^') {
                 // OSC, DCS, APC, PM: up to BEL or the string terminator ESC \.
@@ -92,8 +93,11 @@ namespace ConsoleMonster.Rendering {
                 }
                 return i;
             }
-            // A two-character escape (ESC 7, ESC c, ...).
-            return i + 1;
+            // A short escape: ESC 7, ESC c, or a character set choice with intermediate bytes (ESC ( B).
+            while (i < text.Length && text[i] >= 0x20 && text[i] <= 0x2F) {
+                i++;
+            }
+            return Math.Min(i + 1, text.Length);
         }
     }
 }
