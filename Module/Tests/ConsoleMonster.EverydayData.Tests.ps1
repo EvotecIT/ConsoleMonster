@@ -141,13 +141,25 @@ Describe 'Everyday structured data and discovery views' {
         $xml = [xml]'<root><auth><password><![CDATA[hunter2]]></password><user>x</user></auth><db><password type="plain">hunter2</password></db><api><password>hun<!-- c -->ter2</password></api><mail><password type="plain">hun<!-- c -->ter2</password></mail></root>'
         $record = [pscustomobject]@{ Name = 'config'; Xml = $xml.root.auth }
         $rows = $xml.SelectNodes('//password')
-        foreach ($value in $record, $xml, $xml.root.auth, $xml.root.db, $xml.root.db.password, $xml.root.api, $xml.root.mail, $xml.root.mail.password, @($rows)) {
+        $repeated = ([xml]'<auth><password>hunter2</password><password>hunter2</password><password type="plain">hunter2</password></auth>').auth
+        $wrapped = [pscustomobject]@{ Name = 'config'; Xml = $repeated }
+        foreach ($value in $record, $repeated, $wrapped, $xml, $xml.root.auth, $xml.root.db, $xml.root.db.password, $xml.root.api, $xml.root.mail, $xml.root.mail.password, @($rows)) {
             foreach ($text in ($value | ConvertTo-TestEverydayText), ($value | ConvertTo-TestEverydayText -ShowConsole)) {
                 $text | Should -Match 'masked'
                 $text | Should -Not -Match 'hunter2|ter2'
             }
         }
         $xml.root.auth.password.'#cdata-section' | Should -BeExactly 'hunter2'
+    }
+
+    It 'shows the requested title above <Shape>' -ForEach @(
+        @{ Shape = 'an XML element'; Value = { ([xml]'<root><value>1</value></root>').root }; Expected = '^Configuration\s+root\s+value\s+1$' }
+        @{ Shape = 'an XML document'; Value = { [xml]'<root><value>1</value></root>' }; Expected = '^Configuration\s+root\s+value=1$' }
+        @{ Shape = 'several XML elements'; Value = { ([xml]'<r><a><b x="1"/><b x="2"/></a><a><b x="3"/><b x="4"/></a></r>').r.a }; Expected = '^Configuration\s+a\s+b\s' }
+    ) {
+        $text = & $Value | ConvertTo-TestEverydayText -ShowConsole -Title 'Configuration'
+        $text | Should -Match $Expected
+        [regex]::Matches($text, 'Configuration').Count | Should -Be 1
     }
 
     It 'does not run script properties of records shown by their own view' {

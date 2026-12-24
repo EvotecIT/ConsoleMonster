@@ -66,7 +66,7 @@ namespace ConsoleMonster.PowerShell {
                 object?[] row = new object?[names.Count];
                 for (int c = 0; c < names.Count; c++) {
                     object? value = item.Count == 0 && c == key ? null : item.GetValue(names[c]);
-                    row[c] = item.Count == 0 && c == key ? "(none)" : MaskedOr(item.SecretName(names[c]), value) ?? FormatValue(value, depth + 1, budget);
+                    row[c] = item.Count == 0 && c == key ? "(none)" : MaskedOr(item.SecretName(names[c]), value) ?? FormatValue(value, item.SecretName(names[c]), depth + 1, budget);
                 }
                 rows.Add(row);
             }

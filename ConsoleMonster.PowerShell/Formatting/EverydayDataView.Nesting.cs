@@ -60,6 +60,11 @@ namespace ConsoleMonster.PowerShell {
             }
         }
 
+        /// <summary>The values of a repeated XML element. Each is that element, so the element's name says whether it is secret.</summary>
+        private sealed class RepeatedElement : List<object> {
+            internal RepeatedElement(IEnumerable<object> values) : base(values) { }
+        }
+
         // The fields PowerShell reads from a node ($node.name): attributes, then child nodes under their local names. A repeated
         // name is a list, and an element with only text (or CDATA) is that text. PSObject.Properties would add every .NET member of the node.
         private static OrderedDictionary XmlFields(XmlNode node) {
@@ -69,7 +74,7 @@ namespace ConsoleMonster.PowerShell {
             foreach (IGrouping<string, XmlNode> named in nodes.GroupBy(child => child.LocalName, StringComparer.OrdinalIgnoreCase)) {
                 object[] values = named.Select(XmlValue).ToArray();
                 // Text split by a comment or a child element is still one text.
-                fields.Add(named.Key, values.Length == 1 ? values[0] : named.Key.StartsWith("#", StringComparison.Ordinal) ? string.Join(" ", values) : values);
+                fields.Add(named.Key, values.Length == 1 ? values[0] : named.Key.StartsWith("#", StringComparison.Ordinal) ? string.Join(" ", values) : new RepeatedElement(values));
             }
             return fields;
         }
@@ -191,7 +196,7 @@ namespace ConsoleMonster.PowerShell {
             if (budget.Rows > 0 && IsBranch(field.Value, depth)) {
                 branches.Add(field);
             } else {
-                view.FieldAt(level, BoundedText(field.Key, 48), ToCell(MaskedOr(secretName, field.Value) ?? FormatValue(field.Value, depth + 1, budget)));
+                view.FieldAt(level, BoundedText(field.Key, 48), ToCell(MaskedOr(secretName, field.Value) ?? FormatValue(field.Value, secretName, depth + 1, budget)));
             }
         }
 
@@ -212,8 +217,8 @@ namespace ConsoleMonster.PowerShell {
         }
 
         // A cell value: ConsoleMonster's placeholders (missing, cut, nested) are drawn for the glyph tier of the output.
-        private static object? FormatValue(object? value, int depth, ExpansionBudget budget) {
-            object? shaped = ShapeValue(value, depth, budget);
+        private static object? FormatValue(object? value, string name, int depth, ExpansionBudget budget) {
+            object? shaped = ShapeValue(value, name, depth, budget);
             return shaped is string text ? Placeholders.Cell(text) : shaped;
         }
 
@@ -225,12 +230,11 @@ namespace ConsoleMonster.PowerShell {
 
         private static object? MaskedOr(string name, object? value) => Secret(name, value) is string secret ? SecretValues.Cell(secret) : null;
 
-        private static object? ShapeValue(object? value, int depth, ExpansionBudget budget) {
+        private static object? ShapeValue(object? value, string name, int depth, ExpansionBudget budget) {
             object? raw = Unwrap(value);
             if (raw == null) { return Placeholders.Missing; }
             if (raw is TableCell cell) { return cell; }
-            // A secret-shaped string inside a list or nested record is masked as well; named fields are checked by their caller.
-            if (raw is string scalar) { return SecretValues.Enabled && SecretValues.LooksSecret(scalar) ? SecretValues.Masked(scalar) : BoundedText(scalar, 160, Placeholders.Ellipsis); }
+            if (raw is string scalar) { return Secret(name, scalar) is string secret ? SecretValues.Masked(secret) : BoundedText(scalar, 160, Placeholders.Ellipsis); }
             if (ValueShaper.IsScalar(raw)) { return raw; }
             if (IsRecord(value)) {
                 DataRecord record = ReadRecord(value!);
@@ -239,16 +243,18 @@ namespace ConsoleMonster.PowerShell {
                     return "{" + Placeholders.Ellipsis + "} " + record.Count.ToString("N0", CultureInfo.CurrentCulture) + (record.Count == 1 ? " key" : " keys");
                 }
                 string text = string.Join(", ", record.Fields.Select(field => BoundedText(field.Key, 48, Placeholders.Ellipsis) + "="
-                    + (Secret(record.SecretName(field.Key), field.Value) is string secret ? SecretValues.Masked(secret) : InlineText(ShapeValue(field.Value, depth + 1, budget)))));
+                    + InlineText(ShapeValue(field.Value, record.SecretName(field.Key), depth + 1, budget))));
                 return BoundedText(depth > 1 ? "{" + text + "}" : text, 160, Placeholders.Ellipsis);
             }
             if (raw is IList list) {
+                // Items of other lists have no name of their own and are masked by their shape.
+                if (!(raw is RepeatedElement)) { name = string.Empty; }
                 if (list.Count == 0) { return "(none)"; }
                 if (depth > ExpansionDepth || budget.Containers-- <= 0) { return ItemCount(list.Count); }
                 int count = Math.Min(list.Count, InlineItemLimit);
                 List<string> values = new List<string>();
                 for (int i = 0; i < count; i++) {
-                    values.Add(TextWrapper.Truncate(InlineText(ShapeValue(list[i], depth + 1, budget)), 48, Placeholders.Ellipsis));
+                    values.Add(TextWrapper.Truncate(InlineText(ShapeValue(list[i], name, depth + 1, budget)), 48, Placeholders.Ellipsis));
                 }
                 if (list.Count > count) { values.Add(More(list.Count - count, null)); }
                 return string.Join(", ", values);

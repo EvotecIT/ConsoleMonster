@@ -23,28 +23,23 @@ namespace ConsoleMonster.PowerShell {
     internal sealed class LastOutputStore {
         internal const int DefaultLimit = 1000;
         private const string FormatRecords = "Microsoft.PowerShell.Commands.Internal.Format.";
-        private List<PSObject> _items = new List<PSObject>();
+        private Output _output = new Output();
         private Capture? _current;
 
         internal int Limit { get; set; } = DefaultLimit;
 
         /// <summary>How many objects the command displayed, including those past the limit.</summary>
-        internal long Total { get; private set; }
+        internal long Total => _output.Total;
 
-        internal int Count => _items.Count;
+        internal int Count => _output.Items.Count;
 
         /// <summary>A copy: showing the objects again replaces the list while it is being read.</summary>
-        internal PSObject[] Snapshot() => _items.ToArray();
+        internal PSObject[] Snapshot() => _output.Items.ToArray();
 
         internal void Clear() {
             // A capture still running (Disable-ConsoleFormatting is itself a command) must not start over.
             for (Capture? capture = _current; capture != null; capture = capture.Outer) { capture.Stop(); }
-            Replace();
-        }
-
-        private void Replace() {
-            _items = new List<PSObject>();
-            Total = 0;
+            _output = new Output();
         }
 
         /// <summary>Observes the host's own output of one submitted command; null when there is nothing to keep for it.</summary>
@@ -62,17 +57,27 @@ namespace ConsoleMonster.PowerShell {
             return raw.GetType().FullName?.StartsWith(FormatRecords, StringComparison.Ordinal) == true;
         }
 
+        /// <summary>What one command displayed.</summary>
+        private sealed class Output {
+            internal readonly List<PSObject> Items = new List<PSObject>();
+            internal long Total;
+        }
+
         private sealed class Capture : IDefaultDisplayNativeSink {
             private readonly LastOutputStore _store;
-            private bool _started;
+            private Output? _output;
             private bool _stopped;
 
             internal Capture(LastOutputStore store) { _store = store; }
 
-            // A nested prompt submits commands while the outer one is still running.
+            // A nested prompt submits commands while the outer one is still running. Each keeps its own output, and the one
+            // that displayed something last is the last output.
             internal Capture? Outer { get; private set; }
 
-            internal void Stop() => _stopped = true;
+            internal void Stop() {
+                _stopped = true;
+                _output = null;
+            }
 
             public void Begin() {
                 Outer = _store._current;
@@ -81,18 +86,16 @@ namespace ConsoleMonster.PowerShell {
 
             public void Process(PSObject value) {
                 if (_stopped || value == null || IsPresentation(value)) { return; }
-                if (!_started) {
-                    _started = true;
-                    _store.Replace();
-                }
-                _store.Total++;
-                if (_store._items.Count < _store.Limit) { _store._items.Add(value); }
+                _output ??= new Output();
+                _store._output = _output;
+                _output.Total++;
+                if (_output.Items.Count < _store.Limit) { _output.Items.Add(value); }
             }
 
             public void End() => Dispose();
 
             public void Dispose() {
-                _stopped = true;
+                Stop();
                 if (ReferenceEquals(_store._current, this)) { _store._current = Outer; }
                 Outer = null;
             }

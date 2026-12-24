@@ -154,6 +154,26 @@ Stop-Transcript | Out-Null
             $screens.last | Should -Match '(?m)^2001$'
             $screens.last | Should -Match '(?m)^KEYS=0$'
         }
+
+        It 'keeps a command apart from those typed at the nested prompt it opened' {
+            $screens = Invoke-Prompt @(
+                @{ wait = '^PS .*> ?$' }
+                @{ send = "function prompt { 'CM' + `$NestedPromptLevel + '> ' }; $script:Import; Enable-ConsoleFormatting -LastOutputLimit 2`r" }
+                @{ wait = '^CM0>$' }
+                @{ send = "& { 'before'; `$Host.EnterNestedPrompt(); 'after' }`r" }
+                @{ wait = '^CM1>$' }
+                @{ send = "'inner1'; 'inner2'`r" }
+                @{ wait = '^inner2(.|\n)*^CM1>$' }
+                @{ send = "Write-Host ('NESTED=' + (@(Get-ConsoleLastOutput) -join ','))`r" }
+                @{ wait = '^NESTED=.*(.|\n)*^CM1>$' }
+                @{ send = "exit`r" }
+                @{ wait = '^after(.|\n)*^CM0>$' }
+                @{ send = "Write-Host ('RESUMED=' + (@(Get-ConsoleLastOutput) -join ','))`r" }
+                @{ wait = '^RESUMED=' }
+            )
+            $screens.last | Should -Match '(?m)^NESTED=inner1,inner2$'
+            $screens.last | Should -Match '(?m)^RESUMED=before,after$'
+        }
     }
 
     It 'says how to start keeping output when it is off' {

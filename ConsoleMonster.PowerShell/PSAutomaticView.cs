@@ -27,8 +27,13 @@ namespace ConsoleMonster.PowerShell {
             if ((property == null || property.Length == 0) && (xml || items.Count > 1) && AreData(items, cmdlet) && (xml || EverydayDataView.HasNestedData(items, out recordArrays))) {
                 if (recordArrays) { return PSFormatting.BuildList(items, property, null, false, 1, title, null, cmdlet, summarizeNested: true); }
                 IWidget data = EverydayDataView.Build(items, 0);
-                if (title != null && data is Table named) { named.Title = title; }
-                return data;
+                if (title == null) { return data; }
+                if (data is Table table) {
+                    table.Title = title;
+                    return table;
+                }
+                // Records keep their own headings under the requested title.
+                return new Rows(TextBlock.FromMarkup("[title]" + title + "[/]"), data);
             }
             foreach (PSObject item in items) {
                 values.Add(PSShaping.IsValueLike(item, shape) ? ValueShaper.Prepare(item, shape) : item);
