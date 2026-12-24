@@ -177,7 +177,6 @@ namespace ConsoleMonster.Live {
         // Widgets and their live values stay; the next frame runs the edited code and is written completely.
         private void RedrawAfterHotReload() {
             Attempt(() => HotReload.RefreshTables(_root));
-            _lastMotionFrame = null;
             Invalidate();
         }
 

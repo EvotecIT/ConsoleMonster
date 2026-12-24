@@ -70,6 +70,22 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Fact]
+        public void LiveSession_WithReducedMotion_WaitsForTheNextAllowedFrame() {
+            FakeOutput output = new FakeOutput();
+            LiveSessionOptions options = LiveSessionTests.Options(output);
+            options.ReducedMotion = true;
+            Stopwatch clock = Stopwatch.StartNew();
+            using (LiveSession session = new LiveSession(TextBlock.Plain("steady"), options)) {
+                session.Start();
+                Wait(() => Volatile.Read(ref output.Frames) > 0);
+                int before = Volatile.Read(ref output.Invalidations);
+                ApplyEdit();
+                Wait(() => Volatile.Read(ref output.Invalidations) > before);
+                Assert.True(clock.Elapsed >= TimeSpan.FromSeconds(1), "The edit was drawn within a second of the previous frame.");
+            }
+        }
+
+        [Fact]
         public void TypedTable_ReadsAListAgainButNotALazySequence() {
             string suffix = "-old";
             int reads = 0;

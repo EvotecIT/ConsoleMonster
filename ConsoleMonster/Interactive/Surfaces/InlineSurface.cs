@@ -107,7 +107,8 @@ namespace ConsoleMonster.Interactive {
         }
 
         public void Invalidate() {
-            _moveUpOnFullDraw = _cursorRow;
+            // A resize that is still waiting for its frame already counted the rows the terminal reflowed.
+            if (!_full) { _moveUpOnFullDraw = _cursorRow; }
             _full = true;
         }
 

@@ -42,6 +42,21 @@ namespace ConsoleMonster.Tests.Interactive {
         }
 
         [Fact]
+        public void Invalidate_AfterTheWindowNarrowed_StillStartsAtTheReflowedTop() {
+            StringTerminalWriter writer = new StringTerminalWriter();
+            int width = 40;
+            InlineSurface surface = new InlineSurface(TerminalProfile.Fixed(40, 20, ColorDepth.None), writer, sizeSource: () => new[] { width, 20 });
+            surface.Present(Frame(new string('a', 30), new string('b', 30), "c"), new Caret(0, 2));
+            width = 20;
+            Assert.True(surface.Refresh());
+            surface.Invalidate();
+            int before = writer.ToString().Length;
+            surface.Present(Frame("a", "b", "c"), null);
+            // The two 30-cell rows above the cursor now take four rows.
+            Assert.Contains("\u001b[4A", writer.ToString().Substring(before));
+        }
+
+        [Fact]
         public void Present_EachFrame_IsOneSynchronizedUpdate() {
             StringTerminalWriter writer = new StringTerminalWriter();
             InlineSurface surface = new InlineSurface(TerminalProfile.Fixed(40, 20, ColorDepth.None), writer, sizeSource: () => new[] { 40, 20 });
