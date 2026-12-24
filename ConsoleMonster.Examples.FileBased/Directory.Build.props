@@ -1,0 +1,3 @@
+<Project>
+  <!-- Stops the search here: these files build with the defaults a file outside the repository gets. -->
+</Project>
