@@ -26,6 +26,8 @@ namespace ConsoleMonster.Tests.Rendering {
             Assert.Equal("abcde    f", TextSanitizer.Clean(Hostile()));
             Assert.Equal("plain text", TextSanitizer.Clean("plain text"));
             Assert.Equal("text", TextSanitizer.Clean(Esc + "(Btext"));
+            Assert.Equal("ab", TextSanitizer.Clean("a" + Esc + "(" + Esc + "]0;title\ab"));
+            Assert.Equal("ab", TextSanitizer.Clean("a" + Esc + "[3" + Esc + "]0;title\ab"));
             Assert.Equal("cut", TextSanitizer.Clean("cut" + Esc + "]0;never terminated"));
         }
 

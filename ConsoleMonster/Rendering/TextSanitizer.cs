@@ -74,10 +74,10 @@ namespace ConsoleMonster.Rendering {
             if (kind == '[') {
                 // CSI: parameter and intermediate bytes, then one final byte in 0x40..0x7E.
                 i++;
-                while (i < text.Length && (text[i] < 0x40 || text[i] > 0x7E)) {
+                while (i < text.Length && text[i] != Escape && (text[i] < 0x40 || text[i] > 0x7E)) {
                     i++;
                 }
-                return Math.Min(i + 1, text.Length);
+                return End(i);
             }
             if (kind == ']' || kind == 'P' || kind == '_' || kind == '^') {
                 // OSC, DCS, APC, PM: up to BEL or the string terminator ESC \.
@@ -97,7 +97,10 @@ namespace ConsoleMonster.Rendering {
             while (i < text.Length && text[i] >= 0x20 && text[i] <= 0x2F) {
                 i++;
             }
-            return Math.Min(i + 1, text.Length);
+            return End(i);
+
+            // An escape here interrupts this sequence and starts the next one.
+            int End(int final) => final < text.Length && text[final] != Escape ? final + 1 : final;
         }
     }
 }

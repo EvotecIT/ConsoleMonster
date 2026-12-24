@@ -36,7 +36,7 @@ namespace ConsoleMonster.Layout {
             if (Equals(context.Culture, Culture)) {
                 return context;
             }
-            return new RenderContext(context.Profile.WithCulture(Culture), context.Theme, context.Glyphs, context.Tick, context.Elapsed) { ChildFailed = context.ChildFailed };
+            return new RenderContext(context.Profile.WithCulture(Culture), context.Theme, context.Glyphs, context.Tick, context.Elapsed) { Failures = context.Failures };
         }
     }
 }

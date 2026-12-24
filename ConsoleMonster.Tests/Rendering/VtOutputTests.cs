@@ -64,6 +64,24 @@ namespace ConsoleMonster.Tests.Rendering {
             }
         }
 
+        [Fact]
+        public void BottomRightCorner_BothCellsKeepTheirOwnStyles() {
+            StringTerminalWriter writer = new StringTerminalWriter();
+            using (VtOutput output = new VtOutput(writer, Profile.WithColorDepth(ColorDepth.Ansi16), false)) {
+                CellBuffer frame = new CellBuffer(20, 5);
+                frame.Write(18, 4, "a", new Style(Color.FromAnsi16(1)));
+                frame.Write(19, 4, "b", new Style(Color.FromAnsi16(2), decoration: TextDecoration.Underline));
+                output.RenderFrame(frame);
+                ConsoleMonster.Sessions.VtScreen screen = new ConsoleMonster.Sessions.VtScreen(20, 5);
+                screen.Feed(writer.ToString());
+                CellBuffer drawn = screen.Snapshot();
+                foreach (int x in new[] { 18, 19 }) {
+                    Assert.Equal(frame[x, 4].Glyph, drawn[x, 4].Glyph);
+                    Assert.Equal(frame[x, 4].Style, drawn[x, 4].Style);
+                }
+            }
+        }
+
         // A terminal may draw these wider than measured, which would reach the corner and scroll. The corner is blank instead,
         // and nothing of the glyph that was there before stays behind.
         [Theory]

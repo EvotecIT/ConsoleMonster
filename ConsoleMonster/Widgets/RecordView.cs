@@ -40,6 +40,9 @@ namespace ConsoleMonster.Widgets {
         /// <summary>A muted summary after the title (<c>12 targets · 4 failing</c>), or null.</summary>
         public string? Summary { get; set; }
 
+        // Fields the caller left out, on a line of their own: the summary shares one with the title and may be cut.
+        internal string? OmittedNote { get; set; }
+
         /// <summary>Whether null, empty and missing values are left out (default true).</summary>
         public bool HideEmpty { get; set; } = true;
 

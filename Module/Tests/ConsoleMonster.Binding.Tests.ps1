@@ -43,16 +43,19 @@ $path = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N') + 
 try {
     $items | New-ConsoleTable | Export-ConsoleFrame -Path $path -Width 160
     $export = [IO.File]::ReadAllText($path)
+    $items | New-ConsoleTable -CardsBelow 80 | Export-ConsoleFrame -Path $path -Width 40
+    $cards = [IO.File]::ReadAllText($path)
 } finally { Remove-Item -LiteralPath $path -ErrorAction SilentlyContinue }
 $result = [ordered]@{
     Export = $export
-    Cards = ($items | New-ConsoleTable -CardsBelow 80 | Out-String -Width 40)
+    Cards = $cards
     Chosen = ($items | New-ConsoleTable -Property 'c1', 'c15' | Out-String -Width 80)
     Quiet = ($items | New-ConsoleTable -NoHiddenColumns | Out-String -Width 80)
 }
 'BINDING:' + ($result | ConvertTo-Json -Compress)
 '@
         $result.Export | Should -Match '\+3 columns \(c13, c14, c15\)'
+        $result.Cards | Should -Match '(?m)^\s*c2\s+2\s*$' -Because 'a card lists one field per line'
         $result.Cards | Should -Match '\+3 columns \(c13, c14, c15\)'
         $result.Chosen | Should -Match 'c15'
         $result.Chosen | Should -Not -Match '\+\d+ column'

@@ -162,6 +162,26 @@ namespace ConsoleMonster.Tests.Rendering {
             Assert.All(targets, target => Assert.Equal(url, target));
         }
 
+        [Fact]
+        public void CutAddresses_StayOutOfDocuments() {
+            const string url = "https://example.com/reports/2026/december/summary.html?token=abc";
+            CellBuffer buffer = new CellBuffer(40, 2);
+            new Region(buffer).Write(0, 0, TextWrapper.Truncate(StyledLine.From("see " + url), 24));
+            new Region(buffer).Write(0, 1, StyledLine.From("report", Style.Plain.WithLink("https://example.com/asked-for")));
+            foreach (string document in new[] { ConsoleMonster.Export.ConsoleExporter.ToHtml(buffer), ConsoleMonster.Export.ConsoleExporter.ToSvg(buffer) }) {
+                Assert.DoesNotContain("token=abc", document);
+                Assert.Contains("https://example.com/asked-for", document);
+            }
+        }
+
+        [Fact]
+        public void WrappedPathsBesideABorder_KeepTheirOwnTargets() {
+            const string first = "https://example.com/first";
+            const string second = "https://example.com/second";
+            IReadOnlyList<StyledLine> rows = TextWrapper.Wrap(StyledLine.From(first + "│" + second + " trailing words"), 60);
+            Assert.Equal(new[] { first, second }, rows.SelectMany(row => row).Select(span => span.Style.Link).Where(link => link != null).Distinct());
+        }
+
         [Theory]
         [InlineData("https://example.com/a_(b)", "https://example.com/a_(b)")]
         [InlineData("(https://example.com/a)", "https://example.com/a")]

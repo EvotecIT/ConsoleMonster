@@ -91,7 +91,7 @@ namespace ConsoleMonster.Prompts {
                 if (index < 0) { return false; }
                 Part path = left[index];
                 int room = limit - Width(right, style) - (Width(left, style) - path.Cells);
-                int least = Math.Min(MinimumPathCells, Cells(DisplayPath.FileName(path.Text), context));
+                int least = Math.Min(MinimumPathCells, Cells(DisplayPath.FileName(path.Text.TrimEnd('/', '\\')), context));
                 if (room < Math.Max(1, least)) { return false; }
                 string text = DisplayPath.Fit(path.Text, room, context.Profile.WidthProfile, context.Ellipsis);
                 left[index] = new Part(path.Name, text, path.Style, path.Priority, Cells(text, context), path.Ink);

@@ -219,8 +219,8 @@ namespace ConsoleMonster.Live {
                 RenderContext context = _context.WithClock(FramesRendered, Elapsed);
                 if (finalState) { context = context.AsFinalFrame(); }
                 // One frame counts once, however many of its widgets failed.
-                Exception? failed = null;
-                context.ChildFailed = ex => failed ??= ex;
+                WidgetFailures failures = new WidgetFailures();
+                context.Failures = failures;
                 if (_output is InlineOutput) {
                     // Inline: output captured during the run goes above the area, and the area is as tall as its content.
                     FlushUnrouted();
@@ -233,17 +233,21 @@ namespace ConsoleMonster.Live {
                     _frame = FrameComposer.Compose(RootForFrame(height), width, height, context, _frame);
                 } catch (Exception ex) {
                     // A widget that cannot cope with this size must not end the session: show a one-line note instead.
-                    failed = ex;
+                    failures.Report(ex);
                     _frame = RenderErrorFrame(width, height, context, ex);
                 }
-                if (failed != null) {
-                    Interlocked.Increment(ref _renderErrors);
-                    Error(failed);
-                }
+                CountFailure(failures);
                 _output.RenderFrame(_frame);
                 _lastMotionFrame = _watch.Elapsed;
                 Interlocked.Increment(ref _framesRendered);
                 UpdateTaskbar();
+            }
+        }
+
+        private void CountFailure(WidgetFailures failures) {
+            if (failures.Last != null) {
+                Interlocked.Increment(ref _renderErrors);
+                Error(failures.Last);
             }
         }
 

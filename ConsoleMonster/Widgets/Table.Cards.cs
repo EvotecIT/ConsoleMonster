@@ -14,6 +14,7 @@ namespace ConsoleMonster.Widgets {
                 if (!string.IsNullOrEmpty(Caption)) {
                     grouped.Summary = Markup.Strip(Caption!);
                 }
+                NoteOmitted(grouped, presenter);
                 return grouped;
             }
             PresenterContext[] contexts = ColumnContexts(presenter);
@@ -40,9 +41,8 @@ namespace ConsoleMonster.Widgets {
         private void NoteOmitted(RecordView view, PresenterContext presenter) {
             if (OmittedColumns.Count == 0 || !ShowHiddenColumns) { return; }
             Localization.WidgetLabels labels = presenter.Render.Labels;
-            string note = Localization.WidgetLabels.Format(OmittedColumns.Count == 1 ? labels.OneHiddenColumn : labels.ManyHiddenColumns,
+            view.OmittedNote = Localization.WidgetLabels.Format(OmittedColumns.Count == 1 ? labels.OneHiddenColumn : labels.ManyHiddenColumns,
                 OmittedColumns.Count.ToString(CultureInfo.InvariantCulture), string.Join(", ", OmittedColumns));
-            view.Summary = string.IsNullOrEmpty(view.Summary) ? note : view.Summary + "  " + note;
         }
 
         // Narrow widths: every row becomes a card titled by the key column, with all other columns as labelled fields,
@@ -95,6 +95,7 @@ namespace ConsoleMonster.Widgets {
                 string caption = Markup.Strip(Caption!);
                 view.Summary = string.IsNullOrEmpty(view.Summary) ? caption : view.Summary + " · " + caption;
             }
+            if (summary) { NoteOmitted(view, presenter); }
             return view;
         }
 

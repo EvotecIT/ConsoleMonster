@@ -70,6 +70,10 @@ namespace ConsoleMonster.Widgets {
                     i = end;
                 }
             }
+            if (!string.IsNullOrEmpty(OmittedNote)) {
+                StyledLine note = TextWrapper.Truncate(StyledLine.From(OmittedNote!, context.Style(ThemeToken.Muted)), width, context.Ellipsis);
+                entries.Add(new Entry { Heading = note, Width = note.Width });
+            }
             return entries;
         }
 

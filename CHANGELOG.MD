@@ -13,7 +13,7 @@
 - The native `cmon` for Windows x64 is less than half its previous size: 25.4 MB instead of 62.2 MB.
 
 #### Fixed
-- A table of objects with more than 12 properties says which ones it left out: `+8 columns (c13, c14, …)`. `-Property *` shows them all. Before, `Show-ConsoleTable`, `New-ConsoleTable` and `Export-ConsoleFrame` dropped them without a word.
+- A table of objects with more than 12 properties says which ones it left out: `+8 columns (c13, c14, …)`. `-Property *` selects them all; a narrow window can still hide some and says so. Before, `Show-ConsoleTable`, `New-ConsoleTable` and `Export-ConsoleFrame` dropped them without a word.
 - Text that already has ANSI colours, such as `$PSStyle` output, keeps them in tables, panels, trees, charts and logs. Before, the codes printed as text: `[32mPASS[0m`.
 - Line charts draw every value. With more values than columns they drew only the newest ones, so an early spike set the scale but was missing from the line.
 - Chart labels keep small and large numbers readable: `0.004`, `1M`, `3G` and `1.5T` instead of `0`, `1000k`, `3000M` and `1500000M`.

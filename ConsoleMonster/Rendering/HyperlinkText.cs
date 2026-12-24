@@ -22,9 +22,11 @@ namespace ConsoleMonster.Rendering {
             if (text.Length > MaxAttachLength || (text.IndexOf('/') < 0 && text.IndexOf('\\') < 0 && text.IndexOf('@') < 0)) {
                 return line;
             }
+            // The same delimiters as in Find; the replacement keeps every position.
+            string source = text.Replace('│', ' ').Replace('┃', ' ').Replace('║', ' ');
             List<KeyValuePair<HighlightToken, string>>? links = null;
-            foreach (HighlightToken token in Tokens.Tokenize(text)) {
-                string? target = Target(token, text, GlyphTier.Full);
+            foreach (HighlightToken token in Tokens.Tokenize(source)) {
+                string? target = Target(token, source, GlyphTier.Full);
                 if (target != null) {
                     (links ??= new List<KeyValuePair<HighlightToken, string>>()).Add(new KeyValuePair<HighlightToken, string>(token, target));
                 }
@@ -46,7 +48,7 @@ namespace ConsoleMonster.Rendering {
                     if (left > position) {
                         spans.Add(new TextSpan(text.Substring(position, left - position), span.Style));
                     }
-                    spans.Add(new TextSpan(text.Substring(left, right - left), span.Style.WithLink(link.Value)));
+                    spans.Add(new TextSpan(text.Substring(left, right - left), span.Style.WithDetectedLink(link.Value)));
                     position = right;
                 }
                 if (position < end) {

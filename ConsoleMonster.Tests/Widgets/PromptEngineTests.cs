@@ -64,15 +64,18 @@ namespace ConsoleMonster.Tests.Widgets {
         }
 
         [Theory]
-        [InlineData(100, "main ?1", true)]
-        [InlineData(44, "main ?1", true)]
-        [InlineData(24, "project", false)]
-        public void LongPathIsShortenedBeforeTheGitSegmentIsDropped(int width, string kept, bool git) {
+        [InlineData(100, "main ?1", true, "")]
+        [InlineData(44, "main ?1", true, "")]
+        [InlineData(24, "project", false, "")]
+        [InlineData(18, "project", false, "")]
+        [InlineData(18, "project", false, "/")]
+        [InlineData(18, "project", false, "\\")]
+        public void LongPathIsShortenedBeforeTheGitSegmentIsDropped(int width, string kept, bool git, string end) {
             var terminal = TerminalProfile.Fixed(width, 24, ColorDepth.None, GlyphTier.Ascii);
             using var engine = new PromptEngine(PromptSegments.All.Where(segment => segment.Name != "git").Append(
                 new Provider("git", PromptSegmentKind.Immediate, _ => new PromptSegmentValue("main ?1", ThemeToken.Accent))));
             var prompt = new ShellPrompt {
-                Context = new PromptContext("/home/sam/development/customers/reporting/nightly/services/project", terminal, Theme.Dark, Now),
+                Context = new PromptContext("/home/sam/development/customers/reporting/nightly/services/project" + end, terminal, Theme.Dark, Now),
                 Configuration = new PromptConfiguration(layout: PromptLayout.Compact, left: new[] { "path", "git" }, right: Array.Empty<string>()),
                 Engine = engine
             };

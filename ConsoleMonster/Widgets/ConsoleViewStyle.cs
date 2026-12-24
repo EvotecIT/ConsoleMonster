@@ -18,7 +18,7 @@ public static class ConsoleViewStyle {
         ITheme theme = ReferenceEquals(context.Theme, Theme.Light) ? Theme.ConsoleViewLight : ReferenceEquals(context.Theme, Theme.Dark) ? Theme.ConsoleViewDark : context.Theme;
         GlyphSet glyphs = context.Profile.Glyphs == GlyphTier.Full ? GlyphSet.ConsoleViewFull
             : context.Profile.Glyphs == GlyphTier.Basic ? GlyphSet.ConsoleViewBasic : GlyphSet.ConsoleViewAscii;
-        return new RenderContext(context.Profile, theme, glyphs, context.Tick, context.Elapsed) { ChildFailed = context.ChildFailed };
+        return new RenderContext(context.Profile, theme, glyphs, context.Tick, context.Elapsed) { Failures = context.Failures };
     }
     internal static bool IsApplied(RenderContext context) {
         IGlyphSet glyphs = StyledGlyphSet.Unwrap(context.Glyphs);

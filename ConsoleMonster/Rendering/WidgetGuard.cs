@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Layout;
@@ -6,43 +7,97 @@ using ConsoleMonster.Styling;
 using ConsoleMonster.Text;
 
 namespace ConsoleMonster.Rendering {
+    /// <summary>The widgets that threw while one frame was drawn.</summary>
+    internal sealed class WidgetFailures {
+        private readonly List<KeyValuePair<IWidget, Exception>> _measured = new List<KeyValuePair<IWidget, Exception>>();
+
+        /// <summary>The most recent exception, or null when every widget was drawn.</summary>
+        internal Exception? Last { get; private set; }
+
+        internal void Report(Exception ex) => Last = ex;
+
+        internal void ReportMeasure(IWidget widget, Exception ex) {
+            Last = ex;
+            if (Measured(widget) == null) { _measured.Add(new KeyValuePair<IWidget, Exception>(widget, ex)); }
+        }
+
+        /// <summary>What the widget threw when it was measured for this frame, or null.</summary>
+        internal Exception? Measured(IWidget widget) {
+            foreach (KeyValuePair<IWidget, Exception> failure in _measured) {
+                if (ReferenceEquals(failure.Key, widget)) { return failure.Value; }
+            }
+            return null;
+        }
+    }
+
     /// <summary>
     /// How containers draw their children. In a live frame a child that throws is replaced by a one-line note in its own area
     /// and reported, so the rest of the frame stays. Elsewhere the exception reaches the caller.
     /// </summary>
     internal static class WidgetGuard {
         internal static Size MeasureChild(this IWidget child, Constraints constraints, RenderContext context) {
-            if (context.ChildFailed == null) {
+            WidgetFailures? failures = context.Failures;
+            if (failures == null) {
                 return child.Measure(constraints, context);
             }
             try {
                 return child.Measure(constraints, context);
             } catch (Exception ex) {
-                context.ChildFailed(ex);
-                // Room for the note.
-                return new Size(constraints.MaxWidth, Math.Min(1, constraints.MaxHeight));
+                failures.ReportMeasure(child, ex);
+                // Room for the note and no more: the widgets beside it need theirs. Its area is not known yet, so allow for the
+                // size it will name.
+                int width = DisplayWidth.Measure(Note(Math.Min(constraints.MaxWidth, 999), 99, context, ex), context.Profile.WidthProfile);
+                return new Size(Math.Min(width, constraints.MaxWidth), Math.Min(1, constraints.MaxHeight));
             }
         }
 
         internal static void RenderChild(this IWidget child, Region region, RenderContext context) {
-            if (context.ChildFailed == null) {
+            WidgetFailures? failures = context.Failures;
+            if (failures == null) {
                 child.Render(region, context);
+                return;
+            }
+            // Its area was sized for the note, not for what it would draw now.
+            if (failures.Measured(child) is Exception measured) {
+                WriteNote(region, context, measured);
                 return;
             }
             try {
                 child.Render(region, context);
             } catch (Exception ex) {
-                context.ChildFailed(ex);
+                failures.Report(ex);
                 region.Fill(Style.Plain);
                 WriteNote(region, context, ex);
             }
         }
 
+        /// <summary>Draws a layer over others: when it throws, they come back and only the note's row covers them.</summary>
+        internal static void RenderOverlay(this IWidget layer, Region region, RenderContext context, WidgetFailures failures) {
+            Exception? failure = failures.Measured(layer);
+            if (failure == null) {
+                Cell[] below = new Cell[region.Width * region.Height];
+                for (int i = 0; i < below.Length; i++) { below[i] = region.Get(i % region.Width, i / region.Width); }
+                try {
+                    layer.Render(region, context);
+                    return;
+                } catch (Exception ex) {
+                    failures.Report(ex);
+                    failure = ex;
+                    region.Fill(Style.Plain);
+                    for (int i = 0; i < below.Length; i++) {
+                        if (!below[i].IsContinuation) { region.Put(i % region.Width, i / region.Width, below[i].Glyph, below[i].Style, below[i].Width); }
+                    }
+                }
+            }
+            WriteNote(region, context, failure);
+        }
+
         /// <summary>Writes the note on the first row of an area.</summary>
         internal static void WriteNote(Region region, RenderContext context, Exception ex) {
-            string size = region.Width.ToString(CultureInfo.InvariantCulture) + "x" + region.Height.ToString(CultureInfo.InvariantCulture);
-            string text = Localization.WidgetLabels.Format(context.Labels.RenderError, size, ex.GetType().Name);
-            region.Write(0, 0, TextWrapper.Truncate(text, region.Width, context.Ellipsis), context.Style(ThemeToken.Warn));
+            region.Write(0, 0, TextWrapper.Truncate(Note(region.Width, region.Height, context, ex), region.Width, context.Ellipsis), context.Style(ThemeToken.Warn));
         }
+
+        private static string Note(int width, int height, RenderContext context, Exception ex) => Localization.WidgetLabels.Format(context.Labels.RenderError,
+            width.ToString(CultureInfo.InvariantCulture) + "x" + height.ToString(CultureInfo.InvariantCulture), ex.GetType().Name);
     }
 }

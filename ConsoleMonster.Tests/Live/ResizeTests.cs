@@ -2,9 +2,12 @@ using System;
 using System.Diagnostics;
 using System.Threading;
 using ConsoleMonster.Canvas;
+using ConsoleMonster.Capabilities;
 using ConsoleMonster.Headless;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Live;
+using ConsoleMonster.Rendering;
+using ConsoleMonster.Styling;
 using ConsoleMonster.Widgets;
 using Xunit;
 
@@ -82,6 +85,79 @@ namespace ConsoleMonster.Tests.Live {
                 Assert.True(session.RenderErrors > 0);
                 Assert.True(session.IsRunning);
             }
+        }
+
+        private sealed class Unmeasurable : IWidget {
+            public Size Measure(Constraints constraints, RenderContext context) => throw new InvalidOperationException("no size");
+            public void Render(Region region, RenderContext context) { }
+        }
+
+        [Fact]
+        public void RenderError_WidgetFailsToMeasure_ShowsItsNoteBesideTheOthers() {
+            RenderContext context = new RenderContext(TerminalProfile.Fixed(80, 4, ColorDepth.None, GlyphTier.Full), Theme.Dark) { Failures = new WidgetFailures() };
+            Columns columns = new Columns().Add(new Unmeasurable(), LayoutSize.Auto).Add(TextBlock.Plain("all good"), LayoutSize.Auto);
+            string screen = FrameComposer.RenderBlock(columns, 80, context).ToPlainText();
+            Assert.Contains("InvalidOperationException", screen);
+            Assert.Contains("all good", screen);
+        }
+
+        [Fact]
+        public void RenderError_SeveralWidgetsThrow_TheLatestIsReportedAndTheSummaryCountsOnce() {
+            FakeTarget first = new FakeTarget("first");
+            FakeTarget second = new FakeTarget("second");
+            first.Rendering = context => throw new InvalidOperationException("first");
+            second.Rendering = context => throw new InvalidOperationException("second");
+            LiveSessionOptions options = LiveSessionTests.Options(new FakeOutput());
+            options.Summary = new Rows(first, second);
+            LiveSession session = new LiveSession(new FakeTarget(), options);
+            session.Start();
+            session.Stop();
+            session.Dispose();
+            Assert.Equal("second", session.LastError?.Message);
+            Assert.Equal(1, session.RenderErrors);
+            Assert.True(session.GetCounters().HasProblems);
+            // The printed result is incomplete, so the run reports failed output as well.
+            Assert.Equal("second", session.Failure?.Message);
+        }
+
+        [Fact]
+        public void RenderError_OverlayThrows_TheLayersBelowStay() {
+            Stack stack = new Stack(TextBlock.Plain("status: ok\nservices: 12\n界 disks"), new FailingOverlay());
+            RenderContext context = new RenderContext(TerminalProfile.Fixed(60, 4, ColorDepth.None, GlyphTier.Full), Theme.Dark) { Failures = new WidgetFailures() };
+            CellBuffer frame = new CellBuffer(60, 3);
+            stack.Render(new Region(frame), context);
+            string screen = frame.ToPlainText();
+            Assert.StartsWith("render error", screen);
+            Assert.Contains("services: 12", screen);
+            Assert.Contains("界 disks", screen);
+            Assert.DoesNotContain("overlay text", screen);
+        }
+
+        // Draws over everything, then throws.
+        private sealed class FailingOverlay : IWidget {
+            public Size Measure(Constraints constraints, RenderContext context) => new Size(12, 2);
+            public void Render(Region region, RenderContext context) {
+                region.Write(0, 1, "overlay text", Style.Plain);
+                throw new InvalidOperationException("overlay");
+            }
+        }
+
+        [Fact]
+        public void Stop_ClockThrows_StillEndsTheSession() {
+            bool broken = false;
+            LiveSessionOptions options = LiveSessionTests.Options(new FakeOutput());
+            options.Summary = TextBlock.Plain("done");
+            options.Clock = () => Volatile.Read(ref broken) ? throw new InvalidOperationException("clock") : TimeSpan.Zero;
+            LiveSession session = new LiveSession(new FakeTarget(), options);
+            session.Start();
+            Volatile.Write(ref broken, true);
+            Exception? thrown = null;
+            Thread stop = new Thread(() => { try { session.Stop(); session.Dispose(); } catch (Exception ex) { thrown = ex; } }) { IsBackground = true };
+            stop.Start();
+            Assert.True(stop.Join(TimeSpan.FromSeconds(20)));
+            Assert.Null(thrown);
+            Assert.False(session.IsRunning);
+            Assert.Equal("clock", session.LastError?.Message);
         }
 
         [Fact]
