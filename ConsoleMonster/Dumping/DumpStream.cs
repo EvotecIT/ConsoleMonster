@@ -6,6 +6,7 @@ using System.Runtime.ExceptionServices;
 using System.Threading;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Capabilities;
+using ConsoleMonster.Data;
 using ConsoleMonster.Output;
 using ConsoleMonster.Rendering;
 using ConsoleMonster.Values;
@@ -45,7 +46,9 @@ namespace ConsoleMonster.Dumping {
                 TypeName = ValueShaper.TypeName(prepared);
                 if (ValueShaper.IsScalar(prepared)) { _alone = () => prepared; return; }
                 Record = new ConsoleView.Record(prepared, Options);
-                _alone = () => Placeholders.Cell(ConsoleView.PreparedTextOf(prepared, Options));
+                // The text of a task that still runs would wait for its result.
+                bool pending = ObjectInspector.TryDescribePending(prepared, out string? state);
+                _alone = () => pending ? state : Placeholders.Cell(ConsoleView.PreparedTextOf(prepared, Options));
                 // A sampled record has columns of its own unless it has no fields; later rows are drawn before the caller goes on.
                 if (Record.Fields.Count == 0) { object? text = _alone(); _alone = () => text; }
             }

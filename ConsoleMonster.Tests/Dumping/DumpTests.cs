@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using ConsoleMonster.Dumping;
 using ConsoleMonster.Output;
 using ConsoleMonster.Testing;
@@ -95,6 +96,31 @@ namespace ConsoleMonster.Tests.Dumping {
             string text = Shown(() => Reused().Dump());
             Assert.Contains("alpha", text);
             Assert.Contains("beta", text);
+        }
+
+        private sealed class Flaky {
+            public string Name { get; set; } = "web-01";
+            public IEnumerable<int> Broken { get { yield return 1; throw new InvalidOperationException("no more"); } }
+        }
+
+        [Theory]
+        [InlineData(1, "no more")]
+        [InlineData(2, "web-01")]
+        public void Dump_LazySequenceWhoseItemsFailWhileRead_IsStillShown(int count, string expected) {
+            Assert.Contains(expected, Shown(() => Enumerable.Range(0, count).Select(_ => new Flaky()).Dump()));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task Dump_UnfinishedTasks_AreShownWithoutWaiting(bool mixed) {
+            TaskCompletionSource<int> never = new TaskCompletionSource<int>();
+            IEnumerable<object> items = new object[] { mixed ? "ready" : never.Task, never.Task }.Select(item => item);
+            Task<string> shown = Task.Run(() => Shown(() => items.Dump()));
+            bool waited = await Task.WhenAny(shown, Task.Delay(TimeSpan.FromSeconds(20))) != shown;
+            never.TrySetResult(1);
+            Assert.False(waited, "Dump waited for the task.");
+            Assert.Contains("not", await shown);
         }
 
         [Fact]

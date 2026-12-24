@@ -35,6 +35,8 @@ sequences.
 - A dump shows up to 1,000 items and says how many it left out.
 - A lazy sequence runs once for the dump and again for whatever follows it. Add `ToList()` before `Dump` when the query is
   slow or has side effects.
+- A lazy sequence that changes and yields the same object again keeps each row of a table as it was. A tree or an
+  inspector, such as for items of different types, shows that object as it is at the end.
 
 ## Asynchronous sequences
 

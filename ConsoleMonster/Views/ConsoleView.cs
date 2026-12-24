@@ -289,7 +289,7 @@ namespace ConsoleMonster.Views {
         // an object with a field of its own beyond its label has none: a record (a release with its assets, a property
         // bag whose nested bags share its type name) shows its fields, and its collections as summaries.
         private static string? FindChildProperty(object item, ConsoleViewOptions options, bool containersOnly = false) {
-            if (IsScalar(item) || item is IEnumerable) {
+            if (IsScalar(item) || item is IEnumerable || ObjectInspector.TryDescribePending(item, out _)) {
                 return null;
             }
             string type = TypeName(item, options);
@@ -353,11 +353,14 @@ namespace ConsoleMonster.Views {
 
             internal Record(object item, ConsoleViewOptions options) {
                 ItemType = item.GetType();
+                // The result of a task that still runs, or a lazy value nobody made yet, would block or be forced: its state shows instead.
+                bool pending = ObjectInspector.TryDescribePending(item, out string? state);
                 foreach (InspectMember member in Members(item, options)) {
-                    object? value = SafeRead(member);
+                    // Reading a member runs its code, so members nobody asked for stay alone.
+                    if (options.Property != null && !options.Property.Contains(member.Name, StringComparer.OrdinalIgnoreCase)) { continue; }
+                    object? value = pending && (member.Name == "Result" || member.Name == "Value") ? state : SafeRead(member);
                     Fields.Add(new KeyValuePair<string, Type?>(member.Name, value?.GetType()));
-                    // Turning a value into cell text can run its code or read a lazy sequence, so members nobody asked for stay alone.
-                    if (options.Property == null || options.Property.Contains(member.Name, StringComparer.OrdinalIgnoreCase)) { _values[member.Name] = Plain(value); }
+                    _values[member.Name] = SafePlain(value);
                 }
             }
 
@@ -427,6 +430,15 @@ namespace ConsoleMonster.Views {
             try {
                 return member.Value;
             } catch (Exception ex) when (!(ex is OutOfMemoryException)) {
+                return null;
+            }
+        }
+
+        // A lazy sequence runs its code while it is read: when that fails the cell stays empty, as for a member that cannot be read.
+        private static object? SafePlain(object? value) {
+            try {
+                return Plain(value);
+            } catch (Exception ex) when (!(ex is OutOfMemoryException) && !ObjectInspector.IsCancellation(ex)) {
                 return null;
             }
         }

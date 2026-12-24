@@ -64,13 +64,17 @@ namespace ConsoleMonster.Tests.Views {
 
         private sealed class WithLazyMember {
             public string Name { get; set; } = "web-01";
-            public System.Collections.Generic.IEnumerable<int> Broken { get { yield return 1; throw new System.InvalidOperationException("read"); } }
+            public System.Collections.Generic.IEnumerable<int> Broken { get { Reads++; return Fail(); } }
+            internal int Reads;
+            private static System.Collections.Generic.IEnumerable<int> Fail() { yield return 1; throw new System.InvalidOperationException("read"); }
         }
 
         [Fact]
         public void BuildTable_ChosenProperties_LeaveTheOthersUnread() {
-            Table table = ConsoleView.BuildTable(new object?[] { new WithLazyMember() }, new ConsoleViewOptions { Property = new[] { "Name" } });
+            WithLazyMember item = new WithLazyMember();
+            Table table = ConsoleView.BuildTable(new object?[] { item }, new ConsoleViewOptions { Property = new[] { "Name" } });
             Assert.Contains("web-01", TestTerminal.RenderText(table));
+            Assert.Equal(0, item.Reads);
         }
 
         [Fact]
