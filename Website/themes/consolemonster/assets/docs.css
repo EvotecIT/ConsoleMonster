@@ -143,10 +143,35 @@
 .cm-prose .cm-figure__verdict ul { margin: var(--cm-space-1) 0 0; padding-left: 1.2em; }
 .cm-prose .cm-figure__verdict li { margin: 0; }
 /* Release notes (cm-changelog) and the release a feature arrived in (cm-since), from data/changelog.json. */
-.cm-release { margin-top: var(--cm-space-6); }
+.cm-release { margin-top: var(--cm-space-6); scroll-margin-top: 88px; }
 .cm-release h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--cm-space-3); }
+.cm-release > h3, .cm-prose .cm-release__kind { margin: var(--cm-space-4) 0 var(--cm-space-2); font: 600 16px/1.35 var(--cm-mono); color: var(--cm-ink); }
+.cm-changelog :is(p, ul) { max-width: 72ch; }
 .cm-release__date { font: 500 14px/1.3 var(--cm-mono); color: var(--cm-ink-2); }
 .cm-release__note { color: var(--cm-ink-2); }
+/* The rest of an entry, under the sentence that says what changed. */
+.cm-prose .cm-release__more { margin: var(--cm-space-1) 0 0; color: var(--cm-ink-2); font-size: 15px; line-height: 1.55; }
+.cm-release__full > summary { width: fit-content; cursor: pointer; font: 600 14px/1.4 var(--cm-mono); color: var(--cm-link); }
+.cm-prose .cm-changelog__older { margin-top: var(--cm-space-7); }
+/* A release as one line until it is opened. */
+.cm-release--folded { margin-top: 0; border-bottom: 1px solid var(--cm-line); }
+.cm-release--folded > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--cm-space-3); padding: 12px 8px; cursor: pointer; list-style: none; }
+.cm-release--folded > summary::-webkit-details-marker { display: none; }
+.cm-release--folded > summary::before { content: "›"; width: 1ch; color: var(--cm-muted); font: 600 16px/1 var(--cm-mono); transition: transform .15s ease; }
+.cm-release--folded[open] > summary::before { transform: rotate(90deg); }
+.cm-release--folded > summary:hover { background: var(--cm-hover); }
+.cm-release--folded[open] { padding-bottom: var(--cm-space-5); }
+.cm-release__version { font: 700 16px/1.3 var(--cm-mono); }
+.cm-release__tally { margin-left: auto; color: var(--cm-muted); font-size: 14px; }
 .cm-release__table { overflow-x: auto; }
+.cm-changelog { overflow-wrap: anywhere; }
+@media (max-width: 560px) { .cm-release__tally { flex-basis: 100%; margin-left: calc(1ch + var(--cm-space-3)); } }
+@media (prefers-reduced-motion: reduce) { .cm-release--folded > summary::before { transition: none; } }
 .cm-since { display: inline-block; margin: 0 0 var(--cm-space-4); padding: 4px 10px; border-radius: 6px; background: var(--cm-focus-bg); font: 500 13.5px/1.4 var(--cm-mono); }
 .cm-since--next { background: var(--cm-hover); }
+
+/* A long figure closed behind one line (cm-frame fold="…"). */
+.cm-fold { margin: var(--cm-space-4) 0; border: 1px solid var(--cm-line); border-radius: var(--cm-radius); }
+.cm-fold > details > summary { padding: 10px 14px; cursor: pointer; color: var(--cm-ink-2); font: 500 14px/1.4 var(--cm-mono); }
+.cm-fold > details > summary:hover { color: var(--cm-ink); text-decoration: underline; }
+.cm-fold > details > .cm-figure { margin: 0; padding: 0 14px 14px; }
