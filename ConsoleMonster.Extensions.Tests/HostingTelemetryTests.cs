@@ -167,6 +167,24 @@ namespace ConsoleMonster.Extensions.Tests {
             }
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void GaugeAndUpDownCounter_OfTheSameNameStayApart(bool gaugeFirst) {
+            using (Meter first = new Meter(_name))
+            using (Meter second = new Meter(_name))
+            using (TelemetryRecorder recorder = Record()) {
+                Gauge<int>? gauge = gaugeFirst ? first.CreateGauge<int>("open") : null;
+                UpDownCounter<int> upDown = second.CreateUpDownCounter<int>("open");
+                gauge ??= first.CreateGauge<int>("open");
+                foreach (int value in new[] { 50, 40 }) {
+                    gauge.Record(value);
+                    upDown.Add(1);
+                }
+                Assert.Equal(new double[] { 2, 40 }, Rows(recorder).Select(row => row.Value).OrderBy(value => value));
+            }
+        }
+
         [Fact]
         public async Task FinalSample_FollowsTheOneInProgress() {
             using (ManualResetEventSlim reading = new ManualResetEventSlim())

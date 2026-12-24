@@ -54,7 +54,7 @@ namespace ConsoleMonster.Hosting {
             _activities = new ActivityLog(Math.Max(1, options.MaxActivities));
             if (summarizeActivities) {
                 // The same bounded aggregation, by activity name.
-                _activityDurations = new MetricInstrument(string.Empty, "duration", "s", MetricKind.Histogram, false, false, SummaryNames, new SeriesBudget(SummaryNames));
+                _activityDurations = new MetricInstrument(string.Empty, "duration", "s", MetricKind.Histogram, false, true, SummaryNames, new SeriesBudget(SummaryNames));
             }
             _lastSample = _lastRotation = _timestamp();
         }
@@ -94,52 +94,44 @@ namespace ConsoleMonster.Hosting {
         // On the thread that creates the instrument (or on Start, for the ones that exist). The gate is held for a list lookup only.
         private void Publish(Instrument instrument, MeterListener listener) {
             try {
-                if (!_meterFilter.IsMatch(instrument.Meter.Name) || !_instrumentFilter.IsMatch(instrument.Name) || !TryDescribe(instrument, out MetricKind kind, out bool sets, out bool addsUp)) {
+                if (!_meterFilter.IsMatch(instrument.Meter.Name) || !_instrumentFilter.IsMatch(instrument.Name) || !TryDescribe(instrument, out MetricKind kind, out bool addsUp)) {
                     return;
                 }
                 MetricInstrument? target;
                 lock (_instrumentGate) {
                     // A meter created again (one per scope, say) continues the same rows.
-                    target = _instruments.Find(existing => existing.Kind == kind && existing.IsObservable == instrument.IsObservable
+                    target = _instruments.Find(existing => existing.Kind == kind && existing.AddsUp == addsUp && existing.IsObservable == instrument.IsObservable
                         && existing.Name == instrument.Name && existing.Meter == instrument.Meter.Name && existing.Unit == instrument.Unit);
                     if (target == null) {
                         if (_instruments.Count >= _maxSeries) {
                             return;
                         }
-                        target = new MetricInstrument(instrument.Meter.Name, instrument.Name, instrument.Unit, kind, instrument.IsObservable, sets, _maxTagCombinations, _series);
+                        target = new MetricInstrument(instrument.Meter.Name, instrument.Name, instrument.Unit, kind, instrument.IsObservable, addsUp, _maxTagCombinations, _series);
                         _instruments.Add(target);
                     }
                 }
-                listener.EnableMeasurementEvents(instrument, instrument.IsObservable ? new ObservedInstrument(target, addsUp) : (object)target);
+                listener.EnableMeasurementEvents(instrument, instrument.IsObservable ? new ObservedInstrument(target) : (object)target);
             } catch (Exception) {
                 // The application's instrument works without being shown.
             }
         }
 
-        // Whether measurements replace the value (gauges, and observable instruments, which report totals) or add to it, and
-        // whether the values of several instruments of that name make a sum.
-        private static bool TryDescribe(Instrument instrument, out MetricKind kind, out bool sets, out bool addsUp) {
+        // Up-down counters are shown as gauges, but their values make a sum.
+        private static bool TryDescribe(Instrument instrument, out MetricKind kind, out bool addsUp) {
             kind = MetricKind.Gauge;
-            sets = true;
             addsUp = true;
             Type type = instrument.GetType();
             if (!type.IsGenericType) {
                 return false;
             }
             Type definition = type.GetGenericTypeDefinition();
-            if (definition == typeof(Counter<>)) {
-                kind = MetricKind.Counter;
-                sets = false;
-            } else if (definition == typeof(ObservableCounter<>)) {
+            if (definition == typeof(Counter<>) || definition == typeof(ObservableCounter<>)) {
                 kind = MetricKind.Counter;
             } else if (definition == typeof(Histogram<>)) {
                 kind = MetricKind.Histogram;
-                sets = false;
-            } else if (definition == typeof(UpDownCounter<>)) {
-                sets = false;
             } else if (definition == typeof(Gauge<>) || definition == typeof(ObservableGauge<>)) {
                 addsUp = false;
-            } else if (definition != typeof(ObservableUpDownCounter<>)) {
+            } else if (definition != typeof(UpDownCounter<>) && definition != typeof(ObservableUpDownCounter<>)) {
                 return false;
             }
             return true;

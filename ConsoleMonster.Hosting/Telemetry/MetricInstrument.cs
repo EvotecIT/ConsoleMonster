@@ -36,13 +36,15 @@ namespace ConsoleMonster.Hosting {
         private int _round;
         private int _leftOutIn = -1;
 
-        internal MetricInstrument(string meter, string name, string? unit, MetricKind kind, bool observable, bool sets, int maxTagCombinations, SeriesBudget sharedBudget) {
+        internal MetricInstrument(string meter, string name, string? unit, MetricKind kind, bool observable, bool addsUp, int maxTagCombinations, SeriesBudget sharedBudget) {
             Meter = meter;
             Name = name;
             Unit = unit;
             Kind = kind;
             IsObservable = observable;
-            _additive = !sets;
+            AddsUp = addsUp;
+            // Observable instruments report their value; the others report what to add to it.
+            _additive = addsUp && !observable;
             _startsAtZero = !observable;
             _instrumentBudget = new SeriesBudget(maxTagCombinations);
             _sharedBudget = sharedBudget;
@@ -60,6 +62,9 @@ namespace ConsoleMonster.Hosting {
         internal string? Unit { get; }
 
         internal MetricKind Kind { get; }
+
+        /// <summary>Whether values make a sum, which those of a gauge do not.</summary>
+        internal bool AddsUp { get; }
 
         /// <summary>Whether the values come from callbacks, read once per sample.</summary>
         internal bool IsObservable { get; }
@@ -187,12 +192,10 @@ namespace ConsoleMonster.Hosting {
     /// </summary>
     internal sealed class ObservedInstrument {
         private readonly MetricInstrument _target;
-        private readonly bool _addsUp;
         private readonly Dictionary<MetricSeries, double>? _totals;
 
-        internal ObservedInstrument(MetricInstrument target, bool addsUp) {
+        internal ObservedInstrument(MetricInstrument target) {
             _target = target;
-            _addsUp = addsUp;
             _totals = target.Kind == MetricKind.Counter ? new Dictionary<MetricSeries, double>() : null;
         }
 
@@ -202,7 +205,7 @@ namespace ConsoleMonster.Hosting {
                 return;
             }
             if (_totals == null) {
-                series.Observe(value, _addsUp, _target.Round);
+                series.Observe(value, _target.AddsUp, _target.Round);
                 return;
             }
             series.ObserveTotal(value, _totals.TryGetValue(series, out double previous) ? previous : (double?)null, _target.Round);
