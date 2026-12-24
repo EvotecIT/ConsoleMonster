@@ -47,14 +47,15 @@ namespace ConsoleMonster.Rendering {
         /// trusted (emoji, ZWJ sequences, flags, CJK, East Asian Ambiguous symbols) is placed with an absolute column move
         /// (<c>CHA</c>), and an untrusted wide glyph is written over two blanks. If the terminal draws such a glyph wider or
         /// narrower than measured, only that glyph's own cells are affected; the rest of the row stays in its columns.
+        /// With <paramref name="document"/>, an address that was cut or wrapped gets no link: its target would say more than the text.
         /// </remarks>
-        public static void AppendRun(StringBuilder sb, CellBuffer buffer, int y, int start, int endExclusive, ColorDepth depth, ref Style? current, bool anchor = false, bool hyperlinks = false, TerminalProfile? profile = null) {
+        public static void AppendRun(StringBuilder sb, CellBuffer buffer, int y, int start, int endExclusive, ColorDepth depth, ref Style? current, bool anchor = false, bool hyperlinks = false, TerminalProfile? profile = null, bool document = false) {
             using (Glyphs.SymbolFallback.KeepCodePageText(profile)) {
-                AppendCells(sb, buffer, y, start, endExclusive, depth, ref current, anchor, hyperlinks, profile);
+                AppendCells(sb, buffer, y, start, endExclusive, depth, ref current, anchor, hyperlinks, profile, document);
             }
         }
 
-        private static void AppendCells(StringBuilder sb, CellBuffer buffer, int y, int start, int endExclusive, ColorDepth depth, ref Style? current, bool anchor, bool hyperlinks, TerminalProfile? profile) {
+        private static void AppendCells(StringBuilder sb, CellBuffer buffer, int y, int start, int endExclusive, ColorDepth depth, ref Style? current, bool anchor, bool hyperlinks, TerminalProfile? profile, bool document) {
             bool drifting = false;
             string? link = null;
             string? raw = null;
@@ -67,6 +68,8 @@ namespace ConsoleMonster.Rendering {
                 }
                 // Terminal file links are allowed; document exporters keep their separate web/mail scheme policy.
                 string? address = cell.Style.Link ?? detected?[x];
+                // A file made for sharing links a detected address only where the row shows all of it.
+                if (document && cell.Style.LinkIsDetected && !string.Equals(address, detected?[x], StringComparison.Ordinal)) { address = null; }
                 if (hyperlinks && !ReferenceEquals(raw, address)) {
                     raw = address;
                     target = HyperlinkTarget.IsSafe(raw) ? raw : HyperlinkTarget.From(raw);

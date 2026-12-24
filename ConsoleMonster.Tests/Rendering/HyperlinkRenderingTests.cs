@@ -175,6 +175,20 @@ namespace ConsoleMonster.Tests.Rendering {
         }
 
         [Fact]
+        public void CutAddresses_StayOutOfAsciicasts() {
+            const string url = "https://example.com/reports/2026/december/summary.html?token=abc";
+            string Cast(StyledLine line, int width) {
+                CellBuffer frame = new CellBuffer(80, 1);
+                new Region(frame).Write(0, 0, TextWrapper.Truncate(line, width));
+                return ConsoleMonster.Export.Recording.Render(new[] { new ConsoleMonster.Export.RecordedFrame(frame, 0) { Duration = 100 } }, ConsoleMonster.Export.OutputFormat.Asciicast).ToText();
+            }
+            Assert.DoesNotContain("token=abc", Cast(StyledLine.From("see " + url), 24));
+            // An address the recording shows in full still opens, and so does a link someone asked for.
+            Assert.Contains("]8;;" + url, Cast(StyledLine.From("see " + url), 80));
+            Assert.Contains("]8;;" + url, Cast(StyledLine.From("a report with a long name", Style.Plain.WithLink(url)), 12));
+        }
+
+        [Fact]
         public void WrappedPathsBesideABorder_KeepTheirOwnTargets() {
             const string first = "https://example.com/first";
             const string second = "https://example.com/second";

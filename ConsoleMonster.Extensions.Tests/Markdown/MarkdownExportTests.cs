@@ -74,6 +74,16 @@ namespace ConsoleMonster.Extensions.Tests.Markdown {
             Assert.Equal("| Left\\|header | Center | Right |\n| :--- | :---: | ---: |\n| a\\|b<br>&lt;script&gt; &amp; \\*literal\\* | one, two | 12 |\n\n", markdown);
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void TableMarkdownNamesLeftOutColumnsUnlessTheNoteIsOff(bool note) {
+            var table = new Table { ShowHiddenColumns = note, OmittedColumns = new[] { "c13", "c14" } };
+            table.Column(new TableColumn("Name"));
+            table.Values("web-01");
+            Assert.Equal(note, MarkdownExporter.ToMarkdown(table).Contains("+2 columns (c13, c14)"));
+        }
+
         [Fact]
         public void GroupedMarkdownUsesHeadingsAndBoldSubtotalsAndFinalTotal() {
             Table table = new Table { Title = "Report", ShowTotals = true, ShowSubtotals = true };

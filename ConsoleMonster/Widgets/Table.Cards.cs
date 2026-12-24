@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using ConsoleMonster.Canvas;
 using ConsoleMonster.Presenters;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Text;
@@ -39,9 +40,14 @@ namespace ConsoleMonster.Widgets {
 
         // A record or card shows every column; fields the caller left out before that are still named.
         private void NoteOmitted(RecordView view, PresenterContext presenter) {
-            if (OmittedColumns.Count == 0 || !ShowHiddenColumns) { return; }
-            Localization.WidgetLabels labels = presenter.Render.Labels;
-            view.OmittedNote = Localization.WidgetLabels.Format(OmittedColumns.Count == 1 ? labels.OneHiddenColumn : labels.ManyHiddenColumns,
+            view.OmittedNote = OmittedNote(presenter.Render);
+        }
+
+        // Null when nothing was left out, or the caller does not want to be told.
+        internal string? OmittedNote(RenderContext context) {
+            if (OmittedColumns.Count == 0 || !ShowHiddenColumns) { return null; }
+            Localization.WidgetLabels labels = context.Labels;
+            return Localization.WidgetLabels.Format(OmittedColumns.Count == 1 ? labels.OneHiddenColumn : labels.ManyHiddenColumns,
                 OmittedColumns.Count.ToString(CultureInfo.InvariantCulture), string.Join(", ", OmittedColumns));
         }
 

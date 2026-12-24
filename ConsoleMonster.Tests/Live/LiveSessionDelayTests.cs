@@ -52,6 +52,27 @@ namespace ConsoleMonster.Tests.Live {
             } finally { Environment.SetEnvironmentVariable("CONSOLEMONSTER_SNAPSHOT", previous); }
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CheckpointsKeepRecordingWhenOneWidgetThrows(bool viewport) {
+            var target = new RecordingTarget(TerminalProfile.Fixed(70, 6).WithMode(OutputMode.Interactive)) { SkipDelays = true, CaptureViewport = viewport };
+            var broken = new FakeTarget { Rendering = context => throw new InvalidOperationException("broken") };
+            using (var session = new LiveSession(new Rows(TextBlock.Plain("still here"), broken), Options(target))) {
+                session.Start();
+                session.Delay(TimeSpan.Zero);
+                session.Delay(TimeSpan.Zero);
+                Assert.Null(session.Failure);
+                Assert.Equal("broken", session.LastError?.Message);
+                Assert.Equal(2, session.RenderErrors);
+            }
+            Assert.True(target.Screens.Frames.Count > 0);
+            Assert.All(target.Screens.Frames, frame => {
+                Assert.Contains("still here", frame.ToPlainText());
+                Assert.Contains("render error", frame.ToPlainText());
+            });
+        }
+
         [Fact]
         public void NormalWaitIsInterruptedBySessionCancellation() {
             string? previous = Environment.GetEnvironmentVariable("CONSOLEMONSTER_SNAPSHOT");
