@@ -11,6 +11,19 @@ import sys
 import termios
 import time
 
+
+def wait_for_exit(pid, master):
+    """Keep reading while the child exits: Darwin holds an exiting session leader until its terminal output is read."""
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        if select.select([master], [], [], .01)[0]:
+            os.read(master, 4096)
+        done, status = os.waitpid(pid, os.WNOHANG)
+        if done:
+            return status
+    raise AssertionError("child did not exit")
+
+
 host, runtime, root = sys.argv[1:]
 for scenario in ("check-only", "complete", "incomplete", "timeout", "late", "light-timeout"):
     receipt = Path(root) / scenario
@@ -74,9 +87,9 @@ for scenario in ("check-only", "complete", "incomplete", "timeout", "late", "lig
                     assert b"\x1b]" not in data, ("theme checking/reporting initiated OSC queries", bytes(data))
                     assert value == "unknown|Statuses apart for colour-blind users: unknown, the terminal did not report its colours", value
                     receipt.with_suffix(".ack").write_text("yes")
-                    _, status = os.waitpid(pid, 0)
-                    assert os.waitstatus_to_exitcode(status) == 0
+                    status = wait_for_exit(pid, master)
                     done = True
+                    assert os.waitstatus_to_exitcode(status) == 0
                     break
                 assert value.endswith("|abc"), (scenario, value)
                 assert data.count(b"\x1b]4;0;?\x07") == 1
@@ -98,15 +111,16 @@ for scenario in ("check-only", "complete", "incomplete", "timeout", "late", "lig
                         assert document["BaseScheme"]["Scheme"]["Background"] == "#ffffff"
                 assert query_at is not None and time.monotonic() - query_at < 3, "exchange did not time out"
                 receipt.with_suffix(".ack").write_text("yes")
-                _, status = os.waitpid(pid, 0)
-                assert os.waitstatus_to_exitcode(status) == 0
+                status = wait_for_exit(pid, master)
                 done = True
+                assert os.waitstatus_to_exitcode(status) == 0
                 break
         assert done, (scenario, "deadline", bytes(data))
     finally:
+        # Closing the terminal first lets a killed child finish on Darwin.
+        os.close(master)
+        os.close(slave)
         if not done:
             os.kill(pid, signal.SIGKILL)
             os.waitpid(pid, 0)
-        os.close(master)
-        os.close(slave)
 print("OSC_PALETTE_OK")

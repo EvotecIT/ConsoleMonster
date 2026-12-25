@@ -10,6 +10,19 @@ import sys
 import termios
 import time
 
+
+def wait_for_exit(pid, master):
+    """Keep reading while the child exits: Darwin holds an exiting session leader until its terminal output is read."""
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        if select.select([master], [], [], .01)[0]:
+            os.read(master, 4096)
+        done, status = os.waitpid(pid, os.WNOHANG)
+        if done:
+            return status
+    raise AssertionError("child did not exit")
+
+
 host, runtime, root = sys.argv[1:]
 for scenario in ("light", "dark", "timeout", "partial", "abandoned", "malformed", "host"):
     receipt = Path(root) / scenario
@@ -68,15 +81,16 @@ for scenario in ("light", "dark", "timeout", "partial", "abandoned", "malformed"
                 assert data.count(b"\x1b]11;?\x07") == (0 if scenario == "host" else 1), (scenario, "query crossed the input ownership boundary")
                 assert actual == expected, (scenario, actual, expected, bytes(data))
                 receipt.with_suffix(".ack").write_text("yes")
-                _, status = os.waitpid(pid, 0)
-                assert os.waitstatus_to_exitcode(status) == 0
+                status = wait_for_exit(pid, master)
                 done = True
+                assert os.waitstatus_to_exitcode(status) == 0
                 break
         assert done, (scenario, "deadline", bytes(data))
     finally:
+        # Closing the terminal first lets a killed child finish on Darwin.
+        os.close(master)
+        os.close(slave)
         if not done:
             os.kill(pid, signal.SIGKILL)
             os.waitpid(pid, 0)
-        os.close(master)
-        os.close(slave)
 print("OSC_STARTUP_OK")
