@@ -3,12 +3,13 @@ title: Coming from another tool
 description: Find familiar APIs, compare runnable examples, and check the behaviour that changes when moving to ConsoleMonster.
 slug: coming-from
 order: 1
+search_terms: [alternative, comparison, compare, migrate, terminal.gui, textual, rich, curses]
 group: from
 toc: false
 card: migration-report-100
 ---
 
-Choose the tool you use today. Each guide maps familiar commands to ConsoleMonster, shows equivalent operations on sample admin data, and calls out features that need a different approach. You can move one output or interaction at a time; none of these guides requires changing your data collection code.
+Choose the tool you use today. Each guide maps familiar commands to ConsoleMonster, shows equivalent operations on sample admin data, and calls out features that need a different approach. You can move one output or interaction at a time; none of these guides requires changing your data collection code. Still deciding? The home page [compares ConsoleMonster with Spectre.Console and Terminal.Gui](/#compare).
 
 <div class="cm-migration-map" tabindex="0" role="region" aria-label="Scrollable comparison table">
 

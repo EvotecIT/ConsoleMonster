@@ -3,6 +3,7 @@ title: Forms and dialogs
 description: "Collect several answers with forms and wizards, pick dates, and add toggles, buttons and dialogs; the same forms run unattended from their defaults."
 slug: forms-and-dialogs
 order: 42
+search_terms: [read-host, prompt for input, wizard, dropdown, popup, message box]
 group: apps
 card: migration-form
 apis: [New-ConsoleForm, New-ConsoleField, Read-ConsoleForm, Set-ConsoleFormValue, Read-ConsoleDate, New-ConsoleDialog, Form, AppDialogs]
@@ -111,6 +112,17 @@ if ($last) {
 ```
 
 In C#, `form.Apply(values)` does the same with a dictionary or a `FormValues`.
+
+## One question at a time
+
+A script that needs a single answer can ask for it without a form. `Read-ConsoleNumber` accepts only a number in the range you give, and `Read-ConsolePath` completes paths as you type and can insist that the file or folder exists:
+
+```powershell
+$port = Read-ConsoleNumber 'Port' -Integer -Minimum 1 -Maximum 65535 -Default 443
+$file = Read-ConsolePath 'Import file' -Kind File -MustExist -Extension .csv
+```
+
+Escape stops the script, so the lines after a question never run without its answer.
 
 ## Dates
 

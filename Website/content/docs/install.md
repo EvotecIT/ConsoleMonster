@@ -3,6 +3,7 @@ title: Install
 description: Add the ConsoleMonster package to a .NET project or install the PowerShell module, then print a first table.
 slug: install
 order: 1
+search_terms: [net8, net9, net10, .net 8, framework versions, requirements, update, uninstall, remove]
 group: start
 card: formatting
 chips: [NuGet, PowerShell Gallery]
@@ -27,6 +28,13 @@ Then look around. `Show-ConsoleDemo` lists the gallery's demos, grouped by what 
 Show-ConsoleDemo
 Enable-ConsoleFormatting
 Get-ChildItem
+```
+
+To update the module later, or to remove it:
+
+```powershell
+Update-Module ConsoleMonster
+Uninstall-Module ConsoleMonster -AllVersions
 ```
 
 The module runs on {{< cm-fact key="powershell.text" >}}. Coming from the 0.0.x module: its `New-SpectreImage`, `New-SpectreRule` and `New-Terminal*` functions are gone, and 0.0.4 stays on the PowerShell Gallery if a script still needs them.

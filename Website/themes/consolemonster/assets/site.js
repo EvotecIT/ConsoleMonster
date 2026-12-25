@@ -515,25 +515,47 @@
     group.hidden = false;
   });
 
+  // A table of three or more columns, or one wider than its place, becomes one block per row on a phone (base.css), where each value needs its column's
+  // name. The roles keep it a table for screen readers once its parts are no longer laid out as one.
+  document.querySelectorAll('.cm-prose table, .cm-table, .cm-migration-map table, .cm-api-map table').forEach(function (table) {
+    var names = Array.prototype.map.call(table.querySelectorAll('thead tr:last-child > *'), function (cell) { return cell.textContent.trim(); });
+    if (table.querySelector('[colspan], [rowspan]') || names.length < 2) return;
+    if (names.length < 3 && table.scrollWidth <= table.parentElement.clientWidth) return;
+    table.classList.add('cm-stack');
+    table.setAttribute('role', 'table');
+    table.querySelectorAll('thead, tbody').forEach(function (part) { part.setAttribute('role', 'rowgroup'); });
+    table.querySelectorAll('thead th').forEach(function (cell) { cell.setAttribute('role', 'columnheader'); });
+    table.querySelectorAll('tr').forEach(function (row) { row.setAttribute('role', 'row'); });
+    table.querySelectorAll('tbody tr').forEach(function (row) {
+      Array.prototype.forEach.call(row.children, function (cell, index) {
+        cell.setAttribute('role', cell.tagName === 'TH' ? 'rowheader' : 'cell');
+        if (index && names[index]) cell.setAttribute('data-label', names[index]);
+      });
+    });
+  });
+
   // Search: one form in a dialog on every page and on /search/ itself. It reads the lists the site build writes (pages and
   // guides, cmdlets, .NET types) when the reader first opens it, so a page that is never searched downloads none of them.
   var searchLists = [
-    { title: 'Pages', url: '/search/index.json', limit: 8, map: function (e) { return { title: e.title, text: e.description || e.snippet || '', url: e.url, body: e.searchText || '' }; } },
+    { title: 'Pages', url: '/search/index.json', limit: 8, map: function (e) { return { title: e.title, text: e.description || e.snippet || '', url: e.url, body: e.searchText || '' }; }, more: '/search/words.json' },
     { title: 'PowerShell commands', url: '/powershell/commands/search.json', limit: 6, map: function (e) { return { title: e.displayName || e.title, text: e.summary || '', url: '/powershell/commands/' + e.slug + '/', body: '' }; } },
     { title: '.NET types', url: '/api/search.json', limit: 6, map: function (e) { return { title: e.displayName || e.title, text: e.summary || '', url: '/api/' + e.slug + '/', body: e.namespace || '' }; } }
   ];
   function plain(text) { return String(text).replace(/\[\[cref:[A-Z]:([^\]]+)\]\]/g, function (_, name) { return name.split('.').pop(); }); }
   function searchList(list) {
     if (!list.items) {
-      list.items = fetch(list.url).then(function (r) {
-        if (!r.ok) throw new Error(String(r.status));
-        return r.json();
-      }).then(function (data) {
+      var json = function (url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); }); };
+      // Each page's headings and the words of its text; without them the search still finds titles and summaries.
+      var more = list.more ? json(list.more).catch(function () { return {}; }) : Promise.resolve({});
+      list.items = Promise.all([json(list.url), more]).then(function (loaded) {
+        var data = loaded[0];
         return (Array.isArray(data) ? data : data.items || []).filter(function (e) { return e.title && (e.url || e.slug); }).map(function (e) {
           var entry = list.map(e);
           entry.text = plain(entry.text);
-          entry.find = entry.title.toLowerCase();
-          entry.rest = (entry.text + ' ' + entry.body).toLowerCase();
+          var words = loaded[1][entry.url] || {};
+          entry.find = fold(entry.title);
+          entry.headings = fold(words.headings || '');
+          entry.rest = fold(entry.text + ' ' + entry.body + ' ' + (words.text || ''));
           return entry;
         });
       });
@@ -542,17 +564,30 @@
     }
     return list.items;
   }
-  // Every word must appear; a word in the title counts most, and more at its start or when it is the whole title.
-  function searchScore(entry, words, query) {
+  // One spelling for British and American readers, on both sides of the comparison.
+  function fold(text) { return text.toLowerCase().replace(/(col|behavi|fav)our/g, '$1or').replace(/\bgrey/g, 'gray').replace(/centre/g, 'center').replace(/catalogue/g, 'catalog'); }
+  var fillers = /^(a|an|and|the|of|to|in|on|for|with|is|do|i|how|or|from|vs|versus|my|can)$/;
+  function searchWords(query) {
+    var words = fold(query).split(/\s+/);
+    var telling = words.filter(function (word) { return !fillers.test(word); });
+    return telling.length ? telling : words;
+  }
+  // A word in the title counts most, and more at its start or when it is the whole title; then headings, then the text.
+  // Every word must appear, unless "some" asks for the pages that hold the most of them.
+  function searchScore(entry, words, query, some) {
     var score = entry.find === query ? 100 : 0;
+    var found = 0;
     for (var i = 0; i < words.length; i++) {
       var at = entry.find.indexOf(words[i]);
+      if (at >= 0) found++;
       if (at === 0) score += 30;
       else if (at > 0) score += /[^a-z0-9]/.test(entry.find.charAt(at - 1)) ? 24 : 14;
-      else if (entry.rest.indexOf(words[i]) >= 0) score += 3;
-      else return 0;
+      else if (entry.headings.indexOf(words[i]) >= 0) { score += 8; found++; }
+      else if (entry.rest.indexOf(words[i]) >= 0) { score += 3; found++; }
+      else if (!some) return 0;
     }
-    return score - Math.min(entry.find.length, 60) / 60;
+    if (!found) return 0;
+    return score + (some ? found * 100 : 0) - Math.min(entry.find.length, 60) / 60;
   }
   function wireSearch(root, onQuery) {
     var input = root.querySelector('input');
@@ -570,15 +605,21 @@
       var mine = ++run;
       if (onQuery) onQuery(input.value.trim());
       if (query.length < 2) { results.textContent = ''; status.textContent = query ? 'Type at least two letters.' : ''; shownFor = query; return Promise.resolve(); }
-      var words = query.split(/\s+/);
+      var words = searchWords(query);
       status.textContent = 'Searching';
       return Promise.all(searchLists.map(function (list) {
         return searchList(list).then(function (items) {
-          return items.map(function (entry) { return { entry: entry, score: searchScore(entry, words, query) }; })
-            .filter(function (hit) { return hit.score > 0; }).sort(function (a, b) { return b.score - a.score; });
+          return function (some) {
+            return items.map(function (entry) { return { entry: entry, score: searchScore(entry, words, fold(query), some) }; })
+              .filter(function (hit) { return hit.score > 0; }).sort(function (a, b) { return b.score - a.score; });
+          };
         }, function () { return null; });
-      })).then(function (found) {
+      })).then(function (searches) {
         if (mine !== run) return;
+        var search = function (some) { return searches.map(function (list) { return list && list(some); }); };
+        var found = search(false);
+        var closest = words.length > 1 && !found.some(function (hits) { return hits && hits.length; });
+        if (closest) found = search(true);
         var total = 0;
         var shown = 0;
         results.textContent = '';
@@ -607,7 +648,7 @@
           results.append(group);
         });
         var failed = found.filter(function (hits) { return !hits; }).length;
-        status.textContent = (total > shown ? 'The best ' + shown + ' of ' + total + ' results' : total ? total + (total === 1 ? ' result' : ' results') : 'Nothing matches "' + input.value.trim() + '". Try fewer or shorter words.')
+        status.textContent = (closest && total ? 'Nothing has all of these words. The closest ' + (shown === 1 ? 'result' : shown + ' results') : total > shown ? 'The best ' + shown + ' of ' + total + ' results' : total ? total + (total === 1 ? ' result' : ' results') : 'Nothing matches "' + input.value.trim() + '". Try fewer or shorter words.')
           + (failed ? ' Part of the search could not load. Type again to retry.' : '');
       });
     }

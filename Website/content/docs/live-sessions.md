@@ -26,6 +26,8 @@ The [live dashboards page](/live/) shows larger programs built the same way, rec
 
 `LiveMode.Inline` (`Invoke-ConsoleDashboard -Inline`) draws an area as tall as its content below the cursor; output scrolls above it and the final state stays in the scrollback, or nothing with `-PrintFinalState:$false`. `Write-Progress` in a dashboard script shows as nested activities, and `Use-ConsoleProgress` renders an existing script's `Write-Progress` inline without changing it.
 
+`New-ConsoleActivityList` (`ActivityList` in C#) places the same kind of list inside a dashboard: one row for each activity in progress, with a spinner or a bar and the time it has taken. Finished activities disappear, and an empty list takes no space.
+
 ## Progress columns
 
 `Lanes` and `ProgressBar` take a column model. Without `Columns` they keep the classic layout: label, bar, percentage, pass, fail and warning counts, and the detail.
