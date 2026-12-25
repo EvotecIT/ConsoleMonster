@@ -72,7 +72,10 @@ namespace ConsoleMonster.Data {
         /// <summary>Optional shared budget used for identity reads and inspection.</summary>
         internal Values.ShapeBudget? Budget { get; set; }
 
-        /// <summary>Whether text that looks like a secret is masked, by its member's name or its shape. A list's items follow the list's name.</summary>
+        /// <summary>
+        /// Whether text that looks like a secret is masked, by its member's name or its shape. A list's items follow the
+        /// list's name. An explorer shows a masked node's text once it is revealed.
+        /// </summary>
         internal bool MaskSecrets { get; set; }
 
         /// <summary>How long one inspection may spend reading values (default 2 seconds; zero or less for no limit).</summary>

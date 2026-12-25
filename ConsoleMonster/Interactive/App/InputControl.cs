@@ -53,6 +53,9 @@ namespace ConsoleMonster.Interactive {
         /// <summary>The frame around a chrome control; <see cref="Glyphs.BoxStyle.None"/> draws the content alone so a surrounding panel can frame it.</summary>
         private protected Glyphs.BoxStyle FrameBorder { get; set; } = Glyphs.BoxStyle.Rounded;
 
+        /// <summary>Whether a frameless control shows the focus marker; not needed next to a heading that shows it.</summary>
+        internal bool MarksFocus { get; set; } = true;
+
         private bool Chrome => _chrome && FrameBorder != Glyphs.BoxStyle.None;
 
         /// <summary>Whether this control owns keyboard focus.</summary>
@@ -228,7 +231,8 @@ namespace ConsoleMonster.Interactive {
                         Region content = region.Sub(gutter, 0, region.Width - gutter, region.Height);
                         _contentBounds = content.Bounds;
                         RenderContent(content, context);
-                        if (_focused && _enabled) region.Write(0, 0, InteractiveGlyphs.For(context).Pointer, context.Style(ThemeToken.Focus));
+                        if (_focused && _enabled && MarksFocus) region.Write(0, 0, InteractiveGlyphs.For(context).Pointer, context.Style(ThemeToken.Focus));
+                        if (_enabled) { DrawCaret(region.Buffer, context); }
                     } else RenderContent(region, context);
                     return;
                 }
@@ -253,12 +257,15 @@ namespace ConsoleMonster.Interactive {
                             region.Buffer.SetStyle(px, py, cell.Style.WithColor(context.Style(ThemeToken.Muted).Color).With(TextDecoration.Dim));
                         }
                     }
-                } else if (_focused && CurrentCaret is Caret caret && caret.X >= _contentBounds.X && caret.X < _contentBounds.Right && caret.Y >= _contentBounds.Y && caret.Y < _contentBounds.Bottom) {
-                    Cell cell = region.Buffer[caret.X, caret.Y];
-                    if (context.HasColor) { region.Buffer.SetStyle(caret.X, caret.Y, cell.Style.With(TextDecoration.Reverse)); }
-                    else { DrawPlainCaret(region.Buffer, caret, cell.Style); }
-                }
+                } else { DrawCaret(region.Buffer, context); }
             }
+        }
+
+        private void DrawCaret(CellBuffer buffer, RenderContext context) {
+            if (!_focused || !(CurrentCaret is Caret caret) || caret.X < _contentBounds.X || caret.X >= _contentBounds.Right || caret.Y < _contentBounds.Y || caret.Y >= _contentBounds.Bottom) { return; }
+            Cell cell = buffer[caret.X, caret.Y];
+            if (context.HasColor) { buffer.SetStyle(caret.X, caret.Y, cell.Style.With(TextDecoration.Reverse)); }
+            else { DrawPlainCaret(buffer, caret, cell.Style); }
         }
 
         private void Notify(object? before, object? after) {

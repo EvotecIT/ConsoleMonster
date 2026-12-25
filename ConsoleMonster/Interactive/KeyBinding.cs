@@ -70,7 +70,7 @@ namespace ConsoleMonster.Interactive {
         public IReadOnlyList<KeyChord> Chords => _chords;
 
         /// <summary>What the keys do.</summary>
-        public string Label { get; }
+        public string Label { get; internal set; }
 
         /// <summary>The action.</summary>
         public Action Action { get; }

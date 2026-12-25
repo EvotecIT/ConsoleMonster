@@ -36,6 +36,9 @@ namespace ConsoleMonster.Interactive {
         /// <summary>The mask character for secrets, or null to show the text. An empty string hides the text entirely.</summary>
         public string? Mask { get; set; }
 
+        /// <summary>The frame around the input; None draws the text alone on one row.</summary>
+        internal Glyphs.BoxStyle Border { get => Read(() => FrameBorder); set => Change(() => FrameBorder = value); }
+
         /// <summary>The theme token for entered text.</summary>
         public ThemeToken Role { get; set; } = ThemeToken.Text;
 
