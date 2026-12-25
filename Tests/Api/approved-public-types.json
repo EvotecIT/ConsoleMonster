@@ -79,6 +79,7 @@
     "ConsoleMonster.Demos.DemoStepKind",
     "ConsoleMonster.Demos.DemoTypingClock",
     "ConsoleMonster.Demos.SemanticPromptDetector",
+    "ConsoleMonster.Dumping.DumpExtensions",
     "ConsoleMonster.Export.CodeFrameSource",
     "ConsoleMonster.Export.ConsoleExporter",
     "ConsoleMonster.Export.ExportFrameSize",

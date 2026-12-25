@@ -435,6 +435,10 @@ jobs:
         run: |
           ./Artefacts/AotSmoke/AotSmoke
           LANG=C ./Artefacts/AotSmoke/AotSmoke
+      - name: Run the file-based example apps (dotnet run and published)
+        shell: pwsh
+        run: ./.github/scripts/Test-FileApps.ps1
+        timeout-minutes: 15
       - name: Publish cmon (trim and AOT warnings are errors)
         run: dotnet publish ConsoleMonster.Cmon/ConsoleMonster.Cmon.csproj --configuration Release --runtime linux-x64 --output Artefacts/Cmon
       - name: Run cmon in bash

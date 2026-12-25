@@ -90,7 +90,7 @@ namespace ConsoleMonster.Views {
                 case ConsoleViewKind.Empty:
                     return TextBlock.FromMarkup(string.Empty);
                 case ConsoleViewKind.Text:
-                    return Values.Placeholders.Block(Markup.Escape(string.Join("\n", items.Select(item => Values.ValueShaper.ShapedText(item, new Values.ShapeOptions())))));
+                    return Values.Placeholders.Block(Markup.Escape(string.Join("\n", items.Select(item => TextOf(item, options)))));
                 case ConsoleViewKind.Code: case ConsoleViewKind.Json:
                     return BuildCode(items, options);
                 case ConsoleViewKind.List:
@@ -152,6 +152,9 @@ namespace ConsoleMonster.Views {
             if (present.Count == 1) {
                 return childProperty != null ? ConsoleViewKind.Tree : ConsoleViewKind.Inspector;
             }
+            if (present.All(item => HasNoFields(item, options))) {
+                return ConsoleViewKind.Text;
+            }
             string type = TypeName(present[0], options);
             if (present.Any(item => !string.Equals(TypeName(item, options), type, StringComparison.Ordinal))) {
                 return ConsoleViewKind.Inspector;
@@ -166,31 +169,14 @@ namespace ConsoleMonster.Views {
         public static Table BuildTable(IReadOnlyList<object?> items, ConsoleViewOptions? options = null) {
             options ??= new ConsoleViewOptions();
             List<object> present = items.Where(item => item != null).Select(item => item!).ToList();
-            List<string> columns = options.Property != null ? new List<string>(options.Property) : new List<string>();
-            Dictionary<string, Type?> types = new Dictionary<string, Type?>(StringComparer.OrdinalIgnoreCase);
-            foreach (object item in present) {
-                foreach (InspectMember member in Members(item, options)) {
-                    if (options.Property == null && !columns.Contains(member.Name, StringComparer.OrdinalIgnoreCase)) {
-                        columns.Add(member.Name);
-                    }
-                    if (!types.TryGetValue(member.Name, out Type? known) || known == null) {
-                        types[member.Name] = SafeRead(member)?.GetType();
-                    }
-                }
-            }
+            List<Record> records = present.Select(item => new Record(item, options)).ToList();
+            RecordColumns columns = new RecordColumns(records, options);
             Table table = new Table { Title = options.Title };
-            // A bare Length or Size is a byte count only on files and streams, so the items' type takes part in the choice.
-            Type? source = present.Count > 0 && present.All(item => CellPresenters.IsFileSource(item.GetType())) ? present[0].GetType() : null;
-            foreach (string column in columns) {
-                types.TryGetValue(column, out Type? type);
-                table.Column(new TableColumn(Markup.Escape(column)) { Presenter = CellPresenters.ForMember(column, type, source) });
+            foreach (TableColumn column in columns.Columns) {
+                table.Column(column);
             }
-            foreach (object item in present) {
-                Dictionary<string, object?> values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-                foreach (InspectMember member in Members(item, options)) {
-                    values[member.Name] = SafeRead(member);
-                }
-                table.Values(columns.Select(column => values.TryGetValue(column, out object? value) ? Plain(value) : null).ToArray());
+            foreach (Record record in records) {
+                table.Values(columns.Values(record));
             }
             return table;
         }
@@ -244,6 +230,12 @@ namespace ConsoleMonster.Views {
             return chart;
         }
 
+#if NET10_0_OR_GREATER
+        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage(
+            "Trimming", "IL2026",
+            Justification = "An object whose properties were trimmed is shown as its text (ToString), so nothing disappears; the other member sources do not reflect."
+        )]
+#endif
         private static IWidget BuildInspector(IReadOnlyList<object?> items, ConsoleViewOptions options) {
             InspectorOptions inspect = new InspectorOptions { MaxDepth = options.MaxDepth };
             foreach (IMemberSource source in options.Sources) {
@@ -252,9 +244,7 @@ namespace ConsoleMonster.Views {
             List<IWidget> views = new List<IWidget>();
             foreach (object? item in items) {
                 if (item != null) {
-#pragma warning disable IL2026
                     views.Add(new InspectorView(ObjectInspector.Inspect(item, inspect), options.Title));
-#pragma warning restore IL2026
                 }
             }
             return views.Count == 1 ? views[0] : new Rows(views.ToArray()) { Gap = 1 };
@@ -269,10 +259,14 @@ namespace ConsoleMonster.Views {
             }
             InspectMember? children = members.FirstOrDefault(member => string.Equals(member.Name, child, StringComparison.OrdinalIgnoreCase));
             if (children != null && SafeRead(children) is IEnumerable sequence && !(sequence is string)) {
-                foreach (object? grandchild in sequence) {
-                    if (grandchild != null) {
-                        AddNode(node, grandchild, child, options, depth + 1);
+                try {
+                    foreach (object? grandchild in sequence) {
+                        if (grandchild != null) {
+                            AddNode(node, grandchild, child, options, depth + 1);
+                        }
                     }
+                } catch (Exception ex) when (IsReadFailure(ex)) {
+                    node.Add(Markup.Escape(ex.Message));
                 }
             }
         }
@@ -299,7 +293,7 @@ namespace ConsoleMonster.Views {
         // an object with a field of its own beyond its label has none: a record (a release with its assets, a property
         // bag whose nested bags share its type name) shows its fields, and its collections as summaries.
         private static string? FindChildProperty(object item, ConsoleViewOptions options, bool containersOnly = false) {
-            if (IsScalar(item) || item is IEnumerable) {
+            if (IsScalar(item) || item is IEnumerable || ObjectInspector.TryDescribePending(item, out _)) {
                 return null;
             }
             string type = TypeName(item, options);
@@ -309,13 +303,17 @@ namespace ConsoleMonster.Views {
             Values.ShapeBudget budget = new Values.ShapeBudget(TimeSpan.FromSeconds(2), int.MaxValue);
             foreach (InspectMember member in Members(item, options)) {
                 object? value = budget.Guard(member.Name, () => SafeRead(member));
-                if (found == null && IsChildren(value, type, options)) {
-                    found = member.Name;
-                    if (!containersOnly) {
-                        return found;
+                try {
+                    if (found == null && IsChildren(value, type, options)) {
+                        found = member.Name;
+                        if (!containersOnly) {
+                            return found;
+                        }
+                    } else if (containersOnly && !IsEmpty(value) && !LabelMembers.Contains(member.Name, StringComparer.OrdinalIgnoreCase)) {
+                        return null;
                     }
-                } else if (containersOnly && !IsEmpty(value) && !LabelMembers.Contains(member.Name, StringComparer.OrdinalIgnoreCase)) {
-                    return null;
+                } catch (Exception ex) when (IsReadFailure(ex)) {
+                    // A lazy sequence that fails on its first item says nothing about the view; the view reports it.
                 }
             }
             return found;
@@ -345,6 +343,91 @@ namespace ConsoleMonster.Views {
             return false;
         }
 
+        /// <summary>An item as text: shaped like a table cell, or the object's own text when it has no fields to shape.</summary>
+        internal static string TextOf(object? item, ConsoleViewOptions options) => PreparedTextOf(Values.ValueShaper.Prepare(item), options);
+
+        internal static string PreparedTextOf(object? item, ConsoleViewOptions options) => item != null && HasNoFields(item, options)
+            ? Convert.ToString(item, CultureInfo.CurrentCulture) ?? string.Empty : Values.ValueShaper.PreparedText(item, new Values.ShapeOptions());
+
+        // An object nothing can be read from: no public properties, or a trimmed app that dropped them. Its text says more
+        // than a table without columns. Empty dictionaries and collections keep their own views.
+        private static bool HasNoFields(object item, ConsoleViewOptions options) =>
+            !IsScalar(item) && !options.Sources.Any(source => source.CanRead(item)) && !Values.ValueShaper.IsStructural(item)
+            && !Values.ValueShaper.TryGetItems(item, out _) && !Members(item, options).Any();
+
+        /// <summary>One record's members as they were when it was read; later changes to the object do not show.</summary>
+        internal sealed class Record {
+            private readonly Dictionary<string, object?> _values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+            private readonly Dictionary<string, object> _unread = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+
+            /// <summary>Reads the record. With <paramref name="keepLazy"/>, lazy sequences among its members are read only
+            /// when a cell asks for them: another view may be chosen, and some can be read only once.</summary>
+            internal Record(object item, ConsoleViewOptions options, bool keepLazy = false) {
+                ItemType = item.GetType();
+                // The result of a task that still runs, or a lazy value nobody made yet, would block or be forced: its state shows instead.
+                bool pending = ObjectInspector.TryDescribePending(item, out string? state);
+                foreach (InspectMember member in Members(item, options)) {
+                    // Reading a member runs its code, so members nobody asked for stay alone.
+                    if (options.Property != null && !options.Property.Contains(member.Name, StringComparer.OrdinalIgnoreCase)) { continue; }
+                    object? value = pending && (member.Name == "Result" || member.Name == "Value") ? state : SafeRead(member);
+                    Fields.Add(new KeyValuePair<string, Type?>(member.Name, value?.GetType()));
+                    if (keepLazy && value is IEnumerable && !IsScalar(value) && !(value is Text.RichText) && ObjectInspector.TryCount(value) == null) {
+                        _unread[member.Name] = value;
+                    } else {
+                        _values[member.Name] = SafePlain(value);
+                    }
+                }
+            }
+
+            internal Type ItemType { get; }
+
+            internal List<KeyValuePair<string, Type?>> Fields { get; } = new List<KeyValuePair<string, Type?>>();
+
+            internal bool TryGetValue(string name, out object? value) {
+                if (_unread.TryGetValue(name, out object? sequence)) {
+                    _unread.Remove(name);
+                    _values[name] = SafePlain(sequence);
+                }
+                return _values.TryGetValue(name, out value);
+            }
+        }
+
+        /// <summary>
+        /// The columns some records share and how one record becomes a row: the union of the sampled records' members, with
+        /// presenters chosen by member name and type. Tables built at once and tables that grow use the same projection.
+        /// </summary>
+        internal sealed class RecordColumns {
+            private readonly List<string> _names;
+
+            internal RecordColumns(IReadOnlyList<Record> sample, ConsoleViewOptions options) {
+                _names = options.Property != null ? new List<string>(options.Property) : new List<string>();
+                Dictionary<string, Type?> types = new Dictionary<string, Type?>(StringComparer.OrdinalIgnoreCase);
+                foreach (Record record in sample) {
+                    foreach (KeyValuePair<string, Type?> field in record.Fields) {
+                        if (options.Property == null && !_names.Contains(field.Key, StringComparer.OrdinalIgnoreCase)) {
+                            _names.Add(field.Key);
+                        }
+                        if (!types.TryGetValue(field.Key, out Type? known) || known == null) {
+                            types[field.Key] = field.Value;
+                        }
+                    }
+                }
+                // A bare Length or Size is a byte count only on files and streams, so the items' type takes part in the choice.
+                Type? source = sample.Count > 0 && sample.All(record => CellPresenters.IsFileSource(record.ItemType)) ? sample[0].ItemType : null;
+                foreach (string name in _names) {
+                    types.TryGetValue(name, out Type? type);
+                    Columns.Add(new TableColumn(Markup.Escape(name)) { Presenter = CellPresenters.ForMember(name, type, source) });
+                }
+            }
+
+            internal List<TableColumn> Columns { get; } = new List<TableColumn>();
+
+            /// <summary>Whether the record has any of the columns, with or without a value.</summary>
+            internal bool Matches(Record record) => _names.Any(name => record.TryGetValue(name, out _));
+
+            internal object?[] Values(Record? record) => _names.Select(name => record != null && record.TryGetValue(name, out object? value) ? value : null).ToArray();
+        }
+
         private static IEnumerable<InspectMember> Members(object item, ConsoleViewOptions options) {
             foreach (IMemberSource source in options.Sources) {
                 if (source.CanRead(item)) {
@@ -368,6 +451,18 @@ namespace ConsoleMonster.Views {
             try {
                 return member.Value;
             } catch (Exception ex) when (!(ex is OutOfMemoryException)) {
+                return null;
+            }
+        }
+
+        // What a lazy sequence threw while it was read; cancellation still stops the view.
+        private static bool IsReadFailure(Exception ex) => !(ex is OutOfMemoryException) && !ObjectInspector.IsCancellation(ex);
+
+        // A lazy sequence runs its code while it is read: when that fails the cell stays empty, as for a member that cannot be read.
+        private static object? SafePlain(object? value) {
+            try {
+                return Plain(value);
+            } catch (Exception ex) when (IsReadFailure(ex)) {
                 return null;
             }
         }

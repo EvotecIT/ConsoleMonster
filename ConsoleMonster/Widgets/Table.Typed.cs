@@ -10,6 +10,9 @@ namespace ConsoleMonster.Widgets {
     public partial class Table {
         // The columns as added, without preparing (Table<T> reads them while it prepares).
         private protected IReadOnlyList<TableColumn> ColumnDefinitions => _columns;
+
+        // After a hot reload; a table of plain rows has nothing to read again.
+        internal virtual void OnHotReload() { }
     }
 
     /// <summary>
@@ -87,6 +90,11 @@ namespace ConsoleMonster.Widgets {
         public Table<T> Refresh() {
             _dirty = true;
             return this;
+        }
+
+        // Only items held in a collection: reading a lazy sequence again could repeat its work or come back empty.
+        internal override void OnHotReload() {
+            if (_items is ICollection<T> || _items is IReadOnlyCollection<T>) { _dirty = true; }
         }
 
         private protected override void Prepare() {

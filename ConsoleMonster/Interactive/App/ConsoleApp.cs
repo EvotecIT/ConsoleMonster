@@ -85,9 +85,11 @@ namespace ConsoleMonster.Interactive {
                     session.Start();
                     using IDisposable? handoff = settings.TerminalHandoff?.Attach(lease.Source, session, profile, cancellationToken);
                     bool eventsProcessed = false;
+                    HotReload.Watcher hotReload = new HotReload.Watcher();
                     try {
                         AppEventLoop.Run(lease.Source, () => values.ExitRequested || !session.IsRunning, () => {
                             using IDisposable frameUpdate = session.UpdateFrame();
+                            if (hotReload.Take()) { app.Rebuild(); }
                             app.Refresh(session, processEvents: !eventsProcessed);
                             eventsProcessed = false;
                         }, input => {

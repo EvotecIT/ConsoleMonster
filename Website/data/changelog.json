@@ -24,6 +24,25 @@
           "title": "What's new",
           "items": [
             {
+              "lead": "<strong><a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/CSharp-Quick-Start.md#show-any-value-with-dump\">Dump</a></strong>: <code>value.Dump(&quot;Title&quot;)</code> shows any C# value as a table, inspector, error view or plain text and returns the same value, so it fits inside a LINQ chain.",
+              "more": [
+                "It appears after <code>using ConsoleMonster.Dumping;</code>. On .NET 10, <code>Dump</code> on an <code>IAsyncEnumerable&lt;T&gt;</code> is a table that grows while items arrive."
+              ],
+              "text": "Dump: value.Dump(\"Title\") shows any C# value as a table, inspector, error view or plain text and returns the same value, so it fits inside a LINQ chain. It appears after using ConsoleMonster.Dumping;. On .NET 10, Dump on an IAsyncEnumerable<T> is a table that grows while items arrive."
+            },
+            {
+              "lead": "<strong><a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/CSharp-Quick-Start.md#single-file-apps\">Single-file apps</a></strong>: <code>dotnet run app.cs</code> with <code>#:package ConsoleMonster</code> works, also when published as a native executable.",
+              "more": [
+                "<code>ConsoleMonster.Examples.FileBased</code> has three examples."
+              ],
+              "text": "Single-file apps: dotnet run app.cs with #:package ConsoleMonster works, also when published as a native executable. ConsoleMonster.Examples.FileBased has three examples."
+            },
+            {
+              "lead": "<strong><a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/CSharp-Quick-Start.md#hot-reload\">Hot reload</a></strong>: under <code>dotnet watch</code>, live sessions, full-screen apps and prompts redraw after a code edit and keep their state.",
+              "more": [],
+              "text": "Hot reload: under dotnet watch, live sessions, full-screen apps and prompts redraw after a code edit and keep their state."
+            },
+            {
               "lead": "<strong><a href=\"/docs/hosting/\">Metrics and traces in the hosting dashboard</a></strong>: <code>AddConsoleDashboard(dashboard =&gt; dashboard.ShowTelemetry = true)</code> shows a .NET host&#39;s own <code>Meter</code> and <code>ActivitySource</code> data live, with no exporter or collector.",
               "more": [
                 "Counters and gauges have trends, histograms show p50, p95 and p99, and recent activities are drawn as a waterfall with errors marked. Filter by meter, instrument and activity source. <code>Telemetry.PlainSummary</code> writes a plain summary at the end when there is no interactive terminal."
@@ -72,6 +91,13 @@
         {
           "title": "Fixed",
           "items": [
+            {
+              "lead": "The inspector and automatic views show an object without public properties as its text, where they used to leave the member out or print an empty table.",
+              "more": [
+                "In native and trimmed apps this includes nested objects whose properties were trimmed. Automatic views no longer add trim warnings when an app is published."
+              ],
+              "text": "The inspector and automatic views show an object without public properties as its text, where they used to leave the member out or print an empty table. In native and trimmed apps this includes nested objects whose properties were trimmed. Automatic views no longer add trim warnings when an app is published."
+            },
             {
               "lead": "A table of objects with more than 12 properties says which ones it left out: <code>+8 columns (c13, c14, …)</code>.",
               "more": [
