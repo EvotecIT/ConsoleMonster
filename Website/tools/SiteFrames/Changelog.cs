@@ -22,6 +22,7 @@ namespace SiteFrames {
             ["ConsoleMonster.Cmon/README.md"] = "/docs/cmon/",
             ["Docs/Read-Markdown.md"] = "/guides/read-markdown/",
             ["Docs/Shell-Prompt.md"] = "/docs/prompt/",
+            ["Docs/Script-Debugger.md"] = "/docs/debugger/",
             ["Docs/CSharp-Quick-Start.md"] = "/docs/csharp-quick-start/",
             ["Docs/Usage.md#command-line-tools"] = "/docs/commands/"
         };

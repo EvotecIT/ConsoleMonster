@@ -24,7 +24,7 @@
           "title": "What's new",
           "items": [
             {
-              "lead": "<strong><a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/Script-Debugger.md\">Script debugger</a></strong>: <code>Invoke-ConsoleDebugger ./deploy.ps1</code> debugs a PowerShell script on a full terminal screen, also over SSH and on Server Core.",
+              "lead": "<strong><a href=\"/docs/debugger/\">Script debugger</a></strong>: <code>Invoke-ConsoleDebugger ./deploy.ps1</code> debugs a PowerShell script on a full terminal screen, also over SSH and on Server Core.",
               "more": [
                 "It shows the source, variables, call stack, breakpoints and output, steps with the keys from Visual Studio Code or with single letters, and runs expressions where the script stopped.",
                 "Breakpoints can have conditions, it can stop where an error is thrown, and secrets in the variables pane stay masked until you reveal them. The source, the script&#39;s output and expression results are not masked."
@@ -125,6 +125,13 @@
         {
           "title": "Fixed",
           "items": [
+            {
+              "lead": "An app in a window that is too small names the key that closes it.",
+              "more": [
+                "It always said Esc, also where only Ctrl+C worked."
+              ],
+              "text": "An app in a window that is too small names the key that closes it. It always said Esc, also where only Ctrl+C worked."
+            },
             {
               "lead": "The inspector and automatic views show an object without public properties as its text, where they used to leave the member out or print an empty table.",
               "more": [
