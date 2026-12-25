@@ -9,6 +9,9 @@ using ConsoleMonster.Text;
 
 namespace ConsoleMonster.Prompts {
     internal static class PromptRenderer {
+        // A last folder longer than this is shortened too, before another segment is dropped for it.
+        private const int MinimumPathCells = 16;
+
         internal static StyledLine[] Build(PromptContext snapshot, PromptConfiguration configuration, PromptEngine? engine,
             RenderContext context, int width, bool transient = false, string? hint = null) =>
             Build(snapshot, configuration, engine, context, width, transient, hint, out _, out _, out _);
@@ -37,7 +40,8 @@ namespace ConsoleMonster.Prompts {
             int inputWidth = twoLine ? 0 : Math.Max(width / 2, markerCells + 1);
             int limit = width - inputWidth;
             while (right.Count > 0 && Width(left, style) + Width(right, style) + (left.Count == 0 ? 0 : 1) > limit) { Drop(right, false); }
-            while (left.Count > 1 && Width(left, style) + Width(right, style) > limit) { Drop(left, true); }
+            // A shorter path still says where you are; a dropped git segment says nothing.
+            while (left.Count > 1 && Width(left, style) + Width(right, style) > limit && !ShortenPath()) { Drop(left, true); }
             if (left.Count > 0 && Width(left, style) > limit) {
                 Part part = left[0];
                 int overhead = style == PromptStyle.Plain ? 0 : style == PromptStyle.Powerline ? 3 : 4;
@@ -80,6 +84,19 @@ namespace ConsoleMonster.Prompts {
                 spans.Add(input);
             }
             return new[] { new StyledLine(spans) };
+
+            // Fits the path into the room the other segments leave. False when that would cut into its last folder.
+            bool ShortenPath() {
+                int index = left.FindIndex(part => part.Name == "path");
+                if (index < 0) { return false; }
+                Part path = left[index];
+                int room = limit - Width(right, style) - (Width(left, style) - path.Cells);
+                int least = Math.Min(MinimumPathCells, Cells(DisplayPath.FileName(path.Text.TrimEnd('/', '\\')), context));
+                if (room < Math.Max(1, least)) { return false; }
+                string text = DisplayPath.Fit(path.Text, room, context.Profile.WidthProfile, context.Ellipsis);
+                left[index] = new Part(path.Name, text, path.Style, path.Priority, Cells(text, context), path.Ink);
+                return true;
+            }
 
             List<Part> Resolve(IEnumerable<string> names) {
                 var values = new List<Part>();

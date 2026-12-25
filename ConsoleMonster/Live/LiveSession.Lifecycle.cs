@@ -299,7 +299,16 @@ namespace ConsoleMonster.Live {
                     // User rendering can resolve a profile, write a late block or request Snapshot. Keep it outside the
                     // physical output lock; ownership and the closing queue remain in place until the final flush ends.
                     if (summary != null) {
-                        Attempt(() => summaryFrame = FrameComposer.RenderBlock(summary, _context.Profile.Width, _context.WithClock(FramesRendered, Elapsed).AsFinalFrame()), fatal: true);
+                        Attempt(() => {
+                            RenderContext context = _context.WithClock(FramesRendered, Elapsed).AsFinalFrame();
+                            // As in the live frames, one failing widget does not take the rest of the final state with it.
+                            WidgetFailures failures = new WidgetFailures();
+                            context.Failures = failures;
+                            summaryFrame = FrameComposer.RenderBlock(summary, context.Profile.Width, context);
+                            CountFailure(failures);
+                            // The printed result is incomplete, and nothing draws it again: that is failed output, not a skipped frame.
+                            if (failures.Last != null) { Fail(failures.Last); }
+                        }, fatal: true);
                     }
                 }
                 lock (_outputGate) {

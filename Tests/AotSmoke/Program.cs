@@ -10,6 +10,7 @@ using ConsoleMonster.Interactive;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using ConsoleMonster.Data;
+using ConsoleMonster.Dumping;
 using ConsoleMonster.Export;
 using ConsoleMonster.Widgets;
 
@@ -20,7 +21,20 @@ internal static class Program {
         public int Count { get; set; } = 42;
     }
 
+    // Nothing here reads these properties or preserves them; Dump's own annotations must keep them.
+    private sealed record Region(string Code);
+    // A class: its ToString is only the type name, so its values show nowhere unless its properties were kept.
+    private sealed class Host(string name, int load, Region region) {
+        public string Name { get; } = name;
+        public int Load { get; } = load;
+        public Region Region { get; } = region;
+    }
+
     private static int Main() {
+        Require(Dumped(() => new[] { new Host("dump-01", 91, new Region("eu-west")) }.Dump("Hosts")), "Hosts", "dump-01", "91", "eu-west");
+        Require(Dumped(() => new Host("dump-02", 34, new Region("us-east")).Dump()), "dump-02", "34", "us-east");
+        Require(Dumped(() => new { Checked = 3, State = "ready" }.Dump()), "2 members", "Checked", "ready");
+
         var table = Ui.Table(new[] { new Server() });
         table.Column(server => server.Name).Column(server => server.Count);
         Require(ConsoleExporter.ToText(table), "web-01", "42");
@@ -91,7 +105,7 @@ internal static class Program {
             Require(File.ReadAllText(path), "Build", "All checks passed");
         } finally { File.Delete(path); }
         RecordingSmoke.Run();
-        Console.WriteLine("Native AOT smoke passed: typed and inferred tables, inspection, validated live updates, queued cell capacity, fluent content, Show/Export endings, text/HTML/SVG and PNG/GIF/APNG exports, long recording, secret redaction and command-line parsing.");
+        Console.WriteLine("Native AOT smoke passed: dumped values, typed and inferred tables, inspection, validated live updates, queued cell capacity, fluent content, Show/Export endings, text/HTML/SVG and PNG/GIF/APNG exports, long recording, secret redaction and command-line parsing.");
         return 0;
     }
 
@@ -104,6 +118,12 @@ internal static class Program {
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Server))]
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "This fixture explicitly preserves all Server properties for reflective inspection.")]
     private static InspectNode InspectPreservedServer() => ObjectInspector.Inspect(new Server());
+
+    private static string Dumped(Action dump) {
+        var target = new RecordingTarget(TerminalProfile.Fixed(60, 24));
+        using (Terminal.Use(target)) { dump(); }
+        return target.Text;
+    }
 
     private static void Require(string output, params string[] values) {
         foreach (string value in values)

@@ -4,7 +4,7 @@ using ConsoleMonster.Styling;
 namespace ConsoleMonster.Text {
     // One segmentation of the whole line, independent of its style boundaries.
     internal sealed class StyledLineMap {
-        private readonly StyledLine _line;
+        private StyledLine _line;
         internal StyledLineMap(StyledLine line, TerminalWidthProfile? profile = null) {
             _line = line;
             Text = line.PlainText;
@@ -12,6 +12,9 @@ namespace ConsoleMonster.Text {
             foreach (TextCluster cluster in Clusters) Width += cluster.Width;
         }
         internal string Text { get; }
+
+        // Called before a line is cut: each piece keeps the whole address it was cut from.
+        internal void AttachLinks() => _line = Rendering.HyperlinkText.Attach(_line, Text);
         internal List<TextCluster> Clusters { get; }
         internal int Width { get; }
 

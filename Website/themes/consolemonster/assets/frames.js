@@ -376,6 +376,8 @@
   window.addEventListener('resize', function () { clearTimeout(hintTimer); hintTimer = setTimeout(hint, 150); });
   window.addEventListener('load', hint);
   document.addEventListener('cm:tab', hint);
+  // Frames in a closed fold (cm-frame fold="…") have no size until it opens.
+  document.addEventListener('toggle', function (event) { if (event.target.matches && event.target.matches('.cm-fold > details')) hint(); }, true);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(hint);
   hint();
 })();

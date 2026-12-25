@@ -1,11 +1,13 @@
 using System;
 using ConsoleMonster.Capabilities;
+using ConsoleMonster.Layout;
 using ConsoleMonster.Live;
 using ConsoleMonster.Output;
 using ConsoleMonster.Rendering;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Tests.Live;
 using ConsoleMonster.Text;
+using ConsoleMonster.Widgets;
 using Xunit;
 
 namespace ConsoleMonster.Tests.Rendering {
@@ -23,7 +25,30 @@ namespace ConsoleMonster.Tests.Rendering {
         public void Clean_EscapeSequencesAndControls_AreRemoved() {
             Assert.Equal("abcde    f", TextSanitizer.Clean(Hostile()));
             Assert.Equal("plain text", TextSanitizer.Clean("plain text"));
+            Assert.Equal("text", TextSanitizer.Clean(Esc + "(Btext"));
+            Assert.Equal("ab", TextSanitizer.Clean("a" + Esc + "(" + Esc + "]0;title\ab"));
+            Assert.Equal("ab", TextSanitizer.Clean("a" + Esc + "[3" + Esc + "]0;title\ab"));
             Assert.Equal("cut", TextSanitizer.Clean("cut" + Esc + "]0;never terminated"));
+        }
+
+        [Fact]
+        public void Widgets_AnsiText_ShowOnlyTheTextInItsOwnColours() {
+            string coloured = Esc + "[1;32mPASS" + Esc + "[0m " + Esc + "]8;;https://example.com" + Esc + "\\site" + Esc + "]8;;" + Esc + "\\";
+            Table table = new Table();
+            table.Column(new TableColumn("Result"));
+            table.Row(TableCell.FromValue(coloured));
+            BarChart bars = new BarChart();
+            bars.Add(Esc + "[31mred" + Esc + "[0m", 3);
+            foreach (IWidget widget in new IWidget[] { table, new Panel(TextBlock.Plain(coloured), "x"), bars }) {
+                string text = Terminal.RenderText(widget, TerminalProfile.Fixed(60, 20), Theme.Dark);
+                Assert.DoesNotContain("[", text);
+                Assert.DoesNotContain("]8;", text);
+                Assert.Contains(widget is BarChart ? "red" : "PASS site", text);
+            }
+            // The colour ends where the text ends it, also on a later line.
+            StyledText lines = StyledText.FromPlain(Esc + "[31mone\ntwo" + Esc + "[0m three");
+            Assert.Equal(new[] { new TextSpan("one", Style.Plain.WithColor(Color.FromAnsi16(1))) }, lines.Lines[0]);
+            Assert.Equal(new[] { new TextSpan("two", Style.Plain.WithColor(Color.FromAnsi16(1))), new TextSpan(" three") }, lines.Lines[1]);
         }
 
         [Theory]

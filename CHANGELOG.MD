@@ -7,6 +7,9 @@
 - [`Get-ConsoleLastOutput`](Docs/Everyday-Formatting.md#reopen-the-last-output) returns the objects the last command displayed, so you can sort, filter or browse them without running it again: `Get-ConsoleLastOutput | Show-ConsoleGrid`. `Enable-ConsoleFormatting` keeps the first 1000 objects until the next command displays something. `-LastOutputLimit` changes the limit and `-Exclude LastOutput` keeps nothing.
 - `Enable-ConsoleFormatting -LastOutputKey F9` binds a free PSReadLine key that opens the last output in the grid and returns to the line you were typing. A key that is already in use is left alone.
 - XML elements and documents typed at the prompt show their attributes, child elements and text instead of PowerShell's table of nodes.
+- **[Dump](Docs/CSharp-Quick-Start.md#show-any-value-with-dump)**: `value.Dump("Title")` shows any C# value as a table, inspector, error view or plain text and returns the same value, so it fits inside a LINQ chain. It appears after `using ConsoleMonster.Dumping;`. On .NET 10, `Dump` on an `IAsyncEnumerable<T>` is a table that grows while items arrive.
+- **[Single-file apps](Docs/CSharp-Quick-Start.md#single-file-apps)**: `dotnet run app.cs` with `#:package ConsoleMonster` works, also when published as a native executable. `ConsoleMonster.Examples.FileBased` has three examples.
+- **[Hot reload](Docs/CSharp-Quick-Start.md#hot-reload)**: under `dotnet watch`, live sessions, full-screen apps and prompts redraw after a code edit and keep their state.
 
 #### Changed
 - `ConsoleMonster.Markdown` and the module use OfficeIMO.Markdown 4.0.1, so they load next to other packages that already moved to OfficeIMO 4.
@@ -19,8 +22,18 @@
 - The native `cmon` for Windows x64 is less than half its previous size: 25.4 MB instead of 62.2 MB.
 
 #### Fixed
+- The inspector and automatic views show an object without public properties as its text, where they used to leave the member out or print an empty table. In native and trimmed apps this includes nested objects whose properties were trimmed. Automatic views no longer add trim warnings when an app is published.
+- A table of objects with more than 12 properties says which ones it left out: `+8 columns (c13, c14, …)`. `-Property *` selects them all; a narrow window can still hide some and says so. Before, `Show-ConsoleTable`, `New-ConsoleTable` and `Export-ConsoleFrame` dropped them without a word.
+- Text that already has ANSI colours, such as `$PSStyle` output, keeps them in tables, panels, trees, charts and logs. Before, the codes printed as text: `[32mPASS[0m`.
+- Line charts draw every value. With more values than columns they drew only the newest ones, so an early spike set the scale but was missing from the line.
+- Chart labels keep small and large numbers readable: `0.004`, `1M`, `3G` and `1.5T` instead of `0`, `1000k`, `3000M` and `1500000M`.
+- The prompt shortens a long path before it drops the git segment or another part of the left side.
+- A widget that fails in a live dashboard shows a one-line note in its own area and the rest stays. `LiveSession.LastError` has the exception. Before, the whole screen was replaced and the error was lost.
+- Full-screen views draw the bottom-right cell, so a panel there has all four corners.
+- A web address or path that is shortened or wrapped opens the whole address. Before, the link led to the visible part. An address with brackets, such as `https://en.wikipedia.org/wiki/Terminal_(macOS)`, keeps the closing one.
 - Commander and folder sync work on the exact file you chose. On Windows, deleting, moving, copying, viewing or editing a file named `report.` or `report ` could act on `report` beside it. The Recycle Bin can't take such names, so Commander reports that and leaves the file in place.
 - Moving a folder within a drive fails without moving anything when a file inside it is open, unless the destination folder already exists. Before, the folder could end up split between the old and new location. Retry moves the whole folder once the file is closed.
+- Recordings keep very long lines, such as Base64 data. On a slow or busy computer the search for secrets could run out of time, and `[REDACTED: pattern timeout]` replaced a line with nothing to hide.
 - Copy, preview, `cmon view` and the other readers open files that another program is still writing, such as logs.
 - Permanent deletion removes read-only folders on Windows.
 - Copies keep NTFS alternate data streams, such as the mark on downloaded files. A copy warns about streams it could not keep, and a move leaves the original in place. Folder sync still copies only the file content.

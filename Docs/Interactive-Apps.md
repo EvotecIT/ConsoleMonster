@@ -77,6 +77,9 @@ To run the complete example from a console application referencing the examples 
 AppState state = LiveFilterApp.Run();
 ```
 
+Under `dotnet watch` the bindings are rebuilt after a code edit and the state is kept. See
+[Hot reload](CSharp-Quick-Start.md#hot-reload) for what an edit can change and when an app restarts.
+
 ## Screens, keys and the overlay layer
 
 An app with more than one screen declares them once. Adjacent `New-ConsoleScreen` commands (or an `AppScreens` in C#)

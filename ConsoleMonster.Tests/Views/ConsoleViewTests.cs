@@ -62,6 +62,21 @@ namespace ConsoleMonster.Tests.Views {
 
         private static Server Srv(string name, ServiceState state) => new Server { Name = name, State = state, Memory = 1536000, Seen = new DateTime(2026, 10, 1, 8, 30, 0), Uptime = TimeSpan.FromHours(5), Healthy = state == ServiceState.Running };
 
+        private sealed class WithLazyMember {
+            public string Name { get; set; } = "web-01";
+            public System.Collections.Generic.IEnumerable<int> Broken { get { Reads++; return Fail(); } }
+            internal int Reads;
+            private static System.Collections.Generic.IEnumerable<int> Fail() { yield return 1; throw new System.InvalidOperationException("read"); }
+        }
+
+        [Fact]
+        public void BuildTable_ChosenProperties_LeaveTheOthersUnread() {
+            WithLazyMember item = new WithLazyMember();
+            Table table = ConsoleView.BuildTable(new object?[] { item }, new ConsoleViewOptions { Property = new[] { "Name" } });
+            Assert.Contains("web-01", TestTerminal.RenderText(table));
+            Assert.Equal(0, item.Reads);
+        }
+
         [Fact]
         public void Decide_PicksTheViewForEachShape() {
             Folder root = new Folder { Name = "root" };

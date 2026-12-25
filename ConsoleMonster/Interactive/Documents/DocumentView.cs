@@ -157,7 +157,7 @@ namespace ConsoleMonster.Interactive {
             if (card != null) { rows.Add(card, LayoutSize.Fixed(cardRows)); }
             if (tabs) { rows.Add(new StripWidget(this), LayoutSize.Fixed(TabStrip.Height)); }
             rows.Add(_outlineShown ? (IWidget)_splitter : new DocumentPane(this), LayoutSize.Fraction());
-            if (showFind) { rows.Add(_find.Widget(Labels, screenBottom: !_embedded), LayoutSize.Fixed(1)); }
+            if (showFind) { rows.Add(_find.Widget(Labels), LayoutSize.Fixed(1)); }
             else if (!_embedded || showToast) {
                 List<KeyBinding> bindings = new List<KeyBinding>();
                 if (!_embedded) { AddBindings(bindings, frame); }

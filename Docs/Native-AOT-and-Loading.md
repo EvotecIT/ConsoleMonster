@@ -12,6 +12,11 @@ custom member sources with reflection disabled, or explicitly preserve the prope
 inspection API still reports a trimming warning at the call site; suppress it only after checking those conditions.
 Inferred property columns use alphabetical order when native metadata tokens are unavailable.
 
+`Dump` needs no suppression. It keeps the public properties of the type it is called on, or of the item type of an array,
+list or sequence. An object of any other type whose properties were trimmed shows its `ToString()` text instead.
+File-based apps (`dotnet publish app.cs`) are native AOT by default, so this applies to them too; see the
+[C# quick start](CSharp-Quick-Start.md#single-file-apps).
+
 This AOT support applies to applications consuming the .NET library. The PowerShell module runs inside Windows
 PowerShell or PowerShell 7 and is not itself a standalone native executable.
 

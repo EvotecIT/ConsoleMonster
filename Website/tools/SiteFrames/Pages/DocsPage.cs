@@ -132,6 +132,17 @@ namespace SiteFrames.Pages {
             ThemedHostFigures(site, powershell, "streams", "Warning, verbose and debug messages before and after Enable-ConsoleFormatting -Include Streams in ");
             ThemedHostFigures(site, powershell, "everyday-commands", "Select-String, Get-Acl, certificates, Group-Object, Measure-Object and a TimeSpan typed at the prompt with Enable-ConsoleFormatting in ");
             Copy(site, powershell, "everyday-summaries", "rich", "ps7", "everyday-summaries", "PowerShell 7");
+            Copy(site, powershell, "everyday-before-after", "rich", "ps7", "everyday-before-after", "PowerShell 7");
+            // One command and its output, cut from the whole session above it.
+            foreach ((string id, string command) in new[] {
+                ("json", "$reply | ConvertFrom-Json"), ("group", "$levels | Group-Object"),
+                ("compare", "Compare-Object $before $after -Property Name, Port"), ("timespan", "New-TimeSpan -Minutes 102 -Seconds 5") }) {
+                Excerpt(site, powershell, "everyday-before-after", "everyday-" + id + "-before", command, 1, "Before");
+                Excerpt(site, powershell, "everyday-before-after", "everyday-" + id + "-after", command, 2, "After");
+            }
+            Excerpt(site, powershell, "everyday-summaries", "everyday-files", "Get-ChildItem -LiteralPath $root -Recurse", 1, "A folder as one tree");
+            Excerpt(site, powershell, "everyday-admin", "everyday-drives", "Get-CimInstance Win32_LogicalDisk", 1, "Drives");
+            Excerpt(site, powershell, "everyday-registry", "everyday-registry-key", "Get-Item $key", 1, "A registry key");
             Copy(site, powershell, "everyday-admin", "rich", "ps7", "everyday-admin", "PowerShell 7");
             Copy(site, powershell, "everyday-registry", "rich", "ps7", "everyday-registry", "PowerShell 7");
             Copy(site, powershell, "restyle-commands", "rich", "ps7", "restyle-commands", "PowerShell 7");
@@ -161,6 +172,41 @@ namespace SiteFrames.Pages {
                     ["scriptFull"] = example["scriptFull"]?.DeepClone()
                 });
             }
+        }
+
+        // A command and what it printed, from a PowerShell 7 session the page also shows whole.
+        private static void Excerpt(Site site, JsonObject powershell, string example, string id, string command, int occurrence, string title) {
+            CellBuffer? session = PowerShellPage.CaptureFrame(site, example, "rich", PowerShellHost.Core);
+            CellBuffer? part = session == null ? null : CommandOutput(session, command, occurrence);
+            if (part == null) {
+                WidgetsPage.Report(new List<string> { "the " + example + " capture does not show \"" + command + "\" " + occurrence + " time(s), which figure " + id + " is cut from." }, "docs");
+                return;
+            }
+            JsonNode source = powershell["examples"]![example]!;
+            Figures.Add(id, new JsonObject {
+                ["title"] = title,
+                ["file"] = example + ".ps1",
+                ["label"] = title + ": " + command,
+                ["meta"] = new JsonArray(),
+                ["frame"] = site.Frame(part, null),
+                ["script"] = source["script"]!.DeepClone(),
+                ["scriptFull"] = source["scriptFull"]?.DeepClone()
+            });
+        }
+
+        /// <summary>The rows of a typed session from the given occurrence of a command to the last row before the next prompt.</summary>
+        internal static CellBuffer? CommandOutput(CellBuffer session, string command, int occurrence) {
+            int start = -1;
+            for (int y = 0; y < session.Height && occurrence > 0; y++) {
+                if (session.GetRowText(y).TrimEnd() == "PS> " + command && --occurrence == 0) { start = y; }
+            }
+            if (start < 0) { return null; }
+            int end = start + 1;
+            while (end < session.Height && !session.GetRowText(end).StartsWith("PS>", StringComparison.Ordinal)) { end++; }
+            while (end > start + 1 && session.GetRowText(end - 1).Trim().Length == 0) { end--; }
+            CellBuffer part = new CellBuffer(session.Width, end - start);
+            part.Blit(session, 0, start, session.Width, end - start, 0, 0);
+            return Site.Crop(part);
         }
 
         private static JsonObject LightOnly(Site site, CellBuffer frame) {

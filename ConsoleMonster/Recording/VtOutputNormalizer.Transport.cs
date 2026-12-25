@@ -40,13 +40,15 @@ namespace ConsoleMonster.Sessions {
         }
 
         private void WriteCell(StringBuilder result, int x, int y, int originTop, Cell cell) {
-            string? link = _written.ActiveStyle.Link;
+            string link = LinkSequence(_written.ActiveStyle), wanted = LinkSequence(cell.Style);
             Position(result, x, y, originTop);
-            if (link != cell.Style.Link) { Emit(result, "\u001b]8;;" + cell.Style.Link + "\u001b\\"); }
+            if (link != wanted) { Emit(result, wanted); }
             EmitStyle(result, cell.Style);
             Emit(result, cell.Glyph);
-            if (link != cell.Style.Link) { Emit(result, "\u001b]8;;" + link + "\u001b\\"); }
+            if (link != wanted) { Emit(result, link); }
         }
+
+        private static string LinkSequence(Style style) => "\u001b]8;" + (style.LinkIsDetected ? HyperlinkTarget.PartParameter : string.Empty) + ";" + style.Link + "\u001b\\";
 
         private static bool Housekeeping(string control) => control.StartsWith("\u001b]0;", StringComparison.Ordinal) || control.StartsWith("\u001b]2;", StringComparison.Ordinal)
             || control is "\u001b[6n" or "\u001b[?25h" or "\u001b[?25l" or "\u001b[?9001h" or "\u001b[?9001l" or "\u001b[?1004h" or "\u001b[?1004l";

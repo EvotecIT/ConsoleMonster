@@ -36,6 +36,22 @@ namespace ConsoleMonster.Tests.Widgets {
         }
 
         [Fact]
+        public void RenderChunks_SourceReusesOneRecord_KeepsEachRowAsItWasRead() {
+            string group = string.Empty;
+            string name = string.Empty;
+            object reused = new object();
+            IEnumerable<object> Reused() {
+                group = "A"; name = "first"; yield return reused;
+                group = "B"; name = "second"; yield return reused;
+            }
+            GroupedStreamingTable<object, int> stream = new GroupedStreamingTable<object, int>(
+                new[] { new TableColumn("Name") }, _ => group, _ => new[] { TableCell.FromValue(name) }, _ => 0, (count, _) => count, (_, __, ___) => null);
+            string text = string.Join("\n", stream.RenderChunks(Reused(), 80, Context()).Select(frame => frame.ToPlainText()));
+            Assert.Contains("first", text);
+            Assert.Contains("second", text);
+        }
+
+        [Fact]
         public void RenderChunks_UnboundedGroup_FirstOutputUsesBoundedLookaheadAndDisposesInput() {
             int read = 0;
             bool disposed = false;

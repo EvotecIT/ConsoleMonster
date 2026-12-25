@@ -438,6 +438,7 @@
     "powershell/compare-object.rich.ps5.ansi": "3.2.1",
     "powershell/compare-object.rich.ps7.ansi": "3.2.1",
     "powershell/everyday-admin.rich.ps7.ansi": "3.2.1",
+    "powershell/everyday-before-after.rich.ps7.ansi": "3.2.2",
     "powershell/everyday-commands.light.ps5.ansi": "3.2.1",
     "powershell/everyday-commands.light.ps7.ansi": "3.2.1",
     "powershell/everyday-commands.rich.ps5.ansi": "3.2.1",

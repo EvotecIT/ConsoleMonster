@@ -37,6 +37,7 @@ namespace ConsoleMonster.Text {
             if (map.Width <= width) {
                 return new[] { line };
             }
+            map.AttachLinks();
             List<StyledLine> result = new List<StyledLine>();
             int start = 0;
             while (start < map.Clusters.Count && result.Count < maxRows) {
@@ -186,7 +187,11 @@ namespace ConsoleMonster.Text {
         }
 
         /// <summary>Truncates a styled line using an explicit width profile.</summary>
-        public static StyledLine Truncate(StyledLine line, int width, TerminalWidthProfile profile, string ellipsis = Ellipsis) {
+        public static StyledLine Truncate(StyledLine line, int width, TerminalWidthProfile profile, string ellipsis = Ellipsis) =>
+            Truncate(line, width, profile, ellipsis, true);
+
+        // Plain text cannot carry a link, so its overloads skip the search for one.
+        private static StyledLine Truncate(StyledLine line, int width, TerminalWidthProfile profile, string ellipsis, bool links) {
             if (line == null) {
                 throw new ArgumentNullException(nameof(line));
             }
@@ -197,6 +202,7 @@ namespace ConsoleMonster.Text {
             if (map.Width <= width) {
                 return line;
             }
+            if (links) { map.AttachLinks(); }
             string marker = ClipMarker(ellipsis, width, profile);
             int end = map.PrefixEnd(0, width - DisplayWidth.Measure(marker));
             List<TextSpan> spans = new List<TextSpan>(map.Slice(0, end));
@@ -213,11 +219,11 @@ namespace ConsoleMonster.Text {
         /// <param name="ellipsis">Marker appended when text is cut.</param>
         /// <returns>Text within the budget.</returns>
         public static string Truncate(string text, int width, string ellipsis = Ellipsis) {
-            return Truncate(StyledLine.From(text ?? string.Empty), width, ellipsis).PlainText;
+            return Truncate(text, width, DisplayWidth.Profile, ellipsis);
         }
 
         /// <summary>Truncates plain text with an explicit width profile.</summary>
-        public static string Truncate(string text, int width, TerminalWidthProfile profile, string ellipsis = Ellipsis) => Truncate(StyledLine.From(text ?? string.Empty), width, profile, ellipsis).PlainText;
+        public static string Truncate(string text, int width, TerminalWidthProfile profile, string ellipsis = Ellipsis) => Truncate(StyledLine.From(text ?? string.Empty), width, profile, ellipsis, false).PlainText;
 
         /// <summary>Truncates the middle of text, retaining both the beginning and the end (useful for paths).</summary>
         /// <param name="text">Plain text.</param>
@@ -273,6 +279,7 @@ namespace ConsoleMonster.Text {
             if (map.Width <= width) {
                 return line;
             }
+            map.AttachLinks();
             string marker = ClipMarker(ellipsis, width, profile);
             int budget = width - DisplayWidth.Measure(marker, profile);
             int leftEnd = map.PrefixEnd(0, (budget + 1) / 2);

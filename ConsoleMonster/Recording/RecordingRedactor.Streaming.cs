@@ -17,9 +17,7 @@ namespace ConsoleMonster.Sessions {
         }
 
         /// <summary>Keeps visible and raw pattern lookahead, incomplete controls and unfinished built-in credentials.</summary>
-        internal int PrefixLength(string text, IReadOnlyList<bool>? rowChanges = null) => TwiceIfInterrupted(() => SafePrefix(text, rowChanges));
-
-        private int SafePrefix(string text, IReadOnlyList<bool>? rowChanges) {
+        internal int PrefixLength(string text, IReadOnlyList<bool>? rowChanges = null) {
             int boundary = text.Length;
             foreach (TerminalInterpretation interpretation in Interpretations) {
                 boundary = Math.Min(boundary, ProjectionPrefixLength(text, interpretation, rowChanges));
@@ -50,7 +48,8 @@ namespace ConsoleMonster.Sessions {
         private static int PendingCredentialStart(string text, Regex[] patterns) {
             int start = text.Length;
             foreach (Regex pattern in patterns) {
-                Match pending = pattern.Match(text);
+                if (!CanMatch(pattern, text, 0)) { continue; }
+                Match pending = RetryInterrupted(() => pattern.Match(text));
                 if (pending.Success) { start = Math.Min(start, pending.Index); }
                 if (start == 0) { break; }
             }

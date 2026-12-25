@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ConsoleMonster.Canvas;
+using ConsoleMonster.Rendering;
 
 namespace ConsoleMonster.Layout {
     /// <summary>
@@ -33,7 +34,7 @@ namespace ConsoleMonster.Layout {
             // A cramped panel falls back to bare content. Its declared border cannot separate these columns.
             int[] widths = ComputeWidths(width, maxHeight, 0, context);
             for (int i = 0; i < _children.Count; i++) {
-                if (widths[i] < 2 || _children[i].Measure(new Constraints(widths[i], maxHeight), context).Height < 2) { return 1; }
+                if (widths[i] < 2 || _children[i].MeasureChild(new Constraints(widths[i], maxHeight), context).Height < 2) { return 1; }
             }
             return 0;
         }
@@ -68,7 +69,7 @@ namespace ConsoleMonster.Layout {
             if (IsCollapsed(constraints.MaxWidth, gap)) {
                 int stackedHeight = 0;
                 foreach (IWidget child in _children) {
-                    stackedHeight += child.Measure(new Constraints(constraints.MaxWidth, constraints.MaxHeight), context).Height;
+                    stackedHeight += child.MeasureChild(new Constraints(constraints.MaxWidth, constraints.MaxHeight), context).Height;
                 }
                 return new Size(constraints.MaxWidth, constraints.IsHeightUnbounded ? stackedHeight : Math.Min(stackedHeight, constraints.MaxHeight));
             }
@@ -80,7 +81,7 @@ namespace ConsoleMonster.Layout {
                 if (widths[i] <= 0) {
                     continue;
                 }
-                height = Math.Max(height, _children[i].Measure(new Constraints(widths[i], constraints.MaxHeight), context).Height);
+                height = Math.Max(height, _children[i].MeasureChild(new Constraints(widths[i], constraints.MaxHeight), context).Height);
             }
             int width = hasFraction ? constraints.MaxWidth : Math.Min(constraints.MaxWidth, TrackAllocator.Sum(widths) + (gap * Math.Max(0, _children.Count - 1)));
             return new Size(width, height);
@@ -92,8 +93,8 @@ namespace ConsoleMonster.Layout {
             if (IsCollapsed(region.Width, gap)) {
                 int y = 0;
                 foreach (IWidget child in _children) {
-                    int h = child.Measure(new Constraints(region.Width, Math.Max(0, region.Height - y)), context).Height;
-                    child.Render(region.Sub(0, y, region.Width, h), context);
+                    int h = child.MeasureChild(new Constraints(region.Width, Math.Max(0, region.Height - y)), context).Height;
+                    child.RenderChild(region.Sub(0, y, region.Width, h), context);
                     y += h;
                 }
                 return;
@@ -105,14 +106,14 @@ namespace ConsoleMonster.Layout {
                 for (int i = 0; i < _children.Count; i++) { if (_sizes[i].Kind == LayoutSizeKind.Fixed) { offered -= widths[i]; } }
                 for (int i = 0; i < _children.Count; i++) {
                     int offer = _sizes[i].Kind == LayoutSizeKind.Auto ? Math.Max(0, offered) : widths[i];
-                    LayoutNotes.Record(_children[i], _sizes[i], _children[i].Measure(new Constraints(offer, region.Height), context), new Size(widths[i], region.Height), false);
+                    LayoutNotes.Record(_children[i], _sizes[i], _children[i].MeasureChild(new Constraints(offer, region.Height), context), new Size(widths[i], region.Height), false);
                     if (_sizes[i].Kind == LayoutSizeKind.Auto) { offered -= widths[i]; }
                 }
             }
             int x = 0;
             for (int i = 0; i < _children.Count; i++) {
                 if (widths[i] > 0) {
-                    _children[i].Render(region.Sub(x, 0, widths[i], region.Height), context);
+                    _children[i].RenderChild(region.Sub(x, 0, widths[i], region.Height), context);
                 }
                 x += widths[i] + gap;
             }
@@ -133,7 +134,7 @@ namespace ConsoleMonster.Layout {
         }
 
         private int[] ComputeWidths(int width, int maxHeight, int gap, RenderContext context) {
-            Func<int, int, int> measure = (index, remaining) => _children[index].Measure(new Constraints(remaining, maxHeight), context).Width;
+            Func<int, int, int> measure = (index, remaining) => _children[index].MeasureChild(new Constraints(remaining, maxHeight), context).Width;
             return TrackAllocator.Allocate(width, _sizes, gap, measure, false);
         }
     }

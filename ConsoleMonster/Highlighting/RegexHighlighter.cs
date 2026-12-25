@@ -124,7 +124,8 @@ namespace ConsoleMonster.Highlighting {
             try {
                 for (Match match = Values.Match(text); match.Success; match = match.NextMatch()) {
                     if (match.Groups["url"].Success) {
-                        tokens.Add(new HighlightToken(match.Index, match.Length, HighlightRole.Link, match.Value));
+                        int length = WithClosingBrackets(text, match.Index, match.Length);
+                        tokens.Add(new HighlightToken(match.Index, length, HighlightRole.Link, text.Substring(match.Index, length)));
                     } else if (match.Groups["mail"].Success) {
                         tokens.Add(new HighlightToken(match.Index, match.Length, HighlightRole.Link, "mailto:" + match.Value));
                     } else if (match.Groups["date"].Success) {
@@ -142,6 +143,20 @@ namespace ConsoleMonster.Highlighting {
             } catch (RegexMatchTimeoutException) {
             }
             return tokens;
+        }
+
+        // The pattern leaves out a closing parenthesis at the end, which normally belongs to the sentence. One that closes a
+        // parenthesis opened inside the address is part of it: https://en.wikipedia.org/wiki/Terminal_(macOS).
+        private static int WithClosingBrackets(string text, int start, int length) {
+            int open = 0;
+            for (int i = start; i < start + length; i++) {
+                if (text[i] == '(') { open++; } else if (text[i] == ')' && open > 0) { open--; }
+            }
+            while (open > 0 && start + length < text.Length && text[start + length] == ')') {
+                open--;
+                length++;
+            }
+            return length;
         }
     }
 

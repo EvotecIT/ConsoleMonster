@@ -291,6 +291,15 @@ namespace ConsoleMonster.Tests.Sessions {
             Assert.Equal(prefix + "[REDACTED]" + suffix + "\n", Output(options.RecordingPath!));
         }
 
+        // Zeros in Base64. Several secret names start with "a", which made the search for assignments slow here.
+        [Fact]
+        public void LongEncodedLine_IsKept() {
+            SessionRecordingOptions options = Options(); options.Redact.Add("BEGIN.*END");
+            string text = new string('A', 1000000) + "\n";
+            using (SessionCastWriter writer = new SessionCastWriter(options, "test")) { writer.Append(text); }
+            Assert.Equal(text, Output(options.RecordingPath!));
+        }
+
         [Fact]
         public void CompleteRecordFallback_ReportsOmissionWithoutClaimingTheTotalByteCap() {
             SessionRecordingOptions options = Options(); options.Redact.Add("BEGIN.*END");
@@ -339,6 +348,20 @@ namespace ConsoleMonster.Tests.Sessions {
             Assert.Equal("[REDACTED: pattern timeout]\r\nRecovered\n", Output(options.RecordingPath!));
             Dictionary<string, object?> metadata = (Dictionary<string, object?>)MiniJson.Read(File.ReadAllText(options.RecordingPath + ".json"))!;
             Assert.Equal("1", metadata["redactionFallbacks"]);
+        }
+
+        // The time limit is wall-clock time: a busy computer can use it up on harmless text.
+        [Theory]
+        [InlineData(0, true)]
+        [InlineData(1, true)]
+        [InlineData(2, true)]
+        [InlineData(3, false)]
+        public void PausedMasking_IsRepeatedBeforeTheTextIsHidden(int pauses, bool finishes) {
+            int attempts = 0;
+            Func<string> match = () => ++attempts <= pauses ? throw new System.Text.RegularExpressions.RegexMatchTimeoutException() : "text";
+            if (finishes) { Assert.Equal("text", RecordingRedactor.RetryInterrupted(match)); }
+            else { Assert.Throws<System.Text.RegularExpressions.RegexMatchTimeoutException>(() => RecordingRedactor.RetryInterrupted(match)); }
+            Assert.Equal(Math.Min(pauses + 1, 3), attempts);
         }
 
         private static List<List<object?>> Events(string path) => File.ReadAllLines(path).Skip(1)
