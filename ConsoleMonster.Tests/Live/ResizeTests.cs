@@ -133,6 +133,18 @@ namespace ConsoleMonster.Tests.Live {
             Assert.DoesNotContain("overlay text", screen);
         }
 
+        [Fact]
+        public void RenderError_OverlayThrows_WideGlyphsAcrossItsEdgesStay() {
+            CellBuffer frame = new CellBuffer(20, 3);
+            for (int y = 0; y < 3; y++) { frame.Write(0, y, "ab界cdefghij界kl", Style.Plain); }
+            string before = frame.GetRowText(2);
+            RenderContext context = new RenderContext(TerminalProfile.Fixed(20, 3, ColorDepth.None, GlyphTier.Full), Theme.Dark) { Failures = new WidgetFailures() };
+            // From the second half of the first wide glyph to the first half of the second one.
+            new Stack(TextBlock.Plain(string.Empty), new FailingOverlay()).Render(new Region(frame, new Rect(3, 0, 10, 3)), context);
+            Assert.Equal(before, frame.GetRowText(1));
+            Assert.Equal(before, frame.GetRowText(2));
+        }
+
         // Draws over everything, then throws.
         private sealed class FailingOverlay : IWidget {
             public Size Measure(Constraints constraints, RenderContext context) => new Size(12, 2);

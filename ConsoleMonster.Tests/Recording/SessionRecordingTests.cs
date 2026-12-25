@@ -218,6 +218,17 @@ namespace ConsoleMonster.Tests.Sessions {
             Assert.Equal(expected, new RecordingRedactor(Array.Empty<string>()).Apply(text));
         }
 
+        // A shortened address still opens in full, so its target can hold a secret that the screen never shows.
+        [Theory]
+        [InlineData("https://example.com/report?access_token=synthetic-value-1234")]
+        [InlineData("https://user:synthetic-value-1234@example.com/report")]
+        public void Redaction_SecretInTheTargetOfAShortenedLinkIsMasked(string target) {
+            string written = "\u001b]8;;" + target + "\u001b\\https://example.com/r…\u001b]8;;\u001b\\ done";
+            string redacted = new RecordingRedactor(Array.Empty<string>()).Apply(written);
+            Assert.DoesNotContain("synthetic-value-1234", redacted);
+            Assert.EndsWith(" done", redacted);
+        }
+
         [Fact]
         public void Redaction_ValueSplitAcrossWritesIsMaskedAsAWhole() {
             RecordingRedactor redactor = new RecordingRedactor(Array.Empty<string>());

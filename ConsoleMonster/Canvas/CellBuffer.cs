@@ -160,6 +160,17 @@ namespace ConsoleMonster.Canvas {
             }
         }
 
+        // The cells of some rows, and the way back after a failed drawing.
+        internal Cell[] SaveRows(int y, int count) {
+            int start = Math.Max(0, Math.Min(y, Height)) * Width;
+            int end = Math.Max(0, Math.Min(y + count, Height)) * Width;
+            Cell[] rows = new Cell[Math.Max(0, end - start)];
+            Array.Copy(_cells, start, rows, 0, rows.Length);
+            return rows;
+        }
+
+        internal void RestoreRows(int y, Cell[] rows) => Array.Copy(rows, 0, _cells, Math.Max(0, Math.Min(y, Height)) * Width, rows.Length);
+
         /// <summary>Copies another buffer of the same size into this one.</summary>
         /// <param name="source">The source buffer.</param>
         public void CopyFrom(CellBuffer source) {

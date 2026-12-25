@@ -75,18 +75,15 @@ namespace ConsoleMonster.Rendering {
         internal static void RenderOverlay(this IWidget layer, Region region, RenderContext context, WidgetFailures failures) {
             Exception? failure = failures.Measured(layer);
             if (failure == null) {
-                Cell[] below = new Cell[region.Width * region.Height];
-                for (int i = 0; i < below.Length; i++) { below[i] = region.Get(i % region.Width, i / region.Width); }
+                // Whole rows: a wide glyph may straddle the edge of the area.
+                Cell[] below = region.Buffer.SaveRows(region.Bounds.Y, region.Height);
                 try {
                     layer.Render(region, context);
                     return;
                 } catch (Exception ex) {
                     failures.Report(ex);
                     failure = ex;
-                    region.Fill(Style.Plain);
-                    for (int i = 0; i < below.Length; i++) {
-                        if (!below[i].IsContinuation) { region.Put(i % region.Width, i / region.Width, below[i].Glyph, below[i].Style, below[i].Width); }
-                    }
+                    region.Buffer.RestoreRows(region.Bounds.Y, below);
                 }
             }
             WriteNote(region, context, failure);
