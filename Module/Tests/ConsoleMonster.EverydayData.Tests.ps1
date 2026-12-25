@@ -247,6 +247,24 @@ Describe 'Everyday structured data and discovery views' {
         $text | Should -Not -Match 'Internal|Region'
     }
 
+    It 'does not show fields outside the default display properties of <Shape>' -ForEach @(
+        @{ Shape = 'a nested object'; Wrap = { param($child) $child } }
+        @{ Shape = 'an object two levels down'; Wrap = { param($child) @{ Inner = $child } } }
+        @{ Shape = 'an object in a list'; Wrap = { param($child) , @($child, $child) } }
+    ) {
+        $records = foreach ($number in 1..2) {
+            $child = [pscustomobject]@{ Name = 'child'; Internal = 'hidden' }
+            $set = [Management.Automation.PSPropertySet]::new('DefaultDisplayPropertySet', [string[]] 'Name')
+            $child | Add-Member -MemberType MemberSet -Name PSStandardMembers -Value ([Management.Automation.PSMemberInfo[]] @($set))
+            [pscustomobject]@{ Name = "row$number"; Child = (& $Wrap $child) }
+        }
+        foreach ($text in ($records | ConvertTo-TestEverydayText -ShowConsole), ($records[0] | ConvertTo-TestEverydayText -ShowConsole)) {
+            $text | Should -Match 'row1'
+            $text | Should -Match 'Child'
+            $text | Should -Not -Match 'hidden'
+        }
+    }
+
     It 'shows plain values through their registered shaper beside nested data, <Where>' -ForEach @(
         @{ Where = 'in a field'; Record = { [pscustomobject]@{ Number = 42; Child = @{ Region = 'eu' } } } }
         @{ Where = 'in the nested object'; Record = { [pscustomobject]@{ Name = 'row'; Child = @{ Number = 42 } } } }

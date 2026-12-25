@@ -48,7 +48,7 @@ Get-ConsoleLastOutput | Show-ConsoleObject
 
 | Question | Answer |
 | --- | --- |
-| What is kept? | Objects shown at a local console prompt. Errors, warnings, assigned, redirected or captured output, and text that native programs write to the terminal are not kept. |
+| What is kept? | Objects shown at a local console prompt, including rows that a long view leaves out (`+N more`). Errors, warnings, assigned, redirected or captured output, and text that native programs write to the terminal are not kept. |
 | How many? | The first 1000 objects. The rest are counted, and a warning says how many are missing. `-LastOutputLimit` changes the limit. |
 | For how long? | Until another command sends an object to the prompt. A command that displays nothing, or only draws a view, leaves them in place. A command stopped with Ctrl+C keeps what it had sent, also when it was not drawn yet. `Disable-ConsoleFormatting`, removing the module and closing the session release them. |
 | How do I turn it off? | `Enable-ConsoleFormatting -Exclude LastOutput`. Nothing is kept when Output is off either. |

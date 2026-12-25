@@ -166,6 +166,8 @@ namespace ConsoleMonster.PowerShell {
             if (HasOwnView(value)) { return false; }
             if (raw == null || ValueShaper.IsScalar(raw)) { return true; }
             if (IsRecord(value)) {
+                // Default display properties name the only fields to show, which the ordinary views follow.
+                if (Binding.PropertyBinder.GetDefaultDisplayForSource(PSObject.AsPSObject(value!)) != null) { return false; }
                 return depth > ExpansionDepth || ReadRecord(value!).Fields.All(field => IsData(field.Value, depth + 1));
             }
             if (!(raw is IList list)) { return false; }
