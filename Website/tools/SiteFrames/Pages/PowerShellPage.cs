@@ -113,12 +113,12 @@ namespace SiteFrames.Pages {
         }
 
         /// <summary>The scripts named in SITEFRAMES_POWERSHELL (comma-separated ids). Only those are captured, and the other captures stay as they are; none means every script.</summary>
-        internal static string[] Selected() {
-            string[] wanted = (Environment.GetEnvironmentVariable("SITEFRAMES_POWERSHELL") ?? string.Empty)
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            string[] unknown = wanted.Except(Runs().Select(run => run.Id), StringComparer.OrdinalIgnoreCase).ToArray();
+        internal static string[] Selected() => (Environment.GetEnvironmentVariable("SITEFRAMES_POWERSHELL") ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        internal static void CheckSelected() {
+            string[] unknown = Selected().Except(Runs().Select(run => run.Id), StringComparer.OrdinalIgnoreCase).ToArray();
             if (unknown.Length > 0) { throw new InvalidOperationException("SITEFRAMES_POWERSHELL names no such script: " + string.Join(", ", unknown) + "."); }
-            return wanted;
         }
 
         public static void Capture(Site site) {

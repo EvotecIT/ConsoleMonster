@@ -246,6 +246,7 @@ namespace SiteFrames {
             try {
                 // Gallery fixtures emit their selected cells through the same terminal recorder as the native producers.
                 if (only == "gallery") { int result = GalleryPage.Capture(site); complete = result == 0; return result; }
+                PowerShellPage.CheckSelected();
                 string hostsPath = Path.Combine(site.Captures, "hosts.json");
                 JsonObject hosts = File.Exists(hostsPath) ? JsonNode.Parse(File.ReadAllText(hostsPath))!.AsObject() : new JsonObject();
                 JsonObject platforms = hosts["platforms"]?.AsObject() ?? new JsonObject();
@@ -256,7 +257,7 @@ namespace SiteFrames {
                     string version = PowerShellRunner.Version(host);
                     // One version labels all of a host's captures, so a few scripts cannot move to another one alone.
                     if (Wants(only, "powershell") && PowerShellPage.Selected().Length > 0 && hosts[host.Id]?.GetValue<string>() is string made && made != version) {
-                        throw new InvalidOperationException("The PowerShell captures were made with " + made + " and this is " + version + ". Capture all of them, without SITEFRAMES_POWERSHELL.");
+                        throw new InvalidOperationException("The PowerShell captures were made with " + made + " and this is " + version + ". Capture every area again without SITEFRAMES_POWERSHELL, on Windows too for the Windows-only scripts.");
                     }
                     currentHost[host.Id] = version;
                     hosts[host.Id] = version;
