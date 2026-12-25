@@ -1100,6 +1100,8 @@
     "ConsoleMonster.Hosting.ConsoleDashboardOptions",
     "ConsoleMonster.Hosting.ConsoleDashboardOptionsFluent",
     "ConsoleMonster.Hosting.ConsoleDashboardServiceCollectionExtensions",
+    "ConsoleMonster.Hosting.ConsoleTelemetryOptions",
+    "ConsoleMonster.Hosting.ConsoleTelemetryOptionsFluent",
     "ConsoleMonster.Hosting.IConsoleDashboard",
     "ConsoleMonster.Hosting.ServiceState",
     "ConsoleMonster.Hosting.ServiceStatus",

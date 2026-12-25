@@ -34690,8 +34690,29 @@
         "ShowServices",
         "ShowLog",
         "LogHeight",
+        "ShowTelemetry",
         "KeepFinalState",
         "ServiceName"
+      ]
+    },
+    {
+      "CSharpType": "ConsoleMonster.Hosting.ConsoleTelemetryOptions",
+      "Package": "ConsoleMonster.Hosting",
+      "Reason": "Meters and activity sources belong to the .NET host that creates them; PowerShell launches the same host project with dotnet.",
+      "Members": [
+        "ShowMetrics",
+        "ShowActivities",
+        "ShowDistribution",
+        "Meters",
+        "Instruments",
+        "ActivitySources",
+        "MetricRows",
+        "ActivityRows",
+        "MaxTagCombinations",
+        "MaxSeries",
+        "MaxActivities",
+        "SampleInterval",
+        "PlainSummary"
       ]
     },
     {

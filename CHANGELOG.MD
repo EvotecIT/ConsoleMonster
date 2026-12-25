@@ -10,6 +10,7 @@
 - **[Dump](Docs/CSharp-Quick-Start.md#show-any-value-with-dump)**: `value.Dump("Title")` shows any C# value as a table, inspector, error view or plain text and returns the same value, so it fits inside a LINQ chain. It appears after `using ConsoleMonster.Dumping;`. On .NET 10, `Dump` on an `IAsyncEnumerable<T>` is a table that grows while items arrive.
 - **[Single-file apps](Docs/CSharp-Quick-Start.md#single-file-apps)**: `dotnet run app.cs` with `#:package ConsoleMonster` works, also when published as a native executable. `ConsoleMonster.Examples.FileBased` has three examples.
 - **[Hot reload](Docs/CSharp-Quick-Start.md#hot-reload)**: under `dotnet watch`, live sessions, full-screen apps and prompts redraw after a code edit and keep their state.
+- **[Metrics and traces in the hosting dashboard](https://consolemonster.dev/docs/hosting/)**: `AddConsoleDashboard(dashboard => dashboard.ShowTelemetry = true)` shows a .NET host's own `Meter` and `ActivitySource` data live, with no exporter or collector. Counters and gauges have trends, histograms show p50, p95 and p99, and recent activities are drawn as a waterfall with errors marked. Filter by meter, instrument and activity source. `Telemetry.PlainSummary` writes a plain summary at the end when there is no interactive terminal.
 
 #### Changed
 - `ConsoleMonster.Markdown` and the module use OfficeIMO.Markdown 4.0.1, so they load next to other packages that already moved to OfficeIMO 4.
