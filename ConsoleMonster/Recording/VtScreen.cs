@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using ConsoleMonster.Canvas;
+using ConsoleMonster.Rendering;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Text;
 
@@ -41,6 +42,7 @@ namespace ConsoleMonster.Sessions {
         private int _bottom;
         private Style _style = Style.Plain;
         private string? _link;
+        private bool _linkIsPart;
         private char _pendingHigh;
 
         // Parser state.
@@ -95,7 +97,9 @@ namespace ConsoleMonster.Sessions {
         internal bool HasIncompleteSequence => _state != 0 || _pendingHigh != '\0';
 
         // Shared with the opt-in stream normalizer; SGR parsing has one owner.
-        internal Style ActiveStyle => _link == null ? _style : _style.WithLink(_link);
+        internal Style ActiveStyle => Linked(_style);
+
+        private Style Linked(Style style) => _link == null ? style : _linkIsPart ? style.WithDetectedLink(_link) : style.WithLink(_link);
 
         /// <summary>Notifies replay when a complete synchronized repaint becomes visible.</summary>
         internal Action? SynchronizedFrameCompleted { get; set; }
@@ -574,6 +578,7 @@ namespace ConsoleMonster.Sessions {
                 int second = text.IndexOf(';', 2);
                 string uri = second >= 0 ? text.Substring(second + 1) : string.Empty;
                 _link = uri.Length == 0 ? null : uri;
+                _linkIsPart = second > 2 && Array.IndexOf(text.Substring(2, second - 2).Split(':'), HyperlinkTarget.PartParameter) >= 0;
             }
         }
 

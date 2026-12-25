@@ -121,6 +121,22 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Fact]
+        public void RenderError_WidgetFitsAtAnotherSize_IsDrawn() {
+            PickyWidget widget = new PickyWidget();
+            RenderContext context = new RenderContext(TerminalProfile.Fixed(60, 4, ColorDepth.None, GlyphTier.Full), Theme.Dark) { Failures = new WidgetFailures() };
+            widget.MeasureChild(new Constraints(5, 1), context);
+            Assert.Equal(30, widget.MeasureChild(new Constraints(60, 1), context).Width);
+            CellBuffer frame = new CellBuffer(60, 1);
+            widget.RenderChild(new Region(frame), context);
+            Assert.Equal("fits", frame.ToPlainText().Trim());
+        }
+
+        private sealed class PickyWidget : IWidget {
+            public Size Measure(Constraints constraints, RenderContext context) => constraints.MaxWidth < 30 ? throw new InvalidOperationException("narrow") : new Size(30, 1);
+            public void Render(Region region, RenderContext context) => region.Write(0, 0, "fits", Style.Plain);
+        }
+
+        [Fact]
         public void RenderError_OverlayThrows_TheLayersBelowStay() {
             Stack stack = new Stack(TextBlock.Plain("status: ok\nservices: 12\n界 disks"), new FailingOverlay());
             RenderContext context = new RenderContext(TerminalProfile.Fixed(60, 4, ColorDepth.None, GlyphTier.Full), Theme.Dark) { Failures = new WidgetFailures() };

@@ -106,6 +106,8 @@ namespace ConsoleMonster.Tests.Sessions {
             yield return new object[] { "GITHUB_TOKEN=x1y2z3", "x1y2z3", "GITHUB_" };
             yield return new object[] { "AWS_SECRET_ACCESS_KEY=x1y2z3", "x1y2z3", "AWS_" };
             yield return new object[] { "clone https://user:x1y2z3@host.example/repo", "x1y2z3", "@host.example/repo" };
+            yield return new object[] { "get https://host.example/r?access_token=ab;x1y2z3", "x1y2z3", "https://host.example/r?" };
+            yield return new object[] { "get https://host.example/r?access_token=;x1y2z3", "x1y2z3", "https://host.example/r?access_token=[REDACTED]" };
             yield return new object[] { "redis://:x1y2z3@cache.example", "x1y2z3", "@cache.example" };
             yield return new object[] { "Authorization: Basic dXNlcjpwYXNz", "dXNlcjpwYXNz", "" };
             yield return new object[] { "tool --password x1y2z3 --verbose", "x1y2z3", "tool --password [REDACTED] --verbose" };
@@ -222,6 +224,8 @@ namespace ConsoleMonster.Tests.Sessions {
         [Theory]
         [InlineData("https://example.com/report?access_token=synthetic-value-1234")]
         [InlineData("https://user:synthetic-value-1234@example.com/report")]
+        [InlineData("https://example.com/report?access_token=;synthetic-value-1234")]
+        [InlineData("https://example.com/report?id=1&access_token=abc;synthetic-value-1234")]
         public void Redaction_SecretInTheTargetOfAShortenedLinkIsMasked(string target) {
             string written = "\u001b]8;;" + target + "\u001b\\https://example.com/r…\u001b]8;;\u001b\\ done";
             string redacted = new RecordingRedactor(Array.Empty<string>()).Apply(written);

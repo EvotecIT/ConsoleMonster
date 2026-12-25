@@ -153,7 +153,8 @@ namespace ConsoleMonster.Tests.Rendering {
                 System.Text.StringBuilder sb = new System.Text.StringBuilder();
                 Style? current = null;
                 CellEncoder.AppendRun(sb, buffer, y, 0, buffer.Width, ColorDepth.None, ref current, false, true, Profile);
-                foreach (string part in sb.ToString().Split(new[] { Osc }, StringSplitOptions.None).Skip(1)) {
+                // Every link here shows a part of its address, and says so.
+                foreach (string part in sb.ToString().Split(new[] { Osc, "\u001b]8;part=1;" }, StringSplitOptions.None).Skip(1)) {
                     string target = part.Substring(0, part.IndexOf(St, StringComparison.Ordinal));
                     if (target.Length > 0) { targets.Add(target); }
                 }
@@ -186,6 +187,29 @@ namespace ConsoleMonster.Tests.Rendering {
             // An address the recording shows in full still opens, and so does a link someone asked for.
             Assert.Contains("]8;;" + url, Cast(StyledLine.From("see " + url), 80));
             Assert.Contains("]8;;" + url, Cast(StyledLine.From("a report with a long name", Style.Plain.WithLink(url)), 12));
+        }
+
+        [Fact]
+        public void CutAddresses_StayOutOfDocumentsMadeFromATerminalRecording() {
+            const string url = "https://example.com/reports/2026/december/summary.html?id=abc";
+            const string asked = "https://example.com/asked-for";
+            const string whole = "https://example.com/whole";
+            CellBuffer frame = new CellBuffer(40, 3);
+            new Region(frame).Write(0, 0, TextWrapper.Truncate(StyledLine.From("see " + url), 24));
+            new Region(frame).Write(0, 1, StyledLine.From("report", Style.Plain.WithLink(asked)));
+            new Region(frame).Write(0, 2, TextWrapper.Truncate(StyledLine.From(whole + " and more text than fits"), 36));
+            StringTerminalWriter writer = new StringTerminalWriter();
+            using (VtOutput output = new VtOutput(writer, TerminalProfile.Fixed(40, 3, ColorDepth.TrueColor, GlyphTier.Full).WithMode(OutputMode.Interactive).WithHyperlinks(true), false)) { output.RenderFrame(frame); }
+            // The terminal itself still opens the whole address.
+            Assert.Contains(";" + url + "\u001b\\", writer.ToString());
+            ConsoleMonster.Sessions.VtScreen screen = new ConsoleMonster.Sessions.VtScreen(40, 3);
+            screen.Feed(writer.ToString());
+            CellBuffer replayed = screen.Snapshot();
+            foreach (string document in new[] { ConsoleMonster.Export.ConsoleExporter.ToHtml(replayed), ConsoleMonster.Export.ConsoleExporter.ToSvg(replayed) }) {
+                Assert.DoesNotContain("id=abc", document);
+                Assert.Contains(asked, document);
+                Assert.Contains("href=\"" + whole + "\"", document);
+            }
         }
 
         [Fact]

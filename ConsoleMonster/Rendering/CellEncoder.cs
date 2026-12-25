@@ -59,6 +59,7 @@ namespace ConsoleMonster.Rendering {
             bool drifting = false;
             string? link = null;
             string? raw = null;
+            bool rawPart = false;
             string? target = null;
             string?[]? detected = hyperlinks ? HyperlinkText.Find(buffer, y) : null;
             for (int x = start; x < endExclusive; x++) {
@@ -69,15 +70,18 @@ namespace ConsoleMonster.Rendering {
                 // Terminal file links are allowed; document exporters keep their separate web/mail scheme policy.
                 string? address = cell.Style.Link ?? detected?[x];
                 // A file made for sharing links a detected address only where the row shows all of it.
-                if (document && cell.Style.LinkIsDetected && !string.Equals(address, detected?[x], StringComparison.Ordinal)) { address = null; }
-                if (hyperlinks && !ReferenceEquals(raw, address)) {
+                bool part = cell.Style.LinkIsDetected && !string.Equals(address, detected?[x], StringComparison.Ordinal);
+                if (document && part) { address = null; }
+                if (hyperlinks && (!ReferenceEquals(raw, address) || part != rawPart)) {
                     raw = address;
+                    rawPart = part;
                     target = HyperlinkTarget.IsSafe(raw) ? raw : HyperlinkTarget.From(raw);
                     if (profile != null && profile.Glyphs != GlyphTier.Full) { target = HyperlinkTarget.ToAscii(target); }
+                    if (target != null) { target = (part ? HyperlinkTarget.PartParameter : string.Empty) + ";" + target; }
                 }
                 if (hyperlinks && !string.Equals(link, target, StringComparison.Ordinal)) {
                     // OSC 8: open (or close, with an empty target) a hyperlink around the following cells.
-                    sb.Append('\u001b').Append("]8;;").Append(target ?? string.Empty).Append('\u001b').Append('\\');
+                    sb.Append('\u001b').Append("]8;").Append(target ?? ";").Append('\u001b').Append('\\');
                     link = target;
                 }
                 if (depth != ColorDepth.None && (!current.HasValue || !current.Value.Equals(cell.Style))) {

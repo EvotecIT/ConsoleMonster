@@ -21,7 +21,10 @@ namespace ConsoleMonster.Rendering {
             if (Measured(widget) == null) { _measured.Add(new KeyValuePair<IWidget, Exception>(widget, ex)); }
         }
 
-        /// <summary>What the widget threw when it was measured for this frame, or null.</summary>
+        /// <summary>The widget fits after all: containers may try several sizes, and the last one counts.</summary>
+        internal void MeasuredWell(IWidget widget) => _measured.RemoveAll(failure => ReferenceEquals(failure.Key, widget));
+
+        /// <summary>What the widget threw when it was last measured for this frame, or null.</summary>
         internal Exception? Measured(IWidget widget) {
             foreach (KeyValuePair<IWidget, Exception> failure in _measured) {
                 if (ReferenceEquals(failure.Key, widget)) { return failure.Value; }
@@ -41,7 +44,9 @@ namespace ConsoleMonster.Rendering {
                 return child.Measure(constraints, context);
             }
             try {
-                return child.Measure(constraints, context);
+                Size size = child.Measure(constraints, context);
+                failures.MeasuredWell(child);
+                return size;
             } catch (Exception ex) {
                 failures.ReportMeasure(child, ex);
                 // Room for the note and no more: the widgets beside it need theirs. Its area is not known yet, so allow for the
