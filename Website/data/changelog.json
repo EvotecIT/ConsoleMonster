@@ -24,6 +24,25 @@
           "title": "What's new",
           "items": [
             {
+              "lead": "<a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/Everyday-Formatting.md#reopen-the-last-output\"><code>Get-ConsoleLastOutput</code></a> returns the objects the last command displayed, so you can sort, filter or browse them without running it again: <code>Get-ConsoleLastOutput | Show-ConsoleGrid</code>.",
+              "more": [
+                "<code>Enable-ConsoleFormatting</code> keeps the first 1000 objects until the next command displays something. <code>-LastOutputLimit</code> changes the limit and <code>-Exclude LastOutput</code> keeps nothing."
+              ],
+              "text": "Get-ConsoleLastOutput returns the objects the last command displayed, so you can sort, filter or browse them without running it again: Get-ConsoleLastOutput | Show-ConsoleGrid. Enable-ConsoleFormatting keeps the first 1000 objects until the next command displays something. -LastOutputLimit changes the limit and -Exclude LastOutput keeps nothing."
+            },
+            {
+              "lead": "<code>Enable-ConsoleFormatting -LastOutputKey F9</code> binds a free PSReadLine key that opens the last output in the grid and returns to the line you were typing.",
+              "more": [
+                "A key that is already in use is left alone."
+              ],
+              "text": "Enable-ConsoleFormatting -LastOutputKey F9 binds a free PSReadLine key that opens the last output in the grid and returns to the line you were typing. A key that is already in use is left alone."
+            },
+            {
+              "lead": "XML elements and documents typed at the prompt show their attributes, child elements and text instead of PowerShell&#39;s table of nodes.",
+              "more": [],
+              "text": "XML elements and documents typed at the prompt show their attributes, child elements and text instead of PowerShell's table of nodes."
+            },
+            {
               "lead": "<strong><a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/CSharp-Quick-Start.md#show-any-value-with-dump\">Dump</a></strong>: <code>value.Dump(&quot;Title&quot;)</code> shows any C# value as a table, inspector, error view or plain text and returns the same value, so it fits inside a LINQ chain.",
               "more": [
                 "It appears after <code>using ConsoleMonster.Dumping;</code>. On .NET 10, <code>Dump</code> on an <code>IAsyncEnumerable&lt;T&gt;</code> is a table that grows while items arrive."
@@ -81,6 +100,13 @@
         {
           "title": "Improved",
           "items": [
+            {
+              "lead": "<code>Show-Console</code> expands nested objects and lists as the prompt does.",
+              "more": [
+                "Before, nested JSON showed <code>x  +1 field</code> and <code>2 items</code> where the prompt showed the fields and a table. It also masks values that look like secrets, such as <code>password</code>, by the same rules. Choose a view, such as <code>-View List</code>, or set <code>$ConsoleMaskSecrets = $false</code> to read them."
+              ],
+              "text": "Show-Console expands nested objects and lists as the prompt does. Before, nested JSON showed x  +1 field and 2 items where the prompt showed the fields and a table. It also masks values that look like secrets, such as password, by the same rules. Choose a view, such as -View List, or set $ConsoleMaskSecrets = $false to read them."
+            },
             {
               "lead": "The native <code>cmon</code> for Windows x64 is less than half its previous size: 25.4 MB instead of 62.2 MB.",
               "more": [],
@@ -216,6 +242,13 @@
                 "Columns with an explicit number of decimals still round to it."
               ],
               "text": "A small number such as 0.004 no longer shows as 0. Columns with an explicit number of decimals still round to it."
+            },
+            {
+              "lead": "Everyday views and <code>Show-Console</code> mask every text value in a list with a secret name, such as <code>{&quot;passwords&quot;: [&quot;a&quot;, &quot;b&quot;]}</code>.",
+              "more": [
+                "Before, only values that looked like tokens were masked."
+              ],
+              "text": "Everyday views and Show-Console mask every text value in a list with a secret name, such as {\"passwords\": [\"a\", \"b\"]}. Before, only values that looked like tokens were masked."
             },
             {
               "lead": "Everyday views mask <code>SMTP_PASS</code> and <code>redis://:password@host</code>, and show <code>PasswordLastSet</code>, <code>PasswordPolicy</code> and file digests such as SHA-256.",
