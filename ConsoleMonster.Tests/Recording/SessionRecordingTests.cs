@@ -101,6 +101,14 @@ namespace ConsoleMonster.Tests.Sessions {
             // The text, the secret inside it, and what must stay readable.
             yield return new object[] { "{\"password\": \"x1y2z3\", \"user\": \"app\"}", "x1y2z3", "\"user\": \"app\"}" };
             yield return new object[] { "{\"client_secret\":\"x1\\\"y2z3\", \"port\": 1}", "y2z3", "\"port\": 1}" };
+            yield return new object[] { "{'password': ['a;b', 'x1y2z3'], 'user': 'app'}", "x1y2z3", "'user': 'app'}" };
+            yield return new object[] { "{\"passwords\":[\"a]b\",\"x1y2z3\"],\"port\":1}", "x1y2z3", ",\"port\":1}" };
+            yield return new object[] { "{\"api_keys\": [[\"a\"], [[1], [\"x1y2z3\"]]], \"port\": 1}", "x1y2z3", ", \"port\": 1}" };
+            yield return new object[] { "{\"secrets\": [[[[\"a\"]]], \"x1y2z3\"], \"port\": 1}", "x1y2z3", "{\"" };
+            yield return new object[] { "{\"tokens\": [\"a\", \"x1y2z3", "x1y2z3", "{\"" };
+            yield return new object[] { "\"{\\\"passwords\\\":[\\\"a\\\",\\\"x1y2z3\\\"]}\"", "x1y2z3", "" };
+            yield return new object[] { "{\"passwords\": [[], \"x1y2z3\"], \"port\": 1}", "x1y2z3", ", \"port\": 1}" };
+            yield return new object[] { "{\"passwords\": [" + new string(' ', 300) + "\"x1y2z3\"], \"port\": 1}", "x1y2z3", ", \"port\": 1}" };
             yield return new object[] { "DB_PASSWORD=x1y2z3", "x1y2z3", "DB_" };
             yield return new object[] { "SMTP_PASS=x1y2z3", "x1y2z3", "SMTP" };
             yield return new object[] { "GITHUB_TOKEN=x1y2z3", "x1y2z3", "GITHUB_" };
@@ -133,6 +141,107 @@ namespace ConsoleMonster.Tests.Sessions {
                 Assert.Contains("[REDACTED]", shown);
                 Assert.Contains(kept, shown);
                 Assert.Contains("next line", shown);
+            }
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("\u001b[0m")]
+        public void Writer_KeepsTheNameOfASecretListOverALongRunOfSpaces(string style) {
+            SessionRecordingOptions options = Options("list-spaces");
+            using (SessionCastWriter writer = new SessionCastWriter(options, "test")) {
+                writer.Append("\"passwords\":" + style + new string(' ', 70000) + "\n[\n\"q1\"\n]\n\"after\"\n");
+            }
+            string cast = File.ReadAllText(options.RecordingPath!);
+            Assert.DoesNotContain("q1", cast);
+            Assert.Contains("after", cast);
+        }
+
+        // A line that is too long is left out, with whatever lists it opens or closes. What reads as an item after it is masked
+        // until a line that does not.
+        [Theory]
+        [InlineData("{\"passwords\": [\n[\"", "\"]\n]}\nReady\n\"after\"\n")]
+        [InlineData("{\"passwords\": [\n[\"", "]\"\n],\n\"q1\"\n]}\nReady\n\"after\"\n")]
+        [InlineData("{\"password\": \"", "\", \"passwords\": [\n\"q1\"\n]}\nReady\n\"after\"\n")]
+        [InlineData("\"passwords\": [\n\"", "\\\u001b[0m\"]\",\n\"q1\"\n]\nReady\n\"after\"\n")]
+        [InlineData("\"password\": \"", "\", \"tokens\": [[ {spaces}\n\"q1\"],\n\"q1\"\n]}\nReady\n\"after\"\n")]
+        [InlineData("\"password\": \"", "\", \"tokens\": [ \u001bP\"{spaces}\u001b\\\"]\",\n\"q1\"\n]}\nReady\n\"after\"\n")]
+        [InlineData("\"passwords\": [\n\u001b]0;\u001bZ\"a\a", "]\",\n\"q1\"\n]\nReady\n\"after\"\n")]
+        [InlineData("\"password\": \"", "\", \u001b]0;\u001bZ\"tokens\": [\a\n\"q1\"\n]\nReady\n\"after\"\n")]
+        public void Writer_AfterAnOversizedLine_MasksWhatReadsAsAnItem(string before, string after) {
+            SessionRecordingOptions options = Options("list-oversized");
+            using (SessionCastWriter writer = new SessionCastWriter(options, "test")) {
+                writer.Append(before + new string('x', 1048576) + after.Replace("{spaces}", new string(' ', 9000)));
+            }
+            string cast = File.ReadAllText(options.RecordingPath!);
+            Assert.DoesNotContain("q1", cast);
+            Assert.DoesNotContain(new string('x', 100), cast);
+            Assert.Contains("Ready", cast);
+            Assert.Contains("after", cast);
+        }
+
+        [Theory]
+        [InlineData("-1")]
+        [InlineData("true")]
+        public void Writer_AnItemThatArrivesInParts_KeepsTheList(string item) {
+            SessionRecordingOptions options = Options("list-parts");
+            using (SessionCastWriter writer = new SessionCastWriter(options, "test")) {
+                writer.Append("\"passwords\": [\n" + new string(' ', 65535) + item + ",\n\"q1\"\n]\nReady\n");
+            }
+            string cast = File.ReadAllText(options.RecordingPath!);
+            Assert.DoesNotContain("q1", cast);
+            Assert.Contains("Ready", cast);
+        }
+
+        [Fact]
+        public void Writer_ALongLineThatIsNoListItem_IsRecorded() {
+            SessionRecordingOptions options = Options("list-ended");
+            using (SessionCastWriter writer = new SessionCastWriter(options, "test")) {
+                writer.Append("\"passwords\": [\nBuild log " + new string('x', 1048576) + "\nReady\n");
+            }
+            string cast = File.ReadAllText(options.RecordingPath!);
+            Assert.Contains("Build log xxx", cast);
+            Assert.Contains("Ready", cast);
+            Assert.DoesNotContain("REDACTED", cast);
+        }
+
+        // The rule for a list has no answer for its first line here; the items after it are still a secret list's.
+        [Fact]
+        public void Writer_FollowsASecretListAfterAPatternTimesOut() {
+            SessionRecordingOptions options = Options("list-timeout");
+            options.Redact.Add("(x+x+)+y");
+            using (SessionCastWriter writer = new SessionCastWriter(options, "test")) {
+                writer.Append("\"passwords\": [ " + new string('x', 60) + "\n\"q1\"\n]\n\"after\"\n");
+            }
+            string cast = File.ReadAllText(options.RecordingPath!);
+            Assert.Contains("pattern timeout", cast);
+            Assert.DoesNotContain("q1", cast);
+            Assert.Contains("after", cast);
+        }
+
+        [Theory]
+        [InlineData("{\n  \"passwords\": [\n    \"q]q\",\n    \"q\"\n  ],\n  \"user\": \"app\"\n}\n", "{\n  \"passwords\": [\n    [REDACTED],\n    [REDACTED]\n  ],\n  \"user\": \"app\"\n}\n")]
+        [InlineData("\"\u001b[36msecrets\u001b[0m\": [\n\u001b[32m\"q\"\u001b[0m\n]\n\"a\"\n", "\"\u001b[36msecrets\u001b[0m\": [\n\u001b[32m[REDACTED]\u001b[0m\n]\n\"a\"\n")]
+        [InlineData("\"api_keys\": [\n[\n\"q\"\n],\n\"q\"], \"a\": 1\n\"b\"\n", "\"api_keys\": [\n[\n[REDACTED]\n],\n[REDACTED]], \"a\": 1\n\"b\"\n")]
+        [InlineData("\"passwords\":\n\n  [\n    \"q\"\n  ],\n\"a\"\n", "\"passwords\":\n\n  [\n    [REDACTED]\n  ],\n\"a\"\n")]
+        [InlineData("\"passwords\":\n[[\"q\"], \"q\"]\n\"a\"\n", "\"passwords\":\n[[REDACTED]]\n\"a\"\n")]
+        [InlineData("\"passwords\":\n\"a\"\n[\"b\"]\n", "\"passwords\":\n\"a\"\n[\"b\"]\n")]
+        [InlineData("\\\"tokens\\\": [\\\"q\\\", \\\"q\\\\\\\"]\\\"]\n\"a\"\n", "\\\"[REDACTED]\n\"a\"\n")]
+        [InlineData("\"tokens\": [[1], 2], \"names\": [\"a\"]\n\"b\"\n", "\"tokens\": [[1], 2], \"names\": [\"a\"]\n\"b\"\n")]
+        [InlineData("\"tokens\": [\n15496,\n995\n]\n", "\"tokens\": [\n15496,\n995\n]\n")]
+        [InlineData("Reading secrets: [\nPS C:\\> \"a\"\n\"b\"\n", "Reading secrets: [\nPS C:\\> \"a\"\n\"b\"\n")]
+        public void Writer_MasksASecretListOverSeveralLines(string text, string expected) {
+            foreach (string lineEnd in new[] { "\n", "\r\n" }) {
+                foreach (int size in new[] { text.Length * 2, 1 }) {
+                    string source = text.Replace("\n", lineEnd);
+                    SessionRecordingOptions options = Options("list-" + size + "-" + lineEnd.Length);
+                    using (SessionCastWriter writer = new SessionCastWriter(options, "test")) {
+                        for (int i = 0; i < source.Length; i += size) { writer.Append(source.Substring(i, Math.Min(size, source.Length - i))); }
+                    }
+                    string output = string.Concat(File.ReadAllLines(options.RecordingPath!).Skip(1).Select(line => (List<object?>)ConsoleMonster.Serialization.MiniJson.Read(line)!)
+                        .Where(e => (string)e[1]! == "o").Select(e => (string)e[2]!));
+                    Assert.Equal(expected.Replace("\n", lineEnd), output);
+                }
             }
         }
 
@@ -264,6 +373,7 @@ namespace ConsoleMonster.Tests.Sessions {
         [InlineData("PasswordLastSet : 2026-01-05")]
         [InlineData("PasswordPolicy = strict")]
         [InlineData("tokens: 512")]
+        [InlineData("{\"tokens\": [15496, 995], \"names\": [\"a\", \"b\"]}")]
         [InlineData("tool --password <password> [--verbose]")]
         [InlineData("tool --password <your password>, or answer the prompt")]
         [InlineData("tool --token [value] --password [<String>]")]

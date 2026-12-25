@@ -55,6 +55,18 @@ namespace ConsoleMonster.Sessions {
         // In a URL query a value ends at the next parameter, not at a semicolon as in a connection string.
         private const string QueryName = @"(?i)[?&][A-Za-z0-9_.%-]{0,48}?" + CredentialName + "=";
         private const string QueryPattern = QueryName + "(?<" + SecretGroup + @">[^\s&#""'\x00-\x1f]+)";
+        // A list of texts under a secret's name, also a plural one: "passwords": ["a", "b"]. A list of numbers, such as token ids, stays
+        // readable. The list ends at its own bracket; one that is cut short or nested deeper is masked to the end of the line.
+        private const string ListText = @"\\*""(?:[^""\\\x00-\x1f]|\\[^\x00-\x1f])*""|\\*'[^'\x00-\x1f]*'";
+        private const string ListBare = @"[^""'\[\]\x00-\x08\x0a-\x1f]+";
+        private const string InnerList = @"\[(?>" + ListBare + "|" + ListText + @"|\[(?>" + ListBare + "|" + ListText + @")*\])*\]";
+        private const string ListItems = "(?>(?:" + ListBare + "|" + ListText + "|" + InnerList + ")*)";
+        private const string ListName = "(?i)" + CredentialName + @"s?[\\""']*[ \t\x1f]*[=:][ \t\x1f]*";
+        private const string ListOpeningPattern = ListName + @"(?:\[|\z)";
+        // The first text of the list, also inside or after lists of numbers in it.
+        private const string ListStart = ListName + @"\[(?=(?>[^""'\[\]\x00-\x08\x0a-\x1f]+|\[(?<listDepth>)|\](?<-listDepth>))*";
+        private const string ListPattern = ListStart + @"[""'])" + ListItems + @"(?:\]|" + RestOfLine + ")";
+        private const string PendingListPattern = ListStart + @"(?:[""']|\z))" + ListItems + @"(?!\])" + RestOfLine + @"\z";
         private const string PendingKeySuffix = KeyTail + @"[\\""']*(?:[\s\x1f]*(?:[=:][\s\x1f]*(?:\\*""(?:[^""\\\x00-\x1f]|\\[^\x00-\x1f])*\\?|\\*'[^'\x00-\x1f]*|[^;""'\x00-\x1f]*))?)?\z";
         private const string PendingBearerPattern = @"(?i)\bbearer(?:\s+[^\s;""'\x00-\x1f]*)?\z";
         private const string PendingPassPattern = @"(?i)pass(?:word|wd|phrase)" + PendingKeySuffix;
@@ -87,11 +99,12 @@ namespace ConsoleMonster.Sessions {
 
         // Every match of these rules has one of the characters given here. Their names start in many ways, so the search tries
         // most positions of a long encoded or repetitive line and could use up its time limit where there is nothing to hide.
-        private static readonly Regex Credential = CredentialRegex(), Assignment = AssignmentRegex(), Option = OptionRegex();
-        private static readonly Regex PendingAssignment = PendingAssignmentRegex(), PendingOption = PendingOptionRegex();
+        private static readonly Regex Credential = CredentialRegex(), Assignment = AssignmentRegex(), Option = OptionRegex(), List = ListRegex(), ListOpening = ListOpeningRegex();
+        private static readonly Regex PendingAssignment = PendingAssignmentRegex(), PendingOption = PendingOptionRegex(),
+            PendingList = PendingListRegex();
         private static readonly Dictionary<Regex, char[]> RequiredCharacters = new Dictionary<Regex, char[]> {
             [Credential] = new[] { '=', ':' }, [Assignment] = new[] { '=' }, [PendingAssignment] = new[] { '=' },
-            [Option] = new[] { '-' }, [PendingOption] = new[] { '-' },
+            [Option] = new[] { '-' }, [PendingOption] = new[] { '-' }, [List] = new[] { '[' }, [PendingList] = new[] { '[' },
         };
 
         private static bool CanMatch(Regex pattern, string text, int startAt) =>
@@ -99,7 +112,7 @@ namespace ConsoleMonster.Sessions {
 
         // Open-ended key/value rules end at a visible run boundary; otherwise a value written before a full-screen
         // repaint would absorb every later frame. Word-shaped tokens and custom rules still span all controls.
-        private static readonly Regex[] RunPatterns = { BearerRegex(), Credential, Assignment, Option, UrlRegex(), QueryRegex() };
+        private static readonly Regex[] RunPatterns = { BearerRegex(), Credential, Assignment, Option, List, UrlRegex(), QueryRegex() };
         private static readonly Regex[] BuiltInPatterns = { TokenRegex() };
         // A fixed keyword prefix lets each engine skip safe text. Keep one deadline across all candidate
         // positions for a rule; restarting Match for every candidate would allow quadratic scans to run unbounded.
@@ -120,6 +133,7 @@ namespace ConsoleMonster.Sessions {
             PendingAuthRegex(),
             PendingAssignment,
             PendingOption,
+            PendingList,
             PendingUrlRegex(),
             PendingQueryRegex(),
         };
@@ -148,6 +162,15 @@ namespace ConsoleMonster.Sessions {
 
         [GeneratedRegex(OptionPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
         private static partial Regex OptionRegex();
+
+        [GeneratedRegex(ListOpeningPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex ListOpeningRegex();
+
+        [GeneratedRegex(ListPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex ListRegex();
+
+        [GeneratedRegex(PendingListPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex PendingListRegex();
 
         [GeneratedRegex(TokenPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
         private static partial Regex TokenRegex();
@@ -241,6 +264,9 @@ namespace ConsoleMonster.Sessions {
         private static Regex CredentialRegex() => CreateBuiltInRegex(CredentialPattern);
         private static Regex AssignmentRegex() => CreateBuiltInRegex(AssignmentPattern);
         private static Regex OptionRegex() => CreateBuiltInRegex(OptionPattern);
+        private static Regex ListOpeningRegex() => CreateBuiltInRegex(ListOpeningPattern);
+        private static Regex ListRegex() => CreateBuiltInRegex(ListPattern);
+        private static Regex PendingListRegex() => CreateBuiltInRegex(PendingListPattern);
         private static Regex TokenRegex() => CreateBuiltInRegex(TokenPattern);
         private static Regex QueryRegex() => CreateBuiltInRegex(QueryPattern);
         private static Regex UrlRegex() => CreateBuiltInRegex(UrlPattern);

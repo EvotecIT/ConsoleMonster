@@ -62,14 +62,22 @@ namespace ConsoleMonster.Live {
             }
         }
 
+        // Counts the event as output that is still to come, until it turns out to be something else or is applied.
+        private bool TryDequeueOutput(out LiveEvent liveEvent) {
+            _applying = true;
+            return TryDequeue(out liveEvent);
+        }
+
         private void Drain(int maximum, double budgetMilliseconds = double.MaxValue) {
             Stopwatch budget = Stopwatch.StartNew();
-            for (int i = 0; i < maximum && TryDequeue(out LiveEvent liveEvent); i++) {
-                ApplyOne(liveEvent);
-                if ((i & 255) == 255 && budget.Elapsed.TotalMilliseconds > budgetMilliseconds) {
-                    break;
+            try {
+                for (int i = 0; i < maximum && TryDequeueOutput(out LiveEvent liveEvent); i++) {
+                    ApplyOne(liveEvent);
+                    if ((i & 255) == 255 && budget.Elapsed.TotalMilliseconds > budgetMilliseconds) {
+                        break;
+                    }
                 }
-            }
+            } finally { _applying = false; }
         }
 
         private void ApplyOne(LiveEvent liveEvent) {
@@ -85,7 +93,7 @@ namespace ConsoleMonster.Live {
             if (liveEvent.WidgetId == "$flush" && liveEvent.Payload is System.Threading.Tasks.TaskCompletionSource<bool> flush) {
                 try {
                     // While another component owns the screen nothing is written; the lines go out when it is released.
-                    lock (_outputGate) { if (!_screenYielded) { FlushUnrouted(); } }
+                    lock (_outputGate) { if (!_screenYielded && !KeepsLinesForScrollback) { if (Volatile.Read(ref _admission) >= 0) { FlushLate(); } else { FlushUnrouted(); } } }
                     Interlocked.Increment(ref _eventsApplied);
                     flush.TrySetResult(Failure == null);
                 } catch (Exception ex) {
@@ -96,8 +104,8 @@ namespace ConsoleMonster.Live {
                 }
                 return;
             }
-            if (liveEvent.Payload is ConsoleWriteBlock write) {
-                RouteConsoleWrite(write);
+            if (liveEvent.Payload is AcceptedWrite accepted) {
+                RouteAccepted(accepted);
                 Interlocked.Increment(ref _eventsApplied);
                 return;
             }
@@ -117,6 +125,7 @@ namespace ConsoleMonster.Live {
                 _unknownTargets.AddOrUpdate(liveEvent.WidgetId ?? string.Empty, 1, (name, count) => count + 1);
                 return;
             }
+            if (liveEvent.Operation != "write") { _applying = false; }
             IWidget? previousContent = target is Widgets.RegionWidget previousSlot ? previousSlot.Content : null;
             try {
                 target!.Apply(liveEvent);

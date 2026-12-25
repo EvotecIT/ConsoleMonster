@@ -9,7 +9,7 @@ namespace ConsoleMonster.Live {
         /// <summary>Completes only after final output and terminal restoration finish, including deferred shutdown.</summary>
         internal Task<bool> OutputStopped => _outputStopped.Task;
 
-        /// <summary>Waits until earlier accepted events have reached output. Useful for a host's pipeline-thread output pump; it does not force a frame redraw.</summary>
+        /// <summary>Waits until earlier accepted events have reached output. Useful for a host's pipeline-thread output pump; it does not force a frame redraw. In a full-screen session, console lines wait for the scrollback: they are printed when the session ends or gives up the screen, not here.</summary>
         /// <param name="timeout">Maximum wait. The render thread cannot synchronously wait for itself.</param>
         /// <returns>False if the session is closed or the timeout expired.</returns>
         public bool Flush(TimeSpan timeout) {

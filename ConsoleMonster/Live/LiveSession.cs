@@ -27,6 +27,8 @@ namespace ConsoleMonster.Live {
         private readonly ConcurrentQueue<LiveEvent> _queue = new ConcurrentQueue<LiveEvent>();
         // Whole writes applied by the dispatcher, then printed above an inline area or after a full-screen session.
         private readonly ConcurrentQueue<ConsoleWriteBlock> _unroutedLines = new ConcurrentQueue<ConsoleWriteBlock>();
+        // Writes that came too late for the event queue. They go out after everything still in it.
+        private readonly ConcurrentQueue<ConsoleWriteBlock> _lateLines = new ConcurrentQueue<ConsoleWriteBlock>();
         private readonly object _lifecycle = new object();
         private readonly object _finishGate = new object();
         private readonly object _outputGate = new object();
