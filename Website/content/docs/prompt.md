@@ -38,7 +38,7 @@ Set-ConsolePrompt -Segments $segments -Transient time -Hints
 
 Path styles include Full, Folder, Agnoster, and Unique. Unique uses cached directory information to distinguish sibling names. Duration reports only times above the threshold. Give the threshold in whole seconds or as a time span such as `00:00:02`. Git refreshes asynchronously and can show tracking, working tree changes, stash count, and in-progress operations. An idle prompt waits 75 ms after the first background result to combine nearby updates into one repaint. It keeps the original display while input is being edited. Later results appear at the next prompt.
 
-{{< cm-demo id="prompt" heading="A prompt session in a Git repository" autoplay="true" >}}
+{{< cm-demo id="prompt" heading="h2" autoplay="true" >}}
 
 ## Install
 

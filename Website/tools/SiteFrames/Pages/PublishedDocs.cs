@@ -90,7 +90,7 @@ namespace SiteFrames.Pages {
                 "- [Themes](/docs/themes/): the colours the prompt's segments take.\n" +
                 "- [Hosts and CI](/docs/hosts-and-ci/): where terminal features such as shell integration are available.\n");
             prompt.Lead =
-                "{{< cm-demo id=\"prompt\" heading=\"A prompt session in a Git repository\" autoplay=\"true\" >}}\n\n" +
+                "{{< cm-demo id=\"prompt\" heading=\"h2\" autoplay=\"true\" >}}\n\n" +
                 "## Install\n\n" +
                 "1. Install the module once: `Install-Module ConsoleMonster -Scope CurrentUser`.\n" +
                 "2. Add these lines to your profile (`notepad $PROFILE`), choosing the preset and segments you want:\n\n" +
@@ -178,7 +178,7 @@ namespace SiteFrames.Pages {
                 "- [Invoke-ConsoleDebugger](/powershell/commands/invoke-consoledebugger/): every parameter.\n");
             debugger.Lead =
                 "{{< cm-since text=\"Invoke-ConsoleDebugger\" >}}\n\n" +
-                "{{< cm-demo id=\"debugger\" heading=\"Find a wrong total\" autoplay=\"true\" >}}\n";
+                "{{< cm-demo id=\"debugger\" heading=\"h2\" autoplay=\"true\" >}}\n";
             yield return debugger;
 
             Page views = new Page("Docs/Module-Views.md", "content/docs/product-views.md",
@@ -199,7 +199,7 @@ namespace SiteFrames.Pages {
             };
             views.Lead =
                 "{{< cm-since text=\"RegisterGenericView\" >}}\n\n" +
-                "{{< cm-demo id=\"generic-views\" heading=\"A product module with one generic view\" autoplay=\"true\" >}}\n";
+                "{{< cm-demo id=\"generic-views\" heading=\"h2\" autoplay=\"true\" >}}\n";
             yield return views;
         }
 

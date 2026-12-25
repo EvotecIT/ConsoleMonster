@@ -37,7 +37,7 @@ $squares = Invoke-ConsoleDebugger -PassThru -ArgumentList 5 -ScriptBlock {
 
 {{< cm-since text="Invoke-ConsoleDebugger" >}}
 
-{{< cm-demo id="debugger" heading="Find a wrong total" autoplay="true" >}}
+{{< cm-demo id="debugger" heading="h2" autoplay="true" >}}
 
 ## Keys
 
