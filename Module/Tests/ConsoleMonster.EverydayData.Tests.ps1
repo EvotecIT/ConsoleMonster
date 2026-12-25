@@ -101,7 +101,7 @@ Describe 'Everyday structured data and discovery views' {
         }
     }
 
-    It 'masks a single secret value in Show-Console, for <Shape>' -ForEach @(
+    It 'masks a single secret value in Show-Console and at the prompt, for <Shape>' -ForEach @(
         @{ Shape = 'a record'; Items = { [pscustomobject]@{ id = 7; password = 'hidden-one'; region = 'eu' } } }
         @{ Shape = 'a record that starts with the secret'; Items = { [pscustomobject]@{ password = 'hidden-one'; region = 'eu' } } }
         @{ Shape = 'several records'; Items = { [pscustomobject]@{ id = 7; password = 'hidden-one'; region = 'eu' }; [pscustomobject]@{ id = 8; password = 'hidden-two'; region = 'eu' } } }
@@ -111,15 +111,35 @@ Describe 'Everyday structured data and discovery views' {
         @{ Shape = 'a value that only looks like a secret'; Items = { [pscustomobject]@{ id = 7; address = 'https://user:hidden-one@example.org/'; region = 'eu' } } }
     ) {
         $records = @(& $Items)
-        $texts = @($records | ConvertTo-TestEverydayText -Width 120 -ShowConsole)
-        # The prompt masks the same records, but shows a flat dictionary as PowerShell does.
-        if ($records[0] -isnot [Collections.IDictionary]) { $texts += $records | ConvertTo-TestEverydayText -Width 120 }
+        $texts = @(($records | ConvertTo-TestEverydayText -Width 120 -ShowConsole), ($records | ConvertTo-TestEverydayText -Width 120))
         foreach ($text in $texts) {
             [regex]::Matches($text, '\(masked, \d+ chars\)').Count | Should -Be $records.Count
             $text | Should -Not -Match 'hidden'
             $text | Should -Match '\beu\b'
         }
         (@($records | ForEach-Object { $_.password; $_.address }) -join ' ') | Should -Match 'hidden-one'
+    }
+
+    It 'masks secrets inside a hashtable at the prompt, for <Shape>' -ForEach @(
+        @{ Shape = 'a nested hashtable'; Masked = 1; Items = { @{ db = @{ token = 'hidden-one'; region = 'eu' } } } }
+        @{ Shape = 'a list under a secret name'; Masked = 2; Items = { @{ auth = @{ passwords = 'hidden-one', 'hidden-two'; region = 'eu' } } } }
+        @{ Shape = 'a list of hashtables'; Masked = 2; Items = { @{ users = @{ id = 1; password = 'hidden-one'; region = 'eu' }, @{ id = 2; password = 'hidden-two'; region = 'eu' } } } }
+        @{ Shape = 'values beside a file'; Masked = 1; Items = { @{ db = @{ token = 'hidden-one'; file = Get-Item $PSHOME; region = 'eu' } } } }
+        @{ Shape = 'several hashtables'; Masked = 2; Items = { @{ id = 1; db = @{ token = 'hidden-one'; region = 'eu' } }, @{ id = 2; db = @{ token = 'hidden-two'; region = 'eu' } } } }
+    ) {
+        $records = @(& $Items)
+        $text = $records | ConvertTo-TestEverydayText -Width 160
+        [regex]::Matches($text, '\u2022{6} \(masked, 10 chars\)').Count | Should -Be $Masked
+        $text | Should -Not -Match 'hidden'
+        $text | Should -Match '\beu\b'
+        $ConsoleMaskSecrets = $false
+        ($records | ConvertTo-TestEverydayText -Width 160) | Should -Match 'hidden-one'
+    }
+
+    It 'keeps harmless values of a hashtable readable at the prompt' {
+        $text = @{ PasswordLastSet = '2026-01-01'; auth = @{ token_type = 'bearer'; tokenPath = '/etc/app/token' } } | ConvertTo-TestEverydayText -Width 120
+        foreach ($value in '2026-01-01', 'bearer', '/etc/app/token') { $text | Should -Match ([regex]::Escape($value)) }
+        $text | Should -Not -Match 'masked'
     }
 
     It 'leaves names that only resemble a secret, explicit views and unmasked sessions readable in Show-Console' {

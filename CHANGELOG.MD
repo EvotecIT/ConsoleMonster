@@ -45,6 +45,7 @@
 - The zsh prompt no longer stops with `unknown function: int` after the first command.
 - Tables, totals and grid sorting keep every digit of large whole numbers and decimals. Before, `9007199254740993` and `9007199254740992` printed the same. JSON numbers keep their digits too.
 - A small number such as `0.004` no longer shows as `0`. Columns with an explicit number of decimals still round to it.
+- The prompt masks secrets in hashtables, such as `@{ password = 'x' }`, also in nested ones. Before, it showed them in clear. `$ConsoleMaskSecrets = $false` shows them.
 - Everyday views and `Show-Console` mask every text value in a list with a secret name, such as `{"passwords": ["a", "b"]}`. Before, only values that looked like tokens were masked.
 - Everyday views mask `SMTP_PASS` and `redis://:password@host`, and show `PasswordLastSet`, `PasswordPolicy` and file digests such as SHA-256.
 - Markup keeps an unclosed number in brackets, so `Failed at items[0]: value [255] rejected` prints in full. `[208]text[/]` is still a colour.
