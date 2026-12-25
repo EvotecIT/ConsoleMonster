@@ -29,12 +29,26 @@ namespace ConsoleMonster.Sessions {
             _patterns.AddRange(BuiltInPatterns);
             foreach (string pattern in patterns) { ConfigureStreaming(pattern); Add(pattern); }
         }
-        // The limit is wall-clock time, so a paused process can use it up on a short line. Text is hidden only when a second try
-        // runs out as well, which a rule that really is slow always does.
-        private static T TwiceIfInterrupted<T>(Func<T> redact) {
-            try { return redact(); }
-            catch (RegexMatchTimeoutException) { return redact(); }
+        private const int Attempts = 3;
+
+        // The limit is wall-clock time, so a paused process can use it up on harmless text. Each rule gets its own attempts:
+        // repeating every rule would hide a long line as soon as two different ones are paused. Text is hidden only when all
+        // attempts of one rule run out, which a rule that really is slow always does.
+        internal static T RetryInterrupted<T>(Func<T> match) {
+            for (int attempt = 1; attempt < Attempts; attempt++) {
+                try { return match(); }
+                catch (RegexMatchTimeoutException) { }
+            }
+            return match();
         }
+
+        private static List<Match> MatchesOf(Regex pattern, string text, int startAt = 0) => RetryInterrupted(() => {
+            // The search runs while the matches are read, so all of them are read inside the attempt.
+            List<Match> matches = new List<Match>();
+            if (!CanMatch(pattern, text, startAt)) { return matches; }
+            foreach (Match match in pattern.Matches(text, startAt)) { matches.Add(match); }
+            return matches;
+        });
 
         private void Add(string pattern) { _patterns.Add(CustomPatterns.GetValue(pattern, CreateCustomPatternSlot).Get(pattern)); }
         private static CustomPatternSlot CreateCustomPatternSlot(string pattern) => new CustomPatternSlot();
@@ -43,16 +57,14 @@ namespace ConsoleMonster.Sessions {
         /// <summary>The ranges of plain visible text (no control sequences) that hold a secret, for masking screen cells.</summary>
         internal List<KeyValuePair<int, int>> MatchRanges(string plain) {
             try {
-                return TwiceIfInterrupted(() => {
-                    List<KeyValuePair<int, int>> ranges = new List<KeyValuePair<int, int>>();
-                    foreach (Regex pattern in AllPatterns()) {
-                        foreach (Match match in pattern.Matches(plain)) {
-                            Capture secret = SecretOf(match);
-                            if (secret.Length > 0) { ranges.Add(new KeyValuePair<int, int>(secret.Index, secret.Length)); }
-                        }
+                List<KeyValuePair<int, int>> ranges = new List<KeyValuePair<int, int>>();
+                foreach (Regex pattern in AllPatterns()) {
+                    foreach (Match match in MatchesOf(pattern, plain)) {
+                        Capture secret = SecretOf(match);
+                        if (secret.Length > 0) { ranges.Add(new KeyValuePair<int, int>(secret.Index, secret.Length)); }
                     }
-                    return ranges;
-                });
+                }
+                return ranges;
             } catch (RegexMatchTimeoutException) {
                 return new List<KeyValuePair<int, int>> { new KeyValuePair<int, int>(0, plain.Length) };
             }
@@ -62,7 +74,7 @@ namespace ConsoleMonster.Sessions {
         /// <summary>Redacts the complete lookahead, committing only a prefix that cannot split a replacement.</summary>
         internal RedactedOutput ApplyPrefix(string text, int sourceLength, int startAt = 0, IReadOnlyList<bool>? rowChanges = null) {
             try {
-                return TwiceIfInterrupted(() => Redact(text, sourceLength, startAt, rowChanges));
+                return Redact(text, sourceLength, startAt, rowChanges);
             } catch (RegexMatchTimeoutException) {
                 const string masked = "[REDACTED: pattern timeout]";
                 return new RedactedOutput(masked, new List<int>(new int[masked.Length]), text.Length, timedOut: true);
@@ -78,7 +90,7 @@ namespace ConsoleMonster.Sessions {
             MaskProjections(text, startAt, runBreaks: false, _patterns, masked, ranges, matches, rowChanges);
             MaskProjections(text, startAt, runBreaks: true, RunPatterns, masked, ranges, matches, rowChanges);
             foreach (Regex pattern in AllPatterns()) {
-                foreach (Match match in pattern.Matches(text, startAt)) {
+                foreach (Match match in MatchesOf(pattern, text, startAt)) {
                     Capture secret = SecretOf(match);
                     if (secret.Length == 0) { continue; }
                     ranges.Add(new SourceRange(secret.Index, secret.Index + secret.Length));
@@ -126,7 +138,7 @@ namespace ConsoleMonster.Sessions {
                 int visibleStart = 0;
                 while (visibleStart < positions.Count && positions[visibleStart] < startAt) { visibleStart++; }
                 foreach (Regex pattern in patterns) {
-                    foreach (Match match in pattern.Matches(plain, visibleStart)) {
+                    foreach (Match match in MatchesOf(pattern, plain, visibleStart)) {
                         int first = -1, last = -1;
                         Capture secret = SecretOf(match);
                         for (int i = secret.Index; i < secret.Index + secret.Length; i++) {

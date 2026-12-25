@@ -1,8 +1,10 @@
 {{~ ## Docs figure shortcode (cm-frame with id and caption): shows a frame from data/figures.json in a terminal window;
      ids="a,b" sets several side by side; every figure shows the script that produced it unless script="false", and
-     frame="false" shows only the code (a program that prints the frame already shown above it). ## ~}}
+     frame="false" shows only the code (a program that prints the frame already shown above it); fold="A whole session"
+     closes a long figure behind that line. ## ~}}
 {{~ a = shortcode.attrs; ids = (a.ids ?? a.id) | string.split "," ~}}
 {{~ strip_cols = 0; for id in ids; f = data.figures[id | string.strip]; if f && f.frame && f.frame.w > strip_cols; strip_cols = f.frame.w; end; end ~}}
+{{~ if a.fold ~}}<div class="cm-fold"><details><summary>{{ a.fold | html.escape }}</summary>{{~ end ~}}
 <figure class="cm-figure{{ if ids.size > 1 }} cm-figure--strip{{ end }}"{{ if ids.size > 1 }} style="--cm-strip-cols: {{ strip_cols }}"{{ end }}>
 {{~ if a.frame != "false" ~}}
 <div class="cm-figure__frames">
@@ -38,3 +40,4 @@
 {{~ end; end; end ~}}
 {{~ if a.caption ~}}<figcaption>{{ a.caption | html.escape | regex.replace "`([^`]+)`" "<code>$1</code>" }}</figcaption>{{~ end ~}}
 </figure>
+{{~ if a.fold ~}}</details></div>{{~ end ~}}

@@ -6,10 +6,10 @@ group: start
 order: 11
 card: prompt-presets
 chips: [Releases, Changelog]
-summary: "Every release since 2.1, newest first, and what is already on master for the next one."
+summary: "The current release in short, every earlier one, and what is already on master for the next."
 ---
 
-The current release is {{< cm-fact key="version" >}}. These notes come from the repository's changelog: the release build moves the changes waiting for the next release into a dated section, so this page follows each release by itself. Moving C# code from 2.x? [Migrating to 3.0](/guides/migrating-to-3/) lists every rename.
+The current release is {{< cm-fact key="version" >}}. Open a release to read its notes, which come from the repository's changelog. Moving C# code from 2.x? [Migrating to 3.0](/guides/migrating-to-3/) lists every rename.
 
 {{< cm-changelog >}}
 

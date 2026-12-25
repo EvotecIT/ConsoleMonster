@@ -37,10 +37,10 @@ p { margin: 0 0 1em; }
 .cm-nav { display: flex; align-items: center; flex: 1; gap: 16px; min-width: 0; }
 .cm-nav__groups { display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; flex: 1; min-width: 0; }
 .cm-navgroup { position: relative; }
-.cm-navgroup__trigger { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--cm-ink-2); font: 500 14px/1 var(--cm-mono); cursor: pointer; }
+.cm-navgroup__trigger { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 20px; border: 0; border-radius: 6px; background: transparent; color: var(--cm-ink-2); font: 500 14px/1 var(--cm-mono); cursor: pointer; }
 .cm-navgroup__trigger:hover, .cm-navgroup__trigger[aria-expanded="true"] { background: var(--cm-hover); color: var(--cm-ink); }
-.cm-navgroup__mark { width: 8px; height: 8px; border-radius: 2px; background: var(--key, transparent); box-shadow: inset 0 0 0 1px var(--cm-line-strong); }
-.cm-navgroup.is-current .cm-navgroup__mark { box-shadow: none; }
+/* Only the group that holds the current page has a mark; every button keeps room for it, so none changes width between pages. */
+.cm-navgroup__mark { position: absolute; left: 7px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 2px; background: var(--key); }
 .cm-navgroup__chevron { transition: transform .15s ease; }
 .cm-navgroup__trigger[aria-expanded="true"] .cm-navgroup__chevron { transform: rotate(180deg); }
 .cm-navpanel { position: absolute; top: calc(100% + 10px); left: -8px; width: 640px; padding: 18px; background: var(--cm-surface); border: 1px solid var(--cm-line); border-radius: 12px; box-shadow: var(--cm-shadow); display: none; }
@@ -156,6 +156,7 @@ html:not(.cm-js) .cm-navgroup:hover .cm-navpanel, html:not(.cm-js) .cm-navgroup:
 .cm-seg [aria-selected="true"], .cm-seg [aria-checked="true"], .cm-seg [aria-pressed="true"], .cm-seg [aria-current="true"] { background: var(--cm-focus-bg); color: var(--cm-focus-fg); font-weight: 700; }
 .cm-seg [aria-selected="true"]::before, .cm-seg [aria-checked="true"]::before, .cm-seg [aria-pressed="true"]::before, .cm-seg [aria-current="true"]::before { content: "›"; width: auto; height: auto; margin-top: 0; background: none; opacity: 1; transform: translateY(-50%); color: var(--key, var(--cm-accent)); font-weight: 800; left: 7px; }
 .cm-seg__count { color: var(--cm-muted); font-weight: 400; }
+.cm-seg :is([aria-pressed="true"], [aria-checked="true"]) .cm-seg__count { color: inherit; }
 /* An option the current content does not have (a Try it example in one language): visible, but not a choice. */
 .cm-seg button:disabled { opacity: .45; cursor: not-allowed; }
 .cm-seg button:disabled:hover { background: transparent; color: var(--cm-ink-2); }
@@ -231,12 +232,17 @@ main > .cm-band { contain-intrinsic-size: auto 900px; }
    fit scrolls sideways at that size instead, and docs pages give frames wider than a reading column (cm-window--wide,
    partials/screen.html) the article's full width (docs.css). Phones keep the 9 px minimum. */
 @media (min-width: 761px) { .cm-screen { --cm-min-font: 11.5px; } }
-/* A card thumbnail is a picture of the frame, not a frame to read: it always shows the terminal's full width, however
-   narrow the card (three cards to a row, Windows display scaling), instead of cropping at the readable minimum. */
-.cm-window--thumb .cm-screen { --cm-min-font: 2px; --cm-pad: 8px; }
+/* The picture on a demo or home card (partials/preview.html): a frame made for a card, so its text stays at 10.5 px or
+   more. In a card too narrow for that the frame keeps its size and its right edge is cut. */
+.cm-preview { container-type: inline-size; height: 208px; }
+.cm-preview .cm-screen { --cm-min-font: 10.5px; --cm-fit-font: 10.5px; --cm-max-font: 14px; --cm-pad: 14px; }
+.cm-preview::before { content: ""; position: absolute; inset: auto 0 0; height: 28px; background: linear-gradient(transparent, var(--cm-term-bg)); z-index: 1; }
 /* A frame that still does not fit at the smallest font scrolls inside its window, and the window says so (frames.js marks it). */
 .cm-window.is-scrollable .cm-window__meta::before { content: "scroll sideways"; display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 4px; background: var(--cm-accent); color: var(--cm-accent-ink); font: 600 11px/1 var(--cm-mono); white-space: nowrap; }
 .cm-screen--dark { --cm-term-fg: #cccccc; --cm-term-bg: #0c0c0c; }
+/* Palette grey (#767676, 4.3:1 on the dark screen) drawn four steps lighter, 4.6:1: ConsoleMonster's muted text in 16 and
+   256 colours. PowerShell's own messages use other colours and keep them. */
+.cm-screen.cm-screen--dark .f767676 { color: #7a7a7a; }
 .cm-screen--light { --cm-term-fg: #24292f; --cm-term-bg: #ffffff; }
 .cm-screen span, .cm-screen a { display: inline-block; vertical-align: top; height: var(--cm-cell); }
 /* A playing replay keeps one block per row, so a frame rewrites and lays out only the rows it changes. */
@@ -386,7 +392,7 @@ main > .cm-band { contain-intrinsic-size: auto 900px; }
 
 /* The frame figure used in docs and guides. */
 .cm-figure { margin: 1.6em 0; }
-.cm-figure figcaption { margin-top: 10px; color: var(--cm-muted); font-size: 14px; }
+.cm-figure > figcaption { margin-top: 10px; color: var(--cm-muted); font-size: 14px; }
 
 @media (max-width: 1080px) {
   .cm-stage__inner { grid-template-columns: minmax(0, 1fr); }

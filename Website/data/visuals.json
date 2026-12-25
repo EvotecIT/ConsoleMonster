@@ -18,6 +18,12 @@
       "dark": "/site/nav/live-dark.svg",
       "light": "/site/nav/live-light.svg"
     },
+    "runs": {
+      "w": 96,
+      "h": 60,
+      "dark": "/site/nav/runs-dark.svg",
+      "light": "/site/nav/runs-light.svg"
+    },
     "interactive": {
       "w": 96,
       "h": 60,

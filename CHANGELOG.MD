@@ -29,6 +29,7 @@
 - A web address or path that is shortened or wrapped opens the whole address. Before, the link led to the visible part. An address with brackets, such as `https://en.wikipedia.org/wiki/Terminal_(macOS)`, keeps the closing one.
 - Commander and folder sync work on the exact file you chose. On Windows, deleting, moving, copying, viewing or editing a file named `report.` or `report ` could act on `report` beside it. The Recycle Bin can't take such names, so Commander reports that and leaves the file in place.
 - Moving a folder within a drive fails without moving anything when a file inside it is open, unless the destination folder already exists. Before, the folder could end up split between the old and new location. Retry moves the whole folder once the file is closed.
+- Recordings keep very long lines, such as Base64 data. On a slow or busy computer the search for secrets could run out of time, and `[REDACTED: pattern timeout]` replaced a line with nothing to hide.
 - Copy, preview, `cmon view` and the other readers open files that another program is still writing, such as logs.
 - Permanent deletion removes read-only folders on Windows.
 - Copies keep NTFS alternate data streams, such as the mark on downloaded files. A copy warns about streams it could not keep, and a move leaves the original in place. Folder sync still copies only the file content.
