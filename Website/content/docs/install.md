@@ -30,13 +30,6 @@ Enable-ConsoleFormatting
 Get-ChildItem
 ```
 
-To update the module later, or to remove it:
-
-```powershell
-Update-Module ConsoleMonster
-Uninstall-Module ConsoleMonster -AllVersions
-```
-
 The module runs on {{< cm-fact key="powershell.text" >}}. Coming from the 0.0.x module: its `New-SpectreImage`, `New-SpectreRule` and `New-Terminal*` functions are gone, and 0.0.4 stays on the PowerShell Gallery if a script still needs them.
 
 ## Three ways to use ConsoleMonster output
@@ -149,6 +142,13 @@ The PowerShell module includes the Markdown and Graphics bridges and loads them 
 Windows PowerShell 5.1 loads only one version of ConsoleMonster per session, so two modules that need different versions cannot both load there. PowerShell 7 keeps them apart. Keep the modules that use ConsoleMonster on the same, current version.
 
 Every type and cmdlet is in the [.NET API reference](/api/) and the [PowerShell command reference](/powershell/commands/), and the [widget gallery](/widgets/) shows every widget with its source.
+
+## Update or remove the module
+
+```powershell
+Update-Module ConsoleMonster
+Uninstall-Module ConsoleMonster -AllVersions
+```
 
 ## Next
 

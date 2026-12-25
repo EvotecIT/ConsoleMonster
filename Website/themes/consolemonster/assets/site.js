@@ -529,7 +529,7 @@
     table.querySelectorAll('tbody tr').forEach(function (row) {
       Array.prototype.forEach.call(row.children, function (cell, index) {
         cell.setAttribute('role', cell.tagName === 'TH' ? 'rowheader' : 'cell');
-        if (index && names[index]) cell.setAttribute('data-label', names[index]);
+        if (names[index]) cell.setAttribute('data-label', names[index]);
       });
     });
   });
@@ -542,25 +542,34 @@
     { title: '.NET types', url: '/api/search.json', limit: 6, map: function (e) { return { title: e.displayName || e.title, text: e.summary || '', url: '/api/' + e.slug + '/', body: e.namespace || '' }; } }
   ];
   function plain(text) { return String(text).replace(/\[\[cref:[A-Z]:([^\]]+)\]\]/g, function (_, name) { return name.split('.').pop(); }); }
+  function searchJson(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); }); }
   function searchList(list) {
     if (!list.items) {
-      var json = function (url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); }); };
-      // Each page's headings and the words of its text; without them the search still finds titles and summaries.
-      var more = list.more ? json(list.more).catch(function () { return {}; }) : Promise.resolve({});
-      list.items = Promise.all([json(list.url), more]).then(function (loaded) {
-        var data = loaded[0];
+      list.items = searchJson(list.url).then(function (data) {
         return (Array.isArray(data) ? data : data.items || []).filter(function (e) { return e.title && (e.url || e.slug); }).map(function (e) {
           var entry = list.map(e);
           entry.text = plain(entry.text);
-          var words = loaded[1][entry.url] || {};
           entry.find = fold(entry.title);
-          entry.headings = fold(words.headings || '');
-          entry.rest = fold(entry.text + ' ' + entry.body + ' ' + (words.text || ''));
+          entry.headings = '';
+          entry.rest = fold(entry.text + ' ' + entry.body);
           return entry;
         });
       });
       // A failed download is tried again with the next search.
       list.items.catch(function () { list.items = null; });
+    }
+    // Each page's headings and the words of its text join the list when they arrive. Results never wait for them: the
+    // titles and summaries answer first, and the search on screen runs again once there is more to look through.
+    if (list.more && !list.words) {
+      list.words = Promise.all([list.items, searchJson(list.more)]).then(function (loaded) {
+        loaded[0].forEach(function (entry) {
+          var words = loaded[1][entry.url];
+          if (!words) return;
+          entry.headings = fold(words.headings || '');
+          entry.rest += ' ' + fold(words.text || '');
+        });
+        document.dispatchEvent(new Event('cm-search-words'));
+      }).catch(function () { list.words = null; });
     }
     return list.items;
   }
@@ -654,6 +663,8 @@
     }
     var timer = 0;
     input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(show, 90); });
+    // Not while the reader is on one of the results, which drawing them again would take away.
+    document.addEventListener('cm-search-words', function () { if (shownFor.length > 1 && shownFor === current() && !results.contains(document.activeElement)) show(); });
     root.addEventListener('submit', function (event) {
       event.preventDefault();
       var wanted = current();
