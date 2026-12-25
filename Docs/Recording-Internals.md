@@ -43,7 +43,8 @@ Everyday views share the name words, token prefixes and URL rule through `Secret
 Patterns with unbounded quantifiers, anchors, lookarounds, backreferences or unsupported syntax use complete-record
 matching. A record ends at a newline, carriage return, stop control or end of capture. If uncommitted redaction or
 terminal context reaches 1,048,576 UTF-16 characters, the cast shows an explicit omission message and resumes after the
-next line break. A pattern timeout also fails closed with a visible message. The companion `.cast.json` counts these
+next line break. Each pattern has 100 ms per search and three attempts, because a
+busy computer can use up the time on harmless text. If all three run out, the text is hidden and a message says so. The companion `.cast.json` counts these
 cases in `redactionFallbacks`. This buffer safeguard is separate from `-MaxBytes`, which caps the total cast bytes.
 
 ## Playback of synchronized redraws
