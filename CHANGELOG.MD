@@ -30,6 +30,8 @@
 - Commander and folder sync work on the exact file you chose. On Windows, deleting, moving, copying, viewing or editing a file named `report.` or `report ` could act on `report` beside it. The Recycle Bin can't take such names, so Commander reports that and leaves the file in place.
 - Moving a folder within a drive fails without moving anything when a file inside it is open, unless the destination folder already exists. Before, the folder could end up split between the old and new location. Retry moves the whole folder once the file is closed.
 - Recordings keep very long lines, such as Base64 data. On a slow or busy computer the search for secrets could run out of time, and `[REDACTED: pattern timeout]` replaced a line with nothing to hide.
+- Lines written while a live session closes, or while another component takes over the screen, stay in order, and flushing a full-screen session no longer loses them. Before, later rows of an asynchronous `Dump` could print above earlier ones.
+- Recordings and shared screens mask a list of secrets, such as `"passwords": ["…", "…"]`, also when indented JSON spreads it over several lines.
 - Copy, preview, `cmon view` and the other readers open files that another program is still writing, such as logs.
 - Permanent deletion removes read-only folders on Windows.
 - Copies keep NTFS alternate data streams, such as the mark on downloaded files. A copy warns about streams it could not keep, and a move leaves the original in place. Folder sync still copies only the file content.

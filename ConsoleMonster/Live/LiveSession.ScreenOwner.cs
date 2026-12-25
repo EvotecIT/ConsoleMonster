@@ -41,24 +41,35 @@ namespace ConsoleMonster.Live {
                         _screenOwnerCapture = capture;
                         if (Thread.CurrentThread != _thread) { QueueFlush().Wait(TimeSpan.FromSeconds(2)); }
                     }
-                    lock (_outputGate) {
-                        if (CanOverlay && _output != null) {
-                            if (_output is InlineOutput inline) {
-                                FlushUnrouted();
-                                inline.Park();
-                            } else {
-                                _output.EndLive();
-                            }
-                            _screenOwnerParked = true;
-                        }
-                        _screenYielded = true;
-                    }
+                    lock (_outputGate) { LeaveScreen(); }
                     return true;
                 } catch {
                     Restore();
                     throw;
                 }
             }
+        }
+
+        // Prints the lines that wait for the scrollback and moves the drawing out of the way. Writes accepted meanwhile are
+        // printed too, so a writer's next line, which goes straight to the console, cannot overtake them; the limit keeps a
+        // writer that never pauses from holding the screen.
+        private void LeaveScreen() {
+            for (int pass = 1; CanOverlay && _output != null; pass++) {
+                RouteAccepted(all: true);
+                if (_output is InlineOutput inline) {
+                    FlushUnrouted();
+                    inline.Park();
+                    _screenOwnerParked = true;
+                } else {
+                    if (!_screenOwnerParked) { _output.EndLive(); }
+                    _screenOwnerParked = true;
+                    FlushUnrouted();
+                }
+                lock (_acceptedGate) {
+                    if (_accepted.Count == 0 || pass == 20) { _screenYielded = true; return; }
+                }
+            }
+            _screenYielded = true;
         }
 
         /// <summary>Draws again after <see cref="YieldScreen"/>; the next frame shows the current state below anything written meanwhile.</summary>

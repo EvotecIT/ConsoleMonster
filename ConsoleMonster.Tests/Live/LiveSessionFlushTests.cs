@@ -23,7 +23,7 @@ namespace ConsoleMonster.Tests.Live {
             using (var entered = new ManualResetEventSlim())
             using (var proceed = new ManualResetEventSlim())
             using (var session = new LiveSession(target, new LiveSessionOptions {
-                Output = output, Profile = profile, CaptureConsole = false, HandleCancelKey = false,
+                Mode = LiveMode.Inline, Output = output, Profile = profile, CaptureConsole = false, HandleCancelKey = false,
                 WindowSource = () => new[] { 0, 0, 80, 24 }
             })) {
                 target.Applying = item => {

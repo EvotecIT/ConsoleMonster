@@ -62,6 +62,50 @@ namespace ConsoleMonster.Tests.Live {
             }
         }
 
+        // A row written while the session closes waits behind the rows it accepted before, which are still queued.
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task ConsoleWrites_KeepTheirOrderWhileTheSessionStops(bool live) {
+            FakeOutput output = new FakeOutput(live);
+            using System.Threading.ManualResetEventSlim release = new System.Threading.ManualResetEventSlim();
+            TaskCompletionSource<bool> busy = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            FakeTarget target = new FakeTarget { Applying = _ => { busy.TrySetResult(true); release.Wait(TimeSpan.FromSeconds(10)); } };
+            LiveSessionOptions options = LiveSessionTests.Options(output);
+            options.StopOnCancellation = true;
+            using (LiveSession session = new LiveSession(target, options)) {
+                session.Start();
+                session.Post(new LiveEvent("work", "fence"));
+                await Observed(busy.Task);
+                Assert.True(session.TryWriteAbove(Line("1")));
+                Assert.True(session.TryWriteAbove(Line("2")));
+                session.Cancel();
+                Assert.False(session.TryWriteAbove(Line("3")));
+                Assert.True(session.TryWriteFallback(Line("3")));
+                Assert.True(session.TryWriteFallback(Line("4")));
+                release.Set();
+                session.Stop();
+                Assert.Equal(new[] { "1", "2", "3", "4" }, output.Lines);
+            }
+        }
+
+        // The alternate screen is thrown away when it closes: a flush in between must not print waiting lines there.
+        [Fact]
+        public void Flush_DuringFullScreen_KeepsWaitingLinesForTheScrollback() {
+            FakeOutput output = new FakeOutput();
+            using (LiveSession session = new LiveSession(new FakeTarget(), LiveSessionTests.Options(output))) {
+                session.Start();
+                Assert.True(session.TryWriteAbove(Line("kept")));
+                Assert.True(session.Flush(TimeSpan.FromSeconds(5)));
+                session.Stop();
+                string[] calls = output.Calls.ToArray();
+                Assert.Equal(new[] { "kept" }, output.Lines);
+                Assert.True(Array.IndexOf(calls, "line") > Array.IndexOf(calls, "end"));
+            }
+        }
+
+        private static ConsoleWriteBlock Line(string text) => new ConsoleWriteBlock(new[] { ConsoleMonster.Text.StyledLine.From(text) }, true);
+
         [Fact]
         public async Task NoLog_MultilinePlainAndColouredMessagesKeepTheirLines() {
             foreach (bool live in new[] { false, true }) {

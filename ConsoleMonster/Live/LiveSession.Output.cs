@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Text;
 using ConsoleMonster.Widgets;
@@ -8,6 +9,46 @@ namespace ConsoleMonster.Live {
         private IWidget? _captureRoot;
         private int _captureHeight;
         private bool _outputFinished;
+
+        // One-shot writes accepted by TryWriteAbove, in order. Each has an event in the queue, which routes the oldest one:
+        // stopping, or giving up the screen, can then route the waiting writes ahead of a later write without reordering.
+        private readonly object _acceptedGate = new object();
+        private readonly Queue<ConsoleWriteBlock> _accepted = new Queue<ConsoleWriteBlock>();
+
+        // Nothing prints below a full-screen session before it ends: its screen is thrown away, and the lines with it.
+        private bool KeepsLinesForScrollback => SupportsLiveFrames && _options.Mode == LiveMode.FullScreen && !_restored;
+
+        private bool AcceptWrite(ConsoleWriteBlock write) {
+            lock (_acceptedGate) {
+                // The time is not used, and setting it keeps a caller's clock from running under this lock.
+                if (_screenYielded || !TryPost(new LiveEvent("$console", "write-block").WithTime(1))) { return false; }
+                _accepted.Enqueue(write);
+                return true;
+            }
+        }
+
+        // Live output only queues the write, so it needs no output lock; stream output writes it at once.
+        private void RouteAccepted(bool all) {
+            if (SupportsLiveFrames || _output == null) {
+                lock (_acceptedGate) {
+                    while (_accepted.Count > 0) {
+                        RouteConsoleWrite(_accepted.Dequeue());
+                        if (!all) { return; }
+                    }
+                }
+                return;
+            }
+            lock (_outputGate) {
+                do {
+                    ConsoleWriteBlock write;
+                    lock (_acceptedGate) {
+                        if (_accepted.Count == 0) { return; }
+                        write = _accepted.Dequeue();
+                    }
+                    RouteConsoleWrite(write);
+                } while (all);
+            }
+        }
 
         // Dispatcher-only routing: stream output is progressive; live output preserves each complete write for scrollback.
         private void RouteConsoleWrite(ConsoleWriteBlock write) {
@@ -29,12 +70,14 @@ namespace ConsoleMonster.Live {
                     // Live writes already wait for scrollback; user rendering can still hold _outputGate even before
                     // a stopping caller times out. Admit without waiting for it. Keeping the exit
                     // check and enqueue under _lifecycle makes this precede the render thread's final cleanup.
+                    RouteAccepted(all: true);
                     _unroutedLines.Enqueue(write);
                     return true;
                 }
             }
             lock (_outputGate) {
                 if (_outputFinished || _output == null) { return false; }
+                RouteAccepted(all: true);
                 if (_restored) { _unroutedLines.Enqueue(write); }
                 else { RouteConsoleWrite(write); }
                 return true;
