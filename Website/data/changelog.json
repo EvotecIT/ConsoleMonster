@@ -21,6 +21,18 @@
           ]
         },
         {
+          "title": "What's new",
+          "items": [
+            {
+              "lead": "<strong><a href=\"/docs/hosting/\">Metrics and traces in the hosting dashboard</a></strong>: <code>AddConsoleDashboard(dashboard =&gt; dashboard.ShowTelemetry = true)</code> shows a .NET host&#39;s own <code>Meter</code> and <code>ActivitySource</code> data live, with no exporter or collector.",
+              "more": [
+                "Counters and gauges have trends, histograms show p50, p95 and p99, and recent activities are drawn as a waterfall with errors marked. Filter by meter, instrument and activity source. <code>Telemetry.PlainSummary</code> writes a plain summary at the end when there is no interactive terminal."
+              ],
+              "text": "Metrics and traces in the hosting dashboard: AddConsoleDashboard(dashboard => dashboard.ShowTelemetry = true) shows a .NET host's own Meter and ActivitySource data live, with no exporter or collector. Counters and gauges have trends, histograms show p50, p95 and p99, and recent activities are drawn as a waterfall with errors marked. Filter by meter, instrument and activity source. Telemetry.PlainSummary writes a plain summary at the end when there is no interactive terminal."
+            }
+          ]
+        },
+        {
           "title": "Changed",
           "items": [
             {
