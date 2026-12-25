@@ -161,14 +161,21 @@ namespace ConsoleMonster.Tests.Sessions {
         [Theory]
         [InlineData("{\"passwords\": [\n[\"", "\"]\n]}\n\"public\"\nReady\n", "public", null)]
         [InlineData("{\"passwords\": [\n[\"", "]\"\n],\n\"q1\"\n]}\nReady\n", "Ready", "q1")]
-        [InlineData("{\"note\": \"", "\", \"passwords\": [\n\"q1\"\n]}\nReady\n", "Ready", "q1")]
+        [InlineData("{\"password\": \"", "\", \"passwords\": [\n\"q1\"\n]}\nReady\n", "Ready", "q1")]
+        [InlineData("\"passwords\": [\n\"", "\\\u001b[0m\"]\",\n\"q1\"\n]\nReady\n", "Ready", "q1")]
+        [InlineData("{\"passwords\": [\"a\"], \"password\": \"", "\", \"tokens\": [ {spaces}\n\"q1\"\n]}\nReady\n", "Ready", "q1")]
+        [InlineData("\"password\": \"", "\", \"tokens\": [ {spaces}\n\"q1\"\n]}\nReady\n", "Ready", "q1")]
         public void Writer_FollowsListsThroughAnOversizedLine(string before, string after, string shown, string? hidden) {
             SessionRecordingOptions options = Options("list-oversized");
             using (SessionCastWriter writer = new SessionCastWriter(options, "test")) {
-                writer.Append(before + new string('x', 1048576) + after);
+                // The limit is reached at the end of the color code, where one follows.
+                int control = after.IndexOf('m') + 1;
+                int count = after.StartsWith("\\\u001b", StringComparison.Ordinal) ? 1048576 - (before.Length - before.LastIndexOf('\n') - 1) - control : 1048576;
+                writer.Append(before + new string('x', count) + after.Replace("{spaces}", new string(' ', 9000)));
             }
             string cast = File.ReadAllText(options.RecordingPath!);
             Assert.Contains(shown, cast);
+            Assert.DoesNotContain(new string('x', 100), cast);
             if (hidden != null) { Assert.DoesNotContain(hidden, cast); }
         }
 

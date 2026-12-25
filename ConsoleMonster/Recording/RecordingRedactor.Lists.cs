@@ -15,6 +15,9 @@ namespace ConsoleMonster.Sessions {
         /// <summary>The backslashes before that quote.</summary>
         internal int QuoteLevel { get; set; }
 
+        /// <summary>The backslashes at the end of the visible text read so far.</summary>
+        internal int Backslashes { get; set; }
+
         internal bool IsActive => Depth > 0 || AfterName;
     }
 
@@ -118,7 +121,9 @@ namespace ConsoleMonster.Sessions {
         }
 
         /// <summary>Follows an open list through one more visible character of a line that is left out of the recording.</summary>
-        internal static void FollowList(char c, int backslashes, SecretListState lists) {
+        internal static void FollowList(char c, SecretListState lists) {
+            int backslashes = lists.Backslashes;
+            lists.Backslashes = c == '\\' ? backslashes + 1 : 0;
             if (lists.AfterName) {
                 if (c <= ' ') { return; }
                 lists.AfterName = false;
@@ -148,6 +153,7 @@ namespace ConsoleMonster.Sessions {
                 string plain = VisibleText(text, stopAtIncomplete: false, out List<int> positions, out _, interpretation);
                 SecretListState state = new SecretListState { Depth = lists.Depth, AfterName = lists.AfterName };
                 KeyValuePair<int, int>? items = ListItemRange(plain, state);
+                if (interpretation == Interpretations[0] || state.Depth > deepest) { lists.Backslashes = BackslashesBefore(plain, plain.Length); }
                 if (state.Depth > deepest) {
                     deepest = state.Depth;
                     lists.Quote = state.Quote;

@@ -28,8 +28,11 @@ namespace ConsoleMonster.Rendering {
         private StringBuilder? _writeBatch;
 
         // A live tick can insert many completed items: erase and redraw the area once for the whole batch.
+        /// <summary>Whether the last batch reached the writer, even if flushing it failed.</summary>
+        internal bool BatchWritten { get; private set; }
         internal void BeginWriteBatch() { _writeBatch = new StringBuilder(); }
         internal void EndWriteBatch() {
+            BatchWritten = false;
             StringBuilder? batch = _writeBatch;
             _writeBatch = null;
             if (batch == null || batch.Length == 0) { return; }
@@ -322,6 +325,7 @@ namespace ConsoleMonster.Rendering {
             }
             using (WindowsOutputModeScope? mode = WindowsOutputModeScope.Activate(_writer)) {
                 _writer.Write(_sb.ToString());
+                BatchWritten = true;
                 _writer.Flush();
                 _sb.Clear();
             }

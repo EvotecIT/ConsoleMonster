@@ -24,7 +24,6 @@ namespace ConsoleMonster.Sessions {
         private readonly SecretListState _secretLists = new SecretListState();
         private readonly StringBuilder _suppressedTail = new StringBuilder();
         private const int SuppressedTailCharacters = 4096;
-        private int _suppressedBackslashes;
         private readonly VtScreen _screen;
         private readonly FileStream _file;
         private readonly FileStream _metadata;
@@ -161,15 +160,18 @@ namespace ConsoleMonster.Sessions {
         // the line is kept, to find a name in it.
         private void FollowSuppressed(char c, bool visible, bool lineBoundary) {
             if (_secretLists.IsActive) {
-                if (visible) { RecordingRedactor.FollowList(c, _suppressedBackslashes, _secretLists); }
+                if (visible) { RecordingRedactor.FollowList(c, _secretLists); }
                 if (!_secretLists.IsActive) { _suppressedTail.Clear(); }
             } else if (lineBoundary) {
                 RecordingRedactor.FollowLists(_suppressedTail.ToString(), _secretLists);
             } else {
                 _suppressedTail.Append(c);
-                if (_suppressedTail.Length > 2 * SuppressedTailCharacters) { _suppressedTail.Remove(0, _suppressedTail.Length - SuppressedTailCharacters); }
+                if (_suppressedTail.Length >= 2 * SuppressedTailCharacters) {
+                    // A list can open in the part that is dropped here.
+                    RecordingRedactor.FollowLists(_suppressedTail.ToString(), _secretLists);
+                    _suppressedTail.Remove(0, _secretLists.IsActive ? _suppressedTail.Length : _suppressedTail.Length - SuppressedTailCharacters);
+                }
             }
-            if (visible) { _suppressedBackslashes = c == '\\' ? _suppressedBackslashes + 1 : 0; }
             if (lineBoundary) { _suppressedTail.Clear(); }
         }
 
@@ -226,8 +228,6 @@ namespace ConsoleMonster.Sessions {
             RecordingRedactor.FollowLists(omitted, _secretLists);
             _suppressedTail.Clear();
             if (suppress && !_secretLists.IsActive) { _suppressedTail.Append(omitted, Math.Max(0, omitted.Length - SuppressedTailCharacters), Math.Min(omitted.Length, SuppressedTailCharacters)); }
-            _suppressedBackslashes = 0;
-            while (_suppressedBackslashes < omitted.Length && omitted[omitted.Length - 1 - _suppressedBackslashes] == '\\') { _suppressedBackslashes++; }
             _pending.Clear(); _arrivals.Clear(); _rowChanges.Clear(); _contextLength = 0;
             _redactionFallbacks++; _suppressRecord = suppress; _nextFlush = FlushThreshold;
             _deferred.Add(new BufferedEvent(first, "o", "[REDACTED: " + reason + "]\r\n"));

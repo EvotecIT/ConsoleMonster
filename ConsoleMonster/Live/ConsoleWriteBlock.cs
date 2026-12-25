@@ -9,6 +9,7 @@ namespace ConsoleMonster.Live {
         private readonly IReadOnlyList<CellBuffer>? _blocks;
         private readonly IReadOnlyList<StyledLine>? _lines;
         private readonly bool _newLine;
+        private int _written;
 
         internal ConsoleWriteBlock(IEnumerable<CellBuffer> blocks) { _blocks = new List<CellBuffer>(blocks); }
 
@@ -17,13 +18,20 @@ namespace ConsoleMonster.Live {
             _newLine = newLine;
         }
 
-        internal void Write(ITerminalOutput output) {
+        /// <param name="output">The output.</param>
+        /// <param name="resume">Whether a write after a failed one continues with the part that failed.</param>
+        internal void Write(ITerminalOutput output, bool resume = false) {
+            int first = resume ? _written : 0;
             if (_blocks != null) {
-                foreach (CellBuffer block in _blocks) { output.WriteBlock(block); }
+                for (int i = first; i < _blocks.Count; i++) {
+                    output.WriteBlock(_blocks[i]);
+                    if (resume) { _written = i + 1; }
+                }
             } else if (_lines != null) {
-                for (int i = 0; i < _lines.Count; i++) {
+                for (int i = first; i < _lines.Count; i++) {
                     if (i < _lines.Count - 1 || _newLine) { output.WriteLine(_lines[i]); }
                     else { output.WriteInline(_lines[i]); }
+                    if (resume) { _written = i + 1; }
                 }
             }
         }

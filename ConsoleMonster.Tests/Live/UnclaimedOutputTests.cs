@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using ConsoleMonster.Capabilities;
 using ConsoleMonster.Live;
+using ConsoleMonster.Text;
 using ConsoleMonster.Widgets;
 using Xunit;
 
@@ -78,6 +80,7 @@ namespace ConsoleMonster.Tests.Live {
                 session.Post(new LiveEvent("work", "fence"));
                 await Observed(busy.Task);
                 Assert.True(session.TryWriteAbove(Line("1")));
+                session.Write("log");
                 Assert.True(session.TryWriteAbove(Line("2")));
                 session.Cancel();
                 Assert.False(session.TryWriteAbove(Line("3")));
@@ -85,7 +88,7 @@ namespace ConsoleMonster.Tests.Live {
                 Assert.True(session.TryWriteFallback(Line("4")));
                 release.Set();
                 session.Stop();
-                Assert.Equal(new[] { "1", "2", "3", "4" }, output.Lines);
+                Assert.Equal(new[] { "1", "log", "2", "3", "4" }, output.Lines);
             }
         }
 
@@ -130,9 +133,32 @@ namespace ConsoleMonster.Tests.Live {
             }
         }
 
+        // The line that failed is printed later; the ones before it are not printed again.
         [Fact]
-        public void YieldScreen_WhenAnInlineWriteFails_KeepsTheLine() {
-            FailingWriter writer = new FailingWriter();
+        public void YieldScreen_WhenAWriteFailsPartWay_ContinuesWithTheLineThatFailed() {
+            FakeOutput output = new FakeOutput();
+            List<string> written = new List<string>();
+            bool failed = false;
+            output.WritingLine = line => {
+                if (line.PlainText == "second" && !failed) { failed = true; throw new System.IO.IOException("busy"); }
+                written.Add(line.PlainText);
+            };
+            using (LiveSession session = new LiveSession(new FakeTarget(), LiveSessionTests.Options(output))) {
+                session.Start();
+                Assert.True(session.TryWriteAbove(new ConsoleWriteBlock(new[] { StyledLine.From("first"), StyledLine.From("second"), StyledLine.From("third") }, true)));
+                Assert.Throws<System.IO.IOException>(() => session.YieldScreen());
+                Assert.True(session.YieldScreen());
+                session.ReclaimScreen();
+                session.Stop();
+            }
+            Assert.Equal(new[] { "first", "second", "third" }, written);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void YieldScreen_WhenAnInlineWriteFails_PrintsTheLineOnce(bool whileFlushing) {
+            FailingWriter writer = new FailingWriter { WhileFlushing = whileFlushing };
             ConsoleMonster.Capabilities.TerminalProfile profile = ConsoleMonster.Capabilities.TerminalProfile.Fixed(40, 10, ConsoleMonster.Capabilities.ColorDepth.None);
             LiveSessionOptions options = new LiveSessionOptions {
                 Mode = LiveMode.Inline, Output = new ConsoleMonster.Rendering.InlineOutput(writer, profile, false), Profile = profile,
@@ -149,7 +175,7 @@ namespace ConsoleMonster.Tests.Live {
                 Assert.Throws<System.IO.IOException>(() => session.YieldScreen());
                 Assert.True(session.YieldScreen());
                 Assert.True(writer.Failed);
-                Assert.Contains("kept", writer.Text.ToString());
+                Assert.Equal(2, writer.Text.ToString().Split(new[] { "kept" }, StringSplitOptions.None).Length);
                 session.ReclaimScreen();
                 release.Set();
                 session.Stop();
@@ -275,12 +301,19 @@ namespace ConsoleMonster.Tests.Live {
         private sealed class FailingWriter : ConsoleMonster.Output.ITerminalWriter {
             internal readonly ConsoleMonster.Output.StringTerminalWriter Text = new ConsoleMonster.Output.StringTerminalWriter();
             internal bool Failed;
+            internal bool WhileFlushing;
+            private bool _failFlush;
             public bool IsConsole => false;
             public void Write(string text) {
-                if (!Failed && text.Contains("kept")) { Failed = true; throw new System.IO.IOException("busy"); }
+                if (!Failed && text.Contains("kept")) {
+                    if (!WhileFlushing) { Failed = true; throw new System.IO.IOException("busy"); }
+                    _failFlush = true;
+                }
                 Text.Write(text);
             }
-            public void Flush() { }
+            public void Flush() {
+                if (_failFlush && !Failed) { Failed = true; throw new System.IO.IOException("busy"); }
+            }
             public void Dispose() { }
         }
 

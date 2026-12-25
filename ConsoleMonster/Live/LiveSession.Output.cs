@@ -82,17 +82,19 @@ namespace ConsoleMonster.Live {
                     // Live writes already wait for scrollback; user rendering can still hold _outputGate even before
                     // a stopping caller times out. Admit without waiting for it. Keeping the exit
                     // check and enqueue under _lifecycle makes this precede the render thread's final cleanup.
-                    // Accepted stream writes keep their place among the queued events, which are all applied before the final flush.
-                    if (SupportsLiveFrames) { QueueAccepted(); }
-                    _unroutedLines.Enqueue(write);
+                    // Accepted writes and log lines keep their order in the event queue, which is applied before the final flush.
+                    _lateLines.Enqueue(write);
                     return true;
                 }
             }
             lock (_outputGate) {
                 if (_outputFinished || _output == null) { return false; }
-                RouteAccepted();
-                if (_restored) { _unroutedLines.Enqueue(write); }
-                else { RouteConsoleWrite(write); }
+                if (SupportsLiveFrames || _restored || (_began && !_queue.IsEmpty)) {
+                    _lateLines.Enqueue(write);
+                } else {
+                    RouteAccepted();
+                    RouteConsoleWrite(write);
+                }
                 return true;
             }
         }
@@ -129,8 +131,15 @@ namespace ConsoleMonster.Live {
             return _captureRoot;
         }
 
-        // keepFailed: a block whose write fails stays first in the queue, for a caller that reports the error and goes on. An
-        // inline output writes the whole batch at its end, so its blocks stay until then.
+        // Only once the events before them are applied.
+        private void FlushLate() {
+            while (_lateLines.TryDequeue(out ConsoleWriteBlock? write)) { _unroutedLines.Enqueue(write); }
+            FlushUnrouted();
+        }
+
+        // keepFailed: a block whose write fails stays first in the queue, for a caller that reports the error and goes on, and
+        // continues after the parts that were written. An inline output writes the whole batch at its end, so its blocks stay
+        // until then.
         private void FlushUnrouted(bool keepFailed = false) {
             Rendering.InlineOutput? inline = _output as Rendering.InlineOutput;
             inline?.BeginWriteBatch();
@@ -138,12 +147,17 @@ namespace ConsoleMonster.Live {
             try {
                 foreach (ConsoleWriteBlock write in blocks) {
                     if (!keepFailed) { _unroutedLines.TryDequeue(out _); }
-                    write.Write(_output!);
+                    write.Write(_output!, resume: keepFailed && inline == null);
                     if (keepFailed && inline == null) { _unroutedLines.TryDequeue(out _); }
                 }
-            } finally { inline?.EndWriteBatch(); }
-            if (keepFailed && inline != null) {
-                for (int i = 0; i < blocks.Length; i++) { _unroutedLines.TryDequeue(out _); }
+            } finally {
+                try { inline?.EndWriteBatch(); }
+                finally {
+                    // Written text is not printed again, even if flushing it failed.
+                    if (keepFailed && inline?.BatchWritten == true) {
+                        for (int i = 0; i < blocks.Length; i++) { _unroutedLines.TryDequeue(out _); }
+                    }
+                }
             }
         }
     }
