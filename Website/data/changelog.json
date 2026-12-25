@@ -196,6 +196,18 @@
               "text": "Recordings keep very long lines, such as Base64 data. On a slow or busy computer the search for secrets could run out of time, and [REDACTED: pattern timeout] replaced a line with nothing to hide."
             },
             {
+              "lead": "Lines written while a live session closes, or while another component takes over the screen, stay in order, and flushing a full-screen session no longer loses them.",
+              "more": [
+                "Before, later rows of an asynchronous <code>Dump</code> could print above earlier ones."
+              ],
+              "text": "Lines written while a live session closes, or while another component takes over the screen, stay in order, and flushing a full-screen session no longer loses them. Before, later rows of an asynchronous Dump could print above earlier ones."
+            },
+            {
+              "lead": "Recordings and shared screens mask a list of secrets, such as <code>&quot;passwords&quot;: [&quot;…&quot;, &quot;…&quot;]</code>, also when indented JSON spreads it over several lines.",
+              "more": [],
+              "text": "Recordings and shared screens mask a list of secrets, such as \"passwords\": [\"…\", \"…\"], also when indented JSON spreads it over several lines."
+            },
+            {
               "lead": "Copy, preview, <code>cmon view</code> and the other readers open files that another program is still writing, such as logs.",
               "more": [],
               "text": "Copy, preview, cmon view and the other readers open files that another program is still writing, such as logs."
@@ -242,6 +254,13 @@
                 "Columns with an explicit number of decimals still round to it."
               ],
               "text": "A small number such as 0.004 no longer shows as 0. Columns with an explicit number of decimals still round to it."
+            },
+            {
+              "lead": "The prompt masks secrets in hashtables, such as <code>@{ password = &#39;x&#39; }</code>, also in nested ones.",
+              "more": [
+                "Before, it showed them in clear. <code>$ConsoleMaskSecrets = $false</code> shows them."
+              ],
+              "text": "The prompt masks secrets in hashtables, such as @{ password = 'x' }, also in nested ones. Before, it showed them in clear. $ConsoleMaskSecrets = $false shows them."
             },
             {
               "lead": "Everyday views and <code>Show-Console</code> mask every text value in a list with a secret name, such as <code>{&quot;passwords&quot;: [&quot;a&quot;, &quot;b&quot;]}</code>.",
