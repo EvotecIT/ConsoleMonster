@@ -102,12 +102,13 @@ namespace ConsoleMonster.PowerShell {
         // The fields PowerShell reads from a node ($node.name): attributes, then child nodes under their local names. A repeated
         // name is a list, and an element with only text (or CDATA) is that text. PSObject.Properties would add every .NET member of the node.
         private static OrderedDictionary XmlFields(XmlNode node) {
-            OrderedDictionary fields = new OrderedDictionary(StringComparer.OrdinalIgnoreCase);
+            // XML names are case-sensitive, and the spelling can decide whether a value is secret (pass, but not Pass).
+            OrderedDictionary fields = new OrderedDictionary(StringComparer.Ordinal);
             IEnumerable<XmlNode> nodes = node.ChildNodes.Cast<XmlNode>().Where(child => !(child is XmlWhitespace) && !(child is XmlSignificantWhitespace));
             if (node.Attributes != null) { nodes = node.Attributes.Cast<XmlNode>().Concat(nodes); }
             // An element's text is one value however it is written: a secret split by a comment, a child element or CDATA is still that secret.
             bool text = node.ChildNodes.Cast<XmlNode>().Any(child => child is XmlText);
-            foreach (IGrouping<string, XmlNode> named in nodes.GroupBy(child => text && child is XmlCDataSection ? "#text" : child.LocalName, StringComparer.OrdinalIgnoreCase)) {
+            foreach (IGrouping<string, XmlNode> named in nodes.GroupBy(child => text && child is XmlCDataSection ? "#text" : child.LocalName, StringComparer.Ordinal)) {
                 object[] values = named.Select(XmlValue).ToArray();
                 fields.Add(named.Key, values.Length == 1 ? values[0] : !named.Key.StartsWith("#", StringComparison.Ordinal) ? new RepeatedElement(values)
                     : string.Join(named.Key == "#comment" ? " " : string.Empty, values));

@@ -164,6 +164,20 @@ Describe 'Everyday structured data and discovery views' {
         $element.pass | ConvertTo-TestEverydayText | Should -Match 'p:pass'
     }
 
+    It 'masks a value by its own spelling of the name in <Shape>' -ForEach @(
+        # "pass" names a password; "Pass" is also a column of test results.
+        @{ Shape = 'an XML element with both spellings'; Value = { ([xml]'<r><a><Pass>12</Pass><pass>hunter2</pass></a></r>').r.a } }
+        @{ Shape = 'XML elements spelled differently'; Value = { ([xml]'<r><a><Pass>12</Pass></a><a><pass>hunter2</pass></a></r>').r.a } }
+        @{ Shape = 'records spelled differently'; Value = { [pscustomobject]@{ Pass = '12'; Child = @{ a = 1 } }, [pscustomobject]@{ pass = 'hunter2'; Child = @{ a = 1 } } } }
+    ) {
+        $items = @(& $Value)
+        foreach ($text in ($items | ConvertTo-TestEverydayText), ($items | ConvertTo-TestEverydayText -ShowConsole)) {
+            $text | Should -Match '\b12\b'
+            $text | Should -Match 'masked'
+            $text | Should -Not -Match 'hunter2'
+        }
+    }
+
     It 'masks a token split by <Split> in an XML element' -ForEach @(
         @{ Split = 'a comment'; Text = '{0}<!-- c -->{1}' }
         @{ Split = 'a CDATA section'; Text = '{0}<![CDATA[{1}]]>' }
