@@ -165,7 +165,9 @@ namespace ConsoleMonster.Interactive {
             }
             bool run = lines.Confirm(form.SubmitText ?? lines.Labels.Run, null, true, token);
             if (run && store != null && options.RememberLastChoices) {
-                store.SaveLast(form.Key, form.ToStored());
+                // The answers still count when they cannot be remembered.
+                try { store.SaveLast(form.Key, form.ToStored()); }
+                catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) { lines.Say(ex.Message); }
             }
             return new FormResult(run, form.GetValues(), command, preset);
         }

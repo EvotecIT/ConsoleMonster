@@ -120,7 +120,7 @@ Accept wildcard characters: False
 ```
 
 ### -Default
-The default: one of the choices, or its displayed text.
+The default: one of the choices, or its displayed text. A default that is not one of the choices is an error.
 
 ```yaml
 Type: Object

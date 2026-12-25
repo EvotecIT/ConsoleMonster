@@ -46,7 +46,7 @@ namespace ConsoleMonster.PowerShell {
         [PSDefaultValue(Help = "Choose one (Single) or Choose items (Multiple)")]
         public override string Title { get => base.Title; set => base.Title = value; }
 
-        /// <summary><para type="description">The default: one of the choices, or its displayed text.</para></summary>
+        /// <summary><para type="description">The default: one of the choices, or its displayed text. A default that is not one of the choices is an error.</para></summary>
         [Parameter]
         public object? Default { get; set; }
 
@@ -77,6 +77,10 @@ namespace ConsoleMonster.PowerShell {
             bool multiple = Multiple.IsPresent;
             if (multiple && !MyInvocation.BoundParameters.ContainsKey(nameof(Title))) { Title = "Choose items"; }
             List<Choice> choices = BuildChoices(multiple ? Default : null);
+            if (!(PSText.Unwrap(Default) is ScriptBlock)) {
+                List<string> unknown = PSInteractive.UnknownDefaults(choices, Default, multiple);
+                if (choices.Count > 0 && unknown.Count > 0) { PSScriptStop.Throw(this, PSInteractive.UnknownDefault(choices, unknown), PSInteractive.UnknownDefaultId, ErrorCategory.InvalidArgument, Default); }
+            }
             var definition = new SelectQuestionOptions {
                 Title = Title, Description = Description, ParameterName = ParameterName, Multiple = multiple, ShowSummary = !NoSummary.IsPresent
             };

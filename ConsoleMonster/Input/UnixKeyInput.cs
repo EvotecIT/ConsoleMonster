@@ -39,9 +39,9 @@ namespace ConsoleMonster.Input {
             }, false);
         }
 
-        internal static UnixKeyInput? TryOpen() {
+        internal static UnixKeyInput? TryOpen(int source = 0) {
             if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux) && !RuntimeInformation.IsOSPlatform(OSPlatform.OSX)) { return null; }
-            int descriptor = UnixInputNative.Duplicate(0);
+            int descriptor = UnixInputNative.Duplicate(source);
             if (descriptor < 0) { return null; }
             IntPtr saved = Marshal.AllocHGlobal(UnixInputNative.AttributesCapacity);
             Marshal.Copy(new byte[UnixInputNative.AttributesCapacity], 0, saved, UnixInputNative.AttributesCapacity);

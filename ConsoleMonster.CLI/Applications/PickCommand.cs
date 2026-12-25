@@ -6,8 +6,10 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using ConsoleMonster.Capabilities;
 using ConsoleMonster.Commands;
 using ConsoleMonster.Interactive;
+using ConsoleMonster.Output;
 
 namespace ConsoleMonster.CLI.Applications {
     internal static class PickCommand {
@@ -34,8 +36,12 @@ namespace ConsoleMonster.CLI.Applications {
                 } else if (ctx.GetValue(first)) {
                     answer = items[0];
                 } else if (InteractiveOptions.Default.ResolveMode() == InteractionMode.Rich) {
-                    var picker = new SelectPrompt<string>("Pick an item", items) { ShowSummary = false };
-                    if (!picker.TryShow(out answer, cancellationToken: ctx.CancellationToken)) { return ExitCode.Cancelled; }
+                    if (!Pick(items, null, ctx.CancellationToken, out answer)) { return ExitCode.Cancelled; }
+                } else if (OpenTerminal() is ControllingTerminal terminal) {
+                    // Standard input or output carries data here, as in $(cmon pick), so the question goes to the terminal itself.
+                    using (terminal) {
+                        if (!Pick(items, new InteractiveOptions { Target = terminal }, ctx.CancellationToken, out answer)) { return ExitCode.Cancelled; }
+                    }
                 } else {
                     answer = await ChooseLine(items, ctx.CancellationToken).ConfigureAwait(false);
                     if (answer == null) { return ExitCode.Cancelled; }
@@ -46,6 +52,20 @@ namespace ConsoleMonster.CLI.Applications {
                 return ExitCode.Success;
             });
             return command;
+        }
+
+        private static bool Pick(List<string> items, InteractiveOptions? options, CancellationToken token, out string? answer) =>
+            new SelectPrompt<string>("Pick an item", items) { ShowSummary = false }.TryShow(out answer, options, token);
+
+        // The terminal behind redirected standard streams, or null when there is none, nobody can answer, or it cannot draw the picker.
+        private static ControllingTerminal? OpenTerminal() {
+            if (InteractiveOptions.Default.IsNonInteractive || !(Console.IsInputRedirected || Console.IsOutputRedirected)) { return null; }
+            ControllingTerminal? terminal = ControllingTerminal.TryOpen();
+            if (terminal == null) { return null; }
+            TerminalProfile profile = terminal.Profile;
+            if (profile.Mode == OutputMode.Interactive && profile.SupportsVirtualTerminal && !profile.IsAccessible && !profile.IsContinuousIntegration) { return terminal; }
+            terminal.Dispose();
+            return null;
         }
 
         private static void Add(List<string> items, string line) {
@@ -68,10 +88,11 @@ namespace ConsoleMonster.CLI.Applications {
             while (lines.ReadLine() is string line) { Add(items, line); }
         }
 
-        // Stdin may carry the list. Only prompt on the controlling terminal when output is interactive.
+        // Numbered lines for terminals that cannot draw the picker, and for screen readers. The question goes to standard error,
+        // so standard output holds only the answer.
         private static async Task<string?> ChooseLine(List<string> items, CancellationToken token) {
             const string unavailable = "Picking needs a terminal. Use --filter or --first in automation.";
-            if (Console.IsOutputRedirected || Console.IsErrorRedirected || Terminal.GetCurrentProfile().IsContinuousIntegration || InteractiveOptions.Default.IsNonInteractive) {
+            if (Console.IsErrorRedirected || Terminal.GetCurrentProfile().IsContinuousIntegration || InteractiveOptions.Default.IsNonInteractive) {
                 throw new InvalidOperationException(unavailable);
             }
             StreamReader? tty = null;

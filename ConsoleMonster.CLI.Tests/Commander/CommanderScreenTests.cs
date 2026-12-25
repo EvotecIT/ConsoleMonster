@@ -122,19 +122,57 @@ namespace ConsoleMonster.Tests.Apps.Commander {
             string existing = session.Folder.File("right/left.txt", "previous");
             session.Key(ConsoleKey.DownArrow);
             session.Key(ConsoleKey.F5);
-            session.Key(ConsoleKey.Enter, KeyModifiers.Control);
+            session.Key(ConsoleKey.Enter);
             Assert.Contains("Copy (1)", session.Frame());
             Assert.True(session.Screen.Supports("copy"));
-            session.Key(ConsoleKey.Enter, KeyModifiers.Control);
+            session.Key(ConsoleKey.Enter);
             session.WaitUntil(() => session.Dialogs.Open);
             Assert.Contains("File exists", session.Frame());
             Assert.Equal("previous", File.ReadAllText(existing));
             session.Key(ConsoleKey.DownArrow); // Keep both.
-            session.Key(ConsoleKey.Enter, KeyModifiers.Control);
+            session.Key(ConsoleKey.Enter);
             session.WaitUntil(() => session.Screen.Supports("quit"));
             Assert.Equal("previous", File.ReadAllText(existing));
             Assert.Equal("original", File.ReadAllText(session.Folder.Combine("right", "left (2).txt")));
             Assert.Contains("left (2).txt", session.Frame());
+        }
+
+        [Fact]
+        public void EnterAloneFindsACommandAndCreatesAFolder() {
+            using var session = new Session();
+            session.Key(ConsoleKey.F9);
+            session.Type("/New folder");
+            session.Key(ConsoleKey.Enter); // The row the search led to, not the next match.
+            session.Type("made");
+            session.Key(ConsoleKey.Enter);
+            Assert.Contains("Create folder", session.Frame());
+            session.Key(ConsoleKey.Enter);
+            session.WaitUntil(() => session.Screen.Supports("quit"));
+            Assert.True(Directory.Exists(session.Folder.Combine("left", "made")));
+        }
+
+        [Fact]
+        public void AWaitingMoveOpensOnCancelBecauseItsDialogCanInterruptTyping() {
+            using var session = new Session();
+            string target = session.Folder.Combine("right");
+            string waiting = session.Folder.File("left/second.txt", "second");
+            session.Folder.File("right/left.txt", "keep");
+            void Start(ConsoleMonster.FileSystem.FileOperation operation) {
+                session.Screen.Start(operation);
+                session.Frame();
+                session.Key(ConsoleKey.Enter, processEvents: false);
+                session.Key(ConsoleKey.Enter, processEvents: false);
+            }
+            Start(ConsoleMonster.FileSystem.FileOperation.Copy(new[] { session.Folder.Combine("left", "left.txt") }, target));
+            Start(ConsoleMonster.FileSystem.FileOperation.Move(new[] { waiting }, target));
+            session.WaitUntil(() => session.Dialogs.Open);
+            Assert.Contains("File exists", session.Frame());
+            session.Key(ConsoleKey.Enter); // Skip.
+            session.WaitUntil(() => session.Dialogs.Open);
+            Assert.Contains("Move (1)", session.Frame());
+            session.Key(ConsoleKey.Enter);
+            Assert.False(session.Dialogs.Open);
+            Assert.Equal("second", File.ReadAllText(waiting));
         }
 
         [Fact]
@@ -253,6 +291,11 @@ namespace ConsoleMonster.Tests.Apps.Commander {
 
             internal void Paste(string text) {
                 _app.Handle(InputEvent.Paste(text), false);
+                Frame();
+            }
+
+            internal void Type(string text) {
+                foreach (char letter in text) { _app.Handle(InputEvent.Character(letter), false); }
                 Frame();
             }
 

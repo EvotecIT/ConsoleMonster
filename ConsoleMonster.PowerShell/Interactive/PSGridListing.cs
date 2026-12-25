@@ -18,6 +18,7 @@ namespace ConsoleMonster.PowerShell {
         internal static PSGridListing Build(IEnumerable<PSObject> objects, object[]? property, CultureInfo? culture, PSCmdlet cmdlet, Grid grid, out IReadOnlyList<PSObject> items) {
             ConsoleMonster.Values.ShapeOptions shape = PSShaping.Options(culture);
             items = PSFormatting.Expand(new List<PSObject>(objects), shape);
+            PropertyBinder.WarnUnmatched(items, property, shape, cmdlet);
             IReadOnlyList<BoundColumn> columns = PropertyBinder.Bind(items, property, shape, cmdlet);
             if (culture != null) { grid.Presentation = new Presenters.PresentationOptions { Culture = culture }; }
             foreach (BoundColumn column in columns) { grid.Column(column.Column); }

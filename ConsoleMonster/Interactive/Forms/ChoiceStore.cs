@@ -72,7 +72,7 @@ namespace ConsoleMonster.Interactive {
         /// <param name="name">The preset name.</param>
         /// <param name="values">The values (strings, booleans, lists of strings).</param>
         public void SavePreset(string form, string name, IDictionary<string, object?> values) {
-            Dictionary<string, object?> root = Load(PresetsFile);
+            Dictionary<string, object?> root = LoadForChange(PresetsFile);
             Dictionary<string, object?> forms = Child(root, "forms");
             Dictionary<string, object?> presets = Child(forms, form);
             presets[name] = new Dictionary<string, object?>(values, StringComparer.Ordinal);
@@ -84,7 +84,7 @@ namespace ConsoleMonster.Interactive {
         /// <param name="name">The preset name.</param>
         /// <returns>Whether it existed.</returns>
         public bool DeletePreset(string form, string name) {
-            Dictionary<string, object?> root = Load(PresetsFile);
+            Dictionary<string, object?> root = LoadForChange(PresetsFile);
             if (Section(root, form) is Dictionary<string, object?> presets && presets.Remove(name)) {
                 Save(PresetsFile, root);
                 return true;
@@ -101,7 +101,7 @@ namespace ConsoleMonster.Interactive {
         /// <param name="form">The form key.</param>
         /// <param name="values">The values.</param>
         public void SaveLast(string form, IDictionary<string, object?> values) {
-            Dictionary<string, object?> root = Load(LastFile);
+            Dictionary<string, object?> root = LoadForChange(LastFile);
             Child(root, "forms")[form] = new Dictionary<string, object?>(values, StringComparer.Ordinal);
             Save(LastFile, root);
         }
@@ -126,20 +126,30 @@ namespace ConsoleMonster.Interactive {
                     return map;
                 }
             } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is FormatException) {
-                // A damaged or unreadable file is treated as empty; saving replaces it.
+                // A damaged or unreadable file has nothing to offer. LoadForChange keeps a save from replacing it.
             }
             return new Dictionary<string, object?>(StringComparer.Ordinal) { ["version"] = "1" };
         }
 
+        // The file as it is now, for a change to it. Unlike reading, this fails on a file that cannot be read or understood:
+        // saving would replace every other form's answers with this one's.
+        private Dictionary<string, object?> LoadForChange(string file) {
+            string path = Path.Combine(Folder, file);
+            if (!File.Exists(path)) { return Load(file); }
+            string text = File.ReadAllText(path, Encoding.UTF8);
+            // An empty file has nothing to lose.
+            if (string.IsNullOrWhiteSpace(text)) { return Load(file); }
+            try {
+                if (MiniJson.Read(text) is Dictionary<string, object?> map) { return map; }
+            } catch (FormatException ex) {
+                throw new IOException("The saved answers in '" + path + "' are not valid JSON, and saving would replace them. Fix or remove the file first. " + ex.Message, ex);
+            }
+            throw new IOException("The saved answers in '" + path + "' do not hold a JSON object, and saving would replace them. Fix or remove the file first.");
+        }
+
         private void Save(string file, Dictionary<string, object?> root) {
             Directory.CreateDirectory(Folder);
-            string path = Path.Combine(Folder, file);
-            string temp = path + ".tmp";
-            File.WriteAllText(temp, MiniJson.Write(root) + "\n", new UTF8Encoding(false));
-            if (File.Exists(path)) {
-                File.Delete(path);
-            }
-            File.Move(temp, path);
+            AtomicFile.WriteAllText(Path.Combine(Folder, file), MiniJson.Write(root) + "\n");
         }
 
         private static string Safe(string name) {

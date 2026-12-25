@@ -26,12 +26,14 @@ namespace ConsoleMonster.Input {
         private uint _mouseButtons;
         private bool _disposed;
         private bool _suspended;
+        private readonly Func<int[]?>? _size;
 
-        private WindowsConsoleInput(IntPtr handle, uint originalMode, uint rawMode) {
+        private WindowsConsoleInput(IntPtr handle, uint originalMode, uint rawMode, Func<int[]?>? size) {
+            _size = size;
             _handle = handle;
             _originalMode = originalMode;
             _rawMode = rawMode;
-            TerminalSize.TryGet(out _width, out _height);
+            TryGetSize(out _width, out _height);
         }
 
         /// <inheritdoc />
@@ -45,11 +47,13 @@ namespace ConsoleMonster.Input {
 
         /// <summary>Opens the console input when standard input is a console; returns null otherwise (redirected, no console).</summary>
         /// <returns>The source, or null.</returns>
-        public static WindowsConsoleInput? TryOpen() {
-            if (!WindowsConsole.IsWindows) {
-                return null;
-            }
-            IntPtr handle = ConsoleInputNative.StandardInput;
+        public static WindowsConsoleInput? TryOpen() => WindowsConsole.IsWindows ? TryOpen(ConsoleInputNative.StandardInput, null) : null;
+
+        /// <summary>Opens a console input handle. The caller keeps the handle and closes it afterwards.</summary>
+        /// <param name="handle">The console input handle.</param>
+        /// <param name="size">Reads the window's columns and rows, or null for the process console.</param>
+        /// <returns>The source, or null when the handle is not a console.</returns>
+        internal static WindowsConsoleInput? TryOpen(IntPtr handle, Func<int[]?>? size) {
             if (handle == IntPtr.Zero || handle == new IntPtr(-1) || !ConsoleInputNative.TryGetMode(handle, out uint mode)) {
                 return null;
             }
@@ -59,7 +63,7 @@ namespace ConsoleMonster.Input {
             if (!ConsoleInputNative.TrySetMode(handle, raw)) {
                 return null;
             }
-            return new WindowsConsoleInput(handle, mode, raw);
+            return new WindowsConsoleInput(handle, mode, raw, size);
         }
 
         /// <inheritdoc />
@@ -282,8 +286,16 @@ namespace ConsoleMonster.Input {
             return false;
         }
 
+        private bool TryGetSize(out int width, out int height) {
+            if (_size == null) { return TerminalSize.TryGet(out width, out height); }
+            int[]? size = _size();
+            width = size?[0] ?? 0;
+            height = size?[1] ?? 0;
+            return size != null;
+        }
+
         private void CheckResize() {
-            if (TerminalSize.TryGet(out int width, out int height) && width > 0 && height > 0 && (width != _width || height != _height)) {
+            if (TryGetSize(out int width, out int height) && width > 0 && height > 0 && (width != _width || height != _height)) {
                 _width = width;
                 _height = height;
                 _pending.Enqueue(InputEvent.Resized(width, height));

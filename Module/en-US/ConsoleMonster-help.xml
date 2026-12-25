@@ -5993,7 +5993,7 @@ Set-ConsoleTheme -Path ./my-theme.json</dev:code>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>The script runs in a runspace the module owns (or, with -Parallel, once per input item on a runspace pool, started as items arrive and limited by -ThrottleLimit). Inside it, $ConsoleSession, Update-Console and Write-ConsoleLogEntry update the screen; Write-Host, Write-Warning, Write-Verbose, errors and Console.WriteLine go to the dashboard's log region instead of scribbling over the screen. The screen is redrawn at about 15 frames per second however many updates arrive. Ctrl+C stops the script and always restores the terminal; the dashboard then leaves the alternate screen and prints its final state (or -Summary). Script output is returned when the dashboard ends. In redirected or CI output the dashboard becomes append-only lines. Variables and functions from the caller are not visible inside the script: read a variable with $using:name (as with ForEach-Object -Parallel), bring functions in with -ImportFunction, or pass values with -ArgumentList and a param() block.</maml:para>
+      <maml:para>The script runs in a runspace the module owns (or, with -Parallel, once per input item on a runspace pool, started as items arrive and limited by -ThrottleLimit). Inside it, $ConsoleSession, Update-Console and Write-ConsoleLogEntry update the screen; Write-Host, Write-Warning, Write-Verbose, errors and Console.WriteLine go to the dashboard's log region instead of scribbling over the screen. The screen is redrawn at about 15 frames per second however many updates arrive. Ctrl+C stops the script and always restores the terminal; the dashboard then leaves the alternate screen and prints its final state (or -Summary). Script output is returned when the dashboard ends. When the script fails, its output so far is returned and the error stops the calling script, unless -ErrorAction is given; with -Parallel each failed item is reported and the others continue. In redirected or CI output the dashboard becomes append-only lines. Variables and functions from the caller are not visible inside the script: read a variable with $using:name (as with ForEach-Object -Parallel), bring functions in with -ImportFunction, or pass values with -ArgumentList and a param() block.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -32685,7 +32685,7 @@ Write-ConsoleText @textOptions</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Default</maml:name>
           <maml:description>
-            <maml:para>The default: one of the choices, or its displayed text.</maml:para>
+            <maml:para>The default: one of the choices, or its displayed text. A default that is not one of the choices is an error.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
           <dev:type>
@@ -32887,7 +32887,7 @@ Write-ConsoleText @textOptions</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Default</maml:name>
           <maml:description>
-            <maml:para>The default: one of the choices, or its displayed text.</maml:para>
+            <maml:para>The default: one of the choices, or its displayed text. A default that is not one of the choices is an error.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
           <dev:type>
@@ -33125,7 +33125,7 @@ Write-ConsoleText @textOptions</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Default</maml:name>
         <maml:description>
-          <maml:para>The default: one of the choices, or its displayed text.</maml:para>
+          <maml:para>The default: one of the choices, or its displayed text. A default that is not one of the choices is an error.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
         <dev:type>

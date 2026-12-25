@@ -269,6 +269,20 @@ namespace ConsoleMonster.PowerShell {
             }
         }
 
+        /// <summary>The defaults that name no choice, each as text; empty values ask for no default at all.</summary>
+        internal static List<string> UnknownDefaults(IList<Choice> choices, object? value, bool multiple) =>
+            (multiple ? Enumerate(value) : new[] { value })
+                .Where(item => item != null && Text(item).Length > 0 && Find(choices, item) == null).Select(Text).ToList();
+
+        internal const string UnknownDefaultId = "ConsoleMonsterDefaultNotAChoice";
+
+        /// <summary>The error for defaults that name no choice, with the choices there are.</summary>
+        internal static PSArgumentException UnknownDefault(IList<Choice> choices, IList<string> unknown) {
+            const int shown = 10;
+            string known = string.Join(", ", choices.Take(shown).Select(choice => "'" + choice.Label + "'")) + (choices.Count > shown ? " and " + (choices.Count - shown) + " more" : string.Empty);
+            return new PSArgumentException("The default " + string.Join(", ", unknown.Select(item => "'" + item + "'")) + " is not one of the choices: " + known + ".");
+        }
+
         /// <summary>Finds the choice for a default given as an object, a title or a value's text.</summary>
         public static Choice? Find(IList<Choice> choices, object? value) {
             object? raw = value == null ? null : Binding.PSObjectMemberSource.Identity(value);
@@ -443,17 +457,17 @@ namespace ConsoleMonster.PowerShell {
             return secure;
         }
 
-        /// <summary>Turns the cancellation and unavailable errors of prompts into PowerShell errors.</summary>
+        /// <summary>Turns the cancellation and unavailable errors of prompts into PowerShell errors that stop the script: without an answer, the next line must not run.</summary>
         public static void Fail(PSCmdlet cmdlet, Exception ex, string title) {
             switch (ex) {
                 case PromptCanceledException cancelled:
-                    cmdlet.ThrowTerminatingError(new ErrorRecord(cancelled, "PromptCanceled", ErrorCategory.OperationStopped, title));
+                    PSScriptStop.Throw(cmdlet, cancelled, "PromptCanceled", ErrorCategory.OperationStopped, title);
                     return;
                 case PromptUnavailableException unavailable:
-                    cmdlet.ThrowTerminatingError(new ErrorRecord(unavailable, "PromptNeedsValue", ErrorCategory.InvalidOperation, title));
+                    PSScriptStop.Throw(cmdlet, unavailable, "PromptNeedsValue", ErrorCategory.InvalidOperation, title);
                     return;
                 case Input.InputClosedException closed:
-                    cmdlet.ThrowTerminatingError(new ErrorRecord(closed, "InputClosed", ErrorCategory.ReadError, title));
+                    PSScriptStop.Throw(cmdlet, closed, "InputClosed", ErrorCategory.ReadError, title);
                     return;
             }
             throw ex;

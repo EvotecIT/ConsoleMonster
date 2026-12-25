@@ -48,7 +48,7 @@ namespace ConsoleMonster.Commands {
 
         private static string PosixQuote(string text) => "'" + text.Replace("'", "'\\''") + "'";
 
-        private static string PowerShellQuote(string text) => "'" + text.Replace("'", "''") + "'";
+        private static string PowerShellQuote(string text) => Interactive.CommandLine.QuotePowerShell(text);
 
         // bash splits "--format=json" and "host:port" at the "=" or ":", so fragments that touch on the command line
         // are joined again before asking, and the part before the last fragment is taken off the answers because

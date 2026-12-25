@@ -11,6 +11,7 @@ namespace ConsoleMonster.Input {
     /// </summary>
     internal sealed class ConsoleKeyInput : IInputSource, IConsoleInputMode {
         private readonly UnixKeyInput? _unix;
+        private readonly Func<int[]?>? _size;
         private int _width;
         private int _height;
 
@@ -19,7 +20,24 @@ namespace ConsoleMonster.Input {
             _unix = UnixKeyInput.TryOpen();
             if (_unix != null) { TerminalBackground.ProbeBeforeInput(); TerminalPalette.ProbeBeforeInput(); }
             ConsoleInput.MarkInputStarted();
-            TerminalSize.TryGet(out _width, out _height);
+            TryGetSize(out _width, out _height);
+        }
+
+        /// <summary>Creates a reader for a terminal other than the process's standard input.</summary>
+        /// <param name="unix">The terminal's keys. This reader disposes them.</param>
+        /// <param name="size">Reads the terminal's columns and rows.</param>
+        internal ConsoleKeyInput(UnixKeyInput unix, Func<int[]?> size) {
+            _unix = unix;
+            _size = size;
+            TryGetSize(out _width, out _height);
+        }
+
+        private bool TryGetSize(out int width, out int height) {
+            if (_size == null) { return TerminalSize.TryGet(out width, out height); }
+            int[]? size = _size();
+            width = size?[0] ?? 0;
+            height = size?[1] ?? 0;
+            return size != null;
         }
 
         /// <inheritdoc />
@@ -43,7 +61,7 @@ namespace ConsoleMonster.Input {
             Stopwatch elapsed = Stopwatch.StartNew();
             while (true) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (TerminalSize.TryGet(out int width, out int height) && width > 0 && (width != _width || height != _height)) {
+                if (TryGetSize(out int width, out int height) && width > 0 && (width != _width || height != _height)) {
                     _width = width;
                     _height = height;
                     return InputEvent.Resized(width, height);

@@ -249,7 +249,7 @@ namespace ConsoleMonster.Interactive {
                                 if (!ObjectInspector.MemberIncluded(member.Name, _options)) { continue; }
                                 if (!_budget.Take()) { HasMore = true; break; }
                                 string name = member.Name;
-                                string quoted = name.Replace("'", "''");
+                                string quoted = CommandLine.EscapePowerShell(name);
                                 bool dictionaryMember = value is IDictionary || source is DictionaryMemberSource;
                                 string path = member.DictionaryIndex.HasValue ? DictionaryPath(Path, member) : dictionaryMember ? Path + "['" + quoted + "']" : Path + ".'" + quoted + "'";
                                 if (!dictionaryMember && IsIdentifier(name)) { path = Path + "." + name; }
@@ -316,7 +316,7 @@ namespace ConsoleMonster.Interactive {
             object? key = member.DictionaryKey;
             if (key == null) { return path + "[$null]"; }
             if (key is bool boolean) { return path + (boolean ? "[$true]" : "[$false]"); }
-            string text = (Convert.ToString(key, CultureInfo.InvariantCulture) ?? string.Empty).Replace("'", "''");
+            string text = CommandLine.EscapePowerShell(Convert.ToString(key, CultureInfo.InvariantCulture) ?? string.Empty);
             if (key is string) { return path + "['" + text + "']"; }
             Type type = key.GetType();
             if (type.IsPrimitive || type.IsEnum || key is decimal || key is Guid) {

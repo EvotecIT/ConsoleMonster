@@ -50,6 +50,7 @@
         </AssemblyAttribute>
         <InternalsVisibleTo Include="ConsoleMonster.Extensions.Tests" />
         <InternalsVisibleTo Include="ConsoleMonster.Extensions.Logging" />
+        <InternalsVisibleTo Include="ConsoleMonster.Commands" />
         <InternalsVisibleTo Include="ConsoleMonster.Hosting" />
         <InternalsVisibleTo Include="ConsoleMonster.Extensions.Serilog" />
         <InternalsVisibleTo Include="ConsoleMonster.Extensions.NLog" />

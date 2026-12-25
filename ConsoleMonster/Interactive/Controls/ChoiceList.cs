@@ -22,6 +22,8 @@ namespace ConsoleMonster.Interactive {
         private int _scroll;
         private int _viewport = 10;
         private bool _dirty = true;
+        private int _widest = -1;
+        private TerminalWidthProfile? _widestProfile;
         private bool _focusPlaced;
         private Rect _pointerBounds;
         private int _scrollbarColumn = -1;
@@ -101,6 +103,14 @@ namespace ConsoleMonster.Interactive {
             if (FillWidth || Overlay.IsPainting) {
                 return available;
             }
+            int widest = WidestChoice();
+            int marks = 2 + (HasHotkeys ? 3 : 0) + (Multi ? 4 + (HasGroups ? 2 : 0) : 0) + 4;
+            return Math.Min(available, Math.Max(Math.Min(MinRowWidth, available), Math.Min(MaxRowWidth, widest + marks)));
+        }
+
+        // Measured once per set of choices: a frame asks for it several times, and long lists made every key slow.
+        private int WidestChoice() {
+            if (_widest >= 0 && Equals(_widestProfile, DisplayWidth.Profile)) { return _widest; }
             int widest = 0;
             foreach (Choice c in _choices) {
                 int badge = c.Badge == null ? 0 : DisplayWidth.Measure(c.Badge.PlainText) + 3;
@@ -108,8 +118,8 @@ namespace ConsoleMonster.Interactive {
                 widest = Math.Max(widest, DisplayWidth.Measure(c.Label) + badge);
                 widest = Math.Max(widest, group + 6);
             }
-            int marks = 2 + (HasHotkeys ? 3 : 0) + (Multi ? 4 + (HasGroups ? 2 : 0) : 0) + 4;
-            return Math.Min(available, Math.Max(Math.Min(MinRowWidth, available), Math.Min(MaxRowWidth, widest + marks)));
+            _widestProfile = DisplayWidth.Profile;
+            return _widest = widest;
         }
 
         /// <summary>Whether the focused row stays marked (bold, with a muted bar) while the list does not have focus.</summary>
@@ -234,7 +244,11 @@ namespace ConsoleMonster.Interactive {
             }
         }
 
-        public void Invalidate() => _dirty = true;
+        /// <summary>Reads the choices again: their titles, badges or groups changed.</summary>
+        public void Invalidate() {
+            _dirty = true;
+            _widest = -1;
+        }
 
         /// <summary>Replaces the choices (async loading); keeps selection of equal values.</summary>
         public void Replace(IEnumerable<Choice> choices) {
@@ -244,6 +258,7 @@ namespace ConsoleMonster.Interactive {
             }
             _choices.Clear();
             _choices.AddRange(choices);
+            _widest = -1;
             _selected.Clear();
             _groups.Clear();
             for (int i = 0; i < _choices.Count; i++) {

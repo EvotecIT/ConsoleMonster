@@ -9,6 +9,7 @@ using System.Reflection;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 #endif
+using ConsoleMonster.Text;
 
 namespace ConsoleMonster.Data {
     /// <summary>Builds a bounded, neutral tree from arbitrary objects for a presentation layer.</summary>
@@ -110,10 +111,10 @@ namespace ConsoleMonster.Data {
         internal static bool MemberIncluded(string name, InspectorOptions options) {
             if (
                 options.Include.Count > 0
-                && !options.Include.Any(pattern => Wildcard(name, pattern))
+                && !options.Include.Any(pattern => WildcardText.IsMatch(name, pattern))
             )
                 return false;
-            return !options.Exclude.Any(pattern => Wildcard(name, pattern));
+            return !options.Exclude.Any(pattern => WildcardText.IsMatch(name, pattern));
         }
 
         internal static void ApplyOrder(List<string> names, IList<string> order, bool preserveCase = false) {
@@ -575,38 +576,6 @@ namespace ConsoleMonster.Data {
                     : "items";
             }
             return FriendlyTypeName(value.GetType());
-        }
-
-        private static bool Wildcard(string text, string pattern) {
-            int t = 0,
-                p = 0,
-                star = -1,
-                mark = -1;
-            while (t < text.Length) {
-                if (
-                    p < pattern.Length
-                    && (
-                        pattern[p] == '?'
-                        || char.ToUpperInvariant(pattern[p]) == char.ToUpperInvariant(text[t])
-                    )
-                ) {
-                    t++;
-                    p++;
-                }
-                else if (p < pattern.Length && pattern[p] == '*') {
-                    star = p++;
-                    mark = t;
-                }
-                else if (star >= 0) {
-                    p = star + 1;
-                    t = ++mark;
-                }
-                else
-                    return false;
-            }
-            while (p < pattern.Length && pattern[p] == '*')
-                p++;
-            return p == pattern.Length;
         }
 
         private sealed class ReferenceComparer : IEqualityComparer<object> {

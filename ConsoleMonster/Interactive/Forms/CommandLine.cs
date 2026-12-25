@@ -64,8 +64,21 @@ namespace ConsoleMonster.Interactive {
                     if (value.Length > 0 && IsPlain(value, "-_./:\\=+%")) {
                         return value;
                     }
-                    return "'" + value.Replace("'", "''") + "'";
+                    return QuotePowerShell(value);
             }
+        }
+
+        /// <summary>Quotes a value as one literal PowerShell string.</summary>
+        internal static string QuotePowerShell(string value) => "'" + EscapePowerShell(value) + "'";
+
+        /// <summary>Doubles the characters that end a single-quoted PowerShell string: the apostrophe and the four typographic quotes PowerShell treats like it.</summary>
+        internal static string EscapePowerShell(string value) {
+            StringBuilder escaped = new StringBuilder(value.Length + 8);
+            foreach (char c in value) {
+                escaped.Append(c);
+                if (c == '\'' || (c >= '\u2018' && c <= '\u201b')) { escaped.Append(c); }
+            }
+            return escaped.ToString();
         }
 
         private static string QuoteWindows(string value) {
