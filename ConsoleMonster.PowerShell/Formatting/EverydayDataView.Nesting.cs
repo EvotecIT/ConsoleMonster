@@ -94,11 +94,6 @@ namespace ConsoleMonster.PowerShell {
             }
         }
 
-        /// <summary>The values of a repeated XML element. Each is that element, so the element's name says whether it is secret.</summary>
-        private sealed class RepeatedElement : List<object> {
-            internal RepeatedElement(IEnumerable<object> values) : base(values) { }
-        }
-
         // The fields PowerShell reads from a node ($node.name): attributes, then child nodes under their local names. A repeated
         // name is a list, and an element with only text (or CDATA) is that text. PSObject.Properties would add every .NET member of the node.
         private static OrderedDictionary XmlFields(XmlNode node) {
@@ -110,7 +105,7 @@ namespace ConsoleMonster.PowerShell {
             bool text = node.ChildNodes.Cast<XmlNode>().Any(child => child is XmlText);
             foreach (IGrouping<string, XmlNode> named in nodes.GroupBy(child => text && child is XmlCDataSection ? "#text" : child.LocalName, StringComparer.Ordinal)) {
                 object[] values = named.Select(XmlValue).ToArray();
-                fields.Add(named.Key, values.Length == 1 ? values[0] : !named.Key.StartsWith("#", StringComparison.Ordinal) ? new RepeatedElement(values)
+                fields.Add(named.Key, values.Length == 1 ? values[0] : !named.Key.StartsWith("#", StringComparison.Ordinal) ? (object)values
                     : string.Join(named.Key == "#comment" ? " " : string.Empty, values));
             }
             return fields;
@@ -272,6 +267,14 @@ namespace ConsoleMonster.PowerShell {
         private static string? Secret(string name, object? value) =>
             Unwrap(value) is string text && SecretValues.Enabled && SecretValues.ShouldMask(name, text) ? text : null;
 
+        /// <summary>Whether a value is a list whose name makes its text values secret, so it must be shown through this view, which masks them.</summary>
+        internal static bool IsSecretList(string name, object? value) =>
+            Unwrap(value) is IList && SecretValues.Enabled && SecretValues.IsSecretName(name) && IsNestedData(value) && HasSecretText(name, value, 0);
+
+        // Deeper lists count as secret unread: this view only counts their items.
+        private static bool HasSecretText(string name, object? value, int depth) =>
+            Unwrap(value) is IList list ? depth > ExpansionDepth || list.Cast<object?>().Any(item => HasSecretText(name, item, depth + 1)) : Secret(name, value) != null;
+
         private static object? MaskedOr(string name, object? value) => Secret(name, value) is string secret ? SecretValues.Cell(secret) : null;
 
         private static object? ShapeValue(object? value, string name, int depth, ExpansionBudget budget) {
@@ -291,8 +294,7 @@ namespace ConsoleMonster.PowerShell {
                 return BoundedText(depth > 1 ? "{" + text + "}" : text, 160, Placeholders.Ellipsis);
             }
             if (raw is IList list) {
-                // Items of other lists have no name of their own and are masked by their shape.
-                if (!(raw is RepeatedElement)) { name = string.Empty; }
+                // Items have no name of their own: the list's name says whether they are secret.
                 if (list.Count == 0) { return "(none)"; }
                 if (depth > ExpansionDepth || budget.Containers-- <= 0) { return ItemCount(list.Count); }
                 int count = Math.Min(list.Count, InlineItemLimit);

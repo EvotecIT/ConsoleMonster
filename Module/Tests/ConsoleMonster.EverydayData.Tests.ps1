@@ -80,10 +80,25 @@ Describe 'Everyday structured data and discovery views' {
         $table | Should -Match 'alpha\s+│\s+\S+ \(masked, 57 chars\)'
         $single | Should -Match 'password\s+\S+ \(masked, 19 chars\)'
         $single | Should -Match 'client_secret=\S+ \(masked, 17 chars\), region=eu'
-        $single | Should -Match 'tokens\s+\S+ \(masked, 57 chars\), plain'
+        $single | Should -Match 'tokens\s+\S+ \(masked, 57 chars\), \S+ \(masked, 5 chars\)'
         ($table + $single) | Should -Not -Match 'eyJhbGci|not-a-real'
         $rows[0].access_token | Should -BeExactly $token
         $record.auth.client_secret | Should -BeExactly 'not-a-real-secret'
+    }
+
+    It 'masks every text value of <Shape> under a secret name and leaves other lists readable' -ForEach @(
+        @{ Shape = 'a list'; Json = '{"passwords":["hidden-one","hidden-two"],"colours":["red","blue"]}'; Masked = 2 }
+        @{ Shape = 'nested lists'; Json = '{"passwords":[["hidden-one"],["hidden-two","hidden-six"]],"colours":["red","blue"]}'; Masked = 3 }
+        @{ Shape = 'a list in a nested object'; Json = '{"auth":{"passwords":["hidden-one","hidden-two"]},"colours":["red","blue"]}'; Masked = 2 }
+        @{ Shape = 'lists in several records'; Json = '[{"id":1,"passwords":["hidden-one","hidden-two"],"colours":["red","blue"]},{"id":2,"passwords":["hidden-six"],"colours":["red","blue"]}]'; Masked = 3 }
+        @{ Shape = 'lists in a nested table'; Json = '{"users":[{"id":1,"passwords":["hidden-one"]},{"id":2,"passwords":["hidden-two"]}],"colours":["red","blue"]}'; Masked = 2 }
+    ) {
+        $record = $Json | ConvertFrom-Json
+        foreach ($text in @(($record | ConvertTo-TestEverydayText -Width 120), ($record | ConvertTo-TestEverydayText -Width 120 -ShowConsole))) {
+            [regex]::Matches($text, '\(masked, 10 chars\)').Count | Should -Be $Masked
+            $text | Should -Not -Match 'hidden'
+            $text | Should -Match 'red, blue'
+        }
     }
 
     It 'expands nested <Shape> in Show-Console as the prompt does, with nested secrets masked' -ForEach @(
