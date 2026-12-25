@@ -6,6 +6,9 @@ using ConsoleMonster.Capabilities;
 namespace ConsoleMonster.Rendering {
     /// <summary>OSC 8 targets for terminal output, including file links. Exporters retain their own scheme policy.</summary>
     internal static class HyperlinkTarget {
+        // The OSC 8 parameter of a link whose text shows only a part of the address. Terminals ignore parameters they do not know.
+        internal const string PartParameter = "part=1";
+
         /// <summary>Normalizes a URL or explicit filesystem path without checking or opening the destination.</summary>
         internal static string? From(string? address) {
             if (string.IsNullOrWhiteSpace(address) || address!.Length > 2048) {

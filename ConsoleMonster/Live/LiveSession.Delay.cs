@@ -108,9 +108,13 @@ namespace ConsoleMonster.Live {
                         }
                     } else {
                         RenderContext context = _context!.WithClock(target.CaptureViewport ? target.CheckpointCount - 1 : 0, Elapsed);
+                        // As in the live frames, a failing widget shows its note and the recording goes on.
+                        WidgetFailures failures = new WidgetFailures();
+                        context.Failures = failures;
                         _frame = target.CaptureViewport
                             ? FrameComposer.Compose(RootForFrame(context.Profile.Height), context.Profile.Width, context.Profile.Height, context)
                             : FrameComposer.RenderBlock(_root, context.Profile.Width, context);
+                        CountFailure(failures);
                         target.CaptureCheckpoint(_frame);
                     }
                 }

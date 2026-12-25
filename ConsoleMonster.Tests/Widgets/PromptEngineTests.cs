@@ -44,7 +44,8 @@ namespace ConsoleMonster.Tests.Widgets {
         [Theory]
         [InlineData(60, true, true)]
         [InlineData(36, true, false)]
-        [InlineData(16, false, false)]
+        [InlineData(16, true, false)]
+        [InlineData(10, false, false)]
         public void WidthShedsRightThenLowPriorityLeftAndMaintainsTheInputBoundary(int width, bool duration, bool clock) {
             var terminal = TerminalProfile.Fixed(width, 24, ColorDepth.None, GlyphTier.Ascii).WithCulture(System.Globalization.CultureInfo.InvariantCulture);
             var prompt = new ShellPrompt {
@@ -60,6 +61,28 @@ namespace ConsoleMonster.Tests.Widgets {
             Assert.Equal(clock, raw.Contains("RIGHT CLOCK LONG"));
             Assert.All(raw.Split('\n'), line => Assert.True(DisplayWidth.Measure(line) <= width));
             Assert.EndsWith("\n> ", raw);
+        }
+
+        [Theory]
+        [InlineData(100, "main ?1", true, "")]
+        [InlineData(44, "main ?1", true, "")]
+        [InlineData(24, "project", false, "")]
+        [InlineData(18, "project", false, "")]
+        [InlineData(18, "project", false, "/")]
+        [InlineData(18, "project", false, "\\")]
+        public void LongPathIsShortenedBeforeTheGitSegmentIsDropped(int width, string kept, bool git, string end) {
+            var terminal = TerminalProfile.Fixed(width, 24, ColorDepth.None, GlyphTier.Ascii);
+            using var engine = new PromptEngine(PromptSegments.All.Where(segment => segment.Name != "git").Append(
+                new Provider("git", PromptSegmentKind.Immediate, _ => new PromptSegmentValue("main ?1", ThemeToken.Accent))));
+            var prompt = new ShellPrompt {
+                Context = new PromptContext("/home/sam/development/customers/reporting/nightly/services/project" + end, terminal, Theme.Dark, Now),
+                Configuration = new PromptConfiguration(layout: PromptLayout.Compact, left: new[] { "path", "git" }, right: Array.Empty<string>()),
+                Engine = engine
+            };
+            string text = prompt.ToAnsi(new RenderContext(terminal, Theme.Dark), width);
+            Assert.Contains("project", text);
+            Assert.Contains(kept, text);
+            Assert.Equal(git, text.Contains("main"));
         }
 
         [Theory]

@@ -182,8 +182,6 @@ namespace ConsoleMonster.Tests.Headless {
             Assert.Equal(expected.Height, actual.Height);
             for (int y = 0; y < expected.Height; y++) {
                 for (int x = 0; x < expected.Width; x++) {
-                    // VT output never writes the bottom-right cell, so a terminal does not scroll.
-                    if (y == expected.Height - 1 && x == expected.Width - 1) { continue; }
                     Assert.True(expected[x, y].Equals(actual[x, y]), "Cell " + x + "," + y + ": composed '" + expected[x, y].Glyph + "' " + expected[x, y].Style + ", shown '" + actual[x, y].Glyph + "' " + actual[x, y].Style);
                 }
             }

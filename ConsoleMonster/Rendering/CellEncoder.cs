@@ -47,17 +47,19 @@ namespace ConsoleMonster.Rendering {
         /// trusted (emoji, ZWJ sequences, flags, CJK, East Asian Ambiguous symbols) is placed with an absolute column move
         /// (<c>CHA</c>), and an untrusted wide glyph is written over two blanks. If the terminal draws such a glyph wider or
         /// narrower than measured, only that glyph's own cells are affected; the rest of the row stays in its columns.
+        /// With <paramref name="document"/>, an address that was cut or wrapped gets no link: its target would say more than the text.
         /// </remarks>
-        public static void AppendRun(StringBuilder sb, CellBuffer buffer, int y, int start, int endExclusive, ColorDepth depth, ref Style? current, bool anchor = false, bool hyperlinks = false, TerminalProfile? profile = null) {
+        public static void AppendRun(StringBuilder sb, CellBuffer buffer, int y, int start, int endExclusive, ColorDepth depth, ref Style? current, bool anchor = false, bool hyperlinks = false, TerminalProfile? profile = null, bool document = false) {
             using (Glyphs.SymbolFallback.KeepCodePageText(profile)) {
-                AppendCells(sb, buffer, y, start, endExclusive, depth, ref current, anchor, hyperlinks, profile);
+                AppendCells(sb, buffer, y, start, endExclusive, depth, ref current, anchor, hyperlinks, profile, document);
             }
         }
 
-        private static void AppendCells(StringBuilder sb, CellBuffer buffer, int y, int start, int endExclusive, ColorDepth depth, ref Style? current, bool anchor, bool hyperlinks, TerminalProfile? profile) {
+        private static void AppendCells(StringBuilder sb, CellBuffer buffer, int y, int start, int endExclusive, ColorDepth depth, ref Style? current, bool anchor, bool hyperlinks, TerminalProfile? profile, bool document) {
             bool drifting = false;
             string? link = null;
             string? raw = null;
+            bool rawPart = false;
             string? target = null;
             string?[]? detected = hyperlinks ? HyperlinkText.Find(buffer, y) : null;
             for (int x = start; x < endExclusive; x++) {
@@ -67,14 +69,19 @@ namespace ConsoleMonster.Rendering {
                 }
                 // Terminal file links are allowed; document exporters keep their separate web/mail scheme policy.
                 string? address = cell.Style.Link ?? detected?[x];
-                if (hyperlinks && !ReferenceEquals(raw, address)) {
+                // A file made for sharing links a detected address only where the row shows all of it.
+                bool part = cell.Style.LinkIsDetected && !string.Equals(address, detected?[x], StringComparison.Ordinal);
+                if (document && part) { address = null; }
+                if (hyperlinks && (!ReferenceEquals(raw, address) || part != rawPart)) {
                     raw = address;
+                    rawPart = part;
                     target = HyperlinkTarget.IsSafe(raw) ? raw : HyperlinkTarget.From(raw);
                     if (profile != null && profile.Glyphs != GlyphTier.Full) { target = HyperlinkTarget.ToAscii(target); }
+                    if (target != null) { target = (part ? HyperlinkTarget.PartParameter : string.Empty) + ";" + target; }
                 }
                 if (hyperlinks && !string.Equals(link, target, StringComparison.Ordinal)) {
                     // OSC 8: open (or close, with an empty target) a hyperlink around the following cells.
-                    sb.Append('\u001b').Append("]8;;").Append(target ?? string.Empty).Append('\u001b').Append('\\');
+                    sb.Append('\u001b').Append("]8;").Append(target ?? ";").Append('\u001b').Append('\\');
                     link = target;
                 }
                 if (depth != ColorDepth.None && (!current.HasValue || !current.Value.Equals(cell.Style))) {

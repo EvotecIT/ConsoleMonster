@@ -27,9 +27,10 @@ namespace ConsoleMonster.PowerShell.Binding {
         /// <param name="cmdlet">The calling cmdlet (for PowerShell's table views), or null.</param>
         /// <param name="options">Shape options.</param>
         /// <param name="view">The registered view that supplied the columns, or null.</param>
+        /// <param name="omitted">The names of the fields left out by the field limit.</param>
         /// <returns>Property names and calculated-property hashtables.</returns>
-        internal static object[] Resolve(IReadOnlyList<PSObject> items, PSCmdlet? cmdlet, ShapeOptions options, out ConsoleViewRegistration? view) =>
-            Resolve(items, cmdlet, options, options.MaxFields, out view, out _);
+        internal static object[] Resolve(IReadOnlyList<PSObject> items, PSCmdlet? cmdlet, ShapeOptions options, out ConsoleViewRegistration? view, out IReadOnlyList<string> omitted) =>
+            Resolve(items, cmdlet, options, options.MaxFields, out view, out omitted);
 
         /// <summary>The columns for a run of objects, with the field limit for objects listed by their own fields.</summary>
         /// <param name="items">The objects.</param>
@@ -37,10 +38,10 @@ namespace ConsoleMonster.PowerShell.Binding {
         /// <param name="options">Shape options.</param>
         /// <param name="maxFields">The most fields taken from the objects themselves.</param>
         /// <param name="view">The registered view that supplied the columns, or null.</param>
-        /// <param name="omitted">Fields left out by that limit.</param>
+        /// <param name="omitted">The names of the fields left out by that limit.</param>
         /// <returns>Property names and calculated-property hashtables.</returns>
-        internal static object[] Resolve(IReadOnlyList<PSObject> items, PSCmdlet? cmdlet, ShapeOptions options, int maxFields, out ConsoleViewRegistration? view, out int omitted) {
-            omitted = 0;
+        internal static object[] Resolve(IReadOnlyList<PSObject> items, PSCmdlet? cmdlet, ShapeOptions options, int maxFields, out ConsoleViewRegistration? view, out IReadOnlyList<string> omitted) {
+            omitted = Array.Empty<string>();
             if (cmdlet != null) { ConsoleModuleViews.Discover(cmdlet); }
             view = null;
             List<PSObject> present = items.Where(item => item != null).ToList();
@@ -88,7 +89,7 @@ namespace ConsoleMonster.PowerShell.Binding {
         }
 
         // The union of the fields of up to SampleSize objects, in order of first appearance, plumbing left out.
-        private static IEnumerable<string> FieldNames(IReadOnlyList<PSObject> items, ShapeOptions options, int max, out int omitted) {
+        private static IEnumerable<string> FieldNames(IReadOnlyList<PSObject> items, ShapeOptions options, int max, out IReadOnlyList<string> omitted) {
             List<string> names = new List<string>();
             int sampled = 0;
             foreach (PSObject item in items) {
@@ -106,7 +107,7 @@ namespace ConsoleMonster.PowerShell.Binding {
                 }
             }
             int taken = Math.Min(names.Count, Math.Max(1, max));
-            omitted = names.Count - taken;
+            omitted = names.Skip(taken).ToList();
             return names.Take(taken);
         }
 

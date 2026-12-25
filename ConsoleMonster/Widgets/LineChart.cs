@@ -212,9 +212,10 @@ namespace ConsoleMonster.Widgets {
                 seriesIndex++;
                 Color color = context.Style(series.Role).Color;
                 IReadOnlyList<double> values = series.Values;
-                // Without a view each series keeps its newest values stretched over the width; a view places value i at
-                // its position in the window, so every series shares one x axis.
-                int count = view == null ? Math.Min(values.Count, pw) : Math.Max(0, Math.Min(values.Count, view.Start + view.Length) - view.Start);
+                // Without a view each series is stretched over the width. All its values are drawn, also when several share a
+                // pixel column: the line then covers the column from its lowest to its highest value, so a short spike stays
+                // visible. A view places value i at its position in the window, so every series shares one x axis.
+                int count = view == null ? values.Count : Math.Max(0, Math.Min(values.Count, view.Start + view.Length) - view.Start);
                 int start = view == null ? values.Count - count : view.Start;
                 int span = view == null ? count : view.Length;
                 int prevX = -1;

@@ -225,6 +225,9 @@ namespace ConsoleMonster.Live {
                 _windowTop = top;
                 RenderContext context = _context.WithClock(FramesRendered, Elapsed);
                 if (finalState) { context = context.AsFinalFrame(); }
+                // One frame counts once, however many of its widgets failed.
+                WidgetFailures failures = new WidgetFailures();
+                context.Failures = failures;
                 if (_output is InlineOutput) {
                     // Inline: output captured during the run goes above the area, and the area is as tall as its content.
                     FlushUnrouted();
@@ -237,13 +240,21 @@ namespace ConsoleMonster.Live {
                     _frame = FrameComposer.Compose(RootForFrame(height), width, height, context, _frame);
                 } catch (Exception ex) {
                     // A widget that cannot cope with this size must not end the session: show a one-line note instead.
-                    Interlocked.Increment(ref _renderErrors);
+                    failures.Report(ex);
                     _frame = RenderErrorFrame(width, height, context, ex);
                 }
+                CountFailure(failures);
                 _output.RenderFrame(_frame);
                 _lastMotionFrame = _watch.Elapsed;
                 Interlocked.Increment(ref _framesRendered);
                 UpdateTaskbar();
+            }
+        }
+
+        private void CountFailure(WidgetFailures failures) {
+            if (failures.Last != null) {
+                Interlocked.Increment(ref _renderErrors);
+                Error(failures.Last);
             }
         }
 
@@ -300,8 +311,7 @@ namespace ConsoleMonster.Live {
 
         private static CellBuffer RenderErrorFrame(int width, int height, RenderContext context, Exception ex) {
             CellBuffer buffer = new CellBuffer(Math.Max(1, width), Math.Max(1, height));
-            string text = Localization.WidgetLabels.Format(context.Labels.RenderError, width.ToString(CultureInfo.InvariantCulture) + "x" + height.ToString(CultureInfo.InvariantCulture), ex.GetType().Name);
-            new Region(buffer).Write(0, 0, TextWrapper.Truncate(text, Math.Max(1, width - 1), context.Ellipsis), context.Style(ThemeToken.Warn));
+            WidgetGuard.WriteNote(new Region(buffer), context, ex);
             return buffer;
         }
 
