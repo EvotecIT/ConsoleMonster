@@ -3,6 +3,11 @@
 #### Breaking changes
 - **[Supported runtimes](https://consolemonster.dev/docs/install/)**: ConsoleMonster now targets only runtimes that are still supported, so .NET 8, .NET 9 and PowerShell 7.0 to 7.5 are gone. The packages target net10.0 and net472, plus netstandard2.0 where they had it. The module needs Windows PowerShell 5.1 or PowerShell 7.6 or later, and says so when an older PowerShell 7 imports it. The `cmon` .NET tool and the app template need the .NET 10 SDK; the native `cmon` archives need no .NET. A .NET 8 or 9 app that updates gets the netstandard2.0 build, which has no trimming or AOT annotations and does not read `JsonElement` members; stay on 3.2.2 until the app moves to .NET 10.
 
+#### What's new
+- **[Dump](Docs/CSharp-Quick-Start.md#show-any-value-with-dump)**: `value.Dump("Title")` shows any C# value as a table, inspector, error view or plain text and returns the same value, so it fits inside a LINQ chain. It appears after `using ConsoleMonster.Dumping;`. On .NET 10, `Dump` on an `IAsyncEnumerable<T>` is a table that grows while items arrive.
+- **[Single-file apps](Docs/CSharp-Quick-Start.md#single-file-apps)**: `dotnet run app.cs` with `#:package ConsoleMonster` works, also when published as a native executable. `ConsoleMonster.Examples.FileBased` has three examples.
+- **[Hot reload](Docs/CSharp-Quick-Start.md#hot-reload)**: under `dotnet watch`, live sessions, full-screen apps and prompts redraw after a code edit and keep their state.
+
 #### Changed
 - `ConsoleMonster.Markdown` and the module use OfficeIMO.Markdown 4.0.1, so they load next to other packages that already moved to OfficeIMO 4.
 - Lines and keys typed or pasted while a prompt is closing now reach the next prompt on Linux and macOS. Prompts and apps there turn on bracketed paste, so a pasted text with several lines stays in one answer.
@@ -13,6 +18,7 @@
 - The native `cmon` for Windows x64 is less than half its previous size: 25.4 MB instead of 62.2 MB.
 
 #### Fixed
+- The inspector and automatic views show an object without public properties as its text, where they used to leave the member out or print an empty table. In native and trimmed apps this includes nested objects whose properties were trimmed. Automatic views no longer add trim warnings when an app is published.
 - A table of objects with more than 12 properties says which ones it left out: `+8 columns (c13, c14, …)`. `-Property *` selects them all; a narrow window can still hide some and says so. Before, `Show-ConsoleTable`, `New-ConsoleTable` and `Export-ConsoleFrame` dropped them without a word.
 - Text that already has ANSI colours, such as `$PSStyle` output, keeps them in tables, panels, trees, charts and logs. Before, the codes printed as text: `[32mPASS[0m`.
 - Line charts draw every value. With more values than columns they drew only the newest ones, so an early spike set the scale but was missing from the line.

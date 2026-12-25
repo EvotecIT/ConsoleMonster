@@ -79,83 +79,128 @@ namespace ConsoleMonster.Widgets {
 
         private IEnumerable<CellBuffer> Read(IEnumerable<T> source, int width, RenderContext context) {
             using (IEnumerator<T> input = source.GetEnumerator()) {
-                Queue<Entry> sample = new Queue<Entry>();
-                Table measuring = NewTable(_columns, true);
-                for (int i = 0; i < SampleRows && input.MoveNext(); i++) {
-                    Entry entry = Project(input.Current);
-                    sample.Enqueue(entry);
+                Feed feed = new Feed(this, Sample(input), width, context);
+                if (feed.IsEmpty) yield break;
+                foreach (CellBuffer block in feed.Open()) yield return block;
+                while (input.MoveNext()) {
+                    foreach (CellBuffer block in feed.Add(input.Current)) yield return block;
+                }
+                foreach (CellBuffer block in feed.Close()) yield return block;
+            }
+        }
+
+        // Read lazily: the feed projects each record before the source moves on and may reuse the same instance.
+        private IEnumerable<T> Sample(IEnumerator<T> input) {
+            for (int i = 0; i < SampleRows && input.MoveNext(); i++) yield return input.Current;
+        }
+
+        /// <summary>
+        /// The same stream for a caller whose records arrive on their own schedule: the sample fixes the widths, then each
+        /// record is added as it comes. Enumerate every returned sequence completely, in call order.
+        /// </summary>
+        internal sealed class Feed {
+            private readonly GroupedStreamingTable<T, TState> _owner;
+            private readonly int _width;
+            private readonly RenderContext _context;
+            private readonly List<Entry> _sample = new List<Entry>();
+            private readonly List<TableColumn> _frozen = new List<TableColumn>();
+            private readonly TableLayout _layout;
+            private readonly bool _cards;
+            private readonly int[] _selected;
+            private string? _active;
+            private bool _hasGroup;
+            private TState _state = default!;
+            private long _count;
+            private TableCell[]? _previousCells;
+
+            internal Feed(GroupedStreamingTable<T, TState> owner, IEnumerable<T> sample, int width, RenderContext context) {
+                _owner = owner;
+                _width = width;
+                _context = context;
+                Table measuring = owner.NewTable(owner._columns, true);
+                foreach (T item in sample) {
+                    Entry entry = owner.Project(item);
+                    _sample.Add(entry);
                     measuring.Row(entry.Cells);
                 }
-                if (sample.Count == 0) yield break;
-                TableLayout layout = measuring.StreamingLayout(width, context);
-                bool cards = layout.Mode == TableMode.Cards;
-                int[] selected = layout.Visible;
-                if (cards) {
-                    selected = new int[_columns.Count];
-                    for (int c = 0; c < selected.Length; c++) selected[c] = c;
-                } else if (layout.Below.Count > 0) {
-                    int[] complete = new int[selected.Length + layout.Below.Count];
-                    Array.Copy(selected, complete, selected.Length);
-                    layout.Below.CopyTo(complete, selected.Length);
-                    selected = complete;
+                _layout = measuring.StreamingLayout(width, context);
+                _cards = _layout.Mode == TableMode.Cards;
+                _selected = _layout.Visible;
+                if (_cards) {
+                    _selected = new int[owner._columns.Count];
+                    for (int c = 0; c < _selected.Length; c++) _selected[c] = c;
+                } else if (_layout.Below.Count > 0) {
+                    int[] complete = new int[_selected.Length + _layout.Below.Count];
+                    Array.Copy(_selected, complete, _selected.Length);
+                    _layout.Below.CopyTo(complete, _selected.Length);
+                    _selected = complete;
                 }
-                List<TableColumn> frozen = new List<TableColumn>();
-                foreach (int c in selected) {
-                    TableColumn copy = RoleTable.CopyColumn(_columns[c]);
-                    int v = frozen.Count;
-                    if (!cards && v < layout.Visible.Length) {
-                        copy.Width = layout.Widths[v];
+                foreach (int c in _selected) {
+                    TableColumn copy = RoleTable.CopyColumn(owner._columns[c]);
+                    int v = _frozen.Count;
+                    if (!_cards && v < _layout.Visible.Length) {
+                        copy.Width = _layout.Widths[v];
                         copy.MinWidth = null;
                         copy.MaxWidth = null;
-                        copy.Alignment = layout.Alignments[v];
-                    } else if (!cards) {
+                        copy.Alignment = _layout.Alignments[v];
+                    } else if (!_cards) {
                         copy.Placement = ColumnPlacement.Below;
                         copy.BelowWidth = int.MaxValue;
                     }
-                    frozen.Add(copy);
+                    _frozen.Add(copy);
                 }
-                if (layout.HiddenMarker != null) yield return FrameComposer.RenderBlock(TextBlock.Plain(layout.HiddenMarker.PlainText, ThemeToken.Muted), width, context);
-                string? active = null;
-                bool hasGroup = false;
-                TState state = default!;
-                long count = 0;
-                TableCell[]? previousCells = null;
-                if (!RepeatHeaderPerGroup && !cards) yield return FrameComposer.RenderBlock(NewTable(frozen, true), width, context);
-                while (sample.Count > 0 || input.MoveNext()) {
-                    Entry entry = sample.Count > 0 ? sample.Dequeue() : Project(input.Current);
-                    bool opening = !hasGroup || !string.Equals(active, entry.Group, StringComparison.Ordinal);
-                    if (opening) {
-                        if (hasGroup) {
-                            IWidget? summary = _summary(active!, state, count);
-                            if (summary != null) yield return FrameComposer.RenderBlock(summary, width, context);
-                        }
-                        active = entry.Group;
-                        state = _seed(active);
-                        count = 0;
-                        hasGroup = true;
-                        previousCells = null;
-                        if (active.Length > 0) yield return FrameComposer.RenderBlock(new TextBlock("[bold]" + Markup.Escape(active) + "[/]") { IsMarkup = true, Role = Border == TableBorder.Rule ? ThemeToken.Strong : ThemeToken.Accent }, width, context);
-                    }
-                    state = _aggregate(state, entry.Item);
-                    count++;
-                    Table body = NewTable(frozen, RepeatHeaderPerGroup && opening);
-                    body.AlwaysCards = cards;
-                    TableCell[] cells = new TableCell[selected.Length];
-                    for (int v = 0; v < cells.Length; v++) {
-                        int c = selected[v];
-                        TableCell cell = entry.Cells[c];
-                        TableCell? previous = previousCells == null ? null : previousCells[c];
-                        bool repeats = previous != null && cell.HasValue == previous.HasValue && (cell.HasValue ? Equals(cell.Value, previous.Value) : cell.Markup == previous.Markup);
-                        cells[v] = _columns[c].DimRepeats && repeats ? cell.WithTone(Tone.Muted) : cell;
-                    }
-                    previousCells = entry.Cells;
-                    body.Row(cells);
-                    yield return FrameComposer.RenderBlock(body, width, context);
+            }
+
+            /// <summary>Whether the sample had no records; there is nothing to open then.</summary>
+            internal bool IsEmpty => _sample.Count == 0;
+
+            /// <summary>The hidden-column note, the header and the sampled rows.</summary>
+            internal IEnumerable<CellBuffer> Open() {
+                if (_layout.HiddenMarker != null) yield return FrameComposer.RenderBlock(TextBlock.Plain(_layout.HiddenMarker.PlainText, ThemeToken.Muted), _width, _context);
+                if (!_owner.RepeatHeaderPerGroup && !_cards) yield return FrameComposer.RenderBlock(_owner.NewTable(_frozen, true), _width, _context);
+                foreach (Entry entry in _sample) {
+                    foreach (CellBuffer block in Add(entry)) yield return block;
                 }
-                if (hasGroup) {
-                    IWidget? summary = _summary(active!, state, count);
-                    if (summary != null) yield return FrameComposer.RenderBlock(summary, width, context);
+                _sample.Clear();
+            }
+
+            /// <summary>One more record, after the previous group's summary when it starts a new group.</summary>
+            internal IEnumerable<CellBuffer> Add(T item) => Add(_owner.Project(item));
+
+            /// <summary>The last group's summary.</summary>
+            internal IEnumerable<CellBuffer> Close() {
+                if (_hasGroup) {
+                    IWidget? summary = _owner._summary(_active!, _state, _count);
+                    if (summary != null) yield return FrameComposer.RenderBlock(summary, _width, _context);
                 }
+            }
+
+            private IEnumerable<CellBuffer> Add(Entry entry) {
+                bool opening = !_hasGroup || !string.Equals(_active, entry.Group, StringComparison.Ordinal);
+                if (opening) {
+                    foreach (CellBuffer block in Close()) yield return block;
+                    _active = entry.Group;
+                    _state = _owner._seed(_active);
+                    _count = 0;
+                    _hasGroup = true;
+                    _previousCells = null;
+                    if (_active.Length > 0) yield return FrameComposer.RenderBlock(new TextBlock("[bold]" + Markup.Escape(_active) + "[/]") { IsMarkup = true, Role = _owner.Border == TableBorder.Rule ? ThemeToken.Strong : ThemeToken.Accent }, _width, _context);
+                }
+                _state = _owner._aggregate(_state, entry.Item);
+                _count++;
+                Table body = _owner.NewTable(_frozen, _owner.RepeatHeaderPerGroup && opening);
+                body.AlwaysCards = _cards;
+                TableCell[] cells = new TableCell[_selected.Length];
+                for (int v = 0; v < cells.Length; v++) {
+                    int c = _selected[v];
+                    TableCell cell = entry.Cells[c];
+                    TableCell? previous = _previousCells == null ? null : _previousCells[c];
+                    bool repeats = previous != null && cell.HasValue == previous.HasValue && (cell.HasValue ? Equals(cell.Value, previous.Value) : cell.Markup == previous.Markup);
+                    cells[v] = _owner._columns[c].DimRepeats && repeats ? cell.WithTone(Tone.Muted) : cell;
+                }
+                _previousCells = entry.Cells;
+                body.Row(cells);
+                yield return FrameComposer.RenderBlock(body, _width, _context);
             }
         }
 

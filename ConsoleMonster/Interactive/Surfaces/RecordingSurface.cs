@@ -41,6 +41,10 @@ namespace ConsoleMonster.Interactive {
 
         public bool Refresh() => false;
 
+        public int Invalidations { get; private set; }
+
+        public void Invalidate() => Invalidations++;
+
         public void Present(CellBuffer frame, Caret? caret) {
             CellBuffer copy = new CellBuffer(frame.Width, frame.Height);
             copy.CopyFrom(frame);

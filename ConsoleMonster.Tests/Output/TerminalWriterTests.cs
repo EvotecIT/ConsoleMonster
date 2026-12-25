@@ -1,11 +1,39 @@
 using System;
 using System.IO;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using ConsoleMonster.Capabilities;
 using ConsoleMonster.Output;
+using ConsoleMonster.Widgets;
 using Xunit;
 
 namespace ConsoleMonster.Tests.Output {
     public sealed class TerminalWriterTests {
+        [Fact]
+        public async Task Write_OneTypedTableFromTwoThreads_PrintsItsRowsBothTimes() {
+            using (ManualResetEventSlim reading = new ManualResetEventSlim())
+            using (ManualResetEventSlim release = new ManualResetEventSlim()) {
+                Table<string> table = Table.For(new[] { "row" }).Column("Name", item => {
+                    reading.Set();
+                    release.Wait(TimeSpan.FromSeconds(30));
+                    return item;
+                });
+                StringTerminalWriter first = new StringTerminalWriter();
+                StringTerminalWriter second = new StringTerminalWriter();
+                TerminalProfile profile = TerminalProfile.Fixed(40, 20, ColorDepth.None);
+                Task one = Task.Run(() => Terminal.Write(table, profile, first));
+                Assert.True(reading.Wait(TimeSpan.FromSeconds(30)));
+                Task two = Task.Run(() => Terminal.Write(table, profile, second));
+                // Time for the second write to reach the table while the first still reads it; it must wait for the first.
+                await Task.WhenAny(two, Task.Delay(250));
+                release.Set();
+                await Task.WhenAll(one, two);
+                Assert.Contains("row", first.ToString());
+                Assert.Contains("row", second.ToString());
+            }
+        }
+
         [Fact]
         public void StreamWriterBuffersAndWritesUtf8WithoutBom() {
             using (MemoryStream stream = new MemoryStream()) {

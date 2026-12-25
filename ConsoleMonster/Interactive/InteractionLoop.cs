@@ -26,9 +26,11 @@ namespace ConsoleMonster.Interactive {
             long tick = 0;
             bool dirty = true;
             TimeSpan? lastFrame = null;
+            Live.HotReload.Watcher hotReload = new Live.HotReload.Watcher();
             AppEventLoop.Run(input, () => view.IsDone, () => {
                 if (surface.Refresh()) { dirty = true; }
                 if (view.Poll(clock.Elapsed)) { dirty = true; }
+                if (hotReload.Take()) { surface.Invalidate(); dirty = true; }
                 if (!view.IsDone && (dirty || (view.IsAnimating && !context.ReducedMotion))
                     && (!context.ReducedMotion || !lastFrame.HasValue || clock.Elapsed - lastFrame.Value >= TimeSpan.FromSeconds(1))) {
                     Draw(view, surface, context, tick++, clock.Elapsed);

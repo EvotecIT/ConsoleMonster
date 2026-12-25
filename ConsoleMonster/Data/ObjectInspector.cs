@@ -67,6 +67,15 @@ namespace ConsoleMonster.Data {
             return options.UseReflection ? Reflection : null;
         }
 
+        private static string Describe(object value) {
+            try {
+                return Convert.ToString(value, CultureInfo.CurrentCulture) ?? string.Empty;
+            }
+            catch (Exception ex) when (!IsCancellation(ex)) {
+                return ex.Message;
+            }
+        }
+
         internal static object? UnwrapValue(object? value, InspectorOptions options) {
             if (value == null || options.Unwrap == null)
                 return value;
@@ -127,8 +136,15 @@ namespace ConsoleMonster.Data {
         internal static string FriendlyTypeName(Type type) {
             if (type == typeof(object))
                 return "Object";
+            // The compiler's own name, <>f__AnonymousType0<...>, says nothing more to a reader.
+            if (type.Name.StartsWith("<>f__", StringComparison.Ordinal))
+                return type.Name.Substring(5).Split('`')[0];
             if (type.IsGenericType) {
-                string baseName = type.Name.Substring(0, type.Name.IndexOf('`'));
+                int arity = type.Name.IndexOf('`');
+                // A type nested in a generic one is generic too, without an arity of its own in the name.
+                if (arity < 0)
+                    return type.Name;
+                string baseName = type.Name.Substring(0, arity);
                 return baseName
                     + "<"
                     + string.Join(", ", type.GetGenericArguments().Select(FriendlyTypeName))
@@ -262,6 +278,10 @@ namespace ConsoleMonster.Data {
                 }
                 catch (Exception ex) when (!IsCancellation(ex)) {
                     return new InspectError(name, typeName, path, ex.Message);
+                }
+                if (ReferenceEquals(source, Reflection) && !listed.Any()) {
+                    // No public properties, or a trimmed app that dropped them: the object's own text, never an empty heading.
+                    return new InspectScalar(name, typeName, path, Describe(current));
                 }
                 foreach (InspectMember member in listed) {
                     if (!MemberIncluded(member.Name, options) || (!data && Values.ValueShaper.IsPlumbing(member.Name)))
@@ -420,7 +440,7 @@ namespace ConsoleMonster.Data {
             Justification = "The Count property is read from an implemented IReadOnlyCollection<T> interface, whose contract includes the property."
         )]
 #endif
-        private static int? TryCount(object value) {
+        internal static int? TryCount(object value) {
 #if NET10_0_OR_GREATER
             if (value is JsonElement json && json.ValueKind == JsonValueKind.Array)
                 return json.GetArrayLength();
