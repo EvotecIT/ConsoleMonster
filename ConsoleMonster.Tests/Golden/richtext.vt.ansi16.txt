@@ -14,7 +14,7 @@
 \e[0;90m│\e[0m \e[0;90m│\e[0m \e[0;96mSRV\e[0;1;93m01\e[0m  \e[0;90m│\e[0m \e[0;92m√\e[15G \e[0;1;92mPASS\e[0m \e[0;90m│\e[0m \e[0;90mC:\Suppor…\e[0;92m\e[33GeMonster\e[0m \e[0;90m│\e[0m \e[0;96mreplication\e[0m    \e[0;90m│\e[0m    \e[0;90m│\e[0m
 \e[0;90m│\e[0m \e[0;90m│\e[0m        \e[0;90m│\e[0m        \e[0;90m│\e[0m                    \e[0;90m│\e[0m \e[0;96mhealthy across\e[0m \e[0;90m│\e[0m    \e[0;90m│\e[0m
 \e[0;90m│\e[0m \e[0;90m│\e[0m        \e[0;90m│\e[0m        \e[0;90m│\e[0m                    \e[0;90m│\e[0m \e[0;96msites\e[0m          \e[0;90m│\e[0m    \e[0;90m│\e[0m
-\e[0;90m│\e[0m \e[0;90m│\e[0m \e[0;96mSRV\e[0;1;93m02\e[0m  \e[0;90m│\e[0m \e[0;91m×\e[15G \e[0;1;91mFAIL\e[0m \e[0;90m│\e[0m D:\Data\R…\e[33Gkly.xlsx \e[0;90m│\e[0m [red]literal[/ \e[0;90m│\e[0m    \e[0;90m│\e[0m
+\e[0;90m│\e[0m \e[0;90m│\e[0m \e[0;96mSRV\e[0;1;93m02\e[0m  \e[0;90m│\e[0m \e[0;91m×\e[15G \e[0;1;91mFAIL\e[0m \e[0;90m│\e[0m \e[0mD:\Data\R…\e[33Gkly.xlsx\e[0m \e[0;90m│\e[0m [red]literal[/ \e[0;90m│\e[0m    \e[0;90m│\e[0m
 \e[0;90m│\e[0m \e[0;90m│\e[0m        \e[0;90m│\e[0m        \e[0;90m│\e[0m                    \e[0;90m│\e[0m ] data         \e[0;90m│\e[0m    \e[0;90m│\e[0m
 \e[0;90m│\e[0m \e[0;90m╰────────┴────────┴────────────────────┴────────────────╯\e[0m    \e[0;90m│\e[0m
 \e[0;90m╰──────────────────────────────────────────────────────────────╯\e[0m

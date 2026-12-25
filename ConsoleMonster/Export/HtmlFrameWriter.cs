@@ -172,7 +172,7 @@ namespace ConsoleMonster.Export {
                     runEnd++;
                 }
                 string? cls = styles.ClassFor(style, palette, prefix);
-                string? link = style.Link != null && ExportText.IsSafeLink(style.Link) ? style.Link : null;
+                string? link = style.AuthoredLink != null && ExportText.IsSafeLink(style.AuthoredLink) ? style.AuthoredLink : null;
                 if (link != null) {
                     sb.Append("<a href=\"");
                     ExportText.AppendEscaped(sb, link);

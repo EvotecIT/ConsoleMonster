@@ -25,6 +25,11 @@ for built-in credentials and custom patterns whose maximum match span can be pro
 Rules match the original output, so overlapping patterns cannot hide a secret by replacing part of it first. Chapter
 markers and resizes preserve their ordering without breaking redaction across them.
 
+A terminal recording is a transcript of what the program wrote, link targets included. An address that was shortened on
+the screen can therefore be complete in the cast. Redaction reads those targets too; add a pattern with `-Redact` for an
+address that is private without looking like a secret. HTML and SVG exported from the recording leave out the target of an
+address that ConsoleMonster shortened or wrapped: its OSC 8 sequence carries the parameter `part=1`, which terminals ignore.
+
 Built-in rules cover assignments and JSON members whose name contains a credential word (`DB_PASSWORD=`, `"client_secret":`),
 `Authorization` and bearer headers, options such as `--password value`, passwords in URLs, and tokens with a known prefix.
 Options and URLs lose only the value. A plain option value (bare characters and balanced quotes) ends at white space. When its
@@ -38,7 +43,8 @@ Everyday views share the name words, token prefixes and URL rule through `Secret
 Patterns with unbounded quantifiers, anchors, lookarounds, backreferences or unsupported syntax use complete-record
 matching. A record ends at a newline, carriage return, stop control or end of capture. If uncommitted redaction or
 terminal context reaches 1,048,576 UTF-16 characters, the cast shows an explicit omission message and resumes after the
-next line break. A pattern timeout also fails closed with a visible message. The companion `.cast.json` counts these
+next line break. Each pattern has 100 ms per search and three attempts, because a
+busy computer can use up the time on harmless text. If all three run out, the text is hidden and a message says so. The companion `.cast.json` counts these
 cases in `redactionFallbacks`. This buffer safeguard is separate from `-MaxBytes`, which caps the total cast bytes.
 
 ## Playback of synchronized redraws

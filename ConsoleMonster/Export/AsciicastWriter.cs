@@ -65,7 +65,7 @@ namespace ConsoleMonster.Export {
             data.Append(Escape).Append('[').Append((y + 1).ToString(CultureInfo.InvariantCulture)).Append(";1H").Append(Escape).Append("[0m");
             int end = CellEncoder.ContentEnd(frame, y, ColorDepth.TrueColor);
             Style? current = null;
-            CellEncoder.AppendRun(data, frame, y, 0, end, ColorDepth.TrueColor, ref current, false, true);
+            CellEncoder.AppendRun(data, frame, y, 0, end, ColorDepth.TrueColor, ref current, false, true, document: true);
             data.Append(Escape).Append("[0m").Append(Escape).Append("[K");
         }
 

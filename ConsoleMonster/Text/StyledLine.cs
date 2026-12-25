@@ -12,18 +12,21 @@ namespace ConsoleMonster.Text {
         private readonly TextSpan[] _spans;
         private int _width = -1;
 
-        /// <summary>Creates a line from spans. Line breaks inside spans are replaced with spaces.</summary>
+        /// <summary>Creates a line from spans. Line breaks inside spans are replaced with spaces; ANSI colours become span styles.</summary>
         /// <param name="spans">The spans.</param>
         public StyledLine(IEnumerable<TextSpan> spans) {
             if (spans == null) {
                 throw new ArgumentNullException(nameof(spans));
             }
             List<TextSpan> list = new List<TextSpan>();
+            Style active = Style.Plain;
             foreach (TextSpan span in spans) {
                 if (span.Text.Length == 0) {
                     continue;
                 }
-                if (span.Text.IndexOf('\n') >= 0 || span.Text.IndexOf('\r') >= 0) {
+                if (AnsiText.HasEscape(span.Text) || !active.IsPlain) {
+                    AnsiText.Append(list, span.Text.Replace("\r\n", " ").Replace('\n', ' ').Replace('\r', ' '), span.Style, ref active);
+                } else if (span.Text.IndexOf('\n') >= 0 || span.Text.IndexOf('\r') >= 0) {
                     list.Add(new TextSpan(span.Text.Replace("\r\n", " ").Replace('\n', ' ').Replace('\r', ' '), span.Style));
                 } else {
                     list.Add(span);

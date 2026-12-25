@@ -48,7 +48,7 @@ namespace ConsoleMonster.CLI.Editing {
             } else if (_replacement != null) {
                 DrawReplacement(rows, _replacement);
             } else if (_find.Open) {
-                rows.Add(_find.Widget(Labels, screenBottom: true), LayoutSize.Fixed(1));
+                rows.Add(_find.Widget(Labels), LayoutSize.Fixed(1));
             } else {
                 var bindings = new List<KeyBinding>();
                 AddBindings(bindings, frame);

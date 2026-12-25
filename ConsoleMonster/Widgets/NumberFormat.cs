@@ -30,7 +30,7 @@ namespace ConsoleMonster.Widgets {
         /// <returns>The dash.</returns>
         public static string Missing(Capabilities.GlyphTier tier) => tier == Capabilities.GlyphTier.Ascii ? "-" : "—";
 
-        /// <summary>Formats a count compactly: 950, 1.2k, 12k, 1.4M. NaN and infinities give "-".</summary>
+        /// <summary>Formats a number compactly: 0.004, 950, 1.2k, 12k, 1.4M, 3G. NaN and infinities give "-".</summary>
         /// <param name="value">The value.</param>
         /// <returns>The text.</returns>
         public static string Compact(double value) {
@@ -38,23 +38,37 @@ namespace ConsoleMonster.Widgets {
                 return "-";
             }
             double abs = Math.Abs(value);
+            // Smaller than this is what is left of a subtraction, not a measurement.
+            if (abs < 1e-12) {
+                return "0";
+            }
+            if (abs < 0.0001 || abs >= 1e15) {
+                return value.ToString("0.#e+0", CultureInfo.InvariantCulture);
+            }
+            if (abs < 0.1) {
+                // Two significant digits: 0.004 is not 0.
+                return Rounded(value, 1 - (int)Math.Floor(Math.Log10(abs)));
+            }
             if (abs < 10) {
-                return value.ToString("0.##", CultureInfo.InvariantCulture);
+                return Rounded(value, 2);
             }
-            if (abs < 1000) {
-                return Math.Abs(value - Math.Round(value)) < 0.05 ? Math.Round(value).ToString("0", CultureInfo.InvariantCulture) : value.ToString("0.#", CultureInfo.InvariantCulture);
+            // The unit follows the rounded number, so 999999 is 1M and not 1000k.
+            if (Math.Round(abs, 1, MidpointRounding.AwayFromZero) < 1000) {
+                return Rounded(value, Math.Abs(value - Math.Round(value)) < 0.05 ? 0 : 1);
             }
-            if (abs < 10000) {
-                return (value / 1000).ToString("0.#", CultureInfo.InvariantCulture) + "k";
-            }
-            if (abs < 1000000) {
-                return (value / 1000).ToString("0", CultureInfo.InvariantCulture) + "k";
-            }
-            if (abs < 10000000) {
-                return (value / 1000000).ToString("0.#", CultureInfo.InvariantCulture) + "M";
-            }
-            return (value / 1000000).ToString("0", CultureInfo.InvariantCulture) + "M";
+            int unit = -1;
+            double scaled = value;
+            do {
+                scaled /= 1000;
+                unit++;
+            } while (unit < Units.Length - 1 && Math.Round(Math.Abs(scaled), MidpointRounding.AwayFromZero) >= 1000);
+            return Rounded(scaled, Math.Abs(scaled) < 10 ? 1 : 0) + Units[unit];
         }
+
+        private const string Units = "kMGT";
+
+        private static string Rounded(double value, int decimals) =>
+            Math.Round(value, decimals, MidpointRounding.AwayFromZero).ToString("0.########", CultureInfo.InvariantCulture);
 
         /// <summary>Formats a number with thousands separators: 12,345. NaN and infinities give "-".</summary>
         /// <param name="value">The value.</param>

@@ -136,7 +136,7 @@ namespace ConsoleMonster.Export {
                 palette.Resolve(style, out string fg, out string _, out bool _);
                 shapes.Opacity = ExportPalette.ForegroundOpacity(style, fg);
                 string? cls = styles.ClassFor(style, palette, prefix);
-                string? link = style.Link != null && ExportText.IsSafeLink(style.Link) ? style.Link : null;
+                string? link = style.AuthoredLink != null && ExportText.IsSafeLink(style.AuthoredLink) ? style.AuthoredLink : null;
                 StringBuilder chars = new StringBuilder();
                 StringBuilder xs = new StringBuilder();
                 StringBuilder separate = new StringBuilder();

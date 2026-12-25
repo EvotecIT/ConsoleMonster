@@ -35,8 +35,17 @@ namespace ConsoleMonster.Text {
             List<StyledLine> lines = new List<StyledLine>();
             string value = text ?? string.Empty;
             string[] parts = value.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+            // A colour set by the text itself stays on until the text resets it, also across lines.
+            Style active = Style.Plain;
             foreach (string part in parts) {
-                lines.Add(StyledLine.From(part.Replace("\t", "    "), style));
+                string line = part.Replace("\t", "    ");
+                if (active.IsPlain && !AnsiText.HasEscape(line)) {
+                    lines.Add(StyledLine.From(line, style));
+                    continue;
+                }
+                List<TextSpan> spans = new List<TextSpan>();
+                AnsiText.Append(spans, line, style, ref active);
+                lines.Add(new StyledLine(spans));
             }
             return new StyledText(lines);
         }
@@ -50,7 +59,7 @@ namespace ConsoleMonster.Text {
             }
             List<StyledLine> lines = new List<StyledLine>();
             List<TextSpan> current = new List<TextSpan>();
-            foreach (TextSpan span in spans) {
+            foreach (TextSpan span in WithoutEscapes(spans)) {
                 string text = span.Text.Replace("\r\n", "\n").Replace('\r', '\n').Replace("\t", "    ");
                 int start = 0;
                 while (true) {
@@ -71,6 +80,22 @@ namespace ConsoleMonster.Text {
             }
             lines.Add(new StyledLine(current));
             return new StyledText(lines);
+        }
+
+        private static IEnumerable<TextSpan> WithoutEscapes(IEnumerable<TextSpan> spans) {
+            Style active = Style.Plain;
+            List<TextSpan> pieces = new List<TextSpan>();
+            foreach (TextSpan span in spans) {
+                if (active.IsPlain && !AnsiText.HasEscape(span.Text)) {
+                    yield return span;
+                    continue;
+                }
+                pieces.Clear();
+                AnsiText.Append(pieces, span.Text, span.Style, ref active);
+                foreach (TextSpan piece in pieces) {
+                    yield return piece;
+                }
+            }
         }
     }
 }

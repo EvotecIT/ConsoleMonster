@@ -76,7 +76,7 @@ namespace ConsoleMonster.PowerShell.Binding {
             StringComparison comparison = items.Any(item => Values.ValueShaper.Prepare(item, shape) is object prepared && Values.ValueShaper.IsStructural(prepared)) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
             List<BoundColumn> result = new List<BoundColumn>();
             bool literal = property == null || property.Length == 0;
-            object[] specs = literal ? ColumnResolver.Resolve(items, cmdlet, shape, out _) : property!;
+            object[] specs = literal ? ColumnResolver.Resolve(items, cmdlet, shape, out _, out _) : property!;
             {
                 foreach (object spec in specs) {
                     if (spec is string literalName && literal) {

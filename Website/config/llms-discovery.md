@@ -23,7 +23,8 @@
 - [Live runs](https://consolemonster.dev/docs/live-runs/index.md): Invoke-ConsoleRun in parallel, Watch-Console and Invoke-ConsolePester, recorded.
 - [Help, errors and progress](https://consolemonster.dev/docs/help-and-defaults/index.md): Show-ConsoleHelp, the error view and the progress area.
 - [Linux and SSH](https://consolemonster.dev/docs/linux-and-ssh/index.md): Detection on Unix terminals and a login overview for SSH.
-- [Logging](https://consolemonster.dev/docs/logging/index.md): The ConsoleMonster.Extensions.Logging provider for Microsoft.Extensions.Logging.
+- [Command-line parsing](https://consolemonster.dev/docs/commands/index.md): ConsoleMonster.Commands: commands, typed options, help and exit codes for .NET tools.
+- [Logging](https://consolemonster.dev/docs/logging/index.md): Microsoft.Extensions.Logging, NLog and Serilog output through ConsoleMonster.
 - [Hosting dashboard](https://consolemonster.dev/docs/hosting/index.md): ConsoleMonster.Hosting's live dashboard for generic host applications.
 - [dotnet new template](https://consolemonster.dev/docs/template/index.md): The consolemonster app template with a menu, the dashboard and native AOT.
 
