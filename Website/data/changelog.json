@@ -61,6 +61,56 @@
           "title": "Fixed",
           "items": [
             {
+              "lead": "A table of objects with more than 12 properties says which ones it left out: <code>+8 columns (c13, c14, …)</code>.",
+              "more": [
+                "<code>-Property *</code> selects them all; a narrow window can still hide some and says so. Before, <code>Show-ConsoleTable</code>, <code>New-ConsoleTable</code> and <code>Export-ConsoleFrame</code> dropped them without a word."
+              ],
+              "text": "A table of objects with more than 12 properties says which ones it left out: +8 columns (c13, c14, …). -Property * selects them all; a narrow window can still hide some and says so. Before, Show-ConsoleTable, New-ConsoleTable and Export-ConsoleFrame dropped them without a word."
+            },
+            {
+              "lead": "Text that already has ANSI colours, such as <code>$PSStyle</code> output, keeps them in tables, panels, trees, charts and logs.",
+              "more": [
+                "Before, the codes printed as text: <code>[32mPASS[0m</code>."
+              ],
+              "text": "Text that already has ANSI colours, such as $PSStyle output, keeps them in tables, panels, trees, charts and logs. Before, the codes printed as text: [32mPASS[0m."
+            },
+            {
+              "lead": "Line charts draw every value.",
+              "more": [
+                "With more values than columns they drew only the newest ones, so an early spike set the scale but was missing from the line."
+              ],
+              "text": "Line charts draw every value. With more values than columns they drew only the newest ones, so an early spike set the scale but was missing from the line."
+            },
+            {
+              "lead": "Chart labels keep small and large numbers readable: <code>0.004</code>, <code>1M</code>, <code>3G</code> and <code>1.5T</code> instead of <code>0</code>, <code>1000k</code>, <code>3000M</code> and <code>1500000M</code>.",
+              "more": [],
+              "text": "Chart labels keep small and large numbers readable: 0.004, 1M, 3G and 1.5T instead of 0, 1000k, 3000M and 1500000M."
+            },
+            {
+              "lead": "The prompt shortens a long path before it drops the git segment or another part of the left side.",
+              "more": [],
+              "text": "The prompt shortens a long path before it drops the git segment or another part of the left side."
+            },
+            {
+              "lead": "A widget that fails in a live dashboard shows a one-line note in its own area and the rest stays.",
+              "more": [
+                "<code>LiveSession.LastError</code> has the exception. Before, the whole screen was replaced and the error was lost."
+              ],
+              "text": "A widget that fails in a live dashboard shows a one-line note in its own area and the rest stays. LiveSession.LastError has the exception. Before, the whole screen was replaced and the error was lost."
+            },
+            {
+              "lead": "Full-screen views draw the bottom-right cell, so a panel there has all four corners.",
+              "more": [],
+              "text": "Full-screen views draw the bottom-right cell, so a panel there has all four corners."
+            },
+            {
+              "lead": "A web address or path that is shortened or wrapped opens the whole address.",
+              "more": [
+                "Before, the link led to the visible part. An address with brackets, such as <code>https://en.wikipedia.org/wiki/Terminal_(macOS)</code>, keeps the closing one."
+              ],
+              "text": "A web address or path that is shortened or wrapped opens the whole address. Before, the link led to the visible part. An address with brackets, such as https://en.wikipedia.org/wiki/Terminal_(macOS), keeps the closing one."
+            },
+            {
               "lead": "Commander and folder sync work on the exact file you chose.",
               "more": [
                 "On Windows, deleting, moving, copying, viewing or editing a file named <code>report.</code> or <code>report </code> could act on <code>report</code> beside it. The Recycle Bin can&#39;t take such names, so Commander reports that and leaves the file in place."

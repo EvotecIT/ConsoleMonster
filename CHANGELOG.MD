@@ -13,6 +13,14 @@
 - The native `cmon` for Windows x64 is less than half its previous size: 25.4 MB instead of 62.2 MB.
 
 #### Fixed
+- A table of objects with more than 12 properties says which ones it left out: `+8 columns (c13, c14, …)`. `-Property *` selects them all; a narrow window can still hide some and says so. Before, `Show-ConsoleTable`, `New-ConsoleTable` and `Export-ConsoleFrame` dropped them without a word.
+- Text that already has ANSI colours, such as `$PSStyle` output, keeps them in tables, panels, trees, charts and logs. Before, the codes printed as text: `[32mPASS[0m`.
+- Line charts draw every value. With more values than columns they drew only the newest ones, so an early spike set the scale but was missing from the line.
+- Chart labels keep small and large numbers readable: `0.004`, `1M`, `3G` and `1.5T` instead of `0`, `1000k`, `3000M` and `1500000M`.
+- The prompt shortens a long path before it drops the git segment or another part of the left side.
+- A widget that fails in a live dashboard shows a one-line note in its own area and the rest stays. `LiveSession.LastError` has the exception. Before, the whole screen was replaced and the error was lost.
+- Full-screen views draw the bottom-right cell, so a panel there has all four corners.
+- A web address or path that is shortened or wrapped opens the whole address. Before, the link led to the visible part. An address with brackets, such as `https://en.wikipedia.org/wiki/Terminal_(macOS)`, keeps the closing one.
 - Commander and folder sync work on the exact file you chose. On Windows, deleting, moving, copying, viewing or editing a file named `report.` or `report ` could act on `report` beside it. The Recycle Bin can't take such names, so Commander reports that and leaves the file in place.
 - Moving a folder within a drive fails without moving anything when a file inside it is open, unless the destination folder already exists. Before, the folder could end up split between the old and new location. Retry moves the whole folder once the file is closed.
 - Copy, preview, `cmon view` and the other readers open files that another program is still writing, such as logs.

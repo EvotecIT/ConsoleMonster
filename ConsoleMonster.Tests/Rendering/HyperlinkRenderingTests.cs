@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Capabilities;
 using ConsoleMonster.Output;
@@ -133,6 +135,99 @@ namespace ConsoleMonster.Tests.Rendering {
             Assert.Contains(Osc + "https://example.com/docs" + St, encoded);
             Assert.Contains(Osc + "file:///tmp/daily.txt" + St, encoded);
             Assert.DoesNotContain(Osc, Terminal.RenderEncoded(log, Profile.WithHyperlinks(false), Theme.Dark));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CutAddresses_OpenTheWholeAddressOrNothing(bool wrap) {
+            const string url = "https://example.com/reports/2026/december/summary.html";
+            StyledLine line = StyledLine.From("see " + url);
+            CellBuffer buffer = new CellBuffer(24, 6);
+            IReadOnlyList<StyledLine> rows = wrap ? TextWrapper.Wrap(line, 24) : new[] { TextWrapper.Truncate(line, 24) };
+            for (int y = 0; y < rows.Count; y++) { new Region(buffer).Write(0, y, rows[y]); }
+            // Text shortened elsewhere carries no address, so the visible beginning must not become one.
+            buffer.Write(0, 5, TextWrapper.Truncate(url, 24), Style.Plain);
+            List<string> targets = new List<string>();
+            for (int y = 0; y < buffer.Height; y++) {
+                System.Text.StringBuilder sb = new System.Text.StringBuilder();
+                Style? current = null;
+                CellEncoder.AppendRun(sb, buffer, y, 0, buffer.Width, ColorDepth.None, ref current, false, true, Profile);
+                // Every link here shows a part of its address, and says so.
+                foreach (string part in sb.ToString().Split(new[] { Osc, "\u001b]8;part=1;" }, StringSplitOptions.None).Skip(1)) {
+                    string target = part.Substring(0, part.IndexOf(St, StringComparison.Ordinal));
+                    if (target.Length > 0) { targets.Add(target); }
+                }
+            }
+            Assert.Equal(wrap ? 3 : 1, targets.Count);
+            Assert.All(targets, target => Assert.Equal(url, target));
+        }
+
+        [Fact]
+        public void CutAddresses_StayOutOfDocuments() {
+            const string url = "https://example.com/reports/2026/december/summary.html?token=abc";
+            CellBuffer buffer = new CellBuffer(40, 2);
+            new Region(buffer).Write(0, 0, TextWrapper.Truncate(StyledLine.From("see " + url), 24));
+            new Region(buffer).Write(0, 1, StyledLine.From("report", Style.Plain.WithLink("https://example.com/asked-for")));
+            foreach (string document in new[] { ConsoleMonster.Export.ConsoleExporter.ToHtml(buffer), ConsoleMonster.Export.ConsoleExporter.ToSvg(buffer) }) {
+                Assert.DoesNotContain("token=abc", document);
+                Assert.Contains("https://example.com/asked-for", document);
+            }
+        }
+
+        [Fact]
+        public void CutAddresses_StayOutOfAsciicasts() {
+            const string url = "https://example.com/reports/2026/december/summary.html?token=abc";
+            string Cast(StyledLine line, int width) {
+                CellBuffer frame = new CellBuffer(80, 1);
+                new Region(frame).Write(0, 0, TextWrapper.Truncate(line, width));
+                return ConsoleMonster.Export.Recording.Render(new[] { new ConsoleMonster.Export.RecordedFrame(frame, 0) { Duration = 100 } }, ConsoleMonster.Export.OutputFormat.Asciicast).ToText();
+            }
+            Assert.DoesNotContain("token=abc", Cast(StyledLine.From("see " + url), 24));
+            // An address the recording shows in full still opens, and so does a link someone asked for.
+            Assert.Contains("]8;;" + url, Cast(StyledLine.From("see " + url), 80));
+            Assert.Contains("]8;;" + url, Cast(StyledLine.From("a report with a long name", Style.Plain.WithLink(url)), 12));
+        }
+
+        [Fact]
+        public void CutAddresses_StayOutOfDocumentsMadeFromATerminalRecording() {
+            const string url = "https://example.com/reports/2026/december/summary.html?id=abc";
+            const string asked = "https://example.com/asked-for";
+            const string whole = "https://example.com/whole";
+            CellBuffer frame = new CellBuffer(40, 3);
+            new Region(frame).Write(0, 0, TextWrapper.Truncate(StyledLine.From("see " + url), 24));
+            new Region(frame).Write(0, 1, StyledLine.From("report", Style.Plain.WithLink(asked)));
+            new Region(frame).Write(0, 2, TextWrapper.Truncate(StyledLine.From(whole + " and more text than fits"), 36));
+            StringTerminalWriter writer = new StringTerminalWriter();
+            using (VtOutput output = new VtOutput(writer, TerminalProfile.Fixed(40, 3, ColorDepth.TrueColor, GlyphTier.Full).WithMode(OutputMode.Interactive).WithHyperlinks(true), false)) { output.RenderFrame(frame); }
+            // The terminal itself still opens the whole address.
+            Assert.Contains(";" + url + "\u001b\\", writer.ToString());
+            ConsoleMonster.Sessions.VtScreen screen = new ConsoleMonster.Sessions.VtScreen(40, 3);
+            screen.Feed(writer.ToString());
+            CellBuffer replayed = screen.Snapshot();
+            foreach (string document in new[] { ConsoleMonster.Export.ConsoleExporter.ToHtml(replayed), ConsoleMonster.Export.ConsoleExporter.ToSvg(replayed) }) {
+                Assert.DoesNotContain("id=abc", document);
+                Assert.Contains(asked, document);
+                Assert.Contains("href=\"" + whole + "\"", document);
+            }
+        }
+
+        [Fact]
+        public void WrappedPathsBesideABorder_KeepTheirOwnTargets() {
+            const string first = "https://example.com/first";
+            const string second = "https://example.com/second";
+            IReadOnlyList<StyledLine> rows = TextWrapper.Wrap(StyledLine.From(first + "│" + second + " trailing words"), 60);
+            Assert.Equal(new[] { first, second }, rows.SelectMany(row => row).Select(span => span.Style.Link).Where(link => link != null).Distinct());
+        }
+
+        [Theory]
+        [InlineData("https://example.com/a_(b)", "https://example.com/a_(b)")]
+        [InlineData("(https://example.com/a)", "https://example.com/a")]
+        [InlineData("(see https://example.com/a_(b))", "https://example.com/a_(b)")]
+        public void ClosingParenthesis_BelongsToTheAddressThatOpenedIt(string text, string expected) {
+            CellBuffer buffer = new CellBuffer(40, 1);
+            buffer.Write(0, 0, text, Style.Plain);
+            Assert.Contains(Osc + expected + St, Encode(buffer, Profile, false));
         }
 
         [Fact]

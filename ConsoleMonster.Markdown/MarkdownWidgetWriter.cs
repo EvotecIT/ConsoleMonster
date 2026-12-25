@@ -94,6 +94,8 @@ namespace ConsoleMonster.Markdown {
                 Row(output, layout.Total.Cells.Select(cell => Cell(cell)).Select(Escape), true);
             }
             output.Append('\n');
+            string? omitted = table.OmittedNote(context);
+            if (omitted != null) { output.Append(Prose(omitted)).Append("\n\n"); }
             if (!string.IsNullOrEmpty(table.Caption)) { output.Append(Prose(Plain(table.Caption, context))).Append("\n\n"); }
         }
 

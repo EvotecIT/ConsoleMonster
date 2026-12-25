@@ -190,9 +190,10 @@ namespace ConsoleMonster.PowerShell {
             ShapeBudget budget = ShapeBudget.For(shape);
             ConsoleViewRegistration? view = null;
             object[]? resolved = property;
+            IReadOnlyList<string> omitted = Array.Empty<string>();
             if (resolved == null || resolved.Length == 0) {
                 items = ExpandRows(items, options.Cmdlet);
-                resolved = ColumnResolver.Resolve(items, options.Cmdlet, shape, out view);
+                resolved = ColumnResolver.Resolve(items, options.Cmdlet, shape, out view, out omitted);
             }
             // Repeated module names belong in the group heading. Decide this before removing the matching column.
             if (property == null && groupBy == null && view?.GroupRepeatedOnly == true && view.GroupBy != null
@@ -228,7 +229,7 @@ namespace ConsoleMonster.PowerShell {
             if (view?.HideEmptyColumns == true && (property == null || property.Length == 0) && boundRow == null) { DropEmptyColumns(columns, rows); }
             ChoosePresenters(columns, rows, options.AutoPresenters, SharedSource(items));
             // A lone record's heading can be cut short; its key (Measure-Object's property) is also a wrapped field.
-            Table table = new Table { GroupHeadersAsRows = view?.GroupHeadersAsRows == true, ShowKeyField = view?.SingleRecord == true };
+            Table table = new Table { GroupHeadersAsRows = view?.GroupHeadersAsRows == true, ShowKeyField = view?.SingleRecord == true, OmittedColumns = omitted };
             foreach (BoundColumn column in columns) {
                 table.Column(column.Column);
                 TableBindings.Remember(column);
@@ -381,7 +382,8 @@ namespace ConsoleMonster.PowerShell {
                 int omitted = 0;
                 if (specs == null || specs.Length == 0) {
                     // A list has vertical room: objects listed by their own fields keep more of them than a table does.
-                    specs = ColumnResolver.Resolve(run, cmdlet, shape, Math.Max(shape.MaxFields, ListFields), out _, out omitted);
+                    specs = ColumnResolver.Resolve(run, cmdlet, shape, Math.Max(shape.MaxFields, ListFields), out _, out IReadOnlyList<string> names);
+                    omitted = names.Count;
                 }
                 IReadOnlyList<BoundColumn> columns = PropertyBinder.Bind(run, specs, shape, cmdlet);
                 // The heading comes from a name-like column (Name, DisplayName, ...) with an Id column after it; that column is

@@ -7,7 +7,7 @@ namespace ConsoleMonster.Sessions {
     internal sealed partial class VtScreen {
         private void Print(string glyph) {
             CellBuffer screen = Current;
-            Style style = _link != null ? _style.WithLink(_link) : _style;
+            Style style = Linked(_style);
             if (TryJoiningCell(glyph, out int px, out Cell previous)) {
                 string joined = previous.Glyph + glyph;
                 // Use the canonical grapheme segmenter even when a cluster spans UTF-8 reads or cast events.

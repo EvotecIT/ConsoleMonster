@@ -25,6 +25,11 @@ for built-in credentials and custom patterns whose maximum match span can be pro
 Rules match the original output, so overlapping patterns cannot hide a secret by replacing part of it first. Chapter
 markers and resizes preserve their ordering without breaking redaction across them.
 
+A terminal recording is a transcript of what the program wrote, link targets included. An address that was shortened on
+the screen can therefore be complete in the cast. Redaction reads those targets too; add a pattern with `-Redact` for an
+address that is private without looking like a secret. HTML and SVG exported from the recording leave out the target of an
+address that ConsoleMonster shortened or wrapped: its OSC 8 sequence carries the parameter `part=1`, which terminals ignore.
+
 Built-in rules cover assignments and JSON members whose name contains a credential word (`DB_PASSWORD=`, `"client_secret":`),
 `Authorization` and bearer headers, options such as `--password value`, passwords in URLs, and tokens with a known prefix.
 Options and URLs lose only the value. A plain option value (bare characters and balanced quotes) ends at white space. When its

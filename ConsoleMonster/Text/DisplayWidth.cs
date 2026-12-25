@@ -82,6 +82,13 @@ namespace ConsoleMonster.Text {
             int offset = 0;
             while (offset < text!.Length) {
                 int start = offset;
+                if (text[offset] == '\u001b' && offset + 1 < text.Length && "[](".IndexOf(text[offset + 1]) >= 0) {
+                    // A colour, hyperlink or character set sequence takes no cells; its printable tail is not text. A lone
+                    // escape is only a control character and leaves what follows it.
+                    offset = Rendering.TextSanitizer.SkipEscape(text, offset);
+                    yield return new TextCluster(start, offset - start, 0);
+                    continue;
+                }
                 int previous = Scalar(text, offset, out int length);
                 offset += length;
                 int regionalCount = IsRegional(previous) ? 1 : 0;

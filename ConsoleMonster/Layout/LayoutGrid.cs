@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ConsoleMonster.Canvas;
+using ConsoleMonster.Rendering;
 
 namespace ConsoleMonster.Layout {
     /// <summary>
@@ -100,7 +101,7 @@ namespace ConsoleMonster.Layout {
                     if (index >= _children.Count) {
                         break;
                     }
-                    _children[index].Render(region.Sub(x, y, widths[c], heights[r]), context);
+                    _children[index].RenderChild(region.Sub(x, y, widths[c], heights[r]), context);
                     x += widths[c] + gap;
                 }
                 y += heights[r] + RowGap;
@@ -133,7 +134,7 @@ namespace ConsoleMonster.Layout {
                     if (index >= _children.Count) {
                         break;
                     }
-                    heights[r] = Math.Max(heights[r], _children[index].Measure(new Constraints(widths[c], maxHeight), context).Height);
+                    heights[r] = Math.Max(heights[r], _children[index].MeasureChild(new Constraints(widths[c], maxHeight), context).Height);
                 }
             }
             return heights;
