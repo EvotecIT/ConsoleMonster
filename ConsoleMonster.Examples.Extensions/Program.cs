@@ -32,7 +32,7 @@ namespace ConsoleMonster.Examples.Extensions {
                     await HostingAsync(seconds).ConfigureAwait(false);
                     return 0;
                 case "telemetry":
-                    int length = args.Length > 1 && int.TryParse(args[1], out int given) ? given : 20;
+                    int length = args.Length > 1 && int.TryParse(args[1], out int given) && given > 0 && given <= 86400 ? given : 20;
                     await TelemetryExample.RunAsync(length, Array.IndexOf(args, "--summary") >= 0).ConfigureAwait(false);
                     return 0;
                 case "topology":

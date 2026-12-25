@@ -182,16 +182,19 @@ namespace ConsoleMonster.Hosting {
 
         /// <summary>
         /// Reads the observable instruments, computes rates and percentiles, and publishes a new <see cref="Latest"/>.
-        /// Returns at once when another thread is sampling, unless this is the final sample.
+        /// Returns at once when another thread is sampling.
         /// </summary>
-        /// <param name="final">
-        /// Whether nothing follows: a sample in progress is waited for, since it may have missed the last measurements, and the
+        internal void Sample() => TakeSample(final: false, TimeSpan.Zero);
+
+        /// <summary>
+        /// The sample nothing follows: one in progress is waited for, since it may have missed the last measurements, and the
         /// traces are chosen anew however short the last ones were shown.
-        /// </param>
-        internal void Sample(bool final = false) {
-            if (final) {
-                Monitor.Enter(_sampleGate);
-            } else if (!Monitor.TryEnter(_sampleGate)) {
+        /// </summary>
+        /// <param name="wait">How long to wait for the one in progress, which an observable instrument's callback can hold up.</param>
+        internal void SampleLast(TimeSpan wait) => TakeSample(final: true, wait);
+
+        private void TakeSample(bool final, TimeSpan wait) {
+            if (!Monitor.TryEnter(_sampleGate, wait)) {
                 return;
             }
             try {

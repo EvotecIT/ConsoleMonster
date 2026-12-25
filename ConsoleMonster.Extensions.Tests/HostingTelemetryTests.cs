@@ -9,6 +9,7 @@ using ConsoleMonster.Canvas;
 using ConsoleMonster.Capabilities;
 using ConsoleMonster.Headless;
 using ConsoleMonster.Hosting;
+using ConsoleMonster.Input;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Output;
 using ConsoleMonster.Styling;
@@ -200,13 +201,36 @@ namespace ConsoleMonster.Extensions.Tests {
                 });
                 Task periodic = Task.Run(() => recorder.Sample());
                 Assert.True(reading.Wait(TimeSpan.FromSeconds(20)));
-                Task final = Task.Run(() => recorder.Sample(final: true));
+                Task final = Task.Run(() => recorder.SampleLast(TimeSpan.FromSeconds(20)));
                 await Task.WhenAny(final, Task.Delay(TimeSpan.FromMilliseconds(500)));
                 Assert.False(final.IsCompleted);
                 go.Set();
                 await final;
                 Assert.Equal(2, Assert.Single(recorder.Latest.Metrics).Value);
                 await periodic;
+            }
+        }
+
+        [Fact]
+        public async Task FinalSample_GivesUpOnOneThatHangs() {
+            using (ManualResetEventSlim reading = new ManualResetEventSlim())
+            using (ManualResetEventSlim go = new ManualResetEventSlim())
+            using (Meter meter = new Meter(_name))
+            using (TelemetryRecorder recorder = Record()) {
+                meter.CreateObservableGauge("reads", () => {
+                    reading.Set();
+                    go.Wait();
+                    return 1;
+                });
+                Task periodic = Task.Run(() => recorder.Sample());
+                try {
+                    Assert.True(reading.Wait(TimeSpan.FromSeconds(20)));
+                    Task final = Task.Run(() => recorder.SampleLast(TimeSpan.FromMilliseconds(50)));
+                    Assert.Same(final, await Task.WhenAny(final, Task.Delay(TimeSpan.FromSeconds(20))));
+                } finally {
+                    go.Set();
+                    await periodic;
+                }
             }
         }
 
@@ -450,7 +474,7 @@ namespace ConsoleMonster.Extensions.Tests {
                     Assert.Equal(new[] { "worker", "step" }, running.Rows.Select(row => row.Activity.Name));
                     Assert.True(running.Rows[0].Activity.IsRunning);
                 }
-                recorder.Sample(final: true);
+                recorder.SampleLast(TimeSpan.FromSeconds(20));
                 ActivityTrace finished = Assert.Single(recorder.Latest.Traces);
                 Assert.Equal(new[] { "worker", "step" }, finished.Rows.Select(row => row.Activity.Name));
                 Assert.False(finished.Rows[0].Activity.IsRunning);
@@ -469,7 +493,7 @@ namespace ConsoleMonster.Extensions.Tests {
                     Assert.Contains("payment", Shown());
                 }
                 Overrun();
-                recorder.Sample(final: true);
+                recorder.SampleLast(TimeSpan.FromSeconds(20));
                 // Its root finished and left the log, so it is not shown as if that were still running.
                 Assert.Contains("payment", Shown());
                 Assert.DoesNotContain(recorder.Latest.Traces.SelectMany(trace => trace.Rows), row => row.Activity.IsRunning);
@@ -638,6 +662,77 @@ namespace ConsoleMonster.Extensions.Tests {
                 Assert.Matches(@"Metrics\s+orders +42\s+handled +7\s+Activities\s+handle order +1 run,", target.Output);
             } else {
                 Assert.Equal(string.Empty, target.Output);
+            }
+        }
+
+        // Interactive, but its output cannot be opened.
+        private sealed class BrokenTerminal : ITerminalTarget {
+            public string Name => "broken";
+            public TerminalProfile Profile { get; } = TerminalProfile.Fixed(80, 20, ColorDepth.None, GlyphTier.Ascii, OutputMode.Interactive);
+            public ITheme? Theme => null;
+            public ITerminalWriter? Writer => throw new InvalidOperationException("no output");
+            public IInputSource? Input => null;
+        }
+
+        [Fact]
+        public async Task Dashboard_ThatFailsToStartStopsListening() {
+            using (Terminal.Use(new BrokenTerminal()))
+            using (ActivitySource probe = new ActivitySource(_name))
+            using (IHost host = Build(options => options.Mode = ConsoleDashboardMode.Always)) {
+                InvalidOperationException error = await Assert.ThrowsAsync<InvalidOperationException>(() => host.StartAsync());
+                Assert.Equal("no output", error.Message);
+                Assert.False(probe.HasListeners());
+            }
+        }
+
+        // Of the application's own types only value types are formatted; others are shown as their name.
+        private readonly struct HangingText {
+            private readonly ManualResetEventSlim _go;
+
+            public HangingText(ManualResetEventSlim go) {
+                _go = go;
+            }
+
+            public override string ToString() {
+                _go.Wait();
+                return "late";
+            }
+        }
+
+        [Fact]
+        public async Task PlainSummary_IsWrittenWhenTheHostsShutdownTimeIsUsedUp() {
+            RecordingTarget target = new RecordingTarget(TerminalProfile.Fixed(80, 20, ColorDepth.None, GlyphTier.Ascii, OutputMode.Stream));
+            using (Terminal.Use(target))
+            using (Meter meter = new Meter(_name))
+            using (IHost host = Build(options => options.Telemetry.PlainSummary = true)) {
+                ConsoleDashboardService dashboard = host.Services.GetServices<IHostedService>().OfType<ConsoleDashboardService>().Single();
+                await dashboard.StartAsync(CancellationToken.None);
+                meter.CreateCounter<int>("orders").Add(3);
+                await dashboard.StopAsync(new CancellationToken(true));
+                Assert.Matches(@"Metrics\s+orders +3", target.Output);
+            }
+        }
+
+        [Fact]
+        public async Task PlainSummary_WaitsNoLongerThanTheHostForATagValue() {
+            RecordingTarget target = new RecordingTarget(TerminalProfile.Fixed(80, 20, ColorDepth.None, GlyphTier.Ascii, OutputMode.Stream));
+            using (Terminal.Use(target))
+            using (ManualResetEventSlim go = new ManualResetEventSlim())
+            using (CancellationTokenSource shutdown = new CancellationTokenSource())
+            using (Meter meter = new Meter(_name))
+            using (IHost host = Build(options => options.Telemetry.PlainSummary = true)) {
+                ConsoleDashboardService dashboard = host.Services.GetServices<IHostedService>().OfType<ConsoleDashboardService>().Single();
+                await dashboard.StartAsync(CancellationToken.None);
+                meter.CreateCounter<int>("orders").Add(1, Tag("shop", new HangingText(go)));
+                try {
+                    shutdown.Cancel();
+                    Task stop = dashboard.StopAsync(shutdown.Token);
+                    Assert.Same(stop, await Task.WhenAny(stop, Task.Delay(TimeSpan.FromSeconds(20))));
+                    await stop;
+                    Assert.Equal(string.Empty, target.Output);
+                } finally {
+                    go.Set();
+                }
             }
         }
 

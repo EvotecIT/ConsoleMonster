@@ -18,6 +18,7 @@ namespace ConsoleMonster.Hosting {
         private static readonly TimeSpan ShortestInterval = TimeSpan.FromMilliseconds(100);
         private static readonly TimeSpan LongestInterval = TimeSpan.FromHours(1);
         private static readonly TimeSpan FinalSampleTimeout = TimeSpan.FromSeconds(1);
+        private static readonly TimeSpan SummaryTimeout = TimeSpan.FromSeconds(1);
 
         private readonly ConsoleDashboardTracker _tracker;
         private readonly ConsoleDashboardOptions _options;
@@ -50,12 +51,22 @@ namespace ConsoleMonster.Hosting {
 
         public Task StartAsync(CancellationToken cancellationToken) {
             bool show = ShouldShow(_options.Mode, Terminal.GetCurrentProfile(), Environment.UserInteractive);
-            if (_options.ShowTelemetry && (show || _options.Telemetry.PlainSummary)) {
-                StartTelemetry(!show);
+            try {
+                if (_options.ShowTelemetry && (show || _options.Telemetry.PlainSummary)) {
+                    StartTelemetry(!show);
+                }
+                if (show) {
+                    Show();
+                }
+            } catch {
+                // The host doesn't stop a service that failed to start, so nothing else would end the listeners.
+                Close();
+                throw;
             }
-            if (!show) {
-                return Task.CompletedTask;
-            }
+            return Task.CompletedTask;
+        }
+
+        private void Show() {
             string title = _options.Title ?? _environment?.ApplicationName ?? "Application";
             HeaderBar header = new HeaderBar(title) {
                 Subtitle = _environment?.EnvironmentName,
@@ -78,18 +89,19 @@ namespace ConsoleMonster.Hosting {
                 parts.Add(new LogRegion("log") { PreferredHeight = Math.Max(1, _options.LogHeight) });
             }
             // On a short terminal the telemetry shrinks, then leaves whole, before the log and the services are cut.
-            _session = new LiveSession(new Rows(parts.ToArray()) { DropByPriority = _telemetry != null }, new LiveSessionOptions {
+            LiveSession session = new LiveSession(new Rows(parts.ToArray()) { DropByPriority = _telemetry != null }, new LiveSessionOptions {
                 Mode = LiveMode.Inline,
                 PrintFinalState = _options.KeepFinalState,
                 // Ctrl+C belongs to the host: it stops the application, which stops the dashboard last.
                 HandleCancelKey = false
             });
-            _session.Start();
-            _tracker.Session = _session;
+            // Cleans up after itself when it fails.
+            session.Start();
+            _session = session;
+            _tracker.Session = session;
             _tracker.Changed += Redraw;
             // Elapsed times and the clock move on even when nothing reports.
             _ticker = new Timer(_ => Redraw(), null, TimeSpan.FromMilliseconds(500), TimeSpan.FromMilliseconds(500));
-            return Task.CompletedTask;
         }
 
         public async Task StopAsync(CancellationToken cancellationToken) {
@@ -97,14 +109,21 @@ namespace ConsoleMonster.Hosting {
             if (telemetry != null) {
                 // The last measurements, so the final state is the real one. Reading observable instruments runs the
                 // application's callbacks; one that hangs does not hold up the shutdown.
-                await Task.WhenAny(Task.Run(() => telemetry.Sample(final: true)), Task.Delay(FinalSampleTimeout)).ConfigureAwait(false);
+                await Task.WhenAny(Task.Run(() => telemetry.SampleLast(FinalSampleTimeout)), Task.Delay(FinalSampleTimeout)).ConfigureAwait(false);
             }
             bool shown = _session != null;
             Close();
             if (telemetry != null && !shown) {
-                string summary = TelemetrySummary.Text(telemetry.WholeRun(), telemetry.ActivityTotals());
-                if (summary.Length > 0) {
-                    Terminal.Write(TextBlock.Plain(summary));
+                // Formats tag values, which can be the application's own value types, so one that hangs ends with the host's shutdown
+                // time. A service that used that time up first leaves a second, enough for any other summary.
+                Task<string> summary = Task.Run(() => TelemetrySummary.Text(telemetry.WholeRun(), telemetry.ActivityTotals()));
+                await Task.WhenAny(summary, Task.WhenAll(Task.Delay(SummaryTimeout), Task.Delay(Timeout.Infinite, cancellationToken))).ConfigureAwait(false);
+                if (!summary.IsCompleted) {
+                    return;
+                }
+                string text = await summary.ConfigureAwait(false);
+                if (text.Length > 0) {
+                    Terminal.Write(TextBlock.Plain(text));
                 }
             }
         }
