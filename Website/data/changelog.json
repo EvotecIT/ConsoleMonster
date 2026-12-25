@@ -125,6 +125,13 @@
               "text": "Moving a folder within a drive fails without moving anything when a file inside it is open, unless the destination folder already exists. Before, the folder could end up split between the old and new location. Retry moves the whole folder once the file is closed."
             },
             {
+              "lead": "Recordings keep very long lines, such as Base64 data.",
+              "more": [
+                "On a slow or busy computer the search for secrets could run out of time, and <code>[REDACTED: pattern timeout]</code> replaced a line with nothing to hide."
+              ],
+              "text": "Recordings keep very long lines, such as Base64 data. On a slow or busy computer the search for secrets could run out of time, and [REDACTED: pattern timeout] replaced a line with nothing to hide."
+            },
+            {
               "lead": "Copy, preview, <code>cmon view</code> and the other readers open files that another program is still writing, such as logs.",
               "more": [],
               "text": "Copy, preview, cmon view and the other readers open files that another program is still writing, such as logs."
