@@ -27,6 +27,11 @@ Show-Console -Content <Object> [-View <string>] [-Property <Object[]>] [-GroupBy
 ## DESCRIPTION
 Pipe objects to choose a view automatically, or use View for a table, list, object tree, source code, JSON, error or Markdown. Property chooses fields and Width sets the available space. Use New-ConsoleChart, New-ConsoleRule and New-ConsoleTree to construct those widgets.
 
+Secrets
+-------
+
+The automatic view masks passwords, tokens and keys in records and dictionaries, recognised by the field's name or the value's shape. The objects keep their values. Choose a View, such as List or Json, or set $ConsoleMaskSecrets = $false to read them. Set-ConsoleSetting -Name Secrets -Value Shown turns masking off for every everyday view.
+
 Markdown document viewer
 ------------------------
 

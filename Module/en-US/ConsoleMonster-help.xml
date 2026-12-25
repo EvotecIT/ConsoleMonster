@@ -35203,6 +35203,9 @@ Set-ConsoleTheme -Path ./team-theme.psd1</dev:code>
     </command:details>
     <maml:description>
       <maml:para>Pipe objects to choose a view automatically, or use View for a table, list, object tree, source code, JSON, error or Markdown. Property chooses fields and Width sets the available space. Use New-ConsoleChart, New-ConsoleRule and New-ConsoleTree to construct those widgets.</maml:para>
+      <maml:para>Secrets&#xD;
+-------</maml:para>
+      <maml:para>The automatic view masks passwords, tokens and keys in records and dictionaries, recognised by the field's name or the value's shape. The objects keep their values. Choose a View, such as List or Json, or set $ConsoleMaskSecrets = $false to read them. Set-ConsoleSetting -Name Secrets -Value Shown turns masking off for every everyday view.</maml:para>
       <maml:para>Markdown document viewer&#xD;
 ------------------------</maml:para>
       <maml:para>When Markdown with headings exceeds the screen height and goes directly to a rich terminal, the document viewer opens. It shows an outline and lets you fold sections. Press Ctrl+K to jump to a heading, / or Ctrl+F to search, and q to return to PowerShell.</maml:para>

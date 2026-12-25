@@ -40,8 +40,8 @@ namespace ConsoleMonster.PowerShell {
                 foreach (KeyValuePair<string, object?> field in ReadRecord(item).Fields) {
                     if (!IsData(field.Value, 0)) { return false; }
                     if (!IsNested(field.Value)) { continue; }
-                    // A list of plain values is one cell in every table; under a secret name it needs this view, which masks its values.
-                    nested |= IsRecord(field.Value) || IsSecretList(field.Key, field.Value) || (Unwrap(field.Value) is IList list && list.Cast<object?>().Take(InlineItemLimit).Any(IsNested));
+                    // A list of plain values is one cell in every table.
+                    nested |= IsRecord(field.Value) || (Unwrap(field.Value) is IList list && list.Cast<object?>().Take(InlineItemLimit).Any(IsNested));
                     recordArrays |= IsRecordArray(field.Value);
                 }
             }

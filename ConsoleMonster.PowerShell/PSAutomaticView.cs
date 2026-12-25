@@ -19,7 +19,7 @@ namespace ConsoleMonster.PowerShell {
             options.Sources.Add(new DirectoryEntryMemberSource());
             options.Sources.Add(new PSObjectMemberSource());
             List<object?> values = new List<object?>(items.Count);
-            // Nested values that look like secrets are masked, as they are at the prompt.
+            // Values that look like secrets are masked, as they are at the prompt.
             using IDisposable masking = SecretValues.Scope(SecretMasking.Enabled(cmdlet));
             // Nested JSON and XML records keep their fields here as they do at the prompt with formatting enabled.
             bool recordArrays = false;
@@ -45,7 +45,7 @@ namespace ConsoleMonster.PowerShell {
             if (kind == ConsoleViewKind.Table || kind == ConsoleViewKind.Cards || kind == ConsoleViewKind.Inspector) {
                 bool first = true;
                 return PSFormatting.Combine(PSFormatting.BuildTables(items, property, null,
-                    new TableBuildOptions { AutoPresenters = true, Cmdlet = cmdlet }, table => {
+                    new TableBuildOptions { AutoPresenters = true, Cmdlet = cmdlet, MaskSecrets = true }, table => {
                         if (title != null) { table.Title = first ? title : null; }
                         table.AlwaysCards = kind == ConsoleViewKind.Cards;
                         first = false;

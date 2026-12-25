@@ -15,7 +15,7 @@
 - `Invoke-ConsoleDashboard` warns when it receives pipeline input without `-Parallel`, because the script runs once and ignores the items.
 
 #### Improved
-- `Show-Console` expands nested objects and lists as the prompt does. Before, nested JSON showed `x  +1 field` and `2 items` where the prompt showed the fields and a table. Secrets in expanded values are masked.
+- `Show-Console` expands nested objects and lists as the prompt does. Before, nested JSON showed `x  +1 field` and `2 items` where the prompt showed the fields and a table. It also masks values that look like secrets, such as `password`, by the same rules. Choose a view, such as `-View List`, or set `$ConsoleMaskSecrets = $false` to read them.
 - The native `cmon` for Windows x64 is less than half its previous size: 25.4 MB instead of 62.2 MB.
 
 #### Fixed

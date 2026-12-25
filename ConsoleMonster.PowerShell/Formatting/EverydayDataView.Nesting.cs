@@ -267,8 +267,14 @@ namespace ConsoleMonster.PowerShell {
         private static string? Secret(string name, object? value) =>
             Unwrap(value) is string text && SecretValues.Enabled && SecretValues.ShouldMask(name, text) ? text : null;
 
-        /// <summary>Whether a value is a list whose name makes its text values secret, so it must be shown through this view, which masks them.</summary>
-        internal static bool IsSecretList(string name, object? value) =>
+        /// <summary>Whether a record's fields are masked in the ordinary tables and lists of the automatic view: plain data without a registered view or shaper, as at the prompt.</summary>
+        internal static bool IsMaskedRecord(PSObject item) => IsRecord(item) && !HasOwnView(item);
+
+        /// <summary>The cell of a field that holds a secret: text by its name or shape, or a list by its name. Null for any other value.</summary>
+        internal static TableCell? MaskedCell(string name, object? value) =>
+            MaskedOr(name, value) is object text ? ToCell(text) : IsSecretList(name, value) ? ToCell(FormatValue(value, name, 1, new ExpansionBudget())) : null;
+
+        private static bool IsSecretList(string name, object? value) =>
             Unwrap(value) is IList && SecretValues.Enabled && SecretValues.IsSecretName(name) && IsNestedData(value) && HasSecretText(name, value, 0);
 
         // Deeper lists count as secret unread: this view only counts their items.

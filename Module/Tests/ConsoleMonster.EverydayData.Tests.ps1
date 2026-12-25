@@ -101,6 +101,51 @@ Describe 'Everyday structured data and discovery views' {
         }
     }
 
+    It 'masks a single secret value in Show-Console, for <Shape>' -ForEach @(
+        @{ Shape = 'a record'; Items = { [pscustomobject]@{ id = 7; password = 'hidden-one'; region = 'eu' } } }
+        @{ Shape = 'a record that starts with the secret'; Items = { [pscustomobject]@{ password = 'hidden-one'; region = 'eu' } } }
+        @{ Shape = 'several records'; Items = { [pscustomobject]@{ id = 7; password = 'hidden-one'; region = 'eu' }; [pscustomobject]@{ id = 8; password = 'hidden-two'; region = 'eu' } } }
+        @{ Shape = 'a dictionary'; Items = { [ordered]@{ id = 7; password = 'hidden-one'; region = 'eu' } } }
+        @{ Shape = 'several dictionaries'; Items = { [ordered]@{ id = 7; password = 'hidden-one'; region = 'eu' }; [ordered]@{ id = 8; password = 'hidden-two'; region = 'eu' } } }
+        @{ Shape = 'text of several lines'; Items = { [pscustomobject]@{ id = 7; password = "hidden-one`nhidden`nhidden`nhidden`nhidden`nhidden"; region = 'eu' } } }
+        @{ Shape = 'a value that only looks like a secret'; Items = { [pscustomobject]@{ id = 7; address = 'https://user:hidden-one@example.org/'; region = 'eu' } } }
+    ) {
+        $records = @(& $Items)
+        $texts = @($records | ConvertTo-TestEverydayText -Width 120 -ShowConsole)
+        # The prompt masks the same records, but shows a flat dictionary as PowerShell does.
+        if ($records[0] -isnot [Collections.IDictionary]) { $texts += $records | ConvertTo-TestEverydayText -Width 120 }
+        foreach ($text in $texts) {
+            [regex]::Matches($text, '\(masked, \d+ chars\)').Count | Should -Be $records.Count
+            $text | Should -Not -Match 'hidden'
+            $text | Should -Match '\beu\b'
+        }
+        (@($records | ForEach-Object { $_.password; $_.address }) -join ' ') | Should -Match 'hidden-one'
+    }
+
+    It 'leaves names that only resemble a secret, explicit views and unmasked sessions readable in Show-Console' {
+        $record = '{"id":7,"PasswordLastSet":"2026-01-01","token_type":"bearer","bypass":"open","tokenPath":"/etc/app/token","password":"shown-one"}' | ConvertFrom-Json
+        $text = $record | ConvertTo-TestEverydayText -Width 120 -ShowConsole
+        foreach ($value in '2026-01-01', 'bearer', 'open', '/etc/app/token') { $text | Should -Match ([regex]::Escape($value)) }
+        $text | Should -Not -Match 'shown-one'
+        ($record | Show-Console -View Json | Out-String) | Should -Match 'shown-one'
+        $ConsoleMaskSecrets = $false
+        ($record | Show-Console | Out-String) | Should -Match 'password\s+shown-one'
+    }
+
+    It 'keeps secrets out of headings, summaries and default display properties in Show-Console' {
+        $large = [pscustomobject]@{ id = 7; auth = [pscustomobject]@{ password = 'hidden-one'; a = 1; b = 2; c = 3; d = 4; e = 5; f = 6 } }
+        ($large | ConvertTo-TestEverydayText -Width 120 -ShowConsole) | Should -Match 'auth\s+7 fields'
+        $selected = foreach ($id in 1, 2) {
+            $item = [pscustomobject]@{ PSTypeName = 'ConsoleMonster.Tests.MaskedDisplaySet'; id = $id; password = 'hidden-one'; tokens = @('hidden-two', 'hidden-six'); settings = @{ secret = 'hidden-ten' }; other = 'not listed' }
+            $set = [Management.Automation.PSPropertySet]::new('DefaultDisplayPropertySet', [string[]]('id', 'password', 'tokens', 'settings'))
+            $item | Add-Member -MemberType MemberSet -Name PSStandardMembers -Value ([Management.Automation.PSMemberInfo[]]$set) -PassThru
+        }
+        foreach ($text in @(($selected[0] | ConvertTo-TestEverydayText -Width 160 -ShowConsole), ($selected | ConvertTo-TestEverydayText -Width 160 -ShowConsole))) {
+            $text | Should -Match 'masked, 10 chars'
+            $text | Should -Not -Match 'hidden|not listed'
+        }
+    }
+
     It 'expands nested <Shape> in Show-Console as the prompt does, with nested secrets masked' -ForEach @(
         @{ Shape = 'JSON'; Copies = 1 }
         @{ Shape = 'JSON records'; Copies = 2 }
