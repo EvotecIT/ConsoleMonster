@@ -1,45 +1,29 @@
 {
   "version": 1,
-  "producer": "windows",
+  "producer": "macos",
   "complete": true,
   "scope": "produced-only",
   "requestedSet": "demos",
   "filters": {
-    "SITEFRAMES_DEMOS": "cmon-files,cmon-view,cmon-diff,cmon-launch"
+    "SITEFRAMES_DEMOS": "telemetry"
   },
   "allSetsCompleted": false,
   "files": {
-    "demos/cmon-diff.cast": {
-      "platform": "windows",
+    "demos/telemetry.cast": {
+      "platform": "macos",
       "category": "neutral",
-      "sha256": "d013524a5cb9fa0053f34dee9e7a6e794dcb1800ff199c31d55874666d418f32",
-      "screen": "dark",
-      "width": 100,
-      "height": 28
-    },
-    "demos/cmon-files.cast": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "a4decb3fd2c3648ba72453a1d292a3acd33d6549f24515fd46a9d487b53f4d71",
+      "comparison": {
+        "class": "live-measured",
+        "reason": "Real order rates, durations, percentiles and trace timings of a running host.",
+        "minFrames": 3,
+        "maxFrames": 2000,
+        "minDurationSeconds": 0.1,
+        "maxDurationSeconds": 120
+      },
+      "sha256": "011acafd5998dd6aa921f9a30e28605b8a4431b44c84d87b00005d345c8c1400",
       "screen": "dark",
       "width": 110,
-      "height": 24
-    },
-    "demos/cmon-launch.cast": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "936d30897a2e17f5fc323e0bd240cce9149373c856f6c33bb7a18fb7692d8ba5",
-      "screen": "dark",
-      "width": 100,
-      "height": 24
-    },
-    "demos/cmon-view.cast": {
-      "platform": "windows",
-      "category": "neutral",
-      "sha256": "0a2173e30a142cfcd65a30119d3381c75be3e2d98d8c2197a470021fd5135b4e",
-      "screen": "dark",
-      "width": 100,
-      "height": 30
+      "height": 36
     }
   }
 }

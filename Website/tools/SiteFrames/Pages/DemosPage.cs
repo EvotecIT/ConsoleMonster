@@ -267,6 +267,13 @@ namespace SiteFrames.Pages {
                 Interrupt = TimeSpan.FromSeconds(12),
                 PosterShare = 0.75
             };
+            // The same dashboard with the application's own metrics and traces.
+            yield return new Demo("telemetry", "dotnet run", 110, 36) {
+                Project = Path.Combine("Website", "examples", "demos", "telemetry", "Store.csproj"),
+                PowerShellTwin = "Website/examples/demos/telemetry/Run.ps1",
+                Interrupt = TimeSpan.FromSeconds(14),
+                PosterShare = 0.75
+            };
             yield return new Demo("logging", "dotnet run", 110, 30) {
                 Project = Path.Combine("Website", "examples", "demos", "logging", "Shop.csproj"),
                 PowerShellTwin = "Website/examples/demos/logging/Run.ps1",

@@ -2,7 +2,7 @@
 title: PowerShell conventions
 description: "One grammar for every widget: containers take script blocks, items are records with shared property names, and .NET methods still work."
 slug: powershell-conventions
-order: 5
+order: 6
 group: start
 card: shaping
 chips: [Cmdlets, Script blocks]

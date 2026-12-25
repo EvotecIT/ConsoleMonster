@@ -351,6 +351,7 @@
   "powershell/format-table.rich.ps7.ansi": "ea59e34065d04bb0",
   "powershell/job.rich.ps5.ansi": "3c18cc23b0c14e00",
   "powershell/job.rich.ps7.ansi": "9894fedb8332e758",
+  "powershell/last-output.rich.ps7.ansi": "d7ccf96cf0fcb00f",
   "powershell/markup.rich.ps5.ansi": "ad2e242cffa4f489",
   "powershell/markup.rich.ps7.ansi": "6ec042f6d90272a4",
   "powershell/relative-dates.rich.ps7.ansi": "ce33a2d82af32cd3",

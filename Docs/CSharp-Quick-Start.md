@@ -8,12 +8,23 @@ What to reach for in the first minutes with ConsoleMonster in C#, and where each
 ```csharp
 using ConsoleMonster.Dumping;
 
+Server[] servers = [
+    new("web-01", 91, "Running"),
+    new("web-02", 34, "Running"),
+    new("sql-01", 88, "Degraded")
+];
+
 string[] busy = servers
     .Dump("All servers")
     .Where(server => server.Load > 80)
+    .OrderByDescending(server => server.Load)
     .Dump("Busy")
     .Select(server => server.Name)
     .ToArray();
+
+servers[2].Dump("One server");
+
+record Server(string Name, int Load, string Status);
 ```
 
 `Dump` shows a value, with an optional title, and returns the same value. It extends every type, so it has a namespace of
@@ -41,11 +52,30 @@ sequences.
 ## Asynchronous sequences
 
 On .NET 10, `Dump` on an `IAsyncEnumerable<T>` is a table that grows while items arrive. Every item still reaches the loop:
-
 ```csharp
+using ConsoleMonster.Dumping;
+
+// Each row appears when its check finishes, and every item still reaches the loop.
+int failed = 0;
 await foreach (Check check in RunChecks().Dump("Checks")) {
     if (check.Status == "Fail") { failed++; }
 }
+$"{failed} failed".Dump();
+
+static async IAsyncEnumerable<Check> RunChecks() {
+    Check[] checks = [
+        new("DNS", "Pass", 42),
+        new("Certificate", "Warn", 118),
+        new("Backup", "Fail", 187),
+        new("Disk space", "Pass", 23)
+    ];
+    foreach (Check check in checks) {
+        await Task.Delay(check.Milliseconds);
+        yield return check;
+    }
+}
+
+record Check(string Name, string Status, int Milliseconds);
 ```
 
 `await RunChecks().DumpAsync("Checks")` shows the rows when nothing else needs them.
@@ -89,7 +119,7 @@ makes a trimmed native executable, which changes two things:
 Under `dotnet watch`, a running live session, full-screen app or prompt redraws after a code edit and keeps its state: the
 same widgets, app state, typed text and progress. This needs the net10.0 build.
 
-```bash
+```terminal
 dotnet watch --quiet reload.cs
 ```
 

@@ -1,6 +1,6 @@
 ---
 title: Hosting dashboard
-description: "ConsoleMonster.Hosting adds a live dashboard to a .NET generic host: each hosted service's state, failures and the log."
+description: "ConsoleMonster.Hosting adds a live dashboard to a .NET generic host: each hosted service's state, failures, metrics, traces and the log."
 slug: hosting
 order: 36
 group: live
@@ -29,6 +29,37 @@ The dashboard depends only on `Microsoft.Extensions.Hosting.Abstractions` and Co
 
 When the host stops, the dashboard stops last and leaves its final state in the scrollback. Ctrl+C stays with the host.
 
+## Metrics and activities
+
+{{< cm-since text="ShowTelemetry" >}}
+
+Set `ShowTelemetry` and the dashboard also shows what the application measures about itself, with no exporter, collector or browser:
+
+```csharp
+builder.Services.AddConsoleDashboard(dashboard => dashboard.ShowTelemetry = true);
+```
+
+{{< cm-demo id="telemetry" heading="h3" >}}
+
+It reads the `Meter` and `ActivitySource` types that .NET already has, so code instrumented for OpenTelemetry works unchanged and both can run side by side.
+
+- **Counters** show their total and rate, and **gauges** their current value. The trend covers the last 60 samples.
+- **Histograms** show p50, p95 and p99 of the last minute, each within 12.5% of the exact value. In a tall terminal the busiest one is also a bar chart.
+- **Activities** appear as traces. Children are indented under their parent, each bar sits where the activity ran, and a failed one stays in view for 15 seconds with its error.
+- **Secrets** in tags, names and errors, such as passwords and connection strings, show as `[REDACTED]`. Detection goes by name and shape, so it can miss one.
+
+Everything except `System.*`, `Microsoft.*` and `Experimental.*` is recorded. Choose other names with patterns; `;` separates several and `!` leaves one out:
+
+```csharp
+builder.Services.AddConsoleDashboard(dashboard => {
+    dashboard.ShowTelemetry = true;
+    dashboard.Telemetry.Meters = "Store.*;System.Runtime";
+    dashboard.Telemetry.ActivitySources = "Store.*";
+});
+```
+
+Where the dashboard isn't drawn, nothing is recorded. Set `Telemetry.PlainSummary` to `true` to record anyway and write a plain summary when the host stops, for example in CI.
+
 ## When it stays out of the way
 
 With `Mode = Auto` (the default) the dashboard draws only on an interactive terminal: not when output is redirected, in CI or a container log, in a Windows service or a daemon without a terminal. There the host and its logging run exactly as they would without it. `Always` draws whenever the terminal can, and `Never` only tracks the statuses for `Snapshot()`.
@@ -39,6 +70,7 @@ With `Mode = Auto` (the default) the dashboard draws only on an interactive term
 | `Mode` | `Auto` | `Auto`, `Always` or `Never`. |
 | `ShowServices` | `true` | Lists the hosted services and your entries. |
 | `ShowLog` | `true` | Shows the log region. |
+| `ShowTelemetry` | `false` | Shows the application's metrics and activities. |
 | `LogHeight` | `8` | Rows of the log region. |
 | `KeepFinalState` | `true` | Leaves the last frame in the scrollback. |
 | `ServiceName` | type name | Names a hosted service from its type. |

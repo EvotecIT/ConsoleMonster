@@ -2,7 +2,7 @@
 title: Add-ons
 description: Markdown and graphics bridges stay outside the dependency-free terminal core.
 slug: add-ons
-order: 2
+order: 3
 group: start
 card: formatting
 chips: [NuGet, Markdown, Graphics]

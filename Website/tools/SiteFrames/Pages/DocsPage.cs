@@ -140,6 +140,9 @@ namespace SiteFrames.Pages {
                 Excerpt(site, powershell, "everyday-before-after", "everyday-" + id + "-before", command, 1, "Before");
                 Excerpt(site, powershell, "everyday-before-after", "everyday-" + id + "-after", command, 2, "After");
             }
+            Copy(site, powershell, "last-output", "rich", "ps7", "last-output", "PowerShell 7");
+            Excerpt(site, powershell, "last-output", "last-output-shown", "Get-ServerHealth", 1, "The command");
+            Excerpt(site, powershell, "last-output", "last-output-again", "Get-ConsoleLastOutput | Where-Object Status -ne 'OK' | Sort-Object CPU -Descending", 1, "Its objects, afterwards");
             Excerpt(site, powershell, "everyday-summaries", "everyday-files", "Get-ChildItem -LiteralPath $root -Recurse", 1, "A folder as one tree");
             Excerpt(site, powershell, "everyday-admin", "everyday-drives", "Get-CimInstance Win32_LogicalDisk", 1, "Drives");
             Excerpt(site, powershell, "everyday-registry", "everyday-registry-key", "Get-Item $key", 1, "A registry key");

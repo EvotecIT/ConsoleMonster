@@ -1336,6 +1336,29 @@
         "github": "https://github.com/EvotecIT/ConsoleMonster/blob/master/ConsoleMonster.Hosting/README.md"
       }
     },
+    "telemetry": {
+      "title": "Metrics and traces in the terminal",
+      "body": "A store takes orders and measures itself with a Meter and an ActivitySource. The dashboard shows rates, percentiles, trends and a trace of each order's steps, with no exporter or collector.",
+      "label": "A hosting dashboard with order counters, a duration histogram and traces of each order's steps",
+      "try": {
+        "project": "Store",
+        "packages": [
+          "ConsoleMonster.Hosting",
+          "ConsoleMonster.Extensions.Logging",
+          "Microsoft.Extensions.Hosting"
+        ],
+        "note": "Ctrl+C stops the host."
+      },
+      "use": {
+        "links": [
+          {
+            "title": "Hosting dashboard",
+            "url": "/docs/hosting/#metrics-and-activities"
+          }
+        ],
+        "github": "https://github.com/EvotecIT/ConsoleMonster/blob/master/ConsoleMonster.Hosting/README.md"
+      }
+    },
     "topology": {
       "title": "Architecture diagrams that play in the terminal",
       "body": "An AD replication diagram from a ChartForgeX architecture file: two sites, four domain controllers and a use case whose steps light up on the diagram, with the payload of each step under it.",

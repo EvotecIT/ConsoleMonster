@@ -345,6 +345,7 @@ namespace SiteFrames {
             PowerShellDocFigures.Render(site);
             CiFigures.Render(site);
             CommandsFigures.Render(site);
+            DumpFigures.Render(site);
             ExplorerFigures.Render(site);
             AppPartFigures.Render(site);
             DocProgramFigures.Render(site);

@@ -113,6 +113,29 @@ namespace SiteFrames.Pages {
                 "{{< cm-frame id=\"prompt-segments\" caption=\"A compact Powerline prompt with optional .NET, Kubernetes and battery segments, previewed with sample values.\" >}}\n";
             yield return prompt;
 
+            Page quickStart = new Page("Docs/CSharp-Quick-Start.md", "content/docs/csharp-quick-start.md",
+                "title: C# quick start\n" +
+                "description: \"Show any C# value with Dump, write a one-file terminal app with dotnet run app.cs, and edit a running dashboard with hot reload.\"\n" +
+                "slug: csharp-quick-start\n" +
+                "lang: csharp\n" +
+                "card: dump\n" +
+                "order: 2\n" +
+                "group: start\n" +
+                "apis: [Dump, DumpAsync]\n" +
+                "chips: [C#, LINQ, Hot reload]\n" +
+                "summary: \"See any value with Dump, start from a single file and keep a dashboard running while you edit it.\"\n",
+                "- [Three ways to write it](/docs/csharp-styles/): initializers, fluent calls and PowerShell side by side.\n" +
+                "- [Live sessions](/docs/live-sessions/): dashboards that update in place.\n" +
+                "- [Hosting dashboard](/docs/hosting/): a live view of a generic host, with its metrics and traces.\n" +
+                "- [Project template](/docs/template/): a complete app to start from.\n");
+            quickStart.Lead =
+                "{{< cm-since text=\"value.Dump(\" >}}\n";
+            quickStart.After.Add("Show any value with Dump",
+                "{{< cm-frame id=\"dump\" script=\"false\" caption=\"What the program prints: every server, the busy ones and one server on its own.\" >}}\n");
+            quickStart.After.Add("Asynchronous sequences",
+                "{{< cm-frame id=\"dump-stream\" script=\"false\" caption=\"The finished table. Each row appeared when its check finished.\" >}}\n");
+            yield return quickStart;
+
             Page commands = new Page("Docs/Usage.md", "content/docs/commands.md",
                 "title: Command-line tools\n" +
                 "description: \"Parse command lines with ConsoleMonster.Commands: subcommands, typed options, themed help, typo suggestions and fixed exit codes. Works with native AOT.\"\n" +

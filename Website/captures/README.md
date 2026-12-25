@@ -24,8 +24,8 @@ pwsh Website/build.ps1 -CI
 
 The same commands work in PowerShell on Windows. Windows also builds the net472
 module used by PowerShell 5.1. An optional area follows `Website`, for example
-`capture Website gallery`. Existing `SITEFRAMES_GALLERY`, `SITEFRAMES_LIVE` and
-`SITEFRAMES_DEMOS` selections remain available for focused work.
+`capture Website gallery`. `SITEFRAMES_GALLERY`, `SITEFRAMES_LIVE`,
+`SITEFRAMES_DEMOS` and `SITEFRAMES_POWERSHELL` select single captures for focused work.
 
 ## Pins and normalization
 

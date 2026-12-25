@@ -2,7 +2,7 @@
 title: How it works
 description: "The model behind every ConsoleMonster command: build a widget, compose widgets into a layout, then print it, run it live or export it."
 slug: how-it-works
-order: 3
+order: 4
 group: start
 card: how-it-works-80
 apis: [New-ConsoleRows, Show-Console, Write-ConsoleText, Export-ConsoleFrame, Terminal.Write, Ui.Rows]

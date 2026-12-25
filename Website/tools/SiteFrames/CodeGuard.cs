@@ -70,7 +70,8 @@ namespace SiteFrames {
                     // A C# block that starts with its using directives is a complete program: it must compile as a reader's would.
                     if ((language == "csharp" || language == "cs") && IsProgram(code)) {
                         try {
-                            Capture.CSharpRunner.Check(name + ":" + line, code);
+                            // "#:" lines (packages, properties) are read by dotnet run app.cs, not by the compiler.
+                            Capture.CSharpRunner.Check(name + ":" + line, FileDirective.Replace(code, "//"));
                         } catch (InvalidOperationException ex) {
                             problems.Add(ex.Message);
                         }
@@ -81,6 +82,8 @@ namespace SiteFrames {
             CopyBlocks(JsonNode.Parse(File.ReadAllText(site.Data("copy")))?["demos"], "data/copy.json.demos", problems);
             WidgetsPage.Report(problems, "code");
         }
+
+        private static readonly Regex FileDirective = new Regex(@"(?m)^#:", RegexOptions.CultureInvariant);
 
         private static readonly HashSet<string> PowerShellLanguages = new HashSet<string>(StringComparer.Ordinal) { "powershell", "pwsh", "ps1", "ps" };
 

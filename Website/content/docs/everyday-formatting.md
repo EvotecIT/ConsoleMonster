@@ -16,6 +16,10 @@ summary: "The view and summary line each everyday command gets, the features you
 
 The same command before and after `Enable-ConsoleFormatting`, at a PowerShell 7 prompt.
 
+**Results you didn't keep** are still there. `Get-ConsoleLastOutput` returns the objects the last command displayed, so there is no need to run it again. [How it works](#reopen-the-last-output).
+
+{{< cm-frame ids="last-output-shown,last-output-again" script="false" >}}
+
 **JSON records** become a table with nested values in words.
 
 {{< cm-frame ids="everyday-json-before,everyday-json-after" script="false" >}}
@@ -59,6 +63,8 @@ Typed records with their own PowerShell table view keep its columns and expressi
 
 ## Reopen the last output
 
+{{< cm-since text="Get-ConsoleLastOutput" >}}
+
 `Get-ConsoleLastOutput` returns the objects the last command displayed, so you can sort, filter or browse them without running it again:
 
 ```powershell
@@ -66,6 +72,8 @@ Enable-ConsoleFormatting
 Get-Process
 Get-ConsoleLastOutput | Show-ConsoleGrid
 ```
+
+{{< cm-frame id="last-output" fold="A whole session and its code" >}}
 
 They are the original objects, not text. The first 1000 are kept until another command displays something or formatting is turned off; `-LastOutputLimit` changes the limit and `-Exclude LastOutput` keeps nothing. `Enable-ConsoleFormatting -LastOutputKey F9` also binds a free PSReadLine key that opens them in the grid.
 

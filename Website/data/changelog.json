@@ -43,21 +43,21 @@
               "text": "XML elements and documents typed at the prompt show their attributes, child elements and text instead of PowerShell's table of nodes."
             },
             {
-              "lead": "<strong><a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/CSharp-Quick-Start.md#show-any-value-with-dump\">Dump</a></strong>: <code>value.Dump(&quot;Title&quot;)</code> shows any C# value as a table, inspector, error view or plain text and returns the same value, so it fits inside a LINQ chain.",
+              "lead": "<strong><a href=\"/docs/csharp-quick-start/#show-any-value-with-dump\">Dump</a></strong>: <code>value.Dump(&quot;Title&quot;)</code> shows any C# value as a table, inspector, error view or plain text and returns the same value, so it fits inside a LINQ chain.",
               "more": [
                 "It appears after <code>using ConsoleMonster.Dumping;</code>. On .NET 10, <code>Dump</code> on an <code>IAsyncEnumerable&lt;T&gt;</code> is a table that grows while items arrive."
               ],
               "text": "Dump: value.Dump(\"Title\") shows any C# value as a table, inspector, error view or plain text and returns the same value, so it fits inside a LINQ chain. It appears after using ConsoleMonster.Dumping;. On .NET 10, Dump on an IAsyncEnumerable<T> is a table that grows while items arrive."
             },
             {
-              "lead": "<strong><a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/CSharp-Quick-Start.md#single-file-apps\">Single-file apps</a></strong>: <code>dotnet run app.cs</code> with <code>#:package ConsoleMonster</code> works, also when published as a native executable.",
+              "lead": "<strong><a href=\"/docs/csharp-quick-start/#single-file-apps\">Single-file apps</a></strong>: <code>dotnet run app.cs</code> with <code>#:package ConsoleMonster</code> works, also when published as a native executable.",
               "more": [
                 "<code>ConsoleMonster.Examples.FileBased</code> has three examples."
               ],
               "text": "Single-file apps: dotnet run app.cs with #:package ConsoleMonster works, also when published as a native executable. ConsoleMonster.Examples.FileBased has three examples."
             },
             {
-              "lead": "<strong><a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/CSharp-Quick-Start.md#hot-reload\">Hot reload</a></strong>: under <code>dotnet watch</code>, live sessions, full-screen apps and prompts redraw after a code edit and keep their state.",
+              "lead": "<strong><a href=\"/docs/csharp-quick-start/#hot-reload\">Hot reload</a></strong>: under <code>dotnet watch</code>, live sessions, full-screen apps and prompts redraw after a code edit and keep their state.",
               "more": [],
               "text": "Hot reload: under dotnet watch, live sessions, full-screen apps and prompts redraw after a code edit and keep their state."
             },

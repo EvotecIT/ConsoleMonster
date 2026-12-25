@@ -73,6 +73,8 @@ namespace SiteFrames.Pages {
             yield return new Run("everyday-commands", "light", PowerShellRunner.Environment("light"), PowerShellHost.All) { InteractiveSession = true, WindowsOnly = true, SetupFile = "EverydayWindows.ps1" };
             // The same commands before and after Enable-ConsoleFormatting, in one session: the pairs that open the page.
             yield return new Run("everyday-before-after", "rich", PowerShellRunner.Environment("dark"), new[] { PowerShellHost.Core }) { InteractiveSession = true };
+            // A command whose result was not kept, then the same objects from Get-ConsoleLastOutput.
+            yield return new Run("last-output", "rich", PowerShellRunner.Environment("dark"), new[] { PowerShellHost.Core }) { InteractiveSession = true };
             // Summary lines under default views and a recursive listing as one tree, typed at the prompt.
             // The script replaces a "release" folder under TEMP (macOS and Linux use /tmp). On Windows that is a folder of the
             // capture's own, with one fixed path on every host, so the producing machine's temp path stays out of the capture,
@@ -111,7 +113,10 @@ namespace SiteFrames.Pages {
         }
 
         public static void Capture(Site site) {
+            // SITEFRAMES_POWERSHELL (comma-separated ids) captures only those scripts, leaving the other captures as they are.
+            string[] wanted = (Environment.GetEnvironmentVariable("SITEFRAMES_POWERSHELL") ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             foreach (Run run in Runs()) {
+                if (wanted.Length > 0 && !wanted.Contains(run.Id, StringComparer.OrdinalIgnoreCase)) { continue; }
                 if (run.WindowsOnly && !OperatingSystem.IsWindows()) {
                     Console.WriteLine("skipped " + run.Id + "." + run.Variant + ": Windows-only commands; the committed Windows captures stay.");
                     continue;
