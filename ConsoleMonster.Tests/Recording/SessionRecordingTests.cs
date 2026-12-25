@@ -101,6 +101,12 @@ namespace ConsoleMonster.Tests.Sessions {
             // The text, the secret inside it, and what must stay readable.
             yield return new object[] { "{\"password\": \"x1y2z3\", \"user\": \"app\"}", "x1y2z3", "\"user\": \"app\"}" };
             yield return new object[] { "{\"client_secret\":\"x1\\\"y2z3\", \"port\": 1}", "y2z3", "\"port\": 1}" };
+            yield return new object[] { "{'password': ['a;b', 'x1y2z3'], 'user': 'app'}", "x1y2z3", "'user': 'app'}" };
+            yield return new object[] { "{\"passwords\":[\"a]b\",\"x1y2z3\"],\"port\":1}", "x1y2z3", ",\"port\":1}" };
+            yield return new object[] { "{\"api_keys\": [[\"a\"], [[1], [\"x1y2z3\"]]], \"port\": 1}", "x1y2z3", ", \"port\": 1}" };
+            yield return new object[] { "{\"secrets\": [[[[\"a\"]]], \"x1y2z3\"], \"port\": 1}", "x1y2z3", "{\"" };
+            yield return new object[] { "{\"tokens\": [\"a\", \"x1y2z3", "x1y2z3", "{\"" };
+            yield return new object[] { "\"{\\\"passwords\\\":[\\\"a\\\",\\\"x1y2z3\\\"]}\"", "x1y2z3", "" };
             yield return new object[] { "DB_PASSWORD=x1y2z3", "x1y2z3", "DB_" };
             yield return new object[] { "SMTP_PASS=x1y2z3", "x1y2z3", "SMTP" };
             yield return new object[] { "GITHUB_TOKEN=x1y2z3", "x1y2z3", "GITHUB_" };
@@ -264,6 +270,7 @@ namespace ConsoleMonster.Tests.Sessions {
         [InlineData("PasswordLastSet : 2026-01-05")]
         [InlineData("PasswordPolicy = strict")]
         [InlineData("tokens: 512")]
+        [InlineData("{\"tokens\": [15496, 995], \"names\": [\"a\", \"b\"]}")]
         [InlineData("tool --password <password> [--verbose]")]
         [InlineData("tool --password <your password>, or answer the prompt")]
         [InlineData("tool --token [value] --password [<String>]")]
