@@ -55,12 +55,14 @@ namespace ConsoleMonster.PowerShell {
             return ConsoleView.Auto(values, options);
         }
 
-        // The records the prompt shows as structured data: no view registered for them and no format data of their own.
+        // The records the prompt shows as structured data: no view registered for them and no format data or default display properties of their own.
         // Format data is looked up once per type name.
         private static bool AreData(IReadOnlyList<PSObject> items, PSCmdlet cmdlet) {
             HashSet<string> plain = new HashSet<string>();
             Dictionary<string, bool> xmlViews = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
             foreach (PSObject item in items) {
+                // A default display property set names the fields to show, which the ordinary table follows.
+                if (PropertyBinder.GetDefaultDisplayForSource(item) != null) { return false; }
                 ConsoleViewRegistration? view = ConsoleFormatting.Find(item);
                 if (view == null && item.BaseObject is System.Collections.IDictionary) { continue; }
                 if (view == null || !view.IsBuiltIn || !view.IsStructuredData) { return false; }

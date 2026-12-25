@@ -44,7 +44,7 @@ Get-ConsoleLastOutput | Show-ConsoleGrid -OutputMode None
 Get-ConsoleLastOutput | Show-ConsoleObject
 ```
 
-`Get-ConsoleLastOutput` returns the original objects, not text or copies, so a disposed or changed object comes back in its current state. Objects styled by `Format-Table`, `Format-List` and `Format-Wide` come back as they were before formatting. The first command above displays objects at the prompt too, so those five become the new last output; keep the originals in a variable to use them more than once. Commands that only draw a view, such as `Show-ConsoleTable` without `-PassThru` and `Show-ConsoleGrid -OutputMode None`, leave the last output as it is.
+`Get-ConsoleLastOutput` returns the original objects, not text or copies, so a disposed or changed object comes back in its current state. Objects styled by `Format-Table`, `Format-List` and `Format-Wide` come back as they were before formatting. With the `FormatCommands` feature excluded those commands are PowerShell's own and count as commands that only draw a view. The first command above displays objects at the prompt too, so those five become the new last output; keep the originals in a variable to use them more than once. Commands that only draw a view, such as `Show-ConsoleTable` without `-PassThru` and `Show-ConsoleGrid -OutputMode None`, leave the last output as it is.
 
 | Question | Answer |
 | --- | --- |

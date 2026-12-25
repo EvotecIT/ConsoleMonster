@@ -222,6 +222,17 @@ Describe 'Everyday structured data and discovery views' {
         foreach ($value in $Expected) { [regex]::Matches($text, "\b$value\b").Count | Should -Be 1 -Because "$value is one field in`n$text" }
     }
 
+    It 'shows only the default display properties of <Count> record(s) with nested data outside them' -ForEach @(@{ Count = 1 }, @{ Count = 2 }) {
+        $records = foreach ($number in 1..$Count) {
+            $record = [pscustomobject]@{ Name = "row$number"; Status = 'ok'; Internal = @{ Region = 'eu' } }
+            $set = [Management.Automation.PSPropertySet]::new('DefaultDisplayPropertySet', [string[]] ('Name', 'Status'))
+            $record | Add-Member -MemberType MemberSet -Name PSStandardMembers -Value ([Management.Automation.PSMemberInfo[]] @($set)) -PassThru
+        }
+        $text = $records | ConvertTo-TestEverydayText -ShowConsole
+        $text | Should -Match 'row1'
+        $text | Should -Not -Match 'Internal|Region'
+    }
+
     It 'shows plain values through their registered shaper beside nested data, <Where>' -ForEach @(
         @{ Where = 'in a field'; Record = { [pscustomobject]@{ Number = 42; Child = @{ Region = 'eu' } } } }
         @{ Where = 'in the nested object'; Record = { [pscustomobject]@{ Name = 'row'; Child = @{ Number = 42 } } } }
