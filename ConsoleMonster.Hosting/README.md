@@ -63,6 +63,80 @@ services are left as registered.
 
 When the host stops, the dashboard stops last and leaves its final state in the scrollback (`KeepFinalState`).
 
+## Metrics and activities
+
+Add one option and the dashboard also shows what the application measures about itself, with no exporter, collector or
+browser:
+
+```csharp
+builder.Services.AddConsoleDashboard(dashboard => dashboard.ShowTelemetry = true);
+```
+
+```text
+── metrics ─────────────────────────────────────────────────────────────────────────────────────
+                             value    rate    p50    p95    p99   trend
+orders.processed region=eu      53     2/s                        █▅▇█▇▄▆▂
+orders.waiting                  17                                ▆▂▂▄▅█▇▆
+order.duration region=eu      n 54     2/s  133ms  394ms  733ms   ▂▃▄▂▂▃▃█
+── activities ──────────────────────────────────────────────────────────────────────────────────
+✓ process order    ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆   57ms  order.id=6739 region=eu
+✓   reserve stock  ▆▆▆▆▆▆▆▆▆▆▆                          19ms  db.system=postgresql
+✗   charge card               ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆   38ms  TimeoutException: no answer
+✓     fraud check             ▆▆▆▆▆▆                   8.9ms
+```
+
+It reads the `Meter` and `ActivitySource` types that .NET already has, so code instrumented for OpenTelemetry works
+unchanged and both can run side by side.
+
+- Counters show their total and rate, gauges their current value. The trend covers the last 60 samples.
+- Histograms show how many values they recorded, and p50, p95 and p99 of the last minute (or since the last sample, when
+  `SampleInterval` is longer). A percentile is within 12.5% of
+  the exact value, for values between a billionth and eight trillion. Their trend is the average of each interval. When the terminal is tall enough, the busiest histogram is
+  also drawn as a bar chart.
+- Finished activities appear as traces: children are indented below their parent, each bar sits where the activity ran,
+  and failed ones are marked and show their error. A failure stays in view for 15 seconds. An activity that is still
+  running appears once something inside it has finished.
+
+Choose what is recorded with name patterns; separate several with `;` and put `!` before one to leave names out:
+
+```csharp
+builder.Services.AddConsoleDashboard(dashboard => {
+    dashboard.ShowTelemetry = true;
+    dashboard.Telemetry.Meters = "Orders.*;System.Runtime";
+    dashboard.Telemetry.Instruments = "!*.internal";
+    dashboard.Telemetry.ActivitySources = "*";
+});
+```
+
+By default, everything except `System.*`, `Microsoft.*` and `Experimental.*` is recorded. Meters and activity sources
+belong to the process, so with several hosts in one process, use the name patterns to keep them apart.
+
+Recording happens inside the application's own calls, so it takes no locks and lets no exception out. Observable
+instruments are read once per `SampleInterval`; raise it when their callbacks are slow. Memory is bounded: past
+`MaxTagCombinations`, counters and histograms add up in one row named "other tags", as do measurements with more than 16
+tags or a tag value longer than 256 characters.
+
+Tag values, activity names and error messages go through the masking the rest of ConsoleMonster uses, so passwords, tokens
+and connection strings show as `[REDACTED]`. It recognizes secrets by name and shape and cannot know every one.
+`CONSOLEMONSTER_SECRETS=Shown` turns it off.
+
+Listening to activities makes .NET create them, as any tracing does. `HttpClient` then sends a `traceparent` header, and
+the host adds trace and span ids to log scopes (`builder.Logging.Configure(o => o.ActivityTrackingOptions =
+ActivityTrackingOptions.None)` removes those). Set `Telemetry.ShowActivities` to `false` to record metrics only.
+
+Where the dashboard isn't drawn, nothing is recorded or written. Set `Telemetry.PlainSummary` to `true` to record anyway
+and write a plain summary of the whole run when the host stops. Observable instruments whose meter is gone by then appear
+with their last reading:
+
+```text
+Metrics
+  orders.processed region=eu   49
+  order.duration region=eu     50 values, p50 119ms, p95 174ms, p99 515ms
+Activities
+  charge card    179 runs, p50 88ms, p95 220ms, p99 576ms, 3 failed
+  process order  179 runs, p50 120ms, p95 235ms, p99 576ms
+```
+
 ## When it stays out of the way
 
 With `Mode = Auto` (the default), the dashboard draws only on an interactive terminal. It draws nothing when:
@@ -84,8 +158,24 @@ dashboard ends with it.
 | `ShowServices` | `true` | Lists the hosted services and your entries. |
 | `ShowLog` | `true` | Shows the log region. |
 | `LogHeight` | `8` | Rows of the log region. |
+| `ShowTelemetry` | `false` | Shows the application's metrics and activities. |
+| `Telemetry` | | What to record and show; see the next table. |
 | `KeepFinalState` | `true` | Leaves the last frame in the scrollback. |
 | `ServiceName` | type name | Names a hosted service from its type. |
+
+Options of `Telemetry`:
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `ShowMetrics`, `ShowActivities`, `ShowDistribution` | `true` | The metric rows, the traces and the bar chart. |
+| `Meters`, `ActivitySources` | `!System.*;!Microsoft.*;!Experimental.*` | Names to record. |
+| `Instruments` | `*` | Instrument names to record. |
+| `MetricRows`, `ActivityRows` | `10`, `8` | The most rows of each. |
+| `MaxTagCombinations` | `20` | Tag combinations kept per instrument. |
+| `MaxSeries` | `500` | Tag combinations kept in all. |
+| `MaxActivities` | `500` | Finished activities kept, besides up to 100 recent failures. |
+| `SampleInterval` | 1 second | How often rates are computed and observable instruments read. |
+| `PlainSummary` | `false` | Writes a plain summary at the end when the dashboard wasn't drawn. |
 
 The package works with trimming and native AOT on .NET 10 and later.
 

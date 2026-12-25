@@ -57,7 +57,10 @@ namespace ConsoleMonster.Widgets {
         /// <summary>Counts a value.</summary>
         /// <param name="value">The value.</param>
         /// <returns>This instance.</returns>
-        public Histogram Add(double value) {
+        public Histogram Add(double value) => Add(value, 1);
+
+        /// <summary>Counts a value several times, for data that was counted elsewhere.</summary>
+        internal Histogram Add(double value, int times) {
             if (!NumberFormat.IsFinite(value)) {
                 return this;
             }
@@ -68,7 +71,7 @@ namespace ConsoleMonster.Widgets {
                     break;
                 }
             }
-            _counts[bucket]++;
+            _counts[bucket] += times;
             return this;
         }
 
