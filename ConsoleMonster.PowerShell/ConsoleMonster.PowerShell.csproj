@@ -45,7 +45,7 @@
         <EmbeddedResource Update="Help\HelpMessages.resx" LogicalName="ConsoleMonster.PowerShell.Help.HelpMessages.resources" />
         <EmbeddedResource Include="Formatting\OutDefaultProxy.ps1" />
         <EmbeddedResource Include="Help\HelpProxy.ps1" />
-        <EmbeddedResource Include="Formatting\ReadLineOptions.ps1" />
+        <EmbeddedResource Include="Formatting\ReadLineOptions.ps1;Formatting\LastOutputKey.ps1" />
         <EmbeddedResource Include="Formatting\EverydayBuiltInViews.ps1" />
         <EmbeddedResource Include="Formatting\EverydaySummaries.ps1" />
         <EmbeddedResource Include="Formatting\GridViewFallback.ps1;Formatting\GridViewLifecycle.ps1;Formatting\GridViewMessages.txt" />

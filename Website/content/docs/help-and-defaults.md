@@ -12,7 +12,7 @@ summary: "Show-ConsoleHelp, the error view and the progress area, with optional 
 
 These features change how PowerShell's own output looks for the session, never what commands return. `Disable-ConsoleFormatting` restores the session.
 
-`Enable-ConsoleFormatting` enables Output, FormatCommands, Errors, Streams and ReadLine. Explicit `Format-Table`, `Format-List` and `Format-Wide` retain PowerShell's column choices and only change output sent straight to the console. Use `-Include Help` to add an opt-in and `-Exclude FormatCommands` to keep those commands native. For an explicit view, use `Show-ConsoleTable` or `Show-ConsoleObject`.
+`Enable-ConsoleFormatting` enables Output, LastOutput, FormatCommands, Errors, Streams and ReadLine. Explicit `Format-Table`, `Format-List` and `Format-Wide` retain PowerShell's column choices and only change output sent straight to the console. Use `-Include Help` to add an opt-in and `-Exclude FormatCommands` to keep those commands native. For an explicit view, use `Show-ConsoleTable` or `Show-ConsoleObject`.
 
 1. Choose the default set or individual features:
 

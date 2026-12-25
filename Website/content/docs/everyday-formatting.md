@@ -45,6 +45,7 @@ Typed records with their own PowerShell table view keep its columns and expressi
 | Feature | Default | What it does |
 | --- | --- | --- |
 | `Output` | On | Views for registered and built-in types. |
+| `LastOutput` | On | Keeps the objects the last command displayed for `Get-ConsoleLastOutput`. |
 | `FormatCommands` | On | `Format-Table`, `Format-List` and `Format-Wide` drawn by ConsoleMonster; see [Coming from Format-Table](/guides/format-table/). |
 | `Errors` | On | The [error view](/docs/help-and-defaults/). |
 | `Streams` | On | Theme colours for warning, verbose, debug and native progress messages. |
@@ -55,6 +56,18 @@ Typed records with their own PowerShell table view keep its columns and expressi
 | `Prompt` | Off | A short prompt with path, git state and the last command's duration. |
 
 `-Include` adds features, `-Exclude` leaves them out, `Disable-ConsoleFormatting -Feature` turns one off, and `Get-ConsoleFormatting` lists what is on.
+
+## Reopen the last output
+
+`Get-ConsoleLastOutput` returns the objects the last command displayed, so you can sort, filter or browse them without running it again:
+
+```powershell
+Enable-ConsoleFormatting
+Get-Process
+Get-ConsoleLastOutput | Show-ConsoleGrid
+```
+
+They are the original objects, not text. The first 1000 are kept until another command displays something or formatting is turned off; `-LastOutputLimit` changes the limit and `-Exclude LastOutput` keeps nothing. `Enable-ConsoleFormatting -LastOutputKey F9` also binds a free PSReadLine key that opens them in the grid.
 
 ## Summary lines
 
@@ -155,7 +168,7 @@ Unless marked, these are Windows commands. No view sends network requests or loa
 
 Registry output reads like regedit: each key under its parent with its subkey and value counts, then its values as name, type and data, the default value first. `REG_DWORD` and `REG_QWORD` show hex and decimal, `REG_MULTI_SZ` items and `;`-separated lists take one line each with missing folders muted, and `Get-ItemProperty` titles the values with the key path.
 
-Values that look like secrets are masked as `•••••• (masked, 24 chars)` in registry views, `Get-ChildItem Env:` and JSON, REST and CSV records: by name (`PASSWORD`, `SECRET`, `TOKEN`, `API_KEY`, `CONNECTIONSTRING`, `CREDENTIAL` and more) or by shape (JWTs, PEM private keys, well-known token prefixes, passwords in connection strings and URLs, long hex and base64 blobs). Names that only describe a secret (`PasswordLastSet`, `PasswordPolicy`) and file digests such as SHA-256 stay readable. Masking is display-only: the objects, variables, exports and redirected output keep their values. `$ConsoleMaskSecrets = $false` turns it off for the session, `Set-ConsoleSetting -Name Secrets -Value Shown -Save` everywhere, and an explicit `Format-*` command always shows the values.
+Values that look like secrets are masked as `•••••• (masked, 24 chars)` in registry views, `Get-ChildItem Env:` and JSON, REST and CSV records: by name (`PASSWORD`, `SECRET`, `TOKEN`, `API_KEY`, `CONNECTIONSTRING`, `CREDENTIAL` and more) or by shape (JWTs, PEM private keys, well-known token prefixes, passwords in connection strings and URLs, long hex and base64 blobs). Names that only describe a secret (`PasswordLastSet`, `PasswordPolicy`) and file digests such as SHA-256 stay readable. Masking is display-only: the objects, variables, exported data and redirected output keep their values. `Show-Console` masks records and dictionaries by the same rules, also when `Export-ConsoleFrame` or `Add-ConsoleJobSummary` saves that view. `$ConsoleMaskSecrets = $false` turns it off for the session, `Set-ConsoleSetting -Name Secrets -Value Shown -Save` everywhere, and an explicit `Format-*` command always shows the values.
 
 {{< cm-frame ids="everyday-registry-key" script="false" >}}
 

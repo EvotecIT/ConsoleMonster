@@ -26,13 +26,16 @@ namespace ConsoleMonster.PowerShell {
         }
 
         /// <summary>Checks the uncaptured local host route without requiring a formatting opt-in, for explicit interactive readers.</summary>
-        internal static bool IsDirectHostOutput(PSCmdlet cmdlet) {
-            if (!ConsoleFormatting.Displayed(cmdlet)
-                || cmdlet.MyInvocation.PipelinePosition < cmdlet.MyInvocation.PipelineLength
-                || Terminal.GetCurrentProfile().IsContinuousIntegration || cmdlet.MyInvocation.BoundParameters.ContainsKey("OutVariable")
-                || cmdlet.MyInvocation.BoundParameters.ContainsKey("PipelineVariable")) {
-                return false;
-            }
+        internal static bool IsDirectHostOutput(PSCmdlet cmdlet) => FeedsHost(cmdlet)
+            && !Terminal.GetCurrentProfile().IsContinuousIntegration
+            && !cmdlet.MyInvocation.BoundParameters.ContainsKey("OutVariable") && !cmdlet.MyInvocation.BoundParameters.ContainsKey("PipelineVariable")
+            && IsUntranscribed(cmdlet);
+
+        /// <summary>Whether the command's output goes straight to the prompt's Out-Default, also while a transcript keeps the native view.</summary>
+        /// <param name="cmdlet">The executing proxy function.</param>
+        /// <returns>False for captures, another pipeline command, jobs, remoting, or unknown engine state.</returns>
+        public static bool FeedsHost(PSCmdlet cmdlet) {
+            if (!ConsoleFormatting.Displayed(cmdlet) || cmdlet.MyInvocation.PipelinePosition < cmdlet.MyInvocation.PipelineLength) { return false; }
             try {
                 object? pipe = Member(cmdlet.CommandRuntime, "OutputPipe");
                 object? downstream = Member(pipe, "DownstreamCmdlet");
@@ -40,10 +43,7 @@ namespace ConsoleMonster.PowerShell {
                 bool native = command is CmdletInfo && string.Equals(command.ModuleName, "Microsoft.PowerShell.Core", StringComparison.OrdinalIgnoreCase);
                 bool shim = Display.DefaultDisplay.IsOwnedBroker(command)
                     || command is FunctionInfo function && function.Definition.IndexOf(ConsoleFormatting.Marker, StringComparison.OrdinalIgnoreCase) >= 0;
-                if (command == null || !string.Equals(command.Name, "Out-Default", StringComparison.OrdinalIgnoreCase) || (!native && !shim)) {
-                    return false;
-                }
-                return IsUntranscribed(cmdlet);
+                return command != null && string.Equals(command.Name, "Out-Default", StringComparison.OrdinalIgnoreCase) && (native || shim);
             } catch (Exception ex) when (!(ex is PipelineStoppedException)) {
                 return false;
             }

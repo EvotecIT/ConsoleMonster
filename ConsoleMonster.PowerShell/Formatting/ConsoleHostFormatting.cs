@@ -16,6 +16,10 @@ namespace ConsoleMonster.PowerShell {
         public bool BuiltIn { get; set; } = true;
         /// <summary>Error detail: Compact, Standard or Detailed.</summary>
         public string ErrorLayout { get; set; } = "Standard";
+        /// <summary>How many of the last displayed objects to keep; null leaves the session's limit (1000 at first).</summary>
+        public int? LastOutputLimit { get; set; }
+        /// <summary>An unused PSReadLine key that opens the last displayed objects in the grid; null binds none.</summary>
+        public string? LastOutputKey { get; set; }
         internal bool Detailed => string.Equals(ErrorLayout, "Detailed", StringComparison.OrdinalIgnoreCase);
         internal bool CompactErrors => !string.Equals(ErrorLayout, "Standard", StringComparison.OrdinalIgnoreCase);
         /// <summary>Returns profile setup lines through the host instead of changing the session.</summary>
@@ -31,7 +35,9 @@ namespace ConsoleMonster.PowerShell {
         }
 
         internal static ConsoleFormattingFeature Selected(ConsoleFormattingOptions options) {
-            return (ConsoleFormatting.Defaults | Combine(options.Include)) & ~Combine(options.Exclude);
+            ConsoleFormattingFeature selected = (ConsoleFormatting.Defaults | Combine(options.Include)) & ~Combine(options.Exclude);
+            // Objects are kept only while ConsoleMonster shows them.
+            return (selected & ConsoleFormattingFeature.Output) == 0 ? selected & ~ConsoleFormattingFeature.LastOutput : selected;
         }
         /// <summary>Enables the requested features on the owning pipeline thread.</summary>
         /// <param name="source">The C# host cmdlet supplying its runspace, streams and module lifetime.</param>
@@ -46,6 +52,11 @@ namespace ConsoleMonster.PowerShell {
             ConsoleFormattingFeature wanted = Selected(options);
             if ((options.CompactErrors || options.Detailed) && (wanted & ConsoleFormattingFeature.Errors) == 0) {
                 throw new ArgumentException("ErrorLayout requires the Errors feature.");
+            }
+            if (options.LastOutputLimit < 1) { throw new ArgumentException("LastOutputLimit must be at least 1. Use Exclude LastOutput to keep nothing.", nameof(options)); }
+            if ((options.LastOutputLimit != null || options.LastOutputKey != null || (Combine(options.Include) & ~Combine(options.Exclude) & ConsoleFormattingFeature.LastOutput) != 0)
+                && (wanted & ConsoleFormattingFeature.LastOutput) == 0) {
+                throw new ArgumentException("LastOutput, LastOutputLimit and LastOutputKey require the Output and LastOutput features.");
             }
             if (options.ProfileSnippet) {
                 foreach (string line in ConsoleFormatting.ProfileSnippet(Convert.ToString(source.SessionState.PSVariable.GetValue("PROFILE"), System.Globalization.CultureInfo.InvariantCulture), options)) {
@@ -136,6 +147,10 @@ namespace ConsoleMonster.PowerShell {
             if (!ours && !Display.DefaultDisplay.IsBrokerInstalled) {
                 FormatCommandInstallation.SetGlobalFunction(source.SessionState, "Out-Default", ScriptBlock.Create(ConsoleFormatting.ShimScript));
             }
+            if ((ConsoleFormatting.Features & ConsoleFormattingFeature.LastOutput) != 0) {
+                if (options.LastOutputLimit is int limit) { FormattingSessionState.Current.LastOutput.Limit = limit; }
+                if (options.LastOutputKey != null) { FormattingSessionState.Current.LastOutputKey.Bind(source, options.LastOutputKey); }
+            }
         }
 
         /// <summary>Restores the requested features in the owning runspace.</summary>
@@ -148,6 +163,7 @@ namespace ConsoleMonster.PowerShell {
             foreach (ConsoleFormattingFeature selectedFeature in feature ?? new[] { ConsoleFormatting.Features }) {
                 off |= selectedFeature;
             }
+            if ((off & ConsoleFormattingFeature.Output) != 0) { off |= ConsoleFormattingFeature.LastOutput; }
             off &= ConsoleFormatting.Features;
             if (off == ConsoleFormattingFeature.None) { return; }
             if ((off & ConsoleFormattingFeature.Prompt) != 0) { PromptInstallation.Remove(FormattingSessionState.Current); }
@@ -168,6 +184,11 @@ namespace ConsoleMonster.PowerShell {
             }
             if ((off & ConsoleFormattingFeature.ReadLine) != 0) {
                 FormattingSessionState.Current.ReadLine.Restore();
+            }
+            if ((off & ConsoleFormattingFeature.LastOutput) != 0) {
+                FormattingSessionState.Current.LastOutput.Clear();
+                FormattingSessionState.Current.LastOutput.Limit = LastOutputStore.DefaultLimit;
+                FormattingSessionState.Current.LastOutputKey.Remove();
             }
             ConsoleFormatting.Features &= ~off;
             EmbeddedDisplayIntegration.SetOutputEnabled((ConsoleFormatting.Features & ConsoleFormattingFeature.Output) != 0);

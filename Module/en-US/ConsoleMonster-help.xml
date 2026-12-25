@@ -2157,7 +2157,7 @@ Get-Process</dev:code>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Without -Feature everything Enable-ConsoleFormatting turned on is turned off and the session is as it was: the Out-Default function goes (or the user's own function replaced with -Force comes back), the Write-Progress function is restored, and $ErrorView was never changed. With -Feature only those parts are turned off. Streams and ReadLine release their native colour settings. Shared properties keep the latest surviving installation; the last owner restores the first exact baseline, including subsequent edits to owned properties. The Out-Default function stays while any feature that uses it is on; Streams and ReadLine alone need no function. Registrations stay for the next Enable-ConsoleFormatting.</maml:para>
+      <maml:para>Without -Feature everything Enable-ConsoleFormatting turned on is turned off and the session is as it was: the Out-Default function goes (or the user's own function replaced with -Force comes back), the Write-Progress function is restored, and $ErrorView was never changed. With -Feature only those parts are turned off. Streams and ReadLine release their native colour settings. Shared properties keep the latest surviving installation; the last owner restores the first exact baseline, including subsequent edits to owned properties. The Out-Default function stays while any feature that uses it is on; Streams and ReadLine alone need no function. Turning off Output or LastOutput releases the kept objects and removes the key bound with LastOutputKey. Registrations stay for the next Enable-ConsoleFormatting.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -2179,6 +2179,7 @@ Get-Process</dev:code>
             <command:parameterValue required="false" variableLength="false">ReadLine</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">GridView</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Prompt</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LastOutput</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>ConsoleFormattingFeature[]</maml:name>
@@ -2228,6 +2229,7 @@ Get-Process</dev:code>
           <command:parameterValue required="false" variableLength="false">ReadLine</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">GridView</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Prompt</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LastOutput</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>ConsoleFormattingFeature[]</maml:name>
@@ -2280,7 +2282,7 @@ Disable-ConsoleFormatting @formattingOptions</dev:code>
     </command:details>
     <maml:description>
       <maml:para>Three ways to use ConsoleMonster output: Automatic: enable formatting, then use ordinary commands for known and registered types. Explicit: pipe any objects to Show-ConsoleTable to choose columns, a title and grouping, or to Show-ConsoleObject to explore their members. These commands do not change session formatting; Show-ConsoleObject -Mode Snapshot avoids interactive input in scripts. Native Format commands: FormatCommands styles direct console output while keeping PowerShell's column choices; it is included by default; use -Exclude FormatCommands to leave it native. You do not need both automatic and explicit formatting.</maml:para>
-      <maml:para>By default, Output, FormatCommands, Errors, Streams and ReadLine are enabled. Format-Table, Format-List and Format-Wide keep PowerShell's column choices and change only direct console output; pipelines, captures, files, jobs, remoting and transcripts remain native. Use Include to add opt-in features and Exclude to remove features from the default set. Prompt, Help, Progress and GridView require Include. ErrorLayout Compact opts into the compact error layout. Get-ConsoleFormatting reports what is enabled. Disable-ConsoleFormatting restores the session. In supported CI providers, the Errors feature also annotates displayed errors with a script position, including terminating errors; each output pipeline emits at most ten annotations and one overflow count.</maml:para>
+      <maml:para>By default, Output, FormatCommands, Errors, Streams, ReadLine and LastOutput are enabled. LastOutput keeps the first objects of the last command that displayed any, so Get-ConsoleLastOutput can return them; Exclude LastOutput keeps nothing. Format-Table, Format-List and Format-Wide keep PowerShell's column choices and change only direct console output; pipelines, captures, files, jobs, remoting and transcripts remain native. Use Include to add opt-in features and Exclude to remove features from the default set. Prompt, Help, Progress and GridView require Include. ErrorLayout Compact opts into the compact error layout. Get-ConsoleFormatting reports what is enabled. Disable-ConsoleFormatting restores the session. In supported CI providers, the Errors feature also annotates displayed errors with a script position, including terminating errors; each output pipeline emits at most ten annotations and one overflow count.</maml:para>
       <maml:para>Files, processes, services, structured records, commands, modules, history, IP addresses, volumes, versions, dictionaries and registered types get built-in or registered views. Explicit Show-Console commands remain available when you want to choose the view yourself. Custom Out-Default functions are kept unless Force is specified; Prompt does not replace oh-my-posh or Starship without Force.</maml:para>
     </maml:description>
     <command:syntax>
@@ -2320,6 +2322,7 @@ Disable-ConsoleFormatting @formattingOptions</dev:code>
             <command:parameterValue required="false" variableLength="false">ReadLine</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">GridView</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Prompt</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LastOutput</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>ConsoleFormattingFeature[]</maml:name>
@@ -2356,12 +2359,37 @@ Disable-ConsoleFormatting @formattingOptions</dev:code>
             <command:parameterValue required="false" variableLength="false">ReadLine</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">GridView</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Prompt</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LastOutput</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>ConsoleFormattingFeature[]</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LastOutputKey</maml:name>
+          <maml:description>
+            <maml:para>A PSReadLine key that opens the last displayed objects in the grid and then returns to the line you were typing, for example F9 or Alt+g. No key is bound by default. A key that already does something is left alone, with a warning. Disable-ConsoleFormatting removes the key.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LastOutputLimit</maml:name>
+          <maml:description>
+            <maml:para>How many objects of the last displayed output to keep for Get-ConsoleLastOutput. Later objects are counted, not kept. Without it the current limit stays. Exclude LastOutput keeps nothing.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>1000</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoBuiltIn</maml:name>
@@ -2390,7 +2418,7 @@ Disable-ConsoleFormatting @formattingOptions</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Save</maml:name>
           <maml:description>
-            <maml:para>Also writes the feature, error layout, and built-in view choices to the settings file. Later, Enable-ConsoleFormatting without any of them uses the saved choices. Enable-ConsoleFormatting -Save without them saves the default set.</maml:para>
+            <maml:para>Also writes the feature, error layout, last output and built-in view choices to the settings file. Later, Enable-ConsoleFormatting without any of them uses the saved choices. Enable-ConsoleFormatting -Save without them saves the default set.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -2458,6 +2486,7 @@ Disable-ConsoleFormatting @formattingOptions</dev:code>
           <command:parameterValue required="false" variableLength="false">ReadLine</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">GridView</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Prompt</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LastOutput</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>ConsoleFormattingFeature[]</maml:name>
@@ -2494,12 +2523,37 @@ Disable-ConsoleFormatting @formattingOptions</dev:code>
           <command:parameterValue required="false" variableLength="false">ReadLine</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">GridView</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Prompt</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LastOutput</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>ConsoleFormattingFeature[]</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LastOutputKey</maml:name>
+        <maml:description>
+          <maml:para>A PSReadLine key that opens the last displayed objects in the grid and then returns to the line you were typing, for example F9 or Alt+g. No key is bound by default. A key that already does something is left alone, with a warning. Disable-ConsoleFormatting removes the key.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LastOutputLimit</maml:name>
+        <maml:description>
+          <maml:para>How many objects of the last displayed output to keep for Get-ConsoleLastOutput. Later objects are counted, not kept. Without it the current limit stays. Exclude LastOutput keeps nothing.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>1000</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NoBuiltIn</maml:name>
@@ -2528,7 +2582,7 @@ Disable-ConsoleFormatting @formattingOptions</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Save</maml:name>
         <maml:description>
-          <maml:para>Also writes the feature, error layout, and built-in view choices to the settings file. Later, Enable-ConsoleFormatting without any of them uses the saved choices. Enable-ConsoleFormatting -Save without them saves the default set.</maml:para>
+          <maml:para>Also writes the feature, error layout, last output and built-in view choices to the settings file. Later, Enable-ConsoleFormatting without any of them uses the saved choices. Enable-ConsoleFormatting -Save without them saves the default set.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -2638,6 +2692,20 @@ $formattingOptions = @{&#xD;
 Enable-ConsoleFormatting @formattingOptions; Write-Progress -Activity 'Backup' -Status 'Copying archive.zip' -PercentComplete 42; Write-Progress -Activity 'Backup' -Completed</dev:code>
         <dev:remarks>
           <maml:para>Theme the already loaded editor and native progress without replacing commands</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>EXAMPLE 10</maml:title>
+        <dev:code>Enable-ConsoleFormatting -LastOutputKey F9</dev:code>
+        <dev:remarks>
+          <maml:para>Press F9 at the prompt to open the objects the last command displayed in the grid</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>EXAMPLE 11</maml:title>
+        <dev:code>Enable-ConsoleFormatting -Exclude LastOutput</dev:code>
+        <dev:remarks>
+          <maml:para>Do not keep displayed objects</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -5244,7 +5312,7 @@ $demo.Source</dev:code>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Returns the enabled feature names, whether compact errors are enabled, and whether built-in views are included. A refused installation is not reported as enabled. AddOptIns shows how to add Help, Prompt, Progress or GridView.</maml:para>
+      <maml:para>Returns the enabled feature names, whether compact errors are enabled, whether built-in views are included, how many displayed objects are kept for Get-ConsoleLastOutput (0 when none) and the key that opens them. A refused installation is not reported as enabled. AddOptIns shows how to add Help, Prompt, Progress or GridView.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -5288,6 +5356,81 @@ Enable-ConsoleFormatting @formattingOptions; Get-ConsoleFormatting</dev:code>
       <maml:navigationLink>
         <maml:linkText />
         <maml:uri>https://consolemonster.dev/powershell/commands/get-consoleformatting/</maml:uri>
+      </maml:navigationLink>
+    </command:relatedLinks>
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Get-ConsoleLastOutput</command:name>
+      <command:verb>Get</command:verb>
+      <command:noun>ConsoleLastOutput</command:noun>
+      <maml:description>
+        <maml:para>Returns the objects the last command displayed, without running it again.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Enable-ConsoleFormatting keeps the original objects of the last command that displayed any, so you can sort, filter or browse them after they were shown. Pipe them to Show-ConsoleGrid or Show-ConsoleObject to open them, or to any other command.</maml:para>
+      <maml:para>What is kept&#xD;
+------------</maml:para>
+      <maml:para>Only objects shown at a local console prompt are kept, while the Output feature is on. A long view leaves rows out (+N more); they were sent to the prompt too, so they are kept. Objects styled by Format-Table, Format-List and Format-Wide are kept as they were before formatting. With the FormatCommands feature excluded those commands are PowerShell's own and count as commands that only draw a view. Errors, warnings, output that is assigned, redirected or captured, and the text of native programs that write to the terminal themselves are not. Commands that display nothing leave the previous objects in place, and so do commands that only draw a view, such as Show-ConsoleTable without -PassThru and Show-ConsoleGrid -OutputMode None. When you display these objects at the prompt again, the ones you display become the last output. A command stopped with Ctrl+C keeps the objects it had sent to the prompt, also when they were not drawn yet.</maml:para>
+      <maml:para>How long it is kept&#xD;
+------------------</maml:para>
+      <maml:para>The first 1000 objects are kept and the rest are counted; a warning says when some are missing. Enable-ConsoleFormatting -LastOutputLimit changes the limit and -Exclude LastOutput keeps nothing. The objects are released when another command displays its first object, when Disable-ConsoleFormatting turns the feature off, when the module is removed and when the session ends. They are the same objects, not copies, so a changed or disposed object is returned in its current state.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Get-ConsoleLastOutput</maml:name>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters />
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>None</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.Object</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>EXAMPLE 1</maml:title>
+        <dev:code>Enable-ConsoleFormatting&#xD;
+Get-Process&#xD;
+Get-ConsoleLastOutput | Show-ConsoleGrid -OutputMode None</dev:code>
+        <dev:remarks>
+          <maml:para>Browse the objects of the previous command in the grid</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>EXAMPLE 2</maml:title>
+        <dev:code>Get-ConsoleLastOutput | Where-Object WorkingSet64 -gt 200MB | Sort-Object WorkingSet64 -Descending</dev:code>
+        <dev:remarks>
+          <maml:para>Filter what was just displayed</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>EXAMPLE 3</maml:title>
+        <dev:code>Get-ConsoleLastOutput | Show-ConsoleObject</dev:code>
+        <dev:remarks>
+          <maml:para>Explore the members of the displayed objects</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks>
+      <maml:navigationLink>
+        <maml:linkText />
+        <maml:uri>https://consolemonster.dev/powershell/commands/get-consolelastoutput/</maml:uri>
       </maml:navigationLink>
     </command:relatedLinks>
   </command:command>
@@ -35060,6 +35203,9 @@ Set-ConsoleTheme -Path ./team-theme.psd1</dev:code>
     </command:details>
     <maml:description>
       <maml:para>Pipe objects to choose a view automatically, or use View for a table, list, object tree, source code, JSON, error or Markdown. Property chooses fields and Width sets the available space. Use New-ConsoleChart, New-ConsoleRule and New-ConsoleTree to construct those widgets.</maml:para>
+      <maml:para>Secrets&#xD;
+-------</maml:para>
+      <maml:para>The automatic view masks passwords, tokens and keys in records and dictionaries, recognised by the field's name or the value's shape. The objects keep their values. Choose a View, such as List or Json, or set $ConsoleMaskSecrets = $false to read them. Set-ConsoleSetting -Name Secrets -Value Shown turns masking off for every everyday view.</maml:para>
       <maml:para>Markdown document viewer&#xD;
 ------------------------</maml:para>
       <maml:para>When Markdown with headings exceeds the screen height and goes directly to a rich terminal, the document viewer opens. It shows an outline and lets you fold sections. Press Ctrl+K to jump to a heading, / or Ctrl+F to search, and q to return to PowerShell.</maml:para>

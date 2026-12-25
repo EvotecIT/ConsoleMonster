@@ -126,7 +126,10 @@ namespace ConsoleMonster.PowerShell {
         Help = 32,
 
         /// <summary>Syntax, selection and inline prediction colours for already loaded PSReadLine; editing behaviour stays native.</summary>
-        ReadLine = 128
+        ReadLine = 128,
+
+        /// <summary>Keeps the original objects of the last command that displayed any, for Get-ConsoleLastOutput (on by default with Output, and only while Output is on).</summary>
+        LastOutput = 1024
     }
 
     /// <summary>
@@ -136,7 +139,7 @@ namespace ConsoleMonster.PowerShell {
     /// </summary>
     internal static partial class ConsoleFormatting {
         internal const ConsoleFormattingFeature Defaults = ConsoleFormattingFeature.Output | ConsoleFormattingFeature.FormatCommands
-            | ConsoleFormattingFeature.Errors | ConsoleFormattingFeature.Streams | ConsoleFormattingFeature.ReadLine;
+            | ConsoleFormattingFeature.Errors | ConsoleFormattingFeature.Streams | ConsoleFormattingFeature.ReadLine | ConsoleFormattingFeature.LastOutput;
         private static readonly object Gate = new object();
         private static Dictionary<string, ConsoleViewRegistration> Views => FormattingSessionState.Current.Views;
         private static readonly Dictionary<string, ConsoleViewRegistration> BuiltIns = new Dictionary<string, ConsoleViewRegistration>(StringComparer.OrdinalIgnoreCase);
@@ -177,6 +180,8 @@ namespace ConsoleMonster.PowerShell {
             ConsoleFormattingFeature excluded = ConsoleHostFormatting.Combine(configuration.Exclude);
             string options = (included != ConsoleFormattingFeature.None ? " -Include " + FeatureList(included) : string.Empty) + (excluded != ConsoleFormattingFeature.None ? " -Exclude " + FeatureList(excluded) : string.Empty)
                 + (!string.Equals(configuration.ErrorLayout, "Standard", StringComparison.OrdinalIgnoreCase) ? " -ErrorLayout " + configuration.ErrorLayout : string.Empty)
+                + (configuration.LastOutputLimit is int limit ? " -LastOutputLimit " + limit.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)
+                + (configuration.LastOutputKey is string key ? " -LastOutputKey '" + key.Replace("'", "''") + "'" : string.Empty)
                 + (!configuration.BuiltIn ? " -NoBuiltIn" : string.Empty) + (configuration.Force ? " -Force" : string.Empty);
             List<string> lines = new List<string> {
                 "# ConsoleMonster: nicer default output in every session." + (string.IsNullOrEmpty(profilePath) ? string.Empty : " Add these lines to " + profilePath),
@@ -225,7 +230,7 @@ namespace ConsoleMonster.PowerShell {
         /// <summary>The features as a comma-separated argument.</summary>
         internal static string FeatureList(ConsoleFormattingFeature features) {
             List<string> names = new List<string>();
-            foreach (ConsoleFormattingFeature feature in new[] { ConsoleFormattingFeature.Output, ConsoleFormattingFeature.FormatCommands, ConsoleFormattingFeature.Errors, ConsoleFormattingFeature.Streams, ConsoleFormattingFeature.ReadLine, ConsoleFormattingFeature.Progress, ConsoleFormattingFeature.Help, ConsoleFormattingFeature.GridView, ConsoleFormattingFeature.Prompt }) {
+            foreach (ConsoleFormattingFeature feature in new[] { ConsoleFormattingFeature.Output, ConsoleFormattingFeature.FormatCommands, ConsoleFormattingFeature.Errors, ConsoleFormattingFeature.Streams, ConsoleFormattingFeature.ReadLine, ConsoleFormattingFeature.LastOutput, ConsoleFormattingFeature.Progress, ConsoleFormattingFeature.Help, ConsoleFormattingFeature.GridView, ConsoleFormattingFeature.Prompt }) {
                 if ((features & feature) != 0) {
                     names.Add(feature.ToString());
                 }

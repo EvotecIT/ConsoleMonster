@@ -61,6 +61,11 @@ namespace ConsoleMonster.Values {
         // What registered shapers turned each object into, for the lifetime of these options (one command).
         internal Dictionary<object, object?> PreparedCache { get; } = new Dictionary<object, object?>(ValueShaper.ReferenceIdentity.Instance);
 
+        // The automatic view: fields that hold a secret by name or shape are masked in the text of a nested record and never become its title.
+        internal bool MaskSecrets { get; set; }
+
+        internal bool Hides(string name, object? value) => MaskSecrets && SecretValues.ShouldMask(name, value);
+
         /// <summary>The culture to format with: <see cref="Culture"/> or the current culture.</summary>
         public CultureInfo ResolvedCulture => Culture ?? CultureInfo.CurrentCulture;
 
@@ -78,7 +83,8 @@ namespace ConsoleMonster.Values {
                 UseReflection = UseReflection,
                 MaxFields = MaxFields,
                 TimeBudget = TimeBudget,
-                MaxNodes = MaxNodes
+                MaxNodes = MaxNodes,
+                MaskSecrets = MaskSecrets
             };
             foreach (IMemberSource source in Sources) {
                 copy.Sources.Add(source);

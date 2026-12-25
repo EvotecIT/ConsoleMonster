@@ -74,12 +74,14 @@ public sealed partial class DefaultDisplaySession : IDisposable {
     // The first rows of a row-limited batch went native, so the rest of the batch does too instead of being counted.
     private bool _boundedFailed;
     private bool _lastBatchRendered;
+    private readonly IDefaultDisplayNativeSink? _observer;
 
     internal DefaultDisplaySession(DisplayRunspaceState state, PSCmdlet sink, bool topLevel, bool transcript, bool replayed = false) {
         _state = state; _sink = sink; _topLevel = topLevel; _transcript = transcript; _replayed = replayed;
         // Replayed submissions have no prompt between them: a view that follows another starts after a blank line.
         _separatorPending = replayed && state.ReplayEndedRich;
         _lifetime = DisplayPipelineLifetime.Observe(Dispose);
+        _observer = state.ObserveOutput(sink, topLevel);
     }
     /// <summary>Whether this sink is the host's own output for a submitted command (typed at the prompt or replayed as such), where default views apply.</summary>
     public bool IsHostSubmission => _topLevel;
@@ -88,6 +90,7 @@ public sealed partial class DefaultDisplaySession : IDisposable {
         if (_disposed) { throw new ObjectDisposedException(nameof(DefaultDisplaySession)); }
         List<DefaultDisplayOperation> output = new List<DefaultDisplayOperation>();
         if (value == null) { return output; }
+        _observer?.Process(value);
         TerminalProfile profile = Terminal.GetCurrentProfile();
         string? skipped = DefaultDisplayHostGate.Reason(_sink, _topLevel, _transcript, profile);
         DefaultDisplayRegistration? view = skipped == null ? _state.Find(value) : null;
@@ -330,7 +333,7 @@ public sealed partial class DefaultDisplaySession : IDisposable {
     /// <summary>Erases owned transient state without writing pipeline objects.</summary>
     public void Dispose() {
         if (_disposed) { return; }
-        _disposed = true; _lifetime?.Dispose(); _status?.Dispose(); _status = null; _stream?.Dispose(); _stream = null; _pending.Clear();
+        _disposed = true; _observer?.Dispose(); _lifetime?.Dispose(); _status?.Dispose(); _status = null; _stream?.Dispose(); _stream = null; _pending.Clear();
     }
     private TerminalProfile CurrentHostColors(TerminalProfile profile) {
         if (profile.Mode == OutputMode.Plain || profile.ColorDepth == ColorDepth.None) { return profile; }

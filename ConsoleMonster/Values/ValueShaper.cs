@@ -600,7 +600,7 @@ namespace ConsoleMonster.Values {
             foreach (int index in TitleCandidates(names)) {
                 bool idLike = IdNames.Contains(names[index], StringComparer.OrdinalIgnoreCase) || TitleFallbackNames.Contains(names[index], StringComparer.OrdinalIgnoreCase);
                 string? text = TitleText(ReadAt(index), idLike, o);
-                if (text != null) {
+                if (text != null && !o.Hides(names[index], text)) {
                     title = text;
                     identityProperties?.Add(names[index]);
                     fromName = !IdNames.Contains(names[index], StringComparer.OrdinalIgnoreCase);
@@ -611,7 +611,7 @@ namespace ConsoleMonster.Values {
             // one without a name-like key is titled by its type.
             if (title == null && !(prepared is IDictionary)) {
                 for (int i = 0; i < fields.Count && i < 24; i++) {
-                    if (ReadAt(i) is string text && text.Length > 0 && text.Length <= 60 && text.IndexOf('\n') < 0) {
+                    if (ReadAt(i) is string text && text.Length > 0 && text.Length <= 60 && text.IndexOf('\n') < 0 && !o.Hides(names[i], text)) {
                         title = text;
                         identityProperties?.Add(names[i]);
                         break;
@@ -731,7 +731,11 @@ namespace ConsoleMonster.Values {
             List<string> parts = new List<string>();
             for (int i = 0; i < fields.Count && i < limit; i++) {
                 object? value = Prepare(Read(fields[i], budget), options);
-                string text = value != null && !IsScalar(value) ? "{" + TextAt(value, options, budget, depth + 1, visiting) + "}" : TextAt(value, options, budget, depth + 1, visiting);
+                string text = options.Hides(fields[i].Name, value) ? SecretValues.Masked((string)value!)
+                    // The items of a list have no name of their own here, so a list under a secret name is only counted.
+                    : options.MaskSecrets && SecretValues.IsSecretName(fields[i].Name) && value != null && !IsStructural(value) && TryGetItems(value, out IEnumerable? items) && CountOf(items!) is int count
+                        ? ItemCount(count, options.ResolvedCulture)
+                    : value != null && !IsScalar(value) ? "{" + TextAt(value, options, budget, depth + 1, visiting) + "}" : TextAt(value, options, budget, depth + 1, visiting);
                 parts.Add(fields[i].Name + "=" + text);
             }
             string joined = string.Join(options.Separator, parts);

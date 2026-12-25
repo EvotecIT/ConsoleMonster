@@ -26,6 +26,9 @@ namespace ConsoleMonster.PowerShell {
         public bool ShowGroupColumn { get; set; }
 
         public bool NoSort { get; set; }
+
+        /// <summary>The automatic view masks fields that hold secrets, as the prompt does.</summary>
+        public bool MaskSecrets { get; set; }
     }
 
     internal static class PSFormatting {
@@ -158,6 +161,7 @@ namespace ConsoleMonster.PowerShell {
             // Module groups must be installed before Runs partitions objects by their registered group identity.
             if (options.Cmdlet != null) { ConsoleModuleViews.Discover(options.Cmdlet); }
             ShapeOptions shape = PSShaping.Options(options.Culture);
+            shape.MaskSecrets = options.MaskSecrets && SecretValues.Enabled;
             IReadOnlyList<PSObject> expanded = Expand(items, shape);
             List<IReadOnlyList<PSObject>> runs = property != null && property.Length > 0 ? new List<IReadOnlyList<PSObject>> { expanded } : Runs(expanded, shape);
             List<IWidget> widgets = new List<IWidget>();
@@ -168,7 +172,7 @@ namespace ConsoleMonster.PowerShell {
                     // record's summary line, as in card view. Borders, widths and row limits have no record equivalent.
                     Table settings = new Table();
                     configure?.Invoke(settings);
-                    IWidget record = BuildList(run, null, null, false, 1, settings.Title, options.Culture, options.Cmdlet);
+                    IWidget record = BuildList(run, null, null, false, 1, settings.Title, options.Culture, options.Cmdlet, maskSecrets: options.MaskSecrets);
                     if (record is RecordView view && !string.IsNullOrEmpty(settings.Caption)) {
                         view.Summary = Text.Markup.Strip(settings.Caption!);
                     }
@@ -357,12 +361,13 @@ namespace ConsoleMonster.PowerShell {
             }
         }
 
-        // summarizeNested is the automatic view: nested records and collections of records become one summary line each
-        // instead of an expanded block, and hidden empty fields and fields past the limit are counted.
-        internal static IWidget BuildList(IReadOnlyList<PSObject> items, object[]? property, object? groupBy, bool showEmpty, int depth, string? title, CultureInfo? culture = null, PSCmdlet? cmdlet = null, bool summarizeNested = false) {
+        // summarizeNested is the automatic view: nested JSON-like data shows its fields within the same limits as the prompt,
+        // other nested objects and collections become one summary line each instead of an expanded block, and hidden empty fields and fields past the limit are counted.
+        internal static IWidget BuildList(IReadOnlyList<PSObject> items, object[]? property, object? groupBy, bool showEmpty, int depth, string? title, CultureInfo? culture = null, PSCmdlet? cmdlet = null, bool summarizeNested = false, bool maskSecrets = false) {
             if (cmdlet != null) { ConsoleModuleViews.Discover(cmdlet); }
             CultureInfo resolved = ResolveCulture(culture);
             ShapeOptions shape = PSShaping.Options(culture);
+            shape.MaskSecrets = (summarizeNested || maskSecrets) && SecretValues.Enabled;
             ShapeBudget budget = ShapeBudget.For(shape);
             IReadOnlyList<PSObject> expanded = Expand(items, shape);
             // Registered row views define their fields on the rows (match lines, access rules), as tables do.
@@ -597,8 +602,9 @@ namespace ConsoleMonster.PowerShell {
             for (int c = 0; c < columns.Count; c++) {
                 values[c] = Read(columns[c], item, budget);
             }
-            // A key whose getter failed is not the heading: it stays a field, so its warning marker shows.
-            if (key >= 0 && (values[key] is FieldError || values[key] is BudgetExceeded)) {
+            bool[] masked = MaskSecretFields(columns, item, values, shape);
+            // A key whose getter failed or that holds a secret is not the heading: it stays a field, so its marker shows.
+            if (key >= 0 && (values[key] is FieldError || values[key] is BudgetExceeded || masked[key])) {
                 key = -1;
             }
             if (heading) {
@@ -608,6 +614,7 @@ namespace ConsoleMonster.PowerShell {
             }
             int shown = 0;
             int visible = 0;
+            EverydayDataView.NestedFields? nested = summarizeNested ? new EverydayDataView.NestedFields(view, fieldLevel) : null;
             for (int c = 0; c < columns.Count; c++) {
                 if (heading && c == key) {
                     continue;
@@ -619,6 +626,10 @@ namespace ConsoleMonster.PowerShell {
                 if (!PresenterValues.IsEmpty(value is PSObject wrapped ? wrapped.BaseObject : value)) {
                     visible++;
                 }
+                if (masked[c]) {
+                    view.FieldAt(fieldLevel, label, (TableCell)value!);
+                    continue;
+                }
                 if (value is FieldError error) {
                     view.FieldAt(fieldLevel, label, TableCell.ForStatus(Styling.StatusKind.Warn, error.Message));
                     continue;
@@ -628,6 +639,9 @@ namespace ConsoleMonster.PowerShell {
                     continue;
                 }
                 object? prepared = ValueShaper.Prepare(value, shape);
+                if (nested != null && prepared != null && column.Presenter == null && NeedsNesting(prepared, shape) && nested.TryAdd(label, prepared)) {
+                    continue;
+                }
                 if (summarizeNested && prepared != null && column.Presenter == null && NeedsNesting(prepared, shape)) {
                     view.FieldAt(fieldLevel, label, new TableCell(NestedSummary(value!, prepared, shape, record)));
                     continue;
@@ -646,6 +660,7 @@ namespace ConsoleMonster.PowerShell {
                 view.FieldAt(fieldLevel, label, cell as TableCell ?? TableCell.FromValue(cell), column.Presenter ?? CellPresenters.ForStatus(columns[c].Name, prepared)
                     ?? (prepared == null ? null : CellPresenters.ForMember(columns[c].Name, prepared.GetType(), SourceType(item))));
             }
+            nested?.Complete();
             if (shown == 0) {
                 view.FieldAt(fieldLevel, "fields", new TableCell("[muted]none[/]"));
             } else if (visible == 0 && view.HideEmpty) {
@@ -728,7 +743,21 @@ namespace ConsoleMonster.PowerShell {
                 values[c] = c == 0 ? budget.Guard(columns[c], () => columns[0].GetValue(item, out key)) : Read(columns[c], item, budget);
             }
             identity = key;
+            MaskSecretFields(columns, item, values, shape);
             return ShapeValues(columns, values, shape);
+        }
+
+        // Replaces the values of a data record that hold secrets with their masked cells, and says which ones.
+        private static bool[] MaskSecretFields(IReadOnlyList<BoundColumn> columns, PSObject item, object?[] values, ShapeOptions shape) {
+            bool[] masked = new bool[values.Length];
+            if (!shape.MaskSecrets || !EverydayDataView.IsMaskedRecord(item)) { return masked; }
+            for (int c = 0; c < values.Length; c++) {
+                if (EverydayDataView.MaskedCell(columns[c].Name, values[c]) is TableCell cell) {
+                    values[c] = cell;
+                    masked[c] = true;
+                }
+            }
+            return masked;
         }
 
         // Values already evaluated by native Format-* expressions enter the same shaping pass without reading again.
