@@ -91,6 +91,11 @@ pwsh Website/build/Render-SiteImages.ps1                                       #
   hand-written.
 - `partials/start-cards.html` is the entry strip of cards that closes the 404 page; its CSS is in `assets/pages.css`.
 - The home page's feature cards name the real screen they show with `from` and `id` in `copy.json` (`home.sides`).
+- Card pictures (`partials/preview.html`, on `/demos/` and the home page) come from `data/previews.json`, which `render`
+  writes from `config/previews.json`: the terminal `width` a demo runs in for its card (52 columns, 64 for a showcase),
+  the `step` to show, or a region (`x`, `y`, `columns`, `rows`) of a frame that needs its full size. Their text never goes
+  below 10.5 px. A new gallery demo needs an entry; the render says so. A demo card has one action, a text link.
+- Every item in the header menu needs a miniature in `Pages/Visuals.cs`; the render reports one without.
 - `cmon` is recorded by `tools/SiteFrames/Pages/DemosPage.Cmon.cs`, which presses keys in the invented folder that
   `tools/CmonDemo` writes. `/cmon/` and the home page show those recordings.
 - Search (`site.js`) reads the lists the build writes: `/search/index.json`, `/powershell/commands/search.json` and
@@ -118,7 +123,9 @@ The site never types what the repository knows, so a release updates it without 
   nothing under `### Unreleased`, then moves those entries into `### <version> - <date>` (`Build/Update-Changelog.ps1`),
   renders the site and commits it all as the commit that gets tagged. Publishing refuses any other commit. `render` writes `data/changelog.json`;
   `/docs/whats-new/` (`cm-changelog`), the home page's What's new block and `cm-since text="…"` (the release that brought a
-  feature, or "coming in the next release" while it is unreleased) read it.
+  feature, or "coming in the next release" while it is unreleased) read it. The page opens the current release with the first
+  sentence of each entry, so make that sentence stand on its own; older releases are folded and `site.js` opens the one a
+  link names. The home page lists the current release's entries first.
 - **Published documents.** `/docs/prompt/`, `/docs/product-views/` and `/guides/migrating-to-3/` are written by `render`
   from `Docs/Shell-Prompt.md`, `Docs/Module-Views.md` and `Docs/Migrating-to-3.0.md` (`Pages/PublishedDocs.cs`), with the
   figures and recordings that show them. Edit the document, never the generated page.
@@ -244,7 +251,7 @@ to run.
   pages by `group`; the sidebar and the Previous/Next pager place them by `order`, because navigation items carry the
   order but not the group, so a page whose order is outside its band shows up in the wrong sidebar section. Frames go in with the `cm-frame`
   shortcode, which reads `data/figures.json` (`id`, `ids` for several, `script="true"` to add the PowerShell that
-  produced it).
+  produced it, `fold="…"` to close a long session behind that line).
 - A page that walks through a program has one **Try it** block (`cm-try` shortcode, `partials/try.html`): `ids` for
   one example or `scenarios="Label:id,id|Label:id"` for several (real scenarios only), `project` for the C# project
   name. It shows the PowerShell | C# | C# fluent switch (PowerShell by default, or the page's `lang: csharp` front matter for a C#-only page such as a Spectre.Console migration; once the reader picks a language, that choice wins, kept in `<html data-lang>` and guarded localStorage), the

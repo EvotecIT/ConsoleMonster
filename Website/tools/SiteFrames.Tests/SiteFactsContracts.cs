@@ -81,6 +81,23 @@ namespace SiteFrames.Tests {
         }
 
         [Fact]
+        public void Highlights_CurrentReleaseWithoutLinkedHeadlines_StillLeads() {
+            Changelog.Release current = Release("3.2.2", "Open every app from one launcher.");
+            Changelog.Release previous = Release("3.2.1", "Plain entry.", "**[Find bar](https://consolemonster.dev/docs/app-parts/)**: search in a pane.");
+            Assert.Equal(new[] { "3.2.2 Open every app from one launcher.", "3.2.1 Find bar", "3.2.1 Plain entry." },
+                Changelog.Highlights(new[] { Release("Unreleased", "Not yet."), current, previous, Release("3.1.0", "Older line.") }, "3.2")
+                    .Select(h => h["version"] + " " + h["title"]));
+        }
+
+        private static Changelog.Release Release(string version, params string[] items) {
+            Changelog.Release release = new Changelog.Release(version, null, null);
+            Changelog.Section section = new Changelog.Section("What's new");
+            section.Items.AddRange(items);
+            release.Sections.Add(section);
+            return release;
+        }
+
+        [Fact]
         public void Url_PublishedDocument_StaysOnTheSite() {
             Assert.Equal("/guides/migrating-to-3/", Changelog.Url("Docs/Migrating-to-3.0.md"));
             Assert.Equal("/docs/colour-schemes/", Changelog.Url("https://consolemonster.dev/docs/colour-schemes/"));

@@ -1,19 +1,52 @@
-{{~ ## Release notes from data/changelog.json, which SiteFrames render reads from CHANGELOG.MD: every release, newest
-     first, with the next release's changes (on master, not yet published) at the top when there are any. One HTML block
-     without blank lines, so the Markdown around it passes it through. ## ~}}
-{{~ cl = data.changelog ~}}
-<div class="cm-changelog">
-{{~ for r in cl.releases ~}}
-<section class="cm-release" id="{{ r.anchor }}" aria-labelledby="{{ r.anchor }}-title">
-<h2 id="{{ r.anchor }}-title">{{ if r.unreleased }}Next release{{ else }}{{ r.version }}{{ end }}{{ if r.date }} <span class="cm-release__date">{{ r.date }}</span>{{ end }}</h2>
-{{~ if r.unreleased ~}}<p class="cm-release__note">On master and not yet published to NuGet or the PowerShell Gallery.</p>{{~ end ~}}
+{{~ ## Release notes from data/changelog.json, which SiteFrames render reads from CHANGELOG.MD. The current release is open
+     and short: the first sentence of each entry, with the full notes on request. The next release's changes (on master,
+     not yet published) and every older release are one line each until opened; site.js opens the one a link names
+     (#v3-2-1). Kinds inside a folded release are not headings, which would fill the page's contents list. One HTML block without blank lines, so the Markdown around it passes it through. ## ~}}
+{{~ func release_tally(r)
+      tally = []
+      for s in r.sections
+        if !s.items; continue; end
+        word = s.title | string.downcase
+        if word | string.contains "breaking"; word = "breaking"
+        else if word | string.starts_with "what's new"; word = "new"
+        else if word == "changes and fixes"; word = "changed or fixed"
+        else if (word | string.ends_with "changed") || word == "behaviour changes"; word = "changed"
+        else if word == "new contributors"; continue
+        else if word == ""; word = s.items.size == 1 ? "change" : "changes"; end
+        tally = tally | array.add (s.items.size + " " + word)
+      end
+      ret tally | array.join ", "
+    end ~}}
+{{~ func release_notes(r) ~}}
 {{~ if r.title ~}}<p class="cm-release__note">{{ r.title | html.escape }}</p>{{~ end ~}}
 {{~ for s in r.sections ~}}
-{{~ if s.title != "" ~}}<h3>{{ s.title | html.escape }}</h3>{{~ end ~}}
+{{~ if s.title != "" ~}}<p class="cm-release__kind">{{ s.title | html.escape }}</p>{{~ end ~}}
 {{~ if s.lead ~}}<p>{{ s.lead }}</p>{{~ end ~}}
-{{~ if s.items ~}}<ul>{{ for i in s.items }}<li>{{ i.html }}</li>{{ end }}</ul>{{~ end ~}}
+{{~ if s.items ~}}<ul>{{ for i in s.items }}<li>{{ i.lead }}{{ for p in i.more }}<p class="cm-release__more">{{ p }}</p>{{ end }}</li>{{ end }}</ul>{{~ end ~}}
 {{~ if s.rows ~}}<div class="cm-release__table" tabindex="0" role="region" aria-label="{{ s.title | html.escape }}"><table><thead><tr>{{ for h in s.head }}<th>{{ h }}</th>{{ end }}</tr></thead><tbody>{{ for row in s.rows }}<tr>{{ for c in row }}<td>{{ c }}</td>{{ end }}</tr>{{ end }}</tbody></table></div>{{~ end ~}}
 {{~ end ~}}
+{{~ end ~}}
+{{~ cl = data.changelog; current = null; for r in cl.releases; if !current && !r.unreleased; current = r; end; end ~}}
+<div class="cm-changelog">
+<section class="cm-release" id="{{ current.anchor }}" aria-labelledby="{{ current.anchor }}-title">
+<h2 id="{{ current.anchor }}-title">{{ current.version }}{{ if current.date }} <span class="cm-release__date">{{ current.date }}</span>{{ end }}</h2>
+{{~ has_more = false ~}}
+{{~ for s in current.sections ~}}
+{{~ if s.lead || s.rows; has_more = true; end ~}}
+{{~ if s.items ~}}
+{{~ if s.title != "" ~}}<h3>{{ s.title | html.escape }}</h3>{{~ end ~}}
+<ul>{{ for i in s.items }}{{ if i.more.size > 0; has_more = true; end }}<li>{{ i.lead }}</li>{{ end }}</ul>
+{{~ end ~}}
+{{~ end ~}}
+{{~ if has_more ~}}<details class="cm-release__full"><summary>Full notes for {{ current.version }}</summary>{{ release_notes current }}</details>{{~ end ~}}
 </section>
+{{~ for r in cl.releases ~}}
+{{~ if r.version == current.version; continue; end ~}}
+{{~ if for.index > 0 && cl.releases[for.index - 1].version == current.version ~}}<h2 class="cm-changelog__older">Earlier releases</h2>{{~ end ~}}
+<details class="cm-release cm-release--folded" id="{{ r.anchor }}">
+<summary><span class="cm-release__version">{{ if r.unreleased }}Next release{{ else }}{{ r.version }}{{ end }}</span>{{ if r.date }} <span class="cm-release__date">{{ r.date }}</span>{{ end }} <span class="cm-release__tally">{{ release_tally r }}</span></summary>
+{{~ if r.unreleased ~}}<p class="cm-release__note">On master and not yet published to NuGet or the PowerShell Gallery.</p>{{~ end ~}}
+{{ release_notes r }}
+</details>
 {{~ end ~}}
 </div>

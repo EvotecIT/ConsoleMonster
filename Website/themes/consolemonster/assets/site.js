@@ -452,6 +452,15 @@
     fromHash(true);
   });
 
+  // A link to a folded section (an older release in What's new) opens it.
+  function openTarget() {
+    var id = (location.hash || '').slice(1);
+    var target = id && document.getElementById(id);
+    if (target && target.tagName === 'DETAILS' && !target.open) { target.open = true; target.scrollIntoView(); }
+  }
+  openTarget();
+  window.addEventListener('hashchange', openTarget);
+
   // Code never wraps (base.css). A block whose lines run past its width says so in its bar (is-wide), and its right edge
   // fades out until it is scrolled to the end (is-end); is-tall keeps a vertical scrollbar out of the fade. Blocks that
   // skip rendering off screen are measured when they come near, where the browser says so.
@@ -474,7 +483,7 @@
     if (pre && pre.matches && pre.matches('.cm-code pre')) atEnd(pre);
   }, { capture: true, passive: true });
   document.addEventListener('contentvisibilityautostatechange', function (event) { if (!event.skipped) markCode(event.target); }, true);
-  document.addEventListener('toggle', function (event) { if (event.target.matches && event.target.matches('.cm-code__full')) remark(); }, true);
+  document.addEventListener('toggle', function (event) { if (event.target.matches && event.target.matches('.cm-code__full, .cm-fold > details')) remark(); }, true);
   document.addEventListener('cm:tab', remark);
   window.addEventListener('resize', function () { clearTimeout(codeTimer); codeTimer = setTimeout(remark, 150); });
   window.addEventListener('load', remark);
