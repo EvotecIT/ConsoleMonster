@@ -9,6 +9,12 @@ namespace ConsoleMonster.Sessions {
         /// <summary>The last text read is a secret's name and its colon; the value is on a later line.</summary>
         internal bool AfterName { get; set; }
 
+        /// <summary>The quote of a text that the last line left open, or '\0'. It matters only while the rest of that line is followed.</summary>
+        internal char Quote { get; set; }
+
+        /// <summary>The backslashes before that quote.</summary>
+        internal int QuoteLevel { get; set; }
+
         internal bool IsActive => Depth > 0 || AfterName;
     }
 
@@ -32,7 +38,7 @@ namespace ConsoleMonster.Sessions {
                 }
                 if (depth == 0 || (first < plain.Length && plain[first] > ' ' && !ReadsAsItem(plain, first))) { depth = 0; }
                 else {
-                    at = SkipItems(plain, first, ref depth, out bool hasText);
+                    at = SkipItems(plain, first, ref depth, state, out bool hasText);
                     int end = depth == 0 ? at - 1 : at;
                     while (end > first && (plain[end - 1] <= ' ' || plain[end - 1] == ',')) { end--; }
                     if (hasText && end > first) { items = new KeyValuePair<int, int>(first, end - first); }
@@ -46,7 +52,7 @@ namespace ConsoleMonster.Sessions {
                 if (!open.Success) { break; }
                 if (content[open.Index + open.Length - 1] != '[') { afterName = true; break; }
                 depth = 1;
-                at = SkipItems(plain, open.Index + open.Length, ref depth, out _);
+                at = SkipItems(plain, open.Index + open.Length, ref depth, state, out _);
             }
             state.Depth = depth;
             state.AfterName = afterName;
@@ -68,7 +74,7 @@ namespace ConsoleMonster.Sessions {
         }
 
         // Stops after the bracket that closes the list, or at the end of the line. Brackets inside a text do not count.
-        private static int SkipItems(string plain, int at, ref int depth, out bool hasText) {
+        private static int SkipItems(string plain, int at, ref int depth, SecretListState state, out bool hasText) {
             hasText = false;
             while (at < plain.Length && depth > 0) {
                 char c = plain[at++];
@@ -76,7 +82,9 @@ namespace ConsoleMonster.Sessions {
                 else if (c == ']') { depth--; }
                 else if (c == '"' || c == '\'') {
                     hasText = true;
-                    at = SkipText(plain, at, c);
+                    int level = c == '"' ? BackslashesBefore(plain, at - 1) : 0;
+                    at = SkipText(plain, at, c, level, out bool closed);
+                    if (!closed) { state.Quote = c; state.QuoteLevel = level; }
                 }
             }
             return at;
@@ -85,19 +93,16 @@ namespace ConsoleMonster.Sessions {
         // From the character after a text's opening quote to the one after its closing quote. In JSON inside a string the
         // quotes themselves are escaped (\"a\"), so a text ends at a quote with as many backslashes as opened it. More of
         // them are escaped backslashes and quotes in the text; fewer end the string around it.
-        private static int SkipText(string plain, int at, char quote) {
-            if (quote == '\'') {
-                int end = plain.IndexOf(quote, at);
-                return end < 0 ? plain.Length : end + 1;
-            }
-            int level = BackslashesBefore(plain, at - 1);
+        private static int SkipText(string plain, int at, char quote, int level, out bool closed) {
             for (; at < plain.Length; at++) {
-                if (plain[at] != quote) { continue; }
-                int count = BackslashesBefore(plain, at);
-                if (count < level || (count - level) % (2 * (level + 1)) == 0) { return at + 1; }
+                if (plain[at] == quote && ClosesText(quote, BackslashesBefore(plain, at), level)) { closed = true; return at + 1; }
             }
+            closed = false;
             return plain.Length;
         }
+
+        private static bool ClosesText(char quote, int backslashes, int level) => quote == '\''
+            || backslashes < level || (backslashes - level) % (2 * (level + 1)) == 0;
 
         private static int BackslashesBefore(string plain, int at) {
             int count = 0;
@@ -112,14 +117,42 @@ namespace ConsoleMonster.Sessions {
             } catch (RegexMatchTimeoutException) { lists.Depth = System.Math.Max(1, lists.Depth); }
         }
 
+        /// <summary>Follows an open list through one more visible character of a line that is left out of the recording.</summary>
+        internal static void FollowList(char c, int backslashes, SecretListState lists) {
+            if (lists.AfterName) {
+                if (c <= ' ') { return; }
+                lists.AfterName = false;
+                if (c == '[') { lists.Depth = 1; }
+            } else if (lists.Depth == 0) { return; }
+            else if (lists.Quote != '\0') {
+                if (c == lists.Quote && ClosesText(c, backslashes, lists.QuoteLevel)) { lists.Quote = '\0'; }
+            } else if (c == '"' || c == '\'') {
+                lists.Quote = c;
+                lists.QuoteLevel = c == '"' ? backslashes : 0;
+            } else if (c == '[') { lists.Depth++; }
+            else if (c == ']') { lists.Depth--; }
+        }
+
+        /// <summary>Whether text ends right after a secret's name, so that its value may be a list on the next line.</summary>
+        internal static bool EndsInListName(string text) {
+            SecretListState lists = new SecretListState();
+            MaskOpenList(text, 0, lists, new bool[text.Length], new List<SourceRange>());
+            return lists.AfterName;
+        }
+
         private static void MaskOpenList(string text, int startAt, SecretListState lists, bool[] masked, List<SourceRange> ranges) {
             int deepest = 0;
+            lists.Quote = '\0';
             bool afterName = false;
             foreach (TerminalInterpretation interpretation in Interpretations) {
                 string plain = VisibleText(text, stopAtIncomplete: false, out List<int> positions, out _, interpretation);
                 SecretListState state = new SecretListState { Depth = lists.Depth, AfterName = lists.AfterName };
                 KeyValuePair<int, int>? items = ListItemRange(plain, state);
-                deepest = System.Math.Max(deepest, state.Depth);
+                if (state.Depth > deepest) {
+                    deepest = state.Depth;
+                    lists.Quote = state.Quote;
+                    lists.QuoteLevel = state.QuoteLevel;
+                }
                 afterName |= state.AfterName;
                 if (items == null) { continue; }
                 int last = items.Value.Key + items.Value.Value - 1;

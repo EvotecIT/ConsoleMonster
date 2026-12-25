@@ -144,6 +144,34 @@ namespace ConsoleMonster.Tests.Sessions {
             }
         }
 
+        [Theory]
+        [InlineData("")]
+        [InlineData("\u001b[0m")]
+        public void Writer_KeepsTheNameOfASecretListOverALongRunOfSpaces(string style) {
+            SessionRecordingOptions options = Options("list-spaces");
+            using (SessionCastWriter writer = new SessionCastWriter(options, "test")) {
+                writer.Append("\"passwords\":" + style + new string(' ', 70000) + "\n[\n\"q1\"\n]\n\"after\"\n");
+            }
+            string cast = File.ReadAllText(options.RecordingPath!);
+            Assert.DoesNotContain("q1", cast);
+            Assert.Contains("after", cast);
+        }
+
+        // The writer leaves out the rest of a line that is too long, but has to know whether a list is still open after it.
+        [Theory]
+        [InlineData("{\"passwords\": [\n[\"", "\"]\n]}\n\"public\"\nReady\n", "public", null)]
+        [InlineData("{\"passwords\": [\n[\"", "]\"\n],\n\"q1\"\n]}\nReady\n", "Ready", "q1")]
+        [InlineData("{\"note\": \"", "\", \"passwords\": [\n\"q1\"\n]}\nReady\n", "Ready", "q1")]
+        public void Writer_FollowsListsThroughAnOversizedLine(string before, string after, string shown, string? hidden) {
+            SessionRecordingOptions options = Options("list-oversized");
+            using (SessionCastWriter writer = new SessionCastWriter(options, "test")) {
+                writer.Append(before + new string('x', 1048576) + after);
+            }
+            string cast = File.ReadAllText(options.RecordingPath!);
+            Assert.Contains(shown, cast);
+            if (hidden != null) { Assert.DoesNotContain(hidden, cast); }
+        }
+
         // The rule for a list has no answer for its first line here; the items after it are still a secret list's.
         [Fact]
         public void Writer_FollowsASecretListAfterAPatternTimesOut() {

@@ -130,6 +130,32 @@ namespace ConsoleMonster.Tests.Live {
             }
         }
 
+        [Fact]
+        public void YieldScreen_WhenAnInlineWriteFails_KeepsTheLine() {
+            FailingWriter writer = new FailingWriter();
+            ConsoleMonster.Capabilities.TerminalProfile profile = ConsoleMonster.Capabilities.TerminalProfile.Fixed(40, 10, ConsoleMonster.Capabilities.ColorDepth.None);
+            LiveSessionOptions options = new LiveSessionOptions {
+                Mode = LiveMode.Inline, Output = new ConsoleMonster.Rendering.InlineOutput(writer, profile, false), Profile = profile,
+                HandleCancelKey = false, CaptureConsole = false, WindowSource = () => new[] { 0, 0, 40, 10 }
+            };
+            using System.Threading.ManualResetEventSlim release = new System.Threading.ManualResetEventSlim();
+            using System.Threading.ManualResetEventSlim busy = new System.Threading.ManualResetEventSlim();
+            FakeTarget target = new FakeTarget { Applying = _ => { busy.Set(); release.Wait(TimeSpan.FromSeconds(10)); } };
+            using (LiveSession session = new LiveSession(target, options)) {
+                session.Start();
+                session.Post(new LiveEvent("work", "fence"));
+                Assert.True(busy.Wait(TimeSpan.FromSeconds(5)));
+                Assert.True(session.TryWriteAbove(Line("kept")));
+                Assert.Throws<System.IO.IOException>(() => session.YieldScreen());
+                Assert.True(session.YieldScreen());
+                Assert.True(writer.Failed);
+                Assert.Contains("kept", writer.Text.ToString());
+                session.ReclaimScreen();
+                release.Set();
+                session.Stop();
+            }
+        }
+
         // A stream output blocked in a callback must not block, or deadlock with, a later console write after Stop gave up on it.
         [Fact]
         public async Task ConsoleWrites_DoNotWaitForABlockedStreamAfterStop() {
@@ -143,8 +169,9 @@ namespace ConsoleMonster.Tests.Live {
                 Assert.True(session.TryWriteAbove(Line("1")));
                 await Observed(busy.Task);
                 Assert.True(session.TryWriteAbove(Line("2")));
+                session.Write("3");
                 session.Stop();
-                Task<bool> write = Task.Run(() => session.TryWriteFallback(Line("3")));
+                Task<bool> write = Task.Run(() => session.TryWriteFallback(Line("4")));
                 Assert.Same(write, await Task.WhenAny(write, Task.Delay(TimeSpan.FromSeconds(5))));
                 Assert.True(await write);
             } finally {
@@ -152,7 +179,7 @@ namespace ConsoleMonster.Tests.Live {
                 session.Dispose();
             }
             Assert.True(await Observed(session.OutputStopped));
-            Assert.Equal(new[] { "1", "2", "3" }, output.Lines);
+            Assert.Equal(new[] { "1", "2", "3", "4" }, output.Lines);
         }
 
         // The alternate screen is thrown away when it closes: a flush in between must not print waiting lines there.
@@ -242,6 +269,19 @@ namespace ConsoleMonster.Tests.Live {
                 Assert.Equal(23, session.EventsPosted);
                 Assert.Equal(session.EventsPosted, session.EventsApplied);
             }
+        }
+
+        // Fails once, on the write that has the line.
+        private sealed class FailingWriter : ConsoleMonster.Output.ITerminalWriter {
+            internal readonly ConsoleMonster.Output.StringTerminalWriter Text = new ConsoleMonster.Output.StringTerminalWriter();
+            internal bool Failed;
+            public bool IsConsole => false;
+            public void Write(string text) {
+                if (!Failed && text.Contains("kept")) { Failed = true; throw new System.IO.IOException("busy"); }
+                Text.Write(text);
+            }
+            public void Flush() { }
+            public void Dispose() { }
         }
 
         private static async Task<T> Observed<T>(Task<T> task) {

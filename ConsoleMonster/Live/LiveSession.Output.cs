@@ -82,7 +82,8 @@ namespace ConsoleMonster.Live {
                     // Live writes already wait for scrollback; user rendering can still hold _outputGate even before
                     // a stopping caller times out. Admit without waiting for it. Keeping the exit
                     // check and enqueue under _lifecycle makes this precede the render thread's final cleanup.
-                    QueueAccepted();
+                    // Accepted stream writes keep their place among the queued events, which are all applied before the final flush.
+                    if (SupportsLiveFrames) { QueueAccepted(); }
                     _unroutedLines.Enqueue(write);
                     return true;
                 }
@@ -128,18 +129,22 @@ namespace ConsoleMonster.Live {
             return _captureRoot;
         }
 
-        // keepFailed: a block whose write fails stays first in the queue, for a caller that reports the error and goes on.
+        // keepFailed: a block whose write fails stays first in the queue, for a caller that reports the error and goes on. An
+        // inline output writes the whole batch at its end, so its blocks stay until then.
         private void FlushUnrouted(bool keepFailed = false) {
             Rendering.InlineOutput? inline = _output as Rendering.InlineOutput;
             inline?.BeginWriteBatch();
+            ConsoleWriteBlock[] blocks = _unroutedLines.ToArray();
             try {
-                int count = _unroutedLines.Count;
-                for (int i = 0; i < count && _unroutedLines.TryPeek(out ConsoleWriteBlock? write); i++) {
+                foreach (ConsoleWriteBlock write in blocks) {
                     if (!keepFailed) { _unroutedLines.TryDequeue(out _); }
                     write.Write(_output!);
-                    if (keepFailed) { _unroutedLines.TryDequeue(out _); }
+                    if (keepFailed && inline == null) { _unroutedLines.TryDequeue(out _); }
                 }
             } finally { inline?.EndWriteBatch(); }
+            if (keepFailed && inline != null) {
+                for (int i = 0; i < blocks.Length; i++) { _unroutedLines.TryDequeue(out _); }
+            }
         }
     }
 }
