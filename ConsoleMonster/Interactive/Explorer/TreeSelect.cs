@@ -44,6 +44,9 @@ namespace ConsoleMonster.Interactive {
         /// </summary>
         internal Action<ExplorerNode, Action>? Loader { get; set; }
 
+        // Nodes whose members are still being read; closing one meanwhile keeps it closed.
+        private readonly HashSet<ExplorerNode> _opening = new HashSet<ExplorerNode>();
+
         /// <summary>Whether typed characters filter the tree. Off leaves them to the app's own keys.</summary>
         internal bool TypeToFilter { get; set; } = true;
 
@@ -62,6 +65,7 @@ namespace ConsoleMonster.Interactive {
             string? selected = _visible.Count == 0 ? null : _visible[_cursor].Node.Path;
             _root = root ?? throw new ArgumentNullException(nameof(root));
             _expanded.Clear();
+            _opening.Clear();
             foreach (ExplorerNode node in expanded) { _expanded.Add(node); }
             _history.Clear();
             Refresh();
@@ -73,7 +77,7 @@ namespace ConsoleMonster.Interactive {
         internal string EmptyText { get; set; } = "No matching members";
 
         /// <summary>Opens the selected node, or closes it when it is open.</summary>
-        internal void Toggle() => Change(() => { if (_expanded.Contains(Selected)) { CollapseCore(); } else { ExpandCore(); } });
+        internal void Toggle() => Change(() => { if (_expanded.Contains(Selected) || _opening.Contains(Selected)) { CollapseCore(); } else { ExpandCore(); } });
 
         int? ILinkedSelection.LinkIndex => Read(() => _visible.Count == 0 ? (int?)null : _visible[_cursor].Position);
 
@@ -160,7 +164,10 @@ namespace ConsoleMonster.Interactive {
             ExplorerNode node = Selected;
             if (!node.CanExpand) { return; }
             if (Loader == null) { Open(node); }
-            else { Loader(node, () => Change(() => { if (BelongsToRoot(node)) { Open(node); } })); }
+            else {
+                _opening.Add(node);
+                Loader(node, () => Change(() => { if (_opening.Remove(node) && BelongsToRoot(node)) { Open(node); } }));
+            }
         }
         private void Open(ExplorerNode node) { _expanded.Add(node); Refresh(); }
         // A tree shown while the members were being read replaces the node they belong to.
@@ -170,6 +177,7 @@ namespace ConsoleMonster.Interactive {
         }
         private void CollapseCore() {
             ExplorerNode selected = Selected;
+            if (_opening.Remove(selected)) { return; }
             if (!_expanded.Remove(selected) && selected.Parent != null && selected.Parent != _root) {
                 _expanded.Remove(selected.Parent);
                 Refresh();

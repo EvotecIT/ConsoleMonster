@@ -40,6 +40,13 @@ namespace ConsoleMonster.PowerShell {
             return new DebugTarget(System.IO.Path.GetFileName(path), path, text, null, 1, null);
         }
 
+        /// <summary>The script file's text as it is now, or null for a block and for a file that cannot be read.</summary>
+        internal string? ReadAgain() {
+            if (Block != null) { return null; }
+            try { return Parser.ParseFile(Path, out _, out _).Extent.StartScriptPosition.GetFullScript() ?? string.Empty; }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is RuntimeException) { return null; }
+        }
+
         internal static DebugTarget ForBlock(ScriptBlock block) {
             if (!(block.Ast is ScriptBlockAst body)) { throw new PSArgumentException("Only a script block can be debugged, not a function definition.", "ScriptBlock"); }
             // Inside a nested block, $using: belongs to the command that takes the block, such as ForEach-Object -Parallel.

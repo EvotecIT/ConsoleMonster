@@ -40,6 +40,7 @@ namespace ConsoleMonster.Interactive {
         private int _top = 1;
         private int _offset;
         private int _rows = 1;
+        private int _codeWidth;
         private bool _reveal;
         private Rect _body;
 
@@ -103,7 +104,7 @@ namespace ConsoleMonster.Interactive {
             else if (input.Is(ConsoleKey.Home)) { Move(1); _offset = 0; }
             else if (input.Is(ConsoleKey.End)) { Move(_lines.Length); }
             else if (input.Is(ConsoleKey.LeftArrow)) { _offset = Math.Max(0, _offset - 4); }
-            else if (input.Is(ConsoleKey.RightArrow)) { _offset = Math.Min(Math.Max(0, LongestLine(context) - 8), _offset + 4); }
+            else if (input.Is(ConsoleKey.RightArrow)) { _offset = Math.Min(Math.Max(0, LongestLine(context) - _codeWidth), _offset + 4); }
             else { return false; }
             return true;
         }
@@ -170,6 +171,7 @@ namespace ConsoleMonster.Interactive {
             int code = 2 + digits + 1 + 2;
             bool numbers = region.Width >= code + 8;
             if (!numbers) { code = 4; }
+            _codeWidth = Math.Max(1, region.Width - code);
             for (int row = 0; row < region.Height && _top + row <= _lines.Length; row++) {
                 int line = _top + row;
                 bool current = line == _current;

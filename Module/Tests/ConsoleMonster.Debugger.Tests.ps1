@@ -156,6 +156,25 @@ Walk 1
         Send-TestKey $Screen 'c' 'job 21'
     }
 
+    It 'shows constants the script made and not those PowerShell has' {
+        $path = New-TestScript 'constants.ps1' "Set-Variable Important 42 -Option Constant`nSet-Variable Everywhere 43 -Option AllScope`nWait-Debugger`n'end'"
+        $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path -NoInitialStop } -ArgumentList $path
+        Wait-TestScreen $Screen '$Important   42'
+        $text = Get-TestScreen $Screen
+        $text | Should -Match '\$Everywhere\s+43'
+        $text | Should -Not -Match '\$(HOME|PID|Host|PSVersionTable|ShellId)\b'
+    }
+
+    It 'reads an edited file again before the next run and keeps breakpoints on lines that run' {
+        $path = New-TestScript 'edited.ps1' "'first'`n'second'"
+        $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path -NoInitialStop -Breakpoint 2 } -ArgumentList $path
+        Wait-TestScreen $Screen 'Stopped at line 2: breakpoint'
+        Send-TestKey $Screen 'c' 'Finished'
+        $null = New-TestScript 'edited.ps1' "'first'`n# a comment now`n'third'"
+        Send-TestKey $Screen 'c' 'Stopped at line 3: breakpoint'
+        Get-TestScreen $Screen | Should -Match 'a comment now'
+    }
+
     It 'asks for mandatory parameters by their type: a masked SecureString and a list' {
         $path = New-TestScript 'typed.ps1' @'
 param([Parameter(Mandatory)] [securestring] $Token, [Parameter(Mandatory)] [string[]] $Names)

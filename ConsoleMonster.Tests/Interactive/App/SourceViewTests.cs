@@ -110,6 +110,33 @@ namespace ConsoleMonster.Tests.Interactive.App {
         }
 
         [Fact]
+        public void ANarrowPaneScrollsToTheEndOfItsLines() {
+            var source = new SourceView("Source");
+            using var app = new AppController(source, new AppState(), Context, 60, new ConsoleAppOptions());
+            source.SetSource("abcdefghijklmnop", null);
+            string[] Narrow() { app.Refresh(null); return app.PrepareFrame(10, 6).ToPlainText().Split('\n'); }
+            Narrow();
+            for (int i = 0; i < 8; i++) { app.Handle(InputEvent.Press(ConsoleKey.RightArrow), true); }
+            Assert.Contains(Narrow(), row => row.Contains("klmnop"));
+        }
+
+        [Fact]
+        public void ClosingANodeWhileItsMembersAreReadKeepsItClosed() {
+            var values = new Dictionary<string, object> { ["$a"] = new Dictionary<string, object> { ["Inner"] = 1 } };
+            var tree = new TreeSelect("Variables", new ObjectExplorer(values)) { TypeToFilter = false, Border = BoxStyle.None };
+            using var app = new AppController(tree, new AppState(), Context, 60, new ConsoleAppOptions());
+            Action read = () => { };
+            tree.Loader = (node, open) => read = open;
+            Rows(app);
+            foreach (ConsoleKey key in new[] { ConsoleKey.RightArrow, ConsoleKey.LeftArrow }) { app.Handle(InputEvent.Press(key), true); }
+            read();
+            Assert.DoesNotContain(Rows(app), row => row.Contains("Inner"));
+            app.Handle(InputEvent.Press(ConsoleKey.RightArrow), true);
+            read();
+            Assert.Contains(Rows(app), row => row.Contains("Inner"));
+        }
+
+        [Fact]
         public void FramelessControlsShowFocusAndTheCaretWithoutColour() {
             var plain = Terminal.CreateContext(TerminalProfile.Fixed(40, 8, ColorDepth.None));
             var tree = new TreeSelect("Variables", new ObjectExplorer(new Dictionary<string, object>())) { TypeToFilter = false, Border = BoxStyle.None, EmptyText = "None in this scope", MarksFocus = false };

@@ -110,6 +110,8 @@ namespace ConsoleMonster.PowerShell {
         private Exception? _lastError;
         private Exception? _reportedError;
         private bool _stoppedBefore;
+        // PowerShell's own constants and the variables it copies into every scope, by name: a script can make such variables too.
+        private readonly HashSet<string> _builtIn = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private DebugFrame[] _frames = Array.Empty<DebugFrame>();
         private SessionState? _session;
         private Runspace? _runspace;
@@ -325,6 +327,11 @@ namespace ConsoleMonster.PowerShell {
                         // The debugger's own commands must not load a module while the script is stopped.
                         using (System.Management.Automation.PowerShell shell = Shell(runspace)) { shell.AddCommand("Import-Module").AddArgument("Microsoft.PowerShell.Utility").Invoke(); }
                         using (System.Management.Automation.PowerShell shell = Shell(runspace)) { _session = shell.AddScript("$ExecutionContext.SessionState").Invoke<SessionState>().FirstOrDefault(); }
+                        using (System.Management.Automation.PowerShell shell = Shell(runspace)) {
+                            foreach (PSVariable variable in shell.AddCommand("Microsoft.PowerShell.Utility\\Get-Variable").Invoke<PSVariable>()) {
+                                if ((variable.Options & (ScopedItemOptions.AllScope | ScopedItemOptions.Constant)) != 0) { _builtIn.Add(variable.Name); }
+                            }
+                        }
                         Sync(script => { using (System.Management.Automation.PowerShell shell = Shell(runspace)) { return shell.AddScript(script).Invoke().ToList(); } });
                         runspace.Debugger.DebuggerStop += OnStop;
                         Execute(runspace);
@@ -470,7 +477,7 @@ namespace ConsoleMonster.PowerShell {
 
         private ExplorerNode Variables(Debugger debugger, DebugFrame frame) {
             OrderedDictionary values = new OrderedDictionary(StringComparer.OrdinalIgnoreCase);
-            foreach (PSVariable variable in FrameVariables(debugger, frame).Where(variable => !Automatic.Contains(variable.Name) && (variable.Options & (ScopedItemOptions.AllScope | ScopedItemOptions.Constant)) == 0
+            foreach (PSVariable variable in FrameVariables(debugger, frame).Where(variable => !Automatic.Contains(variable.Name) && !_builtIn.Contains(variable.Name)
                 && (variable.Name != "_" || variable.Value != null))
                 .OrderBy(variable => variable.Name, StringComparer.OrdinalIgnoreCase)) {
                 values["$" + variable.Name] = variable.Value;

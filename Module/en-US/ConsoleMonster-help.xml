@@ -6579,7 +6579,7 @@ Get-ConsoleDemo -Slug 'log-tail' | Select-Object -ExpandProperty Source</dev:cod
       <maml:para>The script runs in a session of its own, in the current folder. It loads modules as usual but does not see variables, functions or aliases defined in your session, and cannot change them. Pass what it needs with Parameters or ArgumentList. Read-Host, Get-Credential and mandatory parameters ask in a dialog.</maml:para>
       <maml:para>Without a terminal&#xD;
 ------------------</maml:para>
-      <maml:para>Redirected output, CI and non-interactive sessions print the source once with its breakpoints marked. The script does not run, and a warning says so.</maml:para>
+      <maml:para>Redirected output, CI and non-interactive sessions print the source once with its breakpoints marked. The script does not run, and a warning says so. Scripted input, such as a test supplies, counts as a terminal, so the script can run there.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="File">

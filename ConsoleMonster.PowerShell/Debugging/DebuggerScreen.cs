@@ -263,15 +263,37 @@ namespace ConsoleMonster.PowerShell {
             _session = NewSession();
             _session.OutputWidth = width;
             _revealed.Clear();
+            ReadAgain();
             _output.Write("── Started again ──", "info");
             _session.Start(_breakpoints, _stopOnError);
             Wait();
         }
 
+        // The lines that run belong to the text they were read from.
+        private bool SetText(string path, string text) {
+            if (_texts.TryGetValue(path, out string? known) && known == text) { return false; }
+            _texts[path] = text;
+            _statements.Remove(path);
+            return true;
+        }
+
+        // A script edited since the last run is shown as it is now, with its breakpoints on lines that still run.
+        private void ReadAgain() {
+            string? text = _target.ReadAgain();
+            if (text == null || !SetText(_target.Path, text)) { return; }
+            SortedSet<int> lines = _statements[_target.Path] = DebugTarget.StatementLines(text);
+            DebugBreakpoint[] moved = _breakpoints.Select(point => PathComparer.Equals(point.Path, _target.Path) && DebugTarget.Snap(lines, point.Line) is int line && line > 0
+                ? new DebugBreakpoint(point.Path, line, point.Condition, point.Enabled) : point).ToArray();
+            _breakpoints.Clear();
+            foreach (DebugBreakpoint point in moved) { if (!_breakpoints.Any(kept => PathComparer.Equals(kept.Path, point.Path) && kept.Line == point.Line)) { _breakpoints.Add(point); } }
+            ShowSource(_target.Path, 0);
+            ShowBreakpoints();
+        }
+
         private void OnPaused(DebugStop stop) {
             _stop = stop;
             _stack.SetItems(stop.Frames.Select(frame => new OutlineItem(frame.Command + ":" + Number(frame.Line))));
-            foreach (DebugFrame frame in stop.Frames) { if (frame.Path != null) { _texts[frame.Path] = frame.Text; } }
+            foreach (DebugFrame frame in stop.Frames) { if (frame.Path != null) { SetText(frame.Path, frame.Text); } }
             if (stop.Reason == DebugStopReason.Error) { _output.Write("Stopped on an error: " + stop.Message, "err"); }
             _source.CurrentRole = stop.Reason == DebugStopReason.Error ? ThemeToken.Fail : ThemeToken.Warn;
             OpenFrame(0);

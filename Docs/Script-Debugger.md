@@ -76,16 +76,18 @@ expressions you type are shown as they are.
 
 The script runs in a runspace and thread of its own, while the screen runs in yours. PowerShell's console host answers
 every debugger stop in your runspace with its own `[DBG]` prompt, which would fight over the terminal with a full-screen
-view. A separate runspace avoids that, keeps Ctrl+C working at any time, and leaves nothing behind in your session.
+view. A separate runspace avoids that, keeps Ctrl+C working at any time, and keeps the script's variables out of your session.
 
 What that means for a script:
 
 - It starts in your current folder, without your variables, functions, aliases, imported modules or profile. Pass what it
-  needs with `-Parameters` or `-ArgumentList`; objects are passed as they are, not copied. `$using:` directly
-  in a script block is refused with an explanation; inside a block for `Invoke-Command` or `ForEach-Object -Parallel` it
-  works as usual.
-- Modules load automatically when a command needs one, and `Import-Module` works as usual. Nothing it imports or sets
-  reaches your session.
+  needs with `-Parameters` or `-ArgumentList`; objects are passed as they are, not copied. `$using:` directly in
+  a script block is refused with an explanation; inside a block for `Invoke-Command` or `ForEach-Object -Parallel` it works
+  as usual.
+- Modules load automatically when a command needs one, and `Import-Module` works as usual. Modules, variables
+  and functions it loads or sets stay out of your session.
+- The process is the same one, so what belongs to the process is shared: environment variables such as `$env:PATH`, and
+  .NET static members. A script that changes them changes them for your session too.
 - `Read-Host`, `Get-Credential`, choices, confirmations and mandatory parameters ask in a dialog.
 - `Write-Progress` shows in the heading. Warnings, verbose messages, errors and output from native programs go to the
   output pane.
@@ -99,13 +101,16 @@ Escape leaves. While the script is still running or stopped it asks first, becau
 the script and the debugger at once. The terminal is restored in every case, also when the script fails.
 
 A script that ended with an uncaught error reports that error after the screen closes. `-PassThru` returns what the last
-run wrote to the pipeline, up to where it ended. A script inside a .NET call that cannot be interrupted, such as a long `Thread.Sleep`, ends
-when that call returns; a warning says so, and `-PassThru` then has what was written so far.
+run wrote to the pipeline, up to where it ended. A script inside a .NET call that cannot be interrupted, such as a long
+`Thread.Sleep`, ends when that call returns; a warning says so, and `-PassThru` then has what was written so far.
+
+F5 or `c` runs an ended script again. A file is read again first, so you can edit it in between.
 
 ## Without an interactive terminal
 
 With redirected output, in CI or in a non-interactive session, the command prints the source once with its breakpoints
-marked and warns that the script was not run. It never runs a script nobody can control.
+marked and warns that the script was not run. Scripted input
+counts as a terminal, so a test's own input source or `CONSOLEMONSTER_INPUT` can run the script in CI too.
 
 ## Testing
 

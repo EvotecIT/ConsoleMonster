@@ -18,7 +18,7 @@ namespace ConsoleMonster.PowerShell {
     /// <para>The script runs in a session of its own, in the current folder. It loads modules as usual but does not see variables, functions or aliases defined in your session, and cannot change them. Pass what it needs with Parameters or ArgumentList. Read-Host, Get-Credential and mandatory parameters ask in a dialog.</para>
     /// <para>Without a terminal
     /// ------------------</para>
-    /// <para>Redirected output, CI and non-interactive sessions print the source once with its breakpoints marked. The script does not run, and a warning says so.</para>
+    /// <para>Redirected output, CI and non-interactive sessions print the source once with its breakpoints marked. The script does not run, and a warning says so. Scripted input, such as a test supplies, counts as a terminal, so the script can run there.</para>
     /// </remarks>
     /// <example>
     /// <para>Debug a script with parameters</para>

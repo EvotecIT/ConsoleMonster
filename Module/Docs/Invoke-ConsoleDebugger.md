@@ -35,7 +35,7 @@ The script runs in a session of its own, in the current folder. It loads modules
 Without a terminal
 ------------------
 
-Redirected output, CI and non-interactive sessions print the source once with its breakpoints marked. The script does not run, and a warning says so.
+Redirected output, CI and non-interactive sessions print the source once with its breakpoints marked. The script does not run, and a warning says so. Scripted input, such as a test supplies, counts as a terminal, so the script can run there.
 
 ## EXAMPLES
 
