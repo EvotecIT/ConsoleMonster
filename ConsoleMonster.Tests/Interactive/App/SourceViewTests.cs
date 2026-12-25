@@ -100,6 +100,30 @@ namespace ConsoleMonster.Tests.Interactive.App {
         }
 
         [Fact]
+        public void ScrollingRightReachesTheEndOfALineIndentedWithTabs() {
+            var source = new SourceView("Source");
+            using var app = new AppController(source, new AppState(), Context, 60, new ConsoleAppOptions());
+            source.SetSource(new string('\t', 12) + "12345678", null);
+            Assert.DoesNotContain(Rows(app), row => row.Contains("12345678"));
+            for (int i = 0; i < 20; i++) { app.Handle(InputEvent.Press(ConsoleKey.RightArrow), true); }
+            Assert.Contains(Rows(app), row => row.Contains("12345678"));
+        }
+
+        [Fact]
+        public void FramelessControlsShowFocusAndTheCaretWithoutColour() {
+            var plain = Terminal.CreateContext(TerminalProfile.Fixed(40, 8, ColorDepth.None));
+            var tree = new TreeSelect("Variables", new ObjectExplorer(new Dictionary<string, object>())) { TypeToFilter = false, Border = BoxStyle.None, EmptyText = "None in this scope", MarksFocus = false };
+            using (var app = new AppController(tree, new AppState(), plain, 60, new ConsoleAppOptions())) {
+                Assert.Contains(Rows(app), row => row.Contains("> None in this scope"));
+            }
+            var input = new TextInput("Expression") { Border = BoxStyle.None };
+            using (var app = new AppController(input, new AppState(), plain, 60, new ConsoleAppOptions())) {
+                foreach (InputEvent key in new[] { InputEvent.Paste("abc"), InputEvent.Press(ConsoleKey.LeftArrow) }) { app.Handle(key, true); }
+                Assert.Contains(Rows(app), row => row.Contains("ab|c"));
+            }
+        }
+
+        [Fact]
         public void EnterAnswersAQuestionFromItsLastField() {
             var dialogs = new AppDialogs();
             using var app = new AppController(new TextInput("Main"), new AppState(), Context, 60, new ConsoleAppOptions { Dialogs = dialogs });

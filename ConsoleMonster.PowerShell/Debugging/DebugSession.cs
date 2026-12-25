@@ -47,7 +47,8 @@ namespace ConsoleMonster.PowerShell {
 
     /// <summary>The variables of one stack frame, already read, with the nodes to show open.</summary>
     internal sealed class DebugVariables {
-        internal DebugVariables(ExplorerNode root, IReadOnlyList<ExplorerNode> expanded) { Root = root; Expanded = expanded; }
+        internal DebugVariables(DebugFrame frame, ExplorerNode root, IReadOnlyList<ExplorerNode> expanded) { Frame = frame; Root = root; Expanded = expanded; }
+        internal DebugFrame Frame { get; }
         internal ExplorerNode Root { get; }
         internal IReadOnlyList<ExplorerNode> Expanded { get; }
     }
@@ -57,7 +58,7 @@ namespace ConsoleMonster.PowerShell {
         [Parameter(ValueFromPipeline = true)] public PSObject? InputObject { get; set; }
         [Parameter] public List<PSObject>? Into { get; set; }
         protected override void ProcessRecord() {
-            if (InputObject != null) { Into?.Add(InputObject); }
+            if (InputObject != null && Into != null) { lock (Into) { Into.Add(InputObject); } }
             WriteObject(InputObject);
         }
     }
@@ -96,6 +97,7 @@ namespace ConsoleMonster.PowerShell {
         private readonly Dictionary<string, PSObject> _applied = new Dictionary<string, PSObject>(StringComparer.Ordinal);
         private readonly AutoResetEvent _settled = new AutoResetEvent(false);
         private readonly object _gate = new object();
+        private readonly List<PSObject> _results = new List<PSObject>();
         private readonly Thread _thread;
         private volatile DebugBreakpoint[] _wanted = Array.Empty<DebugBreakpoint>();
         private volatile bool _stopOnError;
@@ -143,7 +145,8 @@ namespace ConsoleMonster.PowerShell {
         internal int OutputWidth { get; set; } = 100;
         internal ErrorRecord? Failure { get; private set; }
         internal int? ExitCode => _host.ExitCode;
-        internal IReadOnlyList<PSObject> Results { get; private set; } = Array.Empty<PSObject>();
+        /// <summary>What the script has written so far; a call left behind may still add to it.</summary>
+        internal IReadOnlyList<PSObject> Results { get { lock (_results) { return _results.ToArray(); } } }
 
         internal void Start(IEnumerable<DebugBreakpoint> breakpoints, bool stopOnError) {
             _wanted = breakpoints.ToArray();
@@ -204,7 +207,7 @@ namespace ConsoleMonster.PowerShell {
                 List<ExplorerNode> expanded = new List<ExplorerNode>();
                 ExplorerNode root = Variables(debugger, frame);
                 Warm(root, open, revealed, expanded);
-                Raise(() => VariablesRead?.Invoke(new DebugVariables(root, expanded)), settles: true);
+                Raise(() => VariablesRead?.Invoke(new DebugVariables(frame, root, expanded)), settles: true);
                 return null;
             });
         }
@@ -364,9 +367,8 @@ namespace ConsoleMonster.PowerShell {
                 // A native program directly before Out-Default writes to the console itself, over the screen. A command in
                 // between makes PowerShell read its output instead.
                 // It also keeps what the script returned, up to the point where it ended.
-                List<PSObject> results = new List<PSObject>();
                 shell.AddCommand(new CmdletInfo(CollectorName, typeof(DebugOutputCollector)));
-                if (_options.PassThru) { shell.AddParameter("Into", results); }
+                if (_options.PassThru) { shell.AddParameter("Into", _results); }
                 shell.AddCommand("Microsoft.PowerShell.Core\\Out-Default");
                 shell.Streams.Error.DataAdded += (sender, added) => Write(Describe(((PSDataCollection<ErrorRecord>)sender!)[added.Index]), "err");
                 lock (_gate) {
@@ -378,7 +380,6 @@ namespace ConsoleMonster.PowerShell {
                     shell.Invoke();
                 } finally {
                     lock (_gate) { _shell = null; }
-                    Results = results;
                 }
             }
         }

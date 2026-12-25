@@ -217,7 +217,8 @@ namespace ConsoleMonster.Interactive {
                 int memberRows = Math.Max(0, region.Height - (limited ? 1 : 0));
                 _pageRows = Math.Max(1, memberRows);
                 Refresh(arranging: true);
-                if (_visible.Count == 0) { region.Write(0, 0, TextBlockLine(limited ? "… member limit reached" : _search.Text.Length == 0 ? EmptyText : "No matching members", context, ThemeToken.Muted)); return; }
+                // The rows carry the focus pointer; without one the text does.
+                if (_visible.Count == 0) { region.Write(0, 0, TextBlockLine((MarksFocus ? "" : Focused ? "> " : "  ") + (limited ? "… member limit reached" : _search.Text.Length == 0 ? EmptyText : "No matching members"), context, ThemeToken.Muted)); return; }
                 int keyWidth = 0;
                 foreach ((ExplorerNode node, int depth, int _) in _visible) {
                     keyWidth = Math.Max(keyWidth, 4 + depth * 2 + DisplayWidth.Measure(node.Name));

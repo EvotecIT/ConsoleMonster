@@ -111,6 +111,51 @@ if ($env:OS -eq 'Windows_NT') { cmd /c "echo native $region" } else { /bin/echo 
         Get-TestScreen $Screen | Should -Match 'native west'
     }
 
+    It 'keeps a revealed value to the call it was revealed in' {
+        $path = New-TestScript 'calls.ps1' @'
+function Walk($Depth) {
+    $password = "secret-$Depth"
+    if ($Depth -gt 0) { Walk ($Depth - 1) }
+    Wait-Debugger
+    $Depth
+}
+Walk 1
+'@
+        $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path -NoInitialStop } -ArgumentList $path
+        Wait-TestScreen $Screen '$password  ••'
+        Send-TestKey $Screen 'Tab Down r' '$password  secret-0'
+        Send-TestKey $Screen 'v' 'Stopped at line 5'
+        Get-TestScreen $Screen | Should -Match 'secret-0'
+        Send-TestKey $Screen 'Tab Tab Down Enter' '$password  ••'
+        Get-TestScreen $Screen | Should -Not -Match 'secret-[01]'
+    }
+
+    It 'clears what was true at the stop when an expression runs the script on' {
+        $path = New-TestScript 'runs-on.ps1' "`$marker = 'at the stop'`n`$ready = 1`nwhile (`$true) { }"
+        $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path -Breakpoint 2 -NoInitialStop } -ArgumentList $path
+        Wait-TestScreen $Screen '$marker  at the stop'
+        Send-TestKey $Screen ': "c" Enter' 'None in this scope'
+        Get-TestScreen $Screen | Should -Match 'Running'
+    }
+
+    It 'returns what was written before a call that cannot be interrupted' {
+        $path = New-TestScript 'busy.ps1' "6 * 7`n[Threading.Thread]::Sleep(8000)"
+        $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path -NoInitialStop -PassThru } -ArgumentList $path
+        Wait-TestScreen $Screen '42'
+        Send-TestKey $Screen 'Escape' 'Leave the debugger?'
+        Send-TestKey $Screen 'Enter'
+        Complete-TestScreen $Screen | Should -Be 42
+        "$($Screen.Shell.Streams.Warning.ReadAll())" | Should -Match 'only what it wrote so far'
+    }
+
+    It 'runs a block whose nested block uses $using: and keeps typed source off the disk' {
+        $script:Screen = Start-TestScreen $ModulePath { Invoke-ConsoleDebugger ([scriptblock]::Create("`$n = 20`n`$job = Start-Job { `$using:n + 1 }`n'job ' + (`$job | Receive-Job -Wait)")) -Breakpoint 3 -NoInitialStop }
+        Wait-TestScreen $Screen 'Stopped at line 3: breakpoint'
+        $file = Get-ChildItem ([IO.Path]::GetTempPath()) -Filter 'ConsoleMonster-*.ps1' | Sort-Object LastWriteTime | Select-Object -Last 1
+        $file.Length | Should -Be 0
+        Send-TestKey $Screen 'c' 'job 21'
+    }
+
     It 'asks for mandatory parameters by their type: a masked SecureString and a list' {
         $path = New-TestScript 'typed.ps1' @'
 param([Parameter(Mandatory)] [securestring] $Token, [Parameter(Mandatory)] [string[]] $Names)

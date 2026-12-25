@@ -103,14 +103,16 @@ namespace ConsoleMonster.Interactive {
             else if (input.Is(ConsoleKey.Home)) { Move(1); _offset = 0; }
             else if (input.Is(ConsoleKey.End)) { Move(_lines.Length); }
             else if (input.Is(ConsoleKey.LeftArrow)) { _offset = Math.Max(0, _offset - 4); }
-            else if (input.Is(ConsoleKey.RightArrow)) { _offset = Math.Min(Math.Max(0, LongestLine() - 8), _offset + 4); }
+            else if (input.Is(ConsoleKey.RightArrow)) { _offset = Math.Min(Math.Max(0, LongestLine(context) - 8), _offset + 4); }
             else { return false; }
             return true;
         }
 
-        private int LongestLine() {
+        // As drawn: tabs are wider there than in the text.
+        private int LongestLine(RenderContext context) {
             int longest = 0;
-            for (int i = 0; i < _rows && _top - 1 + i < _lines.Length; i++) { longest = Math.Max(longest, DisplayWidth.Measure(_lines[_top - 1 + i])); }
+            List<StyledLine> styled = Styled(context);
+            for (int i = _top - 1; i < _top - 1 + _rows && i < styled.Count; i++) { longest = Math.Max(longest, styled[i].Width); }
             return longest;
         }
 

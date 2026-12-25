@@ -68,8 +68,8 @@ You can change breakpoints while the script runs. During a step, the change appl
 ## Secrets
 
 Values are masked by the same rules as everyday output: names such as `$password`, `ApiKey` or `$accessToken`, at every
-level of an object. `r` reveals the selected value and keeps it revealed at later stops. Setting
-`$ConsoleMaskSecrets = $false` before you start shows every value. The source, the script's own output and the results of
+level of an object. `r` reveals the selected value and keeps it revealed at later stops in the same call; another call of
+the same function starts masked again. Setting `$ConsoleMaskSecrets = $false` before you start shows every value. The source, the script's own output and the results of
 expressions you type are shown as they are.
 
 ## Where the script runs
@@ -81,8 +81,9 @@ view. A separate runspace avoids that, keeps Ctrl+C working at any time, and lea
 What that means for a script:
 
 - It starts in your current folder, without your variables, functions, aliases, imported modules or profile. Pass what it
-  needs with `-Parameters` or `-ArgumentList`; objects are passed as they are, not copied. `$using:` is refused with an
-  explanation.
+  needs with `-Parameters` or `-ArgumentList`; objects are passed as they are, not copied. `$using:` directly
+  in a script block is refused with an explanation; inside a block for `Invoke-Command` or `ForEach-Object -Parallel` it
+  works as usual.
 - Modules load automatically when a command needs one, and `Import-Module` works as usual. Nothing it imports or sets
   reaches your session.
 - `Read-Host`, `Get-Credential`, choices, confirmations and mandatory parameters ask in a dialog.
@@ -98,8 +99,8 @@ Escape leaves. While the script is still running or stopped it asks first, becau
 the script and the debugger at once. The terminal is restored in every case, also when the script fails.
 
 A script that ended with an uncaught error reports that error after the screen closes. `-PassThru` returns what the last
-run wrote to the pipeline. A script inside a .NET call that cannot be interrupted, such as a long `Thread.Sleep`, ends
-when that call returns; a warning says so.
+run wrote to the pipeline, up to where it ended. A script inside a .NET call that cannot be interrupted, such as a long `Thread.Sleep`, ends
+when that call returns; a warning says so, and `-PassThru` then has what was written so far.
 
 ## Without an interactive terminal
 

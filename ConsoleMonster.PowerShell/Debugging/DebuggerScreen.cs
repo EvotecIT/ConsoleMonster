@@ -39,7 +39,8 @@ namespace ConsoleMonster.PowerShell {
         private readonly List<DebugBreakpoint> _breakpoints;
         private readonly Dictionary<string, string> _texts = new Dictionary<string, string>(PathComparer);
         private readonly Dictionary<string, SortedSet<int>> _statements = new Dictionary<string, SortedSet<int>>(PathComparer);
-        private readonly HashSet<string> _revealed = new HashSet<string>(StringComparer.Ordinal);
+        // By call, so revealing a value in one call of a function does not show the same variable of another.
+        private readonly Dictionary<InvocationInfo, HashSet<string>> _revealed = new Dictionary<InvocationInfo, HashSet<string>>();
         private readonly List<string> _history = new List<string>();
         private readonly Queue<DebugQuestion> _questions = new Queue<DebugQuestion>();
         private readonly List<KeyBinding> _letterKeys = new List<KeyBinding>();
@@ -51,6 +52,7 @@ namespace ConsoleMonster.PowerShell {
         private bool _stopOnError;
         private bool _readingVariables;
         private bool _abandoned;
+        private bool _started;
         // Nodes open at the last stop, kept while nothing is shown.
         private string[]? _open;
 
@@ -65,7 +67,7 @@ namespace ConsoleMonster.PowerShell {
             _source.MarginClicked += line => Later(() => ToggleBreakpoint(line));
             _stack.Opened += (_, item) => Later(() => OpenFrame(_stack.SelectedIndex));
             _points.Opened += (_, item) => Later(() => OpenBreakpoint(_points.SelectedIndex));
-            _variables.Loader = (node, open) => { _session.ReadMembers(node, _revealed, open); WaitFor(() => false, onlyOnce: true); };
+            _variables.Loader = (node, open) => { _session.ReadMembers(node, RevealedHere(), open); WaitFor(() => false, onlyOnce: true); };
             _variables.Bindings.Add(new KeyBinding("open/close", _variables.Toggle, new KeyChord(ConsoleKey.Enter)) { Order = 20 });
             _variables.Bindings.Add(new KeyBinding("reveal", Reveal, new KeyChord('r')) { Available = () => _variables.Selected.IsMasked || _variables.Selected.Revealed, Order = 21 });
             _points.Bindings.Add(new KeyBinding("on/off", () => ChangeSelected(point => new DebugBreakpoint(point.Path, point.Line, point.Condition, !point.Enabled)), new KeyChord(ConsoleKey.Spacebar)) { Order = 20 });
@@ -101,7 +103,6 @@ namespace ConsoleMonster.PowerShell {
             ShowSource(_target.Path, 0);
             _source.SelectedLine = _target.FirstLine;
             ShowBreakpoints();
-            _session.Start(_breakpoints, _stopOnError);
             try { ConsoleApp.Run(Layout(), _state, options, cancellationToken); }
             finally { if (!_session.Close(TimeSpan.FromSeconds(2))) { _abandoned = true; } }
             _session.Pump();
@@ -110,10 +111,17 @@ namespace ConsoleMonster.PowerShell {
         private DebugSession NewSession() {
             DebugSession session = new DebugSession(_target, _options, _host) { Output = (text, level) => _output.Write(text, level) };
             session.Paused += OnPaused;
-            session.Resumed += Changed;
+            // An expression such as c or v ran the script on, so wait for the next stop as the keys do.
+            session.Resumed += () => Later(Wait);
             session.Ended += ClearStop;
             session.Asked += _questions.Enqueue;
-            session.VariablesRead += read => { _variables.SetRoot(read.Root, read.Expanded); _readingVariables = false; Changed(); };
+            session.VariablesRead += read => {
+                // A slow read can end after its stop, or after another frame was opened.
+                if (!ReferenceEquals(read.Frame, _frame)) { return; }
+                _variables.SetRoot(read.Root, read.Expanded);
+                _readingVariables = false;
+                Changed();
+            };
             return session;
         }
 
@@ -198,6 +206,8 @@ namespace ConsoleMonster.PowerShell {
         private void Later(Action action) => _later.Enqueue(action);
 
         private void Tick() {
+            // The script starts once the app has the keyboard and the screen; without them it must not run at all.
+            if (!_started) { _started = true; _session.Start(_breakpoints, _stopOnError); }
             while (_later.Count > 0) { _later.Dequeue()(); }
             if (_session.Pump()) { Changed(); }
             string? progress = _session.Progress;
@@ -281,7 +291,7 @@ namespace ConsoleMonster.PowerShell {
         private void ReadVariables() {
             if (_frame == null || _session.State != DebugState.Paused) { return; }
             _readingVariables = true;
-            _session.ReadVariables(_frame, _open ?? _variables.ExpandedPaths.ToArray(), _revealed);
+            _session.ReadVariables(_frame, _open ?? _variables.ExpandedPaths.ToArray(), RevealedHere());
             _open = null;
         }
 
@@ -385,9 +395,15 @@ namespace ConsoleMonster.PowerShell {
         private void Reveal() {
             ExplorerNode node = _variables.Selected;
             node.Revealed = !node.Revealed;
-            if (node.Revealed) { _revealed.Add(node.Path); } else { _revealed.Remove(node.Path); }
+            if (_frame != null) {
+                if (!_revealed.TryGetValue(_frame.Native.InvocationInfo, out HashSet<string>? paths)) { _revealed[_frame.Native.InvocationInfo] = paths = new HashSet<string>(StringComparer.Ordinal); }
+                if (node.Revealed) { paths.Add(node.Path); } else { paths.Remove(node.Path); }
+            }
             Changed();
         }
+
+        // A copy: the script's thread reads it while more can be revealed here.
+        private string[] RevealedHere() => _frame != null && _revealed.TryGetValue(_frame.Native.InvocationInfo, out HashSet<string>? paths) ? paths.ToArray() : Array.Empty<string>();
 
         private void Evaluate() {
             string text = _expression.Value.Trim();

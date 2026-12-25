@@ -8,7 +8,8 @@ using System.Management.Automation.Language;
 namespace ConsoleMonster.PowerShell {
     /// <summary>
     /// What a debugger runs: a script file, or a script block together with the text it was written in. PowerShell matches line
-    /// breakpoints by file, so a block is parsed again as part of its own file; one typed at the prompt gets a temporary file.
+    /// breakpoints by file, so a block is parsed again as part of its own file; one typed at the prompt gets an empty
+    /// temporary file to set breakpoints on.
     /// </summary>
     internal sealed class DebugTarget : IDisposable {
         private readonly string? _temporary;
@@ -41,7 +42,8 @@ namespace ConsoleMonster.PowerShell {
 
         internal static DebugTarget ForBlock(ScriptBlock block) {
             if (!(block.Ast is ScriptBlockAst body)) { throw new PSArgumentException("Only a script block can be debugged, not a function definition.", "ScriptBlock"); }
-            if (body.Find(ast => ast is UsingExpressionAst, true) is Ast use) {
+            // Inside a nested block, $using: belongs to the command that takes the block, such as ForEach-Object -Parallel.
+            if (body.Find(ast => ast is UsingExpressionAst, false) is Ast use) {
                 throw new PSArgumentException(use.Extent.Text + " is not available while debugging. Pass the value with ArgumentList or Parameters and a param() block.", "ScriptBlock");
             }
             Ast root = body;
@@ -51,9 +53,10 @@ namespace ConsoleMonster.PowerShell {
             string? temporary = null;
             if (string.IsNullOrEmpty(file) || !System.IO.File.Exists(file)) {
                 file = temporary = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ConsoleMonster-" + Guid.NewGuid().ToString("N") + ".ps1");
-                System.IO.File.WriteAllText(temporary, text, new System.Text.UTF8Encoding(true));
             }
             try {
+                // Empty: PowerShell only checks that the file exists, and the source may hold a password others could read there.
+                if (temporary != null) { new FileStream(temporary, FileMode.CreateNew).Dispose(); }
                 ScriptBlockAst parsed = Parser.ParseInput(text, file!, out _, out ParseError[] errors);
                 ThrowIfInvalid(errors, "ScriptBlock");
                 int start = body.Extent.StartOffset;
