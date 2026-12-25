@@ -68,8 +68,9 @@ You can change breakpoints while the script runs. During a step, the change appl
 ## Secrets
 
 Values are masked by the same rules as everyday output: names such as `$password`, `ApiKey` or `$accessToken`, at every
-level of an object. `r` reveals the selected value and keeps it revealed at later stops. `Set-ConsoleSetting` turns the
-rules off for the session. The source, the script's own output and the results of expressions you type are shown as they are.
+level of an object. `r` reveals the selected value and keeps it revealed at later stops. Setting
+`$ConsoleMaskSecrets = $false` before you start shows every value. The source, the script's own output and the results of
+expressions you type are shown as they are.
 
 ## Where the script runs
 

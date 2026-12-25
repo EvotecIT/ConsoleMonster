@@ -52,8 +52,7 @@ namespace ConsoleMonster.PowerShell {
         internal IReadOnlyList<ExplorerNode> Expanded { get; }
     }
 
-    /// <summary>Passes the script's output on, keeping a copy when asked.</summary>
-    [Cmdlet(VerbsCommunications.Receive, "DebuggedOutput")]
+    /// <summary>Passes the script's output on, keeping a copy when asked. Without a Cmdlet attribute no module exports it.</summary>
     internal sealed class DebugOutputCollector : PSCmdlet {
         [Parameter(ValueFromPipeline = true)] public PSObject? InputObject { get; set; }
         [Parameter] public List<PSObject>? Into { get; set; }
@@ -192,6 +191,8 @@ namespace ConsoleMonster.PowerShell {
 
         private void RequestBreak() {
             lock (_gate) {
+                // Before the script starts nobody answers a stop; Execute looks at the request then.
+                if (_shell == null) { return; }
                 try { _runspace?.Debugger.SetDebuggerStepMode(true); }
                 catch (Exception error) when (error is ObjectDisposedException || error is InvalidRunspaceStateException) { }
             }
@@ -371,9 +372,9 @@ namespace ConsoleMonster.PowerShell {
                 lock (_gate) {
                     if (_stopping) { throw new PipelineStoppedException(); }
                     _shell = shell;
+                    if (_options.StopAtStart || _pauseRequested || _syncRequested) { runspace.Debugger.SetDebuggerStepMode(true); }
                 }
                 try {
-                    if (_options.StopAtStart) { runspace.Debugger.SetDebuggerStepMode(true); }
                     shell.Invoke();
                 } finally {
                     lock (_gate) { _shell = null; }
@@ -392,7 +393,7 @@ namespace ConsoleMonster.PowerShell {
             Debugger debugger = (Debugger)sender!;
             // Loading a module evaluates its manifest, which is data: there is nothing to step through.
             if (stop.Breakpoints.Count == 0 && stop.InvocationInfo?.ScriptName?.EndsWith(".psd1", StringComparison.OrdinalIgnoreCase) == true) {
-                stop.ResumeAction = _stoppedBefore ? _action : DebuggerResumeAction.StepInto;
+                stop.ResumeAction = _stoppedBefore && !_pauseRequested && !_syncRequested ? _action : DebuggerResumeAction.StepInto;
                 return;
             }
             Exception? error = _lastError;
