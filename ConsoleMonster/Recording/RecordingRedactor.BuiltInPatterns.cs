@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
 namespace ConsoleMonster.Sessions {
@@ -84,9 +85,21 @@ namespace ConsoleMonster.Sessions {
         private const string PendingQueryPattern = QueryName + @"[^\s&#""'\x00-\x1f]*\z";
         private const string PendingUrlPattern = @"://[^/\s""'\x00-\x1f]*\z";
 
+        // Every match of these rules has one of the characters given here. Their names start in many ways, so the search tries
+        // most positions of a long encoded or repetitive line and could use up its time limit where there is nothing to hide.
+        private static readonly Regex Credential = CredentialRegex(), Assignment = AssignmentRegex(), Option = OptionRegex();
+        private static readonly Regex PendingAssignment = PendingAssignmentRegex(), PendingOption = PendingOptionRegex();
+        private static readonly Dictionary<Regex, char[]> RequiredCharacters = new Dictionary<Regex, char[]> {
+            [Credential] = new[] { '=', ':' }, [Assignment] = new[] { '=' }, [PendingAssignment] = new[] { '=' },
+            [Option] = new[] { '-' }, [PendingOption] = new[] { '-' },
+        };
+
+        private static bool CanMatch(Regex pattern, string text, int startAt) =>
+            !RequiredCharacters.TryGetValue(pattern, out char[]? required) || text.IndexOfAny(required, startAt) >= 0;
+
         // Open-ended key/value rules end at a visible run boundary; otherwise a value written before a full-screen
         // repaint would absorb every later frame. Word-shaped tokens and custom rules still span all controls.
-        private static readonly Regex[] RunPatterns = { BearerRegex(), CredentialRegex(), AssignmentRegex(), OptionRegex(), UrlRegex(), QueryRegex() };
+        private static readonly Regex[] RunPatterns = { BearerRegex(), Credential, Assignment, Option, UrlRegex(), QueryRegex() };
         private static readonly Regex[] BuiltInPatterns = { TokenRegex() };
         // A fixed keyword prefix lets each engine skip safe text. Keep one deadline across all candidate
         // positions for a rule; restarting Match for every candidate would allow quadratic scans to run unbounded.
@@ -105,8 +118,8 @@ namespace ConsoleMonster.Sessions {
             PendingCredentialRegex(),
             PendingConnectionRegex(),
             PendingAuthRegex(),
-            PendingAssignmentRegex(),
-            PendingOptionRegex(),
+            PendingAssignment,
+            PendingOption,
             PendingUrlRegex(),
             PendingQueryRegex(),
         };
