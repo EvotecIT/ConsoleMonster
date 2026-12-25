@@ -278,7 +278,8 @@ namespace ConsoleMonster.Live {
                 while (Volatile.Read(ref _admission) != int.MinValue) { producers.SpinOnce(); }
                 Attempt(RestoreCapture, fatal: true);
                 // A failed event must not abandon later accepted events or their flush waiters during shutdown.
-                while (TryDequeue(out LiveEvent pending)) { Attempt(() => ApplyOne(pending), fatal: true); }
+                while (TryDequeueOutput(out LiveEvent pending)) { Attempt(() => ApplyOne(pending), fatal: true); }
+                _applying = false;
                 Attempt(() => RecordSlotSnapshots(true), fatal: RecordingRequired);
                 // A start that failed before BeginLive never owned the screen: no final frame, no summary.
                 bool drawn = _began && _output != null && _context != null;
@@ -314,10 +315,10 @@ namespace ConsoleMonster.Live {
                 lock (_outputGate) {
                     if (drawn && _output != null && _context != null) {
                         Attempt(() => {
-                            FlushUnrouted();
+                            FlushLate();
                             if (summaryFrame != null) { _output.WriteBlock(summaryFrame); }
                             // A summary widget or an output callback can itself emit a one-shot write during cleanup.
-                            FlushUnrouted();
+                            FlushLate();
                         }, fatal: true);
                     }
                     if (_options.Output == null) { Attempt(() => _output?.Dispose(), fatal: true); }

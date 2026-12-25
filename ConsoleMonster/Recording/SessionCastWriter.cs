@@ -21,6 +21,7 @@ namespace ConsoleMonster.Sessions {
         private const int OutputChunkCharacters = 16384;
         private readonly SessionRecordingOptions _options;
         private readonly RecordingRedactor _redactor;
+        private readonly SecretListState _secretLists = new SecretListState();
         private readonly VtScreen _screen;
         private readonly FileStream _file;
         private readonly FileStream _metadata;
@@ -137,8 +138,11 @@ namespace ConsoleMonster.Sessions {
             _pending.Append(c); _arrivals.Add(arrival); _rowChanges.Add(rowChanged);
             if (lineBoundary) { FlushPending(); }
             else if (_pending.Length >= _nextFlush) {
-                if (!_redactor.RequiresCompleteRecord) {
-                    try { FlushPrefix(); }
+                // Items of a secret list are recognized from the start of their line, so that line stays whole. So does one that
+                // ends in a name so far, whose value may be a list on the next line.
+                if (_secretLists.Depth > 0 && _contextLength == 0 && RecordingRedactor.EndsList(_pending.ToString())) { _secretLists.Depth = 0; }
+                if (!_redactor.RequiresCompleteRecord && !_secretLists.IsActive) {
+                    try { if (!RecordingRedactor.EndsInListName(_pending.ToString())) { FlushPrefix(); } }
                     catch (RegexMatchTimeoutException) { RedactionFallback("pattern timeout", suppress: true); }
                 }
                 if (_pending.Length >= MaximumPendingCharacters) {
@@ -157,7 +161,7 @@ namespace ConsoleMonster.Sessions {
         private void ClearControl() { _control.Clear(); _controlArrivals.Clear(); }
         private void FlushPending() {
             if (_pending.Length > _contextLength && !LimitReached) {
-                RedactedOutput safe = _redactor.ApplyPrefix(_pending.ToString(), _pending.Length, _contextLength, _rowChanges);
+                RedactedOutput safe = _redactor.ApplyPrefix(_pending.ToString(), _pending.Length, _contextLength, _rowChanges, _secretLists);
                 if (safe.TimedOut) { RedactionFallback("pattern timeout", suppress: false); return; }
                 QueueOutput(safe);
             }
@@ -198,6 +202,10 @@ namespace ConsoleMonster.Sessions {
 
         private void RedactionFallback(string reason, bool suppress) {
             Arrival first = _arrivals.Count > _contextLength ? _arrivals[_contextLength] : Now();
+            if (suppress) {
+                _secretLists.Depth = SecretListState.Unknown;
+                _secretLists.AfterName = false;
+            } else { RecordingRedactor.FollowLists(_pending.ToString(), _secretLists); }
             _pending.Clear(); _arrivals.Clear(); _rowChanges.Clear(); _contextLength = 0;
             _redactionFallbacks++; _suppressRecord = suppress; _nextFlush = FlushThreshold;
             _deferred.Add(new BufferedEvent(first, "o", "[REDACTED: " + reason + "]\r\n"));

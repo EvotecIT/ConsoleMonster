@@ -36,29 +36,48 @@ namespace ConsoleMonster.Live {
                     lock (CurrentGate) { capture = _capture; }
                     if (capture != null) {
                         // Unfinished captured lines go to the log, and the log reaches the output, before anything else is
-                        // written. A barrier that does not finish in time leaves its lines queued until the screen returns.
+                        // written.
                         capture.Bypass(true);
                         _screenOwnerCapture = capture;
-                        if (Thread.CurrentThread != _thread) { QueueFlush().Wait(TimeSpan.FromSeconds(2)); }
                     }
-                    lock (_outputGate) {
-                        if (CanOverlay && _output != null) {
-                            if (_output is InlineOutput inline) {
-                                FlushUnrouted();
-                                inline.Park();
-                            } else {
-                                _output.EndLive();
-                            }
-                            _screenOwnerParked = true;
-                        }
-                        _screenYielded = true;
-                    }
+                    // Everything queued before is applied first, in order. What does not finish in time stays queued until the
+                    // screen returns.
+                    if (Thread.CurrentThread != _thread) { QueueFlush().Wait(TimeSpan.FromSeconds(2)); }
+                    lock (_outputGate) { LeaveScreen(); }
                     return true;
                 } catch {
                     Restore();
                     throw;
                 }
             }
+        }
+
+        // Prints the lines that wait for the scrollback and moves the drawing out of the way. Writes accepted meanwhile are
+        // printed too, so a writer's next line, which goes straight to the console, cannot overtake them; on the last
+        // pass they wait, so a writer that never pauses cannot hold the screen. A write behind a log line that is still in the
+        // event queue waits with it.
+        private void LeaveScreen() {
+            for (int pass = 1; CanOverlay && _output != null; pass++) {
+                if (LastReady() is AcceptedWrite ready) { RouteAccepted(ready); }
+                if (_output is InlineOutput inline) {
+                    FlushUnrouted(keepFailed: true);
+                    inline.Park();
+                    _screenOwnerParked = true;
+                } else {
+                    if (!_screenOwnerParked) { _output.EndLive(); }
+                    _screenOwnerParked = true;
+                    FlushUnrouted(keepFailed: true);
+                }
+                lock (_acceptedGate) {
+                    AcceptedWrite? more = LastReady();
+                    if (more != null && pass == 20) {
+                        QueueAccepted(more);
+                        FlushUnrouted(keepFailed: true);
+                    }
+                    if (more == null || pass == 20) { _screenYielded = true; return; }
+                }
+            }
+            _screenYielded = true;
         }
 
         /// <summary>Draws again after <see cref="YieldScreen"/>; the next frame shows the current state below anything written meanwhile.</summary>

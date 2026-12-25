@@ -182,6 +182,24 @@ namespace ConsoleMonster.Data {
             InspectorOptions options,
             Walk walk
         ) {
+            string? outer = walk.SecretName;
+            // An item of a list has no name of its own: the second entry of "passwords" is judged by the list's name.
+            if (name != null) { walk.SecretName = name; }
+            try { return BuildNode(value, name, path, depth, options, walk); }
+            finally { walk.SecretName = outer; }
+        }
+
+        private static object? Shown(object? value, InspectorOptions options, Walk walk) =>
+            options.MaskSecrets && value is string text && Values.SecretValues.ShouldMask(walk.SecretName, text) ? Values.SecretValues.Masked(text) : value;
+
+        private static InspectNode BuildNode(
+            object? value,
+            string? name,
+            string path,
+            int depth,
+            InspectorOptions options,
+            Walk walk
+        ) {
             try {
                 value = Values.ValueShaper.Prepare(UnwrapValue(value, options), walk.Shape);
             }
@@ -197,12 +215,12 @@ namespace ConsoleMonster.Data {
             if (value == null)
                 return new InspectScalar(name, "null", path, null);
             if (IsScalarValue(value))
-                return new InspectScalar(name, FriendlyTypeName(value.GetType()), path, value);
+                return new InspectScalar(name, FriendlyTypeName(value.GetType()), path, Shown(value, options, walk));
             if (depth > Math.Max(0, options.MaxDepth)) {
                 if (options.DepthLimitLabel != null && value != null && !TryGetEnumerable(value, out _)) {
                     string? identityLabel = options.DepthLimitLabel(value, walk.Budget);
                     if (!string.IsNullOrWhiteSpace(identityLabel))
-                        return new InspectScalar(name, "String", path, identityLabel);
+                        return new InspectScalar(name, "String", path, Shown(identityLabel, options, walk));
                 }
                 string limitedType =
                     value == null
@@ -226,7 +244,7 @@ namespace ConsoleMonster.Data {
                 )
                     return new InspectScalar(name, "null", path, null);
                 if (element.ValueKind == JsonValueKind.String)
-                    return new InspectScalar(name, "String", path, element.GetString());
+                    return new InspectScalar(name, "String", path, Shown(element.GetString(), options, walk));
                 if (
                     element.ValueKind == JsonValueKind.True
                     || element.ValueKind == JsonValueKind.False
@@ -539,6 +557,9 @@ namespace ConsoleMonster.Data {
             public Dictionary<object, string> Ancestors { get; } = new Dictionary<object, string>(ReferenceComparer.Instance);
 
             public int Remaining { get; set; }
+
+            // The name that decides whether the current value is a secret.
+            public string? SecretName { get; set; }
         }
 
         private static string MemberPath(string path, string name) =>

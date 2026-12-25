@@ -147,6 +147,29 @@ namespace ConsoleMonster.Tests.Capabilities {
             }
         }
 
+        // Lines written one by one stay in order when a full-screen session gives up the screen: the waiting ones are
+        // printed first, before the writer's next line goes straight to the console.
+        [Fact]
+        public void YieldScreen_FullScreenSession_PrintsWaitingWritesFirst() {
+            var output = new global::ConsoleMonster.Tests.Live.FakeOutput(live: true);
+            using (LiveSession session = new LiveSession(new ProgressBar("Build", "build") { Total = 4 }, global::ConsoleMonster.Tests.Live.LiveSessionTests.Options(output))) {
+                session.Start();
+                Assert.True(session.TryWriteAbove(Line("1")));
+                Assert.True(session.TryWriteAbove(Line("2")));
+                Assert.True(session.TryWriteAbove(Line("3")));
+                Assert.True(session.YieldScreen());
+                Assert.Equal(new[] { "1", "2", "3" }, output.Lines);
+                Assert.Equal(new[] { "end", "line", "line", "line" }, output.Calls.Where(call => call == "end" || call == "line"));
+                Assert.False(session.TryWriteAbove(Line("4")));
+                session.ReclaimScreen();
+                Assert.True(session.TryWriteAbove(Line("5")));
+                session.Stop();
+                Assert.Equal(new[] { "1", "2", "3", "5" }, output.Lines);
+            }
+        }
+
+        private static ConsoleWriteBlock Line(string text) => new ConsoleWriteBlock(new[] { global::ConsoleMonster.Text.StyledLine.From(text) }, true);
+
         [Fact]
         public void YieldScreen_OutputFailsPartWay_LeavesTheSessionDrawing() {
             int calls = 0;

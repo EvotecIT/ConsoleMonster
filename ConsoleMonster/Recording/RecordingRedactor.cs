@@ -81,16 +81,16 @@ namespace ConsoleMonster.Sessions {
         public RedactedOutput ApplyWithOffsets(string text) => ApplyPrefix(text, text.Length);
 
         /// <summary>Redacts the complete lookahead, committing only a prefix that cannot split a replacement.</summary>
-        internal RedactedOutput ApplyPrefix(string text, int sourceLength, int startAt = 0, IReadOnlyList<bool>? rowChanges = null) {
+        internal RedactedOutput ApplyPrefix(string text, int sourceLength, int startAt = 0, IReadOnlyList<bool>? rowChanges = null, SecretListState? lists = null) {
             try {
-                return Redact(text, sourceLength, startAt, rowChanges);
+                return Redact(text, sourceLength, startAt, rowChanges, lists);
             } catch (RegexMatchTimeoutException) {
                 const string masked = "[REDACTED: pattern timeout]";
                 return new RedactedOutput(masked, new List<int>(new int[masked.Length]), text.Length, timedOut: true);
             }
         }
 
-        private RedactedOutput Redact(string text, int sourceLength, int startAt, IReadOnlyList<bool>? rowChanges) {
+        private RedactedOutput Redact(string text, int sourceLength, int startAt, IReadOnlyList<bool>? rowChanges, SecretListState? lists) {
             bool[] masked = new bool[text.Length];
             List<SourceRange> ranges = new List<SourceRange>();
             // Whole matches, also the option name or URL scheme that is not replaced: a commit point inside one would leave
@@ -107,6 +107,7 @@ namespace ConsoleMonster.Sessions {
                     for (int i = secret.Index; i < secret.Index + secret.Length; i++) { masked[i] = true; }
                 }
             }
+            if (lists != null) { MaskOpenList(text, startAt, lists, masked, ranges); }
             List<SourceRange> merged = MergeRanges(ranges);
             int boundary = CommitBoundary(sourceLength, MergeRanges(matches));
             StringBuilder result = new StringBuilder(boundary);

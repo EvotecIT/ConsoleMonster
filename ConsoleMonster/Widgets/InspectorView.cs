@@ -173,12 +173,14 @@ namespace ConsoleMonster.Widgets {
         }
 
         // A nested object's identity, or its field count rather than a generic type name.
-        private static string NoteOf(InspectObject record) => InspectIdentity.Label(record, out string? fieldCount) ?? fieldCount!;
+        private static string NoteOf(InspectObject record) => 
+            Values.Placeholders.Resolve(InspectIdentity.Label(record, out string? fieldCount) ?? fieldCount!, Capabilities.GlyphTier.Full);
 
         private static TableCell CellFor(InspectNode node) {
             switch (node) {
                 case InspectScalar scalar:
-                    return TableCell.FromValue(Clip(scalar.Value));
+                    object? shown = Clip(scalar.Value);
+                    return shown as TableCell ?? TableCell.FromValue(shown);
                 case InspectCycle cycle:
                     return new TableCell("[muted](cycle: " + Markup.Escape(cycle.TargetPath) + ")[/]");
                 case InspectLimit limit:
@@ -194,10 +196,12 @@ namespace ConsoleMonster.Widgets {
             if (value is byte[] bytes) {
                 return bytes.Length.ToString("N0", CultureInfo.InvariantCulture) + " bytes";
             }
-            if (value is string text && text.Length > MaxText) {
-                return text.Substring(0, MaxText) + "… (" + text.Length.ToString("N0", CultureInfo.InvariantCulture) + " chars)";
+            if (!(value is string text)) { return value; }
+            if (text.Length > MaxText) {
+                text = text.Substring(0, MaxText) + "… (" + text.Length.ToString("N0", CultureInfo.InvariantCulture) + " chars)";
             }
-            return value;
+            // A masked secret: its placeholder is drawn for the glyph tier.
+            return Values.Placeholders.In(text) ? Values.Placeholders.Cell(text, "muted") : (object)text;
         }
 
         private static string? SummaryOf(InspectNode node, Localization.WidgetLabels labels) {

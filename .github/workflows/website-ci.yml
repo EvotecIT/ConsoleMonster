@@ -8,6 +8,14 @@ on:
       - "ConsoleMonster/**"
       - "ConsoleMonster.Examples/**"
       - "ConsoleMonster.PowerShell/**"
+      # Add-on packages in the API reference (Website/pipeline.json).
+      - "ConsoleMonster.Commands/**"
+      - "ConsoleMonster.Extensions.Logging/**"
+      - "ConsoleMonster.Extensions.NLog/**"
+      - "ConsoleMonster.Extensions.Serilog/**"
+      - "ConsoleMonster.Graphics/**"
+      - "ConsoleMonster.Hosting/**"
+      - "ConsoleMonster.Markdown/**"
       - "Tests/Api/**"
       - "Module/en-US/**"
       - "Directory.Build.props"
@@ -26,6 +34,14 @@ on:
       - "ConsoleMonster/**"
       - "ConsoleMonster.Examples/**"
       - "ConsoleMonster.PowerShell/**"
+      # Add-on packages in the API reference (Website/pipeline.json).
+      - "ConsoleMonster.Commands/**"
+      - "ConsoleMonster.Extensions.Logging/**"
+      - "ConsoleMonster.Extensions.NLog/**"
+      - "ConsoleMonster.Extensions.Serilog/**"
+      - "ConsoleMonster.Graphics/**"
+      - "ConsoleMonster.Hosting/**"
+      - "ConsoleMonster.Markdown/**"
       - "Tests/Api/**"
       - "Module/en-US/**"
       - "Directory.Build.props"
@@ -71,7 +87,10 @@ jobs:
           import subprocess
 
           library = ('ConsoleMonster/', 'ConsoleMonster.Examples/', 'Directory.Build.props',
-                     'ConsoleMonster.PowerShell/', 'Tests/Api/')
+                     'ConsoleMonster.PowerShell/', 'Tests/Api/',
+                     'ConsoleMonster.Commands/', 'ConsoleMonster.Extensions.Logging/', 'ConsoleMonster.Extensions.NLog/',
+                     'ConsoleMonster.Extensions.Serilog/', 'ConsoleMonster.Graphics/', 'ConsoleMonster.Hosting/',
+                     'ConsoleMonster.Markdown/')
           # Complete PR diff, including both sides of renames, deletions and earlier commits.
           paths = subprocess.check_output([
               'git', 'diff', '--name-only', '--no-renames', '-z',

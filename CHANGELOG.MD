@@ -36,6 +36,8 @@
 - Commander and folder sync work on the exact file you chose. On Windows, deleting, moving, copying, viewing or editing a file named `report.` or `report ` could act on `report` beside it. The Recycle Bin can't take such names, so Commander reports that and leaves the file in place.
 - Moving a folder within a drive fails without moving anything when a file inside it is open, unless the destination folder already exists. Before, the folder could end up split between the old and new location. Retry moves the whole folder once the file is closed.
 - Recordings keep very long lines, such as Base64 data. On a slow or busy computer the search for secrets could run out of time, and `[REDACTED: pattern timeout]` replaced a line with nothing to hide.
+- Lines written while a live session closes, or while another component takes over the screen, stay in order, and flushing a full-screen session no longer loses them. Before, later rows of an asynchronous `Dump` could print above earlier ones.
+- Recordings and shared screens mask a list of secrets, such as `"passwords": ["…", "…"]`, also when indented JSON spreads it over several lines.
 - Copy, preview, `cmon view` and the other readers open files that another program is still writing, such as logs.
 - Permanent deletion removes read-only folders on Windows.
 - Copies keep NTFS alternate data streams, such as the mark on downloaded files. A copy warns about streams it could not keep, and a move leaves the original in place. Folder sync still copies only the file content.
@@ -44,6 +46,7 @@
 - The zsh prompt no longer stops with `unknown function: int` after the first command.
 - Tables, totals and grid sorting keep every digit of large whole numbers and decimals. Before, `9007199254740993` and `9007199254740992` printed the same. JSON numbers keep their digits too.
 - A small number such as `0.004` no longer shows as `0`. Columns with an explicit number of decimals still round to it.
+- The prompt masks secrets in hashtables, such as `@{ password = 'x' }`, also in nested ones. Before, it showed them in clear. `$ConsoleMaskSecrets = $false` shows them.
 - Everyday views and `Show-Console` mask every text value in a list with a secret name, such as `{"passwords": ["a", "b"]}`. Before, only values that looked like tokens were masked.
 - Everyday views mask `SMTP_PASS` and `redis://:password@host`, and show `PasswordLastSet`, `PasswordPolicy` and file digests such as SHA-256.
 - Markup keeps an unclosed number in brackets, so `Failed at items[0]: value [255] rejected` prints in full. `[208]text[/]` is still a colour.

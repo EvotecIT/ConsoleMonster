@@ -652,7 +652,7 @@ namespace ConsoleMonster.PowerShell {
                 }
                 if (depth > 0 && prepared != null && column.Presenter == null && NeedsNesting(prepared, shape)) {
                     view.Heading(Text.Markup.Escape(label), fieldLevel);
-                    view.WidgetAt(fieldLevel + 1, InspectorBody(value!, depth));
+                    view.WidgetAt(fieldLevel + 1, InspectorBody(value!, depth, shape.MaskSecrets ? label : null));
                     continue;
                 }
                 object? cell = column.Presenter != null && PSShaping.IsPresentable(prepared) ? prepared : PSShaping.Cell(value, column, shape, record);
@@ -730,8 +730,11 @@ namespace ConsoleMonster.PowerShell {
 
         // A nested inspector without its own title line (the property name is the heading).
 #pragma warning disable IL2026
-        private static IWidget InspectorBody(object value, int depth) {
-            InspectNode node = ObjectInspector.Inspect(value, InspectorOptions(depth, 25, null, null));
+        // With a name, text that looks like a secret is masked; a list's items are judged by that name.
+        private static IWidget InspectorBody(object value, int depth, string? secretName) {
+            InspectorOptions options = InspectorOptions(depth, 25, null, null);
+            options.MaskSecrets = secretName != null;
+            InspectNode node = ObjectInspector.Inspect(value, options, secretName);
             return new InspectorView(node) { ShowHeader = false };
         }
 #pragma warning restore IL2026

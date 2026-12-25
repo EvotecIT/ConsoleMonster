@@ -123,6 +123,7 @@ namespace ConsoleMonster.Tests.Sessions {
         [InlineData(" tool --password [", "] ", " ")]
         [InlineData(" tool --password $(printf $(printf 'a ", "') b) --verbose\n", "\n")]
         [InlineData(" https://user:", "@host/x ", "@host/x ")]
+        [InlineData(" {\"passwords\": [\"a\", \"", "\"]} ", "} ")]
         [InlineData("\u001b[2J--password ", " ", " ")]
         public void BuiltInSecret_StaysRecognizableWhenTheCommitPointFallsInsideIt(string before, string after, string kept) {
             SessionRecordingOptions options = Options();

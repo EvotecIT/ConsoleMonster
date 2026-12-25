@@ -9,6 +9,7 @@ namespace ConsoleMonster.Live {
         private readonly IReadOnlyList<CellBuffer>? _blocks;
         private readonly IReadOnlyList<StyledLine>? _lines;
         private readonly bool _newLine;
+        private int _written;
 
         internal ConsoleWriteBlock(IEnumerable<CellBuffer> blocks) { _blocks = new List<CellBuffer>(blocks); }
 
@@ -17,15 +18,27 @@ namespace ConsoleMonster.Live {
             _newLine = newLine;
         }
 
-        internal void Write(ITerminalOutput output) {
-            if (_blocks != null) {
-                foreach (CellBuffer block in _blocks) { output.WriteBlock(block); }
-            } else if (_lines != null) {
-                for (int i = 0; i < _lines.Count; i++) {
-                    if (i < _lines.Count - 1 || _newLine) { output.WriteLine(_lines[i]); }
-                    else { output.WriteInline(_lines[i]); }
+        /// <param name="output">The output.</param>
+        /// <param name="record">Whether to remember the parts that were written, so that a write after a failed one continues there.</param>
+        internal void Write(ITerminalOutput output, bool record = false) {
+            int count = _blocks?.Count ?? _lines?.Count ?? 0;
+            VtOutput? terminal = output as VtOutput;
+            for (int i = _written; i < count; i++) {
+                long accepted = terminal?.Accepted ?? 0;
+                try { WritePart(output, i); }
+                catch when (record && terminal != null && terminal.Accepted != accepted) {
+                    // The writer has this part, and only flushing it failed.
+                    _written = i + 1;
+                    throw;
                 }
+                if (record) { _written = i + 1; }
             }
+        }
+
+        private void WritePart(ITerminalOutput output, int index) {
+            if (_blocks != null) { output.WriteBlock(_blocks[index]); }
+            else if (index < _lines!.Count - 1 || _newLine) { output.WriteLine(_lines[index]); }
+            else { output.WriteInline(_lines[index]); }
         }
     }
 }

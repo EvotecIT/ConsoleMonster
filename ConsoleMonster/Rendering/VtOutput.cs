@@ -257,10 +257,14 @@ namespace ConsoleMonster.Rendering {
             _sb.Append(Esc).Append((y + 1).ToString(CultureInfo.InvariantCulture)).Append(';').Append((x + 1).ToString(CultureInfo.InvariantCulture)).Append('H');
         }
 
+        /// <summary>How many blocks and lines the writer took, also when flushing one failed afterwards.</summary>
+        internal long Accepted { get; private set; }
+
         private void Emit() {
             // Final scrollback is emitted after EndLive; cached capability support is not an active native mode.
             using (WindowsOutputModeScope? mode = WindowsOutputModeScope.Activate(_writer)) {
                 _writer.Write(_sb.ToString());
+                Accepted++;
                 _writer.Flush();
                 _sb.Clear();
             }
