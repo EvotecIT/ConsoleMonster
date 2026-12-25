@@ -16,6 +16,10 @@ namespace ConsoleMonster.Widgets {
         private TableLayout ComputeLayout(int maxWidth, RenderContext context, bool deferFit = false) {
             Prepare();
             PresenterContext presenter = Presentation.CreateContext(context);
+            if (_columns.Count == 0) {
+                // Nothing to show, not even a frame.
+                return new TableLayout(TableMode.Grid) { Record = new Rows() };
+            }
             if (AlwaysCards && _rows.Count > 0) {
                 return new TableLayout(TableMode.Cards) { Record = BuildCards(presenter) };
             }

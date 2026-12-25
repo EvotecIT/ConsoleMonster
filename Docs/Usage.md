@@ -450,7 +450,19 @@ Prompts asked from a menu action appear in front of the app.
 | `CONSOLEMONSTER_ACCESSIBLE=1` or `-Mode Accessible` | Numbered questions confirm each answer as text. Apps, menus and grids print one static view; live sessions narrate updates on new lines. |
 | `CONSOLEMONSTER_NOMOUSE=1` | The usual prompts, with the mouse left to the terminal (selection, scrollback). `InteractiveOptions.Mouse = false` does the same in C#. |
 
-Esc and Ctrl+C end a prompt with a `PromptCanceled` error (a typed confirmation answers `$false` instead).
+Esc and Ctrl+C end a prompt with a `PromptCanceled` error, and a prompt that nobody can answer ends with
+`PromptNeedsValue` (a typed confirmation answers `$false` instead). Both stop the script, as `throw` does, so the next line
+never runs without an answer. A cancelled form returns nothing instead, so check its result. To go on after a cancelled
+prompt, catch the error:
+
+```powershell
+try {
+    $name = Read-ConsoleText 'Server name'
+} catch {
+    if ($_.FullyQualifiedErrorId -notlike 'PromptCanceled,*') { throw }
+    $name = 'localhost'
+}
+```
 
 ### Menus
 

@@ -49,7 +49,8 @@ namespace ConsoleMonster.PowerShell {
 
         public List<ErrorRecord> Errors { get; } = new List<ErrorRecord>();
 
-        public Exception? Failure { get; private set; }
+        /// <summary>The errors that ended a script early: one at most for <see cref="Run"/>, one per failed item otherwise.</summary>
+        public List<Exception> Failures { get; } = new List<Exception>();
 
         /// <summary>Runs one script with arguments; returns when it completes, fails or is cancelled.</summary>
         public void Run(string script, object[]? arguments, Func<bool> cancelled) {
@@ -60,7 +61,7 @@ namespace ConsoleMonster.PowerShell {
                 _location.AddScript(shell, script);
                 AddArguments(shell, arguments);
                 Invocation invocation = new Invocation(shell, new PowerShellStreamCapture(shell, _session, releaseDelivered: true));
-                invocation.Async = shell.BeginInvoke();
+                invocation.Async = shell.BeginInvoke<PSObject, PSObject>(null, invocation.Results);
                 Complete(invocation, cancelled);
             }
         }
@@ -90,7 +91,7 @@ namespace ConsoleMonster.PowerShell {
             _location.AddScript(shell, script).AddArgument(item);
             AddArguments(shell, arguments);
             Invocation invocation = new Invocation(shell, new PowerShellStreamCapture(shell, _session, isolateProgress: true, releaseDelivered: true));
-            invocation.Async = shell.BeginInvoke();
+            invocation.Async = shell.BeginInvoke<PSObject, PSObject>(null, invocation.Results);
             _running.Add(invocation);
             CollectFinished(cancelled, false);
         }
@@ -135,12 +136,13 @@ namespace ConsoleMonster.PowerShell {
                         break;
                     }
                 }
-                foreach (PSObject result in invocation.Shell.EndInvoke(invocation.Async)) {
-                    Output.Add(result);
-                }
+                invocation.Shell.EndInvoke(invocation.Async);
+                Output.AddRange(invocation.Results);
             } catch (PipelineStoppedException) {
             } catch (RuntimeException exception) {
-                Failure ??= exception;
+                Failures.Add(exception);
+                // What the script returned before it failed is still a result.
+                Output.AddRange(invocation.Results);
                 _session.Post(new LiveEvent("$log", "write", text: exception.Message, status: "err"));
             } finally {
                 Errors.AddRange(invocation.Shell.Streams.Error);
@@ -169,9 +171,12 @@ namespace ConsoleMonster.PowerShell {
 
             public IAsyncResult? Async { get; set; }
 
+            public PSDataCollection<PSObject> Results { get; } = new PSDataCollection<PSObject>();
+
             public void Dispose() {
                 Capture.Dispose();
                 Shell.Dispose();
+                Results.Dispose();
             }
         }
     }

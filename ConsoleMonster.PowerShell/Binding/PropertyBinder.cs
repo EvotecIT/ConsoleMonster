@@ -426,27 +426,45 @@ namespace ConsoleMonster.PowerShell.Binding {
             );
         }
 
+        /// <summary>Warns about wildcard properties that match nothing on any of the objects: they leave no column behind to notice.</summary>
+        internal static void WarnUnmatched(IReadOnlyList<PSObject> items, object[]? property, Values.ShapeOptions shape, PSCmdlet? cmdlet) {
+            if (cmdlet == null || property == null || items.Count == 0) { return; }
+            foreach (string pattern in property.OfType<string>()) {
+                if (WildcardPattern.ContainsWildcardCharacters(pattern) && !MatchNames(items, pattern, shape).Any()) {
+                    cmdlet.WriteWarning("No property matches '" + pattern + "'.");
+                }
+            }
+        }
+
+        // The names a -Property entry stands for, with PowerShell's own wildcards (*, ?, [a-z]). A property whose name is the
+        // entry itself comes first, so names with brackets can be asked for as they are.
         private static IEnumerable<string> MatchNames(IReadOnlyList<PSObject> items, string pattern, Values.ShapeOptions shape) {
             List<string> names = new List<string>();
+            WildcardPattern? wildcard = WildcardPattern.ContainsWildcardCharacters(pattern) ? new WildcardPattern(pattern, WildcardOptions.IgnoreCase) : null;
             foreach (PSObject item in items) {
                 object? prepared = Values.ValueShaper.Prepare(item, shape);
                 bool structural = prepared != null && !(prepared is PSObject) && Values.ValueShaper.IsStructural(prepared);
                 List<string> candidates = (structural
                     ? Values.ValueShaper.Fields(prepared!, shape).Select(field => field.Name)
                     : item.Properties.Where(Usable).Select(member => member.Name)).ToList();
-                if (structural && pattern.IndexOfAny(new[] { '*', '?' }) < 0 && candidates.Contains(pattern, StringComparer.Ordinal)) {
-                    if (!names.Contains(pattern, StringComparer.Ordinal)) {
-                        names.Add(pattern);
-                    }
-                    continue;
+                StringComparer comparer = structural ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
+                IEnumerable<string> matched = candidates.Where(name => comparer.Equals(name, pattern)).ToList();
+                if (!matched.Any()) {
+                    matched = candidates.Where(name => string.Equals(name, pattern, StringComparison.OrdinalIgnoreCase) || wildcard != null && Matches(wildcard, name));
                 }
-                foreach (string name in candidates)
-                    if (Wildcard(name, pattern) && !names.Contains(name, structural ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase))
+                foreach (string name in matched)
+                    if (!names.Contains(name, comparer))
                         names.Add(name);
             }
-            if (pattern.IndexOfAny(new[] { '*', '?' }) < 0 && names.Count == 0)
+            if (wildcard == null && names.Count == 0)
                 names.Add(pattern);
             return names;
+        }
+
+        private static bool Matches(WildcardPattern pattern, string name) {
+            // An unfinished set ("[ab") is not a pattern; like a name that does not exist, it matches nothing.
+            try { return pattern.IsMatch(name); }
+            catch (WildcardPatternException) { return false; }
         }
 
         private static bool Usable(PSPropertyInfo member) =>
@@ -492,38 +510,6 @@ namespace ConsoleMonster.PowerShell.Binding {
                     }
             value = null;
             return false;
-        }
-
-        private static bool Wildcard(string text, string pattern) {
-            int t = 0,
-                p = 0,
-                star = -1,
-                mark = -1;
-            while (t < text.Length) {
-                if (
-                    p < pattern.Length
-                    && (
-                        pattern[p] == '?'
-                        || char.ToUpperInvariant(pattern[p]) == char.ToUpperInvariant(text[t])
-                    )
-                ) {
-                    p++;
-                    t++;
-                }
-                else if (p < pattern.Length && pattern[p] == '*') {
-                    star = p++;
-                    mark = t;
-                }
-                else if (star >= 0) {
-                    p = star + 1;
-                    t = ++mark;
-                }
-                else
-                    return false;
-            }
-            while (p < pattern.Length && pattern[p] == '*')
-                p++;
-            return p == pattern.Length;
         }
     }
 }

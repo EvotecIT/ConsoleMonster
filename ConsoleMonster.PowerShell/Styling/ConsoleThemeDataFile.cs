@@ -6,6 +6,7 @@ using System.IO;
 using System.Management.Automation;
 using System.Management.Automation.Runspaces;
 using System.Text;
+using ConsoleMonster.Interactive;
 using ConsoleMonster.Styling;
 
 namespace ConsoleMonster.PowerShell {
@@ -74,6 +75,6 @@ namespace ConsoleMonster.PowerShell {
             }
         }
 
-        private static void Quote(StringBuilder text, string value) => text.Append('\'').Append(value.Replace("'", "''")).Append('\'');
+        private static void Quote(StringBuilder text, string value) => text.Append(CommandLine.QuotePowerShell(value));
     }
 }

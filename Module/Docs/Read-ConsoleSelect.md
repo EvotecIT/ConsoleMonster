@@ -120,7 +120,7 @@ Accept wildcard characters: False
 ```
 
 ### -Default
-The default: one of the choices, or its displayed text.
+The default: one of the choices, or its displayed text. With -Multiple also several, or a script block that picks them ({ $_ -eq 'dev' }). Any other default is an error.
 
 ```yaml
 Type: Object

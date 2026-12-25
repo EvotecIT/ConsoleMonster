@@ -8,6 +8,20 @@ namespace ConsoleMonster.Interop {
         internal static bool IsWindows => RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
         internal static IntPtr StandardOutput => IsWindows ? GetStdHandle(-11) : IntPtr.Zero;
 
+        /// <summary>Opens the process's console by name (CONIN$ or CONOUT$), wherever its standard streams go; zero without a console.</summary>
+        internal static IntPtr OpenConsole(string name) {
+            const uint readWrite = 0xC0000000;
+            const uint shareReadWrite = 3;
+            const uint openExisting = 3;
+            if (!IsWindows) { return IntPtr.Zero; }
+            IntPtr handle = CreateFileW(name, readWrite, shareReadWrite, IntPtr.Zero, openExisting, 0, IntPtr.Zero);
+            return handle == new IntPtr(-1) ? IntPtr.Zero : handle;
+        }
+
+        internal static void Close(IntPtr handle) {
+            if (IsWindows && handle != IntPtr.Zero) { CloseHandle(handle); }
+        }
+
         internal static bool TryGetMode(IntPtr handle, out uint mode) {
             mode = 0;
             return IsWindows && GetConsoleMode(handle, out mode);
@@ -122,6 +136,11 @@ namespace ConsoleMonster.Interop {
 
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern IntPtr GetStdHandle(int standardHandle);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        private static extern IntPtr CreateFileW(string name, uint access, uint share, IntPtr security, uint creation, uint flags, IntPtr template);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CloseHandle(IntPtr handle);
         [DllImport("kernel32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool GetConsoleMode(IntPtr handle, out uint mode);

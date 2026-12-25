@@ -51,8 +51,10 @@ namespace ConsoleMonster.Interactive {
                 return;
             }
             ShowModal(new ConfirmDialog(Labels.Presets, name, () => {
-                if (_store != null && _store.DeletePreset(MenuPresets.Key, name)) {
-                    ShowToast(new Toast(name, StatusKind.Info));
+                try {
+                    if (_store != null && _store.DeletePreset(MenuPresets.Key, name)) { ShowToast(new Toast(name, StatusKind.Info)); }
+                } catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) {
+                    ShowToast(new Toast(ex.Message, StatusKind.Fail));
                 }
             }, Labels, true));
         }

@@ -2,6 +2,9 @@
 
 #### Breaking changes
 - **[Supported runtimes](https://consolemonster.dev/docs/install/)**: ConsoleMonster now targets only runtimes that are still supported, so .NET 8, .NET 9 and PowerShell 7.0 to 7.5 are gone. The packages target net10.0 and net472, plus netstandard2.0 where they had it. The module needs Windows PowerShell 5.1 or PowerShell 7.6 or later, and says so when an older PowerShell 7 imports it. The `cmon` .NET tool and the app template need the .NET 10 SDK; the native `cmon` archives need no .NET. A .NET 8 or 9 app that updates gets the netstandard2.0 build, which has no trimming or AOT annotations and does not read `JsonElement` members; stay on 3.2.2 until the app moves to .NET 10.
+- **Prompts stop the script when there is no answer.** After Esc or Ctrl+C, or in a job where nobody can answer, `$name = Read-ConsoleText 'Database to drop'` used to report an error and let the next line run with an empty value. Prompts now stop the script with exit code 1, as `throw` does, and so does a form that needs an answer nobody can give. `try`/`catch` works as before, with the same `PromptCanceled` and `PromptNeedsValue` error ids. A cancelled form still returns nothing, and closing a grid or menu still continues.
+- `Invoke-ConsoleDashboard` stops the calling script when its script fails, and first returns what the script had produced. Before, the caller went on and the output was lost. Add `-ErrorAction Continue` to go on. With `-Parallel` the other items still finish, and every failed item is reported instead of only the first.
+- `Read-ConsoleSelect` and `New-ConsoleField -Kind Select` report a `-Default` that is not one of the choices, and list the choices. Before, a typo was ignored.
 
 #### What's new
 - **[Script debugger](Docs/Script-Debugger.md)**: `Invoke-ConsoleDebugger ./deploy.ps1` debugs a PowerShell script on a full terminal screen, also over SSH and on Server Core. It shows the source, variables, call stack, breakpoints and output, steps with the keys from Visual Studio Code or with single letters, and runs expressions where the script stopped. Breakpoints can have conditions, it can stop where an error is thrown, and secrets in the variables pane stay masked until you reveal them. The source, the script's output and expression results are not masked.
@@ -21,9 +24,16 @@
 
 #### Improved
 - `Show-Console` expands nested objects and lists as the prompt does. Before, nested JSON showed `x  +1 field` and `2 items` where the prompt showed the fields and a table. It also masks values that look like secrets, such as `password`, by the same rules. Choose a view, such as `-View List`, or set `$ConsoleMaskSecrets = $false` to read them.
+- [`cmon pick`](ConsoleMonster.Cmon/README.md) works where scripts need it: `branch=$(git branch | cmon pick)` shows the list on the terminal and returns only the answer. Before, it failed when its output was captured.
+- Enter accepts in Commander dialogs: it uses the highlighted command or folder and starts a copy, move or new folder. Deleting still starts on Cancel.
+- Lists with thousands of choices respond at once. With 10,000 choices each key took about a tenth of a second.
 - The native `cmon` for Windows x64 is less than half its previous size: 25.4 MB instead of 62.2 MB.
 
 #### Fixed
+- Commands and scripts that ConsoleMonster writes for you quote curly apostrophes, such as `’`. PowerShell treats them as string ends, so a value containing one could run its remaining text as a command.
+- Saving form answers or a preset no longer replaces a file that cannot be read. After a stray comma, the next save deleted every other preset. The save now fails with the file's path and leaves the file alone.
+- `-Property 'Zz*'` warns when no property matches, and `-Property '[PW]*'` selects by PowerShell's own wildcard rules. Both failed with "Index was outside the bounds of the array".
+- `Compare-ConsoleObject -Ignore '*Id'` ignores `ProviderId`. A pattern could miss names that contain its text twice.
 - An app in a window that is too small names the key that closes it. It always said Esc, also where only Ctrl+C worked.
 - The inspector and automatic views show an object without public properties as its text, where they used to leave the member out or print an empty table. In native and trimmed apps this includes nested objects whose properties were trimmed. Automatic views no longer add trim warnings when an app is published.
 - A table of objects with more than 12 properties says which ones it left out: `+8 columns (c13, c14, …)`. `-Property *` selects them all; a narrow window can still hide some and says so. Before, `Show-ConsoleTable`, `New-ConsoleTable` and `Export-ConsoleFrame` dropped them without a word.

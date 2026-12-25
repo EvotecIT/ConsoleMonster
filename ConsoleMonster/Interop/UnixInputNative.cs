@@ -18,8 +18,32 @@ namespace ConsoleMonster.Interop {
         internal static bool Ready(int descriptor) {
             PollDescriptor poll = new PollDescriptor { Descriptor = descriptor, Events = 1 };
             int result = Poll(ref poll, new UIntPtr(1), 0);
+            // macOS cannot poll /dev/tty and answers POLLNVAL; select works there.
+            if (result > 0 && (poll.Returned & 32) != 0 && RuntimeInformation.IsOSPlatform(OSPlatform.OSX)) { return SelectReady(descriptor); }
             // POLLHUP/POLLERR also need a read so closed input becomes an InputClosedException.
             return result > 0 && (poll.Returned & (1 | 8 | 16 | 32)) != 0;
+        }
+
+        /// <summary>Whether <see cref="Ready"/> can watch this descriptor: select, for terminals macOS cannot poll, ends at 1,023.</summary>
+        internal static bool CanWait(int descriptor) {
+            if (descriptor < 1024 || !RuntimeInformation.IsOSPlatform(OSPlatform.OSX)) { return true; }
+            PollDescriptor poll = new PollDescriptor { Descriptor = descriptor, Events = 1 };
+            return Poll(ref poll, new UIntPtr(1), 0) <= 0 || (poll.Returned & 32) == 0;
+        }
+
+        private static bool SelectReady(int descriptor) {
+            // fd_set: 1,024 bits in 32-bit words (see CanWait). A failed call is left for the read to report.
+            int[] set = new int[32];
+            set[descriptor / 32] = 1 << (descriptor % 32);
+            long[] timeout = new long[2];
+            return Select(descriptor + 1, set, IntPtr.Zero, IntPtr.Zero, timeout) != 0;
+        }
+
+        /// <summary>Opens a terminal device for reading its keys and changing its mode.</summary>
+        /// <returns>The descriptor, or a negative number.</returns>
+        internal static int OpenTerminal(string path) {
+            const int readWrite = 2;
+            return Open(path, readWrite);
         }
 
         /// <summary>
@@ -54,6 +78,10 @@ namespace ConsoleMonster.Interop {
         // Darwin arm64 puts variadic arguments on the stack after the fixed register arguments.
         [DllImport("libc", EntryPoint = "ioctl", SetLastError = true)]
         private static extern int IoctlMacArm64(int descriptor, UIntPtr request, IntPtr x2, IntPtr x3, IntPtr x4, IntPtr x5, IntPtr x6, IntPtr x7, ref byte value);
+        [DllImport("libc", EntryPoint = "open", SetLastError = true, CharSet = CharSet.Ansi, BestFitMapping = false, ThrowOnUnmappableChar = true)]
+        private static extern int Open([MarshalAs(UnmanagedType.LPStr)] string path, int flags);
+        [DllImport("libc", EntryPoint = "select", SetLastError = true)]
+        private static extern int Select(int count, [In, Out] int[] read, IntPtr write, IntPtr error, [In, Out] long[] timeout);
         [DllImport("libc", EntryPoint = "dup", SetLastError = true)]
         internal static extern int Duplicate(int descriptor);
         [DllImport("libc", EntryPoint = "close", SetLastError = true)]

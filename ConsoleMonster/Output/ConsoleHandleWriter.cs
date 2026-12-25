@@ -17,13 +17,16 @@ namespace ConsoleMonster.Output {
         /// <summary>Creates a writer for the process stdout console handle.</summary>
         /// <exception cref="PlatformNotSupportedException">The process is not running on Windows.</exception>
         /// <exception cref="IOException">Stdout is not a console handle.</exception>
-        public ConsoleHandleWriter() {
+        public ConsoleHandleWriter() : this(WindowsConsole.StandardOutput) { }
+
+        /// <summary>Creates a writer for a console output handle, which the caller closes.</summary>
+        internal ConsoleHandleWriter(IntPtr handle) {
             if (!WindowsConsole.IsWindows) {
                 throw new PlatformNotSupportedException("WriteConsoleW requires Windows.");
             }
-            _handle = WindowsConsole.StandardOutput;
+            _handle = handle;
             if (!WindowsConsole.TryGetMode(_handle, out uint _)) {
-                throw new IOException("Standard output is not a Windows console handle.");
+                throw new IOException("The output is not a Windows console handle.");
             }
         }
 

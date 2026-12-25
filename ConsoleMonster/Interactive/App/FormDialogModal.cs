@@ -65,6 +65,8 @@ namespace ConsoleMonster.Interactive {
         }
         private void Answer() {
             InputControl field = _focus.Current!;
+            // The row an open find bar led to is the answer; Enter must not go on to the next match.
+            field.CloseFind();
             // A list commits its highlighted choice on Enter.
             if (_frame != null) { field.HandleInput(InputEvent.Press(ConsoleKey.Enter), _frame.Context); }
             if (ReferenceEquals(field, _fields[_fields.Count - 1])) { Accept(); } else { _focus.MoveNext(); }

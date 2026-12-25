@@ -103,14 +103,7 @@ namespace ConsoleMonster.Capabilities {
         /// <returns>A snapshot for deterministic detection.</returns>
         public static TerminalEnvironment Capture() {
             bool windows = WindowsConsole.IsWindows;
-            Dictionary<string, string> variables = new Dictionary<string, string>(windows ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
-            foreach (DictionaryEntry entry in Environment.GetEnvironmentVariables()) {
-                if (entry.Key is string key && entry.Value is string value) {
-                    variables[key] = value;
-                }
-            }
-            // The user's settings file and this process's settings stand in for the variables they correspond to.
-            ConsoleSettings.Overlay(variables);
+            Dictionary<string, string> variables = CaptureVariables(windows);
             bool redirected = true;
             bool inputRedirected = true;
             try {
@@ -126,6 +119,31 @@ namespace ConsoleMonster.Capabilities {
             TerminalSize.TryGet(out int width, out int height);
             return new TerminalEnvironment(WindowsAccessibility.HighContrastEnabled(), variables, redirected, windows, WindowsConsole.BuildNumber(), console, vt, face, raster, width, height, inputRedirected)
                 .WithOutputCodePage(StreamEncoding.CurrentCodePage());
+        }
+
+        /// <summary>The environment of a terminal that is not the process's standard output (see <see cref="ControllingTerminal"/>).</summary>
+        /// <param name="handle">The console output handle on Windows, else zero.</param>
+        /// <param name="width">The window's columns, or zero when unknown.</param>
+        /// <param name="height">The window's rows, or zero when unknown.</param>
+        /// <returns>The environment. Input counts as redirected, so nothing is asked of the terminal through standard input.</returns>
+        internal static TerminalEnvironment CaptureTerminal(IntPtr handle, int width, int height) {
+            bool windows = WindowsConsole.IsWindows;
+            bool console = WindowsConsole.TryGetMode(handle, out uint mode);
+            bool? vt = console ? DetectionOutputMode.Enable(handle, mode) : (bool?)null;
+            WindowsConsole.TryGetFont(handle, out string? face, out bool raster);
+            return new TerminalEnvironment(WindowsAccessibility.HighContrastEnabled(), CaptureVariables(windows), false, windows, WindowsConsole.BuildNumber(), console, vt, face, raster, width, height, true);
+        }
+
+        private static Dictionary<string, string> CaptureVariables(bool windows) {
+            Dictionary<string, string> variables = new Dictionary<string, string>(windows ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+            foreach (DictionaryEntry entry in Environment.GetEnvironmentVariables()) {
+                if (entry.Key is string key && entry.Value is string value) {
+                    variables[key] = value;
+                }
+            }
+            // The user's settings file and this process's settings stand in for the variables they correspond to.
+            ConsoleSettings.Overlay(variables);
+            return variables;
         }
     }
 }

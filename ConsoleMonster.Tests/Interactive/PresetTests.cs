@@ -24,6 +24,29 @@ namespace ConsoleMonster.Tests.Interactive
             }
         }
 
+        [Fact]
+        public void SavingToADamagedFileFailsAndKeepsEveryPresetInIt()
+        {
+            string root = Root();
+            try
+            {
+                ChoiceStore store = new ChoiceStore("demo", root);
+                store.SavePreset("form", "keep", new Dictionary<string, object?> { ["Folder"] = "/reports" });
+                string file = Directory.GetFiles(root, "*.json", SearchOption.AllDirectories).Single();
+                // A stray comma, as a hand edit leaves it.
+                string damaged = File.ReadAllText(file).TrimEnd() + ",";
+                File.WriteAllText(file, damaged);
+                IOException error = Assert.Throws<IOException>(() => store.SavePreset("form", "new", new Dictionary<string, object?>()));
+                Assert.Contains(file, error.Message);
+                Assert.Equal(damaged, File.ReadAllText(file));
+                Assert.Equal(file, Directory.GetFiles(root, "*", SearchOption.AllDirectories).Single());
+            }
+            finally
+            {
+                Clean(root);
+            }
+        }
+
         private static RecordingSurface Run(Menu menu, string keys, string root, int width = 100, int height = 26)
         {
             RecordingSurface surface = new RecordingSurface(width, height, false);

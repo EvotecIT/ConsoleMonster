@@ -74,6 +74,20 @@ namespace ConsoleMonster.Tests.Changes {
             Assert.Equal("dora", changes.Changes.Single(c => c.Kind == ChangeKind.Added).Key);
         }
 
+        [Theory]
+        [InlineData("*Id", true)]
+        [InlineData("P*d*r?d", true)]
+        [InlineData("*Name", false)]
+        public void Compare_IgnorePatternMatchesTheWholeName(string pattern, bool ignored) {
+            DiffOptions options = new DiffOptions();
+            options.Key.Add("Name");
+            options.Ignore.Add(pattern);
+            ChangeSet changes = ObjectDiff.Compare(
+                new object[] { new Dictionary<string, object?> { ["Name"] = "a", ["ProviderId"] = 1 } },
+                new object[] { new Dictionary<string, object?> { ["Name"] = "a", ["ProviderId"] = 2 } }, options);
+            Assert.Equal(ignored ? 0 : 1, changes.Changed);
+        }
+
         [Fact]
         public void Compare_DefaultKeysAndIgnoredProperties_LeaveUnchangedObjectsOut() {
             DiffOptions options = new DiffOptions { IncludeUnchanged = true };

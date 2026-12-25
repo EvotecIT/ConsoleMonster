@@ -455,10 +455,7 @@ namespace ConsoleMonster {
             if (value == null) { root.Remove(key); } else { root[key] = value; }
             string? folder = Path.GetDirectoryName(Path.GetFullPath(path));
             if (!string.IsNullOrEmpty(folder)) { Directory.CreateDirectory(folder); }
-            string temp = path + ".tmp";
-            File.WriteAllText(temp, MiniJson.Write(root) + "\n", new UTF8Encoding(false));
-            // Replace in one step, so a crash never leaves the user without the file.
-            if (File.Exists(path)) { File.Replace(temp, path, null); } else { File.Move(temp, path); }
+            AtomicFile.WriteAllText(path, MiniJson.Write(root) + "\n");
             _loaded = false;
         }
 
