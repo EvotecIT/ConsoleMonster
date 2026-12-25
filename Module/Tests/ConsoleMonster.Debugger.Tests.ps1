@@ -127,7 +127,7 @@ if ($env:OS -eq 'Windows_NT') { cmd /c "echo native $region" } else { /bin/echo 
     It 'gives the terminal back when the command is stopped <Name>' -ForEach @(
         @{ Name = 'while the script runs'; Keys = 'c'; Until = 'Running' }
         @{ Name = 'at a breakpoint'; Keys = ''; Until = 'Stopped at line 1' }
-        @{ Name = 'while it asks a question'; Keys = 'v v'; Until = 'The script asks' }
+        @{ Name = 'while it asks a question'; Keys = 'c'; Until = 'The script asks' }
     ) {
         $script:Screen = Start-TestScreen $ModulePath { Invoke-ConsoleDebugger { $a = 1
             if ($a) { $b = Read-Host 'Which region' }; while ($true) { } } }
