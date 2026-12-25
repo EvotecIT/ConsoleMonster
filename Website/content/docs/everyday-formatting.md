@@ -75,6 +75,8 @@ Get-ConsoleLastOutput | Show-ConsoleGrid
 
 {{< cm-frame id="last-output" fold="A whole session and its code" >}}
 
+The session is typed at a prompt. Formatting that a script turns on applies to the commands you type afterwards, not to what that script itself prints, so run these lines one by one.
+
 They are the original objects, not text. The first 1000 are kept until another command displays something or formatting is turned off; `-LastOutputLimit` changes the limit and `-Exclude LastOutput` keeps nothing. `Enable-ConsoleFormatting -LastOutputKey F9` also binds a free PSReadLine key that opens them in the grid.
 
 ## Summary lines

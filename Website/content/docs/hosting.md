@@ -44,8 +44,8 @@ builder.Services.AddConsoleDashboard(dashboard => dashboard.ShowTelemetry = true
 It reads the `Meter` and `ActivitySource` types that .NET already has, so code instrumented for OpenTelemetry works unchanged and both can run side by side.
 
 - **Counters** show their total and rate, and **gauges** their current value. The trend covers the last 60 samples.
-- **Histograms** show p50, p95 and p99 of the last minute, each within 12.5% of the exact value. In a tall terminal the busiest one is also a bar chart.
-- **Activities** appear as traces. Children are indented under their parent, each bar sits where the activity ran, and a failed one stays in view for 15 seconds with its error.
+- **Histograms** show p50, p95 and p99 of the last minute, each within 12.5% of the exact value for values between a billionth and eight trillion. In a tall terminal the busiest one is also a bar chart.
+- **Activities** appear as traces. Children are indented under their parent, each bar sits where the activity ran, and failed ones show their error. For 15 seconds a failure takes precedence over newer successful runs, as far as the rows allow.
 - **Secrets** in tags, names and errors, such as passwords and connection strings, show as `[REDACTED]`. Detection goes by name and shape, so it can miss one.
 
 Everything except `System.*`, `Microsoft.*` and `Experimental.*` is recorded. Choose other names with patterns; `;` separates several and `!` leaves one out:

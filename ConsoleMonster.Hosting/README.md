@@ -94,7 +94,7 @@ unchanged and both can run side by side.
   the exact value, for values between a billionth and eight trillion. Their trend is the average of each interval. When the terminal is tall enough, the busiest histogram is
   also drawn as a bar chart.
 - Finished activities appear as traces: children are indented below their parent, each bar sits where the activity ran,
-  and failed ones are marked and show their error. A failure stays in view for 15 seconds. An activity that is still
+  and failed ones are marked and show their error. For 15 seconds a failure takes precedence over newer successful runs, as far as the rows allow. An activity that is still
   running appears once something inside it has finished.
 
 Choose what is recorded with name patterns; separate several with `;` and put `!` before one to leave names out:

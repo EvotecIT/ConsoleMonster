@@ -300,6 +300,23 @@ namespace SiteFrames.Pages {
             foreach (Demo demo in Cmon()) { yield return demo; }
         }
 
+        // Stopping a live view clears it and prints its final state. The recording spaces that single write out in time, so the
+        // half-drawn screens in between are left out: the last live frame stays until the final one is complete.
+        private static void DropClosingRepaint(List<TimedFrame> frames) {
+            int last = frames.Count - 1;
+            int full = last < 0 ? 0 : RowsInUse(frames[last].Frame);
+            int start = last;
+            while (start > 0 && RowsInUse(frames[start - 1].Frame) < full) { start--; }
+            // Only a repaint at the end: a run that grows from its start has no complete frame before it.
+            if (start > 0 && start < last) { frames.RemoveRange(start, last - start); }
+        }
+
+        private static int RowsInUse(CellBuffer frame) {
+            int rows = 0;
+            for (int y = 0; y < frame.Height; y++) { if (frame.GetRowText(y).Trim().Length > 0) { rows++; } }
+            return rows;
+        }
+
         private static bool Shows(CellBuffer frame, string text) {
             for (int y = 0; y < frame.Height; y++) {
                 if (frame.GetRowText(y).Contains(text, StringComparison.Ordinal)) {
@@ -549,6 +566,7 @@ namespace SiteFrames.Pages {
                         frames.RemoveRange(last + 1, frames.Count - last - 1);
                     }
                 }
+                if (demo.Interrupt != null) { DropClosingRepaint(frames); }
                 // Cut to what the frames that are played use, after the ones past the closing screen are gone.
                 frames = ReplayFit.Trim(frames);
                 if (frames.Count > 0) {

@@ -79,7 +79,7 @@ namespace SiteFrames.Capture {
             // What each capture was made with, by release; the render reports captures older than the current release.
             if (made.Count > 0) { CaptureVersions.Record(site, made); }
             var filters = new JsonObject();
-            foreach (string name in new[] { "SITEFRAMES_DEMOS", "SITEFRAMES_LIVE", "SITEFRAMES_GALLERY" }) {
+            foreach (string name in new[] { "SITEFRAMES_DEMOS", "SITEFRAMES_LIVE", "SITEFRAMES_GALLERY", "SITEFRAMES_POWERSHELL" }) {
                 string? filter = Environment.GetEnvironmentVariable(name);
                 if (!string.IsNullOrWhiteSpace(filter)) { filters[name] = filter; }
             }
