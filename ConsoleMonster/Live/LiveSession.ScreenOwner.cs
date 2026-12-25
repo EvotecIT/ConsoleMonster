@@ -36,11 +36,13 @@ namespace ConsoleMonster.Live {
                     lock (CurrentGate) { capture = _capture; }
                     if (capture != null) {
                         // Unfinished captured lines go to the log, and the log reaches the output, before anything else is
-                        // written. A barrier that does not finish in time leaves its lines queued until the screen returns.
+                        // written.
                         capture.Bypass(true);
                         _screenOwnerCapture = capture;
-                        if (Thread.CurrentThread != _thread) { QueueFlush().Wait(TimeSpan.FromSeconds(2)); }
                     }
+                    // Everything queued before is applied first, in order. What does not finish in time stays queued until the
+                    // screen returns.
+                    if (Thread.CurrentThread != _thread) { QueueFlush().Wait(TimeSpan.FromSeconds(2)); }
                     lock (_outputGate) { LeaveScreen(); }
                     return true;
                 } catch {
@@ -52,10 +54,11 @@ namespace ConsoleMonster.Live {
 
         // Prints the lines that wait for the scrollback and moves the drawing out of the way. Writes accepted meanwhile are
         // printed too, so a writer's next line, which goes straight to the console, cannot overtake them; on the last
-        // pass they wait, so a writer that never pauses cannot hold the screen.
+        // pass they wait, so a writer that never pauses cannot hold the screen. A write behind a log line that is still in the
+        // event queue waits with it.
         private void LeaveScreen() {
             for (int pass = 1; CanOverlay && _output != null; pass++) {
-                RouteAccepted();
+                if (LastReady() is AcceptedWrite ready) { RouteAccepted(ready); }
                 if (_output is InlineOutput inline) {
                     FlushUnrouted(keepFailed: true);
                     inline.Park();
@@ -66,11 +69,12 @@ namespace ConsoleMonster.Live {
                     FlushUnrouted(keepFailed: true);
                 }
                 lock (_acceptedGate) {
-                    if (pass == 20) {
-                        QueueAccepted();
+                    AcceptedWrite? more = LastReady();
+                    if (more != null && pass == 20) {
+                        QueueAccepted(more);
                         FlushUnrouted(keepFailed: true);
                     }
-                    if (_accepted.Count == 0 || pass == 20) { _screenYielded = true; return; }
+                    if (more == null || pass == 20) { _screenYielded = true; return; }
                 }
             }
             _screenYielded = true;

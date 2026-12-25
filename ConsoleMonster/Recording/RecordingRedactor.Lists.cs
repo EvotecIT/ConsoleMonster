@@ -19,6 +19,14 @@ namespace ConsoleMonster.Sessions {
         internal int Backslashes { get; set; }
 
         internal bool IsActive => Depth > 0 || AfterName;
+
+        internal void Set(SecretListState other) {
+            Depth = other.Depth;
+            AfterName = other.AfterName;
+            Quote = other.Quote;
+            QuoteLevel = other.QuoteLevel;
+            Backslashes = other.Backslashes;
+        }
     }
 
     internal sealed partial class RecordingRedactor {
@@ -115,9 +123,27 @@ namespace ConsoleMonster.Sessions {
 
         /// <summary>Follows lists through text that is left out of the recording. Without an answer in time, items that come next count as a secret list's.</summary>
         internal static void FollowLists(string text, SecretListState lists) {
-            try {
-                MaskOpenList(text, 0, lists, new bool[text.Length], new List<SourceRange>());
-            } catch (RegexMatchTimeoutException) { lists.Depth = System.Math.Max(1, lists.Depth); }
+            SecretListState reached = new SecretListState();
+            try { FollowOpenList(text, 0, lists, reached, new bool[text.Length], new List<SourceRange>(), stopAtIncomplete: true); }
+            catch (RegexMatchTimeoutException) { reached.Depth = System.Math.Max(System.Math.Max(1, lists.Depth), reached.Depth); }
+            lists.Set(reached);
+        }
+
+        /// <summary>Whether a line that began after an open list does not read as one of its items, so that the list has ended.</summary>
+        internal static bool EndsList(string text) {
+            foreach (TerminalInterpretation interpretation in Interpretations) {
+                string plain = VisibleText(text, stopAtIncomplete: true, out _, out _, interpretation);
+                int first = 0;
+                while (first < plain.Length && plain[first] <= ' ') { first++; }
+                if (first == plain.Length || ReadsAsItem(plain, first)) { return false; }
+            }
+            return true;
+        }
+
+        /// <summary>The last visible characters of text, without a terminal control that has not ended.</summary>
+        internal static string VisibleTail(string text, int length) {
+            string plain = VisibleText(text, stopAtIncomplete: true, out _, out _, Interpretations[0]);
+            return plain.Length > length ? plain.Substring(plain.Length - length) : plain;
         }
 
         /// <summary>Follows an open list through one more visible character of a line that is left out of the recording.</summary>
@@ -146,18 +172,23 @@ namespace ConsoleMonster.Sessions {
         }
 
         private static void MaskOpenList(string text, int startAt, SecretListState lists, bool[] masked, List<SourceRange> ranges) {
-            int deepest = 0;
-            lists.Quote = '\0';
+            SecretListState reached = new SecretListState();
+            FollowOpenList(text, startAt, lists, reached, masked, ranges, stopAtIncomplete: false);
+            lists.Set(reached);
+        }
+
+        // Fills in what is reached as it goes, so that a timeout keeps what was found before it.
+        private static void FollowOpenList(string text, int startAt, SecretListState lists, SecretListState reached, bool[] masked, List<SourceRange> ranges, bool stopAtIncomplete) {
             bool afterName = false;
             foreach (TerminalInterpretation interpretation in Interpretations) {
-                string plain = VisibleText(text, stopAtIncomplete: false, out List<int> positions, out _, interpretation);
+                string plain = VisibleText(text, stopAtIncomplete, out List<int> positions, out _, interpretation);
                 SecretListState state = new SecretListState { Depth = lists.Depth, AfterName = lists.AfterName };
                 KeyValuePair<int, int>? items = ListItemRange(plain, state);
-                if (interpretation == Interpretations[0] || state.Depth > deepest) { lists.Backslashes = BackslashesBefore(plain, plain.Length); }
-                if (state.Depth > deepest) {
-                    deepest = state.Depth;
-                    lists.Quote = state.Quote;
-                    lists.QuoteLevel = state.QuoteLevel;
+                if (interpretation == Interpretations[0] || state.Depth > reached.Depth) { reached.Backslashes = BackslashesBefore(plain, plain.Length); }
+                if (state.Depth > reached.Depth) {
+                    reached.Depth = state.Depth;
+                    reached.Quote = state.Quote;
+                    reached.QuoteLevel = state.QuoteLevel;
                 }
                 afterName |= state.AfterName;
                 if (items == null) { continue; }
@@ -165,8 +196,7 @@ namespace ConsoleMonster.Sessions {
                 for (int i = items.Value.Key; i <= last; i++) { masked[positions[i]] = true; }
                 if (positions[last] >= startAt) { ranges.Add(new SourceRange(System.Math.Max(startAt, positions[items.Value.Key]), positions[last] + 1)); }
             }
-            lists.Depth = deepest;
-            lists.AfterName = afterName && deepest == 0;
+            reached.AfterName = afterName && reached.Depth == 0;
         }
     }
 }

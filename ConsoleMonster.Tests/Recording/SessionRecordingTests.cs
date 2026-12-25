@@ -165,6 +165,7 @@ namespace ConsoleMonster.Tests.Sessions {
         [InlineData("\"passwords\": [\n\"", "\\\u001b[0m\"]\",\n\"q1\"\n]\nReady\n", "Ready", "q1")]
         [InlineData("{\"passwords\": [\"a\"], \"password\": \"", "\", \"tokens\": [ {spaces}\n\"q1\"\n]}\nReady\n", "Ready", "q1")]
         [InlineData("\"password\": \"", "\", \"tokens\": [ {spaces}\n\"q1\"\n]}\nReady\n", "Ready", "q1")]
+        [InlineData("\"password\": \"", "\", \"tokens\": [ \u001bP\"{spaces}\u001b\\\"]\",\n\"q1\"\n]}\nReady\n", "Ready", "q1")]
         public void Writer_FollowsListsThroughAnOversizedLine(string before, string after, string shown, string? hidden) {
             SessionRecordingOptions options = Options("list-oversized");
             using (SessionCastWriter writer = new SessionCastWriter(options, "test")) {
@@ -177,6 +178,17 @@ namespace ConsoleMonster.Tests.Sessions {
             Assert.Contains(shown, cast);
             Assert.DoesNotContain(new string('x', 100), cast);
             if (hidden != null) { Assert.DoesNotContain(hidden, cast); }
+        }
+
+        [Fact]
+        public void Writer_ALongLineThatIsNoListItem_IsRecorded() {
+            SessionRecordingOptions options = Options("list-ended");
+            using (SessionCastWriter writer = new SessionCastWriter(options, "test")) {
+                writer.Append("\"passwords\": [\nBuild log " + new string('x', 1048576) + "\nReady\n");
+            }
+            string cast = File.ReadAllText(options.RecordingPath!);
+            Assert.Contains("Build log xxx", cast);
+            Assert.DoesNotContain("REDACTED", cast);
         }
 
         // The rule for a list has no answer for its first line here; the items after it are still a secret list's.

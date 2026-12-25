@@ -115,6 +115,53 @@ namespace ConsoleMonster.Tests.Live {
             }
         }
 
+        // A write behind a log line that the session has not got to yet waits with it.
+        [Fact]
+        public async Task YieldScreen_WhileALogLineWaits_KeepsTheOrder() {
+            FakeOutput output = new FakeOutput();
+            using System.Threading.ManualResetEventSlim release = new System.Threading.ManualResetEventSlim();
+            TaskCompletionSource<bool> busy = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            FakeTarget target = new FakeTarget { Applying = _ => { busy.TrySetResult(true); release.Wait(TimeSpan.FromSeconds(10)); } };
+            using (LiveSession session = new LiveSession(target, LiveSessionTests.Options(output))) {
+                session.Start();
+                session.Post(new LiveEvent("work", "fence"));
+                await Observed(busy.Task);
+                Assert.True(session.TryWriteAbove(Line("1")));
+                session.Write("log");
+                Assert.True(session.TryWriteAbove(Line("2")));
+                Assert.True(session.YieldScreen());
+                Assert.Equal(new[] { "1" }, output.Lines);
+                session.ReclaimScreen();
+                release.Set();
+                session.Stop();
+                Assert.Equal(new[] { "1", "log", "2" }, output.Lines);
+            }
+        }
+
+        [Fact]
+        public async Task ConsoleWrites_AfterStop_StayBehindTheOnesThatWait() {
+            FakeOutput output = new FakeOutput(live: false);
+            using System.Threading.SemaphoreSlim step = new System.Threading.SemaphoreSlim(0);
+            using System.Threading.SemaphoreSlim entered = new System.Threading.SemaphoreSlim(0);
+            FakeTarget target = new FakeTarget { Applying = _ => { entered.Release(); step.Wait(TimeSpan.FromSeconds(10)); } };
+            LiveSessionOptions options = LiveSessionTests.Options(output);
+            options.StopOnCancellation = true;
+            using (LiveSession session = new LiveSession(target, options)) {
+                session.Start();
+                session.Post(new LiveEvent("work", "one"));
+                Assert.True(await entered.WaitAsync(TimeSpan.FromSeconds(10)));
+                session.Post(new LiveEvent("work", "two"));
+                session.Cancel();
+                Assert.True(session.TryWriteFallback(Line("1")));
+                step.Release();
+                Assert.True(await entered.WaitAsync(TimeSpan.FromSeconds(10)));
+                Assert.True(session.TryWriteFallback(Line("2")));
+                step.Release();
+                session.Stop();
+            }
+            Assert.Equal(new[] { "1", "2" }, output.Lines);
+        }
+
         // A line that could not be written while the screen was handed over is still printed later.
         [Fact]
         public void YieldScreen_WhenAWriteFails_KeepsTheLine() {
@@ -134,8 +181,10 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         // The line that failed is printed later; the ones before it are not printed again.
-        [Fact]
-        public void YieldScreen_WhenAWriteFailsPartWay_ContinuesWithTheLineThatFailed() {
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void YieldScreen_WhenAWriteFailsPartWay_ContinuesWithTheLineThatFailed(bool again) {
             FakeOutput output = new FakeOutput();
             List<string> written = new List<string>();
             bool failed = false;
@@ -147,8 +196,10 @@ namespace ConsoleMonster.Tests.Live {
                 session.Start();
                 Assert.True(session.TryWriteAbove(new ConsoleWriteBlock(new[] { StyledLine.From("first"), StyledLine.From("second"), StyledLine.From("third") }, true)));
                 Assert.Throws<System.IO.IOException>(() => session.YieldScreen());
-                Assert.True(session.YieldScreen());
-                session.ReclaimScreen();
+                if (again) {
+                    Assert.True(session.YieldScreen());
+                    session.ReclaimScreen();
+                }
                 session.Stop();
             }
             Assert.Equal(new[] { "first", "second", "third" }, written);

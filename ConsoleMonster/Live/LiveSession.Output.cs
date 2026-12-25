@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Text;
 using ConsoleMonster.Widgets;
@@ -62,6 +63,20 @@ namespace ConsoleMonster.Live {
             }
         }
 
+        // The last accepted write with no unclaimed log line before it in the event queue.
+        private AcceptedWrite? LastReady() {
+            lock (_acceptedGate) {
+                AcceptedWrite? last = null;
+                foreach (LiveEvent queued in _queue) {
+                    if (queued.WidgetId == "$log" && queued.Text != null && !TryGetTarget("$log", out _)) {
+                        return last?.Routed == false ? last : null;
+                    }
+                    if (queued.Payload is AcceptedWrite write) { last = write; }
+                }
+                return _accepted.Count > 0 ? _accepted.Last() : null;
+            }
+        }
+
         // Dispatcher-only routing: stream output is progressive; live output preserves each complete write for scrollback.
         private void RouteConsoleWrite(ConsoleWriteBlock write) {
             if (_output != null && !SupportsLiveFrames) {
@@ -89,7 +104,7 @@ namespace ConsoleMonster.Live {
             }
             lock (_outputGate) {
                 if (_outputFinished || _output == null) { return false; }
-                if (SupportsLiveFrames || _restored || (_began && !_queue.IsEmpty)) {
+                if (SupportsLiveFrames || _restored || !_lateLines.IsEmpty || (_began && !_queue.IsEmpty)) {
                     _lateLines.Enqueue(write);
                 } else {
                     RouteAccepted();
@@ -147,7 +162,7 @@ namespace ConsoleMonster.Live {
             try {
                 foreach (ConsoleWriteBlock write in blocks) {
                     if (!keepFailed) { _unroutedLines.TryDequeue(out _); }
-                    write.Write(_output!, resume: keepFailed && inline == null);
+                    write.Write(_output!, record: keepFailed && inline == null);
                     if (keepFailed && inline == null) { _unroutedLines.TryDequeue(out _); }
                 }
             } finally {

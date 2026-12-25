@@ -19,19 +19,19 @@ namespace ConsoleMonster.Live {
         }
 
         /// <param name="output">The output.</param>
-        /// <param name="resume">Whether a write after a failed one continues with the part that failed.</param>
-        internal void Write(ITerminalOutput output, bool resume = false) {
-            int first = resume ? _written : 0;
+        /// <param name="record">Whether to remember the parts that were written, so that a write after a failed one continues there.</param>
+        internal void Write(ITerminalOutput output, bool record = false) {
+            int first = _written;
             if (_blocks != null) {
                 for (int i = first; i < _blocks.Count; i++) {
                     output.WriteBlock(_blocks[i]);
-                    if (resume) { _written = i + 1; }
+                    if (record) { _written = i + 1; }
                 }
             } else if (_lines != null) {
                 for (int i = first; i < _lines.Count; i++) {
                     if (i < _lines.Count - 1 || _newLine) { output.WriteLine(_lines[i]); }
                     else { output.WriteInline(_lines[i]); }
-                    if (resume) { _written = i + 1; }
+                    if (record) { _written = i + 1; }
                 }
             }
         }

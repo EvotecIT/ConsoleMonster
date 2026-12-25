@@ -144,6 +144,7 @@ namespace ConsoleMonster.Sessions {
             else if (_pending.Length >= _nextFlush) {
                 // Items of a secret list are recognized from the start of their line, so that line stays whole. So does one that
                 // ends in a name so far, whose value may be a list on the next line.
+                if (_secretLists.Depth > 0 && _contextLength == 0 && RecordingRedactor.EndsList(_pending.ToString())) { _secretLists.Set(new SecretListState()); }
                 if (!_redactor.RequiresCompleteRecord && !_secretLists.IsActive) {
                     try { if (!RecordingRedactor.EndsInListName(_pending.ToString())) { FlushPrefix(); } }
                     catch (RegexMatchTimeoutException) { RedactionFallback("pattern timeout", suppress: true); }
@@ -164,7 +165,7 @@ namespace ConsoleMonster.Sessions {
                 if (!_secretLists.IsActive) { _suppressedTail.Clear(); }
             } else if (lineBoundary) {
                 RecordingRedactor.FollowLists(_suppressedTail.ToString(), _secretLists);
-            } else {
+            } else if (visible) {
                 _suppressedTail.Append(c);
                 if (_suppressedTail.Length >= 2 * SuppressedTailCharacters) {
                     // A list can open in the part that is dropped here.
@@ -227,7 +228,7 @@ namespace ConsoleMonster.Sessions {
             string omitted = _pending.ToString();
             RecordingRedactor.FollowLists(omitted, _secretLists);
             _suppressedTail.Clear();
-            if (suppress && !_secretLists.IsActive) { _suppressedTail.Append(omitted, Math.Max(0, omitted.Length - SuppressedTailCharacters), Math.Min(omitted.Length, SuppressedTailCharacters)); }
+            if (suppress && !_secretLists.IsActive) { _suppressedTail.Append(RecordingRedactor.VisibleTail(omitted, SuppressedTailCharacters)); }
             _pending.Clear(); _arrivals.Clear(); _rowChanges.Clear(); _contextLength = 0;
             _redactionFallbacks++; _suppressRecord = suppress; _nextFlush = FlushThreshold;
             _deferred.Add(new BufferedEvent(first, "o", "[REDACTED: " + reason + "]\r\n"));
