@@ -173,7 +173,7 @@ namespace ConsoleMonster.Tests.Rendering {
 
         [Theory]
         [InlineData(3, 0, true, "Compu…  …  Notes")]
-        [InlineData(1, 3, true, "ComputerName  PendingRebootCount  Notes")]
+        [InlineData(1, 0, true, "ComputerName  PendingRebootCount  Notes")]
         [InlineData(3, 0, false, "ComputerName  PendingRebootCount  Notes")]
         public void StableWidths_RuleHeadersThatBorrowFromText_KeepTheirWidthWhenTheTextChanges(int linesBefore, int linesAfter, bool stable, string expected) {
             static string Notes(int lines) => lines == 0 ? "short" : string.Join("\n", Enumerable.Repeat(new string('x', 109), lines));
@@ -188,6 +188,42 @@ namespace ConsoleMonster.Tests.Rendering {
             if (stable) { Assert.Equal(before, after[1]); }
             // A narrower frame still takes the space it needs.
             Assert.All(Render(table, 70).Split('\n'), line => Assert.True(line.Length <= 70, line));
+        }
+
+        [Fact]
+        public void StableWidths_TextThatOutgrowsTheBorrowedWidth_ShowsWholeAndKeepsTheNewWidths() {
+            Table table = new Table { Border = TableBorder.Rule, CardsBelow = 0, RecordViewRows = 0 };
+            table.Column(new TableColumn("ComputerName") { IsKey = true });
+            table.Column("PendingRebootCount").Column("Notes");
+            table.Values("WEB-01", "2", new string('x', 109));
+            Assert.StartsWith("ComputerName  PendingRebootCount  Notes", Render(table, 120));
+            table.Rows[0][2] = TableCell.FromValue(new string('x', 327));
+            string grown = Render(table, 120);
+            Assert.Equal(327, grown.Count(ch => ch == 'x'));
+            // Shorter text again: the columns stay where the longer text put them.
+            table.Rows[0][2] = TableCell.FromValue(new string('x', 109));
+            Assert.Equal(grown.Split('\n')[0].TrimEnd(), Render(table, 120).Split('\n')[0].TrimEnd());
+        }
+
+        [Fact]
+        public void StableWidths_ColumnsReplacedAfterARender_BorrowForTheirOwnHeaders() {
+            Table<ServerNote> table = Table.For(new[] { new ServerNote() });
+            table.Border = TableBorder.Rule;
+            table.CardsBelow = 0;
+            table.RecordViewRows = 0;
+            Assert.DoesNotContain("PendingRebootCount", Render(table, 120));
+            table.Column("MachineLabel", note => note.ComputerName, column => column.IsKey = true)
+                .Column("OutstandingCount", note => note.PendingRebootCount)
+                .Column("Detail", note => note.Notes.Substring(0, 109));
+            string replaced = Render(table, 120);
+            Assert.StartsWith("MachineLabel  OutstandingCount  Detail", replaced);
+            Assert.Equal(109, replaced.Count(ch => ch == 'x'));
+        }
+
+        private sealed class ServerNote {
+            public string ComputerName { get; } = "WEB-01";
+            public string PendingRebootCount { get; } = "2";
+            public string Notes { get; } = new string('x', 327);
         }
 
         [Fact]

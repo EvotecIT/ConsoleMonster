@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Presenters;
@@ -342,7 +343,8 @@ namespace ConsoleMonster.Widgets {
 
         // Headers still cut after the values took the whole width borrow from the widest wrapped text column. It keeps a
         // comfortable line length and gives nothing that would hide text: every value must still show whole. With StableWidths
-        // the first answer for a width and its columns holds, so a value that changes later moves no column either way.
+        // the answer for a width and its columns holds while every value still shows whole, so a changed value moves a column
+        // only when it would be cut.
         private void BorrowForHeaders(int[] widths, int[] minimum, int[] headers, int available, List<int> visible, List<TableLayoutRow> rows, TableLayoutRow? total, PresenterContext presenter) {
             int prose = -1;
             bool cut = false;
@@ -356,19 +358,28 @@ namespace ConsoleMonster.Widgets {
             if (!cut || prose < 0) {
                 return;
             }
+            TableColumn[] columns = new TableColumn[widths.Length];
+            for (int v = 0; v < columns.Length; v++) {
+                columns[v] = _columns[visible[v]];
+            }
             string key = available.ToString(CultureInfo.InvariantCulture) + ":" + string.Join(",", visible);
-            if (StableWidths && _borrowed.TryGetValue(key, out (int Lender, bool[] Given) first)) {
-                prose = first.Lender;
+            if (StableWidths && _borrowed.TryGetValue(key, out (TableColumn[] Columns, int Lender, bool[] Given) first) && columns.SequenceEqual(first.Columns)) {
+                int lender = first.Lender;
+                int[] trial = (int[])widths.Clone();
                 int[] again = new int[headers.Length];
                 for (int v = 0; v < again.Length; v++) {
                     again[v] = first.Given[v] ? headers[v] : 0;
                 }
-                int room = widths[prose] - Math.Max(ProseWidth, Math.Max(minimum[prose], headers[prose]));
-                if (room > 0) {
-                    int left = TrackAllocator.WidenToWanted(widths, again, room);
-                    widths[prose] -= room - left;
+                int room = widths[lender] - Math.Max(ProseWidth, Math.Max(minimum[lender], headers[lender]));
+                int given = room > 0 ? room - TrackAllocator.WidenToWanted(trial, again, room) : 0;
+                if (given == 0) {
+                    return;
                 }
-                return;
+                trial[lender] -= given;
+                if (ShowsWhole(visible[lender], trial[lender], rows, total, presenter)) {
+                    Array.Copy(trial, widths, widths.Length);
+                    return;
+                }
             }
             int[] before = (int[])widths.Clone();
             Borrow(widths, minimum, headers, prose, visible, rows, total, presenter);
@@ -377,7 +388,7 @@ namespace ConsoleMonster.Widgets {
                 for (int v = 0; v < took.Length; v++) {
                     took[v] = widths[v] > before[v];
                 }
-                _borrowed[key] = (prose, took);
+                _borrowed[key] = (columns, prose, took);
             }
         }
 
