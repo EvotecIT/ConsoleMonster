@@ -12,7 +12,7 @@
     "demos/debugger.cast": {
       "platform": "macos",
       "category": "neutral",
-      "sha256": "55309fe2bec5ccf53fcdbe3f0bf0dcdc9615ff8f93c51875e8b6a80adf73fc9d",
+      "sha256": "f243d9d5a1725bc8266964440cbfe3a8f9c575bb6b311d73888a1b6c057f5e19",
       "screen": "dark",
       "width": 120,
       "height": 30

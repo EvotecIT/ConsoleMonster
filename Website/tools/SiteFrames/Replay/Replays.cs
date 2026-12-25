@@ -50,9 +50,14 @@ namespace SiteFrames.Replay {
             }
         }
 
+        // Synchronized frames that change nothing, or that a later frame clears and draws again.
+        private static readonly System.Text.RegularExpressions.Regex UnseenFrame = new System.Text.RegularExpressions.Regex(
+            "\u001b\\[\\?2026h(?:(?:\u001b\\[0m)*\u001b\\[\\?2026l|(?:(?!\u001b\\[\\?2026l).)*\u001b\\[\\?2026l(?=.*\u001b\\[\\?2026h\u001b\\[0m\u001b\\[2J))",
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Singleline);
+
         /// <summary>Saves a pseudo-console capture as asciicast v2 (output events only, times in seconds). With <paramref name="settled"/>
         /// everything drawn between two holds is one event, so no half-drawn screen is ever shown.</summary>
-        public static string ToCast(IReadOnlyList<OutputChunk> chunks, int width, int height, string title, bool settled = false) {
+        public static string ToCast(IReadOnlyList<OutputChunk> chunks, int width, int height, string title, bool settled = false, bool seenFramesOnly = false) {
             StringBuilder sb = new StringBuilder();
             sb.Append("{\"version\":2,\"width\":").Append(width).Append(",\"height\":").Append(height).Append(",\"title\":").Append(JsonSerializer.Serialize(title)).Append(",\"cm_timing\":\"logical-50ms-with-holds\"}\n");
             using var bytes = new MemoryStream();
@@ -64,7 +69,10 @@ namespace SiteFrames.Replay {
             screen.SynchronizedFrameCompleted = () => completed = true;
             void Flush() {
                 if (pending.Length == 0) { return; }
-                sb.Append('[').Append((milliseconds / 1000).ToString("0.000", CultureInfo.InvariantCulture)).Append(",\"o\",").Append(JsonSerializer.Serialize(pending.ToString())).Append("]\n");
+                // How often an app repaints before a pause depends on real time; what the pause shows does not.
+                string text = seenFramesOnly ? UnseenFrame.Replace(pending.ToString(), string.Empty) : pending.ToString();
+                if (text.Length == 0) { pending.Clear(); return; }
+                sb.Append('[').Append((milliseconds / 1000).ToString("0.000", CultureInfo.InvariantCulture)).Append(",\"o\",").Append(JsonSerializer.Serialize(text)).Append("]\n");
                 milliseconds += 50;
                 pending.Clear(); completed = false;
             }
