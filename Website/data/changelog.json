@@ -26,10 +26,29 @@
             {
               "lead": "<strong><a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/Script-Debugger.md\">Script debugger</a></strong>: <code>Invoke-ConsoleDebugger ./deploy.ps1</code> debugs a PowerShell script on a full terminal screen, also over SSH and on Server Core.",
               "more": [
-                "It shows the source, variables, call stack, breakpoints and output, steps with the keys from Visual Studio Code or the letters from PowerShell&#39;s debugger, and runs expressions where the script stopped.",
-                "Breakpoints can have conditions, it can stop where an error is thrown, and secrets stay masked until you reveal them."
+                "It shows the source, variables, call stack, breakpoints and output, steps with the keys from Visual Studio Code or with single letters, and runs expressions where the script stopped.",
+                "Breakpoints can have conditions, it can stop where an error is thrown, and secrets in the variables pane stay masked until you reveal them. The source, the script&#39;s output and expression results are not masked."
               ],
-              "text": "Script debugger: Invoke-ConsoleDebugger ./deploy.ps1 debugs a PowerShell script on a full terminal screen, also over SSH and on Server Core. It shows the source, variables, call stack, breakpoints and output, steps with the keys from Visual Studio Code or the letters from PowerShell's debugger, and runs expressions where the script stopped. Breakpoints can have conditions, it can stop where an error is thrown, and secrets stay masked until you reveal them."
+              "text": "Script debugger: Invoke-ConsoleDebugger ./deploy.ps1 debugs a PowerShell script on a full terminal screen, also over SSH and on Server Core. It shows the source, variables, call stack, breakpoints and output, steps with the keys from Visual Studio Code or with single letters, and runs expressions where the script stopped. Breakpoints can have conditions, it can stop where an error is thrown, and secrets in the variables pane stay masked until you reveal them. The source, the script's output and expression results are not masked."
+            },
+            {
+              "lead": "<a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/Everyday-Formatting.md#reopen-the-last-output\"><code>Get-ConsoleLastOutput</code></a> returns the objects the last command displayed, so you can sort, filter or browse them without running it again: <code>Get-ConsoleLastOutput | Show-ConsoleGrid</code>.",
+              "more": [
+                "<code>Enable-ConsoleFormatting</code> keeps the first 1000 objects until the next command displays something. <code>-LastOutputLimit</code> changes the limit and <code>-Exclude LastOutput</code> keeps nothing."
+              ],
+              "text": "Get-ConsoleLastOutput returns the objects the last command displayed, so you can sort, filter or browse them without running it again: Get-ConsoleLastOutput | Show-ConsoleGrid. Enable-ConsoleFormatting keeps the first 1000 objects until the next command displays something. -LastOutputLimit changes the limit and -Exclude LastOutput keeps nothing."
+            },
+            {
+              "lead": "<code>Enable-ConsoleFormatting -LastOutputKey F9</code> binds a free PSReadLine key that opens the last output in the grid and returns to the line you were typing.",
+              "more": [
+                "A key that is already in use is left alone."
+              ],
+              "text": "Enable-ConsoleFormatting -LastOutputKey F9 binds a free PSReadLine key that opens the last output in the grid and returns to the line you were typing. A key that is already in use is left alone."
+            },
+            {
+              "lead": "XML elements and documents typed at the prompt show their attributes, child elements and text instead of PowerShell&#39;s table of nodes.",
+              "more": [],
+              "text": "XML elements and documents typed at the prompt show their attributes, child elements and text instead of PowerShell's table of nodes."
             },
             {
               "lead": "<strong><a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/CSharp-Quick-Start.md#show-any-value-with-dump\">Dump</a></strong>: <code>value.Dump(&quot;Title&quot;)</code> shows any C# value as a table, inspector, error view or plain text and returns the same value, so it fits inside a LINQ chain.",
@@ -49,6 +68,13 @@
               "lead": "<strong><a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/CSharp-Quick-Start.md#hot-reload\">Hot reload</a></strong>: under <code>dotnet watch</code>, live sessions, full-screen apps and prompts redraw after a code edit and keep their state.",
               "more": [],
               "text": "Hot reload: under dotnet watch, live sessions, full-screen apps and prompts redraw after a code edit and keep their state."
+            },
+            {
+              "lead": "<strong><a href=\"/docs/hosting/\">Metrics and traces in the hosting dashboard</a></strong>: <code>AddConsoleDashboard(dashboard =&gt; dashboard.ShowTelemetry = true)</code> shows a .NET host&#39;s own <code>Meter</code> and <code>ActivitySource</code> data live, with no exporter or collector.",
+              "more": [
+                "Counters and gauges have trends, histograms show p50, p95 and p99, and recent activities are drawn as a waterfall with errors marked. Filter by meter, instrument and activity source. <code>Telemetry.PlainSummary</code> writes a plain summary at the end when there is no interactive terminal."
+              ],
+              "text": "Metrics and traces in the hosting dashboard: AddConsoleDashboard(dashboard => dashboard.ShowTelemetry = true) shows a .NET host's own Meter and ActivitySource data live, with no exporter or collector. Counters and gauges have trends, histograms show p50, p95 and p99, and recent activities are drawn as a waterfall with errors marked. Filter by meter, instrument and activity source. Telemetry.PlainSummary writes a plain summary at the end when there is no interactive terminal."
             }
           ]
         },
@@ -82,6 +108,13 @@
         {
           "title": "Improved",
           "items": [
+            {
+              "lead": "<code>Show-Console</code> expands nested objects and lists as the prompt does.",
+              "more": [
+                "Before, nested JSON showed <code>x  +1 field</code> and <code>2 items</code> where the prompt showed the fields and a table. It also masks values that look like secrets, such as <code>password</code>, by the same rules. Choose a view, such as <code>-View List</code>, or set <code>$ConsoleMaskSecrets = $false</code> to read them."
+              ],
+              "text": "Show-Console expands nested objects and lists as the prompt does. Before, nested JSON showed x  +1 field and 2 items where the prompt showed the fields and a table. It also masks values that look like secrets, such as password, by the same rules. Choose a view, such as -View List, or set $ConsoleMaskSecrets = $false to read them."
+            },
             {
               "lead": "The native <code>cmon</code> for Windows x64 is less than half its previous size: 25.4 MB instead of 62.2 MB.",
               "more": [],
@@ -217,6 +250,13 @@
                 "Columns with an explicit number of decimals still round to it."
               ],
               "text": "A small number such as 0.004 no longer shows as 0. Columns with an explicit number of decimals still round to it."
+            },
+            {
+              "lead": "Everyday views and <code>Show-Console</code> mask every text value in a list with a secret name, such as <code>{&quot;passwords&quot;: [&quot;a&quot;, &quot;b&quot;]}</code>.",
+              "more": [
+                "Before, only values that looked like tokens were masked."
+              ],
+              "text": "Everyday views and Show-Console mask every text value in a list with a secret name, such as {\"passwords\": [\"a\", \"b\"]}. Before, only values that looked like tokens were masked."
             },
             {
               "lead": "Everyday views mask <code>SMTP_PASS</code> and <code>redis://:password@host</code>, and show <code>PasswordLastSet</code>, <code>PasswordPolicy</code> and file digests such as SHA-256.",

@@ -19,7 +19,7 @@ Enable-ConsoleFormatting
 Disable-ConsoleFormatting
 "OFF=$((Get-ConsoleFormatting).Features.Count)"
 '@
-        $result | Should -Match 'ON=Output,FormatCommands,Errors,Streams,ReadLine'
+        $result | Should -Match 'ON=Output,FormatCommands,Errors,Streams,ReadLine,LastOutput'
         $result | Should -Match 'LAYOUT=Standard'
         $result | Should -Match 'OFF=0'
     }
@@ -38,8 +38,8 @@ Enable-ConsoleFormatting -Include Help -Exclude Help
 "EXCLUDED=$((Get-ConsoleFormatting).Features -contains 'Help')"
 Disable-ConsoleFormatting
 '@
-        $result | Should -Match 'FIRST=Output,FormatCommands,Errors,Streams,ReadLine,Help'
-        $result | Should -Match 'ON=Output,Errors,Streams,ReadLine,Help'
+        $result | Should -Match 'FIRST=Output,FormatCommands,Errors,Streams,ReadLine,LastOutput,Help'
+        $result | Should -Match 'ON=Output,Errors,Streams,ReadLine,LastOutput,Help'
         $result | Should -Match 'HOW=Enable-ConsoleFormatting -Include Help'
         $result | Should -Match 'Enable-ConsoleFormatting -Include Help -Exclude FormatCommands'
         $result | Should -Match 'EXCLUDED=False'
@@ -65,7 +65,7 @@ Enable-ConsoleFormatting -Exclude FormatCommands, Prompt
 "ON=$((Get-ConsoleFormatting).Features -join ',')"
 Disable-ConsoleFormatting
 '@
-        $result | Should -Match 'ON=Output,Errors,Streams,ReadLine'
+        $result | Should -Match 'ON=Output,Errors,Streams,ReadLine,LastOutput'
         $result | Should -Not -Match 'ON=.*(FormatCommands|Prompt)'
     }
 

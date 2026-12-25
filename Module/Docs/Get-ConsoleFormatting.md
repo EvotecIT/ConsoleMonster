@@ -15,7 +15,7 @@ Get-ConsoleFormatting [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Returns the enabled feature names, whether compact errors are enabled, and whether built-in views are included. A refused installation is not reported as enabled. AddOptIns shows how to add Help, Prompt, Progress or GridView.
+Returns the enabled feature names, whether compact errors are enabled, whether built-in views are included, how many displayed objects are kept for Get-ConsoleLastOutput (0 when none) and the key that opens them. A refused installation is not reported as enabled. AddOptIns shows how to add Help, Prompt, Progress or GridView.
 
 ## EXAMPLES
 

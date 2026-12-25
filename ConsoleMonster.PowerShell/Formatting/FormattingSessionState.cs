@@ -24,6 +24,7 @@ namespace ConsoleMonster.PowerShell {
             if (args.RunspaceStateInfo.State != RunspaceState.Closed && args.RunspaceStateInfo.State != RunspaceState.Broken) { return; }
             Streams.Restore();
             ReadLine.Restore();
+            LastOutput.Clear();
             Prompt?.DisposeEditor();
             if (sender is Runspace owner) { owner.StateChanged -= OnOwnerStateChanged; }
         }
@@ -46,6 +47,8 @@ namespace ConsoleMonster.PowerShell {
         internal GridViewInstallation? GridView { get; set; }
         internal StreamFormattingInstallation Streams { get; } = new StreamFormattingInstallation();
         internal ReadLineFormattingInstallation ReadLine { get; } = new ReadLineFormattingInstallation();
+        internal LastOutputStore LastOutput { get; } = new LastOutputStore();
+        internal LastOutputKey LastOutputKey { get; } = new LastOutputKey();
         internal PromptInstallation? Prompt { get; set; }
         internal PromptConfiguration? PromptConfiguration { get; set; }
 
@@ -61,6 +64,9 @@ namespace ConsoleMonster.PowerShell {
             PromptInstallation.Remove(this);
             Streams.Restore();
             ReadLine.Restore();
+            LastOutput.Clear();
+            LastOutput.Limit = LastOutputStore.DefaultLimit;
+            LastOutputKey.Remove();
             SessionProgress.Reset(Progress);
             Features = ConsoleFormattingFeature.None;
             DetailedErrors = false;

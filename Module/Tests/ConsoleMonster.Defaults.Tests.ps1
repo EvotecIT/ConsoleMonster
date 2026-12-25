@@ -33,7 +33,7 @@ if ((Get-Command Write-Progress).CommandType -ne 'Cmdlet') { throw 'Progress was
 if ($VerbosePreference -ne $before) { throw 'VerbosePreference changed.' }
 $messages = @($on + $off | ForEach-Object { [string] $_ })
 if (($messages -join "`n") -match '(?i)\[CmdletBinding|\bparam\s*\(|Set Item|function:\\') { throw 'Internal function source appeared in verbose output.' }
-if (-not ($on -match 'operation "Enable" on target "ConsoleMonster formatting: Output, FormatCommands, Progress, Help, GridView, Prompt"')) { throw 'Missing enable description.' }
+if (-not ($on -match 'operation "Enable" on target "ConsoleMonster formatting: Output, FormatCommands, LastOutput, Progress, Help, GridView, Prompt"')) { throw 'Missing enable description.' }
 if (-not ($off -match 'operation "Disable" on target "ConsoleMonster formatting:')) { throw 'Missing disable description.' }
 'VERBOSE_OK'
 '@
@@ -56,7 +56,7 @@ Enable-ConsoleFormatting -Include FormatCommands -Exclude Output, Errors, Stream
 if ((Get-Command Format-Table).CommandType -ne $before) { throw 'WhatIfPreference installed Format-Table.' }
 'WHATIF_OK'
 '@
-        $text | Should -Match 'operation "Enable" on target "ConsoleMonster formatting: Output, FormatCommands, Progress"'
+        $text | Should -Match 'operation "Enable" on target "ConsoleMonster formatting: Output, FormatCommands, LastOutput, Progress"'
         $text | Should -Match 'operation "Disable" on target "ConsoleMonster formatting: FormatCommands"'
         $text | Should -Not -Match '(?i)\[CmdletBinding|\bparam\s*\(|Set Item'
         $text | Should -Match 'WHATIF_OK'

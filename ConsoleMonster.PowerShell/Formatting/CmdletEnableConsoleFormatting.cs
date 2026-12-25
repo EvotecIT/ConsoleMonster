@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Management.Automation;
 using ConsoleMonster.Views;
 using ConsoleMonster.Widgets;
@@ -7,7 +8,7 @@ using ConsoleMonster.Widgets;
 namespace ConsoleMonster.PowerShell {
     /// <summary>Enables the everyday console views, native format commands and theme colours.</summary>
     /// <remarks><para>Three ways to use ConsoleMonster output: Automatic: enable formatting, then use ordinary commands for known and registered types. Explicit: pipe any objects to Show-ConsoleTable to choose columns, a title and grouping, or to Show-ConsoleObject to explore their members. These commands do not change session formatting; Show-ConsoleObject -Mode Snapshot avoids interactive input in scripts. Native Format commands: FormatCommands styles direct console output while keeping PowerShell's column choices; it is included by default; use -Exclude FormatCommands to leave it native. You do not need both automatic and explicit formatting.</para>
-    /// <para type="description">By default, Output, FormatCommands, Errors, Streams and ReadLine are enabled. Format-Table, Format-List and Format-Wide keep PowerShell's column choices and change only direct console output; pipelines, captures, files, jobs, remoting and transcripts remain native. Use Include to add opt-in features and Exclude to remove features from the default set. Prompt, Help, Progress and GridView require Include. ErrorLayout Compact opts into the compact error layout. Get-ConsoleFormatting reports what is enabled. Disable-ConsoleFormatting restores the session. In supported CI providers, the Errors feature also annotates displayed errors with a script position, including terminating errors; each output pipeline emits at most ten annotations and one overflow count.</para>
+    /// <para type="description">By default, Output, FormatCommands, Errors, Streams, ReadLine and LastOutput are enabled. LastOutput keeps the first objects of the last command that displayed any, so Get-ConsoleLastOutput can return them; Exclude LastOutput keeps nothing. Format-Table, Format-List and Format-Wide keep PowerShell's column choices and change only direct console output; pipelines, captures, files, jobs, remoting and transcripts remain native. Use Include to add opt-in features and Exclude to remove features from the default set. Prompt, Help, Progress and GridView require Include. ErrorLayout Compact opts into the compact error layout. Get-ConsoleFormatting reports what is enabled. Disable-ConsoleFormatting restores the session. In supported CI providers, the Errors feature also annotates displayed errors with a script position, including terminating errors; each output pipeline emits at most ten annotations and one overflow count.</para>
     /// <para type="description">Files, processes, services, structured records, commands, modules, history, IP addresses, volumes, versions, dictionaries and registered types get built-in or registered views. Explicit Show-Console commands remain available when you want to choose the view yourself. Custom Out-Default functions are kept unless Force is specified; Prompt does not replace oh-my-posh or Starship without Force.</para></remarks>
 
     /// <example>
@@ -84,6 +85,14 @@ namespace ConsoleMonster.PowerShell {
     /// }
     /// Enable-ConsoleFormatting @formattingOptions; Write-Progress -Activity 'Backup' -Status 'Copying archive.zip' -PercentComplete 42; Write-Progress -Activity 'Backup' -Completed</code>
     /// </example>
+    /// <example>
+    ///   <para>Press F9 at the prompt to open the objects the last command displayed in the grid</para>
+    ///   <code>Enable-ConsoleFormatting -LastOutputKey F9</code>
+    /// </example>
+    /// <example>
+    ///   <para>Do not keep displayed objects</para>
+    ///   <code>Enable-ConsoleFormatting -Exclude LastOutput</code>
+    /// </example>
     [Cmdlet(VerbsLifecycle.Enable, "ConsoleFormatting", SupportsShouldProcess = true, DefaultParameterSetName = "Default", HelpUri = "https://consolemonster.dev/powershell/commands/enable-consoleformatting/")]
     public sealed class CmdletEnableConsoleFormatting : NoPipelineInputCmdlet {
         /// <summary><para type="description">Adds these opt-in features to the default set. Can be combined with Exclude, but not Feature.</para></summary>
@@ -98,6 +107,17 @@ namespace ConsoleMonster.PowerShell {
         [Parameter, ValidateSet("Compact", "Standard", "Detailed")]
         [PSDefaultValue(Help = "Standard")]
         public string ErrorLayout { get; set; } = "Standard";
+
+        /// <summary><para type="description">How many objects of the last displayed output to keep for Get-ConsoleLastOutput. Later objects are counted, not kept. Without it the current limit stays. Exclude LastOutput keeps nothing.</para></summary>
+        [Parameter]
+        [ValidateRange(1, int.MaxValue)]
+        [PSDefaultValue(Help = "1000")]
+        public int LastOutputLimit { get; set; } = LastOutputStore.DefaultLimit;
+
+        /// <summary><para type="description">A PSReadLine key that opens the last displayed objects in the grid and then returns to the line you were typing, for example F9 or Alt+g. No key is bound by default. A key that already does something is left alone, with a warning. Disable-ConsoleFormatting removes the key.</para></summary>
+        [Parameter]
+        [ValidateNotNullOrEmpty]
+        public string? LastOutputKey { get; set; }
 
         /// <summary><para type="description">Replaces an existing Out-Default function, Write-Progress alias, or an Out-GridView function/alias when the native grid is unavailable (Disable-ConsoleFormatting puts it back). A working native Out-GridView is always kept. Prompt requires Force to replace oh-my-posh or Starship.</para></summary>
         [Parameter]
@@ -114,20 +134,23 @@ namespace ConsoleMonster.PowerShell {
         [PSDefaultValue(Help = "$false")]
         public SwitchParameter ProfileSnippet { get; set; }
 
-        /// <summary><para type="description">Also writes the feature, error layout, and built-in view choices to the settings file. Later, Enable-ConsoleFormatting without any of them uses the saved choices. Enable-ConsoleFormatting -Save without them saves the default set.</para></summary>
+        /// <summary><para type="description">Also writes the feature, error layout, last output and built-in view choices to the settings file. Later, Enable-ConsoleFormatting without any of them uses the saved choices. Enable-ConsoleFormatting -Save without them saves the default set.</para></summary>
         [Parameter]
         [PSDefaultValue(Help = "$false")]
         public SwitchParameter Save { get; set; }
 
-        private static readonly string[] Choices = { nameof(Include), nameof(Exclude), nameof(ErrorLayout), nameof(NoBuiltIn) };
+        private static readonly string[] Choices = { nameof(Include), nameof(Exclude), nameof(ErrorLayout), nameof(NoBuiltIn), nameof(LastOutputLimit), nameof(LastOutputKey) };
+        private int? _lastOutputLimit;
 
         /// <inheritdoc />
         protected override void EndProcessing() {
             bool chosen = Array.Exists(Choices, name => MyInvocation.BoundParameters.ContainsKey(name));
+            if (MyInvocation.BoundParameters.ContainsKey(nameof(LastOutputLimit))) { _lastOutputLimit = LastOutputLimit; }
             if (!chosen && !Save.IsPresent) { UseSaved(); }
             var options = new ConsoleFormattingOptions {
                 Include = Include, Exclude = Exclude, Force = Force.IsPresent, BuiltIn = !NoBuiltIn.IsPresent,
-                ErrorLayout = ErrorLayout, ProfileSnippet = ProfileSnippet.IsPresent
+                ErrorLayout = ErrorLayout, ProfileSnippet = ProfileSnippet.IsPresent,
+                LastOutputLimit = _lastOutputLimit, LastOutputKey = LastOutputKey
             };
             if (ProfileSnippet.IsPresent) { ConsoleHostFormatting.Enable(this, options); return; }
             ConsoleFormattingFeature selected = ConsoleHostFormatting.Selected(options);
@@ -146,6 +169,11 @@ namespace ConsoleMonster.PowerShell {
                 else { WriteWarning("Settings file: Formatting.ErrorLayout: ignored invalid value '" + text + "'"); }
             }
             if (saved.TryGetValue("BuiltIn", out object? builtIn) && builtIn is bool flag) { NoBuiltIn = !flag; }
+            if (saved.TryGetValue(nameof(LastOutputLimit), out object? limit) && limit != null) {
+                if (int.TryParse(Convert.ToString(limit, CultureInfo.InvariantCulture), NumberStyles.None, CultureInfo.InvariantCulture, out int count) && count > 0) { _lastOutputLimit = count; }
+                else { WriteWarning("Settings file: Formatting.LastOutputLimit: ignored invalid value '" + limit + "'"); }
+            }
+            if (saved.TryGetValue(nameof(LastOutputKey), out object? chord) && chord is string key && key.Length > 0) { LastOutputKey = key; }
             WriteVerbose("Using the formatting saved in " + ConsoleSettings.FilePath + ".");
         }
 
@@ -165,6 +193,8 @@ namespace ConsoleMonster.PowerShell {
             if (Exclude != null) { saved[nameof(Exclude)] = Names(Exclude); }
             saved[nameof(ErrorLayout)] = ErrorLayout;
             saved["BuiltIn"] = !NoBuiltIn.IsPresent;
+            if (_lastOutputLimit != null) { saved[nameof(LastOutputLimit)] = _lastOutputLimit.Value; }
+            if (LastOutputKey != null) { saved[nameof(LastOutputKey)] = LastOutputKey; }
             try {
                 ConsoleSettings.SaveSection("Formatting", saved);
             } catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException) {
@@ -184,7 +214,7 @@ namespace ConsoleMonster.PowerShell {
     }
 
     /// <summary>Turns off the ConsoleMonster default formatting (Enable-ConsoleFormatting), all of it or some features.</summary>
-    /// <remarks><para>Without -Feature everything Enable-ConsoleFormatting turned on is turned off and the session is as it was: the Out-Default function goes (or the user's own function replaced with -Force comes back), the Write-Progress function is restored, and $ErrorView was never changed. With -Feature only those parts are turned off. Streams and ReadLine release their native colour settings. Shared properties keep the latest surviving installation; the last owner restores the first exact baseline, including subsequent edits to owned properties. The Out-Default function stays while any feature that uses it is on; Streams and ReadLine alone need no function. Registrations stay for the next Enable-ConsoleFormatting.</para></remarks>
+    /// <remarks><para>Without -Feature everything Enable-ConsoleFormatting turned on is turned off and the session is as it was: the Out-Default function goes (or the user's own function replaced with -Force comes back), the Write-Progress function is restored, and $ErrorView was never changed. With -Feature only those parts are turned off. Streams and ReadLine release their native colour settings. Shared properties keep the latest surviving installation; the last owner restores the first exact baseline, including subsequent edits to owned properties. The Out-Default function stays while any feature that uses it is on; Streams and ReadLine alone need no function. Turning off Output or LastOutput releases the kept objects and removes the key bound with LastOutputKey. Registrations stay for the next Enable-ConsoleFormatting.</para></remarks>
     /// <example>
     ///   <para>Back to PowerShell's formatting</para>
     ///   <code>Disable-ConsoleFormatting</code>

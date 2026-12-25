@@ -45,12 +45,13 @@
         ($text -split '== cards')[1] | Should -Match 'Count\s+1'
     }
 
-    It 'keeps every field of one record in the automatic view, nested objects as one summary line' {
+    It 'keeps every field of one record in the automatic view, a large nested object as one summary line' {
         # A GitHub release asset: fourteen fields in name order, so the nested uploader and the url come after the twelfth.
+        # Seven uploader fields are too many for a line; smaller nested objects show their fields instead.
         $text = Invoke-ViewChild -Script @'
-'{"browser_download_url":"https://example.test/b.zip","content_type":"application/zip","created_at":"2024-11-07T18:00:00Z","digest":"sha256:00","download_count":5,"id":200,"label":"","name":"b.zip","node_id":"RA_1","size":1024,"state":"uploaded","updated_at":"2024-11-07T18:00:00Z","uploader":{"login":"daxian-dbw","id":127450,"type":"User","site_admin":false},"url":"https://api.example.test/assets/200"}' | ConvertFrom-Json | Show-Console -Width 100
+'{"browser_download_url":"https://example.test/b.zip","content_type":"application/zip","created_at":"2024-11-07T18:00:00Z","digest":"sha256:00","download_count":5,"id":200,"label":"","name":"b.zip","node_id":"RA_1","size":1024,"state":"uploaded","updated_at":"2024-11-07T18:00:00Z","uploader":{"login":"daxian-dbw","id":127450,"type":"User","site_admin":false,"node_id":"U_1","html_url":"https://example.test/u","gists":3},"url":"https://api.example.test/assets/200"}' | ConvertFrom-Json | Show-Console -Width 100
 '@
-        $text | Should -Match 'uploader\s+daxian-dbw \(127450\)\s+\+2 fields'
+        $text | Should -Match 'uploader\s+daxian-dbw \(127450\)\s+\+5 fields'
         $text | Should -Match 'url\s+https://api\.example\.test/assets/200'
         # The count sits at the key column, under the last field's key.
         $text | Should -Match '(?m)^(\s+)url\s.*\n\1\+1 empty'

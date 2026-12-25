@@ -32,6 +32,16 @@ namespace ConsoleMonster.Hosting {
         /// <summary>The log region's height in rows (default 8).</summary>
         public int LogHeight { get; set; } = 8;
 
+        /// <summary>
+        /// Whether the application's own metrics and activities are shown (default false): counters, gauges, histograms with
+        /// percentiles, and recent activities as a waterfall. <see cref="Telemetry"/> chooses which. While it is on, the
+        /// application's activity sources create activities, as with any other tracing listener.
+        /// </summary>
+        public bool ShowTelemetry { get; set; }
+
+        /// <summary>Filters, limits and sections of the telemetry; used when <see cref="ShowTelemetry"/> is on.</summary>
+        public ConsoleTelemetryOptions Telemetry { get; } = new ConsoleTelemetryOptions();
+
         /// <summary>Whether the dashboard's final state stays in the scrollback when the host stops (default true).</summary>
         public bool KeepFinalState { get; set; } = true;
 

@@ -58,6 +58,9 @@ Lists gallery demos and returns their complete PowerShell source.
 ### [Get-ConsoleFormatting](Get-ConsoleFormatting.md)
 Shows the formatting features enabled in this runspace.
 
+### [Get-ConsoleLastOutput](Get-ConsoleLastOutput.md)
+Returns the objects the last command displayed, without running it again.
+
 ### [Get-ConsolePrompt](Get-ConsolePrompt.md)
 Gets the prompt configuration or the most recent segment observations.
 

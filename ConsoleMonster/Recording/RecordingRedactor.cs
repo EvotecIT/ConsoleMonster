@@ -54,6 +54,15 @@ namespace ConsoleMonster.Sessions {
         private static CustomPatternSlot CreateCustomPatternSlot(string pattern) => new CustomPatternSlot();
         public string Apply(string text) => ApplyWithOffsets(text).Text;
 
+        /// <summary>Redacts the start of a longer text. A credential the cut left unfinished cannot be recognized whole, so the end is masked from where one may begin, with or without terminal controls in it.</summary>
+        internal string ApplyCut(string text) {
+            try {
+                return ApplyPrefix(text, PrefixLength(text)).Text + _replacement;
+            } catch (RegexMatchTimeoutException) {
+                return _replacement;
+            }
+        }
+
         /// <summary>The ranges of plain visible text (no control sequences) that hold a secret, for masking screen cells.</summary>
         internal List<KeyValuePair<int, int>> MatchRanges(string plain) {
             try {

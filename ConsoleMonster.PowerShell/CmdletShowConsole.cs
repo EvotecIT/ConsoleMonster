@@ -4,6 +4,9 @@ namespace ConsoleMonster.PowerShell {
     /// <summary>Shows objects, text and widgets in a readable view that fits the terminal.</summary>
     /// <remarks>
     /// <para>Pipe objects to choose a view automatically, or use View for a table, list, object tree, source code, JSON, error or Markdown. Property chooses fields and Width sets the available space. Use New-ConsoleChart, New-ConsoleRule and New-ConsoleTree to construct those widgets.</para>
+    /// <para>Secrets
+    /// -------</para>
+    /// <para>The automatic view masks passwords, tokens and keys in records and dictionaries, recognised by the field's name or the value's shape. The objects keep their values. Choose a View, such as List or Json, or set $ConsoleMaskSecrets = $false to read them. Set-ConsoleSetting -Name Secrets -Value Shown turns masking off for every everyday view.</para>
     /// <para>Markdown document viewer
     /// ------------------------</para>
     /// <para>When Markdown with headings exceeds the screen height and goes directly to a rich terminal, the document viewer opens. It shows an outline and lets you fold sections. Press Ctrl+K to jump to a heading, / or Ctrl+F to search, and q to return to PowerShell.</para>

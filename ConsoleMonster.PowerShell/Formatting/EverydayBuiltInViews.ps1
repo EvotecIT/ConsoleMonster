@@ -113,6 +113,12 @@
     Group = 'StructuredData'
     StructuredData = $true
 }
+# XML elements use the same view: attributes and child elements are their fields, under the names used to read them.
+@{
+    TypeName = @('System.Xml.XmlElement', 'System.Xml.XmlDocument')
+    Group = 'Xml'
+    StructuredData = $true
+}
 @{
     TypeName = 'Microsoft.PowerShell.Commands.TestConnectionCommand+PingStatus'
     Group = 'Ping'

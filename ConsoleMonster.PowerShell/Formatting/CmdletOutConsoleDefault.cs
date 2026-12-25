@@ -14,6 +14,7 @@ namespace ConsoleMonster.PowerShell {
     /// </example>
     internal sealed class CmdletOutConsoleDefault : PSCmdlet {
         private ConsoleDefaultOutput? _output;
+        private Display.IDefaultDisplayNativeSink? _lastOutput;
 
         /// <summary><para type="description">The objects to show.</para></summary>
         [Parameter(ValueFromPipeline = true)]
@@ -40,18 +41,25 @@ namespace ConsoleMonster.PowerShell {
         public PSCmdlet? HelpSink { get; set; }
 
         /// <inheritdoc />
-        protected override void BeginProcessing() => _output = new ConsoleDefaultOutput(this, new ConsoleDefaultOutputOptions {
-            Force = Force.IsPresent, Transcript = Transcript.IsPresent, Shim = Shim.IsPresent,
-            TopLevel = TopLevel.IsPresent, HelpSink = HelpSink
-        });
+        protected override void BeginProcessing() {
+            _output = new ConsoleDefaultOutput(this, new ConsoleDefaultOutputOptions {
+                Force = Force.IsPresent, Transcript = Transcript.IsPresent, Shim = Shim.IsPresent,
+                TopLevel = TopLevel.IsPresent, HelpSink = HelpSink
+            });
+            if (Shim.IsPresent) { _lastOutput = LastOutputStore.Observe(this, TopLevel.IsPresent); }
+            _lastOutput?.Begin();
+        }
         /// <inheritdoc />
-        protected override void ProcessRecord() => _output!.Write(InputObject);
+        protected override void ProcessRecord() {
+            if (InputObject != null) { _lastOutput?.Process(InputObject); }
+            _output!.Write(InputObject);
+        }
         /// <inheritdoc />
         protected override void EndProcessing() {
             try { _output?.Complete(); }
-            finally { _output?.Dispose(); }
+            finally { _output?.Dispose(); _lastOutput?.Dispose(); }
         }
         /// <inheritdoc />
-        protected override void StopProcessing() => _output?.Dispose();
+        protected override void StopProcessing() { _output?.Dispose(); _lastOutput?.Dispose(); }
     }
 }

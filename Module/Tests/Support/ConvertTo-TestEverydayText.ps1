@@ -2,7 +2,10 @@ function ConvertTo-TestEverydayText {
     [CmdletBinding()]
     param(
         [Parameter(ValueFromPipeline)] [object] $InputObject,
-        [int] $Width = 96
+        [int] $Width = 96,
+        # Draws through Show-Console instead of the default output.
+        [switch] $ShowConsole,
+        [string] $Title
     )
     begin { $items = [Collections.Generic.List[object]]::new() }
     process { $items.Add($InputObject) }
@@ -17,7 +20,8 @@ function ConvertTo-TestEverydayText {
         $scope = [ConsoleMonster.Terminal]::Use($target)
         try {
             [ConsoleMonster.Terminal]::Profile = $profile
-            $items | & ([Management.Automation.CmdletInfo]::new('Out-ConsoleDefault', (Get-Command Show-Console).ImplementingType.Assembly.GetType('ConsoleMonster.PowerShell.CmdletOutConsoleDefault'))) -Force
+            if ($ShowConsole) { $options = @{}; if ($Title) { $options.Title = $Title }; $items | Show-Console @options }
+            else { $items | & ([Management.Automation.CmdletInfo]::new('Out-ConsoleDefault', (Get-Command Show-Console).ImplementingType.Assembly.GetType('ConsoleMonster.PowerShell.CmdletOutConsoleDefault'))) -Force }
             $target.Transcript().ToPlainText().TrimEnd()
         } finally {
             $scope.Dispose()

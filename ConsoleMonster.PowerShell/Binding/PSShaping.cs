@@ -78,7 +78,7 @@ namespace ConsoleMonster.PowerShell.Binding {
                             object? value = PSText.Unwrap(ReadIdentity(property, budget));
                             if (value != null && ValueShaper.IsScalar(value)) {
                                 string title = ValueShaper.ScalarText(value, options);
-                                if (!string.IsNullOrWhiteSpace(title)) {
+                                if (!string.IsNullOrWhiteSpace(title) && !options.Hides(preferred!, title)) {
                                     identityProperties?.Add(preferred!);
                                     return WithDisplayName(ps, title, budget, identityProperties);
                                 }

@@ -4,10 +4,14 @@
 - **[Supported runtimes](https://consolemonster.dev/docs/install/)**: ConsoleMonster now targets only runtimes that are still supported, so .NET 8, .NET 9 and PowerShell 7.0 to 7.5 are gone. The packages target net10.0 and net472, plus netstandard2.0 where they had it. The module needs Windows PowerShell 5.1 or PowerShell 7.6 or later, and says so when an older PowerShell 7 imports it. The `cmon` .NET tool and the app template need the .NET 10 SDK; the native `cmon` archives need no .NET. A .NET 8 or 9 app that updates gets the netstandard2.0 build, which has no trimming or AOT annotations and does not read `JsonElement` members; stay on 3.2.2 until the app moves to .NET 10.
 
 #### What's new
-- **[Script debugger](Docs/Script-Debugger.md)**: `Invoke-ConsoleDebugger ./deploy.ps1` debugs a PowerShell script on a full terminal screen, also over SSH and on Server Core. It shows the source, variables, call stack, breakpoints and output, steps with the keys from Visual Studio Code or the letters from PowerShell's debugger, and runs expressions where the script stopped. Breakpoints can have conditions, it can stop where an error is thrown, and secrets in the variables pane stay masked until you reveal them. The source, the script's output and expression results are not masked.
+- **[Script debugger](Docs/Script-Debugger.md)**: `Invoke-ConsoleDebugger ./deploy.ps1` debugs a PowerShell script on a full terminal screen, also over SSH and on Server Core. It shows the source, variables, call stack, breakpoints and output, steps with the keys from Visual Studio Code or with single letters, and runs expressions where the script stopped. Breakpoints can have conditions, it can stop where an error is thrown, and secrets in the variables pane stay masked until you reveal them. The source, the script's output and expression results are not masked.
+- [`Get-ConsoleLastOutput`](Docs/Everyday-Formatting.md#reopen-the-last-output) returns the objects the last command displayed, so you can sort, filter or browse them without running it again: `Get-ConsoleLastOutput | Show-ConsoleGrid`. `Enable-ConsoleFormatting` keeps the first 1000 objects until the next command displays something. `-LastOutputLimit` changes the limit and `-Exclude LastOutput` keeps nothing.
+- `Enable-ConsoleFormatting -LastOutputKey F9` binds a free PSReadLine key that opens the last output in the grid and returns to the line you were typing. A key that is already in use is left alone.
+- XML elements and documents typed at the prompt show their attributes, child elements and text instead of PowerShell's table of nodes.
 - **[Dump](Docs/CSharp-Quick-Start.md#show-any-value-with-dump)**: `value.Dump("Title")` shows any C# value as a table, inspector, error view or plain text and returns the same value, so it fits inside a LINQ chain. It appears after `using ConsoleMonster.Dumping;`. On .NET 10, `Dump` on an `IAsyncEnumerable<T>` is a table that grows while items arrive.
 - **[Single-file apps](Docs/CSharp-Quick-Start.md#single-file-apps)**: `dotnet run app.cs` with `#:package ConsoleMonster` works, also when published as a native executable. `ConsoleMonster.Examples.FileBased` has three examples.
 - **[Hot reload](Docs/CSharp-Quick-Start.md#hot-reload)**: under `dotnet watch`, live sessions, full-screen apps and prompts redraw after a code edit and keep their state.
+- **[Metrics and traces in the hosting dashboard](https://consolemonster.dev/docs/hosting/)**: `AddConsoleDashboard(dashboard => dashboard.ShowTelemetry = true)` shows a .NET host's own `Meter` and `ActivitySource` data live, with no exporter or collector. Counters and gauges have trends, histograms show p50, p95 and p99, and recent activities are drawn as a waterfall with errors marked. Filter by meter, instrument and activity source. `Telemetry.PlainSummary` writes a plain summary at the end when there is no interactive terminal.
 
 #### Changed
 - `ConsoleMonster.Markdown` and the module use OfficeIMO.Markdown 4.0.1, so they load next to other packages that already moved to OfficeIMO 4.
@@ -16,6 +20,7 @@
 - `Invoke-ConsoleDashboard` warns when it receives pipeline input without `-Parallel`, because the script runs once and ignores the items.
 
 #### Improved
+- `Show-Console` expands nested objects and lists as the prompt does. Before, nested JSON showed `x  +1 field` and `2 items` where the prompt showed the fields and a table. It also masks values that look like secrets, such as `password`, by the same rules. Choose a view, such as `-View List`, or set `$ConsoleMaskSecrets = $false` to read them.
 - The native `cmon` for Windows x64 is less than half its previous size: 25.4 MB instead of 62.2 MB.
 
 #### Fixed
@@ -39,6 +44,7 @@
 - The zsh prompt no longer stops with `unknown function: int` after the first command.
 - Tables, totals and grid sorting keep every digit of large whole numbers and decimals. Before, `9007199254740993` and `9007199254740992` printed the same. JSON numbers keep their digits too.
 - A small number such as `0.004` no longer shows as `0`. Columns with an explicit number of decimals still round to it.
+- Everyday views and `Show-Console` mask every text value in a list with a secret name, such as `{"passwords": ["a", "b"]}`. Before, only values that looked like tokens were masked.
 - Everyday views mask `SMTP_PASS` and `redis://:password@host`, and show `PasswordLastSet`, `PasswordPolicy` and file digests such as SHA-256.
 - Markup keeps an unclosed number in brackets, so `Failed at items[0]: value [255] rejected` prints in full. `[208]text[/]` is still a colour.
 - `Invoke-ConsoleRun -Parallel` and `Invoke-ConsoleDashboard` run their scripts in the caller's current folder, and app actions run in the folder where they were defined, so relative paths resolve as they do outside.

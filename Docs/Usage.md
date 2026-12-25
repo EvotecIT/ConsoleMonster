@@ -1482,7 +1482,8 @@ tables. `Disable-ConsoleFormatting` turns it off. `Format-Table`, `Format-List` 
 use `-Exclude FormatCommands` to keep them native. Styling applies only to direct console output; captures, pipeline continuations, files, jobs, remoting and
 transcripts keep native output. See [everyday formatting](Everyday-Formatting.md) for the parameter map,
 [module-owned views](Module-Views.md) for dependency-free registration, [exports and clipboard](Output-Exports.md), and
-[terminal links](Hyperlinks.md).
+[terminal links](Hyperlinks.md). `Get-ConsoleLastOutput` returns the objects the last command displayed; see
+[reopen the last output](Everyday-Formatting.md#reopen-the-last-output).
 
 `Enable-ConsoleFormatting -Include Streams` applies the active theme to native warning, verbose and debug colors,
 and to error colors on PowerShell 7.2+. It is included in `All`. PowerShell keeps its own message prefixes,
