@@ -79,10 +79,12 @@ namespace SiteFrames.Capture {
             // What each capture was made with, by release; the render reports captures older than the current release.
             if (made.Count > 0) { CaptureVersions.Record(site, made); }
             var filters = new JsonObject();
-            foreach (string name in new[] { "SITEFRAMES_DEMOS", "SITEFRAMES_LIVE", "SITEFRAMES_GALLERY", "SITEFRAMES_POWERSHELL" }) {
+            foreach (string name in new[] { "SITEFRAMES_DEMOS", "SITEFRAMES_LIVE", "SITEFRAMES_GALLERY" }) {
                 string? filter = Environment.GetEnvironmentVariable(name);
                 if (!string.IsNullOrWhiteSpace(filter)) { filters[name] = filter; }
             }
+            string[] scripts = Pages.PowerShellPage.Selected();
+            if (scripts.Length > 0) { filters["SITEFRAMES_POWERSHELL"] = string.Join(",", scripts); }
             site.WriteJson(Path.Combine(site.Captures, "run.json"), new JsonObject {
                 ["version"] = 1, ["producer"] = Platform, ["complete"] = complete,
                 ["scope"] = "produced-only", ["requestedSet"] = area ?? "all", ["filters"] = filters,

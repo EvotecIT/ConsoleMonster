@@ -12,7 +12,7 @@ dotnet add package ConsoleMonster
 ```
 
 To try an example, replace the contents of `Program.cs` with it and run `dotnet run`. With the .NET 10 SDK you can skip
-the project and use a [single file](#single-file-apps).
+the project and use a [single file](#single-file-apps). `Dump` and hot reload need a version later than 3.2.2.
 
 ## Show any value with Dump
 

@@ -112,9 +112,12 @@ namespace SiteFrames.Pages {
             return Stamps.Of(Twins.Script(site, "powershell", run.Id), run.Environment, inputs.ToArray());
         }
 
+        /// <summary>The scripts named in SITEFRAMES_POWERSHELL (comma-separated ids). Only those are captured, and the other captures stay as they are; none means every script.</summary>
+        internal static string[] Selected() => (Environment.GetEnvironmentVariable("SITEFRAMES_POWERSHELL") ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
         public static void Capture(Site site) {
-            // SITEFRAMES_POWERSHELL (comma-separated ids) captures only those scripts, leaving the other captures as they are.
-            string[] wanted = (Environment.GetEnvironmentVariable("SITEFRAMES_POWERSHELL") ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            string[] wanted = Selected();
             foreach (Run run in Runs()) {
                 if (wanted.Length > 0 && !wanted.Contains(run.Id, StringComparer.OrdinalIgnoreCase)) { continue; }
                 if (run.WindowsOnly && !OperatingSystem.IsWindows()) {
