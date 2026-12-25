@@ -97,6 +97,7 @@ assign the parsed value back, so a command's action receives a filled settings o
 
 ## Next
 
+- .NET API reference: [CommandApp](/api/consolemonster-commands-commandapp/), [Command](/api/consolemonster-commands-command/), [Option&lt;T&gt;](/api/consolemonster-commands-option-1/), [Argument&lt;T&gt;](/api/consolemonster-commands-argument-1/) and [CommandBinding&lt;TSettings&gt;](/api/consolemonster-commands-commandbinding/).
 - [Help and defaults](/docs/help-and-defaults/): the help and exception views the parser draws with.
 - [Project template](/docs/template/): a console app that starts with ConsoleMonster.
 - [Coming from System.CommandLine](/guides/system-commandline/): move a parser to ConsoleMonster.Commands.

@@ -124,6 +124,9 @@ namespace SiteFrames.Pages {
                 "apis: [CommandApp, Command, Option<T>, Argument<T>, CommandBinding<TSettings>]\n" +
                 "chips: [NuGet, CLI, AOT]\n" +
                 "summary: \"Describe a tool's commands, options and arguments in code; ConsoleMonster draws the help and the errors.\"\n",
+                "- .NET API reference: [CommandApp](/api/consolemonster-commands-commandapp/), [Command](/api/consolemonster-commands-command/), " +
+                "[Option&lt;T&gt;](/api/consolemonster-commands-option-1/), [Argument&lt;T&gt;](/api/consolemonster-commands-argument-1/) and " +
+                "[CommandBinding&lt;TSettings&gt;](/api/consolemonster-commands-commandbinding/).\n" +
                 "- [Help and defaults](/docs/help-and-defaults/): the help and exception views the parser draws with.\n" +
                 "- [Project template](/docs/template/): a console app that starts with ConsoleMonster.\n" +
                 "- [Coming from System.CommandLine](/guides/system-commandline/): move a parser to ConsoleMonster.Commands.\n" +
