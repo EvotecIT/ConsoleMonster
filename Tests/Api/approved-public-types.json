@@ -903,6 +903,7 @@
     "ConsoleMonster.PowerShell.CmdletImportConsoleCodeFrame",
     "ConsoleMonster.PowerShell.CmdletImportConsoleTheme",
     "ConsoleMonster.PowerShell.CmdletInvokeConsoleDashboard",
+    "ConsoleMonster.PowerShell.CmdletInvokeConsoleDebugger",
     "ConsoleMonster.PowerShell.CmdletInvokeConsoleHeadless",
     "ConsoleMonster.PowerShell.CmdletInvokeConsoleRecording",
     "ConsoleMonster.PowerShell.CmdletInvokeConsoleRun",

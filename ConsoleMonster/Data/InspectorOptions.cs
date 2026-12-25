@@ -72,6 +72,9 @@ namespace ConsoleMonster.Data {
         /// <summary>Optional shared budget used for identity reads and inspection.</summary>
         internal Values.ShapeBudget? Budget { get; set; }
 
+        /// <summary>Whether an explorer masks text that looks like a secret until its node is revealed.</summary>
+        internal bool MaskSecrets { get; set; }
+
         /// <summary>How long one inspection may spend reading values (default 2 seconds; zero or less for no limit).</summary>
         public TimeSpan TimeBudget { get; set; } = TimeSpan.FromSeconds(2);
     }
