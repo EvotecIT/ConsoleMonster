@@ -6,6 +6,7 @@ using System.Management.Automation;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using ConsoleMonster.Interactive;
 
 namespace ConsoleMonster.PowerShell.Binding {
     /// <summary>
@@ -165,7 +166,7 @@ namespace ConsoleMonster.PowerShell.Binding {
                 }
                 List<string> conditions = new List<string>();
                 foreach (string type in row.SelectedBy.TypeNames ?? new List<string>()) {
-                    conditions.Add("($_.PSTypeNames -contains '" + type.Replace("'", "''") + "')");
+                    conditions.Add("($_.PSTypeNames -contains " + CommandLine.QuotePowerShell(type) + ")");
                 }
                 foreach (DisplayEntry condition in row.SelectedBy.SelectionCondition ?? new List<DisplayEntry>()) {
                     conditions.Add("(& { " + EntryExpression(condition) + " })");
@@ -188,7 +189,7 @@ namespace ConsoleMonster.PowerShell.Binding {
 
         private static string EntryExpression(DisplayEntry entry) => entry.ValueType == DisplayEntryValueType.ScriptBlock
             ? "& { " + entry.Value + " }"
-            : "$_.PSObject.Properties['" + entry.Value.Replace("'", "''") + "'].Value";
+            : "$_.PSObject.Properties[" + CommandLine.QuotePowerShell(entry.Value) + "].Value";
 
         private static string? AlignmentName(Alignment alignment) {
             switch (alignment) {

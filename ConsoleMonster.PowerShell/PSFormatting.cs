@@ -204,6 +204,7 @@ namespace ConsoleMonster.PowerShell {
                 && items.Count >= view.GroupMinimumRows && GroupBinder.Group(items, view.GroupBy, false, shape).Any(group => group.Value.Count > 1)) {
                 groupBy = view.GroupBy;
             }
+            PropertyBinder.WarnUnmatched(items, property, shape, options.Cmdlet);
             List<BoundColumn> columns = PropertyBinder.Bind(items, resolved, shape, options.Cmdlet).ToList();
             string? groupSource = options.ShowGroupColumn || columns.Count <= 1 ? null : PropertyBinder.SourceProperty(groupBy, items.Count > 0 ? items[0] : null);
             if (groupSource != null) {
@@ -382,6 +383,7 @@ namespace ConsoleMonster.PowerShell {
                 view.Summary = expanded.Count.ToString("N0", resolved) + (expanded.Count == 1 ? " record" : " records");
             }
             List<IReadOnlyList<PSObject>> runs = property != null && property.Length > 0 ? new List<IReadOnlyList<PSObject>> { expanded } : Runs(expanded, shape);
+            PropertyBinder.WarnUnmatched(expanded, property, shape, cmdlet);
             foreach (IReadOnlyList<PSObject> run in runs) {
                 object[]? specs = property;
                 int omitted = 0;

@@ -52,7 +52,7 @@ namespace ConsoleMonster.Apps.Commander {
         };
 
         private IEnumerable<KeyHint> Hints() {
-            if (_dialogs.Open) { return new[] { new KeyHint("Tab", "focus"), new KeyHint("Enter", "press button"), new KeyHint("Ctrl+Enter", "accept"), new KeyHint("Esc", "cancel") }; }
+            if (_dialogs.Open) { return new[] { new KeyHint("Tab", "focus"), new KeyHint("Enter", "choose"), new KeyHint("Ctrl+Enter", "accept"), new KeyHint("Esc", "cancel") }; }
             if (_operation != null) { return new[] { new KeyHint("Esc", "stop"), new KeyHint("F5", "copy", KeyChord.Parse("F5")), new KeyHint("F6", "move", KeyChord.Parse("F6")), new KeyHint("Alt+Q", "queue " + _pending.Count, KeyChord.Parse("Alt+Q")) }; }
             return _commands.KeyBar(_context).Select(slot => new KeyHint(slot.KeyText, slot.Label, KeyChord.Parse(slot.KeyText), slot.IsEnabled));
         }
@@ -107,7 +107,7 @@ namespace ConsoleMonster.Apps.Commander {
         public void Prompt(string title, string text, Action<string> accepted) {
             var input = new TextInput("value", text) { Label = title };
             var form = new FormDialog<string>(title, input, _ => input.Value) {
-                InitialFocus = input.Key, AcceptText = "Continue",
+                InitialFocus = input.Key, AcceptText = "Continue", EnterAccepts = true,
                 Validator = _ => string.IsNullOrWhiteSpace(input.Value) ? "Enter a value." : null
             };
             _dialogs.Show(form, answer => { if (answer.Accepted) { Try(() => accepted(answer.Value!)); } });
@@ -117,14 +117,14 @@ namespace ConsoleMonster.Apps.Commander {
             string keys = string.Join("\n", _commands.Select(command => string.Join(" / ", command.Keys) + "  " + command.Label));
             ShowText("Commander help", "Type to find a name. Ctrl+S finds the next match.\n" +
                 "Enter reads files. Scripts never run.\nSpace marks a row. Marked rows take priority.\n" +
-                "Ctrl+G opens a folder relative to the active panel or by full path.\nTab to a button and press Enter, or Ctrl+Enter to accept. Esc cancels it or stops a transfer after the current file.\n\n" + keys);
+                "Ctrl+G opens a folder relative to the active panel or by full path.\nEnter accepts a dialog, except that deleting starts on Cancel. Esc cancels it or stops a transfer after the current file.\n\n" + keys);
         }
 
         public void ShowOutput() => ShowText("Last operation", _output);
 
         private void ShowText(string title, string text) {
             var viewer = new DocumentViewer("details", TextBlock.Plain(text)) { Label = "Arrows and PgDn scroll", Height = 16 };
-            _dialogs.Show(new FormDialog<bool>(title, viewer, _ => true) { InitialFocus = viewer.Key, AcceptText = "Close", MaxWidth = 90 }, _ => { });
+            _dialogs.Show(new FormDialog<bool>(title, viewer, _ => true) { InitialFocus = viewer.Key, AcceptText = "Close", EnterAccepts = true, MaxWidth = 90 }, _ => { });
         }
 
         public void ShowMenu() => ChooseCommand("File menu", _commands.Where(c => c.Group is "Files" or "Panels" or "Tools"));
@@ -144,10 +144,10 @@ namespace ConsoleMonster.Apps.Commander {
         private void Choose(string title, string[] items, Action<int> selected) {
             if (items.Length == 0) { _status = "No choices available."; return; }
             var choices = new Select("choices", items.Select((text, index) => new Choice(index, text))) {
-                Label = "Arrows to move, / to find, Ctrl+Enter to use", Find = true, PageSize = Math.Min(12, items.Length)
+                Label = "Arrows to move, / to find, Enter to use", Find = true, PageSize = Math.Min(12, items.Length)
             };
             var form = new FormDialog<int?>(title, choices, _ => ((ILinkedSelection)choices).LinkIndex) {
-                InitialFocus = choices.Key, AcceptText = "Select"
+                InitialFocus = choices.Key, AcceptText = "Select", EnterAccepts = true
             };
             _dialogs.Show(form, answer => {
                 if (answer.Accepted && answer.Value is int index) { Try(() => selected(index)); }

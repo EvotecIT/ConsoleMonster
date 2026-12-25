@@ -202,6 +202,8 @@ namespace ConsoleMonster.Interactive {
                     } catch (Exception ex) {
                         _preview = TextBlock.Plain(ex.Message, ThemeToken.Fail);
                     }
+                    // Only a callback can have changed the choices.
+                    if (focused.Preview == null && Preview != null) { _list.MeasureAgain(); }
                 }
             }
             string? group = _list.FocusedGroup;

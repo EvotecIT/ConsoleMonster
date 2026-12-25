@@ -4,6 +4,7 @@ using System.Management.Automation;
 using System.Text;
 using System.Text.RegularExpressions;
 using ConsoleMonster.Export;
+using ConsoleMonster.Interactive;
 using ConsoleMonster.Sessions;
 
 namespace ConsoleMonster.PowerShell {
@@ -107,7 +108,7 @@ namespace ConsoleMonster.PowerShell {
                 // EncodedCommand has no separate argument channel. Keep the source in its original child scope,
                 // and replace both tokens in one pass so inserted paths/source cannot become template tokens.
                 string script = Regex.Replace(PSScriptResources.Read("Recording.RecordScript.ps1"), "__CONSOLE_RECORDING_(MODULE_PATH|SOURCE)__",
-                    match => match.Groups[1].Value == "MODULE_PATH" ? "'" + ModuleImportPath.Replace("'", "''") + "'" : ScriptBlock.ToString());
+                    match => match.Groups[1].Value == "MODULE_PATH" ? CommandLine.QuotePowerShell(ModuleImportPath) : ScriptBlock.ToString());
                 options.Arguments.Add("-NoLogo"); options.Arguments.Add("-NoProfile"); options.Arguments.Add("-EncodedCommand");
                 options.Arguments.Add(Convert.ToBase64String(Encoding.Unicode.GetBytes(script)));
                 cast = Run(options, false);

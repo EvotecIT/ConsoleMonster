@@ -25,6 +25,17 @@ namespace ConsoleMonster.Tests.Interactive {
                 CommandLine.Build("check", arguments, CommandStyle.Posix));
         }
 
+        // PowerShell ends a single-quoted string at any of these, so one left alone runs the rest of the value as code.
+        [Theory]
+        [InlineData('\'')]
+        [InlineData('\u2018')]
+        [InlineData('\u2019')]
+        [InlineData('\u201a')]
+        [InlineData('\u201b')]
+        public void Quote_PowerShell_DoublesEveryCharacterThatEndsAString(char quote) {
+            Assert.Equal("'x" + quote + quote + "; Remove-Item y'", CommandLine.Quote("x" + quote + "; Remove-Item y", CommandStyle.PowerShell));
+        }
+
         [Theory]
         [InlineData("", "\"\"")]
         [InlineData("plain", "plain")]

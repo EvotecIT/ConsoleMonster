@@ -135,7 +135,7 @@ namespace ConsoleMonster.Demos {
                     Regex pattern = new Regex(step.Text, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
                     Wait(() => pattern.IsMatch(_received.ToString()), "output matching " + step.Text); return;
                 case DemoStepKind.Narration:
-                    RunCommand("Write-Host " + "'" + step.Text.Replace("'", "''") + "'", step, false, false); return;
+                    RunCommand("Write-Host " + Interactive.CommandLine.QuotePowerShell(step.Text), step, false, false); return;
                 default: RunCommand(step.Text, step, typeOnly || (step.TypeOnly && !forceRun), step.Hidden); return;
             }
         }

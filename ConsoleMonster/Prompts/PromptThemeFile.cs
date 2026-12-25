@@ -152,29 +152,7 @@ namespace ConsoleMonster.Prompts {
         /// <summary>Writes this document as UTF-8 JSON without a byte order mark. The parent directory must already exist.</summary>
         public void Save(string path) {
             if (path == null) { throw new ArgumentNullException(nameof(path)); }
-            // Write beside the target and move it into place: a reader never sees half a file, and a link at the
-            // target is replaced rather than written through, so the file it points to is left alone.
-            string full = Path.GetFullPath(path);
-            string temporary = Path.Combine(Path.GetDirectoryName(full)!, "." + Path.GetFileName(full) + "." + Guid.NewGuid().ToString("N") + ".tmp");
-            File.WriteAllText(temporary, ToJson(), new UTF8Encoding(false));
-            try {
-#if NET
-                File.Move(temporary, full, overwrite: true);
-#else
-                if (!File.Exists(full)) {
-                    File.Move(temporary, full);
-                } else if ((File.GetAttributes(full) & FileAttributes.ReparsePoint) != 0) {
-                    // A link is removed, not followed; the theme it pointed to stays as it was.
-                    File.Delete(full);
-                    File.Move(temporary, full);
-                } else {
-                    // Replaces the existing document in one step, so a stop part-way leaves the old one.
-                    File.Replace(temporary, full, null);
-                }
-#endif
-            } finally {
-                if (File.Exists(temporary)) { File.Delete(temporary); }
-            }
+            AtomicFile.WriteAllText(path, ToJson());
         }
 
         private static Dictionary<string, object?> Map(object? value, string path, params string[] allowed) {

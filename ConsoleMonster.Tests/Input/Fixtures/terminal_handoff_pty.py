@@ -106,11 +106,13 @@ def run(dotnet, host, result, runtime=None):
             pass
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline:
+            # Darwin holds an exiting session leader until its terminal output is read.
+            if select.select([master], [], [], 0.02)[0]:
+                output.extend(os.read(master, 65536))
             done, child_status = os.waitpid(pid, os.WNOHANG)
             if done:
                 status = child_status
                 break
-            time.sleep(0.02)
         else:
             raise AssertionError("app did not exit")
         assert os.waitstatus_to_exitcode(status) == 0, bytes(output[-2500:])

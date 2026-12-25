@@ -4,15 +4,17 @@ using System.Runtime.InteropServices;
 namespace ConsoleMonster.Interop {
     /// <summary>Reads the kernel's current TTY size without the CLR's SIGWINCH cache.</summary>
     internal static class UnixTerminalSize {
-        internal static bool TryGet(out int width, out int height) {
+        internal static bool TryGet(out int width, out int height) => TryGet(1, out width, out height);
+
+        internal static bool TryGet(int descriptor, out int width, out int height) {
             width = height = 0;
             bool mac = RuntimeInformation.IsOSPlatform(OSPlatform.OSX);
             if (!mac && !RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) { return false; }
             WindowSize size = default;
             UIntPtr request = mac ? (UIntPtr)0x40087468 : (UIntPtr)0x5413;
             int result = mac && RuntimeInformation.ProcessArchitecture == Architecture.Arm64
-                ? IoctlMacArm64(1, request, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, ref size)
-                : Ioctl(1, request, ref size);
+                ? IoctlMacArm64(descriptor, request, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, ref size)
+                : Ioctl(descriptor, request, ref size);
             if (result != 0 || size.Columns == 0 || size.Rows == 0) { return false; }
             width = size.Columns; height = size.Rows;
             return true;

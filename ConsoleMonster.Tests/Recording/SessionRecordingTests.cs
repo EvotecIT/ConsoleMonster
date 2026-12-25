@@ -17,6 +17,12 @@ namespace ConsoleMonster.Tests.Sessions {
         public SessionRecordingTests() { Directory.CreateDirectory(_folder); }
         private SessionRecordingOptions Options(string name = "session") => new SessionRecordingOptions { RecordingPath = System.IO.Path.Combine(_folder, name + ".cast"), Width = 30, Height = 6, InProcess = true };
 
+        // The recording without its first line, which names the computer: that name can contain any short text.
+        private static string Events(SessionRecordingOptions options) {
+            string cast = File.ReadAllText(options.RecordingPath!);
+            return cast.Substring(cast.IndexOf('\n') + 1);
+        }
+
         [Fact]
         public void Redaction_CustomLabelPreservesContextAndStyles() {
             SessionRecordingOptions options = Options("label");
@@ -152,7 +158,7 @@ namespace ConsoleMonster.Tests.Sessions {
             using (SessionCastWriter writer = new SessionCastWriter(options, "test")) {
                 writer.Append("\"passwords\":" + style + new string(' ', 70000) + "\n[\n\"q1\"\n]\n\"after\"\n");
             }
-            string cast = File.ReadAllText(options.RecordingPath!);
+            string cast = Events(options);
             Assert.DoesNotContain("q1", cast);
             Assert.Contains("after", cast);
         }
@@ -173,7 +179,7 @@ namespace ConsoleMonster.Tests.Sessions {
             using (SessionCastWriter writer = new SessionCastWriter(options, "test")) {
                 writer.Append(before + new string('x', 1048576) + after.Replace("{spaces}", new string(' ', 9000)));
             }
-            string cast = File.ReadAllText(options.RecordingPath!);
+            string cast = Events(options);
             Assert.DoesNotContain("q1", cast);
             Assert.DoesNotContain(new string('x', 100), cast);
             Assert.Contains("Ready", cast);
@@ -188,7 +194,7 @@ namespace ConsoleMonster.Tests.Sessions {
             using (SessionCastWriter writer = new SessionCastWriter(options, "test")) {
                 writer.Append("\"passwords\": [\n" + new string(' ', 65535) + item + ",\n\"q1\"\n]\nReady\n");
             }
-            string cast = File.ReadAllText(options.RecordingPath!);
+            string cast = Events(options);
             Assert.DoesNotContain("q1", cast);
             Assert.Contains("Ready", cast);
         }
@@ -213,7 +219,7 @@ namespace ConsoleMonster.Tests.Sessions {
             using (SessionCastWriter writer = new SessionCastWriter(options, "test")) {
                 writer.Append("\"passwords\": [ " + new string('x', 60) + "\n\"q1\"\n]\n\"after\"\n");
             }
-            string cast = File.ReadAllText(options.RecordingPath!);
+            string cast = Events(options);
             Assert.Contains("pattern timeout", cast);
             Assert.DoesNotContain("q1", cast);
             Assert.Contains("after", cast);

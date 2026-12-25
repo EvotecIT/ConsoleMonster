@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using ConsoleMonster.Data;
+using ConsoleMonster.Text;
 
 namespace ConsoleMonster.Changes {
     /// <summary>
@@ -313,31 +314,11 @@ namespace ConsoleMonster.Changes {
 
         private static bool Ignored(string path, string name, DiffOptions options) {
             foreach (string pattern in options.Ignore) {
-                if (Like(path, pattern) || Like(name, pattern)) {
+                if (WildcardText.IsMatch(path, pattern) || WildcardText.IsMatch(name, pattern)) {
                     return true;
                 }
             }
             return false;
-        }
-
-        // A simple * wildcard match, case-insensitive.
-        private static bool Like(string text, string pattern) {
-            if (pattern.IndexOf('*') < 0) {
-                return string.Equals(text, pattern, StringComparison.OrdinalIgnoreCase);
-            }
-            string[] parts = pattern.Split('*');
-            int index = 0;
-            for (int i = 0; i < parts.Length; i++) {
-                if (parts[i].Length == 0) {
-                    continue;
-                }
-                int found = text.IndexOf(parts[i], index, StringComparison.OrdinalIgnoreCase);
-                if (found < 0 || (i == 0 && found != 0)) {
-                    return false;
-                }
-                index = found + parts[i].Length;
-            }
-            return parts[parts.Length - 1].Length == 0 || index == text.Length;
         }
 
         private static Dictionary<string, object?> Members(object? value, DiffOptions options) {

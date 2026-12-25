@@ -28,7 +28,7 @@ Open `cmon config` to change preferences. Run `cmon theme Light` to preview a th
 
 Open two folders with `cmon files` (also `cmon fm` or `cmon commander`). Use Tab to switch panels. Narrow windows show one panel at a time. Type a prefix to find an entry and press Ctrl+S to find the next match. Enter opens a folder or previews a file. Backspace goes up one level. Ctrl+G opens a folder by absolute path or relative to the active panel. Alt+Left and Alt+Right move through that panel's folder history and restore the cursor.
 
-If your terminal intercepts the function keys, use Alt+1 through Alt+9 and Alt+0 for F1 through F10. In dialogs, press Tab to focus a button and Enter to activate it. Ctrl+Enter accepts directly.
+If your terminal intercepts the function keys, use Alt+1 through Alt+9 and Alt+0 for F1 through F10. In dialogs, Enter accepts: it uses the highlighted choice or starts the copy, move or new folder. Deleting and a move that waited for its turn start on Cancel; press Tab to reach the other button, or Ctrl+Enter to accept directly.
 
 | Keys | Action |
 | --- | --- |
@@ -95,7 +95,7 @@ cmon demo
 
 Use the tree for JSON, JSON Lines and XML. Sort a CSV or TSV grid with F3 and reverse with F4. The log viewer follows completed lines. Processes and dashboard refresh every two seconds until Ctrl+C unless you pass `--once`. CPU time is cumulative.
 
-Pipe choices to `cmon pick` one per line. Only the selected value goes to standard output. When capturing output or running unattended, supply `--first` and optionally `--filter`.
+Pipe choices to `cmon pick` one per line. Only the selected value goes to standard output. The list itself is drawn on the terminal, so `branch=$(git branch --format='%(refname:short)' | cmon pick)` works. Esc returns exit code 130. When running unattended, supply `--first` or `--filter`.
 
 ## Shell integration
 

@@ -41,14 +41,16 @@ namespace ConsoleMonster.Apps.Commander {
                 Prompt(move ? "Move to folder or rename" : "Copy to", operation.Destination!, destination => {
                     FileOperation plan = move ? FileOperation.Move(operation.Sources, destination)
                         : FileOperation.Copy(operation.Sources, destination);
-                    Confirm(plan);
+                    Confirm(plan, enterStarts: true);
                 });
             } else {
-                Confirm(operation);
+                Confirm(operation, enterStarts: operation.Kind is FileOperationKind.Copy or FileOperationKind.Move or FileOperationKind.CreateFolder);
             }
         }
 
-        private void Confirm(FileOperation plan) {
+        // Enter starts what the user just asked for. Deleting waits on Cancel, and so does a queued move, whose dialog can open
+        // while the user is pressing Enter for something else.
+        private void Confirm(FileOperation plan, bool enterStarts) {
             string title = plan.Kind switch {
                 FileOperationKind.Delete => "Move to trash",
                 FileOperationKind.DeletePermanently => "Delete permanently",
@@ -69,9 +71,9 @@ namespace ConsoleMonster.Apps.Commander {
                 Label = rows > 10 ? "Tab here to scroll" : "Paths", Height = Math.Min(12, rows + 2)
             };
             var content = new Rows().Add(TextBlock.Plain(permanent ? "Cannot be undone. Includes folder contents." :
-                "Check the paths. Ctrl+Enter confirms, Esc cancels.", permanent ? ThemeToken.Fail : ThemeToken.Text)).Add(paths);
+                "Check the paths. " + (enterStarts ? "Enter starts" : "Ctrl+Enter confirms") + ", Esc cancels.", permanent ? ThemeToken.Fail : ThemeToken.Text)).Add(paths);
             var form = new FormDialog<bool>((_operation == null ? "" : "Queue ") + title + " (" + plan.Sources.Count + ")", content, _ => true) {
-                AcceptText = permanent ? "Delete" : "Confirm", DefaultAccept = false, MaxWidth = 100
+                AcceptText = permanent ? "Delete" : "Confirm", DefaultAccept = enterStarts, MaxWidth = 100
             };
             _dialogs.Show(form, answer => {
                 if (!answer.Accepted) { return; }
@@ -114,13 +116,13 @@ namespace ConsoleMonster.Apps.Commander {
                 FileConflictResolution.SkipAll => "Skip all conflicts",
                 FileConflictResolution.OverwriteAll => "Overwrite all conflicts",
                 _ => item.ToString()
-            }))) { PageSize = actions.Length, Label = "Arrows to choose, Ctrl+Enter confirms" };
+            }))) { PageSize = actions.Length, Label = "Arrows to choose, Enter confirms" };
             var content = new Rows()
                 .Add(TextBlock.Plain("Source  " + TextSanitizer.Clean(conflict.Source) + " (" + conflict.SourceSize + " bytes)"))
                 .Add(TextBlock.Plain("Exists  " + TextSanitizer.Clean(conflict.Target) + " (" + conflict.TargetSize + " bytes)", ThemeToken.Warn))
                 .Add(choices);
             var dialog = new FormDialog<FileConflictResolution>("File exists", content,
-                _ => actions[((ILinkedSelection)choices).LinkIndex ?? 0]) { InitialFocus = choices.Key, MaxWidth = 90 };
+                _ => actions[((ILinkedSelection)choices).LinkIndex ?? 0]) { InitialFocus = choices.Key, EnterAccepts = true, MaxWidth = 90 };
             _dialogs.Show(dialog, result => request.Response.TrySetResult(result.Accepted ? result.Value : FileConflictResolution.Cancel));
         }
 
@@ -130,7 +132,7 @@ namespace ConsoleMonster.Apps.Commander {
             if (_operation == null && _pending.Count > 0) {
                 FileOperation next = _pending[0];
                 _pending.RemoveAt(0);
-                if (next.Kind == FileOperationKind.Move) { Confirm(next); }
+                if (next.Kind == FileOperationKind.Move) { Confirm(next, enterStarts: false); }
                 else { Begin(next); }
                 state["operation"] = _status;
                 return;
