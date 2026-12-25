@@ -47,6 +47,9 @@ namespace ConsoleMonster.PowerShell {
         private DebugSession _session;
         private DebugStop? _stop;
         private DebugFrame? _frame;
+        // The call whose variables are on the screen. It follows _frame once they have been read.
+        private DebugFrame? _variablesFrame;
+        private volatile bool _shown;
         private string? _shownPath;
         private int _historyAt;
         private bool _stopOnError;
@@ -67,9 +70,9 @@ namespace ConsoleMonster.PowerShell {
             _source.MarginClicked += line => Later(() => ToggleBreakpoint(line));
             _stack.Opened += (_, item) => Later(() => OpenFrame(_stack.SelectedIndex));
             _points.Opened += (_, item) => Later(() => OpenBreakpoint(_points.SelectedIndex));
-            _variables.Loader = (node, open) => { _session.ReadMembers(node, RevealedHere(), open); WaitFor(() => false, onlyOnce: true); };
+            _variables.Loader = (node, open) => { _session.ReadMembers(node, RevealedIn(_variablesFrame), open); WaitFor(() => false, onlyOnce: true); };
             _variables.Bindings.Add(new KeyBinding("open/close", _variables.Toggle, new KeyChord(ConsoleKey.Enter)) { Order = 20 });
-            _variables.Bindings.Add(new KeyBinding("reveal", Reveal, new KeyChord('r')) { Available = () => _variables.Selected.IsMasked || _variables.Selected.Revealed, Order = 21 });
+            _variables.Bindings.Add(new KeyBinding("reveal", Reveal, new KeyChord('r')) { Available = () => ReferenceEquals(_variablesFrame, _frame) && (_variables.Selected.IsMasked || _variables.Selected.Revealed), Order = 21 });
             _points.Bindings.Add(new KeyBinding("on/off", () => ChangeSelected(point => new DebugBreakpoint(point.Path, point.Line, point.Condition, !point.Enabled)), new KeyChord(ConsoleKey.Spacebar)) { Order = 20 });
             _points.Bindings.Add(new KeyBinding("remove", () => ChangeSelected(_ => null), new KeyChord(ConsoleKey.Delete), new KeyChord('x')) { Order = 21 });
             _expression.Bindings.Add(new KeyBinding("run", Evaluate, new KeyChord(ConsoleKey.Enter)) { Order = 1 });
@@ -119,6 +122,7 @@ namespace ConsoleMonster.PowerShell {
                 // A slow read can end after its stop, or after another frame was opened.
                 if (!ReferenceEquals(read.Frame, _frame)) { return; }
                 _variables.SetRoot(read.Root, read.Expanded);
+                _variablesFrame = read.Frame;
                 _readingVariables = false;
                 Changed();
             };
@@ -131,7 +135,7 @@ namespace ConsoleMonster.PowerShell {
             Splitter top = new Splitter(Pane(() => _shownPath == null ? "Source" : _target.NameOf(_shownPath), _source), side) { Ratio = 0.6, Key = "SourceSplit" };
             Rows bottom = new Rows().Add(new PaneTitle(() => "Output", _output), LayoutSize.Fixed(1)).Add(_output, LayoutSize.Fraction()).Add(_expression, LayoutSize.Fixed(1));
             return new Window(new Rows().Add(new AppBinding(_ => Header()), LayoutSize.Fixed(1))
-                .Add(new Splitter(top, bottom) { Vertical = true, Ratio = 0.68, Key = "OutputSplit" }, LayoutSize.Fraction()));
+                .Add(new Splitter(top, bottom) { Vertical = true, Ratio = 0.68, Key = "OutputSplit" }, LayoutSize.Fraction()), () => _shown = true);
         }
 
         private static IWidget Pane(string title, InputControl content) => Pane(() => title, content);
@@ -206,8 +210,8 @@ namespace ConsoleMonster.PowerShell {
         private void Later(Action action) => _later.Enqueue(action);
 
         private void Tick() {
-            // The script starts once the app has the keyboard and the screen; without them it must not run at all.
-            if (!_started) { _started = true; _session.Start(_breakpoints, _stopOnError); }
+            // The script starts once the app has the keyboard and shows its panes. A window too small for them takes no keys either.
+            if (!_started && _shown) { _started = true; _session.Start(_breakpoints, _stopOnError); }
             while (_later.Count > 0) { _later.Dequeue()(); }
             if (_session.Pump()) { Changed(); }
             string? progress = _session.Progress;
@@ -243,6 +247,7 @@ namespace ConsoleMonster.PowerShell {
             if (_stop != null) { _open = _variables.ExpandedPaths.ToArray(); }
             _stop = null;
             _frame = null;
+            _variablesFrame = null;
             _readingVariables = false;
             _source.SetCurrent(0);
             _stack.SetItems(Array.Empty<OutlineItem>());
@@ -303,8 +308,15 @@ namespace ConsoleMonster.PowerShell {
         private static DebugBreakpoint Merge(DebugBreakpoint first, DebugBreakpoint second) {
             if (first.Enabled != second.Enabled) { return first.Enabled ? first : second; }
             string? condition = first.Condition == null || second.Condition == null ? null
-                : first.Condition == second.Condition ? first.Condition : "(" + first.Condition + ") -or (" + second.Condition + ")";
+                : first.Condition == second.Condition ? first.Condition : "(" + WithoutComment(first.Condition) + ") -or (" + WithoutComment(second.Condition) + ")";
             return new DebugBreakpoint(first.Path, first.Line, condition, first.Enabled);
+        }
+
+        // A condition is one line, so a comment runs to its end and would take what follows with it.
+        private static string WithoutComment(string condition) {
+            Parser.ParseInput(condition, out Token[] tokens, out _);
+            Token? comment = tokens.FirstOrDefault(token => token.Kind == TokenKind.Comment && token.Text.StartsWith("#", StringComparison.Ordinal));
+            return comment == null ? condition : condition.Substring(0, comment.Extent.StartOffset).TrimEnd();
         }
 
         private void OnPaused(DebugStop stop) {
@@ -330,7 +342,7 @@ namespace ConsoleMonster.PowerShell {
         private void ReadVariables() {
             if (_frame == null || _session.State != DebugState.Paused) { return; }
             _readingVariables = true;
-            _session.ReadVariables(_frame, _open ?? _variables.ExpandedPaths.ToArray(), RevealedHere());
+            _session.ReadVariables(_frame, _open ?? _variables.ExpandedPaths.ToArray(), RevealedIn(_frame));
             _open = null;
         }
 
@@ -442,7 +454,7 @@ namespace ConsoleMonster.PowerShell {
         }
 
         // A copy: the script's thread reads it while more can be revealed here.
-        private string[] RevealedHere() => _frame != null && _revealed.TryGetValue(_frame.Native.InvocationInfo, out HashSet<string>? paths) ? paths.ToArray() : Array.Empty<string>();
+        private string[] RevealedIn(DebugFrame? frame) => frame != null && _revealed.TryGetValue(frame.Native.InvocationInfo, out HashSet<string>? paths) ? paths.ToArray() : Array.Empty<string>();
 
         private void Evaluate() {
             string text = _expression.Value.Trim();
@@ -496,10 +508,14 @@ namespace ConsoleMonster.PowerShell {
         /// <summary>Gives the panes the window's height. Asked for their natural one, they would scroll out of a small window together.</summary>
         private sealed class Window : IContainer {
             private readonly IWidget _content;
-            internal Window(IWidget content) { _content = content; }
+            private readonly Action _shown;
+            internal Window(IWidget content, Action shown) { _content = content; _shown = shown; }
             public IReadOnlyList<IWidget> Children => new[] { _content };
             public Size Measure(Constraints constraints, RenderContext context) => new Size(constraints.MaxWidth, 1);
-            public void Render(Region region, RenderContext context) => _content.Render(region, context);
+            public void Render(Region region, RenderContext context) {
+                _content.Render(region, context);
+                _shown();
+            }
         }
 
         /// <summary>A pane's heading, marked while its control has the keyboard.</summary>

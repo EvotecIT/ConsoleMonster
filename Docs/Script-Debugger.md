@@ -104,8 +104,16 @@ A script that ended with an uncaught error reports that error after the screen c
 run wrote to the pipeline, up to where it ended. A script inside a .NET call that cannot be interrupted, such as a long
 `Thread.Sleep`, ends when that call returns; a warning says so, and `-PassThru` then has what was written so far.
 
-F5 or `c` runs an ended script again. A file is read again first, so you can edit it in between. Breakpoints
-move to the next line that runs, and one with nothing left to stop at is removed with a note in the output.
+F5 or `c` runs an ended script again. A file is read again first, so you can edit it in between:
+
+- Breakpoints move to the next line that runs. One with nothing left to stop at is removed, with a note in the output.
+- Breakpoints that end up on the same line become one. An enabled breakpoint wins over a disabled one, and two conditions
+  are joined with `-or`.
+- While the file has a syntax error, breakpoints keep their line numbers, whatever is on those lines now. They move once it
+  parses again.
+
+The debugger needs a window of at least 50 columns and 14 rows. In a smaller one it asks for more room, and the script does
+not start until it has it.
 
 ## Without an interactive terminal
 

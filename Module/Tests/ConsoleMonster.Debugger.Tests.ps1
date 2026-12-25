@@ -205,6 +205,55 @@ Walk 1
         Wait-TestScreen $Screen 'Finished'
     }
 
+    It 'joins the conditions of breakpoints that end up on one line, also with a comment in them' {
+        $path = New-TestScript 'joined.ps1' "'first'`n'second'`n'third'"
+        $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path -NoInitialStop -Breakpoint 2, 3 } -ArgumentList $path
+        Wait-TestScreen $Screen 'Stopped at line 2: breakpoint'
+        Send-TestKey $Screen 'B' 'Stop at line 2 when'
+        Send-TestKey $Screen '"$false # not yet" Enter'
+        Send-TestKey $Screen 'c' 'Stopped at line 3: breakpoint'
+        Send-TestKey $Screen 'B' 'Stop at line 3 when'
+        Send-TestKey $Screen '"$true # always" Enter'
+        Send-TestKey $Screen 'c' 'Finished'
+        $null = New-TestScript 'joined.ps1' "'first'`n# a comment now`n'third'"
+        Send-TestKey $Screen 'c' 'Stopped at line 3: breakpoint'
+    }
+
+    It 'does not run the script while the window is too small for its keys' {
+        $ran = Join-Path $TestDrive 'started-small.txt'
+        $path = New-TestScript 'small.ps1' "Set-Content -LiteralPath '$ran' yes`nWait-Debugger`n'end'"
+        $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path -NoInitialStop } -ArgumentList $path -Width 40 -Height 10
+        Wait-TestScreen $Screen 'Make the window larger'
+        Start-Sleep -Seconds 1
+        $ran | Should -Not -Exist
+        $Screen.Terminal.Resize(120, 34)
+        Wait-TestScreen $Screen 'Stopped at line'
+        $ran | Should -Exist
+    }
+
+    It 'reveals nothing in a call whose variables are still being read' {
+        $path = New-TestScript 'slow.ps1' @'
+Add-Type 'public class SlowValue { public int Delay; public string Name { get { System.Threading.Thread.Sleep(Delay); return "read after " + Delay; } } }'
+function Walk($Depth) {
+    $password = "secret-$Depth"
+    $slow = New-Object SlowValue -Property @{ Delay = 1500 * $Depth }
+    if ($Depth -gt 0) { Walk ($Depth - 1) }
+    Wait-Debugger
+    $Depth
+}
+Walk 1
+'@
+        $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path -NoInitialStop } -ArgumentList $path
+        Wait-TestScreen $Screen '$password  ••'
+        Send-TestKey $Screen 'Tab Down Down Right' 'read after 0'
+        Send-TestKey $Screen 'Up Tab Tab Down Enter'
+        # The outer call is open and its variables are not here yet: the tree still shows the inner one.
+        Send-TestKey $Screen 'Tab Tab Tab Tab r' 'read after 1500'
+        Send-TestKey $Screen 'Tab Tab Up Enter' 'read after 0'
+        Send-TestKey $Screen 'Down Enter' 'read after 1500'
+        Get-TestScreen $Screen | Should -Not -Match 'secret-[01]'
+    }
+
     It 'asks for mandatory parameters by their type: a masked SecureString and a list' {
         $path = New-TestScript 'typed.ps1' @'
 param([Parameter(Mandatory)] [securestring] $Token, [Parameter(Mandatory)] [string[]] $Names)
