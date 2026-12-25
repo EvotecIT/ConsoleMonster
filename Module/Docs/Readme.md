@@ -79,6 +79,9 @@ Imports a terminal colour scheme as a version 3 ConsoleMonster theme.
 ### [Invoke-ConsoleDashboard](Invoke-ConsoleDashboard.md)
 Runs a console dashboard live while a script does the work.
 
+### [Invoke-ConsoleDebugger](Invoke-ConsoleDebugger.md)
+Debugs a PowerShell script in a full-screen terminal view.
+
 ### [Invoke-ConsoleHeadless](Invoke-ConsoleHeadless.md)
 Runs a script (usually an app) on a headless terminal with scripted input and returns the screens it drew.
 

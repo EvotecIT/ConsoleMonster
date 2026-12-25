@@ -42,6 +42,7 @@ namespace ConsoleMonster.Interactive {
             return DialogChrome.Frame(body, _dialog.Title);
         }
         public override void AddBindings(List<KeyBinding> bindings, ViewFrame frame) {
+            if (_dialog.EnterAccepts && _focus.Current != null && _fields.Contains(_focus.Current)) { bindings.Add(new KeyBinding("answer", Answer, new KeyChord(ConsoleKey.Enter)) { Order = 1 }); }
             bindings.Add(new KeyBinding("next field", _focus.MoveNext, new KeyChord(ConsoleKey.Tab)));
             bindings.Add(new KeyBinding("previous field", _focus.MovePrevious, new KeyChord(ConsoleKey.Tab, KeyModifiers.Shift)) { InFooter = false });
             bindings.Add(new KeyBinding("cancel", Cancel, new KeyChord(ConsoleKey.Escape)));
@@ -61,6 +62,12 @@ namespace ConsoleMonster.Interactive {
             if (input.Is(ConsoleKey.PageUp, KeyModifiers.Alt)) { return _viewport.ScrollBy(-5); }
             if (input.Is(ConsoleKey.PageDown, KeyModifiers.Alt)) { return _viewport.ScrollBy(5); }
             return _focus.Current?.HandleInput(input, _frame.Context) ?? false;
+        }
+        private void Answer() {
+            InputControl field = _focus.Current!;
+            // A list commits its highlighted choice on Enter.
+            if (_frame != null) { field.HandleInput(InputEvent.Press(ConsoleKey.Enter), _frame.Context); }
+            if (ReferenceEquals(field, _fields[_fields.Count - 1])) { Accept(); } else { _focus.MoveNext(); }
         }
         private void Commit(AppValueChangedEventArgs change) { _values[change.Key] = _fields.Find(field => field.Key == change.Key)!.CurrentValue; }
         private void Accept() {

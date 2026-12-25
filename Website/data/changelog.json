@@ -24,6 +24,14 @@
           "title": "What's new",
           "items": [
             {
+              "lead": "<strong><a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/Script-Debugger.md\">Script debugger</a></strong>: <code>Invoke-ConsoleDebugger ./deploy.ps1</code> debugs a PowerShell script on a full terminal screen, also over SSH and on Server Core.",
+              "more": [
+                "It shows the source, variables, call stack, breakpoints and output, steps with the keys from Visual Studio Code or with single letters, and runs expressions where the script stopped.",
+                "Breakpoints can have conditions, it can stop where an error is thrown, and secrets in the variables pane stay masked until you reveal them. The source, the script&#39;s output and expression results are not masked."
+              ],
+              "text": "Script debugger: Invoke-ConsoleDebugger ./deploy.ps1 debugs a PowerShell script on a full terminal screen, also over SSH and on Server Core. It shows the source, variables, call stack, breakpoints and output, steps with the keys from Visual Studio Code or with single letters, and runs expressions where the script stopped. Breakpoints can have conditions, it can stop where an error is thrown, and secrets in the variables pane stay masked until you reveal them. The source, the script's output and expression results are not masked."
+            },
+            {
               "lead": "<a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/Everyday-Formatting.md#reopen-the-last-output\"><code>Get-ConsoleLastOutput</code></a> returns the objects the last command displayed, so you can sort, filter or browse them without running it again: <code>Get-ConsoleLastOutput | Show-ConsoleGrid</code>.",
               "more": [
                 "<code>Enable-ConsoleFormatting</code> keeps the first 1000 objects until the next command displays something. <code>-LastOutputLimit</code> changes the limit and <code>-Exclude LastOutput</code> keeps nothing."

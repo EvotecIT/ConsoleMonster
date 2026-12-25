@@ -33,6 +33,8 @@ namespace ConsoleMonster.Interactive {
         public string CancelText { get; set; } = "Cancel";
         /// <summary>Whether Enter initially chooses the affirmative button. False defaults to Cancel.</summary>
         public bool DefaultAccept { get; set; }
+        /// <summary>Enter in a field goes to the next one, and accepts from the last, as a question at a prompt does.</summary>
+        internal bool EnterAccepts { get; set; }
         /// <summary>Optional field key to focus initially instead of the default button.</summary>
         public string? InitialFocus { get; set; }
         /// <summary>Maximum dialog width.</summary>

@@ -35,7 +35,7 @@ namespace ConsoleMonster.Interactive {
             }
             TerminalProfile profile = AccessibilityPolicy.Resolve(interactive.ResolveProfile(), settings.ReducedMotion ?? settings.Live?.ReducedMotion);
             interactive.Profile = profile;
-            bool snapshot = settings.Live?.Live == false || interactive.ResolveMode() != InteractionMode.Rich || (SnapshotRequested() && interactive.Input == null && ConsoleInput.Override == null);
+            bool snapshot = settings.Live?.Live == false || IsSnapshot(interactive);
             cancellationToken.ThrowIfCancellationRequested();
             AppState values = state ?? new AppState();
             values.BeginRun();
@@ -142,6 +142,10 @@ namespace ConsoleMonster.Interactive {
         /// <returns>The final application state.</returns>
         public static Task<AppState> RunAsync(IWidget layout, AppState? state = null, ConsoleAppOptions? options = null, CancellationToken cancellationToken = default) =>
             Task.Run(() => Run(layout, state, options, cancellationToken), cancellationToken);
+
+        // Whether a run with these options prints one static view because nobody can answer it.
+        internal static bool IsSnapshot(InteractiveOptions interactive) =>
+            interactive.ResolveMode() != InteractionMode.Rich || (SnapshotRequested() && interactive.Input == null && ConsoleInput.Override == null);
 
         private static bool SnapshotRequested() {
             string? value = Environment.GetEnvironmentVariable("CONSOLEMONSTER_SNAPSHOT");
