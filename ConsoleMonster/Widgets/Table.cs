@@ -21,6 +21,8 @@ namespace ConsoleMonster.Widgets {
         private readonly List<int> _rowGroups = new List<int>();
         private readonly List<string> _groups = new List<string>();
         private readonly Dictionary<string, int> _stableWidths = new Dictionary<string, int>(StringComparer.Ordinal);
+        // Which headers borrowed width and from which column, by available width and visible columns, for StableWidths.
+        private readonly Dictionary<string, (int Lender, bool[] Given)> _borrowed = new Dictionary<string, (int Lender, bool[] Given)>(StringComparer.Ordinal);
         private TableCell[]? _footer;
 
         /// <summary>Widgets held in value cells, including the footer, for dashboard discovery and recording replay.</summary>

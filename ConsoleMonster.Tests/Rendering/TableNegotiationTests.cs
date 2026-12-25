@@ -171,6 +171,25 @@ namespace ConsoleMonster.Tests.Rendering {
             Assert.Equal(before, after);
         }
 
+        [Theory]
+        [InlineData(3, 0, true, "Compu…  …  Notes")]
+        [InlineData(1, 3, true, "ComputerName  PendingRebootCount  Notes")]
+        [InlineData(3, 0, false, "ComputerName  PendingRebootCount  Notes")]
+        public void StableWidths_RuleHeadersThatBorrowFromText_KeepTheirWidthWhenTheTextChanges(int linesBefore, int linesAfter, bool stable, string expected) {
+            static string Notes(int lines) => lines == 0 ? "short" : string.Join("\n", Enumerable.Repeat(new string('x', 109), lines));
+            Table table = new Table { Border = TableBorder.Rule, CardsBelow = 0, RecordViewRows = 0, StableWidths = stable };
+            table.Column(new TableColumn("ComputerName") { IsKey = true });
+            table.Column("PendingRebootCount").Column("Notes");
+            table.Values("WEB-01", "2", Notes(linesBefore));
+            string before = Render(table, 120).Split('\n')[1];
+            table.Rows[0][2] = TableCell.FromValue(Notes(linesAfter));
+            string[] after = Render(table, 120).Split('\n');
+            Assert.Equal(expected, after[0].TrimEnd());
+            if (stable) { Assert.Equal(before, after[1]); }
+            // A narrower frame still takes the space it needs.
+            Assert.All(Render(table, 70).Split('\n'), line => Assert.True(line.Length <= 70, line));
+        }
+
         [Fact]
         public void Groups_SubtotalsAndTotals_SumPerGroupAndOverall() {
             Table table = new Table { Border = TableBorder.None, ShowSubtotals = true, ShowTotals = true, RecordViewRows = 0 };
