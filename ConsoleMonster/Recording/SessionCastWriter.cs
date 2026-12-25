@@ -22,8 +22,6 @@ namespace ConsoleMonster.Sessions {
         private readonly SessionRecordingOptions _options;
         private readonly RecordingRedactor _redactor;
         private readonly SecretListState _secretLists = new SecretListState();
-        private readonly StringBuilder _suppressedTail = new StringBuilder();
-        private const int SuppressedTailCharacters = 4096;
         private readonly VtScreen _screen;
         private readonly FileStream _file;
         private readonly FileStream _metadata;
@@ -134,8 +132,6 @@ namespace ConsoleMonster.Sessions {
             bool lineBoundary = !wasControl && !_terminalState.IsPending && !_standardTerminalState.IsPending
                 && !_replayTerminalState.IsPending && (c == '\r' || c == '\n');
             if (_suppressRecord) {
-                bool visible = !wasControl && !_terminalState.IsPending && !_standardTerminalState.IsPending && !_replayTerminalState.IsPending;
-                FollowSuppressed(c, visible, lineBoundary);
                 if (lineBoundary) { _suppressRecord = false; }
                 return;
             }
@@ -144,7 +140,7 @@ namespace ConsoleMonster.Sessions {
             else if (_pending.Length >= _nextFlush) {
                 // Items of a secret list are recognized from the start of their line, so that line stays whole. So does one that
                 // ends in a name so far, whose value may be a list on the next line.
-                if (_secretLists.Depth > 0 && _contextLength == 0 && RecordingRedactor.EndsList(_pending.ToString())) { _secretLists.Set(new SecretListState()); }
+                if (_secretLists.Depth > 0 && _contextLength == 0 && RecordingRedactor.EndsList(_pending.ToString())) { _secretLists.Depth = 0; }
                 if (!_redactor.RequiresCompleteRecord && !_secretLists.IsActive) {
                     try { if (!RecordingRedactor.EndsInListName(_pending.ToString())) { FlushPrefix(); } }
                     catch (RegexMatchTimeoutException) { RedactionFallback("pattern timeout", suppress: true); }
@@ -157,25 +153,6 @@ namespace ConsoleMonster.Sessions {
                 _nextFlush = _redactor.RequiresCompleteRecord ? MaximumPendingCharacters : Math.Max(FlushThreshold, _pending.Length + FlushThreshold / 2);
             }
         }
-        // Characters left out of the recording can still close a secret list, or open one for the next lines. Only the end of
-        // the line is kept, to find a name in it.
-        private void FollowSuppressed(char c, bool visible, bool lineBoundary) {
-            if (_secretLists.IsActive) {
-                if (visible) { RecordingRedactor.FollowList(c, _secretLists); }
-                if (!_secretLists.IsActive) { _suppressedTail.Clear(); }
-            } else if (lineBoundary) {
-                RecordingRedactor.FollowLists(_suppressedTail.ToString(), _secretLists);
-            } else if (visible) {
-                _suppressedTail.Append(c);
-                if (_suppressedTail.Length >= 2 * SuppressedTailCharacters) {
-                    // A list can open in the part that is dropped here.
-                    RecordingRedactor.FollowLists(_suppressedTail.ToString(), _secretLists);
-                    _suppressedTail.Remove(0, _secretLists.IsActive ? _suppressedTail.Length : _suppressedTail.Length - SuppressedTailCharacters);
-                }
-            }
-            if (lineBoundary) { _suppressedTail.Clear(); }
-        }
-
         private void FlushNonPrivateControl() {
             for (int i = 0; i < _control.Length; i++) { AppendCharacter(_control[i], _controlArrivals[i]); }
             ClearControl();
@@ -225,10 +202,10 @@ namespace ConsoleMonster.Sessions {
 
         private void RedactionFallback(string reason, bool suppress) {
             Arrival first = _arrivals.Count > _contextLength ? _arrivals[_contextLength] : Now();
-            string omitted = _pending.ToString();
-            RecordingRedactor.FollowLists(omitted, _secretLists);
-            _suppressedTail.Clear();
-            if (suppress && !_secretLists.IsActive) { _suppressedTail.Append(RecordingRedactor.VisibleTail(omitted, SuppressedTailCharacters)); }
+            if (suppress) {
+                _secretLists.Depth = SecretListState.Unknown;
+                _secretLists.AfterName = false;
+            } else { RecordingRedactor.FollowLists(_pending.ToString(), _secretLists); }
             _pending.Clear(); _arrivals.Clear(); _rowChanges.Clear(); _contextLength = 0;
             _redactionFallbacks++; _suppressRecord = suppress; _nextFlush = FlushThreshold;
             _deferred.Add(new BufferedEvent(first, "o", "[REDACTED: " + reason + "]\r\n"));

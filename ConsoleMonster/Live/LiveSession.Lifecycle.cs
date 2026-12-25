@@ -278,7 +278,8 @@ namespace ConsoleMonster.Live {
                 while (Volatile.Read(ref _admission) != int.MinValue) { producers.SpinOnce(); }
                 Attempt(RestoreCapture, fatal: true);
                 // A failed event must not abandon later accepted events or their flush waiters during shutdown.
-                while (TryDequeue(out LiveEvent pending)) { Attempt(() => ApplyOne(pending), fatal: true); }
+                while (TryDequeueOutput(out LiveEvent pending)) { Attempt(() => ApplyOne(pending), fatal: true); }
+                _applying = false;
                 Attempt(() => RecordSlotSnapshots(true), fatal: RecordingRequired);
                 // A start that failed before BeginLive never owned the screen: no final frame, no summary.
                 bool drawn = _began && _output != null && _context != null;

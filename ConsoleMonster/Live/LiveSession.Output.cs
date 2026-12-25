@@ -10,6 +10,7 @@ namespace ConsoleMonster.Live {
         private IWidget? _captureRoot;
         private int _captureHeight;
         private bool _outputFinished;
+        private volatile bool _applying; // The dispatcher has taken an event that may print something.
 
         // One-shot writes accepted by TryWriteAbove, in order. Each has an event in the queue that routes it. Stopping, or giving
         // up the screen, can route the waiting writes ahead of a later write; their events then have nothing left to do.
@@ -63,12 +64,13 @@ namespace ConsoleMonster.Live {
             }
         }
 
-        // The last accepted write with no unclaimed log line before it in the event queue.
+        // The last accepted write with no other output before it in the event queue.
         private AcceptedWrite? LastReady() {
             lock (_acceptedGate) {
                 AcceptedWrite? last = null;
                 foreach (LiveEvent queued in _queue) {
-                    if (queued.WidgetId == "$log" && queued.Text != null && !TryGetTarget("$log", out _)) {
+                    if (queued.Operation == "write" && !(queued.Payload is AcceptedWrite)
+                        && (queued.WidgetId != "$log" || (queued.Text != null && !TryGetTarget("$log", out _)))) {
                         return last?.Routed == false ? last : null;
                     }
                     if (queued.Payload is AcceptedWrite write) { last = write; }
@@ -104,7 +106,7 @@ namespace ConsoleMonster.Live {
             }
             lock (_outputGate) {
                 if (_outputFinished || _output == null) { return false; }
-                if (SupportsLiveFrames || _restored || !_lateLines.IsEmpty || (_began && !_queue.IsEmpty)) {
+                if (SupportsLiveFrames || _restored || !_lateLines.IsEmpty || (_began && (_applying || !_queue.IsEmpty))) {
                     _lateLines.Enqueue(write);
                 } else {
                     RouteAccepted();

@@ -21,19 +21,24 @@ namespace ConsoleMonster.Live {
         /// <param name="output">The output.</param>
         /// <param name="record">Whether to remember the parts that were written, so that a write after a failed one continues there.</param>
         internal void Write(ITerminalOutput output, bool record = false) {
-            int first = _written;
-            if (_blocks != null) {
-                for (int i = first; i < _blocks.Count; i++) {
-                    output.WriteBlock(_blocks[i]);
-                    if (record) { _written = i + 1; }
+            int count = _blocks?.Count ?? _lines?.Count ?? 0;
+            VtOutput? terminal = output as VtOutput;
+            for (int i = _written; i < count; i++) {
+                long accepted = terminal?.Accepted ?? 0;
+                try { WritePart(output, i); }
+                catch when (record && terminal != null && terminal.Accepted != accepted) {
+                    // The writer has this part, and only flushing it failed.
+                    _written = i + 1;
+                    throw;
                 }
-            } else if (_lines != null) {
-                for (int i = first; i < _lines.Count; i++) {
-                    if (i < _lines.Count - 1 || _newLine) { output.WriteLine(_lines[i]); }
-                    else { output.WriteInline(_lines[i]); }
-                    if (record) { _written = i + 1; }
-                }
+                if (record) { _written = i + 1; }
             }
+        }
+
+        private void WritePart(ITerminalOutput output, int index) {
+            if (_blocks != null) { output.WriteBlock(_blocks[index]); }
+            else if (index < _lines!.Count - 1 || _newLine) { output.WriteLine(_lines[index]); }
+            else { output.WriteInline(_lines[index]); }
         }
     }
 }

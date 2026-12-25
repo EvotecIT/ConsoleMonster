@@ -157,27 +157,40 @@ namespace ConsoleMonster.Tests.Sessions {
             Assert.Contains("after", cast);
         }
 
-        // The writer leaves out the rest of a line that is too long, but has to know whether a list is still open after it.
+        // A line that is too long is left out, with whatever lists it opens or closes. What reads as an item after it is masked
+        // until a line that does not.
         [Theory]
-        [InlineData("{\"passwords\": [\n[\"", "\"]\n]}\n\"public\"\nReady\n", "public", null)]
-        [InlineData("{\"passwords\": [\n[\"", "]\"\n],\n\"q1\"\n]}\nReady\n", "Ready", "q1")]
-        [InlineData("{\"password\": \"", "\", \"passwords\": [\n\"q1\"\n]}\nReady\n", "Ready", "q1")]
-        [InlineData("\"passwords\": [\n\"", "\\\u001b[0m\"]\",\n\"q1\"\n]\nReady\n", "Ready", "q1")]
-        [InlineData("{\"passwords\": [\"a\"], \"password\": \"", "\", \"tokens\": [ {spaces}\n\"q1\"\n]}\nReady\n", "Ready", "q1")]
-        [InlineData("\"password\": \"", "\", \"tokens\": [ {spaces}\n\"q1\"\n]}\nReady\n", "Ready", "q1")]
-        [InlineData("\"password\": \"", "\", \"tokens\": [ \u001bP\"{spaces}\u001b\\\"]\",\n\"q1\"\n]}\nReady\n", "Ready", "q1")]
-        public void Writer_FollowsListsThroughAnOversizedLine(string before, string after, string shown, string? hidden) {
+        [InlineData("{\"passwords\": [\n[\"", "\"]\n]}\nReady\n\"after\"\n")]
+        [InlineData("{\"passwords\": [\n[\"", "]\"\n],\n\"q1\"\n]}\nReady\n\"after\"\n")]
+        [InlineData("{\"password\": \"", "\", \"passwords\": [\n\"q1\"\n]}\nReady\n\"after\"\n")]
+        [InlineData("\"passwords\": [\n\"", "\\\u001b[0m\"]\",\n\"q1\"\n]\nReady\n\"after\"\n")]
+        [InlineData("\"password\": \"", "\", \"tokens\": [[ {spaces}\n\"q1\"],\n\"q1\"\n]}\nReady\n\"after\"\n")]
+        [InlineData("\"password\": \"", "\", \"tokens\": [ \u001bP\"{spaces}\u001b\\\"]\",\n\"q1\"\n]}\nReady\n\"after\"\n")]
+        [InlineData("\"passwords\": [\n\u001b]0;\u001bZ\"a\a", "]\",\n\"q1\"\n]\nReady\n\"after\"\n")]
+        [InlineData("\"password\": \"", "\", \u001b]0;\u001bZ\"tokens\": [\a\n\"q1\"\n]\nReady\n\"after\"\n")]
+        public void Writer_AfterAnOversizedLine_MasksWhatReadsAsAnItem(string before, string after) {
             SessionRecordingOptions options = Options("list-oversized");
             using (SessionCastWriter writer = new SessionCastWriter(options, "test")) {
-                // The limit is reached at the end of the color code, where one follows.
-                int control = after.IndexOf('m') + 1;
-                int count = after.StartsWith("\\\u001b", StringComparison.Ordinal) ? 1048576 - (before.Length - before.LastIndexOf('\n') - 1) - control : 1048576;
-                writer.Append(before + new string('x', count) + after.Replace("{spaces}", new string(' ', 9000)));
+                writer.Append(before + new string('x', 1048576) + after.Replace("{spaces}", new string(' ', 9000)));
             }
             string cast = File.ReadAllText(options.RecordingPath!);
-            Assert.Contains(shown, cast);
+            Assert.DoesNotContain("q1", cast);
             Assert.DoesNotContain(new string('x', 100), cast);
-            if (hidden != null) { Assert.DoesNotContain(hidden, cast); }
+            Assert.Contains("Ready", cast);
+            Assert.Contains("after", cast);
+        }
+
+        [Theory]
+        [InlineData("-1")]
+        [InlineData("true")]
+        public void Writer_AnItemThatArrivesInParts_KeepsTheList(string item) {
+            SessionRecordingOptions options = Options("list-parts");
+            using (SessionCastWriter writer = new SessionCastWriter(options, "test")) {
+                writer.Append("\"passwords\": [\n" + new string(' ', 65535) + item + ",\n\"q1\"\n]\nReady\n");
+            }
+            string cast = File.ReadAllText(options.RecordingPath!);
+            Assert.DoesNotContain("q1", cast);
+            Assert.Contains("Ready", cast);
         }
 
         [Fact]
@@ -188,6 +201,7 @@ namespace ConsoleMonster.Tests.Sessions {
             }
             string cast = File.ReadAllText(options.RecordingPath!);
             Assert.Contains("Build log xxx", cast);
+            Assert.Contains("Ready", cast);
             Assert.DoesNotContain("REDACTED", cast);
         }
 

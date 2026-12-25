@@ -115,9 +115,38 @@ namespace ConsoleMonster.Tests.Live {
             }
         }
 
-        // A write behind a log line that the session has not got to yet waits with it.
-        [Fact]
-        public async Task YieldScreen_WhileALogLineWaits_KeepsTheOrder() {
+        // A flush waits only for the lines before it. A line written after the stop still comes after all of them.
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task Flush_WhileTheSessionStops_KeepsTheLateLineLast(bool live) {
+            FakeOutput output = new FakeOutput(live);
+            using System.Threading.ManualResetEventSlim release = new System.Threading.ManualResetEventSlim();
+            TaskCompletionSource<bool> busy = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            FakeTarget target = new FakeTarget { Applying = _ => { busy.TrySetResult(true); release.Wait(TimeSpan.FromSeconds(10)); } };
+            LiveSessionOptions options = LiveSessionTests.Options(output);
+            options.StopOnCancellation = true;
+            if (live) { options.Mode = LiveMode.Inline; }
+            using (LiveSession session = new LiveSession(target, options)) {
+                session.Start();
+                session.Post(new LiveEvent("work", "fence"));
+                await Observed(busy.Task);
+                Assert.True(session.TryWriteAbove(Line("1")));
+                Assert.False(session.Flush(TimeSpan.Zero));
+                Assert.True(session.TryWriteAbove(Line("2")));
+                session.Cancel();
+                Assert.True(session.TryWriteFallback(Line("3")));
+                release.Set();
+                session.Stop();
+            }
+            Assert.Equal(new[] { "1", "2", "3" }, output.Lines);
+        }
+
+        // A write behind other output that the session has not got to yet waits with it.
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task YieldScreen_WhileOtherOutputWaits_KeepsTheOrder(bool log) {
             FakeOutput output = new FakeOutput();
             using System.Threading.ManualResetEventSlim release = new System.Threading.ManualResetEventSlim();
             TaskCompletionSource<bool> busy = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -127,14 +156,14 @@ namespace ConsoleMonster.Tests.Live {
                 session.Post(new LiveEvent("work", "fence"));
                 await Observed(busy.Task);
                 Assert.True(session.TryWriteAbove(Line("1")));
-                session.Write("log");
+                if (log) { session.Write("log"); } else { session.Post(new LiveEvent("work", "write")); }
                 Assert.True(session.TryWriteAbove(Line("2")));
                 Assert.True(session.YieldScreen());
                 Assert.Equal(new[] { "1" }, output.Lines);
                 session.ReclaimScreen();
                 release.Set();
                 session.Stop();
-                Assert.Equal(new[] { "1", "log", "2" }, output.Lines);
+                Assert.Equal(log ? new[] { "1", "log", "2" } : new[] { "1", "2" }, output.Lines);
             }
         }
 
@@ -206,13 +235,16 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void YieldScreen_WhenAnInlineWriteFails_PrintsTheLineOnce(bool whileFlushing) {
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        [InlineData(false, false)]
+        [InlineData(false, true)]
+        public void YieldScreen_WhenTheWriterFails_PrintsTheLineOnce(bool inline, bool whileFlushing) {
             FailingWriter writer = new FailingWriter { WhileFlushing = whileFlushing };
             ConsoleMonster.Capabilities.TerminalProfile profile = ConsoleMonster.Capabilities.TerminalProfile.Fixed(40, 10, ConsoleMonster.Capabilities.ColorDepth.None);
             LiveSessionOptions options = new LiveSessionOptions {
-                Mode = LiveMode.Inline, Output = new ConsoleMonster.Rendering.InlineOutput(writer, profile, false), Profile = profile,
+                Mode = inline ? LiveMode.Inline : LiveMode.FullScreen, Profile = profile,
+                Output = inline ? new ConsoleMonster.Rendering.InlineOutput(writer, profile, false) : new ConsoleMonster.Rendering.VtOutput(writer, profile, false),
                 HandleCancelKey = false, CaptureConsole = false, WindowSource = () => new[] { 0, 0, 40, 10 }
             };
             using System.Threading.ManualResetEventSlim release = new System.Threading.ManualResetEventSlim();
