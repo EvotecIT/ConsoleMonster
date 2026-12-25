@@ -109,8 +109,8 @@ F5 or `c` runs an ended script again. A file is read again first, so you can edi
 ## Without an interactive terminal
 
 With redirected output, in CI or in a non-interactive session, the command prints the source once with its breakpoints
-marked and warns that the script was not run. Scripted input
-counts as a terminal, so a test's own input source or `CONSOLEMONSTER_INPUT` can run the script in CI too.
+marked and warns that the script was not run. Scripted input counts as a terminal, so a test's own input source or
+`CONSOLEMONSTER_INPUT` can run the script in CI too.
 
 ## Testing
 
