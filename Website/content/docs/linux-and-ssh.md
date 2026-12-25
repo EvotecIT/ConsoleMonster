@@ -37,4 +37,5 @@ Each login that runs the overview starts PowerShell and imports the module befor
 ## Next
 
 - [Host overview](/docs/host-overview/): a ready-made login summary with resource bars.
+- [Script debugger](/docs/debugger/): step through a script on the server, over the same SSH session.
 - [Environment overrides](/docs/environment/): pin any decision detection makes.

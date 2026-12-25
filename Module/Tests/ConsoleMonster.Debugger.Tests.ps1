@@ -237,10 +237,78 @@ Walk 1
         $text | Should -Not -Match 'cast'
     }
 
+    # The keys arrive as the bytes a terminal sends, through a pseudo console on Windows, and the terminal has to work as
+    # before afterwards.
+    It 'takes the keys of a real terminal and gives it back' {
+        $path = New-TestScript 'terminal.ps1' @'
+param([switch] $Endless)
+function Add-One($Number) {
+    $next = $Number + 1
+    $next
+}
+$first = Add-One 5
+$second = Add-One 40
+"sum $($first + $second)"
+while ($Endless) { Start-Sleep -Milliseconds 20 }
+'@
+        $driver = New-TestScript 'driver.ps1' @"
+Import-Module '$($ModulePath.Replace("'", "''"))'
+Invoke-ConsoleDebugger '$($path.Replace("'", "''"))'
+Write-Host ('READ=' + (Read-Host 'Name'))
+try { Invoke-ConsoleDebugger '$($path.Replace("'", "''"))' -Parameters @{ Endless = `$true } -NoInitialStop }
+finally { [Console]::WriteLine('CLOSED') }
+"@
+        $library = [ConsoleMonster.Terminal].Assembly
+        $options = $library.GetType('ConsoleMonster.Sessions.SessionRecordingOptions')::new()
+        $options.RecordingPath = Join-Path $TestDrive 'terminal.cast'
+        $options.Shell = [Diagnostics.Process]::GetCurrentProcess().Path
+        foreach ($argument in '-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $driver) { $options.Arguments.Add($argument) }
+        foreach ($name in 'CI', 'TF_BUILD', 'GITHUB_ACTIONS', 'NO_COLOR', 'CONSOLEMONSTER_MODE') { $options.Environment[$name] = $null }
+        $options.Environment['TERM'] = 'xterm-256color'
+        $options.Width = 120
+        $options.Height = 34
+        $options.RespondToCursorQueries = $true
+        $terminal = [Activator]::CreateInstance($library.GetType('ConsoleMonster.Sessions.VtScreen'), [object[]] @(120, 34, $true))
+        $feed = [Delegate]::CreateDelegate([Action[string]], $terminal, $terminal.GetType().GetMethod('Feed', [type[]] @([string])))
+        $recorder = $library.GetType('ConsoleMonster.Sessions.SessionRecorder')::Start($options, $feed)
+        function Send-Byte([string] $Text, [string] $Until) {
+            if ($Text) { $recorder.SendInput($Text) }
+            $deadline = [datetime]::UtcNow.AddSeconds(40)
+            do {
+                Start-Sleep -Milliseconds 50
+                $shown = $terminal.Snapshot().ToPlainText()
+                if ([datetime]::UtcNow -gt $deadline) { throw "The terminal never showed '$Until':`n$shown" }
+            } until ($shown -match $Until)
+            $shown
+        }
+        try {
+            $esc = [string] [char] 27
+            $null = Send-Byte '' 'Stopped at line 6'
+            $null = Send-Byte "$esc[23~" 'Stopped at line 2'
+            $null = Send-Byte "$esc[21~" 'Stopped at line 3'
+            $null = Send-Byte "$esc[23;2~" 'Stopped at line 7'
+            $null = Send-Byte 'v' 'Stopped at line 8'
+            # Text that arrives at once counts as pasted on Windows, and a paste presses no keys.
+            $null = Send-Byte ':' 'enter run'
+            $null = Send-Byte '$first * 7' '\$first \* 7'
+            $null = Send-Byte "`r" '\b42\b'
+            $null = Send-Byte $esc 'f10/v over'
+            $null = Send-Byte "$esc[15~" 'Finished'
+            $null = Send-Byte $esc 'Name:'
+            $terminal.OnAlternate | Should -BeFalse
+            # The endless script runs until Ctrl+C.
+            $null = Send-Byte "typed`r" 'Running(.|\n)*sum 47'
+            Send-Byte ([string] [char] 3) 'CLOSED' | Should -Match 'READ=typed'
+            $terminal.OnAlternate | Should -BeFalse
+        } finally { $recorder.Dispose() }
+    }
+
     It 'reads a file again that was saved while the window was too small' {
         $path = New-TestScript 'waiting.ps1' "'first'`n'second'`n'third'"
         $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path -NoInitialStop -Breakpoint 2 } -ArgumentList $path -Width 40 -Height 10
         Wait-TestScreen $Screen 'Make the window larger'
+        # Escape asks before it ends a script, and there is no room to ask.
+        Get-TestScreen $Screen | Should -Match 'Ctrl\+C\s+closes'
         $null = New-TestScript 'waiting.ps1' "'first'`n# a comment now`n'third'"
         $Screen.Terminal.Resize(120, 34)
         Wait-TestScreen $Screen 'Stopped at line 3: breakpoint'

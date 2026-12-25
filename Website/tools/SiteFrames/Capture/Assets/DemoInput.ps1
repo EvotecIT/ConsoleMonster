@@ -1,8 +1,9 @@
 ﻿<#
 Capture-only setup for recorded demos: drives the program with scripted keys whose pauses become recording holds,
-so the replay keeps its reading pauses without the capture sleeping. Never part of a shown example.
+so the replay keeps its reading pauses without the capture sleeping. A program that works between keys, such as a script in
+the debugger, gets a real pause of -Settle milliseconds before each hold. Never part of a shown example.
 #>
-param([Parameter(Mandatory)][string] $Keys)
+param([Parameter(Mandatory)][string] $Keys, [int] $Settle)
 
 $assembly = [ConsoleMonster.Terminal].Assembly
 $recorder = $assembly.GetType('ConsoleMonster.Sessions.SessionRecorder')
@@ -13,13 +14,16 @@ using System;
 using System.Collections.Generic;
 public static class SiteFramesDemoHolds {
     public static readonly Dictionary<long, string> Markers = new Dictionary<long, string>();
+    public static int Settle;
     public static readonly Action<TimeSpan> Write = hold => {
+        if (Settle > 0) { System.Threading.Thread.Sleep(Settle); }
         string marker;
         if (Markers.TryGetValue((long)Math.Round(hold.TotalMilliseconds), out marker)) { Console.Out.Write(marker); Console.Out.Flush(); }
     };
 }
 "@
 }
+[SiteFramesDemoHolds]::Settle = $Settle
 foreach ($match in [regex]::Matches($Keys, 'wait:(\d+)')) {
     $milliseconds = [long] $match.Groups[1].Value
     [SiteFramesDemoHolds]::Markers[$milliseconds] = $recorder::MarkerSequence([TimeSpan]::FromMilliseconds($milliseconds), $null)

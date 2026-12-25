@@ -245,6 +245,13 @@ namespace SiteFrames.Pages {
                 Fps = 8,
                 EndsOn = "https://consolemonster.dev/"
             };
+            // An expression has the right sum before the loop ends, and then $total goes from 160 to 15 instead of growing.
+            yield return new Demo("debugger", "Invoke-ConsoleDebugger", 120, 30) {
+                Script = "debugger.ps1",
+                Setup = ". '../../tools/SiteFrames/Capture/Assets/DemoInput.ps1' -Keys 'wait:300 wait:2600 c wait:2600 v wait:2600 : wait:900 \"($Lines | % { $_.Price * $_.Count } | measure -Sum).Sum\" wait:1200 Enter wait:2800 Escape c wait:1200 v wait:2600 c wait:3000 Escape' -Settle 700",
+                Fps = 8,
+                EndsOn = "Order total: 15"
+            };
             yield return new Demo("progress", "Write-Progress, drawn by ConsoleMonster", 96, 12) { CSharpProgram = "progress.host.cs", Script = "progress.ps1", PosterShare = 0.5, Fps = 8, ShowProgress = true, LogicalCheckpoints = true, EndsOn = "Inventory collected: 36 servers across 3 sites." };
             yield return new Demo("errors", "Show-Console -View Error", 100, 20) { CSharpProgram = "errors.cs", Script = "errors.ps1", Static = true, AllowErrors = true };
             // Threads and concurrency: the same parallel work written straight to the console, through a dashboard, and

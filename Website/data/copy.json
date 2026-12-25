@@ -1144,6 +1144,23 @@
         ]
       }
     },
+    "debugger": {
+      "title": "Debug a script in the terminal",
+      "body": "The order comes to 175, but the script says 15. It stops where the total is worked out, an expression adds the lines up correctly, and one more step shows the total being replaced instead of added to.",
+      "label": "Invoke-ConsoleDebugger stepping through a script that adds up an order, with its variables, call stack and output",
+      "try": {
+        "run": "pwsh ./debugger.ps1",
+        "runNote": "The script writes the sample to a temporary folder and removes it when you leave. Press v to step, c to continue and Escape to leave."
+      },
+      "use": {
+        "links": [
+          {
+            "title": "Script debugger",
+            "url": "/docs/debugger/"
+          }
+        ]
+      }
+    },
     "help-viewer": {
       "title": "Help you can browse",
       "body": "Long help opens in a document viewer: tabs for Overview, Parameters, Examples and Related, parameters that unfold to their details, Ctrl+K to go to one, find that opens the folded example holding a match, and a related command's help opened and left again.",

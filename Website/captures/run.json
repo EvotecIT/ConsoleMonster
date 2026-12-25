@@ -5,25 +5,17 @@
   "scope": "produced-only",
   "requestedSet": "demos",
   "filters": {
-    "SITEFRAMES_DEMOS": "telemetry"
+    "SITEFRAMES_DEMOS": "debugger"
   },
   "allSetsCompleted": false,
   "files": {
-    "demos/telemetry.cast": {
+    "demos/debugger.cast": {
       "platform": "macos",
       "category": "neutral",
-      "comparison": {
-        "class": "live-measured",
-        "reason": "Real order rates, durations, percentiles and trace timings of a running host.",
-        "minFrames": 3,
-        "maxFrames": 2000,
-        "minDurationSeconds": 0.1,
-        "maxDurationSeconds": 120
-      },
-      "sha256": "011acafd5998dd6aa921f9a30e28605b8a4431b44c84d87b00005d345c8c1400",
+      "sha256": "d45125fd08eb5347c059b28923163568be40ccd154497e1135198d2fb2df869a",
       "screen": "dark",
-      "width": 110,
-      "height": 36
+      "width": 120,
+      "height": 30
     }
   }
 }

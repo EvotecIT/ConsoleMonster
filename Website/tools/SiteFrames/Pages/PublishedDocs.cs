@@ -162,6 +162,25 @@ namespace SiteFrames.Pages {
                 "Add it with `dotnet add package ConsoleMonster.Commands`. The package brings ConsoleMonster with it and nothing else.\n";
             yield return commands;
 
+            Page debugger = new Page("Docs/Script-Debugger.md", "content/docs/debugger.md",
+                "title: Script debugger\n" +
+                "description: \"Debug PowerShell scripts in the terminal: step through the source, set breakpoints with conditions, inspect variables and run expressions, also over SSH.\"\n" +
+                "slug: debugger\n" +
+                "card: debugger\n" +
+                "order: 58\n" +
+                "group: shells\n" +
+                "apis: [Invoke-ConsoleDebugger]\n" +
+                "chips: [PowerShell, Breakpoints, SSH]\n" +
+                "summary: \"Step through a script on a full terminal screen, with its variables, call stack, breakpoints and output beside the source.\"\n",
+                "- [Object explorer](/docs/object-explorer/): open any object the way the variables pane does.\n" +
+                "- [Linux and SSH](/docs/linux-and-ssh/): colours, glyphs and sizes on remote terminals.\n" +
+                "- [Everyday formatting](/docs/everyday-formatting/): readable errors and output at the prompt.\n" +
+                "- [Invoke-ConsoleDebugger](/powershell/commands/invoke-consoledebugger/): every parameter.\n");
+            debugger.Lead =
+                "{{< cm-since text=\"Invoke-ConsoleDebugger\" >}}\n\n" +
+                "{{< cm-demo id=\"debugger\" heading=\"Find a wrong total\" autoplay=\"true\" >}}\n";
+            yield return debugger;
+
             Page views = new Page("Docs/Module-Views.md", "content/docs/product-views.md",
                 "title: Product module views\n" +
                 "description: \"One generic console view for every type a compiled PowerShell module returns: tables or cards chosen from the records, row limits, units and sentinels.\"\n" +
