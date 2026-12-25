@@ -50,12 +50,14 @@ namespace ConsoleMonster.Output {
                 input = UnixKeyInput.TryOpen(descriptor);
                 if (input == null) { return null; }
                 writer = new StreamTerminalWriter(new FileStream(UnixPath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite), true);
+                // Before anything is drawn, as on Windows: a key pressed as the question appears belongs to it, Ctrl+C included.
+                input.Activate();
                 var terminal = new ControllingTerminal(descriptor, writer, input);
                 descriptor = -1;
                 input = null;
                 writer = null;
                 return terminal;
-            } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException || ex is DllNotFoundException) {
+            } catch (Exception ex) when (ex is IOException || ex is InputClosedException || ex is UnauthorizedAccessException || ex is NotSupportedException || ex is DllNotFoundException) {
                 return null;
             } finally {
                 writer?.Dispose();
