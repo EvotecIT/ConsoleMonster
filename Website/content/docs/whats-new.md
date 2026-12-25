@@ -3,7 +3,7 @@ title: What's new
 description: "What each ConsoleMonster release added, changed and fixed, from the changelog the release build keeps."
 slug: whats-new
 group: start
-order: 11
+order: 12
 card: prompt-presets
 chips: [Releases, Changelog]
 summary: "The current release in short, every earlier one, and what is already on master for the next."

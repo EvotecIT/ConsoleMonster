@@ -374,6 +374,9 @@
     "commands-help": {
       "src": "/site/cards/commands-help.svg"
     },
+    "dump": {
+      "src": "/site/cards/dump.svg"
+    },
     "module-views": {
       "src": "/site/cards/module-views.svg"
     },

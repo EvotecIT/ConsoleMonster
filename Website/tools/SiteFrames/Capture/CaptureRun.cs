@@ -83,6 +83,8 @@ namespace SiteFrames.Capture {
                 string? filter = Environment.GetEnvironmentVariable(name);
                 if (!string.IsNullOrWhiteSpace(filter)) { filters[name] = filter; }
             }
+            string[] scripts = Pages.PowerShellPage.Selected();
+            if (scripts.Length > 0) { filters["SITEFRAMES_POWERSHELL"] = string.Join(",", scripts); }
             site.WriteJson(Path.Combine(site.Captures, "run.json"), new JsonObject {
                 ["version"] = 1, ["producer"] = Platform, ["complete"] = complete,
                 ["scope"] = "produced-only", ["requestedSet"] = area ?? "all", ["filters"] = filters,

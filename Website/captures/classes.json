@@ -19,6 +19,12 @@
       "minFrames": 3, "maxFrames": 2000,
       "minDurationSeconds": 0.1, "maxDurationSeconds": 120
     },
+    "demos/telemetry.cast": {
+      "class": "live-measured",
+      "reason": "Real order rates, durations, percentiles and trace timings of a running host.",
+      "minFrames": 3, "maxFrames": 2000,
+      "minDurationSeconds": 0.1, "maxDurationSeconds": 120
+    },
     "demos/parallel.cast": {
       "class": "live-measured",
       "reason": "Real concurrent task scheduling and completion order in the parallel fleet run.",

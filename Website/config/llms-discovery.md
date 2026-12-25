@@ -25,6 +25,7 @@
 - [Linux and SSH](https://consolemonster.dev/docs/linux-and-ssh/index.md): Detection on Unix terminals and a login overview for SSH.
 - [Command-line parsing](https://consolemonster.dev/docs/commands/index.md): ConsoleMonster.Commands: commands, typed options, help and exit codes for .NET tools.
 - [Logging](https://consolemonster.dev/docs/logging/index.md): Microsoft.Extensions.Logging, NLog and Serilog output through ConsoleMonster.
+- [C# quick start](https://consolemonster.dev/docs/csharp-quick-start/index.md): Dump for any value, single-file apps and hot reload.
 - [Hosting dashboard](https://consolemonster.dev/docs/hosting/index.md): ConsoleMonster.Hosting's live dashboard for generic host applications.
 - [dotnet new template](https://consolemonster.dev/docs/template/index.md): The consolemonster app template with a menu, the dashboard and native AOT.
 

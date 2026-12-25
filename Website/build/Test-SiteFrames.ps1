@@ -27,7 +27,8 @@ try {
         'Website/static/recordings', 'Website/static/site', 'Website/static/css/frames.css',
         'Website/static/assets/player', 'Website/tools/SiteFrames/glyphs.txt',
         'Website/content/docs/api-parity.md', 'Docs/Api-Parity.md',
-        'Website/content/docs/prompt.md', 'Website/content/docs/product-views.md', 'Website/content/guides/migrating-to-3.md'
+        'Website/content/docs/prompt.md', 'Website/content/docs/csharp-quick-start.md', 'Website/content/docs/commands.md', 'Website/content/docs/cmon.md',
+        'Website/content/guides/read-markdown.md', 'Website/content/docs/product-views.md', 'Website/content/guides/migrating-to-3.md'
     )
     $changes = @(git status --porcelain --untracked-files=all -- $generated)
     if ($LASTEXITCODE -ne 0) { throw 'Could not inspect generated website output.' }
