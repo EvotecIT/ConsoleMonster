@@ -24,6 +24,7 @@
     "demos/cmon-files.cast": "3.2.2",
     "demos/cmon-launch.cast": "3.2.2",
     "demos/cmon-view.cast": "3.2.2",
+    "demos/debugger.cast": "3.2.2",
     "demos/errors.cast": "3.2.1",
     "demos/format-commands.cast": "3.2.1",
     "demos/formatting.cast": "3.2.1",

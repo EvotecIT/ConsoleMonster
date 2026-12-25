@@ -24,6 +24,7 @@
 - The native `cmon` for Windows x64 is less than half its previous size: 25.4 MB instead of 62.2 MB.
 
 #### Fixed
+- An app in a window that is too small names the key that closes it. It always said Esc, also where only Ctrl+C worked.
 - The inspector and automatic views show an object without public properties as its text, where they used to leave the member out or print an empty table. In native and trimmed apps this includes nested objects whose properties were trimmed. Automatic views no longer add trim warnings when an app is published.
 - A table of objects with more than 12 properties says which ones it left out: `+8 columns (c13, c14, …)`. `-Property *` selects them all; a narrow window can still hide some and says so. Before, `Show-ConsoleTable`, `New-ConsoleTable` and `Export-ConsoleFrame` dropped them without a word.
 - Text that already has ANSI colours, such as `$PSStyle` output, keeps them in tables, panels, trees, charts and logs. Before, the codes printed as text: `[32mPASS[0m`.

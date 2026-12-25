@@ -83,7 +83,7 @@ namespace ConsoleMonster.Interactive {
                 _overlay = new AppOverlay(frame, _viewport, _actions, _screens, actionClock ?? (() => toastClock.Elapsed));
                 _options.Dialogs?.AttachToasts(_overlay.ShowToast);
                 Root = _overlay;
-                if (_options.MinimumWidth > 0 || _options.MinimumHeight > 0) { Root = new AppMinimumSize(Root, _options.MinimumWidth, _options.MinimumHeight, small => _tooSmall = small); }
+                if (_options.MinimumWidth > 0 || _options.MinimumHeight > 0) { Root = new AppMinimumSize(Root, _options.MinimumWidth, _options.MinimumHeight, _options.Keys.Exit, small => _tooSmall = small); }
                 foreach (InputControl input in _focus.Controls) {
                     if (input is Button button && button.Command != null) { _actions.Bind(button, button.Command); }
                 }

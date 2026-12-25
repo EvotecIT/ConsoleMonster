@@ -76,5 +76,6 @@ For a view on demand, without the switch, use `Show-ConsoleTable` or `Show-Conso
 
 - [Everyday formatting reference](/docs/everyday-formatting/): every built-in view, its summary line and the features.
 - [Restyle any command's output](/guides/restyle-commands/): a view for a command that has none.
+- [Script debugger](/docs/debugger/): step through a script and look at its variables.
 - [Coming from Format-Table](/guides/format-table/): the Format commands and column options.
 - [Choose a theme](/docs/themes/): the colours the views use.

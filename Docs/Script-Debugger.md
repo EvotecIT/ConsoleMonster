@@ -117,7 +117,7 @@ The debugger reads the file right before each run, the first one included, and P
 file is saved between those two reads, the new text runs while the source and breakpoints still show the earlier one. A breakpoint that PowerShell cannot set is reported in the output.
 
 The debugger needs a window of at least 50 columns and 14 rows. In a smaller one it asks for more room, and the script does
-not start until it has it.
+not start until it has it. Its other keys do nothing meanwhile, but Ctrl+C still closes it.
 
 ## Without an interactive terminal
 

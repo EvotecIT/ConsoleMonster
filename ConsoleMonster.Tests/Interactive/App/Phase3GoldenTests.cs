@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using ConsoleMonster.Capabilities;
+using ConsoleMonster.Input;
 using ConsoleMonster.Interactive;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Styling;
@@ -11,6 +12,18 @@ using Grid = ConsoleMonster.Interactive.Grid;
 
 namespace ConsoleMonster.Tests.Interactive.App {
     public sealed class Phase3GoldenTests {
+        // The message names the key that works: the app's own bindings rest while its window is too small.
+        [Theory]
+        [InlineData(ConsoleKey.Escape, "Esc closes")]
+        [InlineData(null, "Ctrl+C closes")]
+        public void TooSmallWindow_NamesTheKeyThatCloses(ConsoleKey? exit, string expected) {
+            var options = new ConsoleAppOptions { MinimumWidth = 80, MinimumHeight = 12 };
+            options.Keys.Exit = exit is ConsoleKey key ? new KeyChord(key) : (KeyChord?)null;
+            var context = Terminal.CreateContext(TerminalProfile.Fixed(78, 5, ColorDepth.None), Theme.Dark);
+            using var app = new AppController(TextBlock.Plain("content"), new AppState(), context, 60, options);
+            Assert.Contains(expected, app.PrepareFrame(78, 5).ToPlainText());
+        }
+
         [Theory]
         [InlineData(120, 40, GlyphTier.Full, false, false)]
         [InlineData(80, 24, GlyphTier.Ascii, true, false)]

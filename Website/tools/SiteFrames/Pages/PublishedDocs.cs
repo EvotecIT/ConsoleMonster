@@ -90,7 +90,7 @@ namespace SiteFrames.Pages {
                 "- [Themes](/docs/themes/): the colours the prompt's segments take.\n" +
                 "- [Hosts and CI](/docs/hosts-and-ci/): where terminal features such as shell integration are available.\n");
             prompt.Lead =
-                "{{< cm-demo id=\"prompt\" heading=\"A prompt session in a Git repository\" autoplay=\"true\" >}}\n\n" +
+                "{{< cm-demo id=\"prompt\" heading=\"h2\" autoplay=\"true\" >}}\n\n" +
                 "## Install\n\n" +
                 "1. Install the module once: `Install-Module ConsoleMonster -Scope CurrentUser`.\n" +
                 "2. Add these lines to your profile (`notepad $PROFILE`), choosing the preset and segments you want:\n\n" +
@@ -162,6 +162,25 @@ namespace SiteFrames.Pages {
                 "Add it with `dotnet add package ConsoleMonster.Commands`. The package brings ConsoleMonster with it and nothing else.\n";
             yield return commands;
 
+            Page debugger = new Page("Docs/Script-Debugger.md", "content/docs/debugger.md",
+                "title: Script debugger\n" +
+                "description: \"Debug PowerShell scripts in the terminal: step through the source, set breakpoints with conditions, inspect variables and run expressions, also over SSH.\"\n" +
+                "slug: debugger\n" +
+                "card: debugger\n" +
+                "order: 58\n" +
+                "group: shells\n" +
+                "apis: [Invoke-ConsoleDebugger]\n" +
+                "chips: [PowerShell, Breakpoints, SSH]\n" +
+                "summary: \"Step through a script on a full terminal screen, with its variables, call stack, breakpoints and output beside the source.\"\n",
+                "- [Object explorer](/docs/object-explorer/): open any object the way the variables pane does.\n" +
+                "- [Linux and SSH](/docs/linux-and-ssh/): colours, glyphs and sizes on remote terminals.\n" +
+                "- [Everyday formatting](/docs/everyday-formatting/): readable errors and output at the prompt.\n" +
+                "- [Invoke-ConsoleDebugger](/powershell/commands/invoke-consoledebugger/): every parameter.\n");
+            debugger.Lead =
+                "{{< cm-since text=\"Invoke-ConsoleDebugger\" >}}\n\n" +
+                "{{< cm-demo id=\"debugger\" heading=\"h2\" autoplay=\"true\" >}}\n";
+            yield return debugger;
+
             Page views = new Page("Docs/Module-Views.md", "content/docs/product-views.md",
                 "title: Product module views\n" +
                 "description: \"One generic console view for every type a compiled PowerShell module returns: tables or cards chosen from the records, row limits, units and sentinels.\"\n" +
@@ -180,7 +199,7 @@ namespace SiteFrames.Pages {
             };
             views.Lead =
                 "{{< cm-since text=\"RegisterGenericView\" >}}\n\n" +
-                "{{< cm-demo id=\"generic-views\" heading=\"A product module with one generic view\" autoplay=\"true\" >}}\n";
+                "{{< cm-demo id=\"generic-views\" heading=\"h2\" autoplay=\"true\" >}}\n";
             yield return views;
         }
 

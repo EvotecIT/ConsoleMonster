@@ -172,7 +172,7 @@ Stop-Transcript | Out-Null
 
         It 'opens the last output from a key and returns to the line being typed' {
             $screens = Invoke-Prompt @(
-                @{ wait = '^PS .*> ?$' }
+                @{ wait = '^PS (.|\n)+> ?$' } # A prompt in a long folder wraps.
                 @{ send = "function prompt { 'CM> ' }; $script:Import; Enable-ConsoleFormatting -LastOutputLimit 2 -LastOutputKey F9`r" }
                 @{ wait = '^CM>$' }
                 @{ send = "1..4 | ForEach-Object { [pscustomobject]@{ Name = 'row' + `$_ } }`r" }
@@ -196,7 +196,7 @@ Stop-Transcript | Out-Null
 
         It 'keeps a command apart from those typed at the nested prompt it opened' {
             $screens = Invoke-Prompt @(
-                @{ wait = '^PS .*> ?$' }
+                @{ wait = '^PS (.|\n)+> ?$' }
                 @{ send = "function prompt { 'CM' + `$NestedPromptLevel + '> ' }; $script:Import; Enable-ConsoleFormatting -LastOutputLimit 2`r" }
                 @{ wait = '^CM0>$' }
                 @{ send = "& { 'before'; `$Host.EnterNestedPrompt(); 'after' }`r" }

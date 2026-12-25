@@ -98,6 +98,9 @@ namespace SiteFrames.Pages {
             /// <summary>Keys the recording presses once <see cref="InputReadyText"/> shows, each after a wait in milliseconds.</summary>
             public (int Wait, string Keys)[]? Steps { get; set; }
 
+            /// <summary>Whether <see cref="Setup"/> really waits between keys; the recording then keeps the screen at each pause.</summary>
+            public bool RealPauses { get; set; }
+
             /// <summary>The command line that runs the recorded program, shown as its code when the demo is a finished tool.</summary>
             public string? Command { get; set; }
 
@@ -244,6 +247,14 @@ namespace SiteFrames.Pages {
                 PosterShare = 0.3,
                 Fps = 8,
                 EndsOn = "https://consolemonster.dev/"
+            };
+            // An expression has the right sum before the loop ends, and then $total goes from 160 to 15 instead of growing.
+            yield return new Demo("debugger", "Invoke-ConsoleDebugger", 120, 30) {
+                Script = "debugger.ps1",
+                Setup = ". '../../tools/SiteFrames/Capture/Assets/DemoInput.ps1' -Keys 'wait:300 Home wait:2600 v wait:2600 : wait:900 \"($Lines | % { $_.Price * $_.Count } | measure -Sum).Sum\" wait:1200 Enter wait:2800 Escape c wait:1200 v wait:2600 c wait:3000 Escape' -Settle 700",
+                RealPauses = true,
+                Fps = 8,
+                EndsOn = "Order total: 15"
             };
             yield return new Demo("progress", "Write-Progress, drawn by ConsoleMonster", 96, 12) { CSharpProgram = "progress.host.cs", Script = "progress.ps1", PosterShare = 0.5, Fps = 8, ShowProgress = true, LogicalCheckpoints = true, EndsOn = "Inventory collected: 36 servers across 3 sites." };
             yield return new Demo("errors", "Show-Console -View Error", 100, 20) { CSharpProgram = "errors.cs", Script = "errors.ps1", Static = true, AllowErrors = true };
@@ -502,7 +513,7 @@ namespace SiteFrames.Pages {
                 string path = CastPath(site, demo.Id);
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 // Window titles (OSC 0 and 2) carry the executable's path; nothing on the site shows them.
-                string sourceCast = recorded == null ? Replays.ToCast(chunks, demo.Width, demo.Height, demo.Title, settled: demo.Steps != null)
+                string sourceCast = recorded == null ? Replays.ToCast(chunks, demo.Width, demo.Height, demo.Title, settled: demo.Steps != null || demo.RealPauses, seenFramesOnly: demo.RealPauses)
                     : RecordedSteps.ToCast(demo.InteractiveSession && demo.Static
                         ? ThroughSessionEnd(nativeRecording ?? throw new InvalidDataException("The recorder returned no native session."))
                         : nativeRecording ?? throw new InvalidDataException("The recorder returned no native session."), demo.Title, demo.Static);
