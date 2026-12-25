@@ -111,6 +111,18 @@ if ($env:OS -eq 'Windows_NT') { cmd /c "echo native $region" } else { /bin/echo 
         Get-TestScreen $Screen | Should -Match 'native west'
     }
 
+    It 'asks for mandatory parameters by their type: a masked SecureString and a list' {
+        $path = New-TestScript 'typed.ps1' @'
+param([Parameter(Mandatory)] [securestring] $Token, [Parameter(Mandatory)] [string[]] $Names)
+"got $($Token.GetType().Name) of $($Token.Length) and $($Names.Count) names"
+'@
+        $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path -NoInitialStop } -ArgumentList $path
+        Wait-TestScreen $Screen '[ Answer ]'
+        Send-TestKey $Screen '"abcxyz" Tab "p,q"' 'p,q'
+        Get-TestScreen $Screen | Should -Not -Match 'abcxyz'
+        Send-TestKey $Screen 'Enter' 'got SecureString of 6 and 2 names'
+    }
+
     It 'pauses, stops and restarts a script that never ends' {
         $path = New-TestScript 'endless.ps1' "`$count = 0`nwhile (`$true) {`n    `$count++`n}"
         $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path -NoInitialStop } -ArgumentList $path
