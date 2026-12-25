@@ -14,13 +14,17 @@ public sealed class ViewHint : IWidget {
     public long MoreRows { get; set; }
     /// <summary>Literal names of hidden columns.</summary>
     public IList<string> Columns { get; } = new List<string>();
+    // The columns are missing because of a limit on the object's own fields; Format-Table has one too, so it would not show them.
+    internal bool FieldLimit { get; set; }
+    private const int MaxNames = 12;
     private FactFlow Build() {
         List<string> parts = new List<string>();
         if (MoreRows > 0) parts.Add("+" + MoreRows + " more");
         List<string> names = new List<string>();
         foreach (string column in Columns) if (!string.IsNullOrWhiteSpace(column)) names.Add(column);
-        if (names.Count > 0) parts.Add("+" + names.Count + (names.Count == 1 ? " column (" : " columns (") + Text.Markup.Escape(string.Join(", ", names)) + ")");
-        if (parts.Count > 0 && Output.HostHints.PowerShell) parts.Add("pipe to Format-Table for " + (MoreRows > 0 ? names.Count > 0 ? "every row and column" : "every row" : "all columns"));
+        if (names.Count > 0) parts.Add("+" + names.Count + (names.Count == 1 ? " column (" : " columns (") + Text.Markup.Escape(string.Join(", ", names.Count > MaxNames ? names.GetRange(0, MaxNames) : names)) + (names.Count > MaxNames ? ", …)" : ")"));
+        if (FieldLimit && Output.HostHints.PowerShell) parts.Add("Show-ConsoleTable -Property * for all columns");
+        else if (parts.Count > 0 && Output.HostHints.PowerShell) parts.Add("pipe to Format-Table for " + (MoreRows > 0 ? names.Count > 0 ? "every row and column" : "every row" : "all columns"));
         return new FactFlow(parts) { Role = ThemeToken.Muted };
     }
     internal List<Text.StyledLine> Lines(int width, RenderContext context) => Build().Lines(width, context);

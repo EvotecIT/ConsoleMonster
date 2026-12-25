@@ -26,6 +26,26 @@ namespace ConsoleMonster.Tests.Widgets {
         private static RenderContext Context(int width) => Terminal.CreateContext(
             TerminalProfile.Fixed(width, 4000, ColorDepth.None, GlyphTier.Full), Theme.Dark);
 
+        // Fields left out before the table was built are named once, whichever layout shows the rest.
+        [Theory]
+        [InlineData("bands")]
+        [InlineData("cards")]
+        [InlineData("grouped cards")]
+        [InlineData("record")]
+        [InlineData("grouped record")]
+        public void OmittedFields_AreNamedOnceInEveryLayout(string layout) {
+            foreach (bool shown in new[] { true, false }) {
+                Table table = Bands(1, layout.StartsWith("grouped", StringComparison.Ordinal));
+                table.KeepAllColumns = layout == "bands";
+                table.AlwaysCards = layout.EndsWith("cards", StringComparison.Ordinal);
+                table.RecordViewRows = layout.EndsWith("record", StringComparison.Ordinal) ? 1 : 0;
+                table.OmittedColumns = new[] { "c13", "c14" };
+                table.ShowHiddenColumns = shown;
+                string text = FrameComposer.RenderBlock(table, 34, Context(34)).ToPlainText();
+                Assert.Equal(shown ? 2 : 1, text.Split(new[] { "c13, c14" }, StringSplitOptions.None).Length);
+            }
+        }
+
         [Theory]
         [InlineData(26)]
         [InlineData(120)]

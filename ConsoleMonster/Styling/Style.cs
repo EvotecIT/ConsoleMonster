@@ -16,6 +16,11 @@ namespace ConsoleMonster.Styling {
             BackgroundColor = backgroundColor;
             Decoration = decoration;
             Link = string.IsNullOrEmpty(link) ? null : link;
+            LinkIsDetected = false;
+        }
+
+        private Style(Color color, Color backgroundColor, TextDecoration decoration, string? link, bool detected) : this(color, backgroundColor, decoration, link) {
+            LinkIsDetected = detected && Link != null;
         }
 
         /// <summary>The unstyled default (terminal colours, no decoration).</summary>
@@ -33,33 +38,42 @@ namespace ConsoleMonster.Styling {
         /// <summary>The hyperlink target emitted as OSC 8 where the terminal supports it, or null.</summary>
         public string? Link { get; }
 
+        // The target was read from the text before that text was cut, so it can say more than the text shows. A terminal opens
+        // it; a document made for sharing leaves it out.
+        internal bool LinkIsDetected { get; }
+
+        // The target for documents: null when nobody asked for a link.
+        internal string? AuthoredLink => LinkIsDetected ? null : Link;
+
         /// <summary>Whether this is the plain style.</summary>
         public bool IsPlain => Color.IsDefault && BackgroundColor.IsDefault && Decoration == TextDecoration.None && Link == null;
 
         /// <summary>Returns a copy with a different foreground.</summary>
         /// <param name="color">The colour.</param>
         /// <returns>A new style.</returns>
-        public Style WithColor(Color color) => new Style(color, BackgroundColor, Decoration, Link);
+        public Style WithColor(Color color) => new Style(color, BackgroundColor, Decoration, Link, LinkIsDetected);
 
         /// <summary>Returns a copy with a different background.</summary>
         /// <param name="color">The colour.</param>
         /// <returns>A new style.</returns>
-        public Style WithBackgroundColor(Color color) => new Style(Color, color, Decoration, Link);
+        public Style WithBackgroundColor(Color color) => new Style(Color, color, Decoration, Link, LinkIsDetected);
 
         /// <summary>Returns a copy with extra decorations added.</summary>
         /// <param name="decoration">Decorations to add.</param>
         /// <returns>A new style.</returns>
-        public Style With(TextDecoration decoration) => new Style(Color, BackgroundColor, Decoration | decoration, Link);
+        public Style With(TextDecoration decoration) => new Style(Color, BackgroundColor, Decoration | decoration, Link, LinkIsDetected);
 
         /// <summary>Returns a copy with decorations removed.</summary>
         /// <param name="decoration">Decorations to remove.</param>
         /// <returns>A new style.</returns>
-        public Style Without(TextDecoration decoration) => new Style(Color, BackgroundColor, Decoration & ~decoration, Link);
+        public Style Without(TextDecoration decoration) => new Style(Color, BackgroundColor, Decoration & ~decoration, Link, LinkIsDetected);
 
         /// <summary>Returns a copy with a hyperlink target (null removes it).</summary>
         /// <param name="link">The target URL.</param>
         /// <returns>The new style.</returns>
         public Style WithLink(string? link) => new Style(Color, BackgroundColor, Decoration, link);
+
+        internal Style WithDetectedLink(string link) => new Style(Color, BackgroundColor, Decoration, link, true);
 
         /// <summary>
         /// Layers <paramref name="overlay"/> on top of this style: non-default overlay colours win and decorations are combined.
@@ -71,7 +85,8 @@ namespace ConsoleMonster.Styling {
                 overlay.Color.IsDefault ? Color : overlay.Color,
                 overlay.BackgroundColor.IsDefault ? BackgroundColor : overlay.BackgroundColor,
                 Decoration | overlay.Decoration,
-                overlay.Link ?? Link);
+                overlay.Link ?? Link,
+                overlay.Link == null ? LinkIsDetected : overlay.LinkIsDetected);
         }
 
         /// <summary>
@@ -82,14 +97,15 @@ namespace ConsoleMonster.Styling {
         /// <returns>The downsampled style.</returns>
         public Style Downsample(ColorDepth depth) {
             if (depth == ColorDepth.None) {
-                return Link == null ? Plain : Plain.WithLink(Link);
+                return Link == null ? Plain : new Style(default, default, TextDecoration.None, Link, LinkIsDetected);
             }
-            return new Style(Color.Downsample(depth), BackgroundColor.Downsample(depth), Decoration, Link);
+            return new Style(Color.Downsample(depth), BackgroundColor.Downsample(depth), Decoration, Link, LinkIsDetected);
         }
 
         /// <inheritdoc />
         public bool Equals(Style other) {
-            return Color.Equals(other.Color) && BackgroundColor.Equals(other.BackgroundColor) && Decoration == other.Decoration && string.Equals(Link, other.Link, StringComparison.Ordinal);
+            return Color.Equals(other.Color) && BackgroundColor.Equals(other.BackgroundColor) && Decoration == other.Decoration && string.Equals(Link, other.Link, StringComparison.Ordinal)
+                && LinkIsDetected == other.LinkIsDetected;
         }
 
         /// <inheritdoc />

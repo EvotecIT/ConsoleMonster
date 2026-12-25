@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using ConsoleMonster.Capabilities;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Styling;
@@ -85,6 +86,33 @@ namespace ConsoleMonster.Tests.Rendering {
             histogram.Add(double.NaN);
             histogram.Add(double.PositiveInfinity);
             AssertReadable(Render(histogram));
+        }
+
+        [Theory]
+        [InlineData(0.001, "0.001")]
+        [InlineData(-0.004, "-0.004")]
+        [InlineData(0.0000015, "1.5e-6")]
+        [InlineData(1e-17, "0")]
+        [InlineData(1.25, "1.25")]
+        [InlineData(950, "950")]
+        [InlineData(999.96, "1k")]
+        [InlineData(1234, "1.2k")]
+        [InlineData(999999, "1M")]
+        [InlineData(1e9, "1G")]
+        [InlineData(1.5e12, "1.5T")]
+        [InlineData(-2.5e6, "-2.5M")]
+        public void NumberFormat_Compact_KeepsTheMagnitude(double value, string expected) =>
+            Assert.Equal(expected, NumberFormat.Compact(value));
+
+        [Fact]
+        public void LineChart_MoreValuesThanColumns_KeepsAShortSpike() {
+            LineChart chart = new LineChart { Height = 8 };
+            for (int i = 0; i < 500; i++) { chart.Add("cpu", i == 20 ? 100 : 5); }
+            string[] rows = Render(chart).Split('\n');
+            // The spike is drawn at the top of the plot, near the start: 20 of 500 values in.
+            string top = rows[0].Substring(rows[0].IndexOf('│') + 1);
+            Assert.InRange(top.TakeWhile(c => c == ' ' || c == '\u2800').Count(), 1, 4);
+            Assert.NotEqual(string.Empty, top.Trim(' ', '\u2800', '\r'));
         }
 
         [Fact]

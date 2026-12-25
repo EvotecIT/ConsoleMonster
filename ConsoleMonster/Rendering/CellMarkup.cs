@@ -40,7 +40,7 @@ namespace ConsoleMonster.Rendering {
                     x++;
                 }
                 string text = Text.Markup.Escape(run.ToString());
-                string tag = style.IsPlain ? string.Empty : new RichStyle(RichColor.From(style.Color), RichColor.From(style.BackgroundColor), style.Decoration, style.Link).ToMarkup();
+                string tag = style.IsPlain ? string.Empty : new RichStyle(RichColor.From(style.Color), RichColor.From(style.BackgroundColor), style.Decoration, style.AuthoredLink).ToMarkup();
                 if (tag.Length == 0) {
                     markup.Append(text);
                 } else {

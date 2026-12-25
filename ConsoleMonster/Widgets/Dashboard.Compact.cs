@@ -4,6 +4,7 @@ using System.Globalization;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Glyphs;
 using ConsoleMonster.Layout;
+using ConsoleMonster.Rendering;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Text;
 using PowerForge.Fluent;
@@ -38,9 +39,9 @@ namespace ConsoleMonster.Widgets {
                 if (room < widget.MinimumSize.Height || region.Width < Math.Min(widget.MinimumSize.Width, region.Width)) {
                     continue;
                 }
-                Size size = widget.Measure(new Constraints(region.Width, room), context);
+                Size size = widget.MeasureChild(new Constraints(region.Width, room), context);
                 int height = Math.Max(widget.MinimumSize.Height, Math.Min(room, size.Height));
-                widget.Render(region.Sub(0, y, region.Width, height), context);
+                widget.RenderChild(region.Sub(0, y, region.Width, height), context);
                 y += height;
                 if (y >= region.Height) {
                     break;

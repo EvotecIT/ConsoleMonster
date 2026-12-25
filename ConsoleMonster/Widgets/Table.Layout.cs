@@ -448,6 +448,8 @@ namespace ConsoleMonster.Widgets {
             foreach (TableLayoutRow row in layout.Rows) {
                 if (row.Below != null) { foreach (StyledLine detail in row.Below) { layout.TotalWidth = Math.Max(layout.TotalWidth, detail.Width); } }
             }
+            // The caller's own limit comes after the columns that did not fit.
+            layout.Hidden.AddRange(OmittedColumns);
             if (layout.Hidden.Count > 0 && ShowHiddenColumns) {
                 string names = string.Join(", ", layout.Hidden.ToArray());
                 string text = Localization.WidgetLabels.Format(layout.Hidden.Count == 1 ? context.Labels.OneHiddenColumn : context.Labels.ManyHiddenColumns, layout.Hidden.Count.ToString(CultureInfo.InvariantCulture), names);
@@ -471,7 +473,7 @@ namespace ConsoleMonster.Widgets {
             }
             int height = 0;
             if (Border == TableBorder.Rule && (layout.HiddenMarker != null || layout.ShowingLine != null)) {
-                ViewHint hint = new ViewHint { MoreRows = Math.Max(0, all - shown) };
+                ViewHint hint = new ViewHint { MoreRows = Math.Max(0, all - shown), FieldLimit = ShowHiddenColumns && OmittedColumns.Count > 0 };
                 if (ShowHiddenColumns) foreach (string column in layout.Hidden) hint.Columns.Add(column);
                 layout.HintLines.AddRange(hint.Lines(maxWidth, context));
                 layout.HiddenMarker = null; layout.ShowingLine = null;

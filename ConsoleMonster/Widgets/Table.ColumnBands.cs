@@ -16,7 +16,10 @@ namespace ConsoleMonster.Widgets {
                 }
             }
             if (columns.Count > 1) bands.Add(ColumnBand(columns, bands.Count == 0, width, minimum, gap));
-            if (bands.Count > 0) bands[bands.Count - 1].Caption = Caption;
+            if (bands.Count > 0) {
+                bands[bands.Count - 1].Caption = Caption;
+                bands[bands.Count - 1].OmittedColumns = OmittedColumns;
+            }
             return bands;
         }
 
@@ -28,7 +31,7 @@ namespace ConsoleMonster.Widgets {
                 GroupHeadersAsRows = GroupHeadersAsRows,
                 WrapLines = WrapLines, Expand = Expand, Presentation = Presentation,
                 ShowTotals = ShowTotals, ShowSubtotals = ShowSubtotals, AutoTotals = AutoTotals,
-                MaxRows = MaxRows, TotalRowCount = TotalRowCount, TotalLabel = TotalLabel
+                MaxRows = MaxRows, TotalRowCount = TotalRowCount, TotalLabel = TotalLabel, ShowHiddenColumns = ShowHiddenColumns
             };
             bool oversized = SumOf(minimum, columns) + Overhead(columns, gap) > width;
             int room = width - Overhead(columns, gap);

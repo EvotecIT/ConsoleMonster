@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ConsoleMonster.Canvas;
+using ConsoleMonster.Rendering;
 using ConsoleMonster.Glyphs;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Text;
@@ -100,7 +101,7 @@ namespace ConsoleMonster.Layout {
             int paddingRight = _paddingRight ?? context.DefaultSpacing(1, 0);
             int horizontal = (HasBorder ? 2 : 0) + paddingLeft + paddingRight;
             int vertical = (HasBorder ? 2 : (!HasTitle ? 0 : 1)) + PaddingTop + PaddingBottom;
-            Size inner = Content.Measure(constraints.Shrink(horizontal, vertical), context);
+            Size inner = Content.MeasureChild(constraints.Shrink(horizontal, vertical), context);
             int titleWidth = !HasTitle ? 0 : context.Markup(Title!).Width + 4 + (Verdict && Status.HasValue ? DisplayWidth.Measure(context.Glyphs.StatusSymbol(Status.Value)) + 1 : 0);
             int width = Expand ? constraints.MaxWidth : Math.Min(constraints.MaxWidth, Math.Max(inner.Width + horizontal, titleWidth + 2));
             int height = Height ?? inner.Height + vertical;
@@ -136,7 +137,7 @@ namespace ConsoleMonster.Layout {
             if (Content is Widgets.Sparkline spark && HasTitle && !string.IsNullOrEmpty(spark.Title) &&
                 Text.Markup.Strip(Title!).IndexOf(Text.Markup.Strip(spark.Title!), StringComparison.OrdinalIgnoreCase) >= 0) {
                 spark.Render(region, context, false);
-            } else Content.Render(region, context);
+            } else Content.RenderChild(region, context);
         }
 
         private void DrawBorder(Region region, RenderContext context) {

@@ -56,6 +56,46 @@
           "title": "Fixed",
           "items": [
             {
+              "html": "A table of objects with more than 12 properties says which ones it left out: <code>+8 columns (c13, c14, …)</code>. <code>-Property *</code> selects them all; a narrow window can still hide some and says so. Before, <code>Show-ConsoleTable</code>, <code>New-ConsoleTable</code> and <code>Export-ConsoleFrame</code> dropped them without a word.",
+              "summary": "A table of objects with more than 12 properties says which ones it left out: <code>+8 columns (c13, c14, …)</code>.",
+              "text": "A table of objects with more than 12 properties says which ones it left out: +8 columns (c13, c14, …). -Property * selects them all; a narrow window can still hide some and says so. Before, Show-ConsoleTable, New-ConsoleTable and Export-ConsoleFrame dropped them without a word."
+            },
+            {
+              "html": "Text that already has ANSI colours, such as <code>$PSStyle</code> output, keeps them in tables, panels, trees, charts and logs. Before, the codes printed as text: <code>[32mPASS[0m</code>.",
+              "summary": "Text that already has ANSI colours, such as <code>$PSStyle</code> output, keeps them in tables, panels, trees, charts and logs.",
+              "text": "Text that already has ANSI colours, such as $PSStyle output, keeps them in tables, panels, trees, charts and logs. Before, the codes printed as text: [32mPASS[0m."
+            },
+            {
+              "html": "Line charts draw every value. With more values than columns they drew only the newest ones, so an early spike set the scale but was missing from the line.",
+              "summary": "Line charts draw every value.",
+              "text": "Line charts draw every value. With more values than columns they drew only the newest ones, so an early spike set the scale but was missing from the line."
+            },
+            {
+              "html": "Chart labels keep small and large numbers readable: <code>0.004</code>, <code>1M</code>, <code>3G</code> and <code>1.5T</code> instead of <code>0</code>, <code>1000k</code>, <code>3000M</code> and <code>1500000M</code>.",
+              "summary": "Chart labels keep small and large numbers readable: <code>0.004</code>, <code>1M</code>, <code>3G</code> and <code>1.5T</code> instead of <code>0</code>, <code>1000k</code>, <code>3000M</code> and <code>1500000M</code>.",
+              "text": "Chart labels keep small and large numbers readable: 0.004, 1M, 3G and 1.5T instead of 0, 1000k, 3000M and 1500000M."
+            },
+            {
+              "html": "The prompt shortens a long path before it drops the git segment or another part of the left side.",
+              "summary": "The prompt shortens a long path before it drops the git segment or another part of the left side.",
+              "text": "The prompt shortens a long path before it drops the git segment or another part of the left side."
+            },
+            {
+              "html": "A widget that fails in a live dashboard shows a one-line note in its own area and the rest stays. <code>LiveSession.LastError</code> has the exception. Before, the whole screen was replaced and the error was lost.",
+              "summary": "A widget that fails in a live dashboard shows a one-line note in its own area and the rest stays.",
+              "text": "A widget that fails in a live dashboard shows a one-line note in its own area and the rest stays. LiveSession.LastError has the exception. Before, the whole screen was replaced and the error was lost."
+            },
+            {
+              "html": "Full-screen views draw the bottom-right cell, so a panel there has all four corners.",
+              "summary": "Full-screen views draw the bottom-right cell, so a panel there has all four corners.",
+              "text": "Full-screen views draw the bottom-right cell, so a panel there has all four corners."
+            },
+            {
+              "html": "A web address or path that is shortened or wrapped opens the whole address. Before, the link led to the visible part. An address with brackets, such as <code>https://en.wikipedia.org/wiki/Terminal_(macOS)</code>, keeps the closing one.",
+              "summary": "A web address or path that is shortened or wrapped opens the whole address.",
+              "text": "A web address or path that is shortened or wrapped opens the whole address. Before, the link led to the visible part. An address with brackets, such as https://en.wikipedia.org/wiki/Terminal_(macOS), keeps the closing one."
+            },
+            {
               "html": "Commander and folder sync work on the exact file you chose. On Windows, deleting, moving, copying, viewing or editing a file named <code>report.</code> or <code>report </code> could act on <code>report</code> beside it. The Recycle Bin can&#39;t take such names, so Commander reports that and leaves the file in place.",
               "summary": "Commander and folder sync work on the exact file you chose.",
               "text": "Commander and folder sync work on the exact file you chose. On Windows, deleting, moving, copying, viewing or editing a file named report. or report  could act on report beside it. The Recycle Bin can't take such names, so Commander reports that and leaves the file in place."

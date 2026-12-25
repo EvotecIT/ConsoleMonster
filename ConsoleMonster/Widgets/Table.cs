@@ -122,6 +122,9 @@ namespace ConsoleMonster.Widgets {
         /// <summary>Whether a footer names the columns hidden for lack of width (default true).</summary>
         public bool ShowHiddenColumns { get; set; } = true;
 
+        // Fields the caller left out before building the columns (a wide object shows its first ones); the footer names them.
+        internal IReadOnlyList<string> OmittedColumns { get; set; } = Array.Empty<string>();
+
         /// <summary>
         /// Whether column widths never shrink while the same table is re-rendered (live tables; default true), so columns
         /// do not jump as values change. Widths still fit the available space.

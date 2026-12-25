@@ -1586,9 +1586,12 @@ try {
 - When the window is smaller than a dashboard's `MinimumSize`, the dashboard keeps its highest-priority panels. When
   even those don't fit, it shows one status line, for example
   `Nightly checks · 218/332 · ✗12 ▲25 · 00:24 · window too small: 50×12, needs 60×20`.
-- A widget that fails at an unusual size is replaced by a one-line note for that frame. It never ends the session.
-- In conhost, layout uses the visible window, not the screen buffer. Nothing is written past the window or into its
-  bottom-right cell. This was verified with "Wrap text output on resize" both on and off.
+- A widget that fails is replaced by a one-line note in its own area for that frame, and the rest of the dashboard
+  stays. It never ends the session; `LiveSession.LastError` holds the exception.
+- In conhost, layout uses the visible window, not the screen buffer. Nothing is written past the window, and the
+  bottom-right cell is inserted rather than printed, so it never scrolls the window. It stays blank when it or the cell
+  before it holds a glyph that some terminals draw wider, such as `▲` or an emoji. Staying inside the window was
+  verified with "Wrap text output on resize" both on and off.
 - Scrolling during a live session: frames are drawn on the alternate screen. When the conhost viewport moves (the
   scroll bar or the mouse wheel), the next frame is redrawn completely at the new position.
 - Font changes: in conhost, the console font is polled about once a second, and a new face or size re-derives the
