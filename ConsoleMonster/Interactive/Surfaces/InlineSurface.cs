@@ -106,6 +106,12 @@ namespace ConsoleMonster.Interactive {
             return true;
         }
 
+        public void Invalidate() {
+            // A resize that is still waiting for its frame already counted the rows the terminal reflowed.
+            if (!_full) { _moveUpOnFullDraw = _cursorRow; }
+            _full = true;
+        }
+
         public void Present(CellBuffer frame, Caret? caret) {
             if (frame == null) {
                 throw new ArgumentNullException(nameof(frame));

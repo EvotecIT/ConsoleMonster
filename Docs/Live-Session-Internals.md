@@ -14,3 +14,10 @@ between frames.
 
 A size change clears the screen and redraws it. While a window is dragged, redraws are coalesced to at most one every
 100 ms.
+
+## Hot reload
+
+A `MetadataUpdateHandler` in the net10.0 assembly counts applied edits. Each render loop compares that count on its own
+thread; after a change it drops the previous frame and draws everything, with the same widgets and state. It draws once
+more a second later, because `dotnet watch` prints its own message on the terminal. What this means for app code is in the
+[C# quick start](CSharp-Quick-Start.md#hot-reload).

@@ -48,6 +48,8 @@ namespace ConsoleMonster.Interactive {
 
         public bool Refresh() => _screen.Refresh();
 
+        public void Invalidate() => _screen.Invalidate();
+
         public void Present(CellBuffer frame, Caret? caret) {
             CellBuffer composite = DialogChrome.Compose(_backdrop, _screen.Width, _screen.Height, frame, caret, _context, out Caret? moved);
             _screen.Present(composite, moved);

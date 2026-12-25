@@ -84,6 +84,8 @@ namespace ConsoleMonster.Live {
                 if (_restored || _output == null) {
                     return;
                 }
+                // Nothing clears the flag for a paused session: a prompt over it asks for a complete frame the same way.
+                if (Interlocked.Exchange(ref _invalidate, 0) != 0) { _output.Invalidate(); }
                 _output.RenderFrame(frame);
             }
         }

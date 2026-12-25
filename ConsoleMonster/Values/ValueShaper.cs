@@ -683,7 +683,10 @@ namespace ConsoleMonster.Values {
         }
 
         // For drawing code that resolves ConsoleMonster's placeholders for its glyph tier.
-        internal static string ShapedText(object? value, ShapeOptions options, ShapeBudget? budget = null) => TextAt(Prepare(value, options), options, budget, 0, null);
+        internal static string ShapedText(object? value, ShapeOptions options, ShapeBudget? budget = null) => PreparedText(Prepare(value, options), options, budget);
+
+        // The same for a value that went through Prepare already, so its shaper does not run twice.
+        internal static string PreparedText(object? value, ShapeOptions options, ShapeBudget? budget = null) => TextAt(value, options, budget, 0, null);
 
         private static string TextAt(object? value, ShapeOptions options, ShapeBudget? budget, int depth, HashSet<object>? visiting) {
             string? marker = ValueDisplay.Marker(value);
