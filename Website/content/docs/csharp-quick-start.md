@@ -17,6 +17,17 @@ What to reach for in the first minutes with ConsoleMonster in C#, and where each
 
 {{< cm-since text="value.Dump(" >}}
 
+## Set up a project
+
+```terminal
+dotnet new console --name QuickStart
+cd QuickStart
+dotnet add package ConsoleMonster
+```
+
+To try an example, replace the contents of `Program.cs` with it and run `dotnet run`. With the .NET 10 SDK you can skip
+the project and use a [single file](#single-file-apps).
+
 ## Show any value with Dump
 
 ```csharp
