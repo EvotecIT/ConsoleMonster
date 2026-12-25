@@ -202,7 +202,69 @@ namespace ConsoleMonster.Tests.Rendering {
             Assert.Equal(327, grown.Count(ch => ch == 'x'));
             // Shorter text again: the columns stay where the longer text put them.
             table.Rows[0][2] = TableCell.FromValue(new string('x', 109));
-            Assert.Equal(grown.Split('\n')[0].TrimEnd(), Render(table, 120).Split('\n')[0].TrimEnd());
+            string[] shorter = Render(table, 120).Split('\n');
+            Assert.Equal(grown.Split('\n')[0].TrimEnd(), shorter[0].TrimEnd());
+            Assert.Equal(grown.Split('\n')[1].TrimEnd(), shorter[1].TrimEnd());
+        }
+
+        [Fact]
+        public void StableWidths_TextThatIsCleared_KeepsTheBorrowedWidths() {
+            Table table = new Table { Border = TableBorder.Rule, CardsBelow = 0, RecordViewRows = 0 };
+            table.Column(new TableColumn("ComputerNumber") { IsKey = true });
+            table.Column("PendingRebootCount").Column("Notes");
+            table.Values(1, 2, new string('x', 109));
+            string[] before = Render(table, 120).Split('\n');
+            Assert.StartsWith("ComputerNumber  PendingRebootCount  Notes", before[0]);
+            table.Rows[0][2] = TableCell.FromValue(string.Empty);
+            Assert.Equal(before.Take(2), Render(table, 120).Split('\n').Take(2));
+        }
+
+        [Theory]
+        [InlineData("Notes truncates")]
+        [InlineData("Notes truncates in the middle")]
+        [InlineData("Notes has a fixed width")]
+        [InlineData("Notes has a minimum width")]
+        [InlineData("Notes has a maximum width")]
+        [InlineData("Notes shows one line")]
+        [InlineData("the table shows one line")]
+        [InlineData("the count has a fixed width")]
+        [InlineData("the count has a maximum width")]
+        [InlineData("the count has a short header")]
+        [InlineData("the count is below the row")]
+        public void StableWidths_SettingChangedBetweenRenders_MatchesATableMadeWithIt(string setting) {
+            void Set(Table table, bool on) {
+                TableColumn count = table.Columns[1];
+                TableColumn notes = table.Columns[2];
+                switch (setting) {
+                    case "Notes truncates": notes.Overflow = on ? ColumnOverflow.Truncate : ColumnOverflow.Wrap; break;
+                    case "Notes truncates in the middle": notes.Overflow = on ? ColumnOverflow.TruncateMiddle : ColumnOverflow.Wrap; break;
+                    case "Notes has a fixed width": notes.Width = on ? 109 : null; break;
+                    case "Notes has a minimum width": notes.MinWidth = on ? 109 : null; break;
+                    case "Notes has a maximum width": notes.MaxWidth = on ? 70 : null; break;
+                    case "Notes shows one line": notes.MaxLines = on ? 1 : 0; break;
+                    case "the table shows one line": table.WrapLines = on ? 1 : 3; break;
+                    case "the count has a fixed width": count.Width = on ? 4 : null; break;
+                    case "the count has a maximum width": count.MaxWidth = on ? 4 : null; break;
+                    case "the count has a short header": count.ShortHeader = on ? "Reboots" : null; break;
+                    case "the count is below the row": count.Placement = on ? ColumnPlacement.Below : ColumnPlacement.Inline; break;
+                    default: throw new ArgumentOutOfRangeException(nameof(setting));
+                }
+            }
+            Table Create(bool on) {
+                Table table = new Table { Border = TableBorder.Rule, CardsBelow = 0, RecordViewRows = 0, WrapLines = 3 };
+                table.Column(new TableColumn("ComputerName") { IsKey = true });
+                table.Column(new TableColumn("PendingRebootCount") { BelowWidth = 200 }).Column("Notes");
+                table.Values("WEB-01", "2", new string('x', 109));
+                Set(table, on);
+                return table;
+            }
+            Assert.NotEqual(Render(Create(false), 120), Render(Create(true), 120));
+            foreach (bool on in new[] { true, false }) {
+                Table changed = Create(!on);
+                Render(changed, 120);
+                Set(changed, on);
+                Assert.Equal(Render(Create(on), 120), Render(changed, 120));
+            }
         }
 
         [Fact]
