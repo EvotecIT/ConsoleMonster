@@ -1034,7 +1034,7 @@
     },
     {
       "verb": "Get",
-      "count": 5,
+      "count": 6,
       "commands": [
         {
           "name": "Get-ConsoleCapability",
@@ -1050,6 +1050,11 @@
           "name": "Get-ConsoleFormatting",
           "synopsis": "Shows the formatting features enabled in this runspace.",
           "url": "/powershell/commands/get-consoleformatting/"
+        },
+        {
+          "name": "Get-ConsoleLastOutput",
+          "synopsis": "Returns the objects the last command displayed, without running it again.",
+          "url": "/powershell/commands/get-consolelastoutput/"
         },
         {
           "name": "Get-ConsolePrompt",

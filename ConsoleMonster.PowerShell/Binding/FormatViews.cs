@@ -40,6 +40,24 @@ namespace ConsoleMonster.PowerShell.Binding {
             return false;
         }
 
+        /// <summary>
+        /// Whether format data declares how to show this structured record: a typed PSCustomObject's table, or any view for one
+        /// of an XML node's type names (WS-Management and help elements have list and custom views for their namespace).
+        /// </summary>
+        /// <param name="item">The record.</param>
+        /// <param name="cmdlet">The calling cmdlet, whose session holds the format data.</param>
+        /// <param name="known">The answers one command already has for XML type names: a document has many nodes of a few types.</param>
+        internal static bool HasNativeView(PSObject item, PSCmdlet cmdlet, IDictionary<string, bool> known) {
+            if (item.BaseObject is PSCustomObject) { return HasTypedTableView(item, cmdlet); }
+            if (!(item.BaseObject is System.Xml.XmlNode)) { return false; }
+            foreach (string typeName in item.TypeNames) {
+                if (typeName == typeof(object).FullName) { continue; }
+                if (!known.TryGetValue(typeName, out bool found)) { known[typeName] = found = Definitions(typeName, cmdlet).Count > 0; }
+                if (found) { return true; }
+            }
+            return false;
+        }
+
         /// <summary>The table view columns for an object (as calculated-property hashtables), or null when its types have none.</summary>
         /// <param name="item">The object.</param>
         /// <param name="cmdlet">The calling cmdlet (Get-FormatData runs in its session), or null to skip the lookup.</param>
@@ -96,13 +114,7 @@ namespace ConsoleMonster.PowerShell.Binding {
         }
 
         private static ColumnSpec[]? Load(string typeName, PSCmdlet cmdlet) {
-            Collection<PSObject> data;
-            try {
-                data = cmdlet.InvokeCommand.InvokeScript(Script, true, System.Management.Automation.Runspaces.PipelineResultTypes.None, null, typeName);
-            } catch (Exception ex) when (!(ex is PipelineStoppedException)) {
-                return null;
-            }
-            foreach (PSObject entry in data) {
+            foreach (PSObject entry in Definitions(typeName, cmdlet)) {
                 if (!(entry?.BaseObject is ExtendedTypeDefinition definition)) {
                     continue;
                 }
@@ -113,6 +125,14 @@ namespace ConsoleMonster.PowerShell.Binding {
                 }
             }
             return null;
+        }
+
+        private static Collection<PSObject> Definitions(string typeName, PSCmdlet cmdlet) {
+            try {
+                return cmdlet.InvokeCommand.InvokeScript(Script, true, System.Management.Automation.Runspaces.PipelineResultTypes.None, null, typeName);
+            } catch (Exception ex) when (!(ex is PipelineStoppedException)) {
+                return new Collection<PSObject>();
+            }
         }
 
         private static ColumnSpec[] Specs(TableControl table) {

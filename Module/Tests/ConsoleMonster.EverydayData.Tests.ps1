@@ -80,10 +80,304 @@ Describe 'Everyday structured data and discovery views' {
         $table | Should -Match 'alpha\s+│\s+\S+ \(masked, 57 chars\)'
         $single | Should -Match 'password\s+\S+ \(masked, 19 chars\)'
         $single | Should -Match 'client_secret=\S+ \(masked, 17 chars\), region=eu'
-        $single | Should -Match 'tokens\s+\S+ \(masked, 57 chars\), plain'
+        $single | Should -Match 'tokens\s+\S+ \(masked, 57 chars\), \S+ \(masked, 5 chars\)'
         ($table + $single) | Should -Not -Match 'eyJhbGci|not-a-real'
         $rows[0].access_token | Should -BeExactly $token
         $record.auth.client_secret | Should -BeExactly 'not-a-real-secret'
+    }
+
+    It 'masks every text value of <Shape> under a secret name and leaves other lists readable' -ForEach @(
+        @{ Shape = 'a list'; Json = '{"passwords":["hidden-one","hidden-two"],"colours":["red","blue"]}'; Masked = 2 }
+        @{ Shape = 'nested lists'; Json = '{"passwords":[["hidden-one"],["hidden-two","hidden-six"]],"colours":["red","blue"]}'; Masked = 3 }
+        @{ Shape = 'a list in a nested object'; Json = '{"auth":{"passwords":["hidden-one","hidden-two"]},"colours":["red","blue"]}'; Masked = 2 }
+        @{ Shape = 'lists in several records'; Json = '[{"id":1,"passwords":["hidden-one","hidden-two"],"colours":["red","blue"]},{"id":2,"passwords":["hidden-six"],"colours":["red","blue"]}]'; Masked = 3 }
+        @{ Shape = 'lists in a nested table'; Json = '{"users":[{"id":1,"passwords":["hidden-one"]},{"id":2,"passwords":["hidden-two"]}],"colours":["red","blue"]}'; Masked = 2 }
+    ) {
+        $record = $Json | ConvertFrom-Json
+        foreach ($text in @(($record | ConvertTo-TestEverydayText -Width 120), ($record | ConvertTo-TestEverydayText -Width 120 -ShowConsole))) {
+            [regex]::Matches($text, '\(masked, 10 chars\)').Count | Should -Be $Masked
+            $text | Should -Not -Match 'hidden'
+            $text | Should -Match 'red, blue'
+        }
+    }
+
+    It 'masks a single secret value in Show-Console, for <Shape>' -ForEach @(
+        @{ Shape = 'a record'; Items = { [pscustomobject]@{ id = 7; password = 'hidden-one'; region = 'eu' } } }
+        @{ Shape = 'a record that starts with the secret'; Items = { [pscustomobject]@{ password = 'hidden-one'; region = 'eu' } } }
+        @{ Shape = 'several records'; Items = { [pscustomobject]@{ id = 7; password = 'hidden-one'; region = 'eu' }; [pscustomobject]@{ id = 8; password = 'hidden-two'; region = 'eu' } } }
+        @{ Shape = 'a dictionary'; Items = { [ordered]@{ id = 7; password = 'hidden-one'; region = 'eu' } } }
+        @{ Shape = 'several dictionaries'; Items = { [ordered]@{ id = 7; password = 'hidden-one'; region = 'eu' }; [ordered]@{ id = 8; password = 'hidden-two'; region = 'eu' } } }
+        @{ Shape = 'text of several lines'; Items = { [pscustomobject]@{ id = 7; password = "hidden-one`nhidden`nhidden`nhidden`nhidden`nhidden"; region = 'eu' } } }
+        @{ Shape = 'a value that only looks like a secret'; Items = { [pscustomobject]@{ id = 7; address = 'https://user:hidden-one@example.org/'; region = 'eu' } } }
+    ) {
+        $records = @(& $Items)
+        $texts = @($records | ConvertTo-TestEverydayText -Width 120 -ShowConsole)
+        # The prompt masks the same records, but shows a flat dictionary as PowerShell does.
+        if ($records[0] -isnot [Collections.IDictionary]) { $texts += $records | ConvertTo-TestEverydayText -Width 120 }
+        foreach ($text in $texts) {
+            [regex]::Matches($text, '\(masked, \d+ chars\)').Count | Should -Be $records.Count
+            $text | Should -Not -Match 'hidden'
+            $text | Should -Match '\beu\b'
+        }
+        (@($records | ForEach-Object { $_.password; $_.address }) -join ' ') | Should -Match 'hidden-one'
+    }
+
+    It 'leaves names that only resemble a secret, explicit views and unmasked sessions readable in Show-Console' {
+        $record = '{"id":7,"PasswordLastSet":"2026-01-01","token_type":"bearer","bypass":"open","tokenPath":"/etc/app/token","password":"shown-one"}' | ConvertFrom-Json
+        $text = $record | ConvertTo-TestEverydayText -Width 120 -ShowConsole
+        foreach ($value in '2026-01-01', 'bearer', 'open', '/etc/app/token') { $text | Should -Match ([regex]::Escape($value)) }
+        $text | Should -Not -Match 'shown-one'
+        ($record | Show-Console -View Json | Out-String) | Should -Match 'shown-one'
+        $ConsoleMaskSecrets = $false
+        ($record | Show-Console | Out-String) | Should -Match 'password\s+shown-one'
+    }
+
+    It 'keeps secrets out of headings, summaries and default display properties in Show-Console' {
+        $large = [pscustomobject]@{ id = 7; auth = [pscustomobject]@{ password = 'hidden-one'; a = 1; b = 2; c = 3; d = 4; e = 5; f = 6 } }
+        ($large | ConvertTo-TestEverydayText -Width 120 -ShowConsole) | Should -Match 'auth\s+7 fields'
+        $selected = foreach ($id in 1, 2) {
+            $item = [pscustomobject]@{ PSTypeName = 'ConsoleMonster.Tests.MaskedDisplaySet'; id = $id; password = 'hidden-one'; tokens = @('hidden-two', 'hidden-six'); settings = @{ secret = 'hidden-ten' }; other = 'not listed' }
+            $set = [Management.Automation.PSPropertySet]::new('DefaultDisplayPropertySet', [string[]]('id', 'password', 'tokens', 'settings'))
+            $item | Add-Member -MemberType MemberSet -Name PSStandardMembers -Value ([Management.Automation.PSMemberInfo[]]$set) -PassThru
+        }
+        foreach ($text in @(($selected[0] | ConvertTo-TestEverydayText -Width 160 -ShowConsole), ($selected | ConvertTo-TestEverydayText -Width 160 -ShowConsole))) {
+            $text | Should -Match 'masked, 10 chars'
+            $text | Should -Not -Match 'hidden|not listed'
+        }
+    }
+
+    It 'expands nested <Shape> in Show-Console as the prompt does, with nested secrets masked' -ForEach @(
+        @{ Shape = 'JSON'; Copies = 1 }
+        @{ Shape = 'JSON records'; Copies = 2 }
+        @{ Shape = 'dictionaries'; Copies = 1 }
+    ) {
+        $record = if ($Shape -eq 'dictionaries') {
+            [ordered]@{ id = 7; user = [ordered]@{ name = 'x'; api_token = 'not-a-real-token' }; items = @([ordered]@{ sku = 'a-1'; qty = 1 }, [ordered]@{ sku = 'b-2'; qty = 2 }) }
+        } else {
+            '{"id":7,"user":{"name":"x","api_token":"not-a-real-token"},"items":[{"sku":"a-1","qty":1},{"sku":"b-2","qty":2}]}' | ConvertFrom-Json
+        }
+        $text = @($record) * $Copies | ConvertTo-TestEverydayText -ShowConsole
+        [regex]::Matches($text, 'user\s+name=x, api_token=\S+ \(masked, 16 chars\)').Count | Should -Be $Copies
+        [regex]::Matches($text, 'sku\s+│\s+qty').Count | Should -Be $Copies
+        [regex]::Matches($text, 'b-2\s+│\s+2').Count | Should -Be $Copies
+        $text | Should -Not -Match 'not-a-real|\+1 field|2 items'
+    }
+
+    It 'shows XML by element, attribute and text at the prompt and in Show-Console' {
+        $xml = [xml]'<shop xmlns:p="urn:p"><name>Main</name><item id="1" p:kind="new">first</item><item id="2">second</item><empty/></shop>'
+        $views = @{
+            Document = $xml
+            Element  = $xml.shop
+            Repeated = $xml.shop.item
+            One      = $xml.shop.item[0]
+        }
+        $text = @{}
+        foreach ($name in $views.Keys) {
+            $text[$name] = @(
+                $views[$name] | ConvertTo-TestEverydayText
+                $views[$name] | ConvertTo-TestEverydayText -ShowConsole
+            )
+            $text[$name].Count | Should -Be 2
+        }
+        foreach ($view in $text.Document + $text.Element) {
+            $view | Should -Match '^shop\s'
+            $view | Should -Match 'name\s+Main'
+        }
+        foreach ($view in $text.Document + $text.Element + $text.Repeated) {
+            $view | Should -Match 'id\s+│\s+kind\s+│\s+#text'
+            $view | Should -Match '1\s+│\s+new\s+│\s+first'
+            $view | Should -Match '2\s+│\s+\S+\s+│\s+second'
+        }
+        foreach ($view in $text.One) {
+            $view | Should -Match '^item\s'
+            $view | Should -Match 'kind\s+new'
+            $view | Should -Match '#text\s+first'
+        }
+        # The element's .NET members are not its data.
+        $text.Values | ForEach-Object { $_ } | Should -Not -Match 'OuterXml|LocalName|NamespaceURI'
+    }
+
+    It 'masks the text of a secret XML element in every form' {
+        $xml = [xml]'<root><auth><password><![CDATA[hunter2]]></password><user>x</user></auth><db><password type="plain">hunter2</password></db><api><password>hun<!-- c -->ter2</password></api><mail><password type="plain">hun<!-- c -->ter2</password></mail></root>'
+        $record = [pscustomobject]@{ Name = 'config'; Xml = $xml.root.auth }
+        $rows = $xml.SelectNodes('//password')
+        $repeated = ([xml]'<auth><password>hunter2</password><password>hunter2</password><password type="plain">hunter2</password></auth>').auth
+        $wrapped = [pscustomobject]@{ Name = 'config'; Xml = $repeated }
+        foreach ($value in $record, $repeated, $wrapped, $xml, $xml.root.auth, $xml.root.db, $xml.root.db.password, $xml.root.api, $xml.root.mail, $xml.root.mail.password, @($rows)) {
+            foreach ($text in ($value | ConvertTo-TestEverydayText), ($value | ConvertTo-TestEverydayText -ShowConsole)) {
+                $text | Should -Match 'masked'
+                $text | Should -Not -Match 'hunter2|ter2'
+            }
+        }
+        $xml.root.auth.password.'#cdata-section' | Should -BeExactly 'hunter2'
+    }
+
+    It 'masks a secret XML element with a namespace prefix and keeps the prefix in its title' {
+        # "pass" is a secret only as a whole name.
+        $element = ([xml]'<r xmlns:p="urn:p"><p:pass type="plain">hunter2</p:pass></r>').r
+        foreach ($value in $element, $element.pass, @($element.pass, $element.pass)) {
+            foreach ($text in ($value | ConvertTo-TestEverydayText), ($value | ConvertTo-TestEverydayText -ShowConsole)) {
+                $text | Should -Match 'masked'
+                $text | Should -Not -Match 'hunter2'
+            }
+        }
+        $element.pass | ConvertTo-TestEverydayText | Should -Match 'p:pass'
+    }
+
+    It 'masks a value by its own spelling of the name in <Shape>' -ForEach @(
+        # "pass" names a password; "Pass" is also a column of test results.
+        @{ Shape = 'an XML element with both spellings'; Value = { ([xml]'<r><a><Pass>12</Pass><pass>hunter2</pass></a></r>').r.a } }
+        @{ Shape = 'XML elements spelled differently'; Value = { ([xml]'<r><a><Pass>12</Pass></a><a><pass>hunter2</pass></a></r>').r.a } }
+        @{ Shape = 'records spelled differently'; Value = { [pscustomobject]@{ Pass = '12'; Child = @{ a = 1 } }, [pscustomobject]@{ pass = 'hunter2'; Child = @{ a = 1 } } } }
+    ) {
+        $items = @(& $Value)
+        foreach ($text in ($items | ConvertTo-TestEverydayText), ($items | ConvertTo-TestEverydayText -ShowConsole)) {
+            $text | Should -Match '\b12\b'
+            $text | Should -Match 'masked'
+            $text | Should -Not -Match 'hunter2'
+        }
+    }
+
+    It 'masks a token split by <Split> in an XML element' -ForEach @(
+        @{ Split = 'a comment'; Text = '{0}<!-- c -->{1}' }
+        @{ Split = 'a CDATA section'; Text = '{0}<![CDATA[{1}]]>' }
+        @{ Split = 'a child element'; Text = '{0}<br/>{1}' }
+    ) {
+        $start, $end = 'ghp_a1B2c3D4', 'e5F6g7H8i9J0k1L2m3N4o5P6'
+        foreach ($attribute in '', ' x="1"') {
+            $element = ([xml]"<root><value$attribute>$($Text -f $start, $end)</value></root>").root
+            foreach ($shown in ($element | ConvertTo-TestEverydayText), ($element | ConvertTo-TestEverydayText -ShowConsole)) {
+                $shown | Should -Match 'masked'
+                $shown | Should -Not -Match 'a1B2|e5F6'
+            }
+        }
+    }
+
+    It 'shows a nested object through its registered shaper in <Count> <Shape>' -ForEach @(
+        @{ Count = 1; Shape = 'record(s)'; Expected = 'replacement'; Record = { param($child) [pscustomobject]@{ Name = 'row'; Child = $child } } }
+        @{ Count = 2; Shape = 'record(s)'; Expected = 'replacement'; Record = { param($child) [pscustomobject]@{ Name = 'row'; Child = $child } } }
+        # A single record sums up a dictionary that holds such an object; a table cell lists its fields.
+        @{ Count = 1; Shape = 'dictionaries, one level deeper'; Expected = 'Child\s+1 field'; Record = { param($child) [ordered]@{ Name = 'row'; Child = [ordered]@{ Leaf = $child } } } }
+        @{ Count = 2; Shape = 'dictionaries, one level deeper'; Expected = 'replacement'; Record = { param($child) [ordered]@{ Name = 'row'; Child = [ordered]@{ Leaf = $child } } } }
+    ) {
+        $records = @(1..$Count | ForEach-Object { & $Record ([pscustomobject]@{ PSTypeName = 'Test.Shaped'; Original = 'unshaped' }) })
+        try {
+            Register-ConsoleView -TypeName Test.Shaped -Shaper { [ordered]@{ Label = 'replacement' } }
+            $text = $records | ConvertTo-TestEverydayText -ShowConsole
+            $text | Should -Match $Expected
+            $text | Should -Not -Match 'unshaped'
+        } finally { Unregister-ConsoleView -TypeName Test.Shaped }
+    }
+
+    It 'shows a nested raw hashtable through its registered shaper for <Count> record(s)' -ForEach @(@{ Count = 1 }, @{ Count = 2 }) {
+        $records = @(1..$Count | ForEach-Object { [pscustomobject]@{ Name = 'row'; Child = @{ Original = 'unshaped' } } })
+        try {
+            Register-ConsoleView -TypeName System.Collections.Hashtable -Shaper { [ordered]@{ Label = 'replacement' } }
+            $text = $records | ConvertTo-TestEverydayText -ShowConsole
+            $text | Should -Match 'replacement'
+            $text | Should -Not -Match 'unshaped'
+        } finally { Unregister-ConsoleView -TypeName System.Collections.Hashtable }
+    }
+
+    It 'shows every field once when <Case>' -ForEach @(
+        @{ Case = 'a later record has two other spellings'; Rows = @('code'), @('Code', 'CODE'); Expected = 'code1', 'Code2', 'CODE2' }
+        @{ Case = 'a later record has a third spelling'; Rows = @('code', 'Code'), @('CODE'); Expected = 'code1', 'Code1', 'CODE2' }
+        @{ Case = 'the other spelling is past the column limit'; Rows = @(@('code') + (1..22 | ForEach-Object { "f$_" })), @('code', 'Code'), @('Code'); Expected = 'code1', 'code2', 'Code3' }
+    ) {
+        $number = 0
+        $records = foreach ($names in $Rows) {
+            $number++
+            $record = [Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
+            foreach ($name in $names) { $record[$name] = "$name$number" }
+            $record['auth'] = @{ region = 'eu' }
+            $record
+        }
+        $text = $records | ConvertTo-TestEverydayText -ShowConsole
+        foreach ($value in $Expected) { [regex]::Matches($text, "\b$value\b").Count | Should -Be 1 -Because "$value is one field in`n$text" }
+    }
+
+    It 'shows only the default display properties of <Count> record(s) with nested data outside them' -ForEach @(@{ Count = 1 }, @{ Count = 2 }) {
+        $records = foreach ($number in 1..$Count) {
+            $record = [pscustomobject]@{ Name = "row$number"; Status = 'ok'; Internal = @{ Region = 'eu' } }
+            $set = [Management.Automation.PSPropertySet]::new('DefaultDisplayPropertySet', [string[]] ('Name', 'Status'))
+            $record | Add-Member -MemberType MemberSet -Name PSStandardMembers -Value ([Management.Automation.PSMemberInfo[]] @($set)) -PassThru
+        }
+        $text = $records | ConvertTo-TestEverydayText -ShowConsole
+        $text | Should -Match 'row1'
+        $text | Should -Not -Match 'Internal|Region'
+    }
+
+    It 'does not show fields outside the default display properties of <Shape>' -ForEach @(
+        @{ Shape = 'a nested object'; Wrap = { param($child) $child } }
+        @{ Shape = 'an object two levels down'; Wrap = { param($child) @{ Inner = $child } } }
+        @{ Shape = 'an object in a list'; Wrap = { param($child) , @($child, $child) } }
+    ) {
+        $records = foreach ($number in 1..2) {
+            $child = [pscustomobject]@{ Name = 'child'; Internal = 'hidden' }
+            $set = [Management.Automation.PSPropertySet]::new('DefaultDisplayPropertySet', [string[]] 'Name')
+            $child | Add-Member -MemberType MemberSet -Name PSStandardMembers -Value ([Management.Automation.PSMemberInfo[]] @($set))
+            [pscustomobject]@{ Name = "row$number"; Child = (& $Wrap $child) }
+        }
+        foreach ($text in ($records | ConvertTo-TestEverydayText -ShowConsole), ($records[0] | ConvertTo-TestEverydayText -ShowConsole)) {
+            $text | Should -Match 'row1'
+            $text | Should -Match 'Child'
+            $text | Should -Not -Match 'hidden'
+        }
+    }
+
+    It 'shows plain values through their registered shaper beside nested data, <Where>' -ForEach @(
+        @{ Where = 'in a field'; Record = { [pscustomobject]@{ Number = 42; Child = @{ Region = 'eu' } } } }
+        @{ Where = 'in the nested object'; Record = { [pscustomobject]@{ Name = 'row'; Child = @{ Number = 42 } } } }
+    ) {
+        $records = (& $Record), (& $Record)
+        try {
+            Register-ConsoleView -TypeName System.Int32 -Shaper { 'replacement' }
+            $text = $records | ConvertTo-TestEverydayText -ShowConsole
+            $text | Should -Match 'replacement'
+            $text | Should -Not -Match '42'
+        } finally { Unregister-ConsoleView -TypeName System.Int32 }
+    }
+
+    It 'keeps keys that differ only by case and still joins names spelled differently per record' {
+        $records = foreach ($row in 1..3) {
+            $record = [Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
+            if ($row -ne 2) { $record['code'] = "lower$row" }
+            if ($row -ne 1) { $record['Code'] = "upper$row" }
+            $record[$(if ($row -eq 1) { 'state' } else { 'State' })] = "state$row"
+            $record['auth'] = @{ region = 'eu' }
+            $record
+        }
+        $text = $records | ConvertTo-TestEverydayText -ShowConsole
+        $text | Should -MatchExactly 'code\W+state\W+auth\W+Code\W'
+        $text | Should -Match 'lower1\W+state1\W+region=eu\W+\n'
+        $text | Should -Match '│ \W+state2\W+region=eu\W+upper2'
+        $text | Should -Match 'lower3\W+state3\W+region=eu\W+upper3'
+    }
+
+    It 'shows the requested title above <Shape>' -ForEach @(
+        @{ Shape = 'an XML element'; Value = { ([xml]'<root><value>1</value></root>').root }; Expected = '^Configuration\s+root\s+value\s+1$' }
+        @{ Shape = 'an XML document'; Value = { [xml]'<root><value>1</value></root>' }; Expected = '^Configuration\s+root\s+value=1$' }
+        @{ Shape = 'several XML elements'; Value = { ([xml]'<r><a><b x="1"/><b x="2"/></a><a><b x="3"/><b x="4"/></a></r>').r.a }; Expected = '^Configuration\s+a\s+b\s' }
+    ) {
+        $text = & $Value | ConvertTo-TestEverydayText -ShowConsole -Title 'Configuration'
+        $text | Should -Match $Expected
+        [regex]::Matches($text, 'Configuration').Count | Should -Be 1
+    }
+
+    It 'does not run script properties of records shown by their own view' {
+        $global:cmGetterRuns = 0
+        $records = 1..3 | ForEach-Object {
+            $record = [pscustomobject]@{ PSTypeName = 'Test.OwnView'; Name = "row$_"; Child = [pscustomobject]@{ A = 1 } }
+            $record | Add-Member ScriptProperty Expensive { $global:cmGetterRuns++; 'read' } -PassThru
+        }
+        try {
+            Register-ConsoleView -TypeName Test.OwnView -Property Name
+            $records | ConvertTo-TestEverydayText -ShowConsole | Should -Match 'row3'
+            $global:cmGetterRuns | Should -Be 0
+        } finally {
+            Unregister-ConsoleView -TypeName Test.OwnView
+            Remove-Variable cmGetterRuns -Scope Global
+        }
     }
 
     It 'keeps CSV values strings, preserves header order and aligns numeric and date text without converting it' {

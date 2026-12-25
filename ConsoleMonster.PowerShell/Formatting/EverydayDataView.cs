@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -22,7 +23,7 @@ namespace ConsoleMonster.PowerShell {
             ExpansionBudget budget = new ExpansionBudget();
             List<DataRecord> records = items.Select(item => ReadRecord(item, false)).ToList();
             if (records.Any(record => record.Fields.Any(field => IsRecordArray(field.Value)))
-                || (records.Count == 1 && (records[0].Count == 0 || records[0].Fields.Any(field => IsNested(field.Value))))) {
+                || (records.Count == 1 && (records[0].Count == 0 || records[0].Element != null || records[0].Fields.Any(field => IsNested(field.Value))))) {
                 List<IWidget> parts = records.Select(record => (IWidget)BuildRecord(record, 0, budget, true)).ToList();
                 if (omittedRows > 0) { parts.Add(TextBlock.FromMarkup("[muted]" + More(omittedRows, "rows") + "[/]")); }
                 return PSFormatting.Combine(parts);
@@ -30,25 +31,50 @@ namespace ConsoleMonster.PowerShell {
             return BuildTable(records, omittedRows, 0, budget, false);
         }
 
-        private static Table BuildTable(IReadOnlyList<DataRecord> items, int omittedRows, int depth, ExpansionBudget budget, bool nested) {
-            List<string> names = new List<string>();
-            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (DataRecord item in items) {
-                foreach (string name in item.Names()) {
-                    if (seen.Add(name)) { names.Add(name); }
+        /// <summary>Whether several records need this view to show their nested data; flat ones suit any table. Only stored values are read.</summary>
+        internal static bool HasNestedData(IReadOnlyList<PSObject> items, out bool recordArrays) {
+            recordArrays = false;
+            bool nested = false;
+            foreach (PSObject item in items) {
+                if (!IsRecord(item)) { return false; }
+                foreach (KeyValuePair<string, object?> field in ReadRecord(item).Fields) {
+                    if (!IsData(field.Value, 0)) { return false; }
+                    if (!IsNested(field.Value)) { continue; }
+                    // A list of plain values is one cell in every table.
+                    nested |= IsRecord(field.Value) || (Unwrap(field.Value) is IList list && list.Cast<object?>().Take(InlineItemLimit).Any(IsNested));
+                    recordArrays |= IsRecordArray(field.Value);
                 }
             }
+            return nested;
+        }
+
+        private static Table BuildTable(IReadOnlyList<DataRecord> items, int omittedRows, int depth, ExpansionBudget budget, bool nested) {
+            FieldColumns columns = new FieldColumns();
+            List<List<string>> fields = items.Select(item => item.Names().Distinct(StringComparer.Ordinal).ToList()).ToList();
+            foreach (List<string> record in fields) {
+                columns.Match(record, out List<string> unmatched);
+                unmatched.ForEach(columns.Add);
+            }
+            List<string> names = columns.Names;
             int omittedColumns = Math.Max(0, names.Count - ColumnLimit);
             names = names.Take(ColumnLimit).ToList();
             if (names.Count == 0) { names.Add("Value"); }
             int title = ValueShaper.TitleIndex(names);
             int key = title >= 0 ? title : 0;
             List<object?[]> rows = new List<object?[]>(items.Count);
-            foreach (DataRecord item in items) {
+            // Only the columns shown take part: a field whose own column was left out may fill another spelling's.
+            columns = new FieldColumns(names);
+            for (int r = 0; r < items.Count; r++) {
+                DataRecord item = items[r];
+                Dictionary<string, string> matched = columns.Match(fields[r], out _);
                 object?[] row = new object?[names.Count];
                 for (int c = 0; c < names.Count; c++) {
-                    object? value = item.Count == 0 && c == key ? null : item.GetValue(names[c]);
-                    row[c] = item.Count == 0 && c == key ? "(none)" : MaskedOr(names[c], value) ?? FormatValue(value, depth + 1, budget);
+                    if (!matched.TryGetValue(names[c], out string? field)) {
+                        row[c] = item.Count == 0 && c == key ? "(none)" : FormatValue(null, names[c], depth + 1, budget);
+                        continue;
+                    }
+                    object? value = item.GetValue(field);
+                    row[c] = MaskedOr(item.SecretName(field), value) ?? FormatValue(value, item.SecretName(field), depth + 1, budget);
                 }
                 rows.Add(row);
             }
