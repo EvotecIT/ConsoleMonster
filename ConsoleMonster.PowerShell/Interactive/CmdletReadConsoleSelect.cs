@@ -46,7 +46,7 @@ namespace ConsoleMonster.PowerShell {
         [PSDefaultValue(Help = "Choose one (Single) or Choose items (Multiple)")]
         public override string Title { get => base.Title; set => base.Title = value; }
 
-        /// <summary><para type="description">The default: one of the choices, or its displayed text. A default that is not one of the choices is an error.</para></summary>
+        /// <summary><para type="description">The default: one of the choices, or its displayed text. With -Multiple also several, or a script block that picks them ({ $_ -eq 'dev' }). Any other default is an error.</para></summary>
         [Parameter]
         public object? Default { get; set; }
 

@@ -383,7 +383,7 @@ namespace ConsoleMonster.PowerShell {
                 view.Summary = expanded.Count.ToString("N0", resolved) + (expanded.Count == 1 ? " record" : " records");
             }
             List<IReadOnlyList<PSObject>> runs = property != null && property.Length > 0 ? new List<IReadOnlyList<PSObject>> { expanded } : Runs(expanded, shape);
-            PropertyBinder.WarnUnmatched(items, property, shape, cmdlet);
+            PropertyBinder.WarnUnmatched(expanded, property, shape, cmdlet);
             foreach (IReadOnlyList<PSObject> run in runs) {
                 object[]? specs = property;
                 int omitted = 0;

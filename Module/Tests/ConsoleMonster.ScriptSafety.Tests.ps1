@@ -11,6 +11,7 @@
         @{ Name = 'a cancelled prompt'; Id = 'PromptCanceled'; Cancelled = $true; Line = "Read-ConsoleText 'Database to drop'" }
         @{ Name = 'a prompt nobody can answer'; Id = 'PromptNeedsValue'; Line = "Read-ConsoleText 'Database to drop'" }
         @{ Name = 'a default that is not a choice'; Id = 'ConsoleMonsterDefaultNotAChoice'; Line = "Read-ConsoleSelect 'Environment' -Choices dev, prod -Default prd" }
+        @{ Name = 'a form field default that is not a choice'; Id = 'ConsoleMonsterDefaultNotAChoice'; Line = "New-ConsoleField Environment -Kind Select -Choices dev, prod -Default prd" }
         @{ Name = 'a failed dashboard script'; Id = 'ConsoleMonsterDashboardScriptFailed'; Line = "Invoke-ConsoleDashboard (New-ConsoleDashboard -Title Build -Content { New-ConsoleProgress build -Total 1 }) { 'partial'; throw 'boom' } | ForEach-Object { `"GOT=`$_`" }" }
     ) {
         param($Name, $Id, $Cancelled, $Line)
@@ -39,6 +40,13 @@ $done = 1, 2, 3 | Invoke-ConsoleDashboard $dashboard -Parallel { param($n) "r$n"
     It 'rejects a form field default that is not a choice, and accepts one that is' {
         { New-ConsoleField Environment -Kind Select -Choices dev, prod -Default prd -ErrorAction Stop } | Should -Throw -ErrorId 'ConsoleMonsterDefaultNotAChoice,*'
         (New-ConsoleField Environment -Kind Select -Choices dev, prod -Default prod).Default | Should -Be 'prod'
+        { New-ConsoleField Printer -Kind Select -Choices @() -Default HP } | Should -Throw -ErrorId 'ConsoleMonsterDefaultNotAChoice,*'
+    }
+
+    It 'accepts the choice object itself as the default when -CommandValue replaces it' {
+        $servers = [pscustomobject]@{ Id = 'a'; Name = 'Alpha' }, [pscustomobject]@{ Id = 'b'; Name = 'Beta' }
+        (New-ConsoleField Server -Kind Select -Choices $servers -Display Name -CommandValue Id -Default $servers[1]).Default | Should -Be 'b'
+        (New-ConsoleField Server -Kind Select -Multiple -Choices $servers -Display Name -CommandValue Id -Default $servers).Default | Should -Be 'a', 'b'
     }
 }
 

@@ -421,8 +421,8 @@ namespace ConsoleMonster.PowerShell {
                         choice.Preview = c => PSInteractive.ToWidget(PSInteractive.InvokeWith(preview, c.Value));
                     }
                     if (initial != null) {
-                        List<string> unknown = LoadChoices == null && choice.Choices.Count > 0 && !(PSText.Unwrap(initial) is ScriptBlock) ? PSInteractive.UnknownDefaults(choice.Choices, initial, multiple) : new List<string>();
-                        if (unknown.Count > 0) { ThrowTerminatingError(new ErrorRecord(PSInteractive.UnknownDefault(choice.Choices, unknown), PSInteractive.UnknownDefaultId, ErrorCategory.InvalidArgument, initial)); }
+                        List<string> unknown = LoadChoices == null && Choices != null && !(PSText.Unwrap(initial) is ScriptBlock) ? PSInteractive.UnknownDefaults(choice.Choices, initial, multiple, CommandValue) : new List<string>();
+                        if (unknown.Count > 0) { PSScriptStop.Throw(this, PSInteractive.UnknownDefault(choice.Choices, unknown), PSInteractive.UnknownDefaultId, ErrorCategory.InvalidArgument, initial); }
                         if (multiple) {
                             List<object?> values = new List<object?>();
                             foreach (object? d in PSInteractive.Enumerate(initial)) {
@@ -432,7 +432,7 @@ namespace ConsoleMonster.PowerShell {
                             choice.Default = values;
                         } else {
                             Choice? match = PSInteractive.Find(choice.Choices, initial);
-                            choice.Default = match != null ? match.Value : PSInteractive.ChoiceDefault(PSText.Unwrap(initial), CommandValue);
+                            choice.Default = match != null ? match.Value : CommandValue == null ? PSText.Unwrap(initial) : PSInteractive.ChoiceDefault(initial, CommandValue);
                         }
                     }
                     return choice;

@@ -1,5 +1,9 @@
 using System;
 using System.IO;
+#if !NET
+using System.Globalization;
+using System.Runtime.InteropServices;
+#endif
 using System.Text;
 
 namespace ConsoleMonster.Serialization {
@@ -13,26 +17,30 @@ namespace ConsoleMonster.Serialization {
         /// <param name="text">The whole content.</param>
         internal static void WriteAllText(string path, string text) {
             string full = Path.GetFullPath(path);
-            string temporary = Path.Combine(Path.GetDirectoryName(full)!, "." + Path.GetFileName(full) + "." + Guid.NewGuid().ToString("N") + ".tmp");
+            string temporary = Path.Combine(Path.GetDirectoryName(full)!, "." + Guid.NewGuid().ToString("N") + ".tmp");
             try {
                 File.WriteAllText(temporary, text, new UTF8Encoding(false));
 #if NET
                 File.Move(temporary, full, overwrite: true);
 #else
-                if (!File.Exists(full)) {
-                    File.Move(temporary, full);
-                } else if ((File.GetAttributes(full) & FileAttributes.ReparsePoint) != 0) {
-                    // A link is removed, not followed; the file it pointed to stays as it was.
-                    File.Delete(full);
-                    File.Move(temporary, full);
-                } else {
-                    // Replaces the existing document in one step, so a stop part-way leaves the old one.
-                    File.Replace(temporary, full, null);
+                // The system's own rename replaces the target, a link included, without a moment in which neither exists.
+                bool moved = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? MoveFileEx(temporary, full, 1) : Rename(Encoding.UTF8.GetBytes(temporary + "\0"), Encoding.UTF8.GetBytes(full + "\0")) == 0;
+                if (!moved) {
+                    int error = Marshal.GetLastWin32Error();
+                    throw new IOException("Cannot replace '" + full + "' (system error " + error.ToString(CultureInfo.InvariantCulture) + ").");
                 }
 #endif
             } finally {
                 if (File.Exists(temporary)) { File.Delete(temporary); }
             }
         }
+
+#if !NET
+        [DllImport("kernel32.dll", EntryPoint = "MoveFileExW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool MoveFileEx(string source, string target, uint flags);
+        [DllImport("libc", EntryPoint = "rename", SetLastError = true)]
+        private static extern int Rename(byte[] source, byte[] target);
+#endif
     }
 }

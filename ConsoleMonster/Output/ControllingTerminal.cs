@@ -67,10 +67,12 @@ namespace ConsoleMonster.Output {
         private static ControllingTerminal? TryOpenWindows() {
             IntPtr input = WindowsConsole.OpenConsole("CONIN$");
             IntPtr output = WindowsConsole.OpenConsole("CONOUT$");
+            // The size callback outlives this method, which clears "output" when the terminal takes it over.
+            IntPtr screen = output;
             WindowsConsoleInput? source = null;
             try {
                 if (!WindowsConsole.TryGetMode(output, out uint mode)) { return null; }
-                source = WindowsConsoleInput.TryOpen(input, () => WindowsConsole.TryGetSize(output, out int width, out int height) ? new[] { width, height } : null);
+                source = WindowsConsoleInput.TryOpen(input, () => WindowsConsole.TryGetSize(screen, out int width, out int height) ? new[] { width, height } : null);
                 if (source == null) { return null; }
                 var terminal = new ControllingTerminal(input, output, mode, new ConsoleHandleWriter(output), source);
                 input = IntPtr.Zero;

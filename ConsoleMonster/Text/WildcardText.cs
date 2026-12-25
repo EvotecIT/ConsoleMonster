@@ -1,3 +1,5 @@
+using System;
+
 namespace ConsoleMonster.Text {
     /// <summary>Matches names against <c>*</c> (any text) and <c>?</c> (one character), ignoring case. Everything else, brackets included, is literal.</summary>
     internal static class WildcardText {
@@ -11,7 +13,7 @@ namespace ConsoleMonster.Text {
                 if (p < pattern.Length && pattern[p] == '*') {
                     star = p++;
                     mark = t;
-                } else if (p < pattern.Length && (pattern[p] == '?' || char.ToUpperInvariant(pattern[p]) == char.ToUpperInvariant(text[t]))) {
+                } else if (p < pattern.Length && (pattern[p] == '?' || pattern[p] == text[t] || string.Compare(pattern, p, text, t, 1, StringComparison.OrdinalIgnoreCase) == 0)) {
                     t++;
                     p++;
                 } else if (star >= 0) {

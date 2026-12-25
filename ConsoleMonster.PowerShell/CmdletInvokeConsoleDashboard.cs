@@ -7,7 +7,7 @@ using ConsoleMonster.PowerShell.Display;
 
 namespace ConsoleMonster.PowerShell {
     /// <summary>Runs a console dashboard live while a script does the work.</summary>
-    /// <remarks><para>The script runs in a runspace the module owns (or, with -Parallel, once per input item on a runspace pool, started as items arrive and limited by -ThrottleLimit). Inside it, $ConsoleSession, Update-Console and Write-ConsoleLogEntry update the screen; Write-Host, Write-Warning, Write-Verbose, errors and Console.WriteLine go to the dashboard's log region instead of scribbling over the screen. The screen is redrawn at about 15 frames per second however many updates arrive. Ctrl+C stops the script and always restores the terminal; the dashboard then leaves the alternate screen and prints its final state (or -Summary). Script output is returned when the dashboard ends. When the script fails, its output so far is returned and the error stops the calling script, unless -ErrorAction is given; with -Parallel each failed item is reported and the others continue. In redirected or CI output the dashboard becomes append-only lines. Variables and functions from the caller are not visible inside the script: read a variable with $using:name (as with ForEach-Object -Parallel), bring functions in with -ImportFunction, or pass values with -ArgumentList and a param() block.</para></remarks>
+    /// <remarks><para>The script runs in a runspace the module owns (or, with -Parallel, once per input item on a runspace pool, started as items arrive and limited by -ThrottleLimit). Inside it, $ConsoleSession, Update-Console and Write-ConsoleLogEntry update the screen; Write-Host, Write-Warning, Write-Verbose, errors and Console.WriteLine go to the dashboard's log region instead of scribbling over the screen. The screen is redrawn at about 15 frames per second however many updates arrive. Ctrl+C stops the script and always restores the terminal; the dashboard then leaves the alternate screen and prints its final state (or -Summary). Script output is returned when the dashboard ends. When the script fails, its output so far is returned and the error stops the calling script; -ErrorAction Continue or SilentlyContinue lets it go on; with -Parallel each failed item is reported and the others continue. In redirected or CI output the dashboard becomes append-only lines. Variables and functions from the caller are not visible inside the script: read a variable with $using:name (as with ForEach-Object -Parallel), bring functions in with -ImportFunction, or pass values with -ArgumentList and a param() block.</para></remarks>
     /// <example>
     /// <para>Process three sample servers in parallel. Each string from the pipeline becomes the worker's first argument, $Server. The report uses the same value as the lane key. Update-Console assigns five planned checks to the lane, posts five passing results, and completes the lane. Worker messages appear in the log.</para>
     /// <code>
@@ -337,11 +337,12 @@ namespace ConsoleMonster.PowerShell {
             if (_host == null) {
                 return;
             }
-            foreach (ErrorRecord error in _host.Errors) {
-                WriteError(error);
-            }
+            // Results first: with -ErrorAction Stop the first error ends the command.
             foreach (PSObject output in _host.Output) {
                 WriteObject(output);
+            }
+            foreach (ErrorRecord error in _host.Errors) {
+                WriteError(error);
             }
             foreach (Exception failure in _host.Failures) {
                 const string id = "ConsoleMonsterDashboardScriptFailed";

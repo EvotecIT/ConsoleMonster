@@ -270,9 +270,9 @@ namespace ConsoleMonster.PowerShell {
         }
 
         /// <summary>The defaults that name no choice, each as text; empty values ask for no default at all.</summary>
-        internal static List<string> UnknownDefaults(IList<Choice> choices, object? value, bool multiple) =>
+        internal static List<string> UnknownDefaults(IList<Choice> choices, object? value, bool multiple, object? commandValue = null) =>
             (multiple ? Enumerate(value) : new[] { value })
-                .Where(item => item != null && Text(item).Length > 0 && Find(choices, item) == null).Select(Text).ToList();
+                .Where(item => item != null && Find(choices, item) == null && (commandValue == null || Find(choices, ChoiceDefault(item, commandValue)) == null) && Text(item).Length > 0).Select(Text).ToList();
 
         internal const string UnknownDefaultId = "ConsoleMonsterDefaultNotAChoice";
 
@@ -280,7 +280,7 @@ namespace ConsoleMonster.PowerShell {
         internal static PSArgumentException UnknownDefault(IList<Choice> choices, IList<string> unknown) {
             const int shown = 10;
             string known = string.Join(", ", choices.Take(shown).Select(choice => "'" + choice.Label + "'")) + (choices.Count > shown ? " and " + (choices.Count - shown) + " more" : string.Empty);
-            return new PSArgumentException("The default " + string.Join(", ", unknown.Select(item => "'" + item + "'")) + " is not one of the choices: " + known + ".");
+            return new PSArgumentException("The default " + string.Join(", ", unknown.Select(item => "'" + item + "'")) + (choices.Count == 0 ? " is not one of the choices: there are none." : " is not one of the choices: " + known + "."));
         }
 
         /// <summary>Finds the choice for a default given as an object, a title or a value's text.</summary>

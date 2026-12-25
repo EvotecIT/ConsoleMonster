@@ -110,15 +110,17 @@ namespace ConsoleMonster.Interactive {
 
         // Measured once per set of choices: a frame asks for it several times, and long lists made every key slow.
         private int WidestChoice() {
-            if (_widest >= 0 && Equals(_widestProfile, DisplayWidth.Profile)) { return _widest; }
+            // One profile for every row and for the cache, even when the terminal's answer changes it half-way.
+            TerminalWidthProfile profile = DisplayWidth.Profile;
+            if (_widest >= 0 && Equals(_widestProfile, profile)) { return _widest; }
             int widest = 0;
             foreach (Choice c in _choices) {
-                int badge = c.Badge == null ? 0 : DisplayWidth.Measure(c.Badge.PlainText) + 3;
-                int group = string.IsNullOrEmpty(c.Group) ? 0 : DisplayWidth.Measure(c.Group) + 4;
-                widest = Math.Max(widest, DisplayWidth.Measure(c.Label) + badge);
+                int badge = c.Badge == null ? 0 : DisplayWidth.Measure(c.Badge.PlainText, profile) + 3;
+                int group = string.IsNullOrEmpty(c.Group) ? 0 : DisplayWidth.Measure(c.Group, profile) + 4;
+                widest = Math.Max(widest, DisplayWidth.Measure(c.Label, profile) + badge);
                 widest = Math.Max(widest, group + 6);
             }
-            _widestProfile = DisplayWidth.Profile;
+            _widestProfile = profile;
             return _widest = widest;
         }
 

@@ -21,20 +21,22 @@ namespace ConsoleMonster.Tests.Apps {
                 "exec", "--runtimeconfig", Path.Combine(root, "ConsoleMonster.CLI.Tests.runtimeconfig.json"),
                 "--depsfile", Path.Combine(root, "ConsoleMonster.CLI.Tests.deps.json"), Path.Combine(root, "cmon.dll"), "pick"
             };
-            string cmon = "dotnet '" + string.Join("' '", command) + "'" + (piped ? "" : " alpha beta gamma");
+            // Inside single quotes PowerShell doubles an apostrophe; sh closes the string around it.
+            string Quote(string text) => "'" + text.Replace("'", OperatingSystem.IsWindows() ? "''" : "'\\''") + "'";
+            string cmon = "dotnet " + string.Join(" ", Array.ConvertAll(command, Quote)) + (piped ? "" : " alpha beta gamma");
             var options = new SessionRecordingOptions {
                 WorkingDirectory = temp.Path, RecordingPath = temp.Combine("session.cast"), Width = 80, Height = 24, Timeout = TimeSpan.FromSeconds(60)
             };
             if (OperatingSystem.IsWindows()) {
-                string script = temp.File("pick.ps1", "$x = " + (piped ? "'alpha', 'beta', 'gamma' | " : "") + "& " + cmon + "\r\n[IO.File]::WriteAllText('" + result + "', \"$LASTEXITCODE $x\")");
+                string script = temp.File("pick.ps1", "$x = " + (piped ? "'alpha', 'beta', 'gamma' | " : "") + "& " + cmon + "\r\n[IO.File]::WriteAllText(" + Quote(result) + ", \"$LASTEXITCODE $x\")");
                 options.Shell = "powershell.exe";
                 foreach (string item in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script }) { options.Arguments.Add(item); }
             } else {
                 options.Shell = "/bin/sh";
-                options.Arguments.Add(temp.File("pick.sh", "x=$(" + (piped ? "printf 'alpha\\nbeta\\ngamma\\n' | " : "") + cmon + ")\nprintf '%s' \"$? $x\" > '" + result + "'\n"));
+                options.Arguments.Add(temp.File("pick.sh", "x=$(" + (piped ? "printf 'alpha\\nbeta\\ngamma\\n' | " : "") + cmon + ")\nprintf '%s' \"$? $x\" > " + Quote(result) + "\n"));
             }
             // A test run in CI must not look like CI to the picker, which then refuses to ask.
-            foreach (string name in new[] { "CI", "GITHUB_ACTIONS", "TF_BUILD", "CONSOLEMONSTER_NONINTERACTIVE", "CONSOLEMONSTER_ACCESSIBLE", "CONSOLEMONSTER_MODE" }) { options.Environment[name] = ""; }
+            foreach (string name in new[] { "CI", "GITHUB_ACTIONS", "TF_BUILD", "BUILD_BUILDID", "JENKINS_URL", "GITLAB_CI", "TEAMCITY_VERSION", "CONSOLEMONSTER_NONINTERACTIVE", "CONSOLEMONSTER_ACCESSIBLE", "CONSOLEMONSTER_MODE" }) { options.Environment[name] = ""; }
             options.Environment["TERM"] = "xterm-256color";
             options.Environment["CONSOLEMONSTER_SETTINGS"] = "none";
             var output = new StringBuilder();
