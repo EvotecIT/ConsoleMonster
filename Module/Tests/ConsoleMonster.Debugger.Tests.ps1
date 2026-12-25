@@ -191,7 +191,7 @@ Walk 1
 
         Remove-Item -LiteralPath $path
         Send-TestKey $Screen 'c'
-        Wait-TestScreen $Screen 'is not recognized'
+        Wait-TestScreen $Screen 'moved.ps1 cannot be read, so it was not run again'
         Get-TestScreen $Screen | Should -Match '# unfinished'
 
         # The disabled breakpoint moves onto the enabled one.
@@ -226,8 +226,25 @@ Walk 1
         # PowerShell only takes breakpoints in files that exist.
         Remove-Item -LiteralPath $path
         Send-TestKey $Screen 'Down b' 'could not set the breakpoint at gone.ps1:2'
+        # Removed and set again, it is reported again.
+        Send-TestKey $Screen 'b'
+        Start-Sleep -Milliseconds 400
+        Send-TestKey $Screen 'b'
+        Start-Sleep -Milliseconds 400
         Send-TestKey $Screen 'b c' 'Finished'
-        Get-TestScreen $Screen | Should -Not -Match 'cast'
+        $text = Get-TestScreen $Screen
+        ([regex]::Matches($text, 'could not set the breakpoint at gone.ps1:2')).Count | Should -Be 2
+        $text | Should -Not -Match 'cast'
+    }
+
+    It 'reads a file again that was saved while the window was too small' {
+        $path = New-TestScript 'waiting.ps1' "'first'`n'second'`n'third'"
+        $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path -NoInitialStop -Breakpoint 2 } -ArgumentList $path -Width 40 -Height 10
+        Wait-TestScreen $Screen 'Make the window larger'
+        $null = New-TestScript 'waiting.ps1' "'first'`n# a comment now`n'third'"
+        $Screen.Terminal.Resize(120, 34)
+        Wait-TestScreen $Screen 'Stopped at line 3: breakpoint'
+        Get-TestScreen $Screen | Should -Match 'a comment now'
     }
 
     It 'does not run the script while the window is too small for its keys' {
@@ -240,6 +257,25 @@ Walk 1
         $Screen.Terminal.Resize(120, 34)
         Wait-TestScreen $Screen 'Stopped at line'
         $ran | Should -Exist
+    }
+
+    It 'hides a value again although its variables were being read' {
+        $path = New-TestScript 'hide.ps1' @'
+Add-Type 'public class SlowRead { public int Delay; public string Name { get { System.Threading.Thread.Sleep(Delay); return "read after " + Delay; } } }'
+$password = 'secret-word'
+$slow = New-Object SlowRead
+Wait-Debugger
+'end'
+'@
+        $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path -NoInitialStop } -ArgumentList $path
+        Wait-TestScreen $Screen '$password  ••'
+        Send-TestKey $Screen 'Tab Down Right' 'read after 0'
+        Send-TestKey $Screen 'Up r' '$password  secret-word'
+        # The variables are read again after an expression; the value is hidden before they arrive.
+        Send-TestKey $Screen ': "$slow.Delay = 1500" Enter'
+        Send-TestKey $Screen 'Tab Tab r' '$password  ••'
+        Wait-TestScreen $Screen 'read after 1500'
+        Get-TestScreen $Screen | Should -Match '\$password  ••'
     }
 
     It 'reveals nothing in a call whose variables are still being read' {

@@ -99,7 +99,7 @@ namespace ConsoleMonster.PowerShell {
         private readonly object _gate = new object();
         private readonly List<PSObject> _results = new List<PSObject>();
         private readonly Thread _thread;
-        // Breakpoints already reported as not set, so that each is reported once in a run.
+        // Breakpoints already reported as not set, so that each is reported once while it stays.
         private readonly HashSet<string> _refused = new HashSet<string>(StringComparer.Ordinal);
         private volatile DebugBreakpoint[] _wanted = Array.Empty<DebugBreakpoint>();
         private volatile bool _stopOnError;
@@ -460,6 +460,7 @@ namespace ConsoleMonster.PowerShell {
         private void Sync(Func<string, List<PSObject>> run) {
             Dictionary<string, DebugBreakpoint> wanted = new Dictionary<string, DebugBreakpoint>(StringComparer.Ordinal);
             foreach (DebugBreakpoint breakpoint in _wanted) { if (breakpoint.Enabled) { wanted[breakpoint.Key] = breakpoint; } }
+            _refused.RemoveWhere(key => !wanted.ContainsKey(key));
             foreach (string key in _applied.Keys.Where(key => !wanted.ContainsKey(key)).ToArray()) { Remove(run, _applied[key]); _applied.Remove(key); }
             foreach (KeyValuePair<string, DebugBreakpoint> add in wanted) {
                 if (_applied.ContainsKey(add.Key)) { continue; }

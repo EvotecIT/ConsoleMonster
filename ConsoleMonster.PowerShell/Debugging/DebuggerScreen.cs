@@ -121,6 +121,9 @@ namespace ConsoleMonster.PowerShell {
             session.VariablesRead += read => {
                 // A slow read can end after its stop, or after another frame was opened.
                 if (!ReferenceEquals(read.Frame, _frame)) { return; }
+                // Something may have been revealed or hidden while it ran.
+                string[] revealed = RevealedIn(read.Frame);
+                foreach (ExplorerNode node in read.Root.Children.Concat(read.Expanded.SelectMany(parent => parent.Children))) { node.Revealed = revealed.Contains(node.Path); }
                 _variables.SetRoot(read.Root, read.Expanded);
                 _variablesFrame = read.Frame;
                 _readingVariables = false;
@@ -211,7 +214,7 @@ namespace ConsoleMonster.PowerShell {
 
         private void Tick() {
             // The script starts once the app has the keyboard and shows its panes. A window too small for them takes no keys either.
-            if (!_started && _shown) { _started = true; _session.Start(_breakpoints, _stopOnError); }
+            if (!_started && _shown) { _started = true; ReadAgain(); _session.Start(_breakpoints, _stopOnError); }
             while (_later.Count > 0) { _later.Dequeue()(); }
             if (_session.Pump()) { Changed(); }
             string? progress = _session.Progress;
@@ -264,11 +267,15 @@ namespace ConsoleMonster.PowerShell {
 
         private void Restart() {
             if (!_session.Close(TimeSpan.FromSeconds(2))) { _dialogs.Show(new Toast("The previous run has not ended yet", StatusKind.Warn)); return; }
+            if (!ReadAgain()) {
+                _output.Write(_target.Title + " cannot be read, so it was not run again", "err");
+                Changed();
+                return;
+            }
             int width = _session.OutputWidth;
             _session = NewSession();
             _session.OutputWidth = width;
             _revealed.Clear();
-            ReadAgain();
             _output.Write("── Started again ──", "info");
             _session.Start(_breakpoints, _stopOnError);
             Wait();
@@ -282,13 +289,17 @@ namespace ConsoleMonster.PowerShell {
             return true;
         }
 
-        // A script edited since the last run is shown as it is now, with its breakpoints on lines that still run.
-        private void ReadAgain() {
-            if (!(_target.ReadAgain() is (string text, bool valid)) || !SetText(_target.Path, text)) { return; }
+        // A script edited since it was last read is shown as it is now, with its breakpoints on lines that still run.
+        // False when the file cannot be read: nobody knows then where the breakpoints belong.
+        private bool ReadAgain() {
+            if (_target.Block != null) { return true; }
+            if (!(_target.ReadAgain() is (string text, bool valid))) { return false; }
+            if (!SetText(_target.Path, text)) { return true; }
             // A half-finished edit fails to run and says nothing about where the breakpoints belong.
             if (valid) { MoveBreakpoints(DebugTarget.StatementLines(text)); }
             ShowSource(_target.Path, 0);
             ShowBreakpoints();
+            return true;
         }
 
         private void MoveBreakpoints(SortedSet<int> lines) {

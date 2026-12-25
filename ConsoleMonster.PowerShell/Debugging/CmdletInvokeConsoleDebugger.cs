@@ -102,8 +102,15 @@ namespace ConsoleMonster.PowerShell {
                     Folder = SessionState.Path.CurrentFileSystemLocation.ProviderPath, MaskSecrets = SecretMasking.Enabled(this)
                 };
                 DebuggerScreen screen = new DebuggerScreen(target, options, breakpoints, StopOnError.IsPresent, Host);
-                screen.Run(interactive, !NoMouse.IsPresent, _stop.Token);
-                if (screen.Abandoned) { WriteWarning("The script has not finished: it is in a call that cannot be interrupted, and ends when that call returns." + (PassThru.IsPresent ? " PassThru returns only what it wrote so far." : "")); }
+                const string unfinished = "The script has not finished: it is in a call that cannot be interrupted, and ends when that call returns.";
+                try { screen.Run(interactive, !NoMouse.IsPresent, _stop.Token); }
+                catch (OperationCanceledException) {
+                    // A stopped command has no warning stream any more; the host still shows what it is given.
+                    // Not an exception filter: that would run before the screen knows whether the script ended.
+                    if (screen.Abandoned) { Host.UI.WriteWarningLine(unfinished); }
+                    throw;
+                }
+                if (screen.Abandoned) { WriteWarning(unfinished + (PassThru.IsPresent ? " PassThru returns only what it wrote so far." : "")); }
                 if (screen.Session.State == DebugState.Failed && screen.Session.Failure != null) { WriteError(screen.Session.Failure); }
                 if (PassThru.IsPresent) { WriteObject(screen.Session.Results, true); }
             }

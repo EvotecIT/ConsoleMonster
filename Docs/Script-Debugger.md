@@ -107,13 +107,14 @@ run wrote to the pipeline, up to where it ended. A script inside a .NET call tha
 F5 or `c` runs an ended script again. A file is read again first, so you can edit it in between:
 
 - Breakpoints move to the next line that runs. One with nothing left to stop at is removed, with a note in the output.
-- Breakpoints that end up on the same line become one. An enabled breakpoint wins over a disabled one, and two conditions
-  are joined with `-or`.
+- Breakpoints that end up on the same line become one. An enabled breakpoint replaces a disabled one,
+  condition included. If both are enabled or both disabled, their conditions are joined with `-or`.
+- A file that cannot be read is not run again.
 - While the file has a syntax error, breakpoints keep their line numbers, whatever is on those lines now. They move once it
   parses again.
 
-PowerShell reads the file itself when a run starts, just after the debugger has read it. Do not save the file in that moment:
-the breakpoints would be placed for the earlier text. A breakpoint that PowerShell cannot set is reported in the output.
+The debugger reads the file right before each run, the first one included, and PowerShell then reads it itself. If the
+file is saved between those two reads, the new text runs while the source and breakpoints still show the earlier one. A breakpoint that PowerShell cannot set is reported in the output.
 
 The debugger needs a window of at least 50 columns and 14 rows. In a smaller one it asks for more room, and the script does
 not start until it has it.
