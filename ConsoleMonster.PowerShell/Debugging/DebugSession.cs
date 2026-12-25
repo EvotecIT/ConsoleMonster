@@ -99,6 +99,8 @@ namespace ConsoleMonster.PowerShell {
         private readonly object _gate = new object();
         private readonly List<PSObject> _results = new List<PSObject>();
         private readonly Thread _thread;
+        // Breakpoints already reported as not set, so that each is reported once in a run.
+        private readonly HashSet<string> _refused = new HashSet<string>(StringComparer.Ordinal);
         private volatile DebugBreakpoint[] _wanted = Array.Empty<DebugBreakpoint>();
         private volatile bool _stopOnError;
         private volatile bool _stopping;
@@ -463,8 +465,19 @@ namespace ConsoleMonster.PowerShell {
                 if (_applied.ContainsKey(add.Key)) { continue; }
                 string script = "Microsoft.PowerShell.Utility\\Set-PSBreakpoint -Script " + Quote(WildcardPattern.Escape(add.Value.Path)) + " -Line " + add.Value.Line.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 if (add.Value.Condition != null) { script += " -Action ([scriptblock]::Create(" + Quote("if (" + add.Value.Condition + "\n) { break }") + "))"; }
-                PSObject? set = run(script).FirstOrDefault();
-                if (set != null) { _applied[add.Key] = set; }
+                Breakpoint? set = null;
+                string reason = string.Empty;
+                try {
+                    List<PSObject> output = run(script);
+                    set = output.Select(item => item?.BaseObject).OfType<Breakpoint>().FirstOrDefault();
+                    // A stopped script answers with the error among the output.
+                    if (output.Select(item => item?.BaseObject).OfType<ErrorRecord>().FirstOrDefault() is ErrorRecord refusal) { reason = ": " + Describe(refusal); }
+                }
+                catch (Exception error) when (!(error is OutOfMemoryException || error is PipelineStoppedException)) { reason = ": " + Message(error); }
+                if (set != null) { _applied[add.Key] = PSObject.AsPSObject(set); }
+                else if (_refused.Add(add.Key)) {
+                    Write("PowerShell could not set the breakpoint at " + _target.NameOf(add.Value.Path) + ":" + add.Value.Line.ToString(System.Globalization.CultureInfo.InvariantCulture) + ", so the script does not stop there" + reason, "err");
+                }
             }
             if (_stopOnError && _errorBreakpoint == null) { _errorBreakpoint = run(ErrorBreakpoint).FirstOrDefault(); }
             else if (!_stopOnError && _errorBreakpoint != null) { Remove(run, _errorBreakpoint); _errorBreakpoint = null; }

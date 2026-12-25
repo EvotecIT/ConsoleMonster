@@ -219,6 +219,17 @@ Walk 1
         Send-TestKey $Screen 'c' 'Stopped at line 3: breakpoint'
     }
 
+    It 'says when PowerShell cannot set a breakpoint' {
+        $path = New-TestScript 'gone.ps1' "'first'`n'second'`n'third'"
+        $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path } -ArgumentList $path
+        Wait-TestScreen $Screen 'Stopped at line 1'
+        # PowerShell only takes breakpoints in files that exist.
+        Remove-Item -LiteralPath $path
+        Send-TestKey $Screen 'Down b' 'could not set the breakpoint at gone.ps1:2'
+        Send-TestKey $Screen 'b c' 'Finished'
+        Get-TestScreen $Screen | Should -Not -Match 'cast'
+    }
+
     It 'does not run the script while the window is too small for its keys' {
         $ran = Join-Path $TestDrive 'started-small.txt'
         $path = New-TestScript 'small.ps1' "Set-Content -LiteralPath '$ran' yes`nWait-Debugger`n'end'"

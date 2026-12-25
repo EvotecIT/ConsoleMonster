@@ -112,6 +112,9 @@ F5 or `c` runs an ended script again. A file is read again first, so you can edi
 - While the file has a syntax error, breakpoints keep their line numbers, whatever is on those lines now. They move once it
   parses again.
 
+PowerShell reads the file itself when a run starts, just after the debugger has read it. Do not save the file in that moment:
+the breakpoints would be placed for the earlier text. A breakpoint that PowerShell cannot set is reported in the output.
+
 The debugger needs a window of at least 50 columns and 14 rows. In a smaller one it asks for more room, and the script does
 not start until it has it.
 
