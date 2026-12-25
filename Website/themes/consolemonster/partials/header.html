@@ -16,7 +16,9 @@
         {{~ current = null; for it in g.items; if it.is_active || it.is_ancestor; current = it; end; end ~}}
         <li class="cm-navgroup{{ if current }} is-current{{ end }}" data-cm-navgroup>
           <button type="button" class="cm-navgroup__trigger" id="cm-nav-{{ g.id }}-trigger" aria-expanded="false" aria-controls="cm-nav-{{ g.id }}">
-            <span class="cm-navgroup__mark"{{ if current }} style="--key: var(--cm-s{{ current.meta.key }})"{{ end }} aria-hidden="true"></span>
+            {{~ if current ~}}
+            <span class="cm-navgroup__mark" style="--key: var(--cm-s{{ current.meta.key }})" aria-hidden="true"></span>
+            {{~ end ~}}
             <span>{{ g.title }}</span>{{ if current }}<span class="cm-visually-hidden">, holds the current page</span>{{ end }}
             <svg class="cm-navgroup__chevron" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5 6 7.5l3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>

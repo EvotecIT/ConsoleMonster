@@ -99,8 +99,8 @@ namespace SiteFrames {
                     if (section.Lead.Count > 0) { value["lead"] = Html(string.Join(" ", section.Lead)); }
                     if (section.Items.Count > 0) {
                         value["items"] = new JsonArray(section.Items.Select(item => (JsonNode)new JsonObject {
-                            ["html"] = Html(item),
-                            ["summary"] = Html(Unlinked(FirstSentence(item))),
+                            ["lead"] = Html(FirstSentence(item)),
+                            ["more"] = new JsonArray(Paragraphs(item.Substring(FirstSentence(item).Length)).Select(p => (JsonNode)Html(p)).ToArray()),
                             ["text"] = Plain(item)
                         }).ToArray());
                     }
@@ -121,13 +121,25 @@ namespace SiteFrames {
                 list.Add(entry);
             }
 
-            // The home page leads with the released highlights of the current line, newest release first: entries that open
-            // with a linked bold headline (**[Shell prompt](https://consolemonster.dev/docs/prompt/)**:), in changelog order.
-            // When fewer than six are marked, other entries fill in with their first sentence, cut at a word near 120 characters.
             string line = string.Join(".", SiteFacts.Version(site).Split('.').Take(2));
-            List<JsonObject> marked = new List<JsonObject>();
-            List<JsonObject> others = new List<JsonObject>();
+            site.WriteJson(site.Data("changelog"), new JsonObject {
+                ["source"] = "CHANGELOG.MD",
+                ["line"] = line,
+                ["releases"] = list,
+                ["highlights"] = new JsonArray(Highlights(releases, line).Take(6).Select(c => (JsonNode)c).ToArray())
+            });
+        }
+
+        /// <summary>
+        /// What the home page lists: the released What's new entries of the current line, newest release first, so the current
+        /// release always leads. Within a release, entries that open with a linked bold headline
+        /// (<c>**[Shell prompt](https://consolemonster.dev/docs/prompt/)**:</c>) come first; the others show their first
+        /// sentence, cut at a word near 120 characters.
+        /// </summary>
+        internal static List<JsonObject> Highlights(IEnumerable<Release> releases, string line) {
+            List<JsonObject> highlights = new List<JsonObject>();
             foreach (Release release in releases.Where(r => !r.Unreleased && r.Version.StartsWith(line + ".", StringComparison.Ordinal))) {
+                List<JsonObject> others = new List<JsonObject>();
                 foreach (Section section in release.Sections.Where(s => s.Title.StartsWith("What's new", StringComparison.Ordinal))) {
                     foreach (string item in section.Items) {
                         Match lead = Headline.Match(item);
@@ -135,7 +147,7 @@ namespace SiteFrames {
                         if (lead.Success) {
                             card["title"] = Html(lead.Groups["t"].Value);
                             card["url"] = Url(lead.Groups["u"].Value);
-                            marked.Add(card);
+                            highlights.Add(card);
                         } else {
                             card["title"] = WebUtility.HtmlEncode(Shorten(Plain(FirstSentence(item)), 120));
                             card["url"] = "/docs/whats-new/#" + release.Anchor;
@@ -143,14 +155,28 @@ namespace SiteFrames {
                         }
                     }
                 }
+                highlights.AddRange(others);
             }
-            JsonArray highlights = new JsonArray(marked.Concat(others).Take(6).Select(c => (JsonNode)c).ToArray());
-            site.WriteJson(site.Data("changelog"), new JsonObject {
-                ["source"] = "CHANGELOG.MD",
-                ["line"] = line,
-                ["releases"] = list,
-                ["highlights"] = highlights
-            });
+            return highlights;
+        }
+
+        /// <summary>The rest of an entry after its first sentence, as paragraphs of about 300 characters that end with a sentence.</summary>
+        internal static List<string> Paragraphs(string markdown) {
+            List<string> paragraphs = new List<string>();
+            StringBuilder paragraph = new StringBuilder();
+            string rest = markdown.Trim();
+            while (rest.Length > 0) {
+                string sentence = FirstSentence(rest);
+                rest = rest.Substring(sentence.Length).TrimStart();
+                if (paragraph.Length > 0 && paragraph.Length + sentence.Length > 300) {
+                    paragraphs.Add(paragraph.ToString());
+                    paragraph.Clear();
+                }
+                if (paragraph.Length > 0) { paragraph.Append(' '); }
+                paragraph.Append(sentence);
+            }
+            if (paragraph.Length > 0) { paragraphs.Add(paragraph.ToString()); }
+            return paragraphs;
         }
 
         /// <summary>An entry's optional linked headline: <c>**[Shell prompt](https://consolemonster.dev/docs/prompt/)**:</c> at its start.</summary>

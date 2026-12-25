@@ -135,17 +135,7 @@
 </section>
 
 {{~ ## What it is for: cards with a real screen each, taken from the demos, the gallery, the figures or the live runs
-     (copy.json: from, id). They are pictures of the page behind the card, so assistive technology skips them. ## ~}}
-{{~ func card_screen(from, id)
-      case from
-        when "demos"; ret data.demos[id].poster ?? data.demos[id].frame
-        when "figures"; ret data.figures[id].frame
-        when "home"; ret data.home[id].frame
-        when "live"; ret data.live[id].poster
-        when "gallery"
-          for g in data.gallery.demos; if g.slug == id; ret g.frame; end; end
-      end
-    end ~}}
+     (copy.json: from, id) at a card's width (data/previews.json, keyed from/id). ## ~}}
 {{~ for side in copy.sides ~}}
 <section class="cm-section cm-wrap" id="{{ side.id }}" aria-labelledby="{{ side.id }}-title">
   <div class="cm-section__head">
@@ -155,10 +145,8 @@
   <ul class="cm-looks">
     {{~ for l in side.links ~}}
     <li class="cm-card cm-look" style="--key: var(--cm-s{{ l.key }})">
-      <div class="cm-card__thumb cm-look__screen cm-tone-dark" aria-hidden="true" inert>
-        {{~ screen_frame = card_screen l.from l.id; screen_title = l.title; screen_meta = null; screen_dark = true; screen_label = ""; screen_class = "cm-window--thumb" ~}}
-        {{ include "screen" }}
-      </div>
+      {{~ preview_key = l.from + "/" + l.id ~}}
+      {{ include "preview" }}
       <h3 class="cm-card__title"><a href="{{ l.url }}">{{ l.title }}</a></h3>
       <p class="cm-card__body">{{ l.body }}</p>
       <code class="cm-look__command">{{ l.command }}</code>
@@ -286,7 +274,7 @@
   <p class="cm-news__more">{{~ for l in cx.links ~}}{{ if !for.first }} · {{ end }}<a href="{{ l.url }}">{{ l.title }}</a>{{~ end ~}}</p>
 </section>
 
-{{~ ## What's new on the current release line, newest first, from data/changelog.json (SiteFrames reads CHANGELOG.MD,
+{{~ ## What's new on the current release line, the current release first, from data/changelog.json (SiteFrames reads CHANGELOG.MD,
      which the release build keeps); each line opens that release's notes. Then the places to read on. ## ~}}
 {{~ cl = data.changelog; wn = copy.whatsNew ~}}
 <section class="cm-section cm-wrap cm-split" id="whats-new" aria-labelledby="whats-new-title">

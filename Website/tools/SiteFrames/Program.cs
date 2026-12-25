@@ -354,6 +354,7 @@ namespace SiteFrames {
             HomePage.Render(site, hosts);
             TailsPage.Render(site);
             Visuals.Render(site);
+            Previews.Render(site);
             SiteFacts.Render(site);
             Figures.Write(site);
             site.Write(site.Static("css/frames.css"), site.Styles.Css());

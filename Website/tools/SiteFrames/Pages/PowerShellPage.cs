@@ -71,6 +71,8 @@ namespace SiteFrames.Pages {
             // Everyday views for commands typed at the prompt (Select-String, Get-Acl, certificates, Group/Measure, TimeSpan).
             yield return new Run("everyday-commands", "rich", PowerShellRunner.Environment("dark"), PowerShellHost.All) { InteractiveSession = true, WindowsOnly = true, SetupFile = "EverydayWindows.ps1" };
             yield return new Run("everyday-commands", "light", PowerShellRunner.Environment("light"), PowerShellHost.All) { InteractiveSession = true, WindowsOnly = true, SetupFile = "EverydayWindows.ps1" };
+            // The same commands before and after Enable-ConsoleFormatting, in one session: the pairs that open the page.
+            yield return new Run("everyday-before-after", "rich", PowerShellRunner.Environment("dark"), new[] { PowerShellHost.Core }) { InteractiveSession = true };
             // Summary lines under default views and a recursive listing as one tree, typed at the prompt.
             // The script replaces a "release" folder under TEMP (macOS and Linux use /tmp). On Windows that is a folder of the
             // capture's own, with one fixed path on every host, so the producing machine's temp path stays out of the capture,
