@@ -5,13 +5,13 @@ using System.Threading;
 namespace ConsoleMonster.Hosting {
     /// <summary>
     /// Counts positive values in buckets that each span an eighth of a power of two, so a percentile is within one bucket
-    /// (at most 12.5%) of the true value at any scale, in fixed memory. Values from 2^-20 to 2^43 have their own buckets;
+    /// (at most 12.5%) of the true value, in fixed memory. Values from 2^-30 (a nanosecond, in seconds) to 2^43 have their own buckets;
     /// zero and negative values share the first one. Recording is one interlocked increment.
     /// </summary>
     internal static class HistogramBuckets {
         private const int SubBuckets = 8;
-        private const int LowestExponent = -20;
-        private const int Octaves = 63;
+        private const int LowestExponent = -30;
+        private const int Octaves = 73;
 
         internal const int Count = Octaves * SubBuckets + 1;
 

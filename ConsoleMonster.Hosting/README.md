@@ -91,7 +91,7 @@ unchanged and both can run side by side.
 - Counters show their total and rate, gauges their current value. The trend covers the last 60 samples.
 - Histograms show how many values they recorded, and p50, p95 and p99 of the last minute (or since the last sample, when
   `SampleInterval` is longer). A percentile is within 12.5% of
-  the exact value. Their trend is the average of each interval. When the terminal is tall enough, the busiest histogram is
+  the exact value, for values between a billionth and eight trillion. Their trend is the average of each interval. When the terminal is tall enough, the busiest histogram is
   also drawn as a bar chart.
 - Finished activities appear as traces: children are indented below their parent, each bar sits where the activity ran,
   and failed ones are marked and show their error. A failure stays in view for 15 seconds. An activity that is still

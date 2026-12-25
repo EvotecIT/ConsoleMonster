@@ -37,7 +37,8 @@ namespace ConsoleMonster.Hosting {
             if (!SecretValues.Enabled) {
                 return Clean(text);
             }
-            if (SecretValues.ShouldMask(name, value)) {
+            // The text and not the value: a number under a secret's name is a secret as well.
+            if (SecretValues.ShouldMask(name, text)) {
                 return Redacted;
             }
             // Some rules need the name (an Authorization header), so the value is also checked behind its last part.

@@ -66,6 +66,12 @@ namespace ConsoleMonster.Hosting {
         /// <summary>The error, or the first tags.</summary>
         internal string Detail => _shownDetail ?? (_shownDetail = _error != null ? TelemetryText.Text(_error) : TelemetryText.Tags(_tags));
 
+        /// <summary>Makes the shown text now. Tags can hold the application's own value types, whose formatting must not run while drawing.</summary>
+        internal void Format() {
+            _ = Name;
+            _ = Detail;
+        }
+
         internal static ActivityRecord From(Activity activity, Func<string, bool> isRecorded) {
             string? error = null;
             string? errorType = null;

@@ -81,6 +81,7 @@ namespace ConsoleMonster.Extensions.Tests {
         }
 
         [Theory]
+        [InlineData(0.000000000001)]
         [InlineData(0.0001)]
         [InlineData(1)]
         [InlineData(1000000)]
@@ -548,6 +549,7 @@ namespace ConsoleMonster.Extensions.Tests {
             using (TelemetryRecorder recorder = Record(summarize: true)) {
                 meter.CreateCounter<int>("logins").Add(1, Tag("api_key", "hunter2hunter2"), Tag("db", "Host=a;Password=hunter2"),
                     Tag("password.previous", "hunter2"), Tag("region", "eu"));
+                meter.CreateCounter<int>("pins").Add(1, Tag("password.previous", 90210907), Tag("shard", 4));
                 using (Activity activity = source.StartActivity("GET https://bob:hunter2@shop.example/")!) {
                     activity.SetTag("http.request.header.authorization", "Bearer hunter2hunter2hunter2");
                     activity.SetTag("user", "bob");
@@ -558,6 +560,8 @@ namespace ConsoleMonster.Extensions.Tests {
                 recorder.Sample();
                 string text = Draw(recorder, 200) + TelemetrySummary.Text(recorder.WholeRun(), recorder.ActivityTotals());
                 Assert.DoesNotContain("hunter2", text);
+                Assert.DoesNotContain("90210907", text);
+                Assert.Contains("shard=4", text);
                 Assert.Contains("api_key=[REDACTED]", text);
                 Assert.Contains("region=eu", text);
                 Assert.Contains("user=bob", text);
@@ -688,14 +692,92 @@ namespace ConsoleMonster.Extensions.Tests {
         // Of the application's own types only value types are formatted; others are shown as their name.
         private readonly struct HangingText {
             private readonly ManualResetEventSlim _go;
+            private readonly ManualResetEventSlim? _started;
 
-            public HangingText(ManualResetEventSlim go) {
+            public HangingText(ManualResetEventSlim go, ManualResetEventSlim? started = null) {
                 _go = go;
+                _started = started;
             }
 
             public override string ToString() {
+                _started?.Set();
                 _go.Wait();
                 return "late";
+            }
+        }
+
+        [Fact]
+        public async Task Dashboard_StopsWhileAnActivityTagHangs() {
+            using (HeadlessTerminal terminal = new HeadlessTerminal(100, 40))
+            using (Terminal.Use(terminal))
+            using (ManualResetEventSlim go = new ManualResetEventSlim())
+            using (ManualResetEventSlim started = new ManualResetEventSlim())
+            using (ActivitySource source = new ActivitySource(_name))
+            using (IHost host = Build(options => {
+                options.Mode = ConsoleDashboardMode.Always;
+                options.Telemetry.SampleInterval = TimeSpan.FromMilliseconds(100);
+            })) {
+                ConsoleDashboardService dashboard = host.Services.GetServices<IHostedService>().OfType<ConsoleDashboardService>().Single();
+                await dashboard.StartAsync(CancellationToken.None);
+                using (Activity activity = source.StartActivity("pay")!) {
+                    activity.SetTag("shop", new HangingText(go, started));
+                }
+                try {
+                    Assert.True(started.Wait(TimeSpan.FromSeconds(20)));
+                    Task stop = Task.Run(() => dashboard.StopAsync(CancellationToken.None));
+                    Assert.Same(stop, await Task.WhenAny(stop, Task.Delay(TimeSpan.FromSeconds(20))));
+                    await stop;
+                } finally {
+                    go.Set();
+                }
+            }
+        }
+
+        // Its output takes nothing until told to, like a pipe nobody reads.
+        private sealed class StalledWriter : ITerminalWriter {
+            private readonly ManualResetEventSlim _go;
+
+            public StalledWriter(ManualResetEventSlim go) {
+                _go = go;
+            }
+
+            public bool IsConsole => false;
+
+            public void Write(string text) => _go.Wait();
+
+            public void Flush() => _go.Wait();
+
+            public void Dispose() { }
+        }
+
+        private sealed class StalledTerminal : ITerminalTarget {
+            public StalledTerminal(ManualResetEventSlim go) {
+                Writer = new StalledWriter(go);
+            }
+
+            public string Name => "stalled";
+            public TerminalProfile Profile { get; } = TerminalProfile.Fixed(80, 20, ColorDepth.None, GlyphTier.Ascii, OutputMode.Stream);
+            public ITheme? Theme => null;
+            public ITerminalWriter? Writer { get; }
+            public IInputSource? Input => null;
+        }
+
+        [Fact]
+        public async Task PlainSummary_ThatCannotBeWrittenDoesNotHoldUpTheShutdown() {
+            using (ManualResetEventSlim go = new ManualResetEventSlim())
+            using (Terminal.Use(new StalledTerminal(go)))
+            using (Meter meter = new Meter(_name))
+            using (IHost host = Build(options => options.Telemetry.PlainSummary = true)) {
+                ConsoleDashboardService dashboard = host.Services.GetServices<IHostedService>().OfType<ConsoleDashboardService>().Single();
+                await dashboard.StartAsync(CancellationToken.None);
+                meter.CreateCounter<int>("orders").Add(3);
+                try {
+                    Task stop = Task.Run(() => dashboard.StopAsync(new CancellationToken(true)));
+                    Assert.Same(stop, await Task.WhenAny(stop, Task.Delay(TimeSpan.FromSeconds(20))));
+                    await stop;
+                } finally {
+                    go.Set();
+                }
             }
         }
 

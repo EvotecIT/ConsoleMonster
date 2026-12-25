@@ -18,7 +18,8 @@ namespace ConsoleMonster.Hosting {
         private static readonly TimeSpan ShortestInterval = TimeSpan.FromMilliseconds(100);
         private static readonly TimeSpan LongestInterval = TimeSpan.FromHours(1);
         private static readonly TimeSpan FinalSampleTimeout = TimeSpan.FromSeconds(1);
-        private static readonly TimeSpan SummaryTimeout = TimeSpan.FromSeconds(1);
+        private static readonly TimeSpan ShortestSummaryTime = TimeSpan.FromSeconds(1);
+        private static readonly TimeSpan LongestSummaryTime = TimeSpan.FromSeconds(30);
 
         private readonly ConsoleDashboardTracker _tracker;
         private readonly ConsoleDashboardOptions _options;
@@ -114,16 +115,20 @@ namespace ConsoleMonster.Hosting {
             bool shown = _session != null;
             Close();
             if (telemetry != null && !shown) {
-                // Formats tag values, which can be the application's own value types, so one that hangs ends with the host's shutdown
-                // time. A service that used that time up first leaves a second, enough for any other summary.
+                // Formatting a tag value of the application's own type and writing to a pipe nobody reads can both hang. They get
+                // the host's shutdown time: at least a second, when a service used it up, and at most 30, when it has no end.
+                Task limit = Task.WhenAll(Task.Delay(ShortestSummaryTime), Task.Delay(LongestSummaryTime, cancellationToken));
                 Task<string> summary = Task.Run(() => TelemetrySummary.Text(telemetry.WholeRun(), telemetry.ActivityTotals()));
-                await Task.WhenAny(summary, Task.WhenAll(Task.Delay(SummaryTimeout), Task.Delay(Timeout.Infinite, cancellationToken))).ConfigureAwait(false);
+                await Task.WhenAny(summary, limit).ConfigureAwait(false);
                 if (!summary.IsCompleted) {
                     return;
                 }
                 string text = await summary.ConfigureAwait(false);
                 if (text.Length > 0) {
-                    Terminal.Write(TextBlock.Plain(text));
+                    Task write = Task.Run(() => Terminal.Write(TextBlock.Plain(text)));
+                    if (await Task.WhenAny(write, limit).ConfigureAwait(false) == write) {
+                        await write.ConfigureAwait(false);
+                    }
                 }
             }
         }

@@ -254,6 +254,12 @@ namespace ConsoleMonster.Hosting {
                 if (final || _traces.Count == 0 || now - _tracesChosen >= TracesStay.TotalSeconds * Stopwatch.Frequency) {
                     _traces = _activities.Traces(Math.Max(1, _options.ActivityRows), DateTime.UtcNow);
                     _tracesChosen = now;
+                    foreach (ActivityTrace trace in _traces) {
+                        // No more rows of a trace than this are drawn.
+                        for (int i = 0; i < Math.Min(trace.Rows.Count, Math.Max(1, _options.ActivityRows)); i++) {
+                            trace.Rows[i].Activity.Format();
+                        }
+                    }
                 }
                 Volatile.Write(ref _latest, new TelemetrySnapshot(rows, _options.ShowDistribution ? busiest : null, _traces));
             } catch (Exception) {
