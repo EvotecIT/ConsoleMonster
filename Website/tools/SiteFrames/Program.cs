@@ -254,6 +254,10 @@ namespace SiteFrames {
                 if (!OperatingSystem.IsWindows()) { Console.WriteLine("Skipping Windows PowerShell 5.1 (ps5): Windows only; committed ps5 captures remain subject to freshness and parity checks."); }
                 foreach (PowerShellHost host in PowerShellHost.Available) {
                     string version = PowerShellRunner.Version(host);
+                    // One version labels all of a host's captures, so a few scripts cannot move to another one alone.
+                    if (Wants(only, "powershell") && PowerShellPage.Selected().Length > 0 && hosts[host.Id]?.GetValue<string>() is string made && made != version) {
+                        throw new InvalidOperationException("The PowerShell captures were made with " + made + " and this is " + version + ". Capture all of them, without SITEFRAMES_POWERSHELL.");
+                    }
                     currentHost[host.Id] = version;
                     hosts[host.Id] = version;
                 }
