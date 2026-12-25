@@ -127,6 +127,36 @@ public sealed class ConsoleViewLayoutTests {
         Assert.Contains("2026", lines[2]);
     }
 
+    [Fact]
+    public void RuleTable_FixedWidthUnderAMaximum_IsNotWidenedForItsHeader() {
+        Table table = new Table { Border = TableBorder.Rule, RecordViewRows = 0, CardsBelow = 0 };
+        table.Column(new TableColumn("Name") { IsKey = true });
+        table.Column(new TableColumn("Pending") { Width = 5, MaxWidth = 3 });
+        table.Column(new TableColumn("Zone"));
+        table.Row("WEB-01", "2", "A");
+        Assert.Equal("Name    Pe…  Zone", TestTerminal.RenderText(table, 80).Split('\n')[0].TrimEnd());
+    }
+
+    // Values that fit their three lines at the width they have must still show whole after a header borrows from them:
+    // a value under a MaxWidth, explicit line breaks and words longer than the usual ones.
+    [Theory]
+    [InlineData("capped")]
+    [InlineData("breaks")]
+    [InlineData("words")]
+    public void RuleTable_WrappedValuesThatJustFit_AreNotCutForAHeader(string shape) {
+        int width = shape == "words" ? 200 : 120;
+        string notes = shape == "capped" ? string.Join(" ", Enumerable.Repeat("restart", 38)) + " the end"
+            : shape == "breaks" ? string.Join("\n", Enumerable.Repeat(string.Join(" ", Enumerable.Repeat("restart", 10)) + " the end", 3))
+            : string.Join(" ", Enumerable.Repeat(new string('w', 50), 7)) + " the end";
+        Table table = new Table { Border = TableBorder.Rule, RecordViewRows = 0, CardsBelow = 0 };
+        table.Column(new TableColumn("ComputerName") { IsKey = true });
+        table.Column(new TableColumn(new string('H', shape == "words" ? 45 : 35)) { Overflow = ColumnOverflow.Truncate });
+        table.Column(new TableColumn("Notes") { Priority = 1, MaxWidth = shape == "capped" ? 110 : (int?)null });
+        table.Row("WEB-01", shape == "breaks" ? new string('d', 200) : "2", notes);
+        string text = TestTerminal.RenderText(table, width);
+        Assert.Contains("the end", text.Split('\n').Last(line => line.Trim().Length > 0));
+    }
+
     [Theory]
     [InlineData(200, true)]
     [InlineData(120, false)]

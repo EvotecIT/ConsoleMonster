@@ -172,7 +172,7 @@ public sealed class AttentionList {
                     itemLines.Add(Truncate(new StyledLine(spans), width, context));
                     if (reason.Width > 0) {
                         foreach (StyledLine part in CellRendering.FitLines(new List<StyledLine> { reason }, Math.Max(1, width - 2), ColumnOverflow.Wrap, _scale.AttentionCap.HasValue ? 2 : 0, context)) {
-                            itemLines.Add(Indent(part, 2));
+                            itemLines.Add(Truncate(Indent(part, 2), width, context));
                         }
                     }
                 } else {
