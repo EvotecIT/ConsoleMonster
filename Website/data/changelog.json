@@ -24,6 +24,14 @@
           "title": "What's new",
           "items": [
             {
+              "lead": "<strong><a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/Script-Debugger.md\">Script debugger</a></strong>: <code>Invoke-ConsoleDebugger ./deploy.ps1</code> debugs a PowerShell script on a full terminal screen, also over SSH and on Server Core.",
+              "more": [
+                "It shows the source, variables, call stack, breakpoints and output, steps with the keys from Visual Studio Code or the letters from PowerShell&#39;s debugger, and runs expressions where the script stopped.",
+                "Breakpoints can have conditions, it can stop where an error is thrown, and secrets stay masked until you reveal them."
+              ],
+              "text": "Script debugger: Invoke-ConsoleDebugger ./deploy.ps1 debugs a PowerShell script on a full terminal screen, also over SSH and on Server Core. It shows the source, variables, call stack, breakpoints and output, steps with the keys from Visual Studio Code or the letters from PowerShell's debugger, and runs expressions where the script stopped. Breakpoints can have conditions, it can stop where an error is thrown, and secrets stay masked until you reveal them."
+            },
+            {
               "lead": "<strong><a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/CSharp-Quick-Start.md#show-any-value-with-dump\">Dump</a></strong>: <code>value.Dump(&quot;Title&quot;)</code> shows any C# value as a table, inspector, error view or plain text and returns the same value, so it fits inside a LINQ chain.",
               "more": [
                 "It appears after <code>using ConsoleMonster.Dumping;</code>. On .NET 10, <code>Dump</code> on an <code>IAsyncEnumerable&lt;T&gt;</code> is a table that grows while items arrive."

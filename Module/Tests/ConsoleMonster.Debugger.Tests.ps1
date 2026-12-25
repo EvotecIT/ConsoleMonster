@@ -54,9 +54,7 @@ foreach ($i in 1..500) {
         Send-TestKey $Screen 'B' 'Stop at line 4 when'
         Send-TestKey $Screen '"$i -eq" Enter' 'You must provide a value'
         Send-TestKey $Screen '" 321" Enter'
-        Send-TestKey $Screen 'c' '321'
-        Wait-TestScreen $Screen 'Stopped at line 4: breakpoint'
-        Get-TestScreen $Screen | Should -Match '\$i\s+321'
+        Send-TestKey $Screen 'c' '$i      321'
         Send-TestKey $Screen 'b c' 'Finished'
         Send-TestKey $Screen 'Escape'
         Complete-TestScreen $Screen | Should -Be 'total 125250'
@@ -108,7 +106,7 @@ $region = Read-Host 'Which region'
 if ($env:OS -eq 'Windows_NT') { cmd /c "echo native $region" } else { /bin/echo "native $region" }
 '@
         $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path -NoInitialStop } -ArgumentList $path
-        Wait-TestScreen $Screen 'Which region'
+        Wait-TestScreen $Screen 'The script asks'
         Send-TestKey $Screen '"west" Enter' 'Finished'
         Get-TestScreen $Screen | Should -Match 'native west'
     }
@@ -129,12 +127,12 @@ if ($env:OS -eq 'Windows_NT') { cmd /c "echo native $region" } else { /bin/echo 
     It 'gives the terminal back when the command is stopped <Name>' -ForEach @(
         @{ Name = 'while the script runs'; Keys = 'c'; Until = 'Running' }
         @{ Name = 'at a breakpoint'; Keys = ''; Until = 'Stopped at line 1' }
-        @{ Name = 'while it asks a question'; Keys = 'v v'; Until = 'Which region' }
+        @{ Name = 'while it asks a question'; Keys = 'v v'; Until = 'The script asks' }
     ) {
         $script:Screen = Start-TestScreen $ModulePath { Invoke-ConsoleDebugger { $a = 1
             if ($a) { $b = Read-Host 'Which region' }; while ($true) { } } }
         Wait-TestScreen $Screen 'Stopped at line 1'
-        if ($Until -eq 'Running') { Send-TestKey $Screen 'c' 'Which region'; Send-TestKey $Screen '"x" Enter' 'Running' }
+        if ($Until -eq 'Running') { Send-TestKey $Screen 'c' 'The script asks'; Send-TestKey $Screen '"x" Enter' 'Running' }
         elseif ($Keys) { Send-TestKey $Screen $Keys $Until }
         $Screen.Shell.Stop()
         $Screen.Shell.InvocationStateInfo.State | Should -Be 'Stopped'

@@ -25099,6 +25099,21 @@
           "Reason": "Returns the debugged script's pipeline output; C# has no script to debug."
         },
         {
+          "Parameter": "PipelineInput",
+          "ParameterType": "System.Management.Automation.PSObject",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "PipelineInputPolicy",
+          "Reason": "Rejects unsupported pipeline objects once at the PowerShell boundary."
+        },
+        {
           "Parameter": "ScriptBlock",
           "ParameterType": "System.Management.Automation.ScriptBlock",
           "Default": null,
