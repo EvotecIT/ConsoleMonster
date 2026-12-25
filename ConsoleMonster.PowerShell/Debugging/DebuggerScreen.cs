@@ -279,15 +279,32 @@ namespace ConsoleMonster.PowerShell {
 
         // A script edited since the last run is shown as it is now, with its breakpoints on lines that still run.
         private void ReadAgain() {
-            string? text = _target.ReadAgain();
-            if (text == null || !SetText(_target.Path, text)) { return; }
-            SortedSet<int> lines = _statements[_target.Path] = DebugTarget.StatementLines(text);
-            DebugBreakpoint[] moved = _breakpoints.Select(point => PathComparer.Equals(point.Path, _target.Path) && DebugTarget.Snap(lines, point.Line) is int line && line > 0
-                ? new DebugBreakpoint(point.Path, line, point.Condition, point.Enabled) : point).ToArray();
-            _breakpoints.Clear();
-            foreach (DebugBreakpoint point in moved) { if (!_breakpoints.Any(kept => PathComparer.Equals(kept.Path, point.Path) && kept.Line == point.Line)) { _breakpoints.Add(point); } }
+            if (!(_target.ReadAgain() is (string text, bool valid)) || !SetText(_target.Path, text)) { return; }
+            // A half-finished edit fails to run and says nothing about where the breakpoints belong.
+            if (valid) { MoveBreakpoints(DebugTarget.StatementLines(text)); }
             ShowSource(_target.Path, 0);
             ShowBreakpoints();
+        }
+
+        private void MoveBreakpoints(SortedSet<int> lines) {
+            DebugBreakpoint[] before = _breakpoints.ToArray();
+            _breakpoints.Clear();
+            foreach (DebugBreakpoint point in before) {
+                if (!PathComparer.Equals(point.Path, _target.Path)) { _breakpoints.Add(point); continue; }
+                int line = DebugTarget.Snap(lines, point.Line);
+                if (line == 0) { _output.Write("Removed the breakpoint at line " + Number(point.Line) + ": nothing runs there any more", "warn"); continue; }
+                DebugBreakpoint moved = new DebugBreakpoint(point.Path, line, point.Condition, point.Enabled);
+                int same = _breakpoints.FindIndex(kept => PathComparer.Equals(kept.Path, moved.Path) && kept.Line == line);
+                if (same < 0) { _breakpoints.Add(moved); } else { _breakpoints[same] = Merge(_breakpoints[same], moved); }
+            }
+        }
+
+        // Two breakpoints that end up on one line stop whenever either of them would have.
+        private static DebugBreakpoint Merge(DebugBreakpoint first, DebugBreakpoint second) {
+            if (first.Enabled != second.Enabled) { return first.Enabled ? first : second; }
+            string? condition = first.Condition == null || second.Condition == null ? null
+                : first.Condition == second.Condition ? first.Condition : "(" + first.Condition + ") -or (" + second.Condition + ")";
+            return new DebugBreakpoint(first.Path, first.Line, condition, first.Enabled);
         }
 
         private void OnPaused(DebugStop stop) {

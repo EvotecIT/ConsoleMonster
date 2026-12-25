@@ -175,6 +175,36 @@ Walk 1
         Get-TestScreen $Screen | Should -Match 'a comment now'
     }
 
+    It 'keeps an enabled breakpoint through edits that move, break or remove the script' {
+        $path = New-TestScript 'moved.ps1' "'first'`n'second'`n'third'"
+        $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path -NoInitialStop -Breakpoint 2, 3 } -ArgumentList $path
+        Wait-TestScreen $Screen 'Stopped at line 2: breakpoint'
+        Send-TestKey $Screen 'Tab Tab Right Tab' '› ● moved.ps1:2'
+        Send-TestKey $Screen 'Space' 'moved.ps1:2 (off)'
+        Send-TestKey $Screen 'c' 'Stopped at line 3: breakpoint'
+        Send-TestKey $Screen 'c' 'Finished'
+
+        # Unfinished: the breakpoints wait for a version that parses.
+        $null = New-TestScript 'moved.ps1' "'first'`n# unfinished`nif ("
+        Send-TestKey $Screen 'c' 'Failed'
+        Get-TestScreen $Screen | Should -Match 'moved.ps1:2 \(off\)'
+
+        Remove-Item -LiteralPath $path
+        Send-TestKey $Screen 'c'
+        Wait-TestScreen $Screen 'is not recognized'
+        Get-TestScreen $Screen | Should -Match '# unfinished'
+
+        # The disabled breakpoint moves onto the enabled one.
+        $null = New-TestScript 'moved.ps1' "'first'`n# a comment now`n'last'"
+        Send-TestKey $Screen 'c' 'Stopped at line 3: breakpoint'
+        Get-TestScreen $Screen | Should -Not -Match '\(off\)'
+        Send-TestKey $Screen 'c' 'Finished'
+
+        $null = New-TestScript 'moved.ps1' "'only'"
+        Send-TestKey $Screen 'c' 'Removed the breakpoint at line 3'
+        Wait-TestScreen $Screen 'Finished'
+    }
+
     It 'asks for mandatory parameters by their type: a masked SecureString and a list' {
         $path = New-TestScript 'typed.ps1' @'
 param([Parameter(Mandatory)] [securestring] $Token, [Parameter(Mandatory)] [string[]] $Names)

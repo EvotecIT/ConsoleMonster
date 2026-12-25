@@ -104,7 +104,8 @@ A script that ended with an uncaught error reports that error after the screen c
 run wrote to the pipeline, up to where it ended. A script inside a .NET call that cannot be interrupted, such as a long
 `Thread.Sleep`, ends when that call returns; a warning says so, and `-PassThru` then has what was written so far.
 
-F5 or `c` runs an ended script again. A file is read again first, so you can edit it in between.
+F5 or `c` runs an ended script again. A file is read again first, so you can edit it in between. Breakpoints
+move to the next line that runs, and one with nothing left to stop at is removed with a note in the output.
 
 ## Without an interactive terminal
 

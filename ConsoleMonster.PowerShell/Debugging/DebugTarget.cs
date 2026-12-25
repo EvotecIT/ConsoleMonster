@@ -40,11 +40,13 @@ namespace ConsoleMonster.PowerShell {
             return new DebugTarget(System.IO.Path.GetFileName(path), path, text, null, 1, null);
         }
 
-        /// <summary>The script file's text as it is now, or null for a block and for a file that cannot be read.</summary>
-        internal string? ReadAgain() {
+        /// <summary>The script file's text as it is now and whether it parses, or null for a block and for a file that cannot be read.</summary>
+        internal (string Text, bool Valid)? ReadAgain() {
             if (Block != null) { return null; }
-            try { return Parser.ParseFile(Path, out _, out _).Extent.StartScriptPosition.GetFullScript() ?? string.Empty; }
-            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is RuntimeException) { return null; }
+            ScriptBlockAst ast = Parser.ParseFile(Path, out _, out ParseError[] errors);
+            // A missing or locked file is reported as an error of an empty script.
+            if (errors.Any(error => error.ErrorId == "FileReadError")) { return null; }
+            return (ast.Extent.StartScriptPosition.GetFullScript() ?? string.Empty, errors.Length == 0);
         }
 
         internal static DebugTarget ForBlock(ScriptBlock block) {
