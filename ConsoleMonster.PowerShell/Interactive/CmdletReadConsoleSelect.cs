@@ -77,8 +77,9 @@ namespace ConsoleMonster.PowerShell {
             bool multiple = Multiple.IsPresent;
             if (multiple && !MyInvocation.BoundParameters.ContainsKey(nameof(Title))) { Title = "Choose items"; }
             List<Choice> choices = BuildChoices(multiple ? Default : null);
-            if (!(PSText.Unwrap(Default) is ScriptBlock)) {
-                List<string> unknown = PSInteractive.UnknownDefaults(choices, Default, multiple);
+            // A script block picks several choices; for one answer it is no more a choice than any other unknown value.
+            if (!multiple || !(PSText.Unwrap(Default) is ScriptBlock)) {
+                List<string> unknown = PSInteractive.UnknownDefaults(choices, Default, multiple, enabledOnly: true);
                 if (choices.Count > 0 && unknown.Count > 0) { PSScriptStop.Throw(this, PSInteractive.UnknownDefault(choices, unknown), PSInteractive.UnknownDefaultId, ErrorCategory.InvalidArgument, Default); }
             }
             var definition = new SelectQuestionOptions {

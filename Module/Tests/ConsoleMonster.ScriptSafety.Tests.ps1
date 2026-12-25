@@ -41,6 +41,15 @@ $done = 1, 2, 3 | Invoke-ConsoleDashboard $dashboard -Parallel { param($n) "r$n"
         { New-ConsoleField Environment -Kind Select -Choices dev, prod -Default prd -ErrorAction Stop } | Should -Throw -ErrorId 'ConsoleMonsterDefaultNotAChoice,*'
         (New-ConsoleField Environment -Kind Select -Choices dev, prod -Default prod).Default | Should -Be 'prod'
         { New-ConsoleField Printer -Kind Select -Choices @() -Default HP } | Should -Throw -ErrorId 'ConsoleMonsterDefaultNotAChoice,*'
+        { New-ConsoleField Server -Kind Select -Choices ([pscustomobject]@{ Name = 'Alpha' }) -Display Name -Default ([pscustomobject]@{ Name = 'Zeta' }) } | Should -Throw -ExpectedMessage '*Name=Zeta*'
+    }
+
+    It 'rejects a Read-ConsoleSelect default that <Name>' -TestCases @(
+        @{ Name = 'is disabled'; Select = @{ Default = 'dev'; DisabledReason = { if ($_ -eq 'dev') { 'offline' } } } }
+        @{ Name = 'is a script block without -Multiple'; Select = @{ Default = { $_ -eq 'dev' } } }
+    ) {
+        param($Select)
+        { Read-ConsoleSelect Environment -Choices dev, prod @Select } | Should -Throw -ErrorId 'ConsoleMonsterDefaultNotAChoice,*'
     }
 
     It 'accepts the choice object itself as the default when -CommandValue replaces it' {

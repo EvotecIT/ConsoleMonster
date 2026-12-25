@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Security.AccessControl;
 using ConsoleMonster.Serialization;
 using Xunit;
 
@@ -22,6 +23,23 @@ namespace ConsoleMonster.Tests.Serialization {
         }
 
 #if NET
+        [Fact]
+        public void KeepsThePermissionsOfTheFileItReplaces() {
+            string path = Path.Combine(_folder, "private");
+            File.WriteAllText(path, "old");
+            if (OperatingSystem.IsWindows()) {
+                FileSecurity own = new FileInfo(path).GetAccessControl();
+                own.SetAccessRuleProtection(true, true);
+                new FileInfo(path).SetAccessControl(own);
+                AtomicFile.WriteAllText(path, "new");
+                Assert.True(new FileInfo(path).GetAccessControl().AreAccessRulesProtected);
+            } else {
+                File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+                AtomicFile.WriteAllText(path, "new");
+                Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path));
+            }
+        }
+
         [Fact]
         public void ReplacesALinkAndLeavesItsTargetAlone() {
             if (OperatingSystem.IsWindows()) { return; } // Creating a link there needs a privilege.

@@ -202,6 +202,7 @@ namespace ConsoleMonster.Interactive {
                     } catch (Exception ex) {
                         _preview = TextBlock.Plain(ex.Message, ThemeToken.Fail);
                     }
+                    _list.MeasureAgain();
                 }
             }
             string? group = _list.FocusedGroup;

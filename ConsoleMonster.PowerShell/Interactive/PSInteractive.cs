@@ -270,15 +270,21 @@ namespace ConsoleMonster.PowerShell {
         }
 
         /// <summary>The defaults that name no choice, each as text; empty values ask for no default at all.</summary>
-        internal static List<string> UnknownDefaults(IList<Choice> choices, object? value, bool multiple, object? commandValue = null) =>
+        internal static List<string> UnknownDefaults(IList<Choice> choices, object? value, bool multiple, object? commandValue = null, bool enabledOnly = false) =>
             (multiple ? Enumerate(value) : new[] { value })
-                .Where(item => item != null && Find(choices, item) == null && (commandValue == null || Find(choices, ChoiceDefault(item, commandValue)) == null) && Text(item).Length > 0).Select(Text).ToList();
+                .Where(item => item != null && !(PSText.Unwrap(item) is string { Length: 0 }) && !(FindDefault(choices, item, commandValue) is Choice match && (match.IsEnabled || !enabledOnly)))
+                .Select(item => Text(item) is { Length: > 0 } text ? text : item!.ToString() ?? string.Empty).ToList();
+
+        /// <summary>Finds the choice for a default, also when a command value took the place of the object it was made from.</summary>
+        internal static Choice? FindDefault(IList<Choice> choices, object? value, object? commandValue) =>
+            Find(choices, value) ?? (commandValue == null ? null : Find(choices, ChoiceDefault(value, commandValue)));
 
         internal const string UnknownDefaultId = "ConsoleMonsterDefaultNotAChoice";
 
         /// <summary>The error for defaults that name no choice, with the choices there are.</summary>
         internal static PSArgumentException UnknownDefault(IList<Choice> choices, IList<string> unknown) {
             const int shown = 10;
+            choices = choices.Where(choice => choice.IsEnabled).ToList();
             string known = string.Join(", ", choices.Take(shown).Select(choice => "'" + choice.Label + "'")) + (choices.Count > shown ? " and " + (choices.Count - shown) + " more" : string.Empty);
             return new PSArgumentException("The default " + string.Join(", ", unknown.Select(item => "'" + item + "'")) + (choices.Count == 0 ? " is not one of the choices: there are none." : " is not one of the choices: " + known + "."));
         }

@@ -426,12 +426,12 @@ namespace ConsoleMonster.PowerShell {
                         if (multiple) {
                             List<object?> values = new List<object?>();
                             foreach (object? d in PSInteractive.Enumerate(initial)) {
-                                Choice? match = PSInteractive.Find(choice.Choices, d);
+                                Choice? match = PSInteractive.FindDefault(choice.Choices, d, CommandValue);
                                 values.Add(match != null ? match.Value : PSInteractive.ChoiceDefault(d, CommandValue));
                             }
                             choice.Default = values;
                         } else {
-                            Choice? match = PSInteractive.Find(choice.Choices, initial);
+                            Choice? match = PSInteractive.FindDefault(choice.Choices, initial, CommandValue);
                             choice.Default = match != null ? match.Value : CommandValue == null ? PSText.Unwrap(initial) : PSInteractive.ChoiceDefault(initial, CommandValue);
                         }
                     }

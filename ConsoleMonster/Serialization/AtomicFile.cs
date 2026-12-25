@@ -11,7 +11,7 @@ namespace ConsoleMonster.Serialization {
     internal static class AtomicFile {
         /// <summary>
         /// Writes UTF-8 text without a byte order mark beside the target and moves it into place: a reader never sees half a
-        /// file, a crash leaves the old one, and a link at the target is replaced rather than written through.
+        /// file, a crash leaves the old one, its permissions stay, and a link at the target is replaced rather than written through.
         /// </summary>
         /// <param name="path">The file. Its folder must exist.</param>
         /// <param name="text">The whole content.</param>
@@ -20,10 +20,23 @@ namespace ConsoleMonster.Serialization {
             string temporary = Path.Combine(Path.GetDirectoryName(full)!, "." + Guid.NewGuid().ToString("N") + ".tmp");
             try {
                 File.WriteAllText(temporary, text, new UTF8Encoding(false));
+                bool exists = File.Exists(full);
+                if (exists && (File.GetAttributes(full) & FileAttributes.ReparsePoint) == 0) {
+#if NET
+                    if (!OperatingSystem.IsWindows()) { File.SetUnixFileMode(temporary, File.GetUnixFileMode(full)); }
+#endif
+                    // Keeps the file's own permissions on Windows, where a move would give it the folder's.
+                    File.Replace(temporary, full, null);
+                    return;
+                }
 #if NET
                 File.Move(temporary, full, overwrite: true);
 #else
-                // The system's own rename replaces the target, a link included, without a moment in which neither exists.
+                if (!exists) {
+                    File.Move(temporary, full);
+                    return;
+                }
+                // The system's own rename replaces a link without a moment in which neither exists.
                 bool moved = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? MoveFileEx(temporary, full, 1) : Rename(Encoding.UTF8.GetBytes(temporary + "\0"), Encoding.UTF8.GetBytes(full + "\0")) == 0;
                 if (!moved) {
                     int error = Marshal.GetLastWin32Error();

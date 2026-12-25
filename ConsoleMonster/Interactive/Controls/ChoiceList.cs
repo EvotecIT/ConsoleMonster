@@ -252,6 +252,9 @@ namespace ConsoleMonster.Interactive {
             _widest = -1;
         }
 
+        /// <summary>Measures the rows again: a callback may have changed a label or a badge.</summary>
+        internal void MeasureAgain() => _widest = -1;
+
         /// <summary>Replaces the choices (async loading); keeps selection of equal values.</summary>
         public void Replace(IEnumerable<Choice> choices) {
             List<object?> keep = new List<object?>();

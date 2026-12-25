@@ -29,6 +29,8 @@ namespace ConsoleMonster.Tests.Apps {
             };
             if (OperatingSystem.IsWindows()) {
                 string script = temp.File("pick.ps1", "$x = " + (piped ? "'alpha', 'beta', 'gamma' | " : "") + "& " + cmon + "\r\n[IO.File]::WriteAllText(" + Quote(result) + ", \"$LASTEXITCODE $x\")");
+                // Windows PowerShell reads a script without a byte order mark in the legacy code page.
+                File.WriteAllText(script, File.ReadAllText(script), new UTF8Encoding(true));
                 options.Shell = "powershell.exe";
                 foreach (string item in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script }) { options.Arguments.Add(item); }
             } else {

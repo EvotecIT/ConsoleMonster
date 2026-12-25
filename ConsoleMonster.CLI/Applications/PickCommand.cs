@@ -60,10 +60,12 @@ namespace ConsoleMonster.CLI.Applications {
         // The terminal behind redirected standard streams, or null when there is none, nobody can answer, or it cannot draw the picker.
         private static ControllingTerminal? OpenTerminal() {
             if (InteractiveOptions.Default.IsNonInteractive || !(Console.IsInputRedirected || Console.IsOutputRedirected)) { return null; }
+            // CI does not acquire console input, not even to look at it.
+            if (Terminal.GetCurrentProfile().IsContinuousIntegration) { return null; }
             ControllingTerminal? terminal = ControllingTerminal.TryOpen();
             if (terminal == null) { return null; }
             TerminalProfile profile = terminal.Profile;
-            if (profile.Mode == OutputMode.Interactive && profile.SupportsVirtualTerminal && !profile.IsAccessible && !profile.IsContinuousIntegration) { return terminal; }
+            if (profile.Mode == OutputMode.Interactive && profile.SupportsVirtualTerminal && !profile.IsAccessible) { return terminal; }
             terminal.Dispose();
             return null;
         }
