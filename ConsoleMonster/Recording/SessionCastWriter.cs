@@ -21,6 +21,7 @@ namespace ConsoleMonster.Sessions {
         private const int OutputChunkCharacters = 16384;
         private readonly SessionRecordingOptions _options;
         private readonly RecordingRedactor _redactor;
+        private readonly SecretListState _secretLists = new SecretListState();
         private readonly VtScreen _screen;
         private readonly FileStream _file;
         private readonly FileStream _metadata;
@@ -137,7 +138,8 @@ namespace ConsoleMonster.Sessions {
             _pending.Append(c); _arrivals.Add(arrival); _rowChanges.Add(rowChanged);
             if (lineBoundary) { FlushPending(); }
             else if (_pending.Length >= _nextFlush) {
-                if (!_redactor.RequiresCompleteRecord) {
+                // Items of a secret list are recognized from the start of their line, so that line stays whole.
+                if (!_redactor.RequiresCompleteRecord && _secretLists.Depth == 0) {
                     try { FlushPrefix(); }
                     catch (RegexMatchTimeoutException) { RedactionFallback("pattern timeout", suppress: true); }
                 }
@@ -157,7 +159,7 @@ namespace ConsoleMonster.Sessions {
         private void ClearControl() { _control.Clear(); _controlArrivals.Clear(); }
         private void FlushPending() {
             if (_pending.Length > _contextLength && !LimitReached) {
-                RedactedOutput safe = _redactor.ApplyPrefix(_pending.ToString(), _pending.Length, _contextLength, _rowChanges);
+                RedactedOutput safe = _redactor.ApplyPrefix(_pending.ToString(), _pending.Length, _contextLength, _rowChanges, _secretLists);
                 if (safe.TimedOut) { RedactionFallback("pattern timeout", suppress: false); return; }
                 QueueOutput(safe);
             }

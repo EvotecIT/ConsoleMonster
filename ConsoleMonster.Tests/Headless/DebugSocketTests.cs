@@ -141,6 +141,18 @@ namespace ConsoleMonster.Tests.Headless {
 
         /// <summary>Screens leave the process with secret patterns masked, as recordings do.</summary>
         [Fact]
+        public void Screen_MasksASecretListOverSeveralRows() {
+            string[] rows = { "\"passwords\": [", "  \"q1\",", "  \"q2\"", "],", "\"user\": \"app\"" };
+            ConsoleMonster.Canvas.CellBuffer screen = new ConsoleMonster.Canvas.CellBuffer(20, rows.Length);
+            for (int y = 0; y < rows.Length; y++) {
+                for (int x = 0; x < rows[y].Length; x++) { screen.Set(x, y, rows[y][x].ToString(), ConsoleMonster.Styling.Style.Plain); }
+            }
+            string text = screen.ToPlainText();
+            string masked = ScreenRedaction.Apply(screen, new ConsoleMonster.Sessions.RecordingRedactor(Array.Empty<string>())).ToPlainText();
+            Assert.Equal(text.Replace("\"q1\"", "****").Replace("\"q2\"", "****"), masked);
+        }
+
+        [Fact]
         public void Screen_MasksSecretPatterns() {
             using HeadlessTerminal terminal = new HeadlessTerminal(70, 6);
             using DebugSocket socket = DebugSocket.Start(terminal, new DebugSocketOptions { DiscoveryFolder = _folder });

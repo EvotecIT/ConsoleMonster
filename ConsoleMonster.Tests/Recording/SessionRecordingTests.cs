@@ -143,6 +143,27 @@ namespace ConsoleMonster.Tests.Sessions {
         }
 
         [Theory]
+        [InlineData("{\n  \"passwords\": [\n    \"q]q\",\n    \"q\"\n  ],\n  \"user\": \"app\"\n}\n", "{\n  \"passwords\": [\n    [REDACTED],\n    [REDACTED]\n  ],\n  \"user\": \"app\"\n}\n")]
+        [InlineData("\"\u001b[36msecrets\u001b[0m\": [\n\u001b[32m\"q\"\u001b[0m\n]\n\"a\"\n", "\"\u001b[36msecrets\u001b[0m\": [\n\u001b[32m[REDACTED]\u001b[0m\n]\n\"a\"\n")]
+        [InlineData("\"api_keys\": [\n[\n\"q\"\n],\n\"q\"], \"a\": 1\n\"b\"\n", "\"api_keys\": [\n[\n[REDACTED]\n],\n[REDACTED]], \"a\": 1\n\"b\"\n")]
+        [InlineData("\"tokens\": [\n15496,\n995\n]\n", "\"tokens\": [\n15496,\n995\n]\n")]
+        [InlineData("Reading secrets: [\nPS C:\\> \"a\"\n\"b\"\n", "Reading secrets: [\nPS C:\\> \"a\"\n\"b\"\n")]
+        public void Writer_MasksASecretListOverSeveralLines(string text, string expected) {
+            foreach (string lineEnd in new[] { "\n", "\r\n" }) {
+                foreach (int size in new[] { text.Length * 2, 1 }) {
+                    string source = text.Replace("\n", lineEnd);
+                    SessionRecordingOptions options = Options("list-" + size + "-" + lineEnd.Length);
+                    using (SessionCastWriter writer = new SessionCastWriter(options, "test")) {
+                        for (int i = 0; i < source.Length; i += size) { writer.Append(source.Substring(i, Math.Min(size, source.Length - i))); }
+                    }
+                    string output = string.Concat(File.ReadAllLines(options.RecordingPath!).Skip(1).Select(line => (List<object?>)ConsoleMonster.Serialization.MiniJson.Read(line)!)
+                        .Where(e => (string)e[1]! == "o").Select(e => (string)e[2]!));
+                    Assert.Equal(expected.Replace("\n", lineEnd), output);
+                }
+            }
+        }
+
+        [Theory]
         [InlineData("qq")]
         [InlineData("\"q q\"")]
         [InlineData("'q''q q'qq")]

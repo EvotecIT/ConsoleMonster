@@ -61,7 +61,8 @@ namespace ConsoleMonster.Sessions {
         private const string ListBare = @"[^""'\[\]\x00-\x08\x0a-\x1f]+";
         private const string InnerList = @"\[(?>" + ListBare + "|" + ListText + @"|\[(?>" + ListBare + "|" + ListText + @")*\])*\]";
         private const string ListItems = "(?>(?:" + ListBare + "|" + ListText + "|" + InnerList + ")*)";
-        private const string ListStart = "(?i)" + CredentialName + @"s?[\\""']*[ \t\x1f]*[=:][ \t\x1f]*\[(?=[^""'\]\x00-\x1f]{0,256}";
+        private const string ListOpeningPattern = "(?i)" + CredentialName + @"s?[\\""']*[ \t\x1f]*[=:][ \t\x1f]*\[";
+        private const string ListStart = ListOpeningPattern + @"(?=[^""'\]\x00-\x1f]{0,256}";
         private const string ListPattern = ListStart + @"[""'])" + ListItems + @"(?:\]|" + RestOfLine + ")";
         private const string PendingListPattern = ListStart + @"(?:[""']|\z))" + ListItems + @"(?!\])" + RestOfLine + @"\z";
         private const string PendingKeySuffix = KeyTail + @"[\\""']*(?:[\s\x1f]*(?:[=:][\s\x1f]*(?:\\*""(?:[^""\\\x00-\x1f]|\\[^\x00-\x1f])*\\?|\\*'[^'\x00-\x1f]*|[^;""'\x00-\x1f]*))?)?\z";
@@ -96,7 +97,7 @@ namespace ConsoleMonster.Sessions {
 
         // Every match of these rules has one of the characters given here. Their names start in many ways, so the search tries
         // most positions of a long encoded or repetitive line and could use up its time limit where there is nothing to hide.
-        private static readonly Regex Credential = CredentialRegex(), Assignment = AssignmentRegex(), Option = OptionRegex(), List = ListRegex();
+        private static readonly Regex Credential = CredentialRegex(), Assignment = AssignmentRegex(), Option = OptionRegex(), List = ListRegex(), ListOpening = ListOpeningRegex();
         private static readonly Regex PendingAssignment = PendingAssignmentRegex(), PendingOption = PendingOptionRegex(),
             PendingList = PendingListRegex();
         private static readonly Dictionary<Regex, char[]> RequiredCharacters = new Dictionary<Regex, char[]> {
@@ -159,6 +160,9 @@ namespace ConsoleMonster.Sessions {
 
         [GeneratedRegex(OptionPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
         private static partial Regex OptionRegex();
+
+        [GeneratedRegex(ListOpeningPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
+        private static partial Regex ListOpeningRegex();
 
         [GeneratedRegex(ListPattern, RegexOptions.CultureInvariant, PatternTimeoutMilliseconds)]
         private static partial Regex ListRegex();
@@ -258,6 +262,7 @@ namespace ConsoleMonster.Sessions {
         private static Regex CredentialRegex() => CreateBuiltInRegex(CredentialPattern);
         private static Regex AssignmentRegex() => CreateBuiltInRegex(AssignmentPattern);
         private static Regex OptionRegex() => CreateBuiltInRegex(OptionPattern);
+        private static Regex ListOpeningRegex() => CreateBuiltInRegex(ListOpeningPattern);
         private static Regex ListRegex() => CreateBuiltInRegex(ListPattern);
         private static Regex PendingListRegex() => CreateBuiltInRegex(PendingListPattern);
         private static Regex TokenRegex() => CreateBuiltInRegex(TokenPattern);
