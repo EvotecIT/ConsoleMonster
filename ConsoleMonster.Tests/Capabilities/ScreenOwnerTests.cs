@@ -159,7 +159,7 @@ namespace ConsoleMonster.Tests.Capabilities {
                 Assert.True(session.TryWriteAbove(Line("3")));
                 Assert.True(session.YieldScreen());
                 Assert.Equal(new[] { "1", "2", "3" }, output.Lines);
-                Assert.True(Array.LastIndexOf(output.Calls.ToArray(), "line") > Array.IndexOf(output.Calls.ToArray(), "end"));
+                Assert.Equal(new[] { "end", "line", "line", "line" }, output.Calls.Where(call => call == "end" || call == "line"));
                 Assert.False(session.TryWriteAbove(Line("4")));
                 session.ReclaimScreen();
                 Assert.True(session.TryWriteAbove(Line("5")));

@@ -61,8 +61,10 @@ namespace ConsoleMonster.Sessions {
         private const string ListBare = @"[^""'\[\]\x00-\x08\x0a-\x1f]+";
         private const string InnerList = @"\[(?>" + ListBare + "|" + ListText + @"|\[(?>" + ListBare + "|" + ListText + @")*\])*\]";
         private const string ListItems = "(?>(?:" + ListBare + "|" + ListText + "|" + InnerList + ")*)";
-        private const string ListOpeningPattern = "(?i)" + CredentialName + @"s?[\\""']*[ \t\x1f]*[=:][ \t\x1f]*\[";
-        private const string ListStart = ListOpeningPattern + @"(?=[^""'\]\x00-\x1f]{0,256}";
+        private const string ListName = "(?i)" + CredentialName + @"s?[\\""']*[ \t\x1f]*[=:][ \t\x1f]*";
+        private const string ListOpeningPattern = ListName + @"(?:\[|\z)";
+        // The first text of the list, also inside or after lists of numbers in it.
+        private const string ListStart = ListName + @"\[(?=(?>[^""'\[\]\x00-\x08\x0a-\x1f]+|\[(?<listDepth>)|\](?<-listDepth>))*";
         private const string ListPattern = ListStart + @"[""'])" + ListItems + @"(?:\]|" + RestOfLine + ")";
         private const string PendingListPattern = ListStart + @"(?:[""']|\z))" + ListItems + @"(?!\])" + RestOfLine + @"\z";
         private const string PendingKeySuffix = KeyTail + @"[\\""']*(?:[\s\x1f]*(?:[=:][\s\x1f]*(?:\\*""(?:[^""\\\x00-\x1f]|\\[^\x00-\x1f])*\\?|\\*'[^'\x00-\x1f]*|[^;""'\x00-\x1f]*))?)?\z";

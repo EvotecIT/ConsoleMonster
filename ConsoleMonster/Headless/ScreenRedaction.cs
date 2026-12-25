@@ -9,7 +9,7 @@ namespace ConsoleMonster.Headless {
     /// Masks secrets on a screen before it leaves the process (debug socket, browser host): the recording redactor's
     /// built-in patterns plus any configured ones, matched row by row, with matched cells replaced by <c>*</c>. Link
     /// targets that hold a secret are dropped. A list of secrets is followed over the rows
-    /// of indented JSON; any other secret split across two rows is not recognised.
+    /// of indented JSON while the row with its name is on the screen; any other secret split across two rows is not recognised.
     /// </summary>
     internal static class ScreenRedaction {
         internal static CellBuffer Apply(CellBuffer frame, RecordingRedactor redactor) {
@@ -17,7 +17,7 @@ namespace ConsoleMonster.Headless {
             StringBuilder row = new StringBuilder();
             List<int> columns = new List<int>();
             Dictionary<string, bool> links = new Dictionary<string, bool>();
-            int listDepth = 0;
+            SecretListState lists = new SecretListState();
             for (int y = 0; y < frame.Height; y++) {
                 row.Clear();
                 columns.Clear();
@@ -39,15 +39,15 @@ namespace ConsoleMonster.Headless {
                 string text = row.ToString().TrimEnd();
                 List<KeyValuePair<int, int>> ranges = redactor.MatchRanges(text);
                 try {
-                    if (RecordingRedactor.ListItemRange(text, ref listDepth) is KeyValuePair<int, int> items) { ranges.Add(items); }
+                    if (RecordingRedactor.ListItemRange(text, lists) is KeyValuePair<int, int> items) { ranges.Add(items); }
                 } catch (RegexMatchTimeoutException) { ranges.Add(new KeyValuePair<int, int>(0, text.Length)); }
                 foreach (KeyValuePair<int, int> range in ranges) {
                     copy ??= Copy(frame);
                     for (int i = range.Key; i < range.Key + range.Value && i < columns.Count; i++) {
                         int x = columns[i];
-                        Cell cell = copy[x, y];
-                        copy.Set(x, y, "*", cell.Style);
-                        if (frame[x, y].Width == 2 && x + 1 < frame.Width) { copy.Set(x + 1, y, "*", cell.Style); }
+                        var style = copy[x, y].Style.WithLink(null);
+                        copy.Set(x, y, "*", style);
+                        if (frame[x, y].Width == 2 && x + 1 < frame.Width) { copy.Set(x + 1, y, "*", style); }
                     }
                 }
             }

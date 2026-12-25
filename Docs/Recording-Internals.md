@@ -34,6 +34,8 @@ Built-in rules cover assignments and JSON members whose name contains a credenti
 `"client_secret":`), `Authorization` and bearer headers, options such as `--password value`, passwords in URLs, and tokens
 with a known prefix. A list of texts under such a name, `"passwords": ["a", "b"]`, is masked as a whole, also when
 indented JSON spreads it over several lines. Such a list ends at its bracket or at the first line that is not a list item.
+The name can also stand on the line before the bracket. On a screen sent to the debug socket or a browser, a list is
+recognized while the row with its name is visible; items that stay after the name has scrolled away are not.
 Options and URLs lose only the value. A plain option value (bare characters and balanced quotes) ends at white space. When its
 end depends on the shell, as with a substitution, a group, a backtick or an escaped quote or space, the rest of the line is
 masked. Help placeholders such as `<password>` and `[value]` stay readable.

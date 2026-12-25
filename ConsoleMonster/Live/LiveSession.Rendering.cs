@@ -96,8 +96,8 @@ namespace ConsoleMonster.Live {
                 }
                 return;
             }
-            if (liveEvent.WidgetId == "$console") {
-                RouteAccepted(all: false);
+            if (liveEvent.Payload is AcceptedWrite accepted) {
+                RouteAccepted(accepted);
                 Interlocked.Increment(ref _eventsApplied);
                 return;
             }

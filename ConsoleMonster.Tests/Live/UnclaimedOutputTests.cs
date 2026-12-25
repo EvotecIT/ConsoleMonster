@@ -89,6 +89,72 @@ namespace ConsoleMonster.Tests.Live {
             }
         }
 
+        // Handing over the screen prints the waiting write early. The event it left in the queue must not take a later one.
+        [Fact]
+        public async Task ConsoleWrites_KeepTheirPlaceAfterAnEarlierOnePrintedEarly() {
+            FakeOutput output = new FakeOutput();
+            using System.Threading.ManualResetEventSlim release = new System.Threading.ManualResetEventSlim();
+            TaskCompletionSource<bool> busy = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            FakeTarget target = new FakeTarget { Applying = _ => { busy.TrySetResult(true); release.Wait(TimeSpan.FromSeconds(10)); } };
+            using (LiveSession session = new LiveSession(target, LiveSessionTests.Options(output))) {
+                session.Start();
+                session.Post(new LiveEvent("work", "fence"));
+                await Observed(busy.Task);
+                Assert.True(session.TryWriteAbove(Line("1")));
+                Assert.True(session.YieldScreen());
+                Assert.Equal(new[] { "1" }, output.Lines);
+                session.ReclaimScreen();
+                session.Write("2");
+                Assert.True(session.TryWriteAbove(Line("3")));
+                release.Set();
+                session.Stop();
+                Assert.Equal(new[] { "1", "2", "3" }, output.Lines);
+            }
+        }
+
+        // A line that could not be written while the screen was handed over is still printed later.
+        [Fact]
+        public void YieldScreen_WhenAWriteFails_KeepsTheLine() {
+            FakeOutput output = new FakeOutput();
+            bool failed = false;
+            output.WritingLine = _ => { if (!failed) { failed = true; throw new System.IO.IOException("busy"); } };
+            using (LiveSession session = new LiveSession(new FakeTarget(), LiveSessionTests.Options(output))) {
+                session.Start();
+                Assert.True(session.TryWriteAbove(Line("kept")));
+                Assert.Throws<System.IO.IOException>(() => session.YieldScreen());
+                Assert.True(session.YieldScreen());
+                Assert.Equal(new[] { "kept", "kept" }, output.Lines);
+                session.ReclaimScreen();
+                session.Stop();
+                Assert.Null(session.Failure);
+            }
+        }
+
+        // A stream output blocked in a callback must not block, or deadlock with, a later console write after Stop gave up on it.
+        [Fact]
+        public async Task ConsoleWrites_DoNotWaitForABlockedStreamAfterStop() {
+            FakeOutput output = new FakeOutput(live: false);
+            using System.Threading.ManualResetEventSlim release = new System.Threading.ManualResetEventSlim();
+            TaskCompletionSource<bool> busy = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            output.WritingLine = _ => { if (busy.TrySetResult(true)) { release.Wait(TimeSpan.FromSeconds(20)); } };
+            LiveSession session = new LiveSession(new FakeTarget(), LiveSessionTests.Options(output));
+            try {
+                session.Start();
+                Assert.True(session.TryWriteAbove(Line("1")));
+                await Observed(busy.Task);
+                Assert.True(session.TryWriteAbove(Line("2")));
+                session.Stop();
+                Task<bool> write = Task.Run(() => session.TryWriteFallback(Line("3")));
+                Assert.Same(write, await Task.WhenAny(write, Task.Delay(TimeSpan.FromSeconds(5))));
+                Assert.True(await write);
+            } finally {
+                release.Set();
+                session.Dispose();
+            }
+            Assert.True(await Observed(session.OutputStopped));
+            Assert.Equal(new[] { "1", "2", "3" }, output.Lines);
+        }
+
         // The alternate screen is thrown away when it closes: a flush in between must not print waiting lines there.
         [Fact]
         public void Flush_DuringFullScreen_KeepsWaitingLinesForTheScrollback() {

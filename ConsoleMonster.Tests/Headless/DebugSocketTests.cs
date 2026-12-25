@@ -147,9 +147,11 @@ namespace ConsoleMonster.Tests.Headless {
             for (int y = 0; y < rows.Length; y++) {
                 for (int x = 0; x < rows[y].Length; x++) { screen.Set(x, y, rows[y][x].ToString(), ConsoleMonster.Styling.Style.Plain); }
             }
+            screen.SetStyle(3, 1, ConsoleMonster.Styling.Style.Plain.WithLink("https://example.test/q1"));
             string text = screen.ToPlainText();
-            string masked = ScreenRedaction.Apply(screen, new ConsoleMonster.Sessions.RecordingRedactor(Array.Empty<string>())).ToPlainText();
-            Assert.Equal(text.Replace("\"q1\"", "****").Replace("\"q2\"", "****"), masked);
+            ConsoleMonster.Canvas.CellBuffer masked = ScreenRedaction.Apply(screen, new ConsoleMonster.Sessions.RecordingRedactor(Array.Empty<string>()));
+            Assert.Equal(text.Replace("\"q1\"", "****").Replace("\"q2\"", "****"), masked.ToPlainText());
+            Assert.Null(masked[3, 1].Style.Link);
         }
 
         [Fact]

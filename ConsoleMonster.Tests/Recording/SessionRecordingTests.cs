@@ -107,6 +107,8 @@ namespace ConsoleMonster.Tests.Sessions {
             yield return new object[] { "{\"secrets\": [[[[\"a\"]]], \"x1y2z3\"], \"port\": 1}", "x1y2z3", "{\"" };
             yield return new object[] { "{\"tokens\": [\"a\", \"x1y2z3", "x1y2z3", "{\"" };
             yield return new object[] { "\"{\\\"passwords\\\":[\\\"a\\\",\\\"x1y2z3\\\"]}\"", "x1y2z3", "" };
+            yield return new object[] { "{\"passwords\": [[], \"x1y2z3\"], \"port\": 1}", "x1y2z3", ", \"port\": 1}" };
+            yield return new object[] { "{\"passwords\": [" + new string(' ', 300) + "\"x1y2z3\"], \"port\": 1}", "x1y2z3", ", \"port\": 1}" };
             yield return new object[] { "DB_PASSWORD=x1y2z3", "x1y2z3", "DB_" };
             yield return new object[] { "SMTP_PASS=x1y2z3", "x1y2z3", "SMTP" };
             yield return new object[] { "GITHUB_TOKEN=x1y2z3", "x1y2z3", "GITHUB_" };
@@ -142,10 +144,29 @@ namespace ConsoleMonster.Tests.Sessions {
             }
         }
 
+        // The rule for a list has no answer for its first line here; the items after it are still a secret list's.
+        [Fact]
+        public void Writer_FollowsASecretListAfterAPatternTimesOut() {
+            SessionRecordingOptions options = Options("list-timeout");
+            options.Redact.Add("(x+x+)+y");
+            using (SessionCastWriter writer = new SessionCastWriter(options, "test")) {
+                writer.Append("\"passwords\": [ " + new string('x', 60) + "\n\"q1\"\n]\n\"after\"\n");
+            }
+            string cast = File.ReadAllText(options.RecordingPath!);
+            Assert.Contains("pattern timeout", cast);
+            Assert.DoesNotContain("q1", cast);
+            Assert.Contains("after", cast);
+        }
+
         [Theory]
         [InlineData("{\n  \"passwords\": [\n    \"q]q\",\n    \"q\"\n  ],\n  \"user\": \"app\"\n}\n", "{\n  \"passwords\": [\n    [REDACTED],\n    [REDACTED]\n  ],\n  \"user\": \"app\"\n}\n")]
         [InlineData("\"\u001b[36msecrets\u001b[0m\": [\n\u001b[32m\"q\"\u001b[0m\n]\n\"a\"\n", "\"\u001b[36msecrets\u001b[0m\": [\n\u001b[32m[REDACTED]\u001b[0m\n]\n\"a\"\n")]
         [InlineData("\"api_keys\": [\n[\n\"q\"\n],\n\"q\"], \"a\": 1\n\"b\"\n", "\"api_keys\": [\n[\n[REDACTED]\n],\n[REDACTED]], \"a\": 1\n\"b\"\n")]
+        [InlineData("\"passwords\":\n\n  [\n    \"q\"\n  ],\n\"a\"\n", "\"passwords\":\n\n  [\n    [REDACTED]\n  ],\n\"a\"\n")]
+        [InlineData("\"passwords\":\n[[\"q\"], \"q\"]\n\"a\"\n", "\"passwords\":\n[[REDACTED]]\n\"a\"\n")]
+        [InlineData("\"passwords\":\n\"a\"\n[\"b\"]\n", "\"passwords\":\n\"a\"\n[\"b\"]\n")]
+        [InlineData("\\\"tokens\\\": [\\\"q\\\", \\\"q\\\\\\\"]\\\"]\n\"a\"\n", "\\\"[REDACTED]\n\"a\"\n")]
+        [InlineData("\"tokens\": [[1], 2], \"names\": [\"a\"]\n\"b\"\n", "\"tokens\": [[1], 2], \"names\": [\"a\"]\n\"b\"\n")]
         [InlineData("\"tokens\": [\n15496,\n995\n]\n", "\"tokens\": [\n15496,\n995\n]\n")]
         [InlineData("Reading secrets: [\nPS C:\\> \"a\"\n\"b\"\n", "Reading secrets: [\nPS C:\\> \"a\"\n\"b\"\n")]
         public void Writer_MasksASecretListOverSeveralLines(string text, string expected) {

@@ -196,12 +196,12 @@ namespace ConsoleMonster.Widgets {
             if (value is byte[] bytes) {
                 return bytes.Length.ToString("N0", CultureInfo.InvariantCulture) + " bytes";
             }
-            // A masked secret: its placeholder is drawn for the glyph tier.
-            if (value is string masked && Values.Placeholders.In(masked)) { return Values.Placeholders.Cell(masked, "muted"); }
-            if (value is string text && text.Length > MaxText) {
-                return text.Substring(0, MaxText) + "… (" + text.Length.ToString("N0", CultureInfo.InvariantCulture) + " chars)";
+            if (!(value is string text)) { return value; }
+            if (text.Length > MaxText) {
+                text = text.Substring(0, MaxText) + "… (" + text.Length.ToString("N0", CultureInfo.InvariantCulture) + " chars)";
             }
-            return value;
+            // A masked secret: its placeholder is drawn for the glyph tier.
+            return Values.Placeholders.In(text) ? Values.Placeholders.Cell(text, "muted") : (object)text;
         }
 
         private static string? SummaryOf(InspectNode node, Localization.WidgetLabels labels) {

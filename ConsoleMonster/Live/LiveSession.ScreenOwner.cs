@@ -51,21 +51,25 @@ namespace ConsoleMonster.Live {
         }
 
         // Prints the lines that wait for the scrollback and moves the drawing out of the way. Writes accepted meanwhile are
-        // printed too, so a writer's next line, which goes straight to the console, cannot overtake them; the limit keeps a
-        // writer that never pauses from holding the screen.
+        // printed too, so a writer's next line, which goes straight to the console, cannot overtake them; on the last
+        // pass they wait, so a writer that never pauses cannot hold the screen.
         private void LeaveScreen() {
             for (int pass = 1; CanOverlay && _output != null; pass++) {
-                RouteAccepted(all: true);
+                RouteAccepted();
                 if (_output is InlineOutput inline) {
-                    FlushUnrouted();
+                    FlushUnrouted(keepFailed: true);
                     inline.Park();
                     _screenOwnerParked = true;
                 } else {
                     if (!_screenOwnerParked) { _output.EndLive(); }
                     _screenOwnerParked = true;
-                    FlushUnrouted();
+                    FlushUnrouted(keepFailed: true);
                 }
                 lock (_acceptedGate) {
+                    if (pass == 20) {
+                        QueueAccepted();
+                        FlushUnrouted(keepFailed: true);
+                    }
                     if (_accepted.Count == 0 || pass == 20) { _screenYielded = true; return; }
                 }
             }

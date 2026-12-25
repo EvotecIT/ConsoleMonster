@@ -139,7 +139,7 @@ namespace ConsoleMonster.Sessions {
             if (lineBoundary) { FlushPending(); }
             else if (_pending.Length >= _nextFlush) {
                 // Items of a secret list are recognized from the start of their line, so that line stays whole.
-                if (!_redactor.RequiresCompleteRecord && _secretLists.Depth == 0) {
+                if (!_redactor.RequiresCompleteRecord && !_secretLists.IsActive) {
                     try { FlushPrefix(); }
                     catch (RegexMatchTimeoutException) { RedactionFallback("pattern timeout", suppress: true); }
                 }
@@ -200,6 +200,7 @@ namespace ConsoleMonster.Sessions {
 
         private void RedactionFallback(string reason, bool suppress) {
             Arrival first = _arrivals.Count > _contextLength ? _arrivals[_contextLength] : Now();
+            RecordingRedactor.FollowLists(_pending.ToString(), _secretLists);
             _pending.Clear(); _arrivals.Clear(); _rowChanges.Clear(); _contextLength = 0;
             _redactionFallbacks++; _suppressRecord = suppress; _nextFlush = FlushThreshold;
             _deferred.Add(new BufferedEvent(first, "o", "[REDACTED: " + reason + "]\r\n"));
