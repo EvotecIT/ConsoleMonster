@@ -82,6 +82,24 @@ public sealed class DashboardFrameTests {
         foreach (int width in new[] { 100, 60 }) { Assert.Equal(Render(declared, width), Render(fluent, width)); }
         Assert.Contains("1 of 48 servers", Render(fluent, 100));
     }
+
+    [Theory]
+    [InlineData(ConsoleViewLength.Standard)]
+    [InlineData(ConsoleViewLength.Summary)]
+    public void Attention_ReasonWiderThanTheFrame_WrapsAndStaysWithinTwoLinesInSummary(ConsoleViewLength length) {
+        string reason = string.Join(" ", Enumerable.Range(1, 40).Select(i => "step" + i));
+        DashboardFrame frame = new DashboardFrame("Policy review").AttentionOf("policy", "policies", 48)
+            .Attention(HealthState.Failing, "Password baseline", reason);
+
+        string text = Render(frame, 80, length: length);
+
+        Assert.Contains("1 of 48 policies", text);
+        Assert.Contains("step1 ", text);
+        Assert.All(Lines(text), line => Assert.InRange(DisplayWidth.Measure(line), 0, 79));
+        Assert.Equal(length == ConsoleViewLength.Standard, text.Contains("step40"));
+        if (length == ConsoleViewLength.Summary) Assert.Equal(2, Lines(text).Count(line => line.Contains("step")));
+    }
+
     [Theory]
     [InlineData(5, 120, GlyphTier.Full)]
     [InlineData(5, 100, GlyphTier.Full)]

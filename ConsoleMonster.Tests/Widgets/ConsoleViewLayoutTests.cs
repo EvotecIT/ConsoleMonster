@@ -112,6 +112,36 @@ public sealed class ConsoleViewLayoutTests {
         Assert.DoesNotContain("Name:", text);
     }
 
+    [Theory]
+    [InlineData(80, "ComputerName  Pending  LastPatchedDays")]
+    [InlineData(34, "ComputerName  Pending  Las…")]
+    [InlineData(20, "Compute…  P…  Las…")]
+    public void RuleTable_HeadersWiderThanTheirValues_UseSpareWidthOnly(int width, string expected) {
+        Table table = new Table { Border = TableBorder.Rule, RecordViewRows = 0, CardsBelow = 0 };
+        table.Column(new TableColumn("ComputerName") { IsKey = true });
+        table.Column(new TableColumn("PendingRebootCount") { ShortHeader = "Pending" });
+        table.Column(new TableColumn("LastPatchedDays"));
+        table.Row("WEB-0001", "12", "2026");
+        string[] lines = TestTerminal.RenderText(table, width).Split('\n');
+        Assert.Equal(expected, lines[0].TrimEnd());
+        Assert.Contains("2026", lines[2]);
+    }
+
+    [Theory]
+    [InlineData(200, true)]
+    [InlineData(120, false)]
+    public void RuleTable_LongWrappedText_GivesHeadersRoomOnlyWhileAllOfItStillShows(int width, bool whole) {
+        Table table = new Table { Border = TableBorder.Rule, RecordViewRows = 0, CardsBelow = 0 };
+        table.Column(new TableColumn("ComputerName") { IsKey = true });
+        table.Column(new TableColumn("PendingRebootCount"));
+        table.Column(new TableColumn("Notes"));
+        table.Row("WEB-01", "2", string.Join(" ", Enumerable.Repeat("restart", 36)) + " end");
+        string[] lines = TestTerminal.RenderText(table, width).Split('\n');
+        Assert.Equal(whole, lines[0].StartsWith("ComputerName  PendingRebootCount  Notes", StringComparison.Ordinal));
+        Assert.Contains(lines, line => line.TrimEnd().EndsWith("restart end", StringComparison.Ordinal));
+        Assert.All(lines, line => Assert.True(line.Length <= width, line));
+    }
+
     [Fact]
     public void RuleTable_MarkerGapAndGroups_RuleMatchesBodyAndOneBlankSeparatesGroups() {
         Table table = new Table { Border = TableBorder.Rule, RecordViewRows = 0, CardsBelow = 0, GroupHeadersAsRows = true, ShowGroupCounts = false, GroupGap = 1 };

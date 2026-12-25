@@ -53,6 +53,9 @@
 - Markup keeps an unclosed number in brackets, so `Failed at items[0]: value [255] rejected` prints in full. `[208]text[/]` is still a colour.
 - `Invoke-ConsoleRun -Parallel` and `Invoke-ConsoleDashboard` run their scripts in the caller's current folder, and app actions run in the folder where they were defined, so relative paths resolve as they do outside.
 - On Linux and macOS a process ended by SIGTERM or SIGHUP leaves the alternate screen, shows the cursor and restores normal input. Before, SIGHUP never did, and SIGTERM did not on .NET 10. A program that handles the signal itself keeps its view open until it stops.
+- Default views show column headers whole when the terminal has room. Before, a header longer than its values was cut, such as `Compute…` for `ComputerName`, however wide the window was. Values still come first in a narrow one.
+- A long reason under Needs attention in a dashboard frame wraps to the next line instead of ending in `…`. The `Summary` length gives each reason at most two lines.
+- `AttentionOf("policy", "policies", 48)` names the plural of what a dashboard frame counts. Before, the fluent builder could only add an `s`: `48 policys`.
 
 ### 3.2.2 - 2026-12-21
 

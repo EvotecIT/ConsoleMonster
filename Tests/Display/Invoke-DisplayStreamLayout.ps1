@@ -84,6 +84,7 @@ try{
                 else{$a.Name='Default Domain Controllers Policy';$b.Name='Default Domain Policy'}
                 $first=Remove-LayoutSgr ($stream.Append($a));$second=Remove-LayoutSgr ($stream.Append($b));$null=$stream.Complete()
                 if(-not $first.Contains($a.Name) -or -not $second.Contains($b.Name)){throw ('Identifying names were shortened while optional columns retained space: '+$first+$second)}
+                if($width -eq 120 -and $first -notmatch 'Name\s+State\s+Neighbors\s+Failed\s'){throw ('Headers were cut although the terminal had spare width: '+$first)}
                 if(-not $second.Contains('failing') -or $second -notmatch '\b1\b'){throw 'Required state or failure count was hidden.'}
                 foreach($line in ($first+$second) -split '\r?\n'){if([ConsoleMonster.Text.DisplayWidth]::Measure($line,$profile.WidthProfile) -gt $width){throw 'Identity allocation exceeded the physical width.'}}
                 if($global:IdentityPrototype.Columns[0].Width -ne $null -or $global:IdentityPrototype.Columns[0].MinWidth -ne 22){throw 'Identity column contract was mutated.'}

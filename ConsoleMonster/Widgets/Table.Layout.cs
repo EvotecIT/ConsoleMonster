@@ -104,7 +104,7 @@ namespace ConsoleMonster.Widgets {
                 visibleMinimum[v] = minimum[visible[v]];
             }
             int available = Math.Max(visible.Count, maxWidth - Overhead(visible, gap));
-            int[] widths = Distribute(visibleDesired, visibleMinimum, available, visible);
+            int[] widths = Distribute(visibleDesired, visibleMinimum, available, visible, HeaderWidths(headers, visible, context));
             WidenForGroupHeadings(widths, visible, rows, maxWidth, gap);
             layout.Visible = visible.ToArray();
             layout.Gaps = new int[visible.Count];
@@ -263,13 +263,29 @@ namespace ConsoleMonster.Widgets {
             return sum;
         }
 
-        private int[] Distribute(int[] desired, int[] minimum, int available, List<int> visible) {
+        // What each visible column needs to show its header whole. The values set the widths of a Rule table, so its headers
+        // take spare width only: a ShortHeader is whole enough, and a fixed Width or MaxWidth holds.
+        private int[] HeaderWidths(StyledLine[] headers, List<int> visible, RenderContext context) {
+            int[] wanted = new int[visible.Count];
+            if (!ShowHeader || Border != TableBorder.Rule) {
+                return wanted;
+            }
+            for (int v = 0; v < wanted.Length; v++) {
+                TableColumn column = _columns[visible[v]];
+                int header = column.ShortHeader != null ? context.Markup(column.ShortHeader).Lines[0].Width : headers[visible[v]].Width;
+                wanted[v] = Math.Min(header, CapOf(visible[v]));
+            }
+            return wanted;
+        }
+
+        private int[] Distribute(int[] desired, int[] minimum, int available, List<int> visible, int[] headers) {
             int count = desired.Length;
             int[] widths = (int[])desired.Clone();
             int sum = TrackAllocator.Sum(widths);
             if (sum <= available) {
+                int spare = TrackAllocator.WidenToWanted(widths, headers, available - sum);
                 if (Expand && count > 0) {
-                    Widen(widths, available - sum, visible);
+                    Widen(widths, spare, visible);
                 }
                 return widths;
             }
@@ -310,8 +326,28 @@ namespace ConsoleMonster.Widgets {
                 widths[widest]--;
                 need--;
             }
+            // Wrapped prose stays readable at a comfortable line length; what a column has beyond it shows headers whole, but
+            // never at the cost of text: the longest value must still fit its line limit, with a word's length lost per line.
+            int prose = -1;
+            for (int v = 0; v < count; v++) {
+                TableColumn column = _columns[visible[v]];
+                if (!column.Width.HasValue && column.Overflow == ColumnOverflow.Wrap && _freeText[visible[v]] && (prose < 0 || widths[v] > widths[prose])) {
+                    prose = v;
+                }
+            }
+            if (prose < 0) {
+                return widths;
+            }
+            int limit = _columns[visible[prose]].MaxLines > 0 ? _columns[visible[prose]].MaxLines : WrapLines;
+            int text = limit > 0 && limit != TableColumn.Unlimited ? (desired[prose] + limit - 1) / limit + WordCap : 0;
+            int floor = Math.Max(Math.Max(ProseWidth, text), Math.Max(minimum[prose], headers[prose]));
+            if (widths[prose] > floor) {
+                widths[prose] = floor + TrackAllocator.WidenToWanted(widths, headers, widths[prose] - floor);
+            }
             return widths;
         }
+
+        private const int ProseWidth = 60;
 
         // Key columns shrink only with the most important columns (down to their comfortable minimum); others by priority.
         private int ShrinkPriority(int column) {
@@ -559,7 +595,7 @@ namespace ConsoleMonster.Widgets {
             }
         }
 
-        // The widest a column may be made for a group heading: its fixed Width or MaxWidth, otherwise unbounded.
+        // The widest a column may be made for its header or a group heading: its fixed Width or MaxWidth, otherwise unbounded.
         private int CapOf(int column) => _columns[column].Width ?? _columns[column].MaxWidth ?? int.MaxValue;
 
         private HorizontalAlignment AutomaticAlignment(int column, List<TableLayoutRow> rows) {
