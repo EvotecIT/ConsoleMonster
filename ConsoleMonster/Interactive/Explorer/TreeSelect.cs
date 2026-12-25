@@ -38,6 +38,43 @@ namespace ConsoleMonster.Interactive {
         /// <summary>Enables the find bar on / and Ctrl+F over the visible nodes.</summary>
         public bool Find { get => _find.Enabled; set => _find.Enabled = value; }
 
+        /// <summary>
+        /// Reads a node's members somewhere else (another thread) and calls back on the app thread when they are cached, or null
+        /// to read them here. Members of objects that belong to another runspace must be read there.
+        /// </summary>
+        internal Action<ExplorerNode, Action>? Loader { get; set; }
+
+        /// <summary>Whether typed characters filter the tree. Off leaves them to the app's own keys.</summary>
+        internal bool TypeToFilter { get; set; } = true;
+
+        /// <summary>The frame around the tree; None leaves framing to the layout around it.</summary>
+        internal Glyphs.BoxStyle Border { get => Read(() => FrameBorder); set => Change(() => FrameBorder = value); }
+
+        /// <summary>The paths of the open nodes, for opening the same ones in a later tree.</summary>
+        internal IReadOnlyCollection<string> ExpandedPaths => Read(() => {
+            HashSet<string> paths = new HashSet<string>(StringComparer.Ordinal);
+            foreach (ExplorerNode node in _expanded) { paths.Add(node.Path); }
+            return paths;
+        });
+
+        /// <summary>Shows another tree with the given nodes open, keeping the cursor on the same path when it still exists.</summary>
+        internal void SetRoot(ExplorerNode root, IEnumerable<ExplorerNode> expanded) => Change(() => {
+            string? selected = _visible.Count == 0 ? null : _visible[_cursor].Node.Path;
+            _root = root ?? throw new ArgumentNullException(nameof(root));
+            _expanded.Clear();
+            foreach (ExplorerNode node in expanded) { _expanded.Add(node); }
+            _history.Clear();
+            Refresh();
+            int found = _visible.FindIndex(row => string.Equals(row.Node.Path, selected, StringComparison.Ordinal));
+            _cursor = Math.Max(0, found);
+            Refresh();
+        });
+
+        internal string EmptyText { get; set; } = "No matching members";
+
+        /// <summary>Opens the selected node, or closes it when it is open.</summary>
+        internal void Toggle() => Change(() => { if (_expanded.Contains(Selected)) { CollapseCore(); } else { ExpandCore(); } });
+
         int? ILinkedSelection.LinkIndex => Read(() => _visible.Count == 0 ? (int?)null : _visible[_cursor].Position);
 
         void ILinkedSelection.FollowLink(int? index) => Change(() => {
@@ -83,7 +120,7 @@ namespace ConsoleMonster.Interactive {
             else if (input.Is(ConsoleKey.Enter)) { DrillCore(); }
             else if (input.Is(ConsoleKey.Backspace) && _search.IsEmpty) { BackCore(); }
             else if (input.Is(ConsoleKey.Escape) && !_search.IsEmpty) { _search.Text = string.Empty; Refresh(); }
-            else if (_search.Handle(input)) { _cursor = 0; Refresh(); }
+            else if (TypeToFilter && _search.Handle(input)) { _cursor = 0; Refresh(); }
             else { return false; }
             return true;
         }
@@ -93,7 +130,7 @@ namespace ConsoleMonster.Interactive {
 
         internal override bool Takes(KeyChord chord, RenderContext context) => Read(() => {
             if (_find.Open) { return _find.TakesEditingKey(chord); }
-            if (LineEditor.Takes(chord) || _find.Takes(chord, typeAhead: true)) { return true; }
+            if ((TypeToFilter ? LineEditor.Takes(chord) : chord.Modifiers == KeyModifiers.None && (chord.Key == ConsoleKey.LeftArrow || chord.Key == ConsoleKey.RightArrow)) || _find.Takes(chord, typeAhead: true)) { return true; }
             switch (chord.Key) {
                 case ConsoleKey.UpArrow: case ConsoleKey.DownArrow: case ConsoleKey.PageUp: case ConsoleKey.PageDown: case ConsoleKey.Enter:
                     return true;
@@ -119,7 +156,18 @@ namespace ConsoleMonster.Interactive {
             return FindBar.Contains(node.Name, query) || FindBar.Contains(node.DisplayValue().Text, query);
         }
         private void MoveCore(int amount) { _cursor = Math.Max(0, Math.Min(_visible.Count - 1, _cursor + amount)); }
-        private void ExpandCore() { if (Selected.CanExpand) { _expanded.Add(Selected); Refresh(); } }
+        private void ExpandCore() {
+            ExplorerNode node = Selected;
+            if (!node.CanExpand) { return; }
+            if (Loader == null) { Open(node); }
+            else { Loader(node, () => Change(() => { if (BelongsToRoot(node)) { Open(node); } })); }
+        }
+        private void Open(ExplorerNode node) { _expanded.Add(node); Refresh(); }
+        // A tree shown while the members were being read replaces the node they belong to.
+        private bool BelongsToRoot(ExplorerNode node) {
+            for (ExplorerNode? at = node; at != null; at = at.Parent) { if (ReferenceEquals(at, _root)) { return true; } }
+            return false;
+        }
         private void CollapseCore() {
             ExplorerNode selected = Selected;
             if (!_expanded.Remove(selected) && selected.Parent != null && selected.Parent != _root) {
@@ -169,7 +217,7 @@ namespace ConsoleMonster.Interactive {
                 int memberRows = Math.Max(0, region.Height - (limited ? 1 : 0));
                 _pageRows = Math.Max(1, memberRows);
                 Refresh(arranging: true);
-                if (_visible.Count == 0) { region.Write(0, 0, TextBlockLine(limited ? "… member limit reached" : "No matching members", context, ThemeToken.Muted)); return; }
+                if (_visible.Count == 0) { region.Write(0, 0, TextBlockLine(limited ? "… member limit reached" : _search.Text.Length == 0 ? EmptyText : "No matching members", context, ThemeToken.Muted)); return; }
                 int keyWidth = 0;
                 foreach ((ExplorerNode node, int depth, int _) in _visible) {
                     keyWidth = Math.Max(keyWidth, 4 + depth * 2 + DisplayWidth.Measure(node.Name));
@@ -184,6 +232,7 @@ namespace ConsoleMonster.Interactive {
                     string key = (focused || linked ? "> " : "  ") + new string(' ', depth * 2) + marker + node.Name;
                     Style style = context.Style(focused ? ThemeToken.Focus : node.Error != null ? ThemeToken.Fail : ThemeToken.Text);
                     (string value, bool descriptor) = node.DisplayValue();
+                    value = Values.Placeholders.Resolve(value, context.Glyphs.Tier);
                     Style valueStyle = context.Style(node.Error != null ? ThemeToken.Fail : descriptor ? ThemeToken.Muted : ThemeToken.Text);
                     if (focused) { valueStyle = valueStyle.WithBackgroundColor(style.BackgroundColor); }
                     StyledLine keyLine = TextWrapper.Truncate(StyledLine.From(key, style), keyWidth, context.Ellipsis);

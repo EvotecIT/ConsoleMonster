@@ -1,0 +1,166 @@
+﻿Describe 'Invoke-ConsoleDebugger' {
+    BeforeAll {
+        $script:ModulePath = (Resolve-Path (Join-Path $PSScriptRoot '../ConsoleMonster.psd1')).Path
+        Import-Module $script:ModulePath -Force
+        . (Join-Path $PSScriptRoot 'Support/DebuggerScreen.ps1')
+        function New-TestScript([string] $Name, [string] $Text) {
+            $path = Join-Path $TestDrive $Name
+            [IO.File]::WriteAllText($path, $Text.Replace("`r`n", "`n"), [Text.UTF8Encoding]::new($true))
+            $path
+        }
+    }
+    AfterEach { Close-TestScreen $script:Screen; $script:Screen = $null }
+
+    It 'steps through a script with <Name> and runs expressions where it stopped' -ForEach @(
+        @{ Name = 'letters'; Over = 'v'; Into = 's'; Out = 'o'; Continue = 'c' }
+        @{ Name = 'function keys'; Over = 'F10'; Into = 'F11'; Out = 'Shift+F11'; Continue = 'F5' }
+    ) {
+        $path = New-TestScript 'steps.ps1' @'
+param([int] $Start)
+function Add-One($Number) {
+    $next = $Number + 1
+    $next
+}
+$first = Add-One $Start
+$second = Add-One 40
+"sum $($first + $second)"
+'@
+        $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path -Parameters @{ Start = 5 } -PassThru; Test-Path variable:first; @(Get-PSBreakpoint).Count } -ArgumentList $path
+        Wait-TestScreen $Screen 'Stopped at line 6'
+        Send-TestKey $Screen "$Into $Over" 'Stopped at line 3'
+        Wait-TestScreen $Screen '$Number'
+        Get-TestScreen $Screen | Should -Match 'Add-One:3'
+        Get-TestScreen $Screen | Should -Match 'steps\.ps1:6'
+        Send-TestKey $Screen $Out 'Stopped at line 7'
+        Send-TestKey $Screen $Over 'Stopped at line 8'
+        Send-TestKey $Screen ': "$first = 100; $first * 2" Enter' '200'
+        Send-TestKey $Screen "Escape $Continue" 'Finished'
+        Send-TestKey $Screen 'Escape'
+        Complete-TestScreen $Screen | Should -Be @('sum 141', $false, 0)
+        $Screen.Shell.HadErrors | Should -BeFalse
+    }
+
+    It 'stops at breakpoints, moves one from a comment, and tests a condition in a small window' {
+        $path = New-TestScript 'loop.ps1' @'
+$total = 0
+foreach ($i in 1..500) {
+    # add it up
+    $total += $i
+}
+"total $total"
+'@
+        $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path -Breakpoint 3 -NoInitialStop -PassThru } -ArgumentList $path -Width 80 -Height 16
+        Wait-TestScreen $Screen 'Stopped at line 4: breakpoint'
+        Send-TestKey $Screen 'B' 'Stop at line 4 when'
+        Send-TestKey $Screen '"$i -eq" Enter' 'You must provide a value'
+        Send-TestKey $Screen '" 321" Enter'
+        Send-TestKey $Screen 'c' '321'
+        Wait-TestScreen $Screen 'Stopped at line 4: breakpoint'
+        Get-TestScreen $Screen | Should -Match '\$i\s+321'
+        Send-TestKey $Screen 'b c' 'Finished'
+        Send-TestKey $Screen 'Escape'
+        Complete-TestScreen $Screen | Should -Be 'total 125250'
+    }
+
+    It 'stops once where an error is thrown, and reports the one that ended the script' {
+        $path = New-TestScript 'errors.ps1' @'
+function Deep($Depth) {
+    if ($Depth -eq 0) {
+        throw 'the queue is closed'
+    }
+    Deep ($Depth - 1)
+}
+try { Deep 3 } catch { 'handled' }
+throw 'end of the line'
+'@
+        $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path -NoInitialStop -StopOnError } -ArgumentList $path
+        Wait-TestScreen $Screen 'Stopped at line 3: the queue is closed'
+        Send-TestKey $Screen 'c' 'Stopped at line 8: end of the line'
+        Send-TestKey $Screen 'c' 'Failed: end of the line'
+        Send-TestKey $Screen 'Escape'
+        Complete-TestScreen $Screen | Should -BeNullOrEmpty
+        @($Screen.Shell.Streams.Error).Count | Should -Be 1
+        "$($Screen.Shell.Streams.Error[0])" | Should -Be 'end of the line'
+        Get-TestScreen $Screen | Should -Not -Match 'Debugger'
+    }
+
+    It 'masks secrets until one is revealed and shows the variables of the selected frame' {
+        $path = New-TestScript 'secrets.ps1' @'
+$apiToken = 'tok-12345'
+function Inner($Label) {
+    $password = 'hunter2'
+    Wait-Debugger
+    $Label
+}
+Inner 'west'
+'@
+        $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path -NoInitialStop } -ArgumentList $path
+        Wait-TestScreen $Screen '$password  ••'
+        Get-TestScreen $Screen | Should -Match '\$Label\s+west'
+        Send-TestKey $Screen 'Tab Down r' '$password  hunter2'
+        Send-TestKey $Screen 'Tab Tab Down Enter' '$apiToken  ••'
+        Get-TestScreen $Screen | Should -Not -Match '\$password  +(••|hunter2)'
+    }
+
+    It 'answers Read-Host in a dialog and keeps native output on the screen' {
+        $path = New-TestScript 'ask.ps1' @'
+$region = Read-Host 'Which region'
+if ($env:OS -eq 'Windows_NT') { cmd /c "echo native $region" } else { /bin/echo "native $region" }
+'@
+        $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path -NoInitialStop } -ArgumentList $path
+        Wait-TestScreen $Screen 'Which region'
+        Send-TestKey $Screen '"west" Enter' 'Finished'
+        Get-TestScreen $Screen | Should -Match 'native west'
+    }
+
+    It 'pauses, stops and restarts a script that never ends' {
+        $path = New-TestScript 'endless.ps1' "`$count = 0`nwhile (`$true) {`n    `$count++`n}"
+        $script:Screen = Start-TestScreen $ModulePath { param($Path) Invoke-ConsoleDebugger $Path -NoInitialStop } -ArgumentList $path
+        Wait-TestScreen $Screen 'Running'
+        Send-TestKey $Screen 'p' 'paused'
+        Send-TestKey $Screen 'q' 'Stopped before the end'
+        Send-TestKey $Screen 'c' 'Running'
+        Send-TestKey $Screen 'Escape' 'Leave the debugger?'
+        Send-TestKey $Screen 'Enter'
+        Complete-TestScreen $Screen | Should -BeNullOrEmpty
+        Get-TestScreen $Screen | Should -Not -Match 'Debugger'
+    }
+
+    It 'gives the terminal back when the command is stopped <Name>' -ForEach @(
+        @{ Name = 'while the script runs'; Keys = 'c'; Until = 'Running' }
+        @{ Name = 'at a breakpoint'; Keys = ''; Until = 'Stopped at line 1' }
+        @{ Name = 'while it asks a question'; Keys = 'v v'; Until = 'Which region' }
+    ) {
+        $script:Screen = Start-TestScreen $ModulePath { Invoke-ConsoleDebugger { $a = 1
+            if ($a) { $b = Read-Host 'Which region' }; while ($true) { } } }
+        Wait-TestScreen $Screen 'Stopped at line 1'
+        if ($Until -eq 'Running') { Send-TestKey $Screen 'c' 'Which region'; Send-TestKey $Screen '"x" Enter' 'Running' }
+        elseif ($Keys) { Send-TestKey $Screen $Keys $Until }
+        $Screen.Shell.Stop()
+        $Screen.Shell.InvocationStateInfo.State | Should -Be 'Stopped'
+        Get-TestScreen $Screen | Should -Not -Match 'Debugger'
+        ([ConsoleMonster.Terminal].Assembly.GetType('ConsoleMonster.Input.ConsoleInput'))::IsAcquired | Should -BeFalse
+        Get-ChildItem ([IO.Path]::GetTempPath()) -Filter 'ConsoleMonster-*.ps1' | Where-Object LastWriteTime -GT (Get-Date).AddSeconds(-30) | Should -BeNullOrEmpty
+    }
+
+    It 'prints the source and does not run the script without an interactive terminal' {
+        $marker = Join-Path $TestDrive 'ran.txt'
+        $path = New-TestScript 'effect.ps1' "# writes a file`nSet-Content '$marker' 'ran'"
+        $warnings = @()
+        $previous = $env:CONSOLEMONSTER_LIVE
+        $env:CONSOLEMONSTER_LIVE = '0'
+        try { $text = Invoke-ConsoleDebugger $path -Breakpoint 1 -WarningVariable warnings -WarningAction SilentlyContinue 6>&1 | Out-String }
+        finally { $env:CONSOLEMONSTER_LIVE = $previous }
+        $text | Should -Match '2 . Set-Content'
+        Test-Path $marker | Should -BeFalse
+        "$warnings" | Should -Match 'was not run'
+    }
+
+    It 'rejects <Name> before opening the screen' -ForEach @(
+        @{ Name = 'a missing file'; Command = { Invoke-ConsoleDebugger (Join-Path $TestDrive 'none.ps1') }; Id = 'ScriptNotFound*' }
+        @{ Name = 'a file that is not a script'; Command = { Set-Content (Join-Path $TestDrive 'a.txt') 'x'; Invoke-ConsoleDebugger (Join-Path $TestDrive 'a.txt') }; Id = 'ScriptNotSupported*' }
+        @{ Name = 'a block with $using:'; Command = { Invoke-ConsoleDebugger { $using:value } }; Id = 'Argument,*' }
+    ) {
+        $Command | Should -Throw -ErrorId $Id
+    }
+}

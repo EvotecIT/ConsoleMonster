@@ -95,8 +95,24 @@ namespace ConsoleMonster.Interactive {
                     if (type.IndexOf("AnonymousType", StringComparison.Ordinal) >= 0) { type = "Object"; }
                     return type + (Depth >= _options.MaxDepth ? " (depth limit)" : "");
                 }
+                if (IsMasked) { return Values.SecretValues.Masked((string)value); }
                 string text = Values.ValueShaper.ScalarText(value);
                 return text.Length > 240 ? text.Substring(0, 240) + "…" : text;
+            }
+        }
+
+        /// <summary>Shows this value although it looks like a secret.</summary>
+        internal bool Revealed { get; set; }
+
+        /// <summary>Whether the value looks like a secret and its text is replaced.</summary>
+        internal bool IsMasked => _options.MaskSecrets && !Revealed && Prepared is string text && Values.SecretValues.ShouldMask(SecretName, text);
+
+        // An item of a list has no name of its own: the second entry of $passwords is judged by the list's name.
+        private string SecretName {
+            get {
+                ExplorerNode node = this;
+                while (node._collectionItem && node.Parent != null) { node = node.Parent; }
+                return node.Name;
             }
         }
 
@@ -131,7 +147,8 @@ namespace ConsoleMonster.Interactive {
                     try {
                         object? raw = ReadMember(member);
                         object? prepared = Values.ValueShaper.Prepare(ObjectInspector.UnwrapValue(raw, _options));
-                        if (prepared is string text && !string.IsNullOrWhiteSpace(text)) {
+                        if (prepared is string text && !string.IsNullOrWhiteSpace(text)
+                            && !(_options.MaskSecrets && Values.SecretValues.ShouldMask(name, text))) {
                             _label = text.Length > 240 ? text.Substring(0, 240) + "…" : text;
                             break;
                         }

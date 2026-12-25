@@ -24999,6 +24999,153 @@
       ]
     },
     {
+      "Command": "Invoke-ConsoleDebugger",
+      "Job": "Invoke-ConsoleDebugger",
+      "CSharpType": "ConsoleMonster.Interactive.ConsoleApp",
+      "Bindings": [
+        {
+          "Parameter": "ArgumentList",
+          "ParameterType": "System.Object[]",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "HostPolicy",
+          "Reason": "Passes positional arguments to the debugged PowerShell script; C# has no script to debug."
+        },
+        {
+          "Parameter": "Breakpoint",
+          "ParameterType": "System.Int32[]",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "HostPolicy",
+          "Reason": "Names lines of the debugged PowerShell script; C# has no script to debug."
+        },
+        {
+          "Parameter": "NoInitialStop",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "HostPolicy",
+          "Reason": "Chooses where PowerShell's debugger first stops; C# has no script to debug."
+        },
+        {
+          "Parameter": "NoMouse",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.ConsoleAppOptions",
+          "Member": "Mouse",
+          "MemberKind": "Property",
+          "Conversion": "BooleanInversion",
+          "CSharpTypeName": "System.Boolean",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "Parameters",
+          "ParameterType": "System.Collections.Hashtable",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "HostPolicy",
+          "Reason": "Binds the debugged PowerShell script's parameters by name; C# has no script to debug."
+        },
+        {
+          "Parameter": "PassThru",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "HostPolicy",
+          "Reason": "Returns the debugged script's pipeline output; C# has no script to debug."
+        },
+        {
+          "Parameter": "ScriptBlock",
+          "ParameterType": "System.Management.Automation.ScriptBlock",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "ScriptBlock",
+              "Position": 0,
+              "Mandatory": true
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "HostPolicy",
+          "Reason": "Names the PowerShell code to debug; C# has no script to debug."
+        },
+        {
+          "Parameter": "ScriptPath",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "File",
+              "Position": 0,
+              "Mandatory": true
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "HostPolicy",
+          "Reason": "Names the PowerShell script to debug; C# has no script to debug."
+        },
+        {
+          "Parameter": "StopOnError",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "HostPolicy",
+          "Reason": "Chooses whether PowerShell's debugger stops where an error is thrown; C# has no script to debug."
+        }
+      ]
+    },
+    {
       "Command": "Invoke-ConsoleHeadless",
       "Job": "Invoke-ConsoleHeadless",
       "CSharpType": "ConsoleMonster.Headless.HeadlessTerminal",
@@ -31184,7 +31331,7 @@
   ],
   "SchemaVersion": 2,
   "BaselineCount": 144,
-  "ExpectedCount": 125,
+  "ExpectedCount": 126,
   "ConfigurableRoots": [
     "ConsoleMonster.Interactive.BrowserGridOptions",
     "ConsoleMonster.Capabilities.CapabilityDetector",
