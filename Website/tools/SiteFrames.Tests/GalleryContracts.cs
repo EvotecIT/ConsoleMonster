@@ -233,6 +233,7 @@ namespace SiteFrames.Tests {
         [InlineData("fleet-filter", "\"missing\" Escape", "No matching hosts", "web-01")]
         [InlineData("task-menu", "Down Enter Escape", "12 jobs waiting", "CPU 24%")]
         [InlineData("setup-basic", "Tab Tab Tab Enter Enter Escape", "Ready to install", "Choose a writable folder")]
+        [InlineData("config-editor", "Down Down End Left \"9\" Escape", "65535 or lower", "Ready:")]
         public void ScriptedKeysReachThePublishedAppsResult(string slug, string keys, string expected, string absent) {
             Site site = Repository();
             GalleryPage.Demo demo = GalleryPage.Read(site).Single(d => d.Slug == slug);

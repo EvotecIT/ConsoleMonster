@@ -36,6 +36,8 @@ namespace ConsoleMonster.Live {
         // A monitor can require append-only output after the host's scoped profile policy is applied.
         internal bool AppendOnly { get; set; }
 
+        internal LiveSessionOptions Copy() => (LiveSessionOptions)MemberwiseClone();
+
         /// <summary>Allows live rendering when the terminal supports it; false selects append-only output.</summary>
         public bool Live { get => !AppendOnly; set => AppendOnly = !value; }
 
@@ -79,7 +81,11 @@ namespace ConsoleMonster.Live {
         /// <summary>Theme override, or null for Terminal.Theme.</summary>
         public ITheme? Theme { get; set; }
 
-        /// <summary>Borrowed output, or null to create and own the terminal output.</summary>
+        /// <summary>
+        /// Borrowed output, or null to create and own the terminal output. Text copied in an app's editor then
+        /// stays in the editor unless this <see cref="Target"/> or the interactive options name a target. With one, it goes to
+        /// this computer's clipboard, or over SSH to that target's terminal.
+        /// </summary>
         public ITerminalOutput? Output { get; set; }
 
         /// <summary>

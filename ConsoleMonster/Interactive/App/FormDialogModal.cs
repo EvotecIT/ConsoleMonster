@@ -43,10 +43,14 @@ namespace ConsoleMonster.Interactive {
         }
         public override void AddBindings(List<KeyBinding> bindings, ViewFrame frame) {
             if (_dialog.EnterAccepts && _focus.Current != null && _fields.Contains(_focus.Current)) { bindings.Add(new KeyBinding("answer", Answer, new KeyChord(ConsoleKey.Enter)) { Order = 1 }); }
-            bindings.Add(new KeyBinding("next field", _focus.MoveNext, new KeyChord(ConsoleKey.Tab)));
-            bindings.Add(new KeyBinding("previous field", _focus.MovePrevious, new KeyChord(ConsoleKey.Tab, KeyModifiers.Shift)) { InFooter = false });
-            bindings.Add(new KeyBinding("cancel", Cancel, new KeyChord(ConsoleKey.Escape)));
-            bindings.Add(new KeyBinding("accept", Accept, new KeyChord(ConsoleKey.Enter, KeyModifiers.Control)));
+            // As in the app itself, a field keeps the keys it uses: an editor its Tab, an open find bar its Escape.
+            InputControl? field = _focus.Current;
+            bool typesTab = field?.TakesTab == true;
+            if (!typesTab) { bindings.Add(new KeyBinding("next field", _focus.MoveNext, new KeyChord(ConsoleKey.Tab))); }
+            bindings.Add(new KeyBinding("previous field", _focus.MovePrevious, new KeyChord(ConsoleKey.Tab, KeyModifiers.Shift)) { InFooter = typesTab });
+            KeyChord cancel = new KeyChord(ConsoleKey.Escape), accept = new KeyChord(ConsoleKey.Enter, KeyModifiers.Control);
+            if (field?.Takes(cancel, frame.Context) != true) { bindings.Add(new KeyBinding("cancel", Cancel, cancel)); }
+            if (field?.TakesEditingKey(accept) != true) { bindings.Add(new KeyBinding("accept", Accept, accept)); }
         }
         public override bool HandleUnbound(InputEvent input) {
             if (_frame == null) { return false; }
@@ -86,6 +90,9 @@ namespace ConsoleMonster.Interactive {
         }
         private void Cancel() { Close(); _completed(new DialogResult<T>(false, default)); }
         internal override void CancelPointer() { _capture?.CancelPointer(); _capture = null; }
+        internal override void CopyTo(Func<string, bool> clipboard) {
+            foreach (TextEditor editor in _fields.OfType<TextEditor>()) { editor.AppClipboard = clipboard; }
+        }
         public void Dispose() {
             foreach (InputControl field in _fields) { field.ValueCommitted -= Commit; }
             _focus.Dispose(); _viewport.Reset();

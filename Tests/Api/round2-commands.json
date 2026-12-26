@@ -1,6 +1,6 @@
 {
   "BaselineCount": 144,
-  "ExpectedCount": 127,
+  "ExpectedCount": 128,
   "Commands": [
     "Add-ConsoleRecordingMarker",
     "Assert-ConsoleOutput",
@@ -74,6 +74,7 @@
     "New-ConsoleTable",
     "New-ConsoleTabs",
     "New-ConsoleText",
+    "New-ConsoleTextEditor",
     "New-ConsoleTextInput",
     "New-ConsoleToggle",
     "New-ConsoleTree",

@@ -6,6 +6,7 @@ using ConsoleMonster.Input;
 using ConsoleMonster.Interactive;
 using ConsoleMonster.Live;
 using ConsoleMonster.Output;
+using ConsoleMonster.Rendering;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Widgets;
 
@@ -33,7 +34,7 @@ namespace ConsoleMonster.TestHost
                         Mode = InteractionMode.Rich,
                         Profile = TerminalProfile.Fixed(80, 24),
                         Labels = new PromptLabels(),
-                        Input = new ScriptedInput(scenario == "menu" ? "Enter Enter Ctrl+Q" : "PageDown Right Enter Ctrl+C")
+                        Input = new ScriptedInput(scenario == "editor" || scenario == "borrowed" || scenario == "captured" ? "Ctrl+A Alt+C Escape" : scenario == "dialog" ? "F2 Ctrl+A Alt+C Escape Escape" : scenario == "menu" ? "Enter Enter Ctrl+Q" : "PageDown Right Enter Ctrl+C")
                         {
                             Paced = true
                         }
@@ -49,6 +50,34 @@ namespace ConsoleMonster.TestHost
                             };
                         });
                         menu.Run(new MenuOptions { Interactive = options, Layout = MenuLayout.Shell, ConfirmExit = false, StorageRoot = Path.GetDirectoryName(path) });
+                    }
+                    else if (scenario == "borrowed" || scenario == "captured" || scenario == "dialog")
+                    {
+                        // The host draws on an output or a capture of its own and names no target for the clipboard.
+                        options.Target = null;
+                        if (scenario == "borrowed") { options.Capture = null; }
+                        LiveSessionOptions live = new LiveSessionOptions { Output = scenario == "borrowed" ? new VtOutput(writer, options.Profile!, false) : null, CaptureConsole = false, TaskbarProgress = false, HandleCancelKey = false };
+                        using (MemoryStream ambient = new MemoryStream())
+                        using (StreamTerminalWriter other = new StreamTerminalWriter(ambient))
+                        {
+                            using (Terminal.Use(new BufferedTarget(other)))
+                            {
+                                ConsoleAppOptions app = new ConsoleAppOptions { Interactive = options, Live = live, Mouse = false };
+                                if (scenario == "dialog")
+                                {
+                                    AppDialogs dialogs = app.Dialogs = new AppDialogs();
+                                    app.KeyBindings.Add(new KeyBinding("ask", () => dialogs.Show(new FormDialog<bool>("Edit", new TextEditor("Text", Command), _ => true) { InitialFocus = "Text" }, _ => { }), new KeyChord(ConsoleKey.F2)));
+                                }
+                                ConsoleApp.Run(scenario == "dialog" ? new TextBlock("Behind") : new TextEditor("Text", Command), options: app);
+                            }
+                            // Anything the process's own terminal received joins the result.
+                            writer.Flush();
+                            ambient.WriteTo(bytes);
+                        }
+                    }
+                    else if (scenario == "editor")
+                    {
+                        ConsoleApp.Run(new TextEditor("Text", Command), options: new ConsoleAppOptions { Interactive = options });
                     }
                     else
                     {

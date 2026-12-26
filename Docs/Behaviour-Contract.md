@@ -89,8 +89,9 @@ multiline prompts and a right prompt, on PowerShell 7 and Windows PowerShell 5.1
 - Normal return, Esc, Ctrl+C, host cancellation and exceptions follow the same cleanup path.
   The outermost live session, full-screen app or menu leaves the alternate screen, makes the
   cursor visible, finishes the current line and returns at column zero on an empty line.
-  Inline prompts and dashboards erase their owned region; a prompt's answer or cancellation
-  summary ends with a line break. Cleanup also works before the first frame is drawn.
+  Inline prompts, apps and dashboards erase their owned region; a prompt's answer or cancellation
+  summary ends with a line break, and an app with `KeepView` leaves its last view without the key hints.
+  The enhanced keyboard mode a prompt or app turned on is turned off again. Cleanup also works before the first frame is drawn.
 - Reset colours and decorations after returning to the normal screen: leaving the alternate
   screen can restore its saved attributes. An explicit profile colour baseline still applies.
   Synchronized output ends, mouse reporting owned by the app is disabled, input is released,

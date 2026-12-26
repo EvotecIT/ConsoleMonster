@@ -250,6 +250,9 @@ Creates retained tabs with keyboard and pointer navigation.
 ### [New-ConsoleText](New-ConsoleText.md)
 Creates rich text: multicolour words for table cells, calculated properties, titles, labels, log lines or output on its own.
 
+### [New-ConsoleTextEditor](New-ConsoleTextEditor.md)
+Creates a text editor for Show-ConsoleApp.
+
 ### [New-ConsoleTextInput](New-ConsoleTextInput.md)
 Creates a named single-line text input for Show-ConsoleApp.
 

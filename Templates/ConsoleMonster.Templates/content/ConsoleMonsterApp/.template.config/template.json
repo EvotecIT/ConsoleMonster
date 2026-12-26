@@ -175,6 +175,15 @@
         },
         {
           "choice": "server-estate"
+        },
+        {
+          "choice": "change-note"
+        },
+        {
+          "choice": "config-editor"
+        },
+        {
+          "choice": "assessment-review"
         }
       ],
       "defaultValue": "none"
@@ -879,6 +888,54 @@
         "server-estate/Program.Fluent.cs": "Program.Fluent.cs"
       },
       "condition": "(demo == \"server-estate\")"
+    },
+    {
+      "source": "gallery/",
+      "target": "./",
+      "include": [
+        "change-note/Program.cs",
+        "change-note/Program.Fluent.cs"
+      ],
+      "copyOnly": [
+        "**/*.cs"
+      ],
+      "rename": {
+        "change-note/Program.cs": "Program.cs",
+        "change-note/Program.Fluent.cs": "Program.Fluent.cs"
+      },
+      "condition": "(demo == \"change-note\")"
+    },
+    {
+      "source": "gallery/",
+      "target": "./",
+      "include": [
+        "config-editor/Program.cs",
+        "config-editor/Program.Fluent.cs"
+      ],
+      "copyOnly": [
+        "**/*.cs"
+      ],
+      "rename": {
+        "config-editor/Program.cs": "Program.cs",
+        "config-editor/Program.Fluent.cs": "Program.Fluent.cs"
+      },
+      "condition": "(demo == \"config-editor\")"
+    },
+    {
+      "source": "gallery/",
+      "target": "./",
+      "include": [
+        "assessment-review/Program.cs",
+        "assessment-review/Program.Fluent.cs"
+      ],
+      "copyOnly": [
+        "**/*.cs"
+      ],
+      "rename": {
+        "assessment-review/Program.cs": "Program.cs",
+        "assessment-review/Program.Fluent.cs": "Program.Fluent.cs"
+      },
+      "condition": "(demo == \"assessment-review\")"
     }
   ]
 }

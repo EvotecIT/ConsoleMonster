@@ -17,6 +17,8 @@ namespace ConsoleMonster.Sessions {
             _recorder = recorder ?? throw new ArgumentNullException(nameof(recorder));
         }
 
+        internal ITerminalWriter Inner => _inner;
+
         public bool IsConsole => _inner.IsConsole;
 
         public void Write(string text) {

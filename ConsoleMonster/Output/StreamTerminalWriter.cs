@@ -41,7 +41,10 @@ namespace ConsoleMonster.Output {
         public static StreamTerminalWriter ForStandardOutput() => ForStandardOutput(Capabilities.CapabilityDetector.ProcessIsContinuousIntegration());
 
         internal static StreamTerminalWriter ForStandardOutput(bool continuousIntegration)
-            => new StreamTerminalWriter(Console.OpenStandardOutput(), StreamEncoding.ForStandardOutput(continuousIntegration), true);
+            => new StreamTerminalWriter(Console.OpenStandardOutput(), StreamEncoding.ForStandardOutput(continuousIntegration), true) { IsProcessTerminal = true };
+
+        /// <summary>Whether this writes to the terminal of this process, which its keys come from, rather than to a stream of the caller's.</summary>
+        internal bool IsProcessTerminal { get; set; }
 
         /// <inheritdoc />
         public bool IsConsole => false;

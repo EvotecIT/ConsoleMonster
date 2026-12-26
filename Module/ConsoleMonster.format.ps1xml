@@ -43,6 +43,7 @@
         <TypeName>ConsoleMonster.Interactive.LogViewport</TypeName>
         <TypeName>ConsoleMonster.Interactive.Outline</TypeName>
         <TypeName>ConsoleMonster.Interactive.Select</TypeName>
+        <TypeName>ConsoleMonster.Interactive.TextEditor</TypeName>
         <TypeName>ConsoleMonster.Interactive.TextInput</TypeName>
         <TypeName>ConsoleMonster.Interactive.Toggle</TypeName>
         <TypeName>ConsoleMonster.Interactive.TreeSelect</TypeName>

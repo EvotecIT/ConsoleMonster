@@ -239,9 +239,14 @@ namespace ConsoleMonster.Layout {
         /// <summary>Adds a configured Select definition.</summary><param name="options">The definition.</param><returns>This builder.</returns>
         public ContentBuilder Select(SelectInputOptions options) => Add(options.Build());
 
+        /// <summary>Configures and materializes TextEditor through its shared factory before adding it.</summary>
+        /// <param name="configure">The definition configuration.</param><returns>This builder.</returns>
+        public ContentBuilder TextEditor(Action<TextEditorOptions> configure) { var options = Ui.TextEditor(); configure(options); return Add(options.Build()); }
         /// <summary>Configures and materializes TextInput through its shared factory before adding it.</summary>
         /// <param name="configure">The definition configuration.</param><returns>This builder.</returns>
         public ContentBuilder TextInput(Action<TextInputOptions> configure) { var options = Ui.TextInput(); configure(options); return Add(options.Build()); }
+        /// <summary>Adds a configured TextEditor definition.</summary><param name="options">The definition.</param><returns>This builder.</returns>
+        public ContentBuilder TextEditor(TextEditorOptions options) => Add(options.Build());
         /// <summary>Adds a configured TextInput definition.</summary><param name="options">The definition.</param><returns>This builder.</returns>
         public ContentBuilder TextInput(TextInputOptions options) => Add(options.Build());
 
@@ -269,6 +274,8 @@ namespace ConsoleMonster.Layout {
         public ContentBuilder Progress(IWidget widget) => Add(widget);
         /// <summary>Adds an already materialized Select widget without rebuilding it.</summary><param name="widget">The configured widget.</param><returns>This builder.</returns>
         public ContentBuilder Select(IWidget widget) => Add(widget);
+        /// <summary>Adds an already materialized TextEditor widget without rebuilding it.</summary><param name="widget">The configured widget.</param><returns>This builder.</returns>
+        public ContentBuilder TextEditor(IWidget widget) => Add(widget);
         /// <summary>Adds an already materialized TextInput widget without rebuilding it.</summary><param name="widget">The configured widget.</param><returns>This builder.</returns>
         public ContentBuilder TextInput(IWidget widget) => Add(widget);
         /// <summary>Adds an already materialized Button widget without rebuilding it.</summary><param name="widget">The configured widget.</param><returns>This builder.</returns>

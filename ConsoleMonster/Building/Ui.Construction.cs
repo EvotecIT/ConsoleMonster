@@ -22,6 +22,8 @@ namespace ConsoleMonster {
         public static InputControl Build(this SelectInputOptions options) => AppInput.Select(options);
         /// <summary>Creates single-line or multiline text through the shared input factory.</summary><param name="options">The configured definition.</param><returns>The control.</returns>
         public static InputControl Build(this TextInputOptions options) => AppInput.Text(options);
+        /// <summary>Constructs the persistent text editor.</summary>
+        public static TextEditor Build(this TextEditorOptions options) => AppInput.Editor(options);
         /// <summary>Creates a button through the shared input factory.</summary><param name="options">The configured definition.</param><returns>The button.</returns>
         public static Button Build(this ButtonInputOptions options) => AppInput.Button(options);
         /// <summary>Creates a toggle through the shared input factory.</summary><param name="options">The configured definition.</param><returns>The toggle.</returns>

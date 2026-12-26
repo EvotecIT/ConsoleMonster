@@ -160,6 +160,9 @@ namespace ConsoleMonster.Input {
                     if (UnixInputNative.SetAttributes(_descriptor, discardInput ? 2 : 0, raw) != 0) { throw new InputClosedException(ClosedMessage()); }
                     if (!_active) { BracketPastes(true); }
                     _active = true;
+                    // Ctrl+C raises a signal only as its plain control byte, so a run that relies on the signal keeps the basic keys.
+                    if (_cancelKeyProcessing) { EnhancedKeyboard.Disable(); }
+                    else { EnhancedKeyboard.Enable(_descriptor); }
                 }
             } finally { Marshal.FreeHGlobal(raw); }
         }
@@ -170,6 +173,7 @@ namespace ConsoleMonster.Input {
             lock (_modeGate) {
                 if (!_active) { return; }
                 try {
+                    EnhancedKeyboard.Disable();
                     BracketPastes(false);
                     Restore();
                 } finally { _active = false; }

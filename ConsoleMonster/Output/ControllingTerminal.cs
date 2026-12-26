@@ -49,7 +49,7 @@ namespace ConsoleMonster.Output {
                 if (descriptor < 0) { return null; }
                 input = UnixKeyInput.TryOpen(descriptor);
                 if (input == null) { return null; }
-                writer = new StreamTerminalWriter(new FileStream(UnixPath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite), true);
+                writer = new StreamTerminalWriter(new FileStream(UnixPath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite), true) { IsProcessTerminal = true };
                 // Before anything is drawn, as on Windows: a key pressed as the question appears belongs to it, Ctrl+C included.
                 input.Activate();
                 var terminal = new ControllingTerminal(descriptor, writer, input);

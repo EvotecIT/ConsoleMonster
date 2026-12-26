@@ -8,6 +8,8 @@ namespace ConsoleMonster.Interactive {
     internal sealed class AppCaptureOutput : ITerminalOutput {
         private readonly ScreenCapture _capture;
         internal AppCaptureOutput(ScreenCapture capture, TerminalProfile profile) { _capture = capture; Profile = profile; }
+        /// <summary>Frames are as tall as the app's inline area instead of the window.</summary>
+        internal bool Inline { get; set; }
         public TerminalProfile Profile { get; }
         public bool SupportsLiveFrames => true;
         public void WriteBlock(CellBuffer buffer) => _capture.Surface.Present(buffer, null);

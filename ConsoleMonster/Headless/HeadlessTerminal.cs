@@ -84,6 +84,9 @@ namespace ConsoleMonster.Headless {
         /// <summary>The current height in cells.</summary>
         public int Height { get { lock (_gate) { return _screen.Height; } } }
 
+        // The row the cursor is on, as a console API would report it.
+        internal int CursorRow { get { lock (_gate) { return _screen.Cursor.Y; } } }
+
         /// <summary>How many distinct screens have been drawn so far.</summary>
         public long FrameCount => Interlocked.Read(ref _frames);
 

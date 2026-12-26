@@ -84,6 +84,9 @@ namespace ConsoleMonster.Interactive {
 
         private Rect _textBounds;
 
+        // For an editor that draws this text box inside its own control and passes its input on.
+        internal void Draw(Region region, RenderContext context) => RenderContent(region, context);
+        internal bool Point(Input.InputEvent input, RenderContext context) => HandlePointerCore(input, context);
 
         /// <inheritdoc />
         protected override bool HandlePointerCore(Input.InputEvent input, RenderContext context) {
@@ -195,13 +198,7 @@ namespace ConsoleMonster.Interactive {
                 }
                 return;
             }
-            int caretRow = 0;
-            for (int r = _editor.Rows.Count - 1; r >= 0; r--) {
-                if (_editor.Caret >= _editor.Rows[r][0]) {
-                    caretRow = r;
-                    break;
-                }
-            }
+            int caretRow = _editor.CaretRow;
             if (caretRow < ScrollRow) {
                 ScrollRow = caretRow;
             } else if (caretRow >= ScrollRow + region.Height) {

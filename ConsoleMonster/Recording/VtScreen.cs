@@ -495,7 +495,8 @@ namespace ConsoleMonster.Sessions {
                     SaveCursor();
                     return;
                 case 'u':
-                    RestoreCursor();
+                    // With a prefix it switches the keyboard protocol (CSI > 5 u, CSI < u).
+                    if (_params.Length == 0) { RestoreCursor(); }
                     return;
                 case 'h':
                 case 'l':
