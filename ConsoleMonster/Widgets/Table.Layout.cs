@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Presenters;
@@ -108,7 +109,9 @@ namespace ConsoleMonster.Widgets {
                 visibleMinimum[v] = minimum[visible[v]];
             }
             int available = Math.Max(visible.Count, maxWidth - Overhead(visible, gap));
-            int[] widths = Distribute(visibleDesired, visibleMinimum, available, visible);
+            int[] headerWidths = HeaderWidths(headers, visible, context);
+            int[] widths = Distribute(visibleDesired, visibleMinimum, available, visible, headerWidths);
+            BorrowForHeaders(widths, visibleMinimum, headerWidths, available, visible, rows, total, presenter);
             WidenForGroupHeadings(widths, visible, rows, maxWidth, gap);
             layout.Visible = visible.ToArray();
             layout.Gaps = new int[visible.Count];
@@ -267,13 +270,35 @@ namespace ConsoleMonster.Widgets {
             return sum;
         }
 
-        private int[] Distribute(int[] desired, int[] minimum, int available, List<int> visible) {
+        // What each visible column needs to show its header whole. The values set the widths of a Rule table, so its headers
+        // take spare width only: the shorter of Header and ShortHeader is whole enough, and a fixed Width or MaxWidth holds.
+        private int[] HeaderWidths(StyledLine[] headers, List<int> visible, RenderContext context) {
+            int[] wanted = new int[visible.Count];
+            if (!ShowHeader || Border != TableBorder.Rule) {
+                return wanted;
+            }
+            for (int v = 0; v < wanted.Length; v++) {
+                TableColumn column = _columns[visible[v]];
+                if (column.Width.HasValue) {
+                    continue;
+                }
+                int header = headers[visible[v]].Width;
+                if (column.ShortHeader != null) {
+                    header = Math.Min(header, context.Markup(column.ShortHeader).Lines[0].Width);
+                }
+                wanted[v] = Math.Min(header, column.MaxWidth ?? int.MaxValue);
+            }
+            return wanted;
+        }
+
+        private int[] Distribute(int[] desired, int[] minimum, int available, List<int> visible, int[] headers) {
             int count = desired.Length;
             int[] widths = (int[])desired.Clone();
             int sum = TrackAllocator.Sum(widths);
             if (sum <= available) {
+                int spare = TrackAllocator.WidenToWanted(widths, headers, available - sum);
                 if (Expand && count > 0) {
-                    Widen(widths, available - sum, visible);
+                    Widen(widths, spare, visible);
                 }
                 return widths;
             }
@@ -315,6 +340,130 @@ namespace ConsoleMonster.Widgets {
                 need--;
             }
             return widths;
+        }
+
+        private const int ProseWidth = 60;
+
+        // Headers still cut after the values took the whole width borrow from the widest wrapped text column. It keeps a
+        // comfortable line length and gives nothing that would hide text: every value must still show whole. With StableWidths
+        // the answer for a width and its columns holds while every value still shows whole, so a changed value moves a column
+        // only when it would be cut.
+        private void BorrowForHeaders(int[] widths, int[] minimum, int[] headers, int available, List<int> visible, List<TableLayoutRow> rows, TableLayoutRow? total, PresenterContext presenter) {
+            int prose = -1;
+            bool cut = false;
+            for (int v = 0; v < widths.Length; v++) {
+                TableColumn column = _columns[visible[v]];
+                cut |= headers[v] > widths[v];
+                if (!column.Width.HasValue && column.Overflow == ColumnOverflow.Wrap && _freeText[visible[v]] && (prose < 0 || widths[v] > widths[prose])) {
+                    prose = v;
+                }
+            }
+            if (!cut) {
+                return;
+            }
+            var terms = new (TableColumn Column, string Header, int? Width, int? MinWidth, int? MaxWidth, ColumnOverflow Overflow, int Lines, string? ShortHeader)[widths.Length];
+            for (int v = 0; v < terms.Length; v++) {
+                TableColumn column = _columns[visible[v]];
+                terms[v] = (column, column.Header, column.Width, column.MinWidth, column.MaxWidth, column.Overflow, LineLimit(column), column.ShortHeader);
+            }
+            string key = available.ToString(CultureInfo.InvariantCulture) + ":" + string.Join(",", visible);
+            if (StableWidths && _borrowed.TryGetValue(key, out BorrowedWidths? first) && terms.SequenceEqual(first.Terms)) {
+                int lender = first.Lender;
+                int[] trial = (int[])widths.Clone();
+                int[] again = new int[headers.Length];
+                for (int v = 0; v < again.Length; v++) {
+                    again[v] = first.Given[v] ? headers[v] : 0;
+                }
+                int room = widths[lender] - Math.Max(ProseWidth, Math.Max(minimum[lender], headers[lender]));
+                int given = room > 0 ? room - TrackAllocator.WidenToWanted(trial, again, room) : 0;
+                if (given == 0) {
+                    return;
+                }
+                trial[lender] -= given;
+                if (ShowsWhole(visible[lender], trial[lender], rows, total, presenter)) {
+                    Array.Copy(trial, widths, widths.Length);
+                    return;
+                }
+            }
+            if (prose < 0) {
+                return;
+            }
+            int[] before = (int[])widths.Clone();
+            Borrow(widths, minimum, headers, prose, visible, rows, total, presenter);
+            if (StableWidths) {
+                bool[] took = new bool[widths.Length];
+                for (int v = 0; v < took.Length; v++) {
+                    took[v] = widths[v] > before[v];
+                }
+                _borrowed[key] = new BorrowedWidths(terms, prose, took);
+            }
+        }
+
+        // A remembered answer and the columns and settings it was made for: replaced columns or changed settings need another.
+        private sealed class BorrowedWidths {
+            internal BorrowedWidths((TableColumn Column, string Header, int? Width, int? MinWidth, int? MaxWidth, ColumnOverflow Overflow, int Lines, string? ShortHeader)[] terms, int lender, bool[] given) {
+                Terms = terms;
+                Lender = lender;
+                Given = given;
+            }
+
+            internal (TableColumn Column, string Header, int? Width, int? MinWidth, int? MaxWidth, ColumnOverflow Overflow, int Lines, string? ShortHeader)[] Terms { get; }
+            internal int Lender { get; }
+            internal bool[] Given { get; }
+        }
+
+        private int LineLimit(TableColumn column) => column.MaxLines > 0 ? column.MaxLines : WrapLines;
+
+        private void Borrow(int[] widths, int[] minimum, int[] headers, int prose, List<int> visible, List<TableLayoutRow> rows, TableLayoutRow? total, PresenterContext presenter) {
+            int spare = widths[prose] - Math.Max(ProseWidth, Math.Max(minimum[prose], headers[prose]));
+            while (spare > 0) {
+                int[] trial = (int[])widths.Clone();
+                int given = spare - TrackAllocator.WidenToWanted(trial, headers, spare);
+                if (given == 0) {
+                    return;
+                }
+                trial[prose] -= given;
+                if (ShowsWhole(visible[prose], trial[prose], rows, total, presenter)) {
+                    Array.Copy(trial, widths, widths.Length);
+                    return;
+                }
+                // One header fewer.
+                spare = given - 1;
+            }
+        }
+
+        // Whether every value of a wrapped column fits its line limit at a width. A streaming render keeps no cells, so
+        // its rows are presented again here.
+        private bool ShowsWhole(int c, int width, List<TableLayoutRow> rows, TableLayoutRow? total, PresenterContext presenter) {
+            int limit = LineLimit(_columns[c]);
+            PresenterContext[]? contexts = null;
+            foreach (TableLayoutRow row in Enumerate(rows, total)) {
+                CellContent[]? cells = row.Cells;
+                if (cells == null) {
+                    if (row.Kind != TableRowKind.Data) {
+                        continue;
+                    }
+                    contexts ??= ColumnContexts(presenter);
+                    cells = PresentDataRow(row.Source, contexts);
+                }
+                CellContent content = cells[c];
+                if (content.Widget != null) {
+                    return false;
+                }
+                if (limit <= 0) {
+                    continue;
+                }
+                int visual = CellRendering.VisualCells(content, width, content.TextWidth);
+                int text = Math.Max(1, width - visual - (visual > 0 ? 1 : 0));
+                int lines = 0;
+                foreach (StyledLine line in content.Lines) {
+                    lines += line.Width <= text ? 1 : TextWrapper.Wrap(line, text).Count;
+                    if (lines > limit) {
+                        return false;
+                    }
+                }
+            }
+            return true;
         }
 
         // Key columns shrink only with the most important columns (down to their comfortable minimum); others by priority.
@@ -423,7 +572,7 @@ namespace ConsoleMonster.Widgets {
                 TableColumn column = _columns[c];
                 row.Lines[v] = content.Widget != null
                     ? content.LinesAtWidth(textWidth, context)
-                    : Fit(content.Lines, textWidth, column.Overflow, column.MaxLines > 0 ? column.MaxLines : WrapLines, context);
+                    : Fit(content.Lines, textWidth, column.Overflow, LineLimit(column), context);
                 row.VisualCells[v] = visual;
                 height = Math.Max(height, row.Lines[v].Count);
             }
