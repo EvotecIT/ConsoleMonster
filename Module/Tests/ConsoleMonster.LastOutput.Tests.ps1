@@ -222,6 +222,7 @@ Copy-ConsoleLastOutput
             @{ Case = 'an error between the rows of a table PowerShell drew'; Command = "Enable-ConsoleFormatting -Exclude FormatCommands`n1..3 | ForEach-Object { if (`$_ -eq 2) { Write-Error 'row is missing' }; [pscustomobject]@{ Row = `"row`$_`" } } | Format-Table"; Expected = '(?s)^(?=.*row is missing)(?!.*Row\s+-+.*Row\s+-+).*row1.*row2.*row3' }
             @{ Case = 'a view that was shown before, as it was drawn last'; Command = "[pscustomobject]@{ Name = 'web01' } | Show-ConsoleTable -OutVariable saved`n`$null = Set-ConsoleSetting Border Double`n`$saved"; Expected = '^╔(.|\n)*web01(.|\n)*╝' }
             @{ Case = 'no output after a gap when the limit is raised'; Command = "Enable-ConsoleFormatting -LastOutputLimit 2`n'a1', 'a2', 'a3'; Enable-ConsoleFormatting -LastOutputLimit 10; 'a4'"; Expected = '^a1\r?\na2$' }
+            @{ Case = 'characters of its own marks'; Command = "[string][char]0xFDD0 + '0' + [char]0xFDD1"; Expected = '^\uFDD00\uFDD1$' }
             @{ Case = 'nothing that was captured'; Command = "'shown'`n`$null = [pscustomobject]@{ Name = 'hidden' } | Out-String"; Expected = '^shown$' }
         ) {
             "@{ SchemaVersion = 2; Views = @(@{ TypeName = 'CopyViews.Server'; ViewId = 'CopyViews.Server'; View = 'Table'; Batch = 'Collect'; Property = @(@{ Name = 'Name'; Label = 'Server' }) }) }" | Set-Content -LiteralPath (Join-Path $TestDrive 'copy.consoleviews.psd1')

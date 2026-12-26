@@ -18,8 +18,6 @@ namespace ConsoleMonster.PowerShell {
         internal const int MaxLines = 20000;
         private const string FormatRecords = "Microsoft.PowerShell.Commands.Internal.Format.";
         private static readonly Regex Escapes = new Regex("\u001b(?:\\[[0-?]*[ -/]*[@-~]|\\][^\u0007\u001b]*(?:\u0007|\u001b\\\\))", RegexOptions.CultureInvariant);
-        // Noncharacters, which no text on a screen contains, around the number of a view.
-        private static readonly Regex Places = new Regex("\uFDD0([0-9]+)\uFDD1", RegexOptions.CultureInvariant);
         // A View is drawn by ConsoleMonster; everything else is PowerShell's to draw.
         private readonly List<object> _parts = new List<object>();
         private int _lines;
@@ -98,11 +96,14 @@ namespace ConsoleMonster.PowerShell {
             // PowerShell formats everything in one go, as it did on the screen: a view between the rows of a table must not
             // end the table. A short mark holds the view's place, so the view's own text is not wrapped again.
             List<View> views = new List<View>();
+            // Noncharacters around the view's number, chosen anew each time, so no text that was shown can be taken for a mark.
+            string mark = string.Empty;
+            foreach (byte value in Guid.NewGuid().ToByteArray()) { if (mark.Length < 4) { mark += (char)(0xFDD0 + value % 32); } }
             object[] parts = new object[_parts.Count];
             for (int i = 0; i < parts.Length; i++) {
                 parts[i] = _parts[i];
                 if (_parts[i] is View view) {
-                    parts[i] = new ConsoleRendering(TextBlock.Plain(string.Empty)) { Fixed = "\uFDD0" + views.Count.ToString(CultureInfo.InvariantCulture) + "\uFDD1" };
+                    parts[i] = new ConsoleRendering(TextBlock.Plain(string.Empty)) { Fixed = mark + views.Count.ToString(CultureInfo.InvariantCulture) + mark };
                     views.Add(view);
                 }
             }
@@ -112,7 +113,7 @@ namespace ConsoleMonster.PowerShell {
                 .Invoke(parts, width > 1 ? width : Terminal.GetCurrentProfile().Width)) {
                 native.Append(text);
             }
-            string all = Places.Replace(native.ToString(), place => {
+            string all = Regex.Replace(native.ToString(), mark + "([0-9]+)" + mark, place => {
                 View view = views[int.Parse(place.Groups[1].Value, CultureInfo.InvariantCulture)];
                 string text = view.Text ?? view.Rendering!.ToText(host);
                 // The line of the mark already ends.
