@@ -37,29 +37,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Cloudflare keeps pages longer than the ten minutes GitHub Pages asks for, so a deployment clears its copies.
-  # Without both secrets the site still deploys and the old copies expire on their own.
-  cache-purge:
-    runs-on: ubuntu-latest
-    permissions: {}
-    outputs:
-      pipeline_config: ${{ steps.resolve.outputs.pipeline_config }}
-    steps:
-      - name: Check for the Cloudflare secrets
-        id: resolve
-        shell: bash
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_CACHE_PURGE_TOKEN }}
-          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID_CONSOLEMONSTER }}
-        run: |
-          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ZONE_ID" ]; then
-            echo "pipeline_config=Website/pipeline.cloudflare.json" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::Cloudflare's copies are not cleared: add CLOUDFLARE_CACHE_PURGE_TOKEN and CLOUDFLARE_ZONE_ID_CONSOLEMONSTER."
-          fi
-
   deploy:
-    needs: cache-purge
     uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-deploy.yml@777c5ad749c789be497a5b8b04f14defc76f4950
     with:
       website_root: Website
@@ -68,7 +46,24 @@ jobs:
       powerforge_lock_path: ./Website/.powerforge/engine-lock.json
       powerforge_repository: EvotecIT/PSPublishModule
       powerforge_ref: a78e0fbb9bbd4278b6785664e04a73389db2825f
-      post_deploy_pipeline_config: ${{ needs.cache-purge.outputs.pipeline_config }}
+
+  # Cloudflare keeps pages longer than the ten minutes GitHub Pages asks for, so a deployment clears its copies.
+  # Runs once the CLOUDFLARE_ZONE_ID variable is set; only this job gets the token.
+  clear-cloudflare-cache:
+    needs: deploy
+    if: ${{ vars.CLOUDFLARE_ZONE_ID != '' }}
+    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-run.yml@777c5ad749c789be497a5b8b04f14defc76f4950
+    with:
+      website_root: Website
+      pipeline_config: Website/pipeline.cloudflare.json
+      powerforge_lock_path: ./Website/.powerforge/engine-lock.json
+      powerforge_repository: EvotecIT/PSPublishModule
+      powerforge_ref: a78e0fbb9bbd4278b6785664e04a73389db2825f
+      pipeline_mode: ci
+      credential_mode: standard
+      social-cards: 'false'
+      use_playwright_cache: false
+      report_artifact_name: powerforge-website-cache-reports
     secrets:
-      cloudflare_api_token: ${{ secrets.CLOUDFLARE_CACHE_PURGE_TOKEN }}
-      cloudflare_zone_id: ${{ secrets.CLOUDFLARE_ZONE_ID_CONSOLEMONSTER }}
+      cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      cloudflare_zone_id: ${{ vars.CLOUDFLARE_ZONE_ID }}
