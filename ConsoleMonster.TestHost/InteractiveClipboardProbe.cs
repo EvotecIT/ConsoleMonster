@@ -34,7 +34,7 @@ namespace ConsoleMonster.TestHost
                         Mode = InteractionMode.Rich,
                         Profile = TerminalProfile.Fixed(80, 24),
                         Labels = new PromptLabels(),
-                        Input = new ScriptedInput(scenario == "editor" || scenario == "borrowed" ? "Ctrl+A Alt+C Escape" : scenario == "menu" ? "Enter Enter Ctrl+Q" : "PageDown Right Enter Ctrl+C")
+                        Input = new ScriptedInput(scenario == "editor" || scenario == "borrowed" || scenario == "captured" ? "Ctrl+A Alt+C Escape" : scenario == "menu" ? "Enter Enter Ctrl+Q" : "PageDown Right Enter Ctrl+C")
                         {
                             Paced = true
                         }
@@ -51,12 +51,12 @@ namespace ConsoleMonster.TestHost
                         });
                         menu.Run(new MenuOptions { Interactive = options, Layout = MenuLayout.Shell, ConfirmExit = false, StorageRoot = Path.GetDirectoryName(path) });
                     }
-                    else if (scenario == "borrowed")
+                    else if (scenario == "borrowed" || scenario == "captured")
                     {
-                        // The host draws on an output of its own and names no target for the clipboard.
+                        // The host draws on an output or a capture of its own and names no target for the clipboard.
                         options.Target = null;
-                        options.Capture = null;
-                        LiveSessionOptions live = new LiveSessionOptions { Output = new VtOutput(writer, options.Profile!, false), CaptureConsole = false, TaskbarProgress = false, HandleCancelKey = false };
+                        if (scenario == "borrowed") { options.Capture = null; }
+                        LiveSessionOptions live = new LiveSessionOptions { Output = scenario == "borrowed" ? new VtOutput(writer, options.Profile!, false) : null, CaptureConsole = false, TaskbarProgress = false, HandleCancelKey = false };
                         using (MemoryStream ambient = new MemoryStream())
                         using (StreamTerminalWriter other = new StreamTerminalWriter(ambient))
                         {

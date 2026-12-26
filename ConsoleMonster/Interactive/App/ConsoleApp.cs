@@ -67,9 +67,9 @@ namespace ConsoleMonster.Interactive {
                 live.ReducedMotion = settings.ReducedMotion ?? live.ReducedMotion;
                 live.Theme ??= context.Theme;
                 live.Target ??= interactive.ResolveTarget();
-                // An output of the host's own can show the app somewhere else than the process's terminal, so copied text
-                // leaves the editor only for a target the host named.
-                app.CopyTo(live.Output == null || settings.Live?.Target != null || interactive.Target != null ? live.Target : null);
+                // A capture or an output of the host's own shows the app somewhere else than the process's terminal, so
+                // copied text leaves the editor only when the host named a target.
+                app.CopyTo((live.Output == null && interactive.Capture == null) || settings.Live?.Target != null || interactive.Target != null ? live.Target : null);
                 live.PrintFinalState = false;
                 live.Mode = settings.Inline ? LiveMode.Inline : LiveMode.FullScreen;
                 live.InlineHeightFraction = settings.HeightPercent / 100;

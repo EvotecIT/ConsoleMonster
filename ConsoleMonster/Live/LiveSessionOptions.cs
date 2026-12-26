@@ -82,8 +82,9 @@ namespace ConsoleMonster.Live {
         public ITheme? Theme { get; set; }
 
         /// <summary>
-        /// Borrowed output, or null to create and own the terminal output. Text copied in an app's editor then goes to
-        /// <see cref="Target"/> when it is set, and otherwise stays in the editor.
+        /// Borrowed output, or null to create and own the terminal output. Text copied in an app's editor then
+        /// stays in the editor unless this <see cref="Target"/> or the interactive options name a target. With one, it goes to
+        /// this computer's clipboard, or over SSH to that target's terminal.
         /// </summary>
         public ITerminalOutput? Output { get; set; }
 

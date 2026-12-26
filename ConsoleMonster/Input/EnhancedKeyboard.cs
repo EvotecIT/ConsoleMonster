@@ -99,7 +99,7 @@ namespace ConsoleMonster.Input {
             return false;
         }
 
-        private static bool WritesToTerminal(ITerminalWriter writer) => writer is Sessions.RecordingTeeWriter tee ? WritesToTerminal(tee.Inner) : writer is StreamTerminalWriter;
+        private static bool WritesToTerminal(ITerminalWriter writer) => writer is Sessions.RecordingTeeWriter tee ? WritesToTerminal(tee.Inner) : writer is StreamTerminalWriter { IsProcessTerminal: true };
 
         /// <summary>
         /// Whether the terminal takes the sequences. Only terminals known to speak the protocol, or to skip it while it is
