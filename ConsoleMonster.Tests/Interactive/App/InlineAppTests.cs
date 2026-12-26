@@ -166,6 +166,22 @@ namespace ConsoleMonster.Tests.Interactive.App {
         }
 
         [Fact]
+        public async Task ALiveSessionChosenInlineLeavesTheOptionsForTheNextAppAsTheyWere() {
+            using HeadlessTerminal terminal = Shell();
+            ConsoleAppOptions options = Options(terminal);
+            options.Inline = false;
+            options.Live!.Mode = LiveMode.Inline;
+            options.Live.InlineHeightFraction = 0.5;
+            Task<AppState> run = ConsoleApp.RunAsync(new TextBlock("FIRST"), null, options);
+            terminal.WaitForText("FIRST", Wait);
+            Assert.Contains("PS> earlier", Rows(terminal));
+            terminal.Send("Escape");
+            await run;
+            Assert.False(options.Inline);
+            Assert.Equal(100, options.HeightPercent);
+        }
+
+        [Fact]
         public async Task OptionsUsedAgainDoNotBringBackTheViewOfTheAppBefore() {
             using HeadlessTerminal terminal = Shell();
             LiveSessionOptions live = Options(terminal).Live!;

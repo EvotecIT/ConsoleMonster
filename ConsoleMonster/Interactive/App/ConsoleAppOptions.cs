@@ -52,6 +52,8 @@ namespace ConsoleMonster.Interactive {
         }
         /// <summary>Optional mailbox for this run. The host drains it on the input thread and closes it on exit; create a new dispatcher for another run.</summary>
         public AppDispatcher? Dispatcher { get; set; }
+        internal ConsoleAppOptions Copy() => (ConsoleAppOptions)MemberwiseClone();
+
         /// <summary>Shared prompt input, capture, capability, theme and language settings.</summary>
         public InteractiveOptions? Interactive { get; set; }
 

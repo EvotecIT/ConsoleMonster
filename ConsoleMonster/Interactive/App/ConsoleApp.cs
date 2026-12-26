@@ -25,8 +25,10 @@ namespace ConsoleMonster.Interactive {
             ConsoleAppOptions settings = options ?? new ConsoleAppOptions();
             if (settings.ReflowBelow < 1) { throw new ArgumentOutOfRangeException(nameof(options), AppMessages.Get("ReflowWidth")); }
             if (settings.Live?.Mode == LiveMode.Inline) {
+                // A copy: the caller may choose another mode for the next app it starts with these options.
+                settings = settings.Copy();
                 settings.Inline = true;
-                if (settings.Live.InlineHeightFraction < 1) { settings.HeightPercent = settings.Live.InlineHeightFraction * 100; }
+                if (settings.Live!.InlineHeightFraction < 1) { settings.HeightPercent = settings.Live.InlineHeightFraction * 100; }
             }
             // Capability detection may enable Windows VT on Terminal's very first use. The session's
             // own guard starts later, so retain the entry mode across initialization and all exit paths.
