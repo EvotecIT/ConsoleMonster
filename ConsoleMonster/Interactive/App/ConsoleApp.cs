@@ -131,7 +131,8 @@ namespace ConsoleMonster.Interactive {
                         }
                     } finally {
                         session.Dispose();
-                        if (session.Failure == null && interactive.Capture != null) {
+                        // A view that stays was already drawn as the last frame.
+                        if (session.Failure == null && interactive.Capture != null && !settings.KeepView) {
                             int[] finalWindow = Volatile.Read(ref captureWindow);
                             interactive.Capture.Surface.Present(app.PrepareFrame(finalWindow[2], finalWindow[3]), null);
                         }

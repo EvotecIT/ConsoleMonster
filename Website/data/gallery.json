@@ -1206,6 +1206,172 @@
       }
     },
     {
+      "slug": "change-note",
+      "title": "Change note below the prompt",
+      "pitch": "Write a note under the command you just ran: the app takes only the rows it needs, and the note stays in the scrollback.",
+      "category": "Terminal apps",
+      "tags": [
+        "editor",
+        "inline",
+        "table"
+      ],
+      "terminal": {
+        "width": 88,
+        "height": 20
+      },
+      "runtime": {
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
+      },
+      "addons": [],
+      "makeItYours": [
+        "Fill the table from git diff --numstat.",
+        "Set your own limit for the title.",
+        "Read the note from the returned state and pass it to the next command."
+      ],
+      "mode": "live",
+      "steps": 4,
+      "tier": "starter",
+      "useCase": "Use it when a script needs a few lines of text and the earlier output should stay in view.",
+      "featured": false,
+      "capture": "scripted native program",
+      "id": "change-note",
+      "source": {
+        "powershell": {
+          "file": "change-note.ps1",
+          "text": "# Write a change note below the command line, with the changed files still in view.\n\nImport-Module -Name ConsoleMonster\n# All data is synthetic and inline; no repository is read or changed.\n\n# Data: fictional inputs kept in memory.\n$files = @(\n    [pscustomobject] @{ File = 'src/Orders.cs'; Added = 42; Removed = 7 }\n    [pscustomobject] @{ File = 'src/Prices.cs'; Added = 5; Removed = 5 }\n    [pscustomobject] @{ File = 'docs/orders.md'; Added = 18; Removed = 0 }\n)\n\n# Layout: construct the widgets shown on screen.\n$content = {\n    New-ConsoleTable -InputObject $files -Property File, Added, Removed\n    $editorParameters = @{\n        Key = 'Note'\n        Label = 'Change note'\n        Syntax = 'markdown'\n        Height = 6\n    }\n    New-ConsoleTextEditor @editorParameters\n    # Rebuild this line after every edit.\n    New-ConsoleBinding -Content {\n        param($State)\n        $title = ([string] $State.Note).Split(\"`n\")[0]\n        if ($title.Length -eq 0) {\n            '[muted]Start with a short title.[/]'\n        } elseif ($title.Length -gt 50) {\n            \"[warn]The title has $($title.Length) characters. Keep it under 50.[/]\"\n        } else {\n            \"[pass]The title has $($title.Length) characters.[/]\"\n        }\n    }\n}\n\n# Behaviour: the app takes only the rows it needs and leaves the note in the scrollback; Escape finishes.\nShow-ConsoleApp -Inline -KeepView -Content $content\n",
+          "repo": "Website/examples/gallery/change-note/change-note.ps1"
+        },
+        "csharp": {
+          "file": "Program.cs",
+          "text": "// Write a change note below the command line, with the changed files still in view.\n// All data is synthetic and inline; no repository is read or changed.\nusing ConsoleMonster.Interactive;\nusing ConsoleMonster.Layout;\nusing ConsoleMonster.Widgets;\n\n// Data: fictional inputs kept in memory.\nvar files = new ChangedFile[]\n{\n    new(\"src/Orders.cs\", 42, 7),\n    new(\"src/Prices.cs\", 5, 5),\n    new(\"docs/orders.md\", 18, 0)\n};\n\n// Layout: construct the widgets shown on screen.\nIWidget Advice(string note)\n{\n    int length = note.Split('\\n')[0].Length;\n    if (length == 0)\n        return TextBlock.FromMarkup(\"[muted]Start with a short title.[/]\");\n    return length > 50\n        ? TextBlock.FromMarkup($\"[warn]The title has {length} characters. Keep it under 50.[/]\")\n        : TextBlock.FromMarkup($\"[pass]The title has {length} characters.[/]\");\n}\n\nvar table = Table.For(files)\n    .Column(file => file.File)\n    .Column(file => file.Added)\n    .Column(file => file.Removed);\n\nRows layout = new Rows(\n    table,\n    new TextEditor(\"Note\")\n    {\n        Label = \"Change note\",\n        Syntax = \"markdown\",\n        Height = 6\n    },\n    new AppBinding(state => Advice(state.Get<string>(\"Note\", string.Empty))));\n\n// Behaviour: the app takes only the rows it needs and leaves the note in the scrollback; Escape finishes.\nConsoleApp.Run(layout, options: new ConsoleAppOptions { Inline = true, KeepView = true });\n\nrecord ChangedFile(string File, int Added, int Removed);\n",
+          "repo": "Website/examples/gallery/change-note/Program.cs"
+        },
+        "csharpFluent": {
+          "file": "Program.Fluent.cs",
+          "text": "// Write a change note below the command line, with the changed files still in view.\n// All data is synthetic and inline; no repository is read or changed.\nusing ConsoleMonster.Interactive;\nusing ConsoleMonster.Layout;\nusing ConsoleMonster.Widgets;\nusing ConsoleMonster;\n\n// Data: fictional inputs kept in memory.\nvar files = new ChangedFile[]\n{\n    new(\"src/Orders.cs\", 42, 7),\n    new(\"src/Prices.cs\", 5, 5),\n    new(\"docs/orders.md\", 18, 0)\n};\n\n// Layout: construct the widgets shown on screen.\nIWidget Advice(string note)\n{\n    int length = note.Split('\\n')[0].Length;\n    if (length == 0)\n        return Ui.Markup(\"[muted]Start with a short title.[/]\");\n    return length > 50\n        ? Ui.Markup($\"[warn]The title has {length} characters. Keep it under 50.[/]\")\n        : Ui.Markup($\"[pass]The title has {length} characters.[/]\");\n}\n\nvar table = Ui.Table(files)\n    .Column(file => file.File)\n    .Column(file => file.Added)\n    .Column(file => file.Removed);\nRows layout = Ui.Rows().Content(rowsContent =>\n{\n    rowsContent.Add(table);\n    rowsContent.TextEditor(textEditor => textEditor.Key(\"Note\")\n        .Label(\"Change note\")\n        .Syntax(\"markdown\")\n        .Height(6));\n    rowsContent.Binding(binding => binding.ContentBy(state => Advice(state.Get<string>(\"Note\",\n        string.Empty))));\n});\n\n// Behaviour: the app takes only the rows it needs and leaves the note in the scrollback; Escape finishes.\nConsoleApp.Run(layout, options2 =>\n{\n    options2.Inline().KeepView();\n});\n\nrecord ChangedFile(string File, int Added, int Removed);\n",
+          "repo": "Website/examples/gallery/change-note/Program.Fluent.cs"
+        }
+      },
+      "powershell": "# Write a change note below the command line, with the changed files still in view.\n\nImport-Module -Name ConsoleMonster\n# All data is synthetic and inline; no repository is read or changed.\n\n# Data: fictional inputs kept in memory.\n$files = @(\n    [pscustomobject] @{ File = 'src/Orders.cs'; Added = 42; Removed = 7 }\n    [pscustomobject] @{ File = 'src/Prices.cs'; Added = 5; Removed = 5 }\n    [pscustomobject] @{ File = 'docs/orders.md'; Added = 18; Removed = 0 }\n)\n\n# Layout: construct the widgets shown on screen.\n$content = {\n    New-ConsoleTable -InputObject $files -Property File, Added, Removed\n    $editorParameters = @{\n        Key = 'Note'\n        Label = 'Change note'\n        Syntax = 'markdown'\n        Height = 6\n    }\n    New-ConsoleTextEditor @editorParameters\n    # Rebuild this line after every edit.\n    New-ConsoleBinding -Content {\n        param($State)\n        $title = ([string] $State.Note).Split(\"`n\")[0]\n        if ($title.Length -eq 0) {\n            '[muted]Start with a short title.[/]'\n        } elseif ($title.Length -gt 50) {\n            \"[warn]The title has $($title.Length) characters. Keep it under 50.[/]\"\n        } else {\n            \"[pass]The title has $($title.Length) characters.[/]\"\n        }\n    }\n}\n\n# Behaviour: the app takes only the rows it needs and leaves the note in the scrollback; Escape finishes.\nShow-ConsoleApp -Inline -KeepView -Content $content\n",
+      "csharp": "// Write a change note below the command line, with the changed files still in view.\n// All data is synthetic and inline; no repository is read or changed.\nusing ConsoleMonster.Interactive;\nusing ConsoleMonster.Layout;\nusing ConsoleMonster.Widgets;\n\n// Data: fictional inputs kept in memory.\nvar files = new ChangedFile[]\n{\n    new(\"src/Orders.cs\", 42, 7),\n    new(\"src/Prices.cs\", 5, 5),\n    new(\"docs/orders.md\", 18, 0)\n};\n\n// Layout: construct the widgets shown on screen.\nIWidget Advice(string note)\n{\n    int length = note.Split('\\n')[0].Length;\n    if (length == 0)\n        return TextBlock.FromMarkup(\"[muted]Start with a short title.[/]\");\n    return length > 50\n        ? TextBlock.FromMarkup($\"[warn]The title has {length} characters. Keep it under 50.[/]\")\n        : TextBlock.FromMarkup($\"[pass]The title has {length} characters.[/]\");\n}\n\nvar table = Table.For(files)\n    .Column(file => file.File)\n    .Column(file => file.Added)\n    .Column(file => file.Removed);\n\nRows layout = new Rows(\n    table,\n    new TextEditor(\"Note\")\n    {\n        Label = \"Change note\",\n        Syntax = \"markdown\",\n        Height = 6\n    },\n    new AppBinding(state => Advice(state.Get<string>(\"Note\", string.Empty))));\n\n// Behaviour: the app takes only the rows it needs and leaves the note in the scrollback; Escape finishes.\nConsoleApp.Run(layout, options: new ConsoleAppOptions { Inline = true, KeepView = true });\n\nrecord ChangedFile(string File, int Added, int Removed);\n",
+      "csharpFluent": "// Write a change note below the command line, with the changed files still in view.\n// All data is synthetic and inline; no repository is read or changed.\nusing ConsoleMonster.Interactive;\nusing ConsoleMonster.Layout;\nusing ConsoleMonster.Widgets;\nusing ConsoleMonster;\n\n// Data: fictional inputs kept in memory.\nvar files = new ChangedFile[]\n{\n    new(\"src/Orders.cs\", 42, 7),\n    new(\"src/Prices.cs\", 5, 5),\n    new(\"docs/orders.md\", 18, 0)\n};\n\n// Layout: construct the widgets shown on screen.\nIWidget Advice(string note)\n{\n    int length = note.Split('\\n')[0].Length;\n    if (length == 0)\n        return Ui.Markup(\"[muted]Start with a short title.[/]\");\n    return length > 50\n        ? Ui.Markup($\"[warn]The title has {length} characters. Keep it under 50.[/]\")\n        : Ui.Markup($\"[pass]The title has {length} characters.[/]\");\n}\n\nvar table = Ui.Table(files)\n    .Column(file => file.File)\n    .Column(file => file.Added)\n    .Column(file => file.Removed);\nRows layout = Ui.Rows().Content(rowsContent =>\n{\n    rowsContent.Add(table);\n    rowsContent.TextEditor(textEditor => textEditor.Key(\"Note\")\n        .Label(\"Change note\")\n        .Syntax(\"markdown\")\n        .Height(6));\n    rowsContent.Binding(binding => binding.ContentBy(state => Advice(state.Get<string>(\"Note\",\n        string.Empty))));\n});\n\n// Behaviour: the app takes only the rows it needs and leaves the note in the scrollback; Escape finishes.\nConsoleApp.Run(layout, options2 =>\n{\n    options2.Inline().KeepView();\n});\n\nrecord ChangedFile(string File, int Added, int Removed);\n",
+      "apiMap": [
+        {
+          "powershell": "New-ConsoleText -Markup $text",
+          "csharp": "new TextBlock(text)",
+          "fluent": "Ui.Markup(text); c.Markup(text)",
+          "memberId": "M:ConsoleMonster.Ui.Markup",
+          "note": "Same text renderer; the helper selects markup parsing explicitly while Text keeps brackets literal."
+        },
+        {
+          "powershell": "New-ConsoleTable -InputObject $rows -Property …",
+          "csharp": "Table.For(rows)",
+          "fluent": "Ui.Table(rows)",
+          "memberId": "M:ConsoleMonster.Ui.Table",
+          "note": "Inside Content: c.Table(t => …)."
+        },
+        {
+          "powershell": "New-ConsoleTextEditor",
+          "csharp": "new TextEditor(…)",
+          "fluent": "Ui.TextEditor()",
+          "memberId": "M:ConsoleMonster.Layout.ContentBuilder.TextEditor",
+          "note": "Inside Content: c.TextEditor(textEditor => …)."
+        },
+        {
+          "powershell": "New-ConsoleTextEditor -Syntax …",
+          "csharp": "Syntax = …",
+          "fluent": ".Syntax(…)",
+          "memberId": "ConsoleMonster.Interactive.TextEditorOptions.Syntax",
+          "note": null
+        },
+        {
+          "powershell": "New-ConsoleTextEditor -Height …",
+          "csharp": "Height = …",
+          "fluent": ".Height(…)",
+          "memberId": "ConsoleMonster.Interactive.TextEditorOptions.Height",
+          "note": null
+        },
+        {
+          "powershell": "Show-ConsoleApp -Inline",
+          "csharp": "Inline = true",
+          "fluent": ".Inline()",
+          "memberId": "ConsoleMonster.Interactive.ConsoleAppOptions.Inline",
+          "note": null
+        }
+      ],
+      "powershellRepo": "Website/examples/gallery/change-note/change-note.ps1",
+      "csharpRepo": "Website/examples/gallery/change-note/Program.cs",
+      "csharpFluentRepo": "Website/examples/gallery/change-note/Program.Fluent.cs",
+      "powershellFile": "change-note.ps1",
+      "csharpFile": "Program.cs",
+      "csharpFluentFile": "Program.Fluent.cs",
+      "powershellDownload": "/examples/gallery/change-note/change-note.ps1",
+      "csharpDownload": "/examples/gallery/change-note/Program.cs",
+      "csharpFluentDownload": "/examples/gallery/change-note/Program.Fluent.cs",
+      "projectDownload": "/examples/gallery/change-note/GalleryDemo.csproj",
+      "lines": {
+        "powershell": 38,
+        "csharp": 44,
+        "csharpFluent": 48
+      },
+      "thumbnail": "/site/gallery/change-note.svg",
+      "frame": {
+        "w": 88,
+        "h": 16,
+        "dark": "<span class=f4b5060><i class=g256d>╭</i><i class=\"g2500 c16\">────────────────</i><i class=g252c>┬</i><i class=\"g2500 c7\">───────</i><i class=g252c>┬</i><i class=\"g2500 c9\">─────────</i><i class=g256e>╮</i></span>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"B c4\">File</span><span class=c11>           </span><i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"B c5\">Added</span><span class=c1> </span><i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"B c7\">Removed</span><span class=c1> </span><i class=\"g2502 f4b5060\">│</i>\n<span class=f4b5060><i class=g251c>├</i><i class=\"g2500 c16\">────────────────</i><i class=g253c>┼</i><i class=\"g2500 c7\">───────</i><i class=g253c>┼</i><i class=\"g2500 c9\">─────────</i><i class=g2524>┤</i></span>\n<i class=\"g2502 f4b5060\">│</i><span class=c16> src/Orders.cs  </span><i class=\"g2502 f4b5060\">│</i><span class=c7>    42 </span><i class=\"g2502 f4b5060\">│</i><span class=c9>       7 </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c16> src/Prices.cs  </span><i class=\"g2502 f4b5060\">│</i><span class=c7>     5 </span><i class=\"g2502 f4b5060\">│</i><span class=c9>       5 </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c16> docs/orders.md </span><i class=\"g2502 f4b5060\">│</i><span class=c7>    18 </span><i class=\"g2502 f4b5060\">│</i><span class=c9>       0 </span><i class=\"g2502 f4b5060\">│</i>\n<span class=f4b5060><i class=g2570>╰</i><i class=\"g2500 c16\">────────────────</i><i class=g2534>┴</i><i class=\"g2500 c7\">───────</i><i class=g2534>┴</i><i class=\"g2500 c9\">─────────</i><i class=g256f>╯</i></span>\n<span class=\"f4b5060 c2\"><i class=g256d>╭</i><i class=g2500>─</i></span><span class=c1> </span><span class=\"B c11\">Change note</span><span class=c1> </span><span class=f4b5060><i class=\"g2500 c71\">───────────────────────────────────────────────────────────────────────</i><i class=g256e>╮</i></span>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><i class=\"g2502 f4b5060\">│</i><span class=c83> Round prices once per order                                                       </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><i class=\"g2502 f4b5060\">│</i><span class=c83>                                                                                   </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"f8b8f9a c1\">-</span><span class=c1> </span><span class=\"B c10\">**Orders**</span><span class=c5> use </span><span class=\"f4ade80 c13\">`Round-Price`</span><span class=c52>                                                    </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"f8b8f9a c1\">-</span><span class=c81> Totals match the invoice                                                        </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><i class=\"g2502 f4b5060\">│</i><span class=c83>                                                                                   </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><i class=\"g2502 f4b5060\">│</i><span class=c83>                                                                                   </span><i class=\"g2502 f4b5060\">│</i>\n<span class=f4b5060><i class=g2570>╰</i><i class=\"g2500 c85\">─────────────────────────────────────────────────────────────────────────────────────</i><i class=g256f>╯</i></span>\n<span class=f4ade80>The title has 27 characters.</span>"
+      },
+      "parity": [
+        {
+          "step": 0,
+          "identical": true,
+          "styles": 3,
+          "encoding": "UTF-8 SVG"
+        },
+        {
+          "step": 1,
+          "identical": true,
+          "styles": 3,
+          "encoding": "UTF-8 SVG"
+        },
+        {
+          "step": 2,
+          "identical": true,
+          "styles": 3,
+          "encoding": "UTF-8 SVG"
+        },
+        {
+          "step": 3,
+          "identical": true,
+          "styles": 3,
+          "encoding": "UTF-8 SVG"
+        }
+      ],
+      "replay": {
+        "url": "/replays/gallery-change-note.json",
+        "w": 88,
+        "h": 17,
+        "poster": {
+          "w": 88,
+          "h": 16,
+          "dark": "<span class=f4b5060><i class=g256d>╭</i><i class=\"g2500 c16\">────────────────</i><i class=g252c>┬</i><i class=\"g2500 c7\">───────</i><i class=g252c>┬</i><i class=\"g2500 c9\">─────────</i><i class=g256e>╮</i></span>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"B c4\">File</span><span class=c11>           </span><i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"B c5\">Added</span><span class=c1> </span><i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"B c7\">Removed</span><span class=c1> </span><i class=\"g2502 f4b5060\">│</i>\n<span class=f4b5060><i class=g251c>├</i><i class=\"g2500 c16\">────────────────</i><i class=g253c>┼</i><i class=\"g2500 c7\">───────</i><i class=g253c>┼</i><i class=\"g2500 c9\">─────────</i><i class=g2524>┤</i></span>\n<i class=\"g2502 f4b5060\">│</i><span class=c16> src/Orders.cs  </span><i class=\"g2502 f4b5060\">│</i><span class=c7>    42 </span><i class=\"g2502 f4b5060\">│</i><span class=c9>       7 </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c16> src/Prices.cs  </span><i class=\"g2502 f4b5060\">│</i><span class=c7>     5 </span><i class=\"g2502 f4b5060\">│</i><span class=c9>       5 </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c16> docs/orders.md </span><i class=\"g2502 f4b5060\">│</i><span class=c7>    18 </span><i class=\"g2502 f4b5060\">│</i><span class=c9>       0 </span><i class=\"g2502 f4b5060\">│</i>\n<span class=f4b5060><i class=g2570>╰</i><i class=\"g2500 c16\">────────────────</i><i class=g2534>┴</i><i class=\"g2500 c7\">───────</i><i class=g2534>┴</i><i class=\"g2500 c9\">─────────</i><i class=g256f>╯</i></span>\n<span class=\"f4b5060 c2\"><i class=g256d>╭</i><i class=g2500>─</i></span><span class=c1> </span><span class=\"B c11\">Change note</span><span class=c1> </span><span class=f4b5060><i class=\"g2500 c71\">───────────────────────────────────────────────────────────────────────</i><i class=g256e>╮</i></span>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><i class=\"g2502 f4b5060\">│</i><span class=c83> Round prices once per order                                                       </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><i class=\"g2502 f4b5060\">│</i><span class=c83>                                                                                   </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"f8b8f9a c1\">-</span><span class=c1> </span><span class=\"B c10\">**Orders**</span><span class=c5> use </span><span class=\"f4ade80 c13\">`Round-Price`</span><span class=c52>                                                    </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><i class=\"g2502 f4b5060\">│</i><span class=c1> </span><span class=\"f8b8f9a c1\">-</span><span class=c81> Totals match the invoice                                                        </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><i class=\"g2502 f4b5060\">│</i><span class=c83>                                                                                   </span><i class=\"g2502 f4b5060\">│</i>\n<i class=\"g2502 f4b5060\">│</i><span class=c1> </span><i class=\"g2502 f4b5060\">│</i><span class=c83>                                                                                   </span><i class=\"g2502 f4b5060\">│</i>\n<span class=f4b5060><i class=g2570>╰</i><i class=\"g2500 c85\">─────────────────────────────────────────────────────────────────────────────────────</i><i class=g256f>╯</i></span>\n<span class=f4ade80>The title has 27 characters.</span>"
+        },
+        "start": 2700,
+        "hero": 0
+      },
+      "run": {
+        "powershell": "Show-ConsoleDemo change-note",
+        "export": "$source = (Get-ConsoleDemo change-note).Source\n[IO.File]::WriteAllText(\"$PWD/change-note.ps1\", $source, [Text.UTF8Encoding]::new($true))",
+        "csharp": "dotnet new consolemonster --demo change-note",
+        "csharpFluent": "dotnet new consolemonster --demo change-note --DemoStyle Fluent"
+      },
+      "url": "/replays/gallery-change-note.json",
+      "duration": 4500,
+      "frames": 4,
+      "start": 0,
+      "fps": 10
+    },
+    {
       "slug": "chart-table",
       "title": "Chart and table",
       "pitch": "Pick a sample in the table and the chart's crosshair follows; move along the chart and the row follows.",
@@ -1360,6 +1526,165 @@
         "csharpFluent": "dotnet new consolemonster --demo chart-table --DemoStyle Fluent"
       },
       "url": "/replays/gallery-chart-table.json",
+      "duration": 3600,
+      "frames": 3,
+      "start": 0,
+      "fps": 10
+    },
+    {
+      "slug": "config-editor",
+      "title": "Configuration editor",
+      "pitch": "Edit JSON with colours, line numbers, undo, find and replace, while a check under the editor follows every key.",
+      "category": "Terminal apps",
+      "tags": [
+        "editor",
+        "json",
+        "validation"
+      ],
+      "terminal": {
+        "width": 88,
+        "height": 24
+      },
+      "runtime": {
+        "powershell": "7.6+",
+        "dotnet": "10.0+"
+      },
+      "addons": [],
+      "makeItYours": [
+        "Load and save your own file with a key such as Ctrl+S.",
+        "Check the settings your service needs.",
+        "Set Syntax to yaml, powershell, csharp or another language."
+      ],
+      "mode": "live",
+      "steps": 3,
+      "tier": "starter",
+      "useCase": "Use it when people edit a small configuration on a server and mistakes should show before they save.",
+      "featured": false,
+      "capture": "scripted native program",
+      "id": "config-editor",
+      "source": {
+        "powershell": {
+          "file": "config-editor.ps1",
+          "text": "# Edit a JSON configuration with colours, find and replace, and a check that runs as you type.\n\nImport-Module -Name ConsoleMonster\n# All data is synthetic and inline; no file is read or written.\n\n# Data: fictional inputs kept in memory.\n$json = @(\n    '{'\n    '  \"name\": \"orders\",'\n    '  \"port\": 8080,'\n    '  \"workers\": 4,'\n    '  \"logging\": \"info\"'\n    '}'\n) -join \"`n\"\n\n# Layout: construct the widgets shown on screen.\n$content = {\n    New-ConsoleRows -Gap 1 -Content {\n        $editorParameters = @{\n            Key = 'Text'\n            Label = 'service.json'\n            Value = $json\n            Syntax = 'json'\n            LineNumbers = $true\n            IndentSize = 2\n            Height = 9\n        }\n        New-ConsoleTextEditor @editorParameters\n        # Check the text again after every edit.\n        New-ConsoleBinding -Content {\n            param($State)\n            try {\n                $settings = ConvertFrom-Json -InputObject $State.Text -ErrorAction Stop\n                if ($settings.port -gt 65535) {\n                    '[fail]The port must be 65535 or lower.[/]'\n                } else {\n                    \"[pass]Ready:[/] $($settings.name) listens on port $($settings.port).\"\n                }\n            } catch {\n                '[warn]This is not valid JSON yet.[/]'\n            }\n        }\n    }\n}\n\n# Behaviour: Ctrl+F finds, F6 replaces, Ctrl+Z undoes; Escape exits the app.\nShow-ConsoleApp -Content $content\n",
+          "repo": "Website/examples/gallery/config-editor/config-editor.ps1"
+        },
+        "csharp": {
+          "file": "Program.cs",
+          "text": "// Edit a JSON configuration with colours, find and replace, and a check that runs as you type.\n// All data is synthetic and inline; no file is read or written.\nusing System.Text.Json;\nusing ConsoleMonster.Interactive;\nusing ConsoleMonster.Layout;\nusing ConsoleMonster.Widgets;\n\n// Data: fictional inputs kept in memory.\nstring json = string.Join(\"\\n\",\n    \"{\",\n    \"  \\\"name\\\": \\\"orders\\\",\",\n    \"  \\\"port\\\": 8080,\",\n    \"  \\\"workers\\\": 4,\",\n    \"  \\\"logging\\\": \\\"info\\\"\",\n    \"}\");\n\n// Layout: construct the widgets shown on screen.\nIWidget Check(string text)\n{\n    try\n    {\n        using JsonDocument settings = JsonDocument.Parse(text);\n        string? name = settings.RootElement.GetProperty(\"name\").GetString();\n        int port = settings.RootElement.GetProperty(\"port\").GetInt32();\n        return port > 65535\n            ? TextBlock.FromMarkup(\"[fail]The port must be 65535 or lower.[/]\")\n            : TextBlock.FromMarkup($\"[pass]Ready:[/] {name} listens on port {port}.\");\n    }\n    catch (Exception error) when (error is JsonException or KeyNotFoundException\n        or InvalidOperationException or FormatException)\n    {\n        return TextBlock.FromMarkup(\"[warn]This is not valid JSON yet.[/]\");\n    }\n}\n\nRows layout = new Rows(\n    new TextEditor(\"Text\", json)\n    {\n        Label = \"service.json\",\n        Syntax = \"json\",\n        LineNumbers = true,\n        IndentSize = 2,\n        Height = 9\n    },\n    new AppBinding(state => Check(state.Get<string>(\"Text\", string.Empty))))\n{\n    Gap = 1\n};\n\n// Behaviour: Ctrl+F finds, F6 replaces, Ctrl+Z undoes; Escape exits the app.\nConsoleApp.Run(layout);\n",
+          "repo": "Website/examples/gallery/config-editor/Program.cs"
+        },
+        "csharpFluent": {
+          "file": "Program.Fluent.cs",
+          "text": "// Edit a JSON configuration with colours, find and replace, and a check that runs as you type.\n// All data is synthetic and inline; no file is read or written.\nusing System.Text.Json;\nusing ConsoleMonster.Interactive;\nusing ConsoleMonster.Layout;\nusing ConsoleMonster.Widgets;\nusing ConsoleMonster;\n\n// Data: fictional inputs kept in memory.\nstring json = string.Join(\"\\n\",\n    \"{\",\n    \"  \\\"name\\\": \\\"orders\\\",\",\n    \"  \\\"port\\\": 8080,\",\n    \"  \\\"workers\\\": 4,\",\n    \"  \\\"logging\\\": \\\"info\\\"\",\n    \"}\");\n\n// Layout: construct the widgets shown on screen.\nIWidget Check(string text)\n{\n    try\n    {\n        using JsonDocument settings = JsonDocument.Parse(text);\n        string? name = settings.RootElement.GetProperty(\"name\").GetString();\n        int port = settings.RootElement.GetProperty(\"port\").GetInt32();\n        return port > 65535\n            ? Ui.Markup(\"[fail]The port must be 65535 or lower.[/]\")\n            : Ui.Markup($\"[pass]Ready:[/] {name} listens on port {port}.\");\n    }\n    catch (Exception error)\n        when (error is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)\n    {\n        return Ui.Markup(\"[warn]This is not valid JSON yet.[/]\");\n    }\n}\n\nRows layout = Ui.Rows().Gap(1).Content(rowsContent =>\n{\n    rowsContent.TextEditor(textEditor => textEditor.Key(\"Text\")\n        .Value(json)\n        .Label(\"service.json\")\n        .Syntax(\"json\")\n        .LineNumbers()\n        .IndentSize(2)\n        .Height(9));\n    rowsContent.Binding(binding => binding.ContentBy(state => Check(state.Get<string>(\"Text\",\n        string.Empty))));\n});\n\n// Behaviour: Ctrl+F finds, F6 replaces, Ctrl+Z undoes; Escape exits the app.\nConsoleApp.Run(layout);\n",
+          "repo": "Website/examples/gallery/config-editor/Program.Fluent.cs"
+        }
+      },
+      "powershell": "# Edit a JSON configuration with colours, find and replace, and a check that runs as you type.\n\nImport-Module -Name ConsoleMonster\n# All data is synthetic and inline; no file is read or written.\n\n# Data: fictional inputs kept in memory.\n$json = @(\n    '{'\n    '  \"name\": \"orders\",'\n    '  \"port\": 8080,'\n    '  \"workers\": 4,'\n    '  \"logging\": \"info\"'\n    '}'\n) -join \"`n\"\n\n# Layout: construct the widgets shown on screen.\n$content = {\n    New-ConsoleRows -Gap 1 -Content {\n        $editorParameters = @{\n            Key = 'Text'\n            Label = 'service.json'\n            Value = $json\n            Syntax = 'json'\n            LineNumbers = $true\n            IndentSize = 2\n            Height = 9\n        }\n        New-ConsoleTextEditor @editorParameters\n        # Check the text again after every edit.\n        New-ConsoleBinding -Content {\n            param($State)\n            try {\n                $settings = ConvertFrom-Json -InputObject $State.Text -ErrorAction Stop\n                if ($settings.port -gt 65535) {\n                    '[fail]The port must be 65535 or lower.[/]'\n                } else {\n                    \"[pass]Ready:[/] $($settings.name) listens on port $($settings.port).\"\n                }\n            } catch {\n                '[warn]This is not valid JSON yet.[/]'\n            }\n        }\n    }\n}\n\n# Behaviour: Ctrl+F finds, F6 replaces, Ctrl+Z undoes; Escape exits the app.\nShow-ConsoleApp -Content $content\n",
+      "csharp": "// Edit a JSON configuration with colours, find and replace, and a check that runs as you type.\n// All data is synthetic and inline; no file is read or written.\nusing System.Text.Json;\nusing ConsoleMonster.Interactive;\nusing ConsoleMonster.Layout;\nusing ConsoleMonster.Widgets;\n\n// Data: fictional inputs kept in memory.\nstring json = string.Join(\"\\n\",\n    \"{\",\n    \"  \\\"name\\\": \\\"orders\\\",\",\n    \"  \\\"port\\\": 8080,\",\n    \"  \\\"workers\\\": 4,\",\n    \"  \\\"logging\\\": \\\"info\\\"\",\n    \"}\");\n\n// Layout: construct the widgets shown on screen.\nIWidget Check(string text)\n{\n    try\n    {\n        using JsonDocument settings = JsonDocument.Parse(text);\n        string? name = settings.RootElement.GetProperty(\"name\").GetString();\n        int port = settings.RootElement.GetProperty(\"port\").GetInt32();\n        return port > 65535\n            ? TextBlock.FromMarkup(\"[fail]The port must be 65535 or lower.[/]\")\n            : TextBlock.FromMarkup($\"[pass]Ready:[/] {name} listens on port {port}.\");\n    }\n    catch (Exception error) when (error is JsonException or KeyNotFoundException\n        or InvalidOperationException or FormatException)\n    {\n        return TextBlock.FromMarkup(\"[warn]This is not valid JSON yet.[/]\");\n    }\n}\n\nRows layout = new Rows(\n    new TextEditor(\"Text\", json)\n    {\n        Label = \"service.json\",\n        Syntax = \"json\",\n        LineNumbers = true,\n        IndentSize = 2,\n        Height = 9\n    },\n    new AppBinding(state => Check(state.Get<string>(\"Text\", string.Empty))))\n{\n    Gap = 1\n};\n\n// Behaviour: Ctrl+F finds, F6 replaces, Ctrl+Z undoes; Escape exits the app.\nConsoleApp.Run(layout);\n",
+      "csharpFluent": "// Edit a JSON configuration with colours, find and replace, and a check that runs as you type.\n// All data is synthetic and inline; no file is read or written.\nusing System.Text.Json;\nusing ConsoleMonster.Interactive;\nusing ConsoleMonster.Layout;\nusing ConsoleMonster.Widgets;\nusing ConsoleMonster;\n\n// Data: fictional inputs kept in memory.\nstring json = string.Join(\"\\n\",\n    \"{\",\n    \"  \\\"name\\\": \\\"orders\\\",\",\n    \"  \\\"port\\\": 8080,\",\n    \"  \\\"workers\\\": 4,\",\n    \"  \\\"logging\\\": \\\"info\\\"\",\n    \"}\");\n\n// Layout: construct the widgets shown on screen.\nIWidget Check(string text)\n{\n    try\n    {\n        using JsonDocument settings = JsonDocument.Parse(text);\n        string? name = settings.RootElement.GetProperty(\"name\").GetString();\n        int port = settings.RootElement.GetProperty(\"port\").GetInt32();\n        return port > 65535\n            ? Ui.Markup(\"[fail]The port must be 65535 or lower.[/]\")\n            : Ui.Markup($\"[pass]Ready:[/] {name} listens on port {port}.\");\n    }\n    catch (Exception error)\n        when (error is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)\n    {\n        return Ui.Markup(\"[warn]This is not valid JSON yet.[/]\");\n    }\n}\n\nRows layout = Ui.Rows().Gap(1).Content(rowsContent =>\n{\n    rowsContent.TextEditor(textEditor => textEditor.Key(\"Text\")\n        .Value(json)\n        .Label(\"service.json\")\n        .Syntax(\"json\")\n        .LineNumbers()\n        .IndentSize(2)\n        .Height(9));\n    rowsContent.Binding(binding => binding.ContentBy(state => Check(state.Get<string>(\"Text\",\n        string.Empty))));\n});\n\n// Behaviour: Ctrl+F finds, F6 replaces, Ctrl+Z undoes; Escape exits the app.\nConsoleApp.Run(layout);\n",
+      "apiMap": [
+        {
+          "powershell": "New-ConsoleText -Markup $text",
+          "csharp": "new TextBlock(text)",
+          "fluent": "Ui.Markup(text); c.Markup(text)",
+          "memberId": "M:ConsoleMonster.Ui.Markup",
+          "note": "Same text renderer; the helper selects markup parsing explicitly while Text keeps brackets literal."
+        },
+        {
+          "powershell": "New-ConsoleRows",
+          "csharp": "new Rows(…)",
+          "fluent": "Ui.Rows()",
+          "memberId": "M:ConsoleMonster.Ui.Rows",
+          "note": "Inside Content: c.Rows(r => …)."
+        },
+        {
+          "powershell": "New-ConsoleRows -Gap …",
+          "csharp": "Gap = …",
+          "fluent": ".Gap(…)",
+          "memberId": "ConsoleMonster.Layout.Rows.Gap",
+          "note": null
+        },
+        {
+          "powershell": "New-ConsoleRows -Content { … }",
+          "csharp": "new Rows(widgets)",
+          "fluent": ".Content(c => { … })",
+          "memberId": "M:ConsoleMonster.Layout.RowsFluent.Content"
+        },
+        {
+          "powershell": "New-ConsoleTextEditor",
+          "csharp": "new TextEditor(…)",
+          "fluent": "Ui.TextEditor()",
+          "memberId": "M:ConsoleMonster.Layout.ContentBuilder.TextEditor",
+          "note": "Inside Content: c.TextEditor(textEditor => …)."
+        },
+        {
+          "powershell": "New-ConsoleTextEditor -LineNumbers",
+          "csharp": "LineNumbers = true",
+          "fluent": ".LineNumbers()",
+          "memberId": "ConsoleMonster.Interactive.TextEditorOptions.LineNumbers",
+          "note": null
+        }
+      ],
+      "powershellRepo": "Website/examples/gallery/config-editor/config-editor.ps1",
+      "csharpRepo": "Website/examples/gallery/config-editor/Program.cs",
+      "csharpFluentRepo": "Website/examples/gallery/config-editor/Program.Fluent.cs",
+      "powershellFile": "config-editor.ps1",
+      "csharpFile": "Program.cs",
+      "csharpFluentFile": "Program.Fluent.cs",
+      "powershellDownload": "/examples/gallery/config-editor/config-editor.ps1",
+      "csharpDownload": "/examples/gallery/config-editor/Program.cs",
+      "csharpFluentDownload": "/examples/gallery/config-editor/Program.Fluent.cs",
+      "projectDownload": "/examples/gallery/config-editor/GalleryDemo.csproj",
+      "lines": {
+        "powershell": 47,
+        "csharp": 51,
+        "csharpFluent": 51
+      },
+      "thumbnail": "/site/gallery/config-editor.svg",
+      "frame": {
+        "w": 88,
+        "h": 24,
+        "dark": "<span class=\"f60a5fa c2\"><i class=g256d>╭</i><i class=g2500>─</i></span><span class=c1> </span><span class=\"B c14\"><i class=n>›</i> service.json</span><span class=c1> </span><span class=f60a5fa><i class=\"g2500 c69\">─────────────────────────────────────────────────────────────────────</i><i class=g256e>╮</i></span>\n<i class=\"g2502 f60a5fa\">│</i><span class=c1> </span><span class=\"f8b8f9a c3\">  1</span><span class=c1> </span><i class=\"g2502 f60a5fa\">│</i><span class=c1> </span><span class=\"f8b8f9a c1\">{</span><span class=c78>                                                                              </span><i class=\"g2502 f60a5fa\">│</i>\n<i class=\"g2502 f60a5fa\">│</i><span class=c1> </span><span class=\"f8b8f9a c3\">  2</span><span class=c1> </span><i class=\"g2502 f60a5fa\">│</i><span class=c3>   </span><span class=\"f60a5fa c6\">&quot;name&quot;</span><span class=\"f8b8f9a c1\">:</span><span class=c1> </span><span class=\"f4ade80 c8\">&quot;orders&quot;</span><span class=\"f8b8f9a c1\">,</span><span class=c60>                                                            </span><i class=\"g2502 f60a5fa\">│</i>\n<i class=\"g2502 f60a5fa\">│</i><span class=c1> </span><span class=\"f60a5fa c3\">  3</span><span class=c1> </span><i class=\"g2502 f60a5fa\">│</i><span class=c3>   </span><span class=\"f60a5fa c6\">&quot;port&quot;</span><span class=\"f8b8f9a c1\">:</span><span class=c1> </span><span class=\"ffbbf24 c4\">8080</span><span class=\"rv c1\"> </span><span class=c64>                                                                </span><i class=\"g2502 f60a5fa\">│</i>\n<i class=\"g2502 f60a5fa\">│</i><span class=c1> </span><span class=\"f8b8f9a c3\">  4</span><span class=c1> </span><i class=\"g2502 f60a5fa\">│</i><span class=c3>   </span><span class=\"f60a5fa c9\">&quot;workers&quot;</span><span class=\"f8b8f9a c1\">:</span><span class=c1> </span><span class=\"ffbbf24 c1\">4</span><span class=\"f8b8f9a c1\">,</span><span class=c64>                                                                </span><i class=\"g2502 f60a5fa\">│</i>\n<i class=\"g2502 f60a5fa\">│</i><span class=c1> </span><span class=\"f8b8f9a c3\">  5</span><span class=c1> </span><i class=\"g2502 f60a5fa\">│</i><span class=c3>   </span><span class=\"f60a5fa c9\">&quot;logging&quot;</span><span class=\"f8b8f9a c1\">:</span><span class=c1> </span><span class=\"f4ade80 c6\">&quot;info&quot;</span><span class=c60>                                                            </span><i class=\"g2502 f60a5fa\">│</i>\n<i class=\"g2502 f60a5fa\">│</i><span class=c1> </span><span class=\"f8b8f9a c3\">  6</span><span class=c1> </span><i class=\"g2502 f60a5fa\">│</i><span class=c1> </span><span class=\"f8b8f9a c1\">}</span><span class=c78>                                                                              </span><i class=\"g2502 f60a5fa\">│</i>\n<i class=\"g2502 f60a5fa\">│</i><span class=c5>     </span><i class=\"g2502 f60a5fa\">│</i><span class=c80>                                                                                </span><i class=\"g2502 f60a5fa\">│</i>\n<i class=\"g2502 f60a5fa\">│</i><span class=c5>     </span><i class=\"g2502 f60a5fa\">│</i><span class=c80>                                                                                </span><i class=\"g2502 f60a5fa\">│</i>\n<i class=\"g2502 f60a5fa\">│</i><span class=c5>     </span><i class=\"g2502 f60a5fa\">│</i><span class=c80>                                                                                </span><i class=\"g2502 f60a5fa\">│</i>\n<span class=f60a5fa><i class=g2570>╰</i><i class=\"g2500 c86\">──────────────────────────────────────────────────────────────────────────────────────</i><i class=g256f>╯</i></span>\n\n<span class=ffbbf24>This is not valid JSON yet.</span>\n\n\n\n\n\n\n\n\n\n\n<span class=c1> </span><span class=\"f60a5fa c9\">shift+tab</span><span class=\"f8b8f9a c7\"> back  </span><span class=\"f60a5fa c3\">esc</span><span class=\"f8b8f9a c7\"> quit  </span><span class=\"f60a5fa c6\">ctrl+f</span><span class=\"f8b8f9a c9\"> search  </span><span class=\"f60a5fa c9\">ctrl+h/f6</span><span class=\"f8b8f9a c8\"> replace</span><span class=c14>              </span><span class=f8b8f9a>* Ln 3, Col 15</span>"
+      },
+      "parity": [
+        {
+          "step": 0,
+          "identical": true,
+          "styles": 3,
+          "encoding": "UTF-8 SVG"
+        },
+        {
+          "step": 1,
+          "identical": true,
+          "styles": 3,
+          "encoding": "UTF-8 SVG"
+        },
+        {
+          "step": 2,
+          "identical": true,
+          "styles": 3,
+          "encoding": "UTF-8 SVG"
+        }
+      ],
+      "replay": {
+        "url": "/replays/gallery-config-editor.json",
+        "w": 88,
+        "h": 24,
+        "poster": {
+          "w": 88,
+          "h": 24,
+          "dark": "<span class=\"f60a5fa c2\"><i class=g256d>╭</i><i class=g2500>─</i></span><span class=c1> </span><span class=\"B c14\"><i class=n>›</i> service.json</span><span class=c1> </span><span class=f60a5fa><i class=\"g2500 c69\">─────────────────────────────────────────────────────────────────────</i><i class=g256e>╮</i></span>\n<i class=\"g2502 f60a5fa\">│</i><span class=c1> </span><span class=\"f8b8f9a c3\">  1</span><span class=c1> </span><i class=\"g2502 f60a5fa\">│</i><span class=c1> </span><span class=\"f8b8f9a c1\">{</span><span class=c78>                                                                              </span><i class=\"g2502 f60a5fa\">│</i>\n<i class=\"g2502 f60a5fa\">│</i><span class=c1> </span><span class=\"f8b8f9a c3\">  2</span><span class=c1> </span><i class=\"g2502 f60a5fa\">│</i><span class=c3>   </span><span class=\"f60a5fa c6\">&quot;name&quot;</span><span class=\"f8b8f9a c1\">:</span><span class=c1> </span><span class=\"f4ade80 c8\">&quot;orders&quot;</span><span class=\"f8b8f9a c1\">,</span><span class=c60>                                                            </span><i class=\"g2502 f60a5fa\">│</i>\n<i class=\"g2502 f60a5fa\">│</i><span class=c1> </span><span class=\"f60a5fa c3\">  3</span><span class=c1> </span><i class=\"g2502 f60a5fa\">│</i><span class=c3>   </span><span class=\"f60a5fa c6\">&quot;port&quot;</span><span class=\"f8b8f9a c1\">:</span><span class=c1> </span><span class=\"ffbbf24 c4\">8080</span><span class=\"rv c1\"> </span><span class=c64>                                                                </span><i class=\"g2502 f60a5fa\">│</i>\n<i class=\"g2502 f60a5fa\">│</i><span class=c1> </span><span class=\"f8b8f9a c3\">  4</span><span class=c1> </span><i class=\"g2502 f60a5fa\">│</i><span class=c3>   </span><span class=\"f60a5fa c9\">&quot;workers&quot;</span><span class=\"f8b8f9a c1\">:</span><span class=c1> </span><span class=\"ffbbf24 c1\">4</span><span class=\"f8b8f9a c1\">,</span><span class=c64>                                                                </span><i class=\"g2502 f60a5fa\">│</i>\n<i class=\"g2502 f60a5fa\">│</i><span class=c1> </span><span class=\"f8b8f9a c3\">  5</span><span class=c1> </span><i class=\"g2502 f60a5fa\">│</i><span class=c3>   </span><span class=\"f60a5fa c9\">&quot;logging&quot;</span><span class=\"f8b8f9a c1\">:</span><span class=c1> </span><span class=\"f4ade80 c6\">&quot;info&quot;</span><span class=c60>                                                            </span><i class=\"g2502 f60a5fa\">│</i>\n<i class=\"g2502 f60a5fa\">│</i><span class=c1> </span><span class=\"f8b8f9a c3\">  6</span><span class=c1> </span><i class=\"g2502 f60a5fa\">│</i><span class=c1> </span><span class=\"f8b8f9a c1\">}</span><span class=c78>                                                                              </span><i class=\"g2502 f60a5fa\">│</i>\n<i class=\"g2502 f60a5fa\">│</i><span class=c5>     </span><i class=\"g2502 f60a5fa\">│</i><span class=c80>                                                                                </span><i class=\"g2502 f60a5fa\">│</i>\n<i class=\"g2502 f60a5fa\">│</i><span class=c5>     </span><i class=\"g2502 f60a5fa\">│</i><span class=c80>                                                                                </span><i class=\"g2502 f60a5fa\">│</i>\n<i class=\"g2502 f60a5fa\">│</i><span class=c5>     </span><i class=\"g2502 f60a5fa\">│</i><span class=c80>                                                                                </span><i class=\"g2502 f60a5fa\">│</i>\n<span class=f60a5fa><i class=g2570>╰</i><i class=\"g2500 c86\">──────────────────────────────────────────────────────────────────────────────────────</i><i class=g256f>╯</i></span>\n\n<span class=ffbbf24>This is not valid JSON yet.</span>\n\n\n\n\n\n\n\n\n\n\n<span class=c1> </span><span class=\"f60a5fa c9\">shift+tab</span><span class=\"f8b8f9a c7\"> back  </span><span class=\"f60a5fa c3\">esc</span><span class=\"f8b8f9a c7\"> quit  </span><span class=\"f60a5fa c6\">ctrl+f</span><span class=\"f8b8f9a c9\"> search  </span><span class=\"f60a5fa c9\">ctrl+h/f6</span><span class=\"f8b8f9a c8\"> replace</span><span class=c14>              </span><span class=f8b8f9a>* Ln 3, Col 15</span>"
+        },
+        "start": 1800,
+        "hero": 0
+      },
+      "run": {
+        "powershell": "Show-ConsoleDemo config-editor",
+        "export": "$source = (Get-ConsoleDemo config-editor).Source\n[IO.File]::WriteAllText(\"$PWD/config-editor.ps1\", $source, [Text.UTF8Encoding]::new($true))",
+        "csharp": "dotnet new consolemonster --demo config-editor",
+        "csharpFluent": "dotnet new consolemonster --demo config-editor --DemoStyle Fluent"
+      },
+      "url": "/replays/gallery-config-editor.json",
       "duration": 3600,
       "frames": 3,
       "start": 0,

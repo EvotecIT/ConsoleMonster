@@ -4,8 +4,8 @@ description: Explore panes, folding sections, outlines, tabs, linked charts, tre
 slug: app-parts
 order: 41
 group: apps
-summary: "Panes, folding sections, outlines, tabs, linked charts, trees, documents and the find bar, each on its own."
-apis: [New-ConsoleSplitter, New-ConsoleAccordion, New-ConsoleCollapsible, New-ConsoleOutline, New-ConsoleBreadcrumb, New-ConsoleTabs, New-ConsoleChartView, New-ConsoleTreeSelect, New-ConsoleDocumentViewer, New-ConsoleLogRegion]
+summary: "Panes, folding sections, outlines, tabs, linked charts, trees, documents, the text editor and the find bar, each on its own."
+apis: [New-ConsoleSplitter, New-ConsoleAccordion, New-ConsoleCollapsible, New-ConsoleOutline, New-ConsoleBreadcrumb, New-ConsoleTabs, New-ConsoleChartView, New-ConsoleTreeSelect, New-ConsoleDocumentViewer, New-ConsoleTextEditor, New-ConsoleLogRegion]
 chips: [Apps, Mouse, PowerShell, C#]
 card: app-chartview
 ---
@@ -101,6 +101,20 @@ Show-ConsoleApp -Content {
 ```
 
 Pass a widget with `-Widget`, or supply `-Parts` with an ordered dictionary from tab title to Markdown text or widget. In C#, construct `DocumentViewer` with the widget or a sequence of `DocumentViewerPart` objects. Use `MarkdownConsole.Parse(markdown)` from the Markdown add-on when starting from text. In fluent C#, set `Widget` or `Parts` on `Ui.DocumentViewer()` or in a `ContentBuilder.DocumentViewer(...)` block. The state value and change callback report the current heading title, with null for unheaded content.
+
+### TextEditor
+
+`New-ConsoleTextEditor` (`TextEditor` in C#, `Ui.TextEditor()` in fluent C#) edits a whole text in place, with colours for its language, line numbers, undo and redo, find and replace, and selection. Its value is `$State.Text` here, so the app decides when and where to save.
+
+```powershell
+Show-ConsoleApp -KeyBinding ([ordered]@{
+    'Ctrl+S' = 'save', { param($State) Set-Content -Path ./service.json -Value $State.Text -NoNewline }
+}) -Content {
+    New-ConsoleTextEditor -Key Text -Label service.json -Value (Get-Content ./service.json -Raw) -Syntax json -LineNumbers
+}
+```
+
+Tab indents, so Shift+Tab leaves the editor. Ctrl+Z and Ctrl+Y undo and redo, Ctrl+F finds, F6 replaces, Ctrl+G goes to a line and Alt+C copies. `-ReadOnly` keeps moving, selecting and finding. The [configuration editor demo](/demos/config-editor/) checks JSON while you type.
 
 ### Link an outline or tree
 

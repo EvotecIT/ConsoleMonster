@@ -296,6 +296,16 @@ try {
         $result.InputAcquired | Should -BeFalse
     }
 
+    It 'leaves the note of the exported inline change-note app without its key hints' {
+        $result = Invoke-GalleryAppChild -Slug change-note -Keys '"Round prices" Enter "- per order" Escape'
+        $result.Frame | Should -Match 'Round prices'
+        $result.Frame | Should -Match '- per order'
+        $result.Frame | Should -Match 'The title has 12 characters'
+        $result.Frame | Should -Not -Match 'esc quit'
+        $result.Remaining | Should -Be 0
+        $result.InputAcquired | Should -BeFalse
+    }
+
     It 'chooses reports and advances the exported setup-basic to its final review' {
         $result = Invoke-GalleryAppChild -Slug setup-basic -Keys 'Tab Down Enter Tab Tab Enter Enter Escape'
         $result.Frame | Should -Match '3 / 3'

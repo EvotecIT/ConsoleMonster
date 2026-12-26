@@ -54,6 +54,7 @@ namespace ConsoleMonster.Tests.Interactive.App {
             await run;
             string[] left = Rows(terminal);
             Assert.Equal("PS> earlier", left[0]);
+            Assert.Equal(open[1].Length, left[1].Length);
             Assert.Contains(left, row => row.Contains("match 1"));
             // The hints belong to the running app.
             Assert.DoesNotContain(left, row => row.IndexOf("esc", StringComparison.OrdinalIgnoreCase) >= 0);

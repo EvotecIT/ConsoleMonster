@@ -66,8 +66,11 @@ namespace ConsoleMonster.Interactive {
         private sealed class Final : IWidget {
             private readonly AppOverlay _owner;
             internal Final(AppOverlay owner) { _owner = owner; }
-            public Size Measure(Constraints constraints, RenderContext context) => _owner._viewport.Measure(constraints, context);
+            public Size Measure(Constraints constraints, RenderContext context) =>
+                _owner._viewport.Measure(_owner.Inline ? new Constraints(LiveSession.InlineWidth(constraints.MaxWidth), constraints.MaxHeight) : constraints, context);
             public void Render(Region region, RenderContext context) {
+                // As wide as the running area, so nothing moves when the app ends.
+                if (_owner.Inline) { region = region.Sub(0, 0, LiveSession.InlineWidth(region.Width), region.Height); }
                 Snapshot? snapshot = _owner._carrier.Content as Snapshot;
                 _owner._viewport.Unfocus();
                 using (AppScreens.Scope(snapshot?.View)) { _owner._viewport.Render(region, context); }

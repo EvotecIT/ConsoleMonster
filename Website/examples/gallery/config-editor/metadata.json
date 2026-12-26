@@ -1,0 +1,43 @@
+{
+  "slug": "config-editor",
+  "title": "Configuration editor",
+  "pitch": "Edit JSON with colours, line numbers, undo, find and replace, while a check under the editor follows every key.",
+  "category": "Terminal apps",
+  "tags": [
+    "editor",
+    "json",
+    "validation"
+  ],
+  "terminal": {
+    "width": 88,
+    "height": 24
+  },
+  "runtime": {
+    "powershell": "7.6+",
+    "dotnet": "10.0+"
+  },
+  "addons": [],
+  "makeItYours": [
+    "Load and save your own file with a key such as Ctrl+S.",
+    "Check the settings your service needs.",
+    "Set Syntax to yaml, powershell, csharp or another language."
+  ],
+  "mode": "live",
+  "steps": 3,
+  "tier": "starter",
+  "useCase": "Use it when people edit a small configuration on a server and mistakes should show before they save.",
+  "featured": false,
+  "capture": {
+    "states": [
+      {
+        "keys": "Escape"
+      },
+      {
+        "keys": "Down Down End Left \"9\" Escape"
+      },
+      {
+        "keys": "Down Down End Backspace Escape"
+      }
+    ]
+  }
+}
