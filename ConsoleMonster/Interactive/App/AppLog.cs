@@ -8,7 +8,7 @@ namespace ConsoleMonster.Interactive {
     /// Where output written during a full-screen app goes (Console.WriteLine from a worker, PowerShell streams): the app's
     /// action output panel when it has commands, else its first log viewport or log region, else the last thousand lines
     /// are kept and printed after the app restores the screen. A full-screen frame has no room below it, so such lines
-    /// never land under the footer.
+    /// never land under the footer. An inline app without such a place prints them above its area at once.
     /// </summary>
     internal sealed class AppLog : ILogTarget {
         internal const string Id = "AppLog";
@@ -25,6 +25,9 @@ namespace ConsoleMonster.Interactive {
         }
 
         public string WidgetId => Id;
+
+        /// <summary>Whether the app shows written lines itself.</summary>
+        internal bool HasPlace => _actions.HasCommands || _viewport != null || _region != null;
 
         public void Apply(LiveEvent liveEvent) {
             if (liveEvent.Operation != "write" || liveEvent.Text == null) { return; }

@@ -71,6 +71,12 @@ namespace SiteFrames.Capture {
                     frame = selected;
                 }
             }
+            if (frame.Width < profile.Width) {
+                // An inline app leaves the terminal's last column free; the terminal around it is as wide as declared.
+                var terminal = new CellBuffer(profile.Width, frame.Height);
+                terminal.Blit(frame, 0, 0, frame.Width, frame.Height, 0, 0);
+                frame = terminal;
+            }
             return Parity.Trim(frame);
         }
     }

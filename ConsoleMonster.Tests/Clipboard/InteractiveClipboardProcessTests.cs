@@ -12,6 +12,10 @@ namespace ConsoleMonster.Tests.Clipboard {
         [UnixTheory]
         [InlineData("form")]
         [InlineData("menu")]
+        [InlineData("editor")]
+        [InlineData("borrowed")]
+        [InlineData("captured")]
+        [InlineData("dialog")]
         [InlineData("console")]
         public async Task DefaultCopyActionHonorsItsTargetAndBypassesLiveCapture(string scenario) {
             string directory = Path.Combine(Path.GetTempPath(), "ConsoleMonster-Copy-" + Guid.NewGuid().ToString("N"));
@@ -31,6 +35,7 @@ namespace ConsoleMonster.Tests.Clipboard {
                     Assert.True(process.ExitCode == 0, error + output);
                     string expected = "\u001b]52;c;" + Convert.ToBase64String(Encoding.UTF8.GetBytes("Invoke-Thing zażółć 日本")) + "\u0007";
                     if (scenario == "console") { Assert.Contains(expected, output); Assert.Equal("", File.ReadAllText(path)); }
+                    else if (scenario == "borrowed" || scenario == "captured" || scenario == "dialog") { if (scenario == "borrowed") { Assert.Contains("Invoke-Thing", File.ReadAllText(path)); } Assert.DoesNotContain("]52;", File.ReadAllText(path) + output); }
                     else { Assert.Equal(expected, File.ReadAllText(path)); Assert.DoesNotContain(expected, output); }
                 }
             } finally { Directory.Delete(directory, true); }

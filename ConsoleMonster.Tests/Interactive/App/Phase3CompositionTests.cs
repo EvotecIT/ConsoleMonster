@@ -82,6 +82,35 @@ namespace ConsoleMonster.Tests.Interactive.App {
         }
 
         [Fact]
+        public void AnEditorInAFormKeepsTheKeysItUses() {
+            var dialogs = new AppDialogs();
+            DialogResult<string>? result = null;
+            var editor = new TextEditor("Text", "one");
+            var form = new FormDialog<string>("Edit", editor, state => state.Get<string>("Text")) { InitialFocus = "Text" };
+            var options = new ConsoleAppOptions { Dialogs = dialogs };
+            options.HandleInput = (_, input) => { if (!input.Is(ConsoleKey.F5)) { return false; } dialogs.Show(form, answer => result = answer); return true; };
+            using var app = new AppController(new TextInput("Body"), new AppState(), Terminal.CreateContext(TerminalProfile.Fixed(80, 24)), 60, options);
+            void Press(ConsoleKey key, KeyModifiers modifiers = KeyModifiers.None) { app.PrepareFrame(80, 24); app.Handle(InputEvent.Press(key, modifiers), false); }
+            void Type(string text) { foreach (char typed in text) { app.PrepareFrame(80, 24); app.Handle(InputEvent.Character(typed), false); } }
+            Press(ConsoleKey.F5);
+            Press(ConsoleKey.Tab);
+            Assert.NotEqual("one", editor.Value);
+            Assert.Equal("one", editor.Value.Trim());
+            Press(ConsoleKey.F, KeyModifiers.Control);
+            Press(ConsoleKey.Escape);
+            Assert.Null(result);
+            Press(ConsoleKey.F6);
+            Type("one");
+            Press(ConsoleKey.Tab);
+            Type("two");
+            Press(ConsoleKey.Enter, KeyModifiers.Control);
+            Assert.Null(result);
+            Assert.Equal("two", editor.Value.Trim());
+            Press(ConsoleKey.Enter, KeyModifiers.Control);
+            Assert.True(result!.Accepted);
+        }
+
+        [Fact]
         public void ContextFooterRetainsUnavailableSlotsAndChangesLabelsWithFocus() {
             bool enabled = false;
             var footer = new FooterBar { FixedSlots = true, HintsSource = () => new[] { new KeyHint("F1", enabled ? "Open" : "View", enabled), new KeyHint("Alt+8", "Delete", false) } };

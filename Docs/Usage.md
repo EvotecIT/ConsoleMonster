@@ -448,6 +448,7 @@ Prompts asked from a menu action appear in front of the app.
 | CI, redirected input, `pwsh -NonInteractive`, `CONSOLEMONSTER_NONINTERACTIVE=1` | Return the default, or fail: *Prompt 'Environment' needs a value in a non-interactive session; pass -Environment or set a default.* |
 | Remoting, the ISE | Ask through the host: numbered choices and `PromptForChoice`. |
 | `CONSOLEMONSTER_ACCESSIBLE=1` or `-Mode Accessible` | Numbered questions confirm each answer as text. Apps, menus and grids print one static view; live sessions narrate updates on new lines. |
+| `CONSOLEMONSTER_KEYBOARD=basic` | The usual prompts, without the kitty keyboard protocol that makes Shift+Enter and Ctrl+Enter separate keys on Linux and macOS. `enhanced` turns it on in a terminal that is not recognised. |
 | `CONSOLEMONSTER_NOMOUSE=1` | The usual prompts, with the mouse left to the terminal (selection, scrollback). `InteractiveOptions.Mouse = false` does the same in C#. |
 
 Esc and Ctrl+C end a prompt with a `PromptCanceled` error, and a prompt that nobody can answer ends with

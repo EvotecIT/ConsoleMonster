@@ -20,12 +20,19 @@ namespace ConsoleMonster.Interactive {
             _message = "Make the window larger (" + width + " columns, " + height + " rows). " + leave + " closes.";
         }
         public IReadOnlyList<IWidget> Children => new[] { _content };
-        public Size Measure(Constraints constraints, RenderContext context) => _content.Measure(constraints, context);
+        public Size Measure(Constraints constraints, RenderContext context) {
+            return (Small(constraints.MaxWidth, constraints.MaxHeight, context) ? Message : _content).Measure(constraints, context);
+        }
         public void Render(Region region, RenderContext context) {
-            bool small = region.Width < _width || region.Height < _height;
+            bool small = Small(region.Width, region.Height, context);
             _small(small);
-            if (small) { TextBlock.Plain(_message, ThemeToken.Muted).Render(region, context); }
-            else { _content.Render(region, context); }
+            (small ? Message : _content).Render(region, context);
+        }
+        private IWidget Message => TextBlock.Plain(_message, ThemeToken.Muted);
+        // The minimum is about the window; an inline app is drawn in only some of its rows.
+        private bool Small(int width, int height, RenderContext context) {
+            Size window = context.Window ?? new Size(width, height);
+            return window.Width < _width || window.Height < _height;
         }
     }
 }

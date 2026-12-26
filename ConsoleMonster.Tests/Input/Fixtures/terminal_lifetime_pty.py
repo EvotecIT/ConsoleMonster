@@ -3,12 +3,26 @@ import errno
 import fcntl
 import os
 import pty
+import re
 import select
 import signal
 import struct
 import sys
 import termios
 import time
+
+
+def keyboard_stacks(output):
+    """The keyboard modes left on the main and the alternate screen, which a terminal keeps apart."""
+    stacks, screen = [0, 0], 0
+    for match in re.finditer(rb"\x1b\[(\?1049[hl]|>5u|<u)", bytes(output)):
+        control = match.group(1)
+        if control.startswith(b"?"):
+            screen = 1 if control.endswith(b"h") else 0
+        else:
+            stacks[screen] += 1 if control.startswith(b">") else -1
+            assert 0 <= stacks[screen] <= 1, "keyboard mode pushed twice or popped without a push: %r" % bytes(output[-300:])
+    return stacks
 
 
 def start(command, result, scenario):
@@ -24,7 +38,7 @@ def start(command, result, scenario):
             os.dup2(slave, descriptor)
         if slave > 2:
             os.close(slave)
-        env = dict(os.environ, TERM="xterm-256color", LANG="en_US.UTF-8")
+        env = dict(os.environ, TERM="xterm-256color", LANG="en_US.UTF-8", CONSOLEMONSTER_KEYBOARD="enhanced")
         for key in ("CI", "GITHUB_ACTIONS", "TF_BUILD", "CONSOLEMONSTER_INPUT", "CONSOLEMONSTER_SNAPSHOT", "NO_COLOR"):
             env.pop(key, None)
         os.execvpe(command[0], command + ["unix-lifetime", scenario, result], env)
@@ -93,6 +107,7 @@ def signalled(command, result, scenario, number):
         drain(master, output, lambda: b"PROBE_READY" in output, 30, name + ": the view never opened")
         if scenario in ("app", "prompt"):
             drain(master, output, lambda: not modes(master)[3] & termios.ICANON, 10, name + ": input never became raw")
+            drain(master, output, lambda: sum(keyboard_stacks(output)) > 0, 10, name + ": Shift+Enter cannot be told from Enter")
         os.kill(pid, number)
         drain(master, output, exited, 15, name + ": the process did not end")
         while select.select([master], [], [], 0.1)[0] and receive(master, output):
@@ -105,6 +120,7 @@ def signalled(command, result, scenario, number):
         assert not b"\x1b[?2004h" in output or last_is(output, b"\x1b[?2004l", b"\x1b[?2004h"), name + ": bracketed paste stayed on"
         after = modes(master)
         assert after[3] & termios.ICANON and after[3] & termios.ECHO and after == before, name + ": input stayed raw"
+        assert keyboard_stacks(output) == [0, 0], name + ": the keyboard mode stayed on"
     finally:
         finish(pid, master, slave, state)
 
@@ -123,6 +139,7 @@ def answers(command, result, typed, expected, what):
             found = stream.read().splitlines()
         assert found == expected, "%s: %r" % (what, found)
         assert b"\x1b[?2004h" in output, what + ": pastes are not bracketed"
+        assert b"\x1b[>5u" in output and keyboard_stacks(output) == [0, 0], what + ": the keyboard mode is not balanced"
     finally:
         finish(pid, master, slave, state)
 

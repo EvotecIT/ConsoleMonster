@@ -749,7 +749,9 @@
       "more": [
         "chart-table",
         "help-sections",
-        "settings-tabs"
+        "settings-tabs",
+        "config-editor",
+        "change-note"
       ]
     }
   },

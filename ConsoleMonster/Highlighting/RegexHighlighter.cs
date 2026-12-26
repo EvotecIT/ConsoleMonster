@@ -38,8 +38,13 @@ namespace ConsoleMonster.Highlighting {
         public RegexHighlighter Rule(string pattern, HighlightRole role) {
             _rules.Add(new KeyValuePair<string, HighlightRole>(pattern ?? throw new ArgumentNullException(nameof(pattern)), role));
             _combined = null;
+            CanUpdate = false;
             return this;
         }
+
+        /// <summary>Whether <see cref="Update"/> may be used: no rule looks further ahead than three lines that have text.</summary>
+        internal bool CanUpdate { get; private set; }
+        internal RegexHighlighter Updatable() { CanUpdate = true; return this; }
 
         /// <summary>Adds a keyword rule: whole words from a list.</summary>
         /// <param name="role">The role.</param>
@@ -59,22 +64,72 @@ namespace ConsoleMonster.Highlighting {
         /// <inheritdoc />
         public IReadOnlyList<HighlightToken> Tokenize(string text) {
             List<HighlightToken> tokens = new List<HighlightToken>();
+            Scan(text, 0, tokens, null);
+            return tokens;
+        }
+
+        /// <summary>
+        /// The tokens after an edit, reusing those of the text before it. Matching holds no state between tokens, so it starts
+        /// again a little before the edit and stops at the first token after it that the old text had in the same place.
+        /// </summary>
+        // complete: whether the old tokens cover the whole text. After the time limit cut them short, the text is matched whole.
+        internal IReadOnlyList<HighlightToken> Update(string text, string? before, IReadOnlyList<HighlightToken> old, ref bool complete) {
+            if (before == null || !complete || !CanUpdate) {
+                List<HighlightToken> whole = new List<HighlightToken>();
+                complete = Scan(text, 0, whole, null);
+                return whole;
+            }
+            int shorter = Math.Min(text.Length, before.Length);
+            int same = 0;
+            while (same < shorter && text[same] == before[same]) { same++; }
+            int tail = 0;
+            while (tail < shorter - same && text[text.Length - 1 - tail] == before[before.Length - 1 - tail]) { tail++; }
+            // A rule can look ahead past its match and over blank lines, so the lines with text before the edited one
+            // are matched again too: C# finds a type by the name and the sign after it, at most three such lines further on.
+            int line = same;
+            for (int i = 0; i < 4 && line > 0; i++) {
+                line = Math.Max(0, text.LastIndexOf('\n', line - 1));
+                while (line > 0 && char.IsWhiteSpace(text[line - 1])) { line--; }
+            }
+            int next = 0;
+            List<HighlightToken> tokens = new List<HighlightToken>(old.Count + 16);
+            while (next < old.Count && old[next].Start + old[next].Length <= line) { tokens.Add(old[next++]); }
+            int start = tokens.Count == 0 ? 0 : tokens[tokens.Count - 1].Start + tokens[tokens.Count - 1].Length;
+            int moved = text.Length - before.Length;
+            // Look-behinds and line anchors see only text both versions share from the second line after the edit on.
+            int joins = text.IndexOf('\n', text.Length - tail);
+            if (joins < 0) { joins = text.Length; }
+            complete = Scan(text, start, tokens, token => {
+                if (token.Start <= joins) { return false; }
+                while (next < old.Count && old[next].Start + moved < token.Start) { next++; }
+                if (next == old.Count || old[next].Start + moved != token.Start || old[next].Length != token.Length || old[next].Role != token.Role) { return false; }
+                for (int i = next; i < old.Count; i++) { tokens.Add(new HighlightToken(old[i].Start + moved, old[i].Length, old[i].Role)); }
+                return true;
+            });
+            return tokens;
+        }
+
+        // Adds the tokens from a position on, until the caller says the rest is known. False when the time limit stopped it.
+        private bool Scan(string text, int start, List<HighlightToken> tokens, Func<HighlightToken, bool>? known) {
             Regex regex = Combined();
             try {
-                for (Match match = regex.Match(text); match.Success; match = match.NextMatch()) {
+                for (Match match = regex.Match(text, start); match.Success; match = match.NextMatch()) {
                     if (match.Length == 0) {
                         continue;
                     }
                     for (int g = 0; g < _rules.Count; g++) {
                         if (match.Groups["r" + g.ToString(System.Globalization.CultureInfo.InvariantCulture)].Success) {
-                            tokens.Add(new HighlightToken(match.Index, match.Length, _rules[g].Value));
+                            HighlightToken token = new HighlightToken(match.Index, match.Length, _rules[g].Value);
+                            if (known != null && known(token)) { return true; }
+                            tokens.Add(token);
                             break;
                         }
                     }
                 }
+                return true;
             } catch (RegexMatchTimeoutException) {
+                return false;
             }
-            return tokens;
         }
 
         private Regex Combined() {
@@ -174,7 +229,8 @@ namespace ConsoleMonster.Highlighting {
                 .Rule(@"\b[A-Z][A-Za-z0-9_]*(?=\s*(?:<[^>\n]*>)?\s+[a-z_]\w*\s*[=;,)])", HighlightRole.Type)
                 .Rule(@"\b(?:0x[0-9a-fA-F_]+|\d[\d_]*(?:\.\d+)?(?:[eE][-+]?\d+)?)[uUlLfFdDmM]*\b", HighlightRole.Number)
                 .Rule(@"[{}()\[\];,.]", HighlightRole.Punctuation)
-                .Rule(@"=>|[=!<>]=?|&&|\|\||[+\-*/%?]", HighlightRole.Operator);
+                .Rule(@"=>|[=!<>]=?|&&|\|\||[+\-*/%?]", HighlightRole.Operator)
+                .Updatable();
         }
 
         public static RegexHighlighter Sql() {
@@ -188,7 +244,8 @@ namespace ConsoleMonster.Highlighting {
                 .Words(HighlightRole.Literal, "null", "true", "false")
                 .Rule(@"\b\d+(?:\.\d+)?\b", HighlightRole.Number)
                 .Rule(@"[(),;.]", HighlightRole.Punctuation)
-                .Rule(@"<>|[=<>!]=?|[+\-*/%]", HighlightRole.Operator);
+                .Rule(@"<>|[=<>!]=?|[+\-*/%]", HighlightRole.Operator)
+                .Updatable();
         }
 
         public static RegexHighlighter Ini() {
@@ -199,7 +256,8 @@ namespace ConsoleMonster.Highlighting {
                 .Rule(@"""(?:[^""\\\n]|\\.)*""|'[^'\n]*'", HighlightRole.String)
                 .Rule(@"\b(?:true|false|yes|no|on|off)\b", HighlightRole.Literal)
                 .Rule(@"(?<![\w.])[-+]?\d+(?:\.\d+)?(?![\w.])", HighlightRole.Number)
-                .Rule(@"[=:\[\],{}]", HighlightRole.Punctuation);
+                .Rule(@"[=:\[\],{}]", HighlightRole.Punctuation)
+                .Updatable();
         }
 
         public static RegexHighlighter Markdown() {
@@ -211,7 +269,8 @@ namespace ConsoleMonster.Highlighting {
                 .Rule(@"\*\*[^*\n]+\*\*|__[^_\n]+__", HighlightRole.Strong)
                 .Rule(@"(?<![*\w])\*[^*\n]+\*(?!\*)|(?<![_\w])_[^_\n]+_(?![_\w])", HighlightRole.Emphasis)
                 .Rule(@"!?\[[^\]\n]+\]\([^)\s]+\)", HighlightRole.Link)
-                .Rule(@"^[ \t]*(?:[-*+]|\d+\.)(?=[ \t])", HighlightRole.Punctuation);
+                .Rule(@"^[ \t]*(?:[-*+]|\d+\.)(?=[ \t])", HighlightRole.Punctuation)
+                .Updatable();
         }
     }
 }

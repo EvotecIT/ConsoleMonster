@@ -132,11 +132,23 @@
       "dark": "/site/nav/demos/certificate-expiry-dark.svg",
       "light": "/site/nav/demos/certificate-expiry-light.svg"
     },
+    "demos/change-note": {
+      "w": 96,
+      "h": 60,
+      "dark": "/site/nav/demos/change-note-dark.svg",
+      "light": "/site/nav/demos/change-note-light.svg"
+    },
     "demos/chart-table": {
       "w": 96,
       "h": 60,
       "dark": "/site/nav/demos/chart-table-dark.svg",
       "light": "/site/nav/demos/chart-table-light.svg"
+    },
+    "demos/config-editor": {
+      "w": 96,
+      "h": 60,
+      "dark": "/site/nav/demos/config-editor-dark.svg",
+      "light": "/site/nav/demos/config-editor-light.svg"
     },
     "demos/container-status": {
       "w": 96,

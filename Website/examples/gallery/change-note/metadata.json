@@ -1,0 +1,49 @@
+{
+  "slug": "change-note",
+  "title": "Change note below the prompt",
+  "pitch": "Write a note under the command you just ran: the app takes only the rows it needs, and the note stays in the scrollback.",
+  "category": "Terminal apps",
+  "tags": [
+    "editor",
+    "inline",
+    "table"
+  ],
+  "terminal": {
+    "width": 88,
+    "height": 20
+  },
+  "runtime": {
+    "powershell": "7.6+",
+    "dotnet": "10.0+"
+  },
+  "addons": [],
+  "makeItYours": [
+    "Fill the table from git diff --numstat.",
+    "Set your own limit for the title.",
+    "Read the note from the returned state and pass it to the next command."
+  ],
+  "mode": "live",
+  "steps": 4,
+  "tier": "starter",
+  "useCase": "Use it when a script needs a few lines of text and the earlier output should stay in view.",
+  "featured": false,
+  "capture": {
+    "states": [
+      {
+        "keys": "Escape",
+        "contains": "esc quit"
+      },
+      {
+        "keys": "\"Round prices once per order\" Escape",
+        "contains": "esc quit"
+      },
+      {
+        "keys": "\"Round prices once per order\" Enter Enter \"- **Orders** use `Round-Price`\" Enter \"- Totals match the invoice\" Escape",
+        "contains": "esc quit"
+      },
+      {
+        "keys": "\"Round prices once per order\" Enter Enter \"- **Orders** use `Round-Price`\" Enter \"- Totals match the invoice\" Escape"
+      }
+    ]
+  }
+}
