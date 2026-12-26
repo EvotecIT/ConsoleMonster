@@ -37,7 +37,7 @@ internal sealed class DisplayStreamColumns {
             int header = DisplayWidth.Measure(Markup.Strip(column.Header), context.Profile.WidthProfile);
             // Spare width shows the header whole, or its short form, once every column has what it wants.
             headers[index] = column.Width.HasValue ? 0 : Math.Min(limit, string.IsNullOrEmpty(column.ShortHeader) ? header
-                : DisplayWidth.Measure(Markup.Strip(column.ShortHeader), context.Profile.WidthProfile));
+                : Math.Min(header, DisplayWidth.Measure(Markup.Strip(column.ShortHeader), context.Profile.WidthProfile)));
             // A long header must not reserve a whole text column for a one-digit value or an empty field.
             desired[index] = Math.Min(limit, sampled ? Math.Max(1, content) : Math.Max(content, Math.Min(header, content == 0 ? 12 : Math.Max(4, content))));
             minimum[index] = Math.Max(1, column.MinWidth ?? Math.Min(desired[index], content == 0 ? 1 : IsNumeric(column, cell) ? content : 8));

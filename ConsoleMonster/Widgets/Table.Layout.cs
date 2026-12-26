@@ -271,7 +271,7 @@ namespace ConsoleMonster.Widgets {
         }
 
         // What each visible column needs to show its header whole. The values set the widths of a Rule table, so its headers
-        // take spare width only: a ShortHeader is whole enough, and a fixed Width or MaxWidth holds.
+        // take spare width only: the shorter of Header and ShortHeader is whole enough, and a fixed Width or MaxWidth holds.
         private int[] HeaderWidths(StyledLine[] headers, List<int> visible, RenderContext context) {
             int[] wanted = new int[visible.Count];
             if (!ShowHeader || Border != TableBorder.Rule) {
@@ -282,7 +282,10 @@ namespace ConsoleMonster.Widgets {
                 if (column.Width.HasValue) {
                     continue;
                 }
-                int header = column.ShortHeader != null ? context.Markup(column.ShortHeader).Lines[0].Width : headers[visible[v]].Width;
+                int header = headers[visible[v]].Width;
+                if (column.ShortHeader != null) {
+                    header = Math.Min(header, context.Markup(column.ShortHeader).Lines[0].Width);
+                }
                 wanted[v] = Math.Min(header, column.MaxWidth ?? int.MaxValue);
             }
             return wanted;
@@ -358,10 +361,10 @@ namespace ConsoleMonster.Widgets {
             if (!cut) {
                 return;
             }
-            var terms = new (TableColumn Column, int? Width, int? MinWidth, int? MaxWidth, ColumnOverflow Overflow, int Lines, string? ShortHeader)[widths.Length];
+            var terms = new (TableColumn Column, string Header, int? Width, int? MinWidth, int? MaxWidth, ColumnOverflow Overflow, int Lines, string? ShortHeader)[widths.Length];
             for (int v = 0; v < terms.Length; v++) {
                 TableColumn column = _columns[visible[v]];
-                terms[v] = (column, column.Width, column.MinWidth, column.MaxWidth, column.Overflow, LineLimit(column), column.ShortHeader);
+                terms[v] = (column, column.Header, column.Width, column.MinWidth, column.MaxWidth, column.Overflow, LineLimit(column), column.ShortHeader);
             }
             string key = available.ToString(CultureInfo.InvariantCulture) + ":" + string.Join(",", visible);
             if (StableWidths && _borrowed.TryGetValue(key, out BorrowedWidths? first) && terms.SequenceEqual(first.Terms)) {
@@ -398,13 +401,13 @@ namespace ConsoleMonster.Widgets {
 
         // A remembered answer and the columns and settings it was made for: replaced columns or changed settings need another.
         private sealed class BorrowedWidths {
-            internal BorrowedWidths((TableColumn Column, int? Width, int? MinWidth, int? MaxWidth, ColumnOverflow Overflow, int Lines, string? ShortHeader)[] terms, int lender, bool[] given) {
+            internal BorrowedWidths((TableColumn Column, string Header, int? Width, int? MinWidth, int? MaxWidth, ColumnOverflow Overflow, int Lines, string? ShortHeader)[] terms, int lender, bool[] given) {
                 Terms = terms;
                 Lender = lender;
                 Given = given;
             }
 
-            internal (TableColumn Column, int? Width, int? MinWidth, int? MaxWidth, ColumnOverflow Overflow, int Lines, string? ShortHeader)[] Terms { get; }
+            internal (TableColumn Column, string Header, int? Width, int? MinWidth, int? MaxWidth, ColumnOverflow Overflow, int Lines, string? ShortHeader)[] Terms { get; }
             internal int Lender { get; }
             internal bool[] Given { get; }
         }

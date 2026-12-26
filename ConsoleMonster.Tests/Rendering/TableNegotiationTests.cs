@@ -231,6 +231,7 @@ namespace ConsoleMonster.Tests.Rendering {
         [InlineData("the count has a maximum width")]
         [InlineData("the count has a short header")]
         [InlineData("the count is below the row")]
+        [InlineData("the key has another header")]
         public void StableWidths_SettingChangedBetweenRenders_MatchesATableMadeWithIt(string setting) {
             void Set(Table table, bool on) {
                 TableColumn count = table.Columns[1];
@@ -247,6 +248,7 @@ namespace ConsoleMonster.Tests.Rendering {
                     case "the count has a maximum width": count.MaxWidth = on ? 4 : null; break;
                     case "the count has a short header": count.ShortHeader = on ? "Reboots" : null; break;
                     case "the count is below the row": count.Placement = on ? ColumnPlacement.Below : ColumnPlacement.Inline; break;
+                    case "the key has another header": table.Columns[0].Header = on ? "Name" : "ComputerName"; break;
                     default: throw new ArgumentOutOfRangeException(nameof(setting));
                 }
             }
@@ -280,6 +282,16 @@ namespace ConsoleMonster.Tests.Rendering {
             string replaced = Render(table, 120);
             Assert.StartsWith("MachineLabel  OutstandingCount  Detail", replaced);
             Assert.Equal(109, replaced.Count(ch => ch == 'x'));
+        }
+
+        [Fact]
+        public void RuleTable_ShortHeaderLongerThanTheHeader_TakesNoWidthFromText() {
+            Table table = new Table { Border = TableBorder.Rule, CardsBelow = 0, RecordViewRows = 0 };
+            table.Column(new TableColumn("Id") { IsKey = true, ShortHeader = "Identifier" }).Column("Notes");
+            table.Values("42", new string('x', 116));
+            string[] lines = Render(table, 120).Split('\n');
+            Assert.StartsWith("Id  Notes", lines[0]);
+            Assert.Contains(new string('x', 116), lines[2]);
         }
 
         private sealed class ServerNote {
