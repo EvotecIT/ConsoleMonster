@@ -33,7 +33,7 @@ namespace ConsoleMonster.TestHost
                         Mode = InteractionMode.Rich,
                         Profile = TerminalProfile.Fixed(80, 24),
                         Labels = new PromptLabels(),
-                        Input = new ScriptedInput(scenario == "menu" ? "Enter Enter Ctrl+Q" : "PageDown Right Enter Ctrl+C")
+                        Input = new ScriptedInput(scenario == "editor" ? "Ctrl+A Alt+C Escape" : scenario == "menu" ? "Enter Enter Ctrl+Q" : "PageDown Right Enter Ctrl+C")
                         {
                             Paced = true
                         }
@@ -49,6 +49,10 @@ namespace ConsoleMonster.TestHost
                             };
                         });
                         menu.Run(new MenuOptions { Interactive = options, Layout = MenuLayout.Shell, ConfirmExit = false, StorageRoot = Path.GetDirectoryName(path) });
+                    }
+                    else if (scenario == "editor")
+                    {
+                        ConsoleApp.Run(new TextEditor("Text", Command), options: new ConsoleAppOptions { Interactive = options });
                     }
                     else
                     {

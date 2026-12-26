@@ -45,6 +45,27 @@
           "title": "What's new",
           "items": [
             {
+              "lead": "<strong><a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/Interactive-Apps.md#below-the-prompt\">Apps below the prompt</a></strong>: <code>Show-ConsoleApp -Inline</code> runs an app under the command you just ran, as tall as its content, so earlier output stays in view.",
+              "more": [
+                "Lists and dialogs make room for themselves. The app clears its rows when it ends, or leaves its last view with <code>-KeepView</code>. In C#, set <code>Inline</code> and <code>KeepView</code> in <code>ConsoleAppOptions</code>."
+              ],
+              "text": "Apps below the prompt: Show-ConsoleApp -Inline runs an app under the command you just ran, as tall as its content, so earlier output stays in view. Lists and dialogs make room for themselves. The app clears its rows when it ends, or leaves its last view with -KeepView. In C#, set Inline and KeepView in ConsoleAppOptions."
+            },
+            {
+              "lead": "<strong><a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/Full-Screen-Controls.md#text-editor\">Text editor</a></strong>: <code>New-ConsoleTextEditor</code> and <code>TextEditor</code> put a full editor in an app, with colours for the language, line numbers, undo and redo, find and replace, selection and go to line.",
+              "more": [
+                "<code>cmon edit</code> is built on it."
+              ],
+              "text": "Text editor: New-ConsoleTextEditor and TextEditor put a full editor in an app, with colours for the language, line numbers, undo and redo, find and replace, selection and go to line. cmon edit is built on it."
+            },
+            {
+              "lead": "<strong>Shift+Enter works on Linux and macOS.</strong> In Kitty, Ghostty, WezTerm, foot, Alacritty and other terminals with the kitty keyboard protocol, prompts and apps tell Shift+Enter, Ctrl+Enter and Ctrl+Tab from the plain keys.",
+              "more": [
+                "<code>CONSOLEMONSTER_KEYBOARD=basic</code> turns this off."
+              ],
+              "text": "Shift+Enter works on Linux and macOS. In Kitty, Ghostty, WezTerm, foot, Alacritty and other terminals with the kitty keyboard protocol, prompts and apps tell Shift+Enter, Ctrl+Enter and Ctrl+Tab from the plain keys. CONSOLEMONSTER_KEYBOARD=basic turns this off."
+            },
+            {
               "lead": "<strong><a href=\"/docs/debugger/\">Script debugger</a></strong>: <code>Invoke-ConsoleDebugger ./deploy.ps1</code> debugs a PowerShell script on a full terminal screen, also over SSH and on Server Core.",
               "more": [
                 "It shows the source, variables, call stack, breakpoints and output, steps with the keys from Visual Studio Code or with single letters, and runs expressions where the script stopped.",

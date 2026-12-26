@@ -20,7 +20,11 @@ namespace ConsoleMonster.Interactive {
             _message = "Make the window larger (" + width + " columns, " + height + " rows). " + leave + " closes.";
         }
         public IReadOnlyList<IWidget> Children => new[] { _content };
-        public Size Measure(Constraints constraints, RenderContext context) => _content.Measure(constraints, context);
+        public Size Measure(Constraints constraints, RenderContext context) {
+            // An inline app takes the rows it needs from the window, so only a window without them is too small.
+            Size size = _content.Measure(constraints, context);
+            return new Size(size.Width, Math.Min(constraints.MaxHeight, Math.Max(size.Height, _height)));
+        }
         public void Render(Region region, RenderContext context) {
             bool small = region.Width < _width || region.Height < _height;
             _small(small);

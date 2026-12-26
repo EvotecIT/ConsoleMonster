@@ -55,7 +55,28 @@ namespace ConsoleMonster.Interactive {
         /// <summary>Shared prompt input, capture, capability, theme and language settings.</summary>
         public InteractiveOptions? Interactive { get; set; }
 
-        /// <summary>Optional full-screen live-session configuration, set before the run begins. Inline mode is rejected because its moving origin cannot provide frame-local mouse coordinates.</summary>
+        /// <summary>
+        /// Runs the app below the cursor in the normal screen instead of taking the whole window: the area is as tall as the
+        /// content, and dialogs and lists make room for themselves. Output written meanwhile scrolls by above it, or goes to the
+        /// app's log or action output when it has one. The mouse works
+        /// where the terminal tells the cursor row without being asked (Windows); every action has a key.
+        /// </summary>
+        public bool Inline { get; set; }
+
+        private double _heightPercent = 100;
+        /// <summary>The most of the window an inline app may take, in percent of its height (default 100). Taller content is cut there with the focused input in view; a <see cref="Widgets.ScrollView"/> makes it scroll.</summary>
+        public double HeightPercent {
+            get => _heightPercent;
+            set {
+                if (double.IsNaN(value) || value <= 0 || value > 100) { throw new ArgumentOutOfRangeException(nameof(value)); }
+                _heightPercent = value;
+            }
+        }
+
+        /// <summary>Leaves the app's last view, without its footer, in the scrollback when it ends. By default the app leaves nothing behind.</summary>
+        public bool KeepView { get; set; }
+
+        /// <summary>Optional live-session configuration, set before the run begins. <see cref="LiveMode.Inline"/> there is the same as <see cref="Inline"/>.</summary>
         public LiveSessionOptions? Live { get; set; }
 
         /// <summary>Enables optional terminal mouse reporting for an interactive run. Keyboard operation is always available.</summary>

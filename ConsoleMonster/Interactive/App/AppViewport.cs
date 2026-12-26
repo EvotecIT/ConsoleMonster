@@ -20,6 +20,16 @@ namespace ConsoleMonster.Interactive {
         private readonly InputArrangement _arrangement = new InputArrangement();
         [ThreadStatic] private static int? _frameVersion;
 
+        /// <summary>For the view left in the scrollback: nothing in it has the focus any more.</summary>
+        internal void Unfocus() {
+            _unfocused = true;
+            foreach (InputControl control in _focus.Controls) { control.Focused = false; }
+        }
+        private bool _unfocused;
+
+        /// <summary>An inline area can be taller than its content, to make room for an open list or dialog; the content does not stretch into it.</summary>
+        internal bool KeepsContentHeight { get; set; }
+
         internal AppViewport(IWidget content, FocusManager focus, int reservedRows = 0, AppState? state = null) { _content = content; _focus = focus; _reservedRows = reservedRows; _arrangement.State = state; }
         public IReadOnlyList<IWidget> Children => new[] { _content };
 
@@ -40,12 +50,16 @@ namespace ConsoleMonster.Interactive {
                 if (region.Width == 0 || region.Height == 0) { return; }
                 ConstrainInputs(region.Height);
                 int natural = _content.Measure(new Constraints(region.Width), context).Height;
+                if (KeepsContentHeight && natural < region.Height) {
+                    region = region.Sub(0, 0, region.Width, Math.Max(1, natural));
+                    _bounds = region.Bounds;
+                }
                 int height = Math.Max(region.Height, natural);
                 int arrangedAt = _frameVersion ?? _focus.Version;
                 _frameVersion = null;
                 if (natural > region.Height && RenderShrunk(region, context, natural, arrangedAt)) { return; }
                 CellBuffer canvas = new CellBuffer(region.Width, height);
-                _arrangement.Focused = _focus.Current;
+                _arrangement.Focused = _unfocused ? null : _focus.Current;
                 using (_arrangement.Begin(region.Bounds.X, region.Bounds.Y - _scroll, region.Bounds)) { PointerTargets.Rewind(_mark); _content.Render(new Region(canvas), context); }
                 InputControl? beforeFocus = _focus.Current;
                 _focus.SetMounted(_arrangement.Mounted, arrangedAt);
@@ -60,7 +74,7 @@ namespace ConsoleMonster.Interactive {
                 _scroll = Math.Max(0, Math.Min(_scroll, height - region.Height));
                 if (before != _scroll || beforeFocus != _focus.Current) {
                     canvas = new CellBuffer(region.Width, height);
-                    _arrangement.Focused = _focus.Current;
+                    _arrangement.Focused = _unfocused ? null : _focus.Current;
                     using (_arrangement.Begin(region.Bounds.X, region.Bounds.Y - _scroll, region.Bounds)) { PointerTargets.Rewind(_mark); _content.Render(new Region(canvas), context); }
                 }
                 region.Buffer.Blit(canvas, 0, _scroll, region.Width, region.Height, region.Bounds.X, region.Bounds.Y);
@@ -72,7 +86,7 @@ namespace ConsoleMonster.Interactive {
         // rows (at least its border and one line); otherwise the content keeps its height and scrolls to the focused input.
         private bool RenderShrunk(Region region, RenderContext context, int natural, int arrangedAt) {
             CellBuffer full = new CellBuffer(region.Width, natural);
-            _arrangement.Focused = _focus.Current;
+            _arrangement.Focused = _unfocused ? null : _focus.Current;
             using (LayoutNotes.Pause())
             using (Widgets.ScrollView.Probing())
             using (_arrangement.Begin(region.Bounds.X, region.Bounds.Y, region.Bounds)) { PointerTargets.Rewind(_mark); _content.Render(new Region(full), context); }
@@ -90,7 +104,7 @@ namespace ConsoleMonster.Interactive {
             _focus.SetMounted(_arrangement.Mounted, arrangedAt);
             // Accepted: drawn once more for real, so scroll views keep this frame's state (and focus the reconciled input).
             fit = new CellBuffer(region.Width, region.Height);
-            _arrangement.Focused = _focus.Current;
+            _arrangement.Focused = _unfocused ? null : _focus.Current;
             using (_arrangement.Begin(region.Bounds.X, region.Bounds.Y, region.Bounds)) { PointerTargets.Rewind(_mark); _content.Render(new Region(fit), context); }
             _scroll = 0;
             region.Buffer.Blit(fit, 0, 0, region.Width, region.Height, region.Bounds.X, region.Bounds.Y);

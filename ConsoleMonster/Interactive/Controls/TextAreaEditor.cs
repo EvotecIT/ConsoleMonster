@@ -15,6 +15,10 @@ namespace ConsoleMonster.Interactive {
     internal sealed class TextAreaEditor {
         private readonly StringBuilder _text = new StringBuilder();
         private int _layoutWidth;
+        private string? _current;
+        private string? _laidOut;
+        private int _laidOutWidth;
+        private GlyphTier _laidOutGlyphs;
 
         public TextAreaEditor(string? text = null) {
             if (!string.IsNullOrEmpty(text)) {
@@ -24,8 +28,9 @@ namespace ConsoleMonster.Interactive {
         }
 
         public string Text {
-            get => _text.ToString();
+            get => _current ??= _text.ToString();
             set {
+                _current = null;
                 _text.Clear();
                 _text.Append(Clean(value ?? string.Empty));
                 Caret = _text.Length;
@@ -95,9 +100,12 @@ namespace ConsoleMonster.Interactive {
         internal GlyphTier Glyphs { get; set; } = GlyphTier.Full;
         internal int ProjectedWidth(string text) => DisplayWidth.Measure(SymbolFallback.Constrain(text, Glyphs));
 
+        /// <summary>Wraps the text as it is now at the width it was last drawn with.</summary>
+        internal void Relayout() { if (_layoutWidth > 0) Layout(_layoutWidth, Glyphs); }
+
         /// <summary>Applies an edit or caret movement; returns true when the event was one.</summary>
         public bool Handle(InputEvent e) {
-            if (_layoutWidth > 0) Layout(_layoutWidth, Glyphs);
+            Relayout();
             if (e.Kind == InputEventKind.Paste) {
                 DeleteSelection();
                 Insert(Clean(e.Text ?? string.Empty));
@@ -157,9 +165,9 @@ namespace ConsoleMonster.Interactive {
                 case ConsoleKey.DownArrow:
                     return Vertical(1);
                 case ConsoleKey.PageUp:
-                    return Vertical(-8);
+                    return Vertical(-PageRows);
                 case ConsoleKey.PageDown:
-                    return Vertical(8);
+                    return Vertical(PageRows);
             }
             return false;
         }
@@ -200,6 +208,7 @@ namespace ConsoleMonster.Interactive {
                 }
                 text = text == "\n" ? string.Empty : sb.ToString();
             }
+            _current = null;
             _text.Insert(Caret, text);
             Caret += text.Length;
             PreferredColumn = -1;
@@ -231,12 +240,28 @@ namespace ConsoleMonster.Interactive {
             width = _layoutWidth;
             Glyphs = glyphs;
             string text = Text;
+            if (ReferenceEquals(text, _laidOut) && width == _laidOutWidth && glyphs == _laidOutGlyphs) { return; }
+            _laidOut = text; _laidOutWidth = width; _laidOutGlyphs = glyphs;
             List<int[]> rows = Rows;
             rows.Clear();
             int lineStart = 0;
             while (true) {
                 int lineEnd = text.IndexOf('\n', lineStart);
                 int contentEnd = lineEnd < 0 ? text.Length : lineEnd;
+                if (IsPlain(text, lineStart, contentEnd)) {
+                    // One cell per character: the breaks follow from the positions, without measuring.
+                    int from = lineStart;
+                    while (contentEnd - from > width) {
+                        int space = text.LastIndexOf(' ', from + width - 1, width);
+                        int to = space < 0 ? from + width : space + 1;
+                        rows.Add(new[] { from, to });
+                        from = to;
+                    }
+                    rows.Add(new[] { from, lineEnd < 0 ? text.Length : lineEnd + 1 });
+                    if (lineEnd < 0) break;
+                    lineStart = lineEnd + 1;
+                    continue;
+                }
                 string line = text.Substring(lineStart, contentEnd - lineStart);
                 var clusters = new List<TextCluster>(DisplayWidth.Clusters(line));
                 int first = 0;
@@ -267,6 +292,20 @@ namespace ConsoleMonster.Interactive {
             }
         }
 
+        private static bool IsPlain(string text, int start, int end) {
+            for (int i = start; i < end; i++) { if (text[i] < ' ' || text[i] > '~') { return false; } }
+            return true;
+        }
+
+        /// <summary>Rows Page Up and Page Down move; an editor sets the rows it shows.</summary>
+        internal int PageRows { get; set; } = 8;
+
+        /// <summary>The visual row the caret is on.</summary>
+        internal int CaretRow => RowIndex(Caret);
+
+        /// <summary>Moves the caret by visual rows, keeping its column.</summary>
+        internal void MoveRows(int delta) { Anchor = -1; Vertical(delta); }
+
         // Places the caret (a find match), as a caret movement.
         internal void MoveTo(int index) => Move(index);
 
@@ -279,6 +318,7 @@ namespace ConsoleMonster.Interactive {
             if (end <= start) {
                 return;
             }
+            _current = null;
             _text.Remove(start, end - start);
             Caret = start;
             PreferredColumn = -1;
@@ -310,13 +350,14 @@ namespace ConsoleMonster.Interactive {
             return true;
         }
 
+        // Rows are in text order, so the row holding an index is found by halving.
         private int RowIndex(int index) {
-            for (int r = Rows.Count - 1; r >= 0; r--) {
-                if (index >= Rows[r][0]) {
-                    return r;
-                }
+            int low = 0, high = Rows.Count - 1;
+            while (low < high) {
+                int middle = (low + high + 1) / 2;
+                if (Rows[middle][0] <= index) { low = middle; } else { high = middle - 1; }
             }
-            return 0;
+            return low;
         }
 
         private int[] RowOf(int index) => Rows.Count == 0 ? new[] { 0, _text.Length } : Rows[RowIndex(index)];

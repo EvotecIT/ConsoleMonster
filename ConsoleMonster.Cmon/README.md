@@ -61,7 +61,7 @@ Files are previewed in memory without extraction. Limits are 64 MiB per archive,
 
 ## Edit and compare
 
-Use `cmon edit notes.md` for small text files up to 256 KiB. Open a file at a specific line with `cmon edit notes.md --line 12`. Ctrl+G jumps to a line, counting from 1 even when text wraps. Ctrl+F searches, Ctrl+Z and Ctrl+Y undo and redo changes, Ctrl+S saves and F10 exits. F2 and Alt+S also save, including when you confirm a save on exit. The editor checks for external changes before replacing a file. It accepts UTF-8 and BOM-marked UTF-16 or UTF-32 with consistent line endings. Replacement can change ownership or other file metadata.
+Use `cmon edit notes.md` for small text files up to 256 KiB. Open a file at a specific line with `cmon edit notes.md --line 12`. Ctrl+G jumps to a line, counting from 1 even when text wraps. Ctrl+F searches, F6 replaces, Ctrl+Z and Ctrl+Y undo and redo changes a word at a time, Ctrl+S saves and F10 exits. F2 and Alt+S also save, including when you confirm a save on exit. The editor checks for external changes before replacing a file. It accepts UTF-8 and BOM-marked UTF-16 or UTF-32 with consistent line endings. Replacement can change ownership or other file metadata.
 
 Press F6 or Alt+R to replace literal text. Ctrl+H works where the terminal distinguishes it from Backspace. Type the search text, use F3 or Shift+F3 to select a match and press Enter to type a replacement. Press Enter again for one match or F4 or Alt+A for all matches. An empty replacement deletes the match. Ctrl+Z undoes the entire replacement.
 

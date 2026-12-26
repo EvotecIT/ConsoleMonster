@@ -11,7 +11,7 @@ Runs native input controls and dependent displays in a console application.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Show-ConsoleApp [-Content] <scriptblock> [-Keys <AppHostKeys>] [-SignalKeys] [-KeyBinding <Object>] [-TerminalHandoff <TerminalHandoff>] [-Dialogs <AppDialogs>] [-Actions <AppActions>] [-Footer <Object>] [-Title <Object>] [-Subtitle <Object>] [-Detail <Object>] [-Status <StatusKind>] [-MinimumWidth <int>] [-MinimumHeight <int>] [-PassThru] [-NoMouse] [-Command <AppCommand[]>] [-SelectionKey <string>] [-Mode <InteractionMode>] [-InputSource <IInputSource>] [-Capture <ScreenCapture>] [-Profile <TerminalProfile>] [-Theme <ITheme>] [-ReflowBelow <int>] [-ReducedMotion] [<CommonParameters>]
+Show-ConsoleApp [-Content] <scriptblock> [-Keys <AppHostKeys>] [-SignalKeys] [-KeyBinding <Object>] [-TerminalHandoff <TerminalHandoff>] [-Dialogs <AppDialogs>] [-Actions <AppActions>] [-Footer <Object>] [-Title <Object>] [-Subtitle <Object>] [-Detail <Object>] [-Status <StatusKind>] [-MinimumWidth <int>] [-MinimumHeight <int>] [-Inline] [-HeightPercent <int>] [-KeepView] [-PassThru] [-NoMouse] [-Command <AppCommand[]>] [-SelectionKey <string>] [-Mode <InteractionMode>] [-InputSource <IInputSource>] [-Capture <ScreenCapture>] [-Profile <TerminalProfile>] [-Theme <ITheme>] [-ReflowBelow <int>] [-ReducedMotion] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -77,6 +77,21 @@ Add app-wide keys; the footer lists them
 ### EXAMPLE 3
 ```powershell
 $appOptions = @{
+    Inline = $true
+    PassThru = $true
+    Content = {
+        New-ConsoleTextInput -Key 'Query' -Placeholder 'Server name'
+        New-ConsoleBinding -Content { 'web01', 'web02', 'sql01' -like "*$($State.Query)*" }
+    }
+}
+Show-ConsoleApp @appOptions
+```
+
+Filter servers below the prompt and keep the scrollback in view
+
+### EXAMPLE 4
+```powershell
+$appOptions = @{
     PassThru = $true
     Mode = 'Snapshot'
     Content = {
@@ -93,7 +108,7 @@ Show-ConsoleApp @appOptions
 
 Print initialized values without reading keyboard input
 
-### EXAMPLE 4
+### EXAMPLE 5
 ```powershell
 Get-ConsoleDemo -Slug 'chart-table' | Select-Object -ExpandProperty Source
 Get-ConsoleDemo -Slug 'help-sections' | Select-Object -ExpandProperty Source
@@ -215,6 +230,38 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -HeightPercent
+The most of the window an inline app may take, in percent of its height. Taller content is cut there with the focused input in view; New-ConsoleScrollView makes it scroll.
+
+```yaml
+Type: Int32
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: 100
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Inline
+Runs the app below the prompt instead of taking the whole window. The area is as tall as the content and disappears when the app ends; earlier output stays on screen. New output scrolls by above, or goes to the app's log or action output when it has one. On macOS and Linux an inline app has no mouse.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: $false
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -InputSource
 Input source, including ScriptedInput for examples and tests. Uses the existing core input lease.
 
@@ -227,6 +274,22 @@ Possible values:
 Required: False
 Position: named
 Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -KeepView
+Leaves the app's last view, without its footer, in the scrollback when the app ends.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: $false
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

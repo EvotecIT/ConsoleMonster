@@ -210,8 +210,9 @@ namespace ConsoleMonster.Live {
                 }
                 TimeSpan now = _watch.Elapsed;
                 if (_context.ReducedMotion && !finalState && _lastMotionFrame.HasValue && now - _lastMotionFrame.Value < TimeSpan.FromSeconds(1)) return;
-                bool resized = _frame != null && (_frame.Width != width || (!(_output is InlineOutput) && _frame.Height != height));
-                bool moved = !(_output is InlineOutput) && (left != _windowLeft || top != _windowTop);
+                bool inline = DrawsInline;
+                bool resized = _frame != null && (_frame.Width != (inline ? InlineWidth(width) : width) || (!inline && _frame.Height != height));
+                bool moved = !inline && (left != _windowLeft || top != _windowTop);
                 if (resized) {
                     // Coalesce drag-resizes: at most one full redraw per 100 ms settle period while the size keeps changing; the
                     // frame after the last change always redraws, so the final size is never missed.
@@ -237,12 +238,11 @@ namespace ConsoleMonster.Live {
                 // One frame counts once, however many of its widgets failed.
                 WidgetFailures failures = new WidgetFailures();
                 context.Failures = failures;
-                if (_output is InlineOutput) {
+                if (inline) {
                     // Inline: output captured during the run goes above the area, and the area is as tall as its content.
                     FlushUnrouted();
-                    // One column narrower than the window: the last column would make the terminal wrap the row.
-                    width = Math.Max(1, width - 1);
-                    int limit = Math.Max(1, Math.Min(height - 1, (int)(height * _options.InlineHeightFraction)));
+                    width = InlineWidth(width);
+                    int limit = InlineLimit(height, _options.InlineHeightFraction);
                     height = Math.Min(limit, InlineHeight(width, limit, context));
                 }
                 try {
@@ -306,6 +306,27 @@ namespace ConsoleMonster.Live {
                 foreach (IWidget child in container.Children) {
                     CollectTaskbar(child, sources, depth + 1);
                 }
+            }
+        }
+
+        private bool DrawsInline => _output is InlineOutput || _output is Interactive.AppCaptureOutput capture && capture.Inline;
+
+        // One column narrower than the window: the last column would make the terminal wrap the row.
+        internal static int InlineWidth(int window) => Math.Max(1, window - 1);
+
+        internal static int InlineLimit(int window, double fraction) => Math.Max(1, Math.Min(window - 1, (int)(window * fraction)));
+
+        /// <summary>
+        /// The window row the inline area starts on, or null when it is unknown. Only a terminal that tells where its cursor
+        /// is without a query can say (Windows, a headless terminal); elsewhere pointer reports cannot be placed.
+        /// </summary>
+        internal int? InlineOrigin() {
+            lock (_outputGate) {
+                if (!(_output is InlineOutput area) || area.Height == 0) { return null; }
+                // Between frames the cursor rests on the area's last row.
+                if (_driver is Headless.HeadlessTerminal headless) { return headless.CursorRow - (area.Height - 1); }
+                if (!_onConsole || !ConsoleCursor.TryGetPosition(out _, out int row) || !TerminalSize.TryGetWindow(out _, out int top, out _, out _)) { return null; }
+                return row - top - (area.Height - 1);
             }
         }
 

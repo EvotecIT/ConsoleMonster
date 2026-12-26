@@ -26,6 +26,13 @@ namespace ConsoleMonster.Tests.Sessions {
             }
         }
 
+        [Fact]
+        public void KeyboardModeSwitchesDoNotRestoreTheCursor() {
+            VtScreen screen = new VtScreen(12, 2);
+            screen.Feed("\u001b[sAB\u001b[>5uC\u001b[<uD\u001b[?uE\u001b[=5;1uF");
+            Assert.Equal("F", screen.Snapshot()[5, 0].Glyph);
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

@@ -143,6 +143,31 @@ closes it. `AppDialogs.Show(FormDialog<T>, ...)` opens a dialog and `AppDialogs.
 returns to the input that had focus. The layer idea comes from SharpConsoleUI; ConsoleMonster does not add windows or
 compositing.
 
+## Below the prompt
+
+`Inline` runs the same app below the cursor in the normal screen. It takes only the rows its content needs, up to the
+height of the window or `HeightPercent` of it, so earlier output stays in view. Taller content is cut there with the
+focused input in view; put it in a scroll view to reach the rest. Lists, menus and dialogs make room for themselves while
+they are open. Lines written meanwhile appear above the app, or in its log or action output when it has one.
+
+```powershell
+$answer = Show-ConsoleApp -Inline -PassThru -Content {
+    New-ConsoleTextEditor -Key Message -Label 'Change note' -Syntax markdown -Height 6
+}
+$answer.Message
+```
+
+```csharp
+AppState state = ConsoleApp.Run(new TextEditor("Message") { Label = "Change note", Syntax = "markdown", Height = 6 },
+    options: new ConsoleAppOptions { Inline = true });
+string note = state.Get<string>("Message", string.Empty);
+```
+
+When the app ends its rows are cleared. `KeepView` leaves the last view and any action output in the scrollback instead, without the key hints.
+`LiveMode.Inline` in `ConsoleAppOptions.Live` means the same as `Inline`. The mouse works on Windows, where the position of
+the app on the screen can be read; elsewhere every action has its key. The
+[change note demo](../Website/examples/gallery/change-note) is a complete inline app.
+
 ## Keyboard and empty results
 
 Typing and Backspace update the query immediately. Tab moves to the next input, Shift+Tab moves back, and Escape
@@ -183,9 +208,8 @@ For one initialized frame in CI or redirected output, set `Mode = InteractionMod
 `InteractiveOptions`, or use `Show-ConsoleApp -Mode Snapshot` in PowerShell. `CONSOLEMONSTER_SNAPSHOT=1` selects the same behaviour when no input source is supplied. `CONSOLEMONSTER_INPUT` supplies scripted keys for an unchanged app. Explicit input wins. This draws once without reading input. A running interactive application
 requires interactive input or an explicitly supplied input source.
 
-Applications use a full-screen live session. C# hosts configure it through `ConsoleAppOptions.Live`;
-PowerShell uses the app's full-screen defaults. Inline mode is rejected before state initialization or input acquisition because its moving screen origin
-cannot provide reliable click coordinates.
+Applications use a full-screen live session unless [`Inline`](#below-the-prompt) is set. C# hosts configure the session
+through `ConsoleAppOptions.Live`.
 
 Text-area edits and programmatic value changes are safe between renderer frames. Navigation uses the current text
 and the latest layout width, so callbacks can clear or replace a field before the next key is read.

@@ -27,6 +27,8 @@ namespace ConsoleMonster.Interactive {
         /// <summary>Whether matches are highlighted (the bar is open, or closed with a query kept for n and N).</summary>
         internal bool Active { get; private set; }
 
+        internal LineEditor Editor => _editor;
+
         internal string Query => _editor.Text;
 
         internal IReadOnlyList<Match> Matches => _matches;
@@ -132,24 +134,29 @@ namespace ConsoleMonster.Interactive {
 
         /// <summary>Draws the bar on one row: the caption, the query with its caret and the match position.</summary>
         internal void Draw(Region row, RenderContext context, PromptLabels labels) {
-            if (row.Width <= 0 || row.Height <= 0) { return; }
-            row.Fill(context.Style(ThemeToken.Text));
             string status = _editor.Text.Length == 0 ? string.Empty
                 : _matches.Count == 0 ? labels.NoMatches
                 : PromptLabels.Format(labels.FindMatches, (Current + 1).ToString(CultureInfo.CurrentCulture), _matches.Count.ToString(CultureInfo.CurrentCulture));
+            DrawLine(row, context, labels.Find, _editor, Open, status, _matches.Count == 0 ? ThemeToken.Warn : ThemeToken.Muted);
+        }
+
+        /// <summary>Draws a one-line editor on one row: a caption, the text with its caret and a status on the right.</summary>
+        internal static void DrawLine(Region row, RenderContext context, string caption, LineEditor editor, bool open, string status, ThemeToken role) {
+            if (row.Width <= 0 || row.Height <= 0) { return; }
+            row.Fill(context.Style(ThemeToken.Text));
             int statusWidth = DisplayWidth.Measure(status);
-            int x = row.Write(0, 0, labels.Find + ": ", context.Style(Open ? ThemeToken.Focus : ThemeToken.Muted).With(TextDecoration.Bold));
+            int x = row.Write(0, 0, caption + ": ", context.Style(open ? ThemeToken.Focus : ThemeToken.Muted).With(TextDecoration.Bold));
             bool showStatus = status.Length > 0 && statusWidth < row.Width - x - 2;
             int room = Math.Max(0, row.Width - x - (showStatus ? statusWidth + 2 : 0));
             if (room > 0) {
-                string text = _editor.Text;
+                string text = editor.Text;
                 string query = Glyphs.SymbolFallback.Constrain(text, context.Glyphs.Tier);
-                int caret = DisplayWidth.Measure(Glyphs.SymbolFallback.Constrain(text.Substring(0, Math.Min(text.Length, _editor.Caret)), context.Glyphs.Tier));
-                int offset = _editor.ScrollOffset;
+                int caret = DisplayWidth.Measure(Glyphs.SymbolFallback.Constrain(text.Substring(0, Math.Min(text.Length, editor.Caret)), context.Glyphs.Tier));
+                int offset = editor.ScrollOffset;
                 if (caret - offset >= room) { offset = caret - room + 1; }
                 if (caret < offset) { offset = Math.Max(0, caret - room / 3); }
                 if (DisplayWidth.Measure(query) < room) { offset = 0; }
-                _editor.ScrollOffset = offset;
+                editor.ScrollOffset = offset;
                 int column = 0;
                 foreach (TextCell cell in DisplayWidth.Cells(query)) {
                     int at = column - offset;
@@ -157,7 +164,7 @@ namespace ConsoleMonster.Interactive {
                     column += cell.Width;
                     if (column - offset >= room) { break; }
                 }
-                if (Open) {
+                if (open) {
                     int cursor = x + Math.Min(room - 1, caret - offset);
                     Cell cell = row.Get(cursor, 0);
                     if (context.HasColor) { row.Put(cursor, 0, cell.Glyph, cell.Style.With(TextDecoration.Reverse), Math.Max(1, (int)cell.Width)); }
@@ -165,7 +172,7 @@ namespace ConsoleMonster.Interactive {
                 }
             }
             if (showStatus) {
-                row.Write(row.Width - statusWidth, 0, status, context.Style(_matches.Count == 0 ? ThemeToken.Warn : ThemeToken.Muted));
+                row.Write(row.Width - statusWidth, 0, status, context.Style(role));
             }
         }
 

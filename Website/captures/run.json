@@ -3,19 +3,35 @@
   "producer": "macos",
   "complete": true,
   "scope": "produced-only",
-  "requestedSet": "demos",
+  "requestedSet": "gallery",
   "filters": {
-    "SITEFRAMES_DEMOS": "debugger"
+    "SITEFRAMES_GALLERY": "config-editor"
   },
   "allSetsCompleted": false,
   "files": {
-    "demos/debugger.cast": {
+    "gallery/config-editor-0.ps7.ansi": {
       "platform": "macos",
       "category": "neutral",
-      "sha256": "1950fba4daf4b4e5feb1f45afa66e89ab4ed7054658f076ca9617e4366b522ea",
+      "sha256": "08af907fd0ad94bbeb211e2f80ef5059494f28be1a6331ed0894adc3e47e9971",
       "screen": "dark",
-      "width": 120,
-      "height": 30
+      "width": 88,
+      "height": 24
+    },
+    "gallery/config-editor-1.ps7.ansi": {
+      "platform": "macos",
+      "category": "neutral",
+      "sha256": "a1cbf63f0b34f2a89e7f112730583c076552bb49dfaa49ac41fefcd1f46427e7",
+      "screen": "dark",
+      "width": 88,
+      "height": 24
+    },
+    "gallery/config-editor-2.ps7.ansi": {
+      "platform": "macos",
+      "category": "neutral",
+      "sha256": "7e7ba89a263d4c75465e46585ffbc79e34dcd2d6e5333bd3198cd5938204722d",
+      "screen": "dark",
+      "width": 88,
+      "height": 24
     }
   }
 }

@@ -42,7 +42,52 @@ namespace ConsoleMonster.Interactive {
 
         public IReadOnlyList<IWidget> Children => new IWidget[] { _content, _carrier };
 
-        public Size Measure(Constraints constraints, RenderContext context) => _content.Measure(constraints, context);
+        /// <summary>Whether the app is an inline area as tall as its content, which then also makes room for what opens above it.</summary>
+        internal bool Inline { get; set; }
+        // The most rows the content had in the last inline frame, without the footer.
+        private volatile int _limit = Constraints.Unbounded;
+
+        public Size Measure(Constraints constraints, RenderContext context) {
+            Size size = _content.Measure(constraints, context);
+            if (!Inline || constraints.MaxHeight <= 1) { return size; }
+            int limit = constraints.MaxHeight - 1;
+            if (!constraints.IsHeightUnbounded) { _limit = limit; }
+            int body = size.Height - 1;
+            foreach (InputArrangement.Popup popup in _viewport.Popups()) {
+                body = Math.Max(body, popup.Anchor.Bottom + popup.Content.Measure(new Constraints(Math.Max(1, Math.Min(constraints.MaxWidth, popup.Anchor.Width)), limit), context).Height);
+            }
+            AppContextMenu? menu = Menu;
+            if (menu != null) { body = Math.Max(body, Math.Min(menu.Row, body) + menu.Measure(new Constraints(constraints.MaxWidth, limit), context).Height); }
+            IWidget? dialog = _actions.ModalLayer(context, constraints.MaxWidth, limit, out int maxWidth);
+            if (dialog != null) { body = Math.Max(body, dialog.Measure(new Constraints(Math.Max(10, Math.Min(constraints.MaxWidth - 2, maxWidth)), limit), context).Height + 2); }
+            return new Size(size.Width, Math.Min(limit, body) + 1);
+        }
+
+        /// <summary>The app's content and action output without the footer, dialogs and focus, for the scrollback after the app ended.</summary>
+        internal IWidget FinalView() => new Final(this);
+
+        private sealed class Final : IWidget {
+            private readonly AppOverlay _owner;
+            internal Final(AppOverlay owner) { _owner = owner; }
+            public Size Measure(Constraints constraints, RenderContext context) {
+                _owner._actions.FinalOutput(out int output);
+                // Rows an inline app cut off while it ran are not in its last view either.
+                if (_owner.Inline) { constraints = new Constraints(LiveSession.InlineWidth(constraints.MaxWidth), Math.Min(constraints.MaxHeight, _owner._limit)); }
+                Constraints content = constraints.IsHeightUnbounded ? constraints : new Constraints(constraints.MaxWidth, Math.Max(1, constraints.MaxHeight - output));
+                Size size = _owner._viewport.Measure(content, context);
+                return new Size(size.Width, size.Height + output);
+            }
+            public void Render(Region region, RenderContext context) {
+                // As wide as the running area, so nothing moves when the app ends.
+                if (_owner.Inline) { region = region.Sub(0, 0, LiveSession.InlineWidth(region.Width), region.Height); }
+                Snapshot? snapshot = _owner._carrier.Content as Snapshot;
+                _owner._viewport.Unfocus();
+                IWidget? output = _owner._actions.FinalOutput(out int height);
+                height = Math.Min(height, Math.Max(0, region.Height - 1));
+                using (AppScreens.Scope(snapshot?.View)) { _owner._viewport.Render(region.Sub(0, 0, region.Width, region.Height - height), context); }
+                if (output != null && height > 0) { output.Render(region.Sub(0, region.Height - height, region.Width, height), context); }
+            }
+        }
 
         public void Render(Region region, RenderContext context) {
             // A frame reconciles focus only against the focus the snapshot it draws was published with.

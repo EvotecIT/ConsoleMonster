@@ -12,6 +12,7 @@ namespace ConsoleMonster.Tests.Clipboard {
         [UnixTheory]
         [InlineData("form")]
         [InlineData("menu")]
+        [InlineData("editor")]
         [InlineData("console")]
         public async Task DefaultCopyActionHonorsItsTargetAndBypassesLiveCapture(string scenario) {
             string directory = Path.Combine(Path.GetTempPath(), "ConsoleMonster-Copy-" + Guid.NewGuid().ToString("N"));

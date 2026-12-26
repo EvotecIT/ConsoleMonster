@@ -334,6 +334,40 @@ addressed to its key, the route `Write-ConsoleLogEntry -WidgetId <key> -Tag <sou
 full-screen `Watch-ConsoleLog` view runs on the same follow, pause and filter model. No terminal
 output bypasses the live frame.
 
+## Text editor
+
+`TextEditor` (`New-ConsoleTextEditor`, `Ui.TextEditor()`) edits a whole text in place: configuration, scripts, notes. Its
+value is in app state under its key, with `\n` between lines. The app decides when and where to save.
+
+```powershell
+$path = './service.json'
+$appOptions = @{
+    KeyBinding = [ordered]@{
+        'Ctrl+S' = 'save', { param($State) Set-Content -Path $path -Value $State.Text -NoNewline }
+    }
+    Content = {
+        New-ConsoleTextEditor -Key Text -Label $path -Value (Get-Content -Path $path -Raw) -Syntax json -LineNumbers
+    }
+}
+Show-ConsoleApp @appOptions
+```
+
+| Key | Action |
+|---|---|
+| Tab, Shift+Tab | Indents to the next stop (`IndentSize`, 4); leaves the editor |
+| Shift with the arrows, a drag | Selects; typing replaces the selection |
+| Ctrl+A | Selects everything |
+| Ctrl+Z, Ctrl+Y | Undoes and redoes, a word at a time |
+| Ctrl+F | Finds; Enter and Shift+Enter move between matches |
+| F6 or Ctrl+H | Replaces |
+| Ctrl+G | Goes to a line |
+| Alt+C or Ctrl+Insert, Ctrl+X | Copies, cuts |
+
+`Syntax` takes the languages of `CodeView`; `Highlighter` in C# takes your own. `ReadOnly` keeps moving, selecting and
+finding. An edit past `MaxLength` is refused, never cut. The footer shows the line and column, with a star after a change.
+In C#, `Insert`, `GoToLine`, `Undo`, `Redo`, `IsModified` and `MarkSaved` drive the same editor from code. `cmon edit` is
+built on it. The [configuration editor demo](../Website/examples/gallery/config-editor) checks JSON while you type.
+
 ## The mouse
 
 Where the terminal reports the mouse, it works wherever the keyboard does, and every pointer action has a key:
@@ -353,7 +387,7 @@ Where the terminal reports the mouse, it works wherever the keyboard does, and e
 
 Standalone prompts, menus, the palette, `Show-ConsoleGrid`, `Show-ConsoleObject`, forms and the document pager take
 clicks on their footer hints and lists, the wheel and double-clicks the same way; `Show-ConsoleHelp` pages with the
-wheel or a click. An inline prompt takes the mouse on Windows only, where its position on the screen can be read
+wheel or a click. An inline prompt or app takes the mouse on Windows only, where its position on the screen can be read
 without a terminal query. `Show-ConsoleApp -NoMouse` (`ConsoleAppOptions.Mouse = false`) turns it off for one app;
 `InteractiveOptions.Mouse = false` or `CONSOLEMONSTER_NOMOUSE=1` turns it off everywhere and leaves selection and
 scrollback to the terminal. Recordings, exports and redirected or CI output never enable mouse reporting.
