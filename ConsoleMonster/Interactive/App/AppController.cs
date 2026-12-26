@@ -201,7 +201,7 @@ namespace ConsoleMonster.Interactive {
             if (input.Kind != InputEventKind.Mouse && input.Kind != InputEventKind.FocusLost && input.Kind != InputEventKind.FocusGained) { _viewport.RevealFocus(); }
             if (input.Is(ConsoleKey.C, KeyModifiers.Control)) { _state.RequestExit(); }
             else if (input.Kind == InputEventKind.Resize) { PrepareFrame(input.Width, input.Height); }
-            else if (AppHostKeys.Match(_options.Keys.NextFocus, input)) { _focus.MoveNext(); }
+            else if (!TypesTab && AppHostKeys.Match(_options.Keys.NextFocus, input)) { _focus.MoveNext(); }
             else if (AppHostKeys.Match(_options.Keys.PreviousFocus, input)) { _focus.MovePrevious(); }
             else if (input.Kind == InputEventKind.Mouse) {
                 if (input.MouseAction == MouseAction.Down && input.MouseButton == 1 && _pointerCapture == null && (_scrollCapture = _viewport.ScrollbarAt(input)) != null) {
@@ -255,6 +255,9 @@ namespace ConsoleMonster.Interactive {
             if (!menu.IsEmpty) { _overlay.Menu = menu; }
             Invalidate();
         }
+
+        // An editor indents with Tab; Shift+Tab then moves the focus.
+        private bool TypesTab => _options.Keys.NextFocus is KeyChord next && next.Equals(new KeyChord(ConsoleKey.Tab)) && _focus.Current is InputControl { Enabled: true, TakesTab: true };
 
         private bool ClaimedResizeKey(InputEvent input) => input.Kind == InputEventKind.Key &&
             _splitters.Any(splitter => splitter.ResizeKeys.Any(chord => chord.Matches(input) && ResizeKeyClaimed(chord)));
@@ -342,7 +345,7 @@ namespace ConsoleMonster.Interactive {
         private List<KeyBinding> HostBindings() {
             PromptLabels labels = PromptLabels.For(_context.Profile.Language);
             List<KeyBinding> hints = new List<KeyBinding>();
-            if (_options.Keys.NextFocus.HasValue) { hints.Add(new KeyBinding(labels.KeyNext, _focus.MoveNext, _options.Keys.NextFocus.Value)); }
+            if (_options.Keys.NextFocus.HasValue && !TypesTab) { hints.Add(new KeyBinding(labels.KeyNext, _focus.MoveNext, _options.Keys.NextFocus.Value)); }
             if (_options.Keys.PreviousFocus.HasValue) { hints.Add(new KeyBinding(labels.KeyBack, _focus.MovePrevious, _options.Keys.PreviousFocus.Value) { InFooter = _screens == null }); }
             if (_options.Keys.Exit.HasValue) { hints.Add(new KeyBinding(labels.KeyQuit, _state.RequestExit, _options.Keys.Exit.Value)); }
             // Text editing keeps its chords; list resize only while the focused input leaves it free.
@@ -360,7 +363,7 @@ namespace ConsoleMonster.Interactive {
         // Keys the host matches before the focused input and the key map.
         private HashSet<KeyChord> HostFirst() {
             HashSet<KeyChord> first = new HashSet<KeyChord>(_actions.FirstChords()) { new KeyChord(ConsoleKey.C, KeyModifiers.Control) };
-            if (_options.Keys.NextFocus.HasValue) { first.Add(_options.Keys.NextFocus.Value); }
+            if (_options.Keys.NextFocus.HasValue && !TypesTab) { first.Add(_options.Keys.NextFocus.Value); }
             if (_options.Keys.PreviousFocus.HasValue) { first.Add(_options.Keys.PreviousFocus.Value); }
             if (_hasTabs) { first.Add(new KeyChord(ConsoleKey.PageUp, KeyModifiers.Control)); first.Add(new KeyChord(ConsoleKey.PageDown, KeyModifiers.Control)); }
             return first;

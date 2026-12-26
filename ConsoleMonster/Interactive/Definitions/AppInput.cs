@@ -47,6 +47,20 @@ namespace ConsoleMonster.Interactive {
             return control;
         }
 
+        /// <summary>Constructs a text editor using the same definition as New-ConsoleTextEditor.</summary>
+        /// <param name="options">Key, text, highlighting and callback configuration.</param>
+        /// <returns>The persistent editor.</returns>
+        public static TextEditor Editor(TextEditorOptions options) {
+            if (options == null) { throw new ArgumentNullException(nameof(options)); }
+            var editor = new TextEditor(options.Key, options.Value) {
+                Syntax = options.Syntax, LineNumbers = options.LineNumbers, ReadOnly = options.ReadOnly, Height = options.Height,
+                IndentSize = options.IndentSize, MaxLength = options.MaxLength
+            };
+            if (options.Line != 1) { editor.GoToLine(options.Line); }
+            Configure(editor, options.Label, options.Disabled, options.TabIndex, options.ValidationMessage, options.OnChange);
+            return editor;
+        }
+
         /// <summary>Constructs a button and attaches typed callbacks after initialization.</summary>
         /// <param name="options">Key, label, state and callback configuration.</param>
         /// <returns>The persistent button.</returns>

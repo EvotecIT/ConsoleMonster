@@ -487,6 +487,51 @@ namespace ConsoleMonster.Interactive {
         /// <summary>Replay player key hint: search the log.</summary>
         public string KeySearch { get; set; } = "search";
 
+        /// <summary>Key hint: replace text in an editor.</summary>
+        public string KeyReplace { get; set; } = "replace";
+
+        /// <summary>Key hint: replace every match.</summary>
+        public string KeyReplaceAll { get; set; } = "replace all";
+
+        /// <summary>Key hint: go to a line number.</summary>
+        public string KeyGoToLine { get; set; } = "go to line";
+
+        /// <summary>Key hint: undo the last edit.</summary>
+        public string KeyUndo { get; set; } = "undo";
+
+        /// <summary>Key hint: redo the undone edit.</summary>
+        public string KeyRedo { get; set; } = "redo";
+
+        /// <summary>Text editor: caption of the replacement text.</summary>
+        public string ReplaceWith { get; set; } = "Replace with";
+
+        /// <summary>Text editor: {0} matches were replaced.</summary>
+        public string ReplacedCount { get; set; } = "{0} replaced";
+
+        /// <summary>Text editor: the caret is on line {0}, column {1}.</summary>
+        public string EditorPosition { get; set; } = "Ln {0}, Col {1}";
+
+        /// <summary>Text editor: caption of the line number to go to.</summary>
+        public string EditorLine { get; set; } = "Line";
+
+        /// <summary>Text editor: the text has no such line.</summary>
+        public string EditorNoLine { get; set; } = "no such line";
+
+        /// <summary>Text editor: the inserted text has control characters or broken Unicode.</summary>
+        public string EditorBadCharacters { get; set; } = "Control characters or incomplete Unicode cannot be inserted";
+
+        /// <summary>Text editor: the edit would exceed the longest text allowed.</summary>
+        public string EditorTooLong { get; set; } = "The text would be too long";
+
+        /// <summary>Key hint: copy the selected text.</summary>
+        public string KeyCopy { get; set; } = "copy";
+
+        /// <summary>Key hint: cut the selected text.</summary>
+        public string KeyCut { get; set; } = "cut";
+
+        /// <summary>Key hint: paste the copied text.</summary>
+        public string KeyPaste { get; set; } = "paste";
+
         /// <summary>Replay player state: playing.</summary>
         public string ReplayPlaying { get; set; } = "playing";
 

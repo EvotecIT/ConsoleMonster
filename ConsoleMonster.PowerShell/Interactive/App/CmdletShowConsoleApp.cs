@@ -63,6 +63,19 @@ namespace ConsoleMonster.PowerShell {
     /// Show-ConsoleApp @appOptions</code>
     /// </example>
     /// <example>
+    /// <para>Pick a server below the prompt and keep the scrollback in view</para>
+    /// <code>
+    /// $appOptions = @{
+    ///     Inline = $true
+    ///     PassThru = $true
+    ///     Content = {
+    ///         New-ConsoleTextInput -Key 'Query' -Placeholder 'Server name'
+    ///         New-ConsoleBinding -Content { 'web01', 'web02', 'sql01' -like "*$($State.Query)*" }
+    ///     }
+    /// }
+    /// Show-ConsoleApp @appOptions</code>
+    /// </example>
+    /// <example>
     /// <para>Print initialized values without reading keyboard input</para>
     /// <code>
     /// $appOptions = @{
@@ -117,6 +130,15 @@ namespace ConsoleMonster.PowerShell {
         /// <summary><para type="description">Minimum terminal height; zero permits any height.</para></summary>
         [Parameter, ValidateRange(0, 10000)] [PSDefaultValue(Help = "0")]
         public int MinimumHeight { get; set; }
+        /// <summary><para type="description">Runs the app below the prompt instead of taking the whole window. The area is as tall as the content and disappears when the app ends; earlier output stays on screen and new output scrolls by above. On macOS and Linux an inline app has no mouse.</para></summary>
+        [Parameter] [PSDefaultValue(Help = "$false")]
+        public SwitchParameter Inline { get; set; }
+        /// <summary><para type="description">The most of the window an inline app may take, in percent of its height. Taller content scrolls.</para></summary>
+        [Parameter, ValidateRange(1, 100)] [PSDefaultValue(Help = "100")]
+        public int HeightPercent { get; set; } = 100;
+        /// <summary><para type="description">Leaves the app's last view, without its footer, in the scrollback when the app ends.</para></summary>
+        [Parameter] [PSDefaultValue(Help = "$false")]
+        public SwitchParameter KeepView { get; set; }
         private readonly object _stopGate = new object();
         private CancellationTokenSource? _stop;
         private bool _stopping;
@@ -210,6 +232,7 @@ namespace ConsoleMonster.PowerShell {
                         SelectionKey = SelectionKey,
                         Keys = Keys, SignalKeys = SignalKeys.IsPresent,
                         TerminalHandoff = TerminalHandoff, Dialogs = Dialogs, Actions = Actions, Footer = footer,
+                        Inline = Inline.IsPresent, HeightPercent = HeightPercent, KeepView = KeepView.IsPresent,
                         MinimumWidth = MinimumWidth, MinimumHeight = MinimumHeight
                     };
                     foreach (AppCommand command in Command) { options.Command.Add(command); }

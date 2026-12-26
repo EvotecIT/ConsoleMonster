@@ -47,6 +47,10 @@ namespace ConsoleMonster {
         /// <returns>The text control definition; Multiline selects the renderer at Build.</returns>
         public static TextInputOptions TextInput() => new TextInputOptions();
 
+        /// <summary>Text editor definition; Build delegates to AppInput.Editor.</summary>
+        /// <returns>The text editor definition; Build delegates to AppInput.Editor.</returns>
+        public static TextEditorOptions TextEditor() => new TextEditorOptions();
+
         /// <summary>Button definition; Build delegates to AppInput.Button.</summary>
         /// <returns>The button definition; Build delegates to AppInput.Button.</returns>
         public static ButtonInputOptions Button() => new ButtonInputOptions();

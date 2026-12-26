@@ -180,6 +180,8 @@ namespace ConsoleMonster.Interactive {
         // Whether the focused control would take this key itself, so the app footer does not list a binding it hides.
         // Kept next to each control's key handling.
         internal virtual bool Takes(KeyChord chord, RenderContext context) => false;
+        // Whether the focused control types with Tab, so that Tab reaches it instead of moving the focus. Shift+Tab always moves back.
+        internal virtual bool TakesTab => false;
         // An open editor takes its editing keys even if the control has a custom action on the same key.
         internal virtual bool TakesEditingKey(KeyChord chord) => false;
         internal virtual bool HandlePopupPointerCore(InputEvent input, RenderContext context) => false;

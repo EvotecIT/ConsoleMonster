@@ -13382,6 +13382,308 @@
       ]
     },
     {
+      "Command": "New-ConsoleTextEditor",
+      "Job": "New-ConsoleTextEditor",
+      "CSharpType": "ConsoleMonster.Interactive.TextEditorOptions",
+      "Bindings": [
+        {
+          "Parameter": "Disabled",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.TextEditorOptions",
+          "Member": "Disabled",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Boolean",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "Height",
+          "ParameterType": "System.Int32",
+          "Default": 12,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.TextEditorOptions",
+          "Member": "Height",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Int32",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "IndentSize",
+          "ParameterType": "System.Int32",
+          "Default": 4,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.TextEditorOptions",
+          "Member": "IndentSize",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Int32",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "Key",
+          "ParameterType": "System.String",
+          "Default": "",
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": 0,
+              "Mandatory": true
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.TextEditorOptions",
+          "Member": "Key",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.String",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "Label",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": 1,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.TextEditorOptions",
+          "Member": "Label",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.String",
+          "Nullable": "Nullable",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "Line",
+          "ParameterType": "System.Int32",
+          "Default": 1,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.TextEditorOptions",
+          "Member": "Line",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Int32",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "LineNumbers",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.TextEditorOptions",
+          "Member": "LineNumbers",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Boolean",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "MaxLength",
+          "ParameterType": "System.Int32",
+          "Default": 2147483647,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.TextEditorOptions",
+          "Member": "MaxLength",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Int32",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "OnChange",
+          "ParameterType": "System.Management.Automation.ScriptBlock",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.TextEditorOptions",
+          "Member": "OnChange",
+          "MemberKind": "Property",
+          "Conversion": "ScriptBlockCallback",
+          "CSharpTypeName": "System.EventHandler`1[ConsoleMonster.Interactive.AppValueChangedEventArgs]",
+          "Nullable": "Nullable",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "PipelineInput",
+          "ParameterType": "System.Management.Automation.PSObject",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "PipelineInputPolicy",
+          "Reason": "Rejects unsupported pipeline objects once at the PowerShell boundary."
+        },
+        {
+          "Parameter": "ReadOnly",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.TextEditorOptions",
+          "Member": "ReadOnly",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Boolean",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "Syntax",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.TextEditorOptions",
+          "Member": "Syntax",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.String",
+          "Nullable": "Nullable",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "TabIndex",
+          "ParameterType": "System.Int32",
+          "Default": 0,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.TextEditorOptions",
+          "Member": "TabIndex",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Int32",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "ValidationMessage",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.TextEditorOptions",
+          "Member": "ValidationMessage",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.String",
+          "Nullable": "Nullable",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "Value",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.TextEditorOptions",
+          "Member": "Value",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.String",
+          "Nullable": "Nullable",
+          "Writable": true,
+          "Static": false
+        }
+      ]
+    },
+    {
       "Command": "New-ConsoleTextInput",
       "Job": "New-ConsoleTextInput",
       "CSharpType": "ConsoleMonster.Interactive.TextInputOptions",
@@ -17991,6 +18293,46 @@
           "Static": false
         },
         {
+          "Parameter": "HeightPercent",
+          "ParameterType": "System.Int32",
+          "Default": 100,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.ConsoleAppOptions",
+          "Member": "HeightPercent",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Double",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "Inline",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.ConsoleAppOptions",
+          "Member": "Inline",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Boolean",
+          "Nullable": "NotNull",
+          "Writable": true,
+          "Static": false
+        },
+        {
           "Parameter": "InputSource",
           "ParameterType": "ConsoleMonster.Input.IInputSource",
           "Default": null,
@@ -18008,6 +18350,26 @@
           "CSharpTypeName": "ConsoleMonster.Input.IInputSource",
           "Reason": "The shell spelling selects this explicit nested option or typed collection.",
           "Nullable": "Nullable",
+          "Writable": true,
+          "Static": false
+        },
+        {
+          "Parameter": "KeepView",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.Interactive.ConsoleAppOptions",
+          "Member": "KeepView",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.Boolean",
+          "Nullable": "NotNull",
           "Writable": true,
           "Static": false
         },
@@ -27524,6 +27886,14 @@
       "Disposition": "CSharpOnly"
     },
     {
+      "CSharpType": "ConsoleMonster.Interactive.TextEditor",
+      "Member": "Highlighter",
+      "CSharpTypeName": "ConsoleMonster.Highlighting.ITextHighlighter",
+      "Reason": "A native host can colour a language of its own with an ITextHighlighter object; PowerShell names a language instead.",
+      "Alternative": "Use New-ConsoleTextEditor -Syntax with any name the registered highlighters know.",
+      "Disposition": "CSharpOnly"
+    },
+    {
       "CSharpType": "ConsoleMonster.Interactive.ConsoleAppOptions",
       "Member": "ProcessEvents",
       "CSharpTypeName": "System.Action`1[ConsoleMonster.Interactive.AppState]",
@@ -29401,8 +29771,8 @@
       "CSharpType": "ConsoleMonster.Interactive.ConsoleAppOptions",
       "Member": "Live",
       "CSharpTypeName": "ConsoleMonster.Live.LiveSessionOptions",
-      "Reason": "A native app host can inject its full-screen live-session configuration; Show-ConsoleApp owns the session and maps input, capture, profile and theme through Interactive instead.",
-      "Alternative": "Use Show-ConsoleApp -InputSource/-Capture/-Profile/-Theme/-Mode; native ConsoleAppOptions.Live configures a custom session host.",
+      "Reason": "A native app host can inject its live-session configuration; Show-ConsoleApp owns the session and maps input, capture, profile and theme through Interactive instead.",
+      "Alternative": "Use Show-ConsoleApp -Inline/-InputSource/-Capture/-Profile/-Theme/-Mode; native ConsoleAppOptions.Live configures a custom session host.",
       "Disposition": "CSharpOnly"
     },
     {
@@ -30131,6 +30501,126 @@
       "CSharpTypeName": "System.String",
       "Reason": "Native prompt hosts can replace the 'search' caption (Replay player key hint: search the log.) independently of the language catalogue; PowerShell retains its built-in translated wording.",
       "Alternative": "Select the Prompt.KeySearch catalogue entry through CONSOLEMONSTER_LANGUAGE or $PSUICulture; use Title/Description for question-specific wording.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.PromptLabels",
+      "Member": "KeyReplace",
+      "CSharpTypeName": "System.String",
+      "Reason": "Native prompt hosts can replace the 'replace' caption (Key hint: replace text in an editor.) independently of the language catalogue; PowerShell retains its built-in translated wording.",
+      "Alternative": "Select the Prompt.KeyReplace catalogue entry through CONSOLEMONSTER_LANGUAGE or $PSUICulture; use Title/Description for question-specific wording.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.PromptLabels",
+      "Member": "KeyReplaceAll",
+      "CSharpTypeName": "System.String",
+      "Reason": "Native prompt hosts can replace the 'replace all' caption (Key hint: replace every match.) independently of the language catalogue; PowerShell retains its built-in translated wording.",
+      "Alternative": "Select the Prompt.KeyReplaceAll catalogue entry through CONSOLEMONSTER_LANGUAGE or $PSUICulture; use Title/Description for question-specific wording.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.PromptLabels",
+      "Member": "KeyGoToLine",
+      "CSharpTypeName": "System.String",
+      "Reason": "Native prompt hosts can replace the 'go to line' caption (Key hint: go to a line number.) independently of the language catalogue; PowerShell retains its built-in translated wording.",
+      "Alternative": "Select the Prompt.KeyGoToLine catalogue entry through CONSOLEMONSTER_LANGUAGE or $PSUICulture; use Title/Description for question-specific wording.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.PromptLabels",
+      "Member": "KeyUndo",
+      "CSharpTypeName": "System.String",
+      "Reason": "Native prompt hosts can replace the 'undo' caption (Key hint: undo the last edit.) independently of the language catalogue; PowerShell retains its built-in translated wording.",
+      "Alternative": "Select the Prompt.KeyUndo catalogue entry through CONSOLEMONSTER_LANGUAGE or $PSUICulture; use Title/Description for question-specific wording.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.PromptLabels",
+      "Member": "KeyRedo",
+      "CSharpTypeName": "System.String",
+      "Reason": "Native prompt hosts can replace the 'redo' caption (Key hint: redo the undone edit.) independently of the language catalogue; PowerShell retains its built-in translated wording.",
+      "Alternative": "Select the Prompt.KeyRedo catalogue entry through CONSOLEMONSTER_LANGUAGE or $PSUICulture; use Title/Description for question-specific wording.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.PromptLabels",
+      "Member": "ReplaceWith",
+      "CSharpTypeName": "System.String",
+      "Reason": "Native prompt hosts can replace the 'Replace with' caption (Text editor: caption of the replacement text.) independently of the language catalogue; PowerShell retains its built-in translated wording.",
+      "Alternative": "Select the Prompt.ReplaceWith catalogue entry through CONSOLEMONSTER_LANGUAGE or $PSUICulture; use Title/Description for question-specific wording.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.PromptLabels",
+      "Member": "ReplacedCount",
+      "CSharpTypeName": "System.String",
+      "Reason": "Native prompt hosts can replace the '{0} replaced' caption (Text editor: {0} matches were replaced.) independently of the language catalogue; PowerShell retains its built-in translated wording.",
+      "Alternative": "Select the Prompt.ReplacedCount catalogue entry through CONSOLEMONSTER_LANGUAGE or $PSUICulture; use Title/Description for question-specific wording.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.PromptLabels",
+      "Member": "EditorPosition",
+      "CSharpTypeName": "System.String",
+      "Reason": "Native prompt hosts can replace the 'Ln {0}, Col {1}' caption (Text editor: the caret is on line {0}, column {1}.) independently of the language catalogue; PowerShell retains its built-in translated wording.",
+      "Alternative": "Select the Prompt.EditorPosition catalogue entry through CONSOLEMONSTER_LANGUAGE or $PSUICulture; use Title/Description for question-specific wording.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.PromptLabels",
+      "Member": "EditorLine",
+      "CSharpTypeName": "System.String",
+      "Reason": "Native prompt hosts can replace the 'Line' caption (Text editor: caption of the line number to go to.) independently of the language catalogue; PowerShell retains its built-in translated wording.",
+      "Alternative": "Select the Prompt.EditorLine catalogue entry through CONSOLEMONSTER_LANGUAGE or $PSUICulture; use Title/Description for question-specific wording.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.PromptLabels",
+      "Member": "EditorNoLine",
+      "CSharpTypeName": "System.String",
+      "Reason": "Native prompt hosts can replace the 'no such line' caption (Text editor: the text has no such line.) independently of the language catalogue; PowerShell retains its built-in translated wording.",
+      "Alternative": "Select the Prompt.EditorNoLine catalogue entry through CONSOLEMONSTER_LANGUAGE or $PSUICulture; use Title/Description for question-specific wording.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.PromptLabels",
+      "Member": "EditorBadCharacters",
+      "CSharpTypeName": "System.String",
+      "Reason": "Native prompt hosts can replace the 'Control characters or incomplete Unicode cannot be inserted' caption (Text editor: the inserted text has control characters or broken Unicode.) independently of the language catalogue; PowerShell retains its built-in translated wording.",
+      "Alternative": "Select the Prompt.EditorBadCharacters catalogue entry through CONSOLEMONSTER_LANGUAGE or $PSUICulture; use Title/Description for question-specific wording.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.PromptLabels",
+      "Member": "EditorTooLong",
+      "CSharpTypeName": "System.String",
+      "Reason": "Native prompt hosts can replace the 'The text would be too long' caption (Text editor: the edit would exceed the longest text allowed.) independently of the language catalogue; PowerShell retains its built-in translated wording.",
+      "Alternative": "Select the Prompt.EditorTooLong catalogue entry through CONSOLEMONSTER_LANGUAGE or $PSUICulture; use Title/Description for question-specific wording.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.PromptLabels",
+      "Member": "KeyCopy",
+      "CSharpTypeName": "System.String",
+      "Reason": "Native prompt hosts can replace the 'copy' caption (Key hint: copy the selected text.) independently of the language catalogue; PowerShell retains its built-in translated wording.",
+      "Alternative": "Select the Prompt.KeyCopy catalogue entry through CONSOLEMONSTER_LANGUAGE or $PSUICulture; use Title/Description for question-specific wording.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.PromptLabels",
+      "Member": "KeyCut",
+      "CSharpTypeName": "System.String",
+      "Reason": "Native prompt hosts can replace the 'cut' caption (Key hint: cut the selected text.) independently of the language catalogue; PowerShell retains its built-in translated wording.",
+      "Alternative": "Select the Prompt.KeyCut catalogue entry through CONSOLEMONSTER_LANGUAGE or $PSUICulture; use Title/Description for question-specific wording.",
+      "Disposition": "CSharpOnly"
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.PromptLabels",
+      "Member": "KeyPaste",
+      "CSharpTypeName": "System.String",
+      "Reason": "Native prompt hosts can replace the 'paste' caption (Key hint: paste the copied text.) independently of the language catalogue; PowerShell retains its built-in translated wording.",
+      "Alternative": "Select the Prompt.KeyPaste catalogue entry through CONSOLEMONSTER_LANGUAGE or $PSUICulture; use Title/Description for question-specific wording.",
       "Disposition": "CSharpOnly"
     },
     {
@@ -31408,7 +31898,7 @@
   ],
   "SchemaVersion": 2,
   "BaselineCount": 144,
-  "ExpectedCount": 127,
+  "ExpectedCount": 128,
   "ConfigurableRoots": [
     "ConsoleMonster.Interactive.BrowserGridOptions",
     "ConsoleMonster.Capabilities.CapabilityDetector",
@@ -31490,6 +31980,8 @@
     "ConsoleMonster.Interactive.SelectQuestionOptions",
     "ConsoleMonster.Interactive.TabOptions",
     "ConsoleMonster.Interactive.TerminalChildOptions",
+    "ConsoleMonster.Interactive.TextEditor",
+    "ConsoleMonster.Interactive.TextEditorOptions",
     "ConsoleMonster.Interactive.TextInput",
     "ConsoleMonster.Interactive.TextInputOptions",
     "ConsoleMonster.Interactive.TextPrompt",
@@ -31806,6 +32298,8 @@
     "ConsoleMonster.Interactive.TabOptions",
     "ConsoleMonster.Interactive.TerminalChildOptions",
     "ConsoleMonster.Interactive.TerminalHandoff",
+    "ConsoleMonster.Interactive.TextEditor",
+    "ConsoleMonster.Interactive.TextEditorOptions",
     "ConsoleMonster.Interactive.TextInput",
     "ConsoleMonster.Interactive.TextInputOptions",
     "ConsoleMonster.Interactive.TextPrompt",
@@ -32531,6 +33025,69 @@
       "Command": "New-ConsoleChart",
       "Parameter": "Type",
       "Reason": "The Scatter discriminator selects the line chart scatter rendering."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.TextEditor",
+      "Member": "Value",
+      "MemberId": "ConsoleMonster.Interactive.TextEditor.Value",
+      "CSharpTypeName": "System.String",
+      "Command": "New-ConsoleTextEditor",
+      "Parameter": "Value",
+      "Reason": "The shared factory/view adapter applies this option to the resulting TextEditor."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.TextEditor",
+      "Member": "Syntax",
+      "MemberId": "ConsoleMonster.Interactive.TextEditor.Syntax",
+      "CSharpTypeName": "System.String",
+      "Command": "New-ConsoleTextEditor",
+      "Parameter": "Syntax",
+      "Reason": "The shared factory/view adapter applies this option to the resulting TextEditor."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.TextEditor",
+      "Member": "LineNumbers",
+      "MemberId": "ConsoleMonster.Interactive.TextEditor.LineNumbers",
+      "CSharpTypeName": "System.Boolean",
+      "Command": "New-ConsoleTextEditor",
+      "Parameter": "LineNumbers",
+      "Reason": "The shared factory/view adapter applies this option to the resulting TextEditor."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.TextEditor",
+      "Member": "ReadOnly",
+      "MemberId": "ConsoleMonster.Interactive.TextEditor.ReadOnly",
+      "CSharpTypeName": "System.Boolean",
+      "Command": "New-ConsoleTextEditor",
+      "Parameter": "ReadOnly",
+      "Reason": "The shared factory/view adapter applies this option to the resulting TextEditor."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.TextEditor",
+      "Member": "Height",
+      "MemberId": "ConsoleMonster.Interactive.TextEditor.Height",
+      "CSharpTypeName": "System.Int32",
+      "Command": "New-ConsoleTextEditor",
+      "Parameter": "Height",
+      "Reason": "The shared factory/view adapter applies this option to the resulting TextEditor."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.TextEditor",
+      "Member": "IndentSize",
+      "MemberId": "ConsoleMonster.Interactive.TextEditor.IndentSize",
+      "CSharpTypeName": "System.Int32",
+      "Command": "New-ConsoleTextEditor",
+      "Parameter": "IndentSize",
+      "Reason": "The shared factory/view adapter applies this option to the resulting TextEditor."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Interactive.TextEditor",
+      "Member": "MaxLength",
+      "MemberId": "ConsoleMonster.Interactive.TextEditor.MaxLength",
+      "CSharpTypeName": "System.Int32",
+      "Command": "New-ConsoleTextEditor",
+      "Parameter": "MaxLength",
+      "Reason": "The shared factory/view adapter applies this option to the resulting TextEditor."
     },
     {
       "CSharpType": "ConsoleMonster.Interactive.TextInput",
@@ -35425,6 +35982,18 @@
           "Reason": "PowerShell returns RichText for cell or display use; Ui.Text/c.Text display literal text and Ui.Markup/c.Markup select -Markup parsing.",
           "InitializerTypes": [
             "ConsoleMonster.Widgets.TextBlock"
+          ]
+        },
+        {
+          "Command": "New-ConsoleTextEditor",
+          "Noun": "TextEditor",
+          "ReturnType": "ConsoleMonster.Interactive.TextEditorOptions",
+          "ContentBuilder": true,
+          "Pattern": "Ui.TextEditor()",
+          "Materialize": "Build",
+          "InitializerTypes": [
+            "ConsoleMonster.Interactive.TextEditor",
+            "ConsoleMonster.Interactive.TextEditorOptions"
           ]
         },
         {
