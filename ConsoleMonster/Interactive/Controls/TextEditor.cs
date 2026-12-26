@@ -5,6 +5,7 @@ using ConsoleMonster.Highlighting;
 using ConsoleMonster.Input;
 using ConsoleMonster.Interactive.Editing;
 using ConsoleMonster.Layout;
+using ConsoleMonster.Output;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Text;
 
@@ -28,21 +29,25 @@ namespace ConsoleMonster.Interactive {
         /// <summary>Creates a named editor.</summary>
         /// <param name="key">The application-state key; the state holds the text.</param>
         /// <param name="value">The initial text.</param>
+        /// <exception cref="ArgumentException">The text has control characters or incomplete Unicode.</exception>
         public TextEditor(string key, string? value = null) : base(key) {
             _saved = EditBuffer.Lines(value ?? string.Empty);
-            _buffer = new EditBuffer(_saved) { IndentSize = 4 };
+            try { _buffer = new EditBuffer(_saved) { IndentSize = 4 }; }
+            catch (EditException error) { throw Refused(error, nameof(value)); }
             _tools = new EditTools(_buffer);
             _surface = new EditSurface(_buffer, _caret, _tools.Find);
         }
 
         /// <summary>The text, with \n between lines. Setting other text starts a new, unmodified document without undo history.</summary>
+        /// <exception cref="ArgumentException">The text has control characters or incomplete Unicode; the document stays as it was.</exception>
         public string Value {
             get => Read(() => _buffer.Text);
             set => Change(() => {
                 string text = EditBuffer.Lines(value ?? string.Empty);
                 if (text == _buffer.Text) { return; }
+                try { _buffer.Load(text); }
+                catch (EditException error) { throw Refused(error, nameof(value)); }
                 _tools.Close();
-                _buffer.Load(text);
                 _saved = text;
             });
         }
@@ -114,18 +119,32 @@ namespace ConsoleMonster.Interactive {
         public void Insert(string text) => Change(() => {
             if (_buffer.ReadOnly) { return; }
             try { _buffer.Insert(EditBuffer.Lines(text ?? string.Empty)); }
-            catch (EditException error) { throw new ArgumentException(error.Describe(new PromptLabels()) + ".", nameof(text)); }
+            catch (EditException error) { throw Refused(error, nameof(text)); }
+            // An open find or replace holds places in the text before this edit.
+            _tools.Close();
         });
+
+        private static ArgumentException Refused(EditException error, string parameter) => new ArgumentException(error.Describe(new PromptLabels()) + ".", parameter);
 
         /// <summary>Undoes the last edit.</summary>
         /// <returns>Whether there was one.</returns>
-        public bool Undo() { bool done = false; Change(() => done = _buffer.Restore(false)); return done; }
+        public bool Undo() => Restore(false);
 
         /// <summary>Repeats the edit undone last.</summary>
         /// <returns>Whether there was one.</returns>
-        public bool Redo() { bool done = false; Change(() => done = _buffer.Restore(true)); return done; }
+        public bool Redo() => Restore(true);
+
+        private bool Restore(bool redo) {
+            bool done = false;
+            Change(() => {
+                done = _buffer.Restore(redo);
+                if (done) { _tools.Close(); }
+            });
+            return done;
+        }
 
         internal Func<string, bool> Clipboard { set => _tools.Clipboard = value; }
+        internal ITerminalTarget Target { set => _tools.Target = value; }
         internal override Caret? CurrentCaret => _tools.Open ? null : _caret.Caret;
         internal override bool TakesTab => Read(() => !_buffer.ReadOnly || _tools.Open);
 

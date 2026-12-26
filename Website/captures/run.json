@@ -5,42 +5,10 @@
   "scope": "produced-only",
   "requestedSet": "gallery",
   "filters": {
-    "SITEFRAMES_GALLERY": "change-note,config-editor"
+    "SITEFRAMES_GALLERY": "config-editor"
   },
   "allSetsCompleted": false,
   "files": {
-    "gallery/change-note-0.ps7.ansi": {
-      "platform": "macos",
-      "category": "neutral",
-      "sha256": "478004a58b05ac20731ce768b8ca389f463f3cbc11b05548cfb98366b13e4592",
-      "screen": "dark",
-      "width": 88,
-      "height": 20
-    },
-    "gallery/change-note-1.ps7.ansi": {
-      "platform": "macos",
-      "category": "neutral",
-      "sha256": "fe48c3dec694817249c1709dec63d378fb1bfa97f152e27a3c50f9584636fdc0",
-      "screen": "dark",
-      "width": 88,
-      "height": 20
-    },
-    "gallery/change-note-2.ps7.ansi": {
-      "platform": "macos",
-      "category": "neutral",
-      "sha256": "20deb5fcbe8cbc832cf18a115f55cb661d4286f9048fdf00aaf20f40112e2b7a",
-      "screen": "dark",
-      "width": 88,
-      "height": 20
-    },
-    "gallery/change-note-3.ps7.ansi": {
-      "platform": "macos",
-      "category": "neutral",
-      "sha256": "382efda7778fe6480e99c8035237b4963f68b7c9ab2463b424fd137851285990",
-      "screen": "dark",
-      "width": 88,
-      "height": 20
-    },
     "gallery/config-editor-0.ps7.ansi": {
       "platform": "macos",
       "category": "neutral",
@@ -60,7 +28,7 @@
     "gallery/config-editor-2.ps7.ansi": {
       "platform": "macos",
       "category": "neutral",
-      "sha256": "5749771ed442ae52be22271297a42a3dfc7cf1e7d49953d09cf79552e5081019",
+      "sha256": "7e7ba89a263d4c75465e46585ffbc79e34dcd2d6e5333bd3198cd5938204722d",
       "screen": "dark",
       "width": 88,
       "height": 24

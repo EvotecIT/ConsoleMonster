@@ -87,7 +87,7 @@ $appOptions = @{
 Show-ConsoleApp @appOptions
 ```
 
-Pick a server below the prompt and keep the scrollback in view
+Filter servers below the prompt and keep the scrollback in view
 
 ### EXAMPLE 4
 ```powershell
@@ -231,7 +231,7 @@ Accept wildcard characters: False
 ```
 
 ### -HeightPercent
-The most of the window an inline app may take, in percent of its height. Taller content scrolls.
+The most of the window an inline app may take, in percent of its height. Taller content is cut there with the focused input in view; New-ConsoleScrollView makes it scroll.
 
 ```yaml
 Type: Int32
@@ -247,7 +247,7 @@ Accept wildcard characters: False
 ```
 
 ### -Inline
-Runs the app below the prompt instead of taking the whole window. The area is as tall as the content and disappears when the app ends; earlier output stays on screen and new output scrolls by above. On macOS and Linux an inline app has no mouse.
+Runs the app below the prompt instead of taking the whole window. The area is as tall as the content and disappears when the app ends; earlier output stays on screen. New output scrolls by above, or goes to the app's log or action output when it has one. On macOS and Linux an inline app has no mouse.
 
 ```yaml
 Type: SwitchParameter

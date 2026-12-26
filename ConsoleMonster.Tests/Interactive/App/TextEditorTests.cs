@@ -104,6 +104,41 @@ namespace ConsoleMonster.Tests.Interactive.App {
             Assert.Equal(3, editor.Line);
         }
 
+        // The burst arrives before the next frame, so the rows on screen are those of the deleted text.
+        [Fact]
+        public void TheWheelRightAfterTheTextIsDeletedStaysInTheEmptyText() {
+            TextEditor editor = Editor(string.Join("\n", Enumerable.Range(1, 40).Select(i => "line " + i)));
+            TestTerminal.RenderText(editor, 50, 10);
+            Press(editor, "PageDown PageDown Ctrl+A Delete");
+            editor.HandleInput(InputEvent.Pointer(5, 5, MouseAction.Wheel, wheelDelta: -120), Context);
+            Assert.Equal(1, editor.Line);
+            Assert.Equal("", editor.Value);
+        }
+
+        [Fact]
+        public void TextTheEditorCannotShowIsRefusedInsteadOfChanged() {
+            // Half a surrogate pair does not survive as theory data.
+            foreach (string text in new[] { "\0ab", "a\u001b[31mb", "a\ud800b" }) {
+                Assert.Throws<ArgumentException>(() => new TextEditor("Text", text));
+                TextEditor editor = Editor("kept", "End \"!\"");
+                Assert.Throws<ArgumentException>(() => editor.Value = text);
+                Assert.Equal("kept!", editor.Value);
+                Assert.True(editor.Undo());
+            }
+        }
+
+        [Fact]
+        public void AnEditFromTheAppClosesAReplaceThatWasFoundInTheEarlierText() {
+            TextEditor editor = Editor("abc", "F6 \"abc\" Enter \"X\"");
+            editor.Insert("Q");
+            Press(editor, "F4");
+            Assert.Equal("Qabc", editor.Value);
+            Press(editor, "F6 \"abc\" Enter \"X\"");
+            Assert.True(editor.Undo());
+            Press(editor, "F4");
+            Assert.Equal("abc", editor.Value);
+        }
+
         [Fact]
         public void TabTypesInTheEditorAndShiftTabLeavesIt() {
             var editor = new TextEditor("Text", "");

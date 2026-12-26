@@ -5,6 +5,7 @@ using System.Linq;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Input;
 using ConsoleMonster.Layout;
+using ConsoleMonster.Output;
 using ConsoleMonster.Styling;
 
 namespace ConsoleMonster.Interactive.Editing {
@@ -31,8 +32,11 @@ namespace ConsoleMonster.Interactive.Editing {
 
         internal EditTools(EditBuffer buffer) { _buffer = buffer; }
 
-        /// <summary>Puts text on the system clipboard. Without one, copied text can still be pasted in this editor.</summary>
-        internal Func<string, bool> Clipboard { get; set; } = text => InteractiveClipboard.ForTarget(Terminal.Target)(text);
+        /// <summary>Replaces the system clipboard. Without either, copied text can still be pasted in this editor.</summary>
+        internal Func<string, bool>? Clipboard { get; set; }
+
+        /// <summary>The terminal the editor is shown on, which takes copied text over SSH; null is the process's own.</summary>
+        internal ITerminalTarget? Target { get; set; }
 
         internal FindBar Find { get; } = new FindBar();
 
@@ -86,7 +90,7 @@ namespace ConsoleMonster.Interactive.Editing {
             string text = _buffer.SelectedText;
             if (text.Length == 0) { return; }
             _copied = text;
-            Clipboard(text);
+            (Clipboard ?? InteractiveClipboard.ForTarget(Target ?? Terminal.Target))(text);
             if (cut) { _buffer.DeleteSelection(); }
         }
 

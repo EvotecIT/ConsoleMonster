@@ -59,13 +59,15 @@ namespace ConsoleMonster.Interactive {
                 }
                 CellBuffer initial = app.PrepareFrame(profile.Width, profile.Height);
                 if (interactive.Capture != null) { interactive.Capture.Surface.Present(initial, null); }
-                LiveSessionOptions live = settings.Live ?? new LiveSessionOptions {
+                // A copy: what this run fills in must not reach the next app the caller starts with the same options.
+                LiveSessionOptions live = settings.Live?.Copy() ?? new LiveSessionOptions {
                     CaptureConsole = interactive.Capture == null, TaskbarProgress = interactive.Capture == null
                 };
                 live.Profile ??= profile;
                 live.ReducedMotion = settings.ReducedMotion ?? live.ReducedMotion;
                 live.Theme ??= context.Theme;
                 live.Target ??= interactive.ResolveTarget();
+                app.ShownOn(live.Target);
                 live.PrintFinalState = false;
                 live.Mode = settings.Inline ? LiveMode.Inline : LiveMode.FullScreen;
                 live.InlineHeightFraction = settings.HeightPercent / 100;

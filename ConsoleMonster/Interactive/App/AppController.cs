@@ -6,6 +6,7 @@ using ConsoleMonster.Canvas;
 using ConsoleMonster.Input;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Live;
+using ConsoleMonster.Output;
 using ConsoleMonster.Widgets;
 
 namespace ConsoleMonster.Interactive {
@@ -107,6 +108,11 @@ namespace ConsoleMonster.Interactive {
         internal FocusManager Focus => _focus;
 
         internal IWidget FinalView() => _overlay.FinalView();
+
+        /// <summary>Tells the editors which terminal shows the app, so copied text goes to that one.</summary>
+        internal void ShownOn(ITerminalTarget target) {
+            foreach (TextEditor editor in _focus.Controls.OfType<TextEditor>()) { editor.Target = target; }
+        }
 
         // The frame for a window of this size: the whole window, or the inline area the session would draw in it.
         internal CellBuffer PrepareFrame(int width, int height) {

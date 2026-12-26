@@ -45,6 +45,8 @@ namespace ConsoleMonster.Interactive.Editing {
         /// <summary>Scrolls by rows; the caret follows only when it would leave the view.</summary>
         internal void Scroll(int rows) {
             TextAreaEditor editor = _buffer.Editor;
+            // The text can have changed since the last frame.
+            editor.Relayout();
             int shown = editor.PageRows + 1;
             int top = Math.Max(0, Math.Min(editor.Rows.Count - shown, Input.ScrollRow + rows));
             Input.ScrollRow = top;

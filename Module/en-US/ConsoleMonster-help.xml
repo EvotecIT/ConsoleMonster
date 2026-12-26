@@ -29548,13 +29548,7 @@ Get-ConsoleDemo -Slug 'everyday-formatting' | Select-Object -ExpandProperty Sour
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
     </command:parameters>
-    <command:inputTypes>
-      <command:inputType>
-        <dev:type>
-          <maml:name>System.Management.Automation.PSObject</maml:name>
-        </dev:type>
-      </command:inputType>
-    </command:inputTypes>
+    <command:inputTypes />
     <command:returnValues>
       <command:returnValue>
         <dev:type>
@@ -38124,7 +38118,7 @@ Get-ConsoleDemo -Slug 'server-estate' | Select-Object -ExpandProperty Source</de
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>HeightPercent</maml:name>
           <maml:description>
-            <maml:para>The most of the window an inline app may take, in percent of its height. Taller content scrolls.</maml:para>
+            <maml:para>The most of the window an inline app may take, in percent of its height. Taller content is cut there with the focused input in view; New-ConsoleScrollView makes it scroll.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -38136,7 +38130,7 @@ Get-ConsoleDemo -Slug 'server-estate' | Select-Object -ExpandProperty Source</de
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Inline</maml:name>
           <maml:description>
-            <maml:para>Runs the app below the prompt instead of taking the whole window. The area is as tall as the content and disappears when the app ends; earlier output stays on screen and new output scrolls by above. On macOS and Linux an inline app has no mouse.</maml:para>
+            <maml:para>Runs the app below the prompt instead of taking the whole window. The area is as tall as the content and disappears when the app ends; earlier output stays on screen. New output scrolls by above, or goes to the app's log or action output when it has one. On macOS and Linux an inline app has no mouse.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -38484,7 +38478,7 @@ Get-ConsoleDemo -Slug 'server-estate' | Select-Object -ExpandProperty Source</de
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>HeightPercent</maml:name>
         <maml:description>
-          <maml:para>The most of the window an inline app may take, in percent of its height. Taller content scrolls.</maml:para>
+          <maml:para>The most of the window an inline app may take, in percent of its height. Taller content is cut there with the focused input in view; New-ConsoleScrollView makes it scroll.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -38496,7 +38490,7 @@ Get-ConsoleDemo -Slug 'server-estate' | Select-Object -ExpandProperty Source</de
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Inline</maml:name>
         <maml:description>
-          <maml:para>Runs the app below the prompt instead of taking the whole window. The area is as tall as the content and disappears when the app ends; earlier output stays on screen and new output scrolls by above. On macOS and Linux an inline app has no mouse.</maml:para>
+          <maml:para>Runs the app below the prompt instead of taking the whole window. The area is as tall as the content and disappears when the app ends; earlier output stays on screen. New output scrolls by above, or goes to the app's log or action output when it has one. On macOS and Linux an inline app has no mouse.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -38826,7 +38820,7 @@ Show-ConsoleApp @appOptions</dev:code>
 }
 Show-ConsoleApp @appOptions</dev:code>
         <dev:remarks>
-          <maml:para>Pick a server below the prompt and keep the scrollback in view</maml:para>
+          <maml:para>Filter servers below the prompt and keep the scrollback in view</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>

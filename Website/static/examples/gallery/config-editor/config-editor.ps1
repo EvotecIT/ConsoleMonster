@@ -31,13 +31,19 @@ $content = {
             param($State)
             try {
                 $settings = ConvertFrom-Json -InputObject $State.Text -ErrorAction Stop
+                $portIsNumber = $settings.port -is [int] -or $settings.port -is [long]
+                if ($settings.name -isnot [string] -or -not $portIsNumber) {
+                    throw 'The name or the port is missing.'
+                }
                 if ($settings.port -gt 65535) {
                     '[fail]The port must be 65535 or lower.[/]'
                 } else {
-                    "[pass]Ready:[/] $($settings.name) listens on port $($settings.port)."
+                    # Doubled brackets are text, not markup.
+                    $name = $settings.name -replace '[\[\]]', '$0$0'
+                    "[pass]Ready:[/] $name listens on port $($settings.port)."
                 }
             } catch {
-                '[warn]This is not valid JSON yet.[/]'
+                '[warn]This needs valid JSON with a name and a port number.[/]'
             }
         }
     }

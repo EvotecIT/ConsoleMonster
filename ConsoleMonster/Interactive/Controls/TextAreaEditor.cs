@@ -100,9 +100,12 @@ namespace ConsoleMonster.Interactive {
         internal GlyphTier Glyphs { get; set; } = GlyphTier.Full;
         internal int ProjectedWidth(string text) => DisplayWidth.Measure(SymbolFallback.Constrain(text, Glyphs));
 
+        /// <summary>Wraps the text as it is now at the width it was last drawn with.</summary>
+        internal void Relayout() { if (_layoutWidth > 0) Layout(_layoutWidth, Glyphs); }
+
         /// <summary>Applies an edit or caret movement; returns true when the event was one.</summary>
         public bool Handle(InputEvent e) {
-            if (_layoutWidth > 0) Layout(_layoutWidth, Glyphs);
+            Relayout();
             if (e.Kind == InputEventKind.Paste) {
                 DeleteSelection();
                 Insert(Clean(e.Text ?? string.Empty));

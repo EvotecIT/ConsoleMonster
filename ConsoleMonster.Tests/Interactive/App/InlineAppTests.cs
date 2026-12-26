@@ -126,6 +126,42 @@ namespace ConsoleMonster.Tests.Interactive.App {
             await run;
         }
 
+        [Fact]
+        public async Task TheViewLeftBehindHasTheRowsAndTheActionOutputThatWereOnScreen() {
+            using HeadlessTerminal terminal = Shell();
+            ConsoleAppOptions options = Options(terminal);
+            options.HeightPercent = 50;
+            options.KeepView = true;
+            options.Command.Add(new AppCommand("deploy", "Deploy now", (context, _) => { context.Write("copied 3 files"); return Task.CompletedTask; }) { Shortcut = new KeyChord(ConsoleKey.F5) });
+            Task<AppState> run = ConsoleApp.RunAsync(new Rows(Enumerable.Range(1, 50).Select(i => (IWidget)new TextBlock("line " + i)).ToArray()), null, options);
+            terminal.WaitForText("line 1", Wait);
+            terminal.Send("F5");
+            Assert.True(terminal.TryWaitFor(frame => frame.ToPlainText().Contains("completed"), Wait, CancellationToken.None), terminal.Snapshot().ToPlainText());
+            string[] Lines() => Rows(terminal).Where(row => row.StartsWith("line ", StringComparison.Ordinal)).ToArray();
+            string[] shown = Lines();
+            terminal.Send("Escape");
+            await run;
+            Assert.Equal(shown, Lines());
+            Assert.Contains(Rows(terminal), row => row.Contains("copied 3 files"));
+        }
+
+        [Fact]
+        public async Task OptionsUsedAgainDoNotBringBackTheViewOfTheAppBefore() {
+            using HeadlessTerminal terminal = Shell();
+            LiveSessionOptions live = Options(terminal).Live!;
+            foreach (bool keep in new[] { true, false }) {
+                ConsoleAppOptions options = Options(terminal);
+                options.Live = live;
+                options.KeepView = keep;
+                string text = keep ? "FIRST" : "SECOND";
+                Task<AppState> run = ConsoleApp.RunAsync(new TextBlock(text), null, options);
+                terminal.WaitForText(text, Wait);
+                terminal.Send("Escape");
+                await run;
+            }
+            Assert.Equal(new[] { "PS> earlier", "FIRST" }, Rows(terminal).Where(row => row.Length > 0));
+        }
+
         // An inline frame is one column narrower than the window; that is not a resize.
         [Fact]
         public void AnUnchangedWindowIsNeverTakenForAResize() {

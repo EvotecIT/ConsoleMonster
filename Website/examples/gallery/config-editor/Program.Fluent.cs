@@ -3,6 +3,7 @@
 using System.Text.Json;
 using ConsoleMonster.Interactive;
 using ConsoleMonster.Layout;
+using ConsoleMonster.Text;
 using ConsoleMonster.Widgets;
 using ConsoleMonster;
 
@@ -21,15 +22,16 @@ IWidget Check(string text)
     try
     {
         using JsonDocument settings = JsonDocument.Parse(text);
-        string? name = settings.RootElement.GetProperty("name").GetString();
+        string name = settings.RootElement.GetProperty("name")
+            .GetString() ?? throw new JsonException();
         int port = settings.RootElement.GetProperty("port").GetInt32();
         return port > 65535
             ? Ui.Markup("[fail]The port must be 65535 or lower.[/]")
-            : Ui.Markup($"[pass]Ready:[/] {name} listens on port {port}.");
+            : Ui.Markup(Markup.Interpolate($"[pass]Ready:[/] {name} listens on port {port}."));
     }
     catch (Exception)
     {
-        return Ui.Markup("[warn]This is not valid JSON yet.[/]");
+        return Ui.Markup("[warn]This needs valid JSON with a name and a port number.[/]");
     }
 }
 

@@ -72,7 +72,7 @@ The input stretches to the width of the terminal; the table keeps its natural wi
 
 ## Below the prompt
 
-An app does not have to take the whole window. With `-Inline` (`Inline = true` in `ConsoleAppOptions`) it runs below the cursor, as tall as its content, and earlier output stays in view. Lists and dialogs make room for themselves while they are open. The rows are cleared when the app ends; `-KeepView` leaves the last view in the scrollback, without the key hints. `-HeightPercent 40` limits the app to that share of the window, and taller content scrolls.
+An app does not have to take the whole window. With `-Inline` (`Inline = true` in `ConsoleAppOptions`) it runs below the cursor, as tall as its content, and earlier output stays in view. Lists and dialogs make room for themselves while they are open. The rows are cleared when the app ends; `-KeepView` leaves the last view in the scrollback, without the key hints. `-HeightPercent 40` limits the app to that share of the window. Taller content is cut there with the focused input in view; put it in `New-ConsoleScrollView` (`ScrollView`) to scroll it.
 
 ```powershell
 $answer = Show-ConsoleApp -Inline -PassThru -Content {

@@ -63,7 +63,7 @@ namespace ConsoleMonster.PowerShell {
     /// Show-ConsoleApp @appOptions</code>
     /// </example>
     /// <example>
-    /// <para>Pick a server below the prompt and keep the scrollback in view</para>
+    /// <para>Filter servers below the prompt and keep the scrollback in view</para>
     /// <code>
     /// $appOptions = @{
     ///     Inline = $true
@@ -130,10 +130,10 @@ namespace ConsoleMonster.PowerShell {
         /// <summary><para type="description">Minimum terminal height; zero permits any height.</para></summary>
         [Parameter, ValidateRange(0, 10000)] [PSDefaultValue(Help = "0")]
         public int MinimumHeight { get; set; }
-        /// <summary><para type="description">Runs the app below the prompt instead of taking the whole window. The area is as tall as the content and disappears when the app ends; earlier output stays on screen and new output scrolls by above. On macOS and Linux an inline app has no mouse.</para></summary>
+        /// <summary><para type="description">Runs the app below the prompt instead of taking the whole window. The area is as tall as the content and disappears when the app ends; earlier output stays on screen. New output scrolls by above, or goes to the app's log or action output when it has one. On macOS and Linux an inline app has no mouse.</para></summary>
         [Parameter] [PSDefaultValue(Help = "$false")]
         public SwitchParameter Inline { get; set; }
-        /// <summary><para type="description">The most of the window an inline app may take, in percent of its height. Taller content scrolls.</para></summary>
+        /// <summary><para type="description">The most of the window an inline app may take, in percent of its height. Taller content is cut there with the focused input in view; New-ConsoleScrollView makes it scroll.</para></summary>
         [Parameter, ValidateRange(1, 100)] [PSDefaultValue(Help = "100")]
         public int HeightPercent { get; set; } = 100;
         /// <summary><para type="description">Leaves the app's last view, without its footer, in the scrollback when the app ends.</para></summary>

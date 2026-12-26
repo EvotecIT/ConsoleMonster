@@ -1,5 +1,7 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 using ConsoleMonster.Interop;
 using ConsoleMonster.Output;
 
@@ -46,7 +48,7 @@ namespace ConsoleMonster.Input {
         internal static void LeavingAlternateScreen(ITerminalWriter writer) {
             if (!WritesToTerminal(writer)) { return; }
             lock (Gate) {
-                if (_alternatePushed) { Send(Pop); _alternatePushed = false; }
+                if (_alternatePushed && Send(Pop)) { _alternatePushed = false; }
             }
         }
 
@@ -62,19 +64,32 @@ namespace ConsoleMonster.Input {
         private static void Update() {
             ref bool pushed = ref _mainPushed;
             if (_alternate) { pushed = ref _alternatePushed; }
-            if (pushed != _wanted && _descriptor >= 0) {
-                Send(_wanted ? Push : Pop);
-                pushed = _wanted;
-            }
+            // A mode the terminal did not take stays recorded as it was, so the next change of screen or input tries again.
+            if (pushed != _wanted && _descriptor >= 0 && Send(_wanted ? Push : Pop)) { pushed = _wanted; }
             if (!_wanted && !_mainPushed && !_alternatePushed && _descriptor >= 0) {
                 UnixInputNative.Close(_descriptor);
                 _descriptor = -1;
             }
         }
 
-        private static void Send(string sequence) {
+        // False when the terminal did not take the whole sequence. A signal or a full queue only delays it.
+        private static bool Send(string sequence) {
             byte[] bytes = Encoding.ASCII.GetBytes(sequence);
-            UnixInputNative.Write(_descriptor, bytes, new UIntPtr((uint)bytes.Length));
+            for (int attempt = 0; attempt < 20; attempt++) {
+                int written = (int)UnixInputNative.Write(_descriptor, bytes, new UIntPtr((uint)bytes.Length));
+                if (written >= bytes.Length) { return true; }
+                if (written > 0) {
+                    byte[] rest = new byte[bytes.Length - written];
+                    Array.Copy(bytes, written, rest, 0, rest.Length);
+                    bytes = rest;
+                    continue;
+                }
+                int error = Marshal.GetLastWin32Error();
+                // EINTR, and EAGAIN on Linux and macOS.
+                if (error != 4 && error != 11 && error != 35) { return false; }
+                Thread.Sleep(2);
+            }
+            return false;
         }
 
         private static bool WritesToTerminal(ITerminalWriter writer) => writer is Sessions.RecordingTeeWriter tee ? WritesToTerminal(tee.Inner) : writer is StreamTerminalWriter;

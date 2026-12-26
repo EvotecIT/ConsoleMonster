@@ -31,6 +31,8 @@ namespace ConsoleMonster.Interactive.Editing {
         private int _typedTo = -1;
 
         internal EditBuffer(string text, int limit = int.MaxValue) {
+            // The displayed text drops control characters, and both texts must keep the same offsets.
+            Validate(text);
             Limit = limit;
             Text = text;
             Editor = new TextAreaEditor(Display(text));
@@ -59,6 +61,7 @@ namespace ConsoleMonster.Interactive.Editing {
 
         /// <summary>Shows another text, without the history of the one before it.</summary>
         internal void Load(string text) {
+            Validate(text);
             _undo.Clear(); _redo.Clear();
             _historySize = 0;
             Set(text, 0);

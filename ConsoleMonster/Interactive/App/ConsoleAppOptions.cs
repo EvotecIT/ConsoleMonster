@@ -57,13 +57,14 @@ namespace ConsoleMonster.Interactive {
 
         /// <summary>
         /// Runs the app below the cursor in the normal screen instead of taking the whole window: the area is as tall as the
-        /// content, output written meanwhile scrolls by above it, and dialogs and lists make room for themselves. The mouse works
+        /// content, and dialogs and lists make room for themselves. Output written meanwhile scrolls by above it, or goes to the
+        /// app's log or action output when it has one. The mouse works
         /// where the terminal tells the cursor row without being asked (Windows); every action has a key.
         /// </summary>
         public bool Inline { get; set; }
 
         private double _heightPercent = 100;
-        /// <summary>The most of the window an inline app may take, in percent of its height (default 100). Taller content scrolls.</summary>
+        /// <summary>The most of the window an inline app may take, in percent of its height (default 100). Taller content is cut there with the focused input in view; a <see cref="Widgets.ScrollView"/> makes it scroll.</summary>
         public double HeightPercent {
             get => _heightPercent;
             set {

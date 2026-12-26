@@ -146,8 +146,9 @@ compositing.
 ## Below the prompt
 
 `Inline` runs the same app below the cursor in the normal screen. It takes only the rows its content needs, up to the
-height of the window or `HeightPercent` of it, so earlier output stays in view. Lists, menus and dialogs make room for
-themselves while they are open, and lines written meanwhile appear above the app.
+height of the window or `HeightPercent` of it, so earlier output stays in view. Taller content is cut there with the
+focused input in view; put it in a scroll view to reach the rest. Lists, menus and dialogs make room for themselves while
+they are open. Lines written meanwhile appear above the app, or in its log or action output when it has one.
 
 ```powershell
 $answer = Show-ConsoleApp -Inline -PassThru -Content {
@@ -162,7 +163,7 @@ AppState state = ConsoleApp.Run(new TextEditor("Message") { Label = "Change note
 string note = state.Get<string>("Message", string.Empty);
 ```
 
-When the app ends its rows are cleared. `KeepView` leaves the last view in the scrollback instead, without the key hints.
+When the app ends its rows are cleared. `KeepView` leaves the last view and any action output in the scrollback instead, without the key hints.
 `LiveMode.Inline` in `ConsoleAppOptions.Live` means the same as `Inline`. The mouse works on Windows, where the position of
 the app on the screen can be read; elsewhere every action has its key. The
 [change note demo](../Website/examples/gallery/change-note) is a complete inline app.

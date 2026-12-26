@@ -209,6 +209,21 @@ namespace ConsoleMonster.Interactive {
             return lines == 0 && !(HasCommands && IsBusy) ? 0 : Math.Max(3, Math.Min(7, lines + 2));
         }
 
+        // The action output as it stays in the scrollback; null when nothing was written.
+        internal IWidget? FinalOutput(out int height) {
+            lock (_gate) {
+                int lines = HasCommands ? _session.Output.Count : 0;
+                height = lines == 0 ? 0 : Math.Max(3, Math.Min(7, lines + 2));
+                return lines == 0 ? null : new Panel(OutputLog(), _labels.ActionOutput);
+            }
+        }
+
+        private LogRegion OutputLog() {
+            LogRegion log = new LogRegion("actions") { ShowElapsed = true, LevelColumn = new ColumnFormat(HorizontalAlignment.Left, 4), ScrollOffset = _logScroll };
+            foreach (LogEntry entry in _session.Output) { log.Write(entry); }
+            return log;
+        }
+
         // Apps paint the open dialog on their overlay layer, above popups; the grid viewer keeps it in this surface.
         internal bool ModalOnOverlay { get; set; }
         // The open dialog for the app overlay layer, built for the body it covers.
@@ -263,14 +278,12 @@ namespace ConsoleMonster.Interactive {
                 lock (_host._gate) {
                     int logHeight = _host.LogHeight(region.Height);
                     _host._logBounds = new Rect(region.Bounds.X, region.Bounds.Y + region.Height - logHeight, region.Width, logHeight);
-                    LogRegion log = new LogRegion("actions") { ShowElapsed = true, LevelColumn = new ColumnFormat(HorizontalAlignment.Left, 4), ScrollOffset = _host._logScroll };
-                    foreach (LogEntry entry in _host._session.Output) { log.Write(entry); }
                     Rows rows = new Rows().Add(_content, LayoutSize.Fraction());
                     if (_host._commandBar != null) {
                         int height = _host._commandBar.Measure(new Constraints(region.Width, Math.Max(1, region.Height - logHeight - 1)), context).Height;
                         rows.Add(_host._commandBar, LayoutSize.Fixed(height));
                     }
-                    IWidget body = !_host.HasCommands ? _content : logHeight == 0 ? rows : rows.Add(new Panel(log, _host.IsBusy ? PromptLabels.Format(_host._labels.ActionRunning, _host._keys.CancelAction?.ToString() ?? "Ctrl+C") : _host._labels.ActionOutput), LayoutSize.Fixed(logHeight));
+                    IWidget body = !_host.HasCommands ? _content : logHeight == 0 ? rows : rows.Add(new Panel(_host.OutputLog(), _host.IsBusy ? PromptLabels.Format(_host._labels.ActionRunning, _host._keys.CancelAction?.ToString() ?? "Ctrl+C") : _host._labels.ActionOutput), LayoutSize.Fixed(logHeight));
                     _host._frame = new ViewFrame(context, region.Width, region.Height, false, context.Elapsed);
                     if (!_host.ModalOnOverlay && _host._modal != null && !_host._modal.IsClosed) {
                         body = new Overlay(body, _host._modal.Build(_host._frame, _host._frame.Caret)) { MaxWidth = _host._modal.MaxWidth };
