@@ -79,9 +79,11 @@ namespace ConsoleMonster.Interactive {
                 IWidget frame = staticView ? _actions.Wrap(_viewport)
                     : new Rows().Add(_actions.Wrap(_viewport), LayoutSize.Fraction()).Add(_options.Footer ?? _defaultFooter!, LayoutSize.Fixed(1));
                 _actions.ModalOnOverlay = true;
+                _actions.Inline = _options.Inline && !staticView;
                 Log = new AppLog(_actions, _focus.Controls.OfType<LogViewport>().FirstOrDefault(), _logRegion);
                 _overlay = new AppOverlay(frame, _viewport, _actions, _screens, actionClock ?? (() => toastClock.Elapsed));
                 _options.Dialogs?.AttachToasts(_overlay.ShowToast);
+                _overlay.Inline = _viewport.KeepsContentHeight = _options.Inline && !staticView;
                 Root = _overlay;
                 if (_options.MinimumWidth > 0 || _options.MinimumHeight > 0) { Root = new AppMinimumSize(Root, _options.MinimumWidth, _options.MinimumHeight, _options.Keys.Exit, small => _tooSmall = small); }
                 foreach (InputControl input in _focus.Controls) {
@@ -104,7 +106,17 @@ namespace ConsoleMonster.Interactive {
         internal AppLog Log { get; } = null!;
         internal FocusManager Focus => _focus;
 
-        internal CellBuffer PrepareFrame(int width, int height) => Rendering.FrameComposer.Compose(Root, width, height, _context);
+        internal IWidget FinalView() => _overlay.FinalView();
+
+        // The frame for a window of this size: the whole window, or the inline area the session would draw in it.
+        internal CellBuffer PrepareFrame(int width, int height) {
+            if (_overlay.Inline) {
+                width = LiveSession.InlineWidth(width);
+                int limit = LiveSession.InlineLimit(height, _options.HeightPercent / 100.0);
+                height = Math.Max(1, Math.Min(limit, Root.Measure(new Constraints(width, limit), _context).Height));
+            }
+            return Rendering.FrameComposer.Compose(Root, width, height, _context);
+        }
 
         internal bool CommitLayoutValues() {
             bool changed = false;

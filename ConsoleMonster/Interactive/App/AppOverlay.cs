@@ -42,7 +42,37 @@ namespace ConsoleMonster.Interactive {
 
         public IReadOnlyList<IWidget> Children => new IWidget[] { _content, _carrier };
 
-        public Size Measure(Constraints constraints, RenderContext context) => _content.Measure(constraints, context);
+        /// <summary>Whether the app is an inline area as tall as its content, which then also makes room for what opens above it.</summary>
+        internal bool Inline { get; set; }
+
+        public Size Measure(Constraints constraints, RenderContext context) {
+            Size size = _content.Measure(constraints, context);
+            if (!Inline || constraints.MaxHeight <= 1) { return size; }
+            int limit = constraints.MaxHeight - 1;
+            int body = size.Height - 1;
+            foreach (InputArrangement.Popup popup in _viewport.Popups()) {
+                body = Math.Max(body, popup.Anchor.Bottom + popup.Content.Measure(new Constraints(Math.Max(1, Math.Min(constraints.MaxWidth, popup.Anchor.Width)), limit), context).Height);
+            }
+            AppContextMenu? menu = Menu;
+            if (menu != null) { body = Math.Max(body, Math.Min(menu.Row, body) + menu.Measure(new Constraints(constraints.MaxWidth, limit), context).Height); }
+            IWidget? dialog = _actions.ModalLayer(context, constraints.MaxWidth, limit, out int maxWidth);
+            if (dialog != null) { body = Math.Max(body, dialog.Measure(new Constraints(Math.Max(10, Math.Min(constraints.MaxWidth - 2, maxWidth)), limit), context).Height + 2); }
+            return new Size(size.Width, Math.Min(limit, body) + 1);
+        }
+
+        /// <summary>The app's content without its footer, dialogs and focus, for the scrollback after the app ended.</summary>
+        internal IWidget FinalView() => new Final(this);
+
+        private sealed class Final : IWidget {
+            private readonly AppOverlay _owner;
+            internal Final(AppOverlay owner) { _owner = owner; }
+            public Size Measure(Constraints constraints, RenderContext context) => _owner._viewport.Measure(constraints, context);
+            public void Render(Region region, RenderContext context) {
+                Snapshot? snapshot = _owner._carrier.Content as Snapshot;
+                _owner._viewport.Unfocus();
+                using (AppScreens.Scope(snapshot?.View)) { _owner._viewport.Render(region, context); }
+            }
+        }
 
         public void Render(Region region, RenderContext context) {
             // A frame reconciles focus only against the focus the snapshot it draws was published with.

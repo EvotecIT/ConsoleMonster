@@ -20,12 +20,14 @@ namespace ConsoleMonster.Interactive {
         /// <param name="cancellationToken">Cancels input and restores the terminal before returning control.</param>
         /// <returns>The final state, including every named input's committed value.</returns>
         /// <exception cref="OperationCanceledException">Cancellation was requested.</exception>
-        /// <exception cref="ArgumentException">Inline live mode was requested; interactive apps require a stable full-screen origin.</exception>
         public static AppState Run(IWidget layout, AppState? state = null, ConsoleAppOptions? options = null, CancellationToken cancellationToken = default) {
             if (layout == null) { throw new ArgumentNullException(nameof(layout)); }
             ConsoleAppOptions settings = options ?? new ConsoleAppOptions();
             if (settings.ReflowBelow < 1) { throw new ArgumentOutOfRangeException(nameof(options), AppMessages.Get("ReflowWidth")); }
-            if (settings.Live?.Mode == LiveMode.Inline) { throw new ArgumentException(AppMessages.Get("FullScreen"), nameof(options)); }
+            if (settings.Live?.Mode == LiveMode.Inline) {
+                settings.Inline = true;
+                if (settings.Live.InlineHeightFraction < 1) { settings.HeightPercent = settings.Live.InlineHeightFraction * 100; }
+            }
             // Capability detection may enable Windows VT on Terminal's very first use. The session's
             // own guard starts later, so retain the entry mode across initialization and all exit paths.
             using TerminalGuard outputMode = new TerminalGuard(() => { }, false);
@@ -65,15 +67,21 @@ namespace ConsoleMonster.Interactive {
                 live.Theme ??= context.Theme;
                 live.Target ??= interactive.ResolveTarget();
                 live.PrintFinalState = false;
-                // Output written during the app goes into the app (its action output or log), never below the footer.
-                live.LogTarget ??= AppLog.Id;
+                live.Mode = settings.Inline ? LiveMode.Inline : LiveMode.FullScreen;
+                live.InlineHeightFraction = settings.HeightPercent / 100;
+                if (settings.KeepView) { live.Summary ??= app.FinalView(); }
+                // Output written during the app goes into the app (its action output or log), never below the footer. An inline
+                // app without either lets the session print it above the area.
+                bool ownsLog = !settings.Inline || app.Log.HasPlace;
+                if (ownsLog) { live.LogTarget ??= AppLog.Id; }
                 int[] captureWindow = new[] { 0, 0, profile.Width, profile.Height };
                 if (interactive.Capture != null) {
-                    live.Output = new AppCaptureOutput(interactive.Capture, profile);
+                    live.Output = new AppCaptureOutput(interactive.Capture, profile) { Inline = settings.Inline };
                     live.WindowSource = () => Volatile.Read(ref captureWindow);
                 }
                 bool pointer = settings.Mouse && interactive.ResolveMouse();
-                using (MouseReporting? mouse = MouseReporting.Open(pointer, interactive, profile, lease!.Source, live.Output != null))
+                // Pointer reports count window rows, so an inline area takes the mouse only where its first row can be found.
+                using (MouseReporting? mouse = MouseReporting.Open(pointer && (!settings.Inline || ConsoleCursor.CanQuery), interactive, profile, lease!.Source, live.Output != null))
                 // The session guard owns screen output. This scope owns input and mouse state on
                 // process exit too, when normal stack unwinding cannot be relied upon.
                 using (TerminalGuard inputGuard = new TerminalGuard(() => {
@@ -81,7 +89,7 @@ namespace ConsoleMonster.Interactive {
                     finally { lease.Dispose(); }
                 }, false))
                 using (LiveSession session = new LiveSession(app.Root, live)) {
-                    session.Register(app.Log);
+                    if (ownsLog) { session.Register(app.Log); }
                     session.Start();
                     using IDisposable? handoff = settings.TerminalHandoff?.Attach(lease.Source, session, profile, cancellationToken);
                     bool eventsProcessed = false;
@@ -97,6 +105,12 @@ namespace ConsoleMonster.Interactive {
 
                                 if (interactive.Capture != null && input.Kind == InputEventKind.Resize && input.Width > 0 && input.Height > 0) {
                                     Interlocked.Exchange(ref captureWindow, new[] { 0, 0, input.Width, input.Height });
+                                }
+                                if (input.Kind == InputEventKind.Mouse && settings.Inline && interactive.Capture == null) {
+                                    int? origin = session.InlineOrigin();
+                                    // A press above the area is not for the app; a drag that leaves it stays at its first row.
+                                    if (origin == null || input.Row < origin.Value && input.MouseAction != MouseAction.Move && input.MouseAction != MouseAction.Up) { return; }
+                                    input = input.WithPosition(input.Column, Math.Max(0, input.Row - origin.Value));
                                 }
                                 // A pointer aims at what is on screen. Where nothing draws between inputs (a recording that
                                 // skips delays), lay the frame out first, so a click finds controls where the last input left them.

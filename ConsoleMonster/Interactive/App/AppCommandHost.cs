@@ -200,6 +200,15 @@ namespace ConsoleMonster.Interactive {
 
         internal IWidget Wrap(IWidget content) => HasCommands || _dialogs != null ? new Surface(this, content) : content;
 
+        // An inline app is as tall as its content, and its action output shows once there is any.
+        internal bool Inline { get; set; }
+
+        private int LogHeight(int height) {
+            if (!Inline) { return height < 12 ? 3 : Math.Min(7, height / 3); }
+            int lines = HasCommands ? _session.Output.Count : 0;
+            return lines == 0 && !(HasCommands && IsBusy) ? 0 : Math.Max(3, Math.Min(7, lines + 2));
+        }
+
         // Apps paint the open dialog on their overlay layer, above popups; the grid viewer keeps it in this surface.
         internal bool ModalOnOverlay { get; set; }
         // The open dialog for the app overlay layer, built for the body it covers.
@@ -247,10 +256,12 @@ namespace ConsoleMonster.Interactive {
             internal Surface(AppCommandHost host, IWidget content) { _host = host; _content = content; }
             public IReadOnlyList<IWidget> Children => new[] { _content };
             public Size Measure(Constraints constraints, RenderContext context) => new Size(constraints.MaxWidth,
-                constraints.IsHeightUnbounded ? _content.Measure(new Constraints(constraints.MaxWidth, 30), context).Height + (_host.HasCommands ? 7 + (_host._commandBar?.Measure(new Constraints(constraints.MaxWidth, 30), context).Height ?? 0) : 0) : constraints.MaxHeight);
+                _host.Inline ? Math.Min(constraints.MaxHeight, _content.Measure(constraints, context).Height + _host.LogHeight(constraints.MaxHeight)
+                    + (_host._commandBar?.Measure(constraints, context).Height ?? 0))
+                : constraints.IsHeightUnbounded ? _content.Measure(new Constraints(constraints.MaxWidth, 30), context).Height + (_host.HasCommands ? 7 + (_host._commandBar?.Measure(new Constraints(constraints.MaxWidth, 30), context).Height ?? 0) : 0) : constraints.MaxHeight);
             public void Render(Region region, RenderContext context) {
                 lock (_host._gate) {
-                    int logHeight = region.Height < 12 ? 3 : Math.Min(7, region.Height / 3);
+                    int logHeight = _host.LogHeight(region.Height);
                     _host._logBounds = new Rect(region.Bounds.X, region.Bounds.Y + region.Height - logHeight, region.Width, logHeight);
                     LogRegion log = new LogRegion("actions") { ShowElapsed = true, LevelColumn = new ColumnFormat(HorizontalAlignment.Left, 4), ScrollOffset = _host._logScroll };
                     foreach (LogEntry entry in _host._session.Output) { log.Write(entry); }
@@ -259,7 +270,7 @@ namespace ConsoleMonster.Interactive {
                         int height = _host._commandBar.Measure(new Constraints(region.Width, Math.Max(1, region.Height - logHeight - 1)), context).Height;
                         rows.Add(_host._commandBar, LayoutSize.Fixed(height));
                     }
-                    IWidget body = !_host.HasCommands ? _content : rows.Add(new Panel(log, _host.IsBusy ? PromptLabels.Format(_host._labels.ActionRunning, _host._keys.CancelAction?.ToString() ?? "Ctrl+C") : _host._labels.ActionOutput), LayoutSize.Fixed(logHeight));
+                    IWidget body = !_host.HasCommands ? _content : logHeight == 0 ? rows : rows.Add(new Panel(log, _host.IsBusy ? PromptLabels.Format(_host._labels.ActionRunning, _host._keys.CancelAction?.ToString() ?? "Ctrl+C") : _host._labels.ActionOutput), LayoutSize.Fixed(logHeight));
                     _host._frame = new ViewFrame(context, region.Width, region.Height, false, context.Elapsed);
                     if (!_host.ModalOnOverlay && _host._modal != null && !_host._modal.IsClosed) {
                         body = new Overlay(body, _host._modal.Build(_host._frame, _host._frame.Caret)) { MaxWidth = _host._modal.MaxWidth };
