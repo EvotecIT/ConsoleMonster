@@ -24,7 +24,10 @@ namespace ConsoleMonster.PowerShell {
             object? raw = value is PSObject wrapped ? wrapped.BaseObject : value;
             switch (raw) {
                 case ConsoleRendering rendering:
-                    return rendering.Keep(Render(rendering.Widget, host, rendering.DisplayOnly && string.IsNullOrEmpty(outputRendering) ? "Host" : outputRendering, rendering.Width, rendering.Culture));
+                    if (rendering.Fixed != null) { return rendering.Fixed; }
+                    string drawn = Render(rendering.Widget, host, rendering.DisplayOnly && string.IsNullOrEmpty(outputRendering) ? "Host" : outputRendering, rendering.Width, rendering.Culture);
+                    rendering.Drawn?.Invoke(drawn);
+                    return drawn;
                 case Styling.ThemeCheckReport report:
                     return Render(ThemeCheckView.Build(report), host, outputRendering, 0, null);
                 case IWidget widget:

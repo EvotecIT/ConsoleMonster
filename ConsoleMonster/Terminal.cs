@@ -275,7 +275,7 @@ namespace ConsoleMonster {
             WriteBlocks(() => Shown(RenderChunks(widget, LineWidth(widget, p, context), context), shown), p, writer);
         }
 
-        /// <summary>Receives the text of each block of a view this thread shows on the console, before it is written; the last output keeps their text.</summary>
+        /// <summary>Receives the text of each block of a view this thread shows on the console, once it is written; the last output keeps their text.</summary>
         [ThreadStatic]
         internal static Action<string>? ViewShown;
 
@@ -284,8 +284,8 @@ namespace ConsoleMonster {
             return Report();
             IEnumerable<CellBuffer> Report() {
                 foreach (CellBuffer block in blocks) {
-                    shown(block.ToPlainText());
                     yield return block;
+                    shown(block.ToPlainText());
                 }
             }
         }
