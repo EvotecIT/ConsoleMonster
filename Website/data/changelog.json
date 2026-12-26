@@ -67,6 +67,13 @@
               "text": "Enable-ConsoleFormatting -LastOutputKey F9 binds a free PSReadLine key that opens the last output in the grid and returns to the line you were typing. A key that is already in use is left alone."
             },
             {
+              "lead": "<a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/Everyday-Formatting.md#copy-it-as-text\"><code>Copy-ConsoleLastOutput</code></a> copies what the last command showed as plain text, errors included, without running it again.",
+              "more": [
+                "It also works over SSH, in terminals that support OSC 52. <code>Get-ConsoleLastOutput -AsText</code> returns the same text, and <code>Enable-ConsoleFormatting -LastOutputCopyKey F7</code> binds a free key."
+              ],
+              "text": "Copy-ConsoleLastOutput copies what the last command showed as plain text, errors included, without running it again. It also works over SSH, in terminals that support OSC 52. Get-ConsoleLastOutput -AsText returns the same text, and Enable-ConsoleFormatting -LastOutputCopyKey F7 binds a free key."
+            },
+            {
               "lead": "XML elements and documents typed at the prompt show their attributes, child elements and text instead of PowerShell&#39;s table of nodes.",
               "more": [],
               "text": "XML elements and documents typed at the prompt show their attributes, child elements and text instead of PowerShell's table of nodes."

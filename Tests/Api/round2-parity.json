@@ -871,6 +871,28 @@
       ]
     },
     {
+      "Command": "Copy-ConsoleLastOutput",
+      "Job": "Copy-ConsoleLastOutput",
+      "CSharpType": "ConsoleMonster.PowerShell.CmdletCopyConsoleLastOutput",
+      "Bindings": [
+        {
+          "Parameter": "PipelineInput",
+          "ParameterType": "System.Management.Automation.PSObject",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "PipelineInputPolicy",
+          "Reason": "Rejects unsupported pipeline objects once at the PowerShell boundary."
+        }
+      ]
+    },
+    {
       "Command": "Disable-ConsoleFormatting",
       "Job": "Disable-ConsoleFormatting",
       "CSharpType": "ConsoleMonster.PowerShell.ConsoleHostFormatting",
@@ -996,6 +1018,26 @@
           "Static": false
         },
         {
+          "Parameter": "LastOutputCopyKey",
+          "ParameterType": "System.String",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "CSharpType": "ConsoleMonster.PowerShell.ConsoleFormattingOptions",
+          "Member": "LastOutputCopyKey",
+          "MemberKind": "Property",
+          "Conversion": "Identity",
+          "CSharpTypeName": "System.String",
+          "Nullable": "Nullable",
+          "Writable": true,
+          "Static": false
+        },
+        {
           "Parameter": "LastOutputKey",
           "ParameterType": "System.String",
           "Default": null,
@@ -1103,7 +1145,7 @@
           ],
           "MemberKind": "HostPolicy",
           "Conversion": "SettingsFile",
-          "Reason": "Writes the Include, Exclude, ErrorLayout, LastOutputLimit, LastOutputKey and BuiltIn choices to the Formatting section of the settings file; a later call without them reads that section."
+          "Reason": "Writes the Include, Exclude, ErrorLayout, LastOutputLimit, LastOutputKey, LastOutputCopyKey and BuiltIn choices to the Formatting section of the settings file; a later call without them reads that section."
         }
       ]
     },
@@ -2369,6 +2411,21 @@
       "Job": "Get-ConsoleLastOutput",
       "CSharpType": "ConsoleMonster.PowerShell.CmdletGetConsoleLastOutput",
       "Bindings": [
+        {
+          "Parameter": "AsText",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "ShellOutputPolicy",
+          "Reason": "Returns what the command showed as one plain string instead of the objects."
+        },
         {
           "Parameter": "PipelineInput",
           "ParameterType": "System.Management.Automation.PSObject",
@@ -31408,7 +31465,7 @@
   ],
   "SchemaVersion": 2,
   "BaselineCount": 144,
-  "ExpectedCount": 127,
+  "ExpectedCount": 128,
   "ConfigurableRoots": [
     "ConsoleMonster.Interactive.BrowserGridOptions",
     "ConsoleMonster.Capabilities.CapabilityDetector",

@@ -12,6 +12,9 @@ namespace ConsoleMonster.PowerShell {
     /// <para>How long it is kept
     /// ------------------</para>
     /// <para>The first 1000 objects are kept and the rest are counted; a warning says when some are missing. Enable-ConsoleFormatting -LastOutputLimit changes the limit and -Exclude LastOutput keeps nothing. The objects are released when another command displays its first object, when Disable-ConsoleFormatting turns the feature off, when the module is removed and when the session ends. They are the same objects, not copies, so a changed or disposed object is returned in its current state.</para>
+    /// <para>As text
+    /// -------</para>
+    /// <para>-AsText returns what the command showed instead: one string with the views as they were drawn, PowerShell's own tables, and errors, in order and without colours. Views keep the width they were drawn at. What PowerShell draws itself is formatted again at the current width, so a changed object shows its current values. Text that goes to the terminal without passing through the pipeline is missing: warnings, Write-Host and native programs that write to the terminal themselves. A command that only reported errors or only drew a view counts here, although it leaves the objects as they were. Copy-ConsoleLastOutput puts the same text on the clipboard.</para>
     /// </remarks>
     /// <example>
     ///   <para>Browse the objects of the previous command in the grid</para>
@@ -28,14 +31,23 @@ namespace ConsoleMonster.PowerShell {
     ///   <para>Explore the members of the displayed objects</para>
     ///   <code>Get-ConsoleLastOutput | Show-ConsoleObject</code>
     /// </example>
+    /// <example>
+    ///   <para>Save what the previous command showed, errors included</para>
+    ///   <code>Get-ConsoleLastOutput -AsText | Set-Content ./output.txt</code>
+    /// </example>
     [Cmdlet(VerbsCommon.Get, "ConsoleLastOutput", HelpUri = "https://consolemonster.dev/powershell/commands/get-consolelastoutput/")]
     [OutputType(typeof(object))]
     public sealed class CmdletGetConsoleLastOutput : NoPipelineInputCmdlet {
+        /// <summary><para type="description">Returns what the command showed as one plain string, errors included, instead of the objects.</para></summary>
+        [Parameter]
+        [PSDefaultValue(Help = "$false")]
+        public SwitchParameter AsText { get; set; }
+
         /// <inheritdoc />
         protected override void EndProcessing() {
-            if ((ConsoleFormatting.Features & ConsoleFormattingFeature.LastOutput) == 0) {
-                WriteError(new ErrorRecord(new InvalidOperationException("The last output is not kept in this session. Run Enable-ConsoleFormatting, then the command again."),
-                    "LastOutputNotEnabled", ErrorCategory.InvalidOperation, null));
+            if (!IsKept(this)) { return; }
+            if (AsText.IsPresent) {
+                if (ReadText(this) is string[] lines) { WriteObject(string.Join(Environment.NewLine, lines)); }
                 return;
             }
             LastOutputStore output = FormattingSessionState.Current.LastOutput;
@@ -51,6 +63,27 @@ namespace ConsoleMonster.PowerShell {
                     + " displayed objects. Use Enable-ConsoleFormatting -LastOutputLimit to keep more.");
             }
             foreach (PSObject item in items) { WriteObject(item, false); }
+        }
+
+        internal static bool IsKept(PSCmdlet cmdlet) {
+            if ((ConsoleFormatting.Features & ConsoleFormattingFeature.LastOutput) != 0) { return true; }
+            cmdlet.WriteError(new ErrorRecord(new InvalidOperationException("The last output is not kept in this session. Run Enable-ConsoleFormatting, then the command again."),
+                "LastOutputNotEnabled", ErrorCategory.InvalidOperation, null));
+            return false;
+        }
+
+        /// <summary>What the last command showed, or null after a warning when there is nothing.</summary>
+        internal static string[]? ReadText(PSCmdlet cmdlet) {
+            ShownOutput? shown = FormattingSessionState.Current.LastOutput.Shown;
+            string[] lines = shown?.ToLines(cmdlet.Host) ?? Array.Empty<string>();
+            if (lines.Length == 0) {
+                cmdlet.WriteWarning("No command has shown anything since Enable-ConsoleFormatting.");
+                return null;
+            }
+            if (shown!.Cut) {
+                cmdlet.WriteWarning("The output was longer than what is kept, so its end is missing. Use Enable-ConsoleFormatting -LastOutputLimit to keep more objects.");
+            }
+            return lines;
         }
     }
 }

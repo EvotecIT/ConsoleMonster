@@ -269,9 +269,25 @@ namespace ConsoleMonster {
                 throw new ArgumentNullException(nameof(widget));
             }
             TerminalProfile p = profile ?? GetCurrentProfile();
+            Action<CellBuffer>? shown = writer == null && IsConsole(Target) ? ViewShown : null;
             writer = writer ?? Target.Writer;
             RenderContext context = CreateContext(p, theme);
-            WriteBlocks(() => RenderChunks(widget, LineWidth(widget, p, context), context), p, writer);
+            WriteBlocks(() => Shown(RenderChunks(widget, LineWidth(widget, p, context), context), shown), p, writer);
+        }
+
+        /// <summary>Receives each block of a view this thread shows on the console, before it is written; the last output keeps their text.</summary>
+        [ThreadStatic]
+        internal static Action<CellBuffer>? ViewShown;
+
+        private static IEnumerable<CellBuffer> Shown(IEnumerable<CellBuffer> blocks, Action<CellBuffer>? shown) {
+            if (shown == null) { return blocks; }
+            return Report();
+            IEnumerable<CellBuffer> Report() {
+                foreach (CellBuffer block in blocks) {
+                    shown(block);
+                    yield return block;
+                }
+            }
         }
 
         // Blocks for one destination: above a live session that owns the console, otherwise straight to the writer. Direct

@@ -79,6 +79,19 @@ The session is typed at a prompt. Formatting that a script turns on applies to t
 
 They are the original objects, not text. The first 1000 are kept until another command displays something or formatting is turned off; `-LastOutputLimit` changes the limit and `-Exclude LastOutput` keeps nothing. `Enable-ConsoleFormatting -LastOutputKey F9` also binds a free PSReadLine key that opens them in the grid.
 
+### Copy it as text
+
+`Copy-ConsoleLastOutput` copies what the last command showed as plain text, errors included, ready for a ticket or a chat:
+
+```powershell
+Get-Item ./README.md, ./missing.txt
+Copy-ConsoleLastOutput
+```
+
+`Get-ConsoleLastOutput -AsText` returns the same text for a file or another command, and `Enable-ConsoleFormatting -LastOutputCopyKey F7` copies it with a key. Over SSH it reaches the clipboard of the computer you sit at, if your terminal supports OSC 52 and allows it.
+
+Warnings, `Write-Host` and native programs write to the terminal themselves, so they are not copied. `git status | Write-Output` passes a program's text through the pipeline, and then it is.
+
 ## Summary lines
 
 A line under the view sums it up. Small results get no line, and only the console view has it: `Show-ConsoleTable`, `Out-String` and captured output stay as they were.

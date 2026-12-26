@@ -119,6 +119,11 @@ namespace ConsoleMonster.PowerShell {
         [ValidateNotNullOrEmpty]
         public string? LastOutputKey { get; set; }
 
+        /// <summary><para type="description">A PSReadLine key that copies what the last command showed, as Copy-ConsoleLastOutput does, and then returns to the line you were typing, for example F7. No key is bound by default. A key that already does something is left alone, with a warning. Disable-ConsoleFormatting removes the key.</para></summary>
+        [Parameter]
+        [ValidateNotNullOrEmpty]
+        public string? LastOutputCopyKey { get; set; }
+
         /// <summary><para type="description">Replaces an existing Out-Default function, Write-Progress alias, or an Out-GridView function/alias when the native grid is unavailable (Disable-ConsoleFormatting puts it back). A working native Out-GridView is always kept. Prompt requires Force to replace oh-my-posh or Starship.</para></summary>
         [Parameter]
         [PSDefaultValue(Help = "$false")]
@@ -139,7 +144,7 @@ namespace ConsoleMonster.PowerShell {
         [PSDefaultValue(Help = "$false")]
         public SwitchParameter Save { get; set; }
 
-        private static readonly string[] Choices = { nameof(Include), nameof(Exclude), nameof(ErrorLayout), nameof(NoBuiltIn), nameof(LastOutputLimit), nameof(LastOutputKey) };
+        private static readonly string[] Choices = { nameof(Include), nameof(Exclude), nameof(ErrorLayout), nameof(NoBuiltIn), nameof(LastOutputLimit), nameof(LastOutputKey), nameof(LastOutputCopyKey) };
         private int? _lastOutputLimit;
 
         /// <inheritdoc />
@@ -150,7 +155,7 @@ namespace ConsoleMonster.PowerShell {
             var options = new ConsoleFormattingOptions {
                 Include = Include, Exclude = Exclude, Force = Force.IsPresent, BuiltIn = !NoBuiltIn.IsPresent,
                 ErrorLayout = ErrorLayout, ProfileSnippet = ProfileSnippet.IsPresent,
-                LastOutputLimit = _lastOutputLimit, LastOutputKey = LastOutputKey
+                LastOutputLimit = _lastOutputLimit, LastOutputKey = LastOutputKey, LastOutputCopyKey = LastOutputCopyKey
             };
             if (ProfileSnippet.IsPresent) { ConsoleHostFormatting.Enable(this, options); return; }
             ConsoleFormattingFeature selected = ConsoleHostFormatting.Selected(options);
@@ -174,6 +179,7 @@ namespace ConsoleMonster.PowerShell {
                 else { WriteWarning("Settings file: Formatting.LastOutputLimit: ignored invalid value '" + limit + "'"); }
             }
             if (saved.TryGetValue(nameof(LastOutputKey), out object? chord) && chord is string key && key.Length > 0) { LastOutputKey = key; }
+            if (saved.TryGetValue(nameof(LastOutputCopyKey), out object? copy) && copy is string copyKey && copyKey.Length > 0) { LastOutputCopyKey = copyKey; }
             WriteVerbose("Using the formatting saved in " + ConsoleSettings.FilePath + ".");
         }
 
@@ -195,6 +201,7 @@ namespace ConsoleMonster.PowerShell {
             saved["BuiltIn"] = !NoBuiltIn.IsPresent;
             if (_lastOutputLimit != null) { saved[nameof(LastOutputLimit)] = _lastOutputLimit.Value; }
             if (LastOutputKey != null) { saved[nameof(LastOutputKey)] = LastOutputKey; }
+            if (LastOutputCopyKey != null) { saved[nameof(LastOutputCopyKey)] = LastOutputCopyKey; }
             try {
                 ConsoleSettings.SaveSection("Formatting", saved);
             } catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException) {

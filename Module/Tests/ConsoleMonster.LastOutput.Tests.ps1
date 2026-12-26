@@ -194,6 +194,53 @@ Stop-Transcript | Out-Null
             $screens.last | Should -Match '(?m)^KEYS=0$'
         }
 
+        It 'copies what the last command showed, in order, and leaves it in place' {
+            # Over SSH the text goes to the terminal, so no test reaches a real clipboard.
+            $text = Invoke-Submission @'
+$env:SSH_TTY = '/dev/pts/9'
+Enable-ConsoleFormatting
+'first'; [pscustomobject]@{ Name = 'web01'; Disk = 61 }; Write-Error 'disk is full'; [version] '1.2.3' | Format-Table Major, Minor; 'last'
+Copy-ConsoleLastOutput
+Copy-ConsoleLastOutput
+'@
+            $copies = @([regex]::Matches($text, '\x1b\]52;c;([^\a]+)\a') | ForEach-Object { [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($_.Groups[1].Value)) })
+            $copies.Count | Should -Be 2
+            $copies[1] | Should -BeExactly $copies[0]
+            $copies[0] | Should -Match '^first\r?\n(.|\n)*web01(.|\n)*61(.|\n)*disk is full(.|\n)*Major(.|\n)*Minor(.|\n)*last$'
+            $copies[0] | Should -Not -Match '\x1b| (\r?\n|$)'
+            $text | Should -Match 'Copied \d+ lines\.'
+        }
+
+        It 'returns as text <Case>' -ForEach @(
+            @{ Case = 'the output and the error of a command that stopped'; Command = "'partial'; throw 'it broke'"; Expected = '^partial\r?\n(.|\n)*it broke' }
+            @{ Case = 'only the error of a command that showed nothing else'; Command = "'before'`nthrow 'it broke'"; Expected = '^(?!before)(.|\n)*it broke' }
+            @{ Case = 'a view that a function drew'; Command = "function Show-Report { [pscustomobject]@{ Name = 'web01' } | Show-ConsoleTable }`nShow-Report"; Expected = 'web01' }
+            @{ Case = 'the first objects of a table PowerShell drew'; Command = "Enable-ConsoleFormatting -Exclude FormatCommands -LastOutputLimit 6`n1..20 | ForEach-Object { [pscustomobject]@{ Row = `"row`$_`" } } | Format-Table"; Expected = 'Row\s+-+\s+row1\s(?!(.|\n)*row9)' }
+            @{ Case = 'nothing that was captured'; Command = "'shown'`n`$null = [pscustomobject]@{ Name = 'hidden' } | Out-String"; Expected = '^shown$' }
+        ) {
+            $path = Join-Path $TestDrive 'shown.txt'
+            $null = Invoke-Submission "Enable-ConsoleFormatting`n$Command`n[IO.File]::WriteAllText('$path', (Get-ConsoleLastOutput -AsText -WarningAction SilentlyContinue))"
+            [IO.File]::ReadAllText($path) | Should -Match $Expected
+        }
+
+        It 'copies from a key and returns to the line being typed' {
+            $screens = Invoke-Prompt @(
+                @{ wait = '^PS (.|\n)+> ?$' }
+                @{ send = "function prompt { 'CM> ' }; `$env:SSH_TTY = '/dev/pts/9'; $script:Import; Set-PSReadLineOption -PredictionSource None; Enable-ConsoleFormatting -LastOutputCopyKey F7`r" }
+                @{ wait = '^CM>$' }
+                @{ send = "'one'; 'two'`r" }
+                @{ wait = '^two(.|\n)*^CM>$' }
+                @{ send = 'Get-Da' }
+                @{ wait = '^CM> Get-Da' }
+                @{ send = "$([char]27)[18~" }
+                @{ wait = '^Copied 2 lines\.\n(.|\n)*^CM> Get-Da$' }
+                @{ send = "te -Year 2001 -Format yyyy; Disable-ConsoleFormatting; 'KEYS=' + @(Get-PSReadLineKeyHandler -Bound | Where-Object Function -like ConsoleMonster*).Count`r" }
+                @{ wait = '^KEYS=\d' }
+            )
+            $screens.last | Should -Match '(?m)^2001$'
+            $screens.last | Should -Match '(?m)^KEYS=0$'
+        }
+
         It 'keeps a command apart from those typed at the nested prompt it opened' {
             $screens = Invoke-Prompt @(
                 @{ wait = '^PS (.|\n)+> ?$' }
@@ -293,25 +340,25 @@ Enable-ConsoleFormatting -Include LastOutput -Exclude LastOutput
 
     It 'records the choices in the profile lines and refuses them without the feature' {
         $text = Invoke-Child @'
-Enable-ConsoleFormatting -LastOutputLimit 50 -LastOutputKey F9 -ProfileSnippet
+Enable-ConsoleFormatting -LastOutputLimit 50 -LastOutputKey F9 -LastOutputCopyKey F7 -ProfileSnippet
 foreach ($options in @{ LastOutputLimit = 5 }, @{ LastOutputKey = 'F9' }, @{ Include = 'LastOutput' }) {
     try { Enable-ConsoleFormatting -Exclude Output @options; 'ACCEPTED' } catch { "REFUSED=$_" }
 }
 '@
-        $text | Should -Match "(?m)^Enable-ConsoleFormatting -LastOutputLimit 50 -LastOutputKey 'F9'\r?$"
+        $text | Should -Match "(?m)^Enable-ConsoleFormatting -LastOutputLimit 50 -LastOutputKey 'F9' -LastOutputCopyKey 'F7'\r?$"
         ([regex]::Matches($text, 'REFUSED=.*require the Output and LastOutput features')).Count | Should -Be 3
         $text | Should -Not -Match 'ACCEPTED'
     }
 
     It 'uses the saved limit and key in the next session' {
-        $null = Invoke-Child 'Enable-ConsoleFormatting -LastOutputLimit 50 -LastOutputKey F9 -Save -Confirm:$false'
+        $null = Invoke-Child 'Enable-ConsoleFormatting -LastOutputLimit 50 -LastOutputKey F9 -LastOutputCopyKey F7 -Save -Confirm:$false'
         Join-Path $TestDrive 'settings.json' | Should -Exist
         $text = Invoke-Child @'
 Import-Module PSReadLine
 Enable-ConsoleFormatting
 $state = Get-ConsoleFormatting
-"SAVED=$($state.LastOutputLimit)/$($state.LastOutputKey)"
+"SAVED=$($state.LastOutputLimit)/$($state.LastOutputKey)/$($state.LastOutputCopyKey)"
 '@
-        $text | Should -Match 'SAVED=50/F9'
+        $text | Should -Match 'SAVED=50/F9/F7'
     }
 }

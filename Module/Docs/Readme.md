@@ -31,6 +31,9 @@ Finishes a run dashboard and prints its full summary into scrollback.
 ### [ConvertTo-ConsoleView](ConvertTo-ConsoleView.md)
 Drafts a reusable console view from sample objects.
 
+### [Copy-ConsoleLastOutput](Copy-ConsoleLastOutput.md)
+Copies what the last command showed to the clipboard as plain text, without running it again.
+
 ### [Disable-ConsoleFormatting](Disable-ConsoleFormatting.md)
 Turns off the ConsoleMonster default formatting (Enable-ConsoleFormatting), all of it or some features.
 
