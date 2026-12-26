@@ -38118,7 +38118,7 @@ Get-ConsoleDemo -Slug 'server-estate' | Select-Object -ExpandProperty Source</de
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>HeightPercent</maml:name>
           <maml:description>
-            <maml:para>The most of the window an inline app may take, in percent of its height. Taller content is cut there with the focused input in view; New-ConsoleScrollView makes it scroll.</maml:para>
+            <maml:para>The most of the window an inline app may take, in percent of its height. Taller content is cut there with the focused input in view. Lists, grids and a read-only New-ConsoleTextEditor scroll with the keyboard; plain text in New-ConsoleScrollView needs the mouse, which inline apps have on Windows only.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -38478,7 +38478,7 @@ Get-ConsoleDemo -Slug 'server-estate' | Select-Object -ExpandProperty Source</de
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>HeightPercent</maml:name>
         <maml:description>
-          <maml:para>The most of the window an inline app may take, in percent of its height. Taller content is cut there with the focused input in view; New-ConsoleScrollView makes it scroll.</maml:para>
+          <maml:para>The most of the window an inline app may take, in percent of its height. Taller content is cut there with the focused input in view. Lists, grids and a read-only New-ConsoleTextEditor scroll with the keyboard; plain text in New-ConsoleScrollView needs the mouse, which inline apps have on Windows only.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>

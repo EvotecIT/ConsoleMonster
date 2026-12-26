@@ -146,6 +146,23 @@ namespace ConsoleMonster.Tests.Interactive.App {
         }
 
         [Fact]
+        public async Task ActionOutputDoesNotMakeTheViewLeftBehindTallerThanTheApp() {
+            using HeadlessTerminal terminal = Shell();
+            ConsoleAppOptions options = Options(terminal);
+            options.HeightPercent = 20;
+            options.KeepView = true;
+            options.Command.Add(new AppCommand("deploy", "Deploy now", (context, _) => { context.Write("copied 3 files"); return Task.CompletedTask; }) { Shortcut = new KeyChord(ConsoleKey.F5) });
+            Task<AppState> run = ConsoleApp.RunAsync(new Rows(Enumerable.Range(1, 50).Select(i => (IWidget)new TextBlock("line " + i)).ToArray()), null, options);
+            terminal.WaitForText("line 1", Wait);
+            terminal.Send("F5 Escape");
+            await run;
+            // A row of earlier output, then at most the four rows the app had.
+            string[] rows = Rows(terminal);
+            Assert.InRange(Array.FindLastIndex(rows, row => row.Length > 0), 1, 4);
+            Assert.Equal("line 1", rows[1]);
+        }
+
+        [Fact]
         public async Task OptionsUsedAgainDoNotBringBackTheViewOfTheAppBefore() {
             using HeadlessTerminal terminal = Shell();
             LiveSessionOptions live = Options(terminal).Live!;

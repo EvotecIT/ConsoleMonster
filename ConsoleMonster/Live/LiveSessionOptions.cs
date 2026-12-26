@@ -81,7 +81,10 @@ namespace ConsoleMonster.Live {
         /// <summary>Theme override, or null for Terminal.Theme.</summary>
         public ITheme? Theme { get; set; }
 
-        /// <summary>Borrowed output, or null to create and own the terminal output.</summary>
+        /// <summary>
+        /// Borrowed output, or null to create and own the terminal output. Text copied in an app's editor then goes to
+        /// <see cref="Target"/> when it is set, and otherwise stays in the editor.
+        /// </summary>
         public ITerminalOutput? Output { get; set; }
 
         /// <summary>

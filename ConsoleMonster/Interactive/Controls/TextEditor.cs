@@ -5,7 +5,6 @@ using ConsoleMonster.Highlighting;
 using ConsoleMonster.Input;
 using ConsoleMonster.Interactive.Editing;
 using ConsoleMonster.Layout;
-using ConsoleMonster.Output;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Text;
 
@@ -144,7 +143,7 @@ namespace ConsoleMonster.Interactive {
         }
 
         internal Func<string, bool> Clipboard { set => _tools.Clipboard = value; }
-        internal ITerminalTarget Target { set => _tools.Target = value; }
+        internal Func<string, bool> AppClipboard { set => _tools.AppClipboard = value; }
         internal override Caret? CurrentCaret => _tools.Open ? null : _caret.Caret;
         internal override bool TakesTab => Read(() => !_buffer.ReadOnly || _tools.Open);
 

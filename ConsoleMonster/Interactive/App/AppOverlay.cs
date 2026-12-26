@@ -70,22 +70,29 @@ namespace ConsoleMonster.Interactive {
             private readonly AppOverlay _owner;
             internal Final(AppOverlay owner) { _owner = owner; }
             public Size Measure(Constraints constraints, RenderContext context) {
-                _owner._actions.FinalOutput(out int output);
                 // Rows an inline app cut off while it ran are not in its last view either.
                 if (_owner.Inline) { constraints = new Constraints(LiveSession.InlineWidth(constraints.MaxWidth), Math.Min(constraints.MaxHeight, _owner._limit)); }
+                Output(constraints.MaxHeight, out int output);
                 Constraints content = constraints.IsHeightUnbounded ? constraints : new Constraints(constraints.MaxWidth, Math.Max(1, constraints.MaxHeight - output));
                 Size size = _owner._viewport.Measure(content, context);
                 return new Size(size.Width, size.Height + output);
+            }
+            // The content keeps a row, and a frame without a line of output in it is left out.
+            private IWidget? Output(int limit, out int height) {
+                IWidget? output = _owner._actions.FinalOutput(out height);
+                height = Math.Min(height, limit - 1);
+                if (output != null && height >= 3) { return output; }
+                height = 0;
+                return null;
             }
             public void Render(Region region, RenderContext context) {
                 // As wide as the running area, so nothing moves when the app ends.
                 if (_owner.Inline) { region = region.Sub(0, 0, LiveSession.InlineWidth(region.Width), region.Height); }
                 Snapshot? snapshot = _owner._carrier.Content as Snapshot;
                 _owner._viewport.Unfocus();
-                IWidget? output = _owner._actions.FinalOutput(out int height);
-                height = Math.Min(height, Math.Max(0, region.Height - 1));
+                IWidget? output = Output(region.Height, out int height);
                 using (AppScreens.Scope(snapshot?.View)) { _owner._viewport.Render(region.Sub(0, 0, region.Width, region.Height - height), context); }
-                if (output != null && height > 0) { output.Render(region.Sub(0, region.Height - height, region.Width, height), context); }
+                if (output != null) { output.Render(region.Sub(0, region.Height - height, region.Width, height), context); }
             }
         }
 

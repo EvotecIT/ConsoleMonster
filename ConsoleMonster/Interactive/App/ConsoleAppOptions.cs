@@ -64,7 +64,7 @@ namespace ConsoleMonster.Interactive {
         public bool Inline { get; set; }
 
         private double _heightPercent = 100;
-        /// <summary>The most of the window an inline app may take, in percent of its height (default 100). Taller content is cut there with the focused input in view; a <see cref="Widgets.ScrollView"/> makes it scroll.</summary>
+        /// <summary>The most of the window an inline app may take, in percent of its height (default 100). Taller content is cut there with the focused input in view. Lists, grids and a read-only <see cref="TextEditor"/> scroll with the keyboard; a <see cref="Widgets.ScrollView"/> of plain text needs the mouse.</summary>
         public double HeightPercent {
             get => _heightPercent;
             set {

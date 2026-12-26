@@ -66,10 +66,13 @@ namespace ConsoleMonster.Input {
             if (_alternate) { pushed = ref _alternatePushed; }
             // A mode the terminal did not take stays recorded as it was, so the next change of screen or input tries again.
             if (pushed != _wanted && _descriptor >= 0 && Send(_wanted ? Push : Pop)) { pushed = _wanted; }
-            if (!_wanted && !_mainPushed && !_alternatePushed && _descriptor >= 0) {
-                UnixInputNative.Close(_descriptor);
-                _descriptor = -1;
-            }
+            if (!_wanted && !_mainPushed && !_alternatePushed) { Release(); }
+        }
+
+        private static void Release() {
+            if (_descriptor >= 0) { UnixInputNative.Close(_descriptor); }
+            _descriptor = -1;
+            _mainPushed = _alternatePushed = false;
         }
 
         // False when the terminal did not take the whole sequence. A signal or a full queue only delays it.
@@ -86,7 +89,11 @@ namespace ConsoleMonster.Input {
                 }
                 int error = Marshal.GetLastWin32Error();
                 // EINTR, and EAGAIN on Linux and macOS.
-                if (error != 4 && error != 11 && error != 35) { return false; }
+                if (error != 4 && error != 11 && error != 35) {
+                    // The terminal is gone or never took writes: there is no mode left to give back.
+                    Release();
+                    return false;
+                }
                 Thread.Sleep(2);
             }
             return false;

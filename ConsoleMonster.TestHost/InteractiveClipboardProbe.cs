@@ -6,6 +6,7 @@ using ConsoleMonster.Input;
 using ConsoleMonster.Interactive;
 using ConsoleMonster.Live;
 using ConsoleMonster.Output;
+using ConsoleMonster.Rendering;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Widgets;
 
@@ -33,7 +34,7 @@ namespace ConsoleMonster.TestHost
                         Mode = InteractionMode.Rich,
                         Profile = TerminalProfile.Fixed(80, 24),
                         Labels = new PromptLabels(),
-                        Input = new ScriptedInput(scenario == "editor" ? "Ctrl+A Alt+C Escape" : scenario == "menu" ? "Enter Enter Ctrl+Q" : "PageDown Right Enter Ctrl+C")
+                        Input = new ScriptedInput(scenario == "editor" || scenario == "borrowed" ? "Ctrl+A Alt+C Escape" : scenario == "menu" ? "Enter Enter Ctrl+Q" : "PageDown Right Enter Ctrl+C")
                         {
                             Paced = true
                         }
@@ -49,6 +50,24 @@ namespace ConsoleMonster.TestHost
                             };
                         });
                         menu.Run(new MenuOptions { Interactive = options, Layout = MenuLayout.Shell, ConfirmExit = false, StorageRoot = Path.GetDirectoryName(path) });
+                    }
+                    else if (scenario == "borrowed")
+                    {
+                        // The host draws on an output of its own and names no target for the clipboard.
+                        options.Target = null;
+                        options.Capture = null;
+                        LiveSessionOptions live = new LiveSessionOptions { Output = new VtOutput(writer, options.Profile!, false), CaptureConsole = false, TaskbarProgress = false, HandleCancelKey = false };
+                        using (MemoryStream ambient = new MemoryStream())
+                        using (StreamTerminalWriter other = new StreamTerminalWriter(ambient))
+                        {
+                            using (Terminal.Use(new BufferedTarget(other)))
+                            {
+                                ConsoleApp.Run(new TextEditor("Text", Command), options: new ConsoleAppOptions { Interactive = options, Live = live, Mouse = false });
+                            }
+                            // Anything the process's own terminal received joins the result.
+                            writer.Flush();
+                            ambient.WriteTo(bytes);
+                        }
                     }
                     else if (scenario == "editor")
                     {

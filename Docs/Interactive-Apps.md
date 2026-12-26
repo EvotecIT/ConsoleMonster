@@ -147,7 +147,8 @@ compositing.
 
 `Inline` runs the same app below the cursor in the normal screen. It takes only the rows its content needs, up to the
 height of the window or `HeightPercent` of it, so earlier output stays in view. Taller content is cut there with the
-focused input in view; put it in a scroll view to reach the rest. Lists, menus and dialogs make room for themselves while
+focused input in view. Lists, grids and a read-only text editor scroll with the keyboard; plain text in a scroll view
+needs the mouse, which inline apps have on Windows only. Lists, menus and dialogs make room for themselves while
 they are open. Lines written meanwhile appear above the app, or in its log or action output when it has one.
 
 ```powershell

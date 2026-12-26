@@ -109,9 +109,10 @@ namespace ConsoleMonster.Interactive {
 
         internal IWidget FinalView() => _overlay.FinalView();
 
-        /// <summary>Tells the editors which terminal shows the app, so copied text goes to that one.</summary>
-        internal void ShownOn(ITerminalTarget target) {
-            foreach (TextEditor editor in _focus.Controls.OfType<TextEditor>()) { editor.Target = target; }
+        /// <summary>Tells the editors which terminal takes copied text; without one, it stays in the editor.</summary>
+        internal void CopyTo(ITerminalTarget? target) {
+            Func<string, bool> clipboard = target == null ? _ => false : InteractiveClipboard.ForTarget(target);
+            foreach (TextEditor editor in _focus.Controls.OfType<TextEditor>()) { editor.AppClipboard = clipboard; }
         }
 
         // The frame for a window of this size: the whole window, or the inline area the session would draw in it.

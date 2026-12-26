@@ -231,7 +231,7 @@ Accept wildcard characters: False
 ```
 
 ### -HeightPercent
-The most of the window an inline app may take, in percent of its height. Taller content is cut there with the focused input in view; New-ConsoleScrollView makes it scroll.
+The most of the window an inline app may take, in percent of its height. Taller content is cut there with the focused input in view. Lists, grids and a read-only New-ConsoleTextEditor scroll with the keyboard; plain text in New-ConsoleScrollView needs the mouse, which inline apps have on Windows only.
 
 ```yaml
 Type: Int32
