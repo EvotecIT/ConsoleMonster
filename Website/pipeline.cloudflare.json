@@ -1,0 +1,14 @@
+{
+  "$schema": "https://raw.githubusercontent.com/EvotecIT/PSPublishModule/main/Schemas/powerforge.web.pipelinespec.schema.json",
+  "steps": [
+    {
+      "task": "cloudflare",
+      "id": "purge-site",
+      "operation": "purge",
+      "purgeMode": "hostname",
+      "siteConfig": "./site.json",
+      "zoneIdEnv": "CLOUDFLARE_ZONE_ID",
+      "tokenEnv": "CLOUDFLARE_API_TOKEN"
+    }
+  ]
+}
