@@ -45,4 +45,4 @@ jobs:
       site_output_path: Website/_site
       powerforge_lock_path: ./Website/.powerforge/engine-lock.json
       powerforge_repository: EvotecIT/PSPublishModule
-      powerforge_ref: 3d4137b6b6346ba74c1d7776b666c66a1d40efcf
+      powerforge_ref: a78e0fbb9bbd4278b6785664e04a73389db2825f
