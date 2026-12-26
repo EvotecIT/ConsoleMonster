@@ -3,6 +3,7 @@ title: Interactive apps
 description: Build a live inventory filter with a named text input, shared application state and a table that updates after every edit.
 slug: interactive-apps
 order: 40
+search_terms: [tui, terminal ui, dropdown, keyboard shortcuts, hotkeys]
 group: apps
 card: app-live-filter-filtered-60
 apis: [Show-ConsoleApp, ConsoleApp, AppState, AppBinding]
@@ -71,7 +72,7 @@ The input stretches to the width of the terminal; the table keeps its natural wi
 
 ## Screens and keys
 
-An app with more than one screen declares each screen once with `New-ConsoleScreen` (`AppScreens` in C#). Assign a screen's key to `$State.Screen` to open it; Escape or Backspace goes back, the header shows where you are, and each screen keeps its own focused input. Keys are declared with `-KeyBinding` on a screen or on the app, and the footer is built from them, so it lists exactly the keys that work. `New-ConsoleSelect -Dropdown` opens its list over the content. The [screens and keys example](/interactive/#screens) shows a small program in PowerShell and C#, with a recording of it running.
+An app with more than one screen declares each screen once with `New-ConsoleScreen` (`AppScreens` in C#). Assign a screen's key to `$State.Screen` to open it; Escape or Backspace goes back, the header shows where you are, and each screen keeps its own focused input. Keys are declared with `-KeyBinding` on a screen or on the app, and the footer is built from them, so it lists exactly the keys that work. `New-ConsoleSelect -Dropdown` opens its list over the content. `New-ConsoleCommand` defines an action once, with a label, a shortcut and an optional confirmation, and buttons, the command palette and grid rows can all run it. The [screens and keys example](/interactive/#screens) shows a small program in PowerShell and C#, with a recording of it running.
 
 ## The mouse
 

@@ -103,11 +103,12 @@ html:not(.cm-js) .cm-quick .cm-quick__cmd[hidden] { display: flex !important; }
 @media (max-width: 640px) {
   .cm-looks { grid-template-columns: minmax(0, 1fr); }
 }
-/* The library comparison: the row names stay readable while the table scrolls sideways on a phone. */
-.cm-versus { min-width: 760px; }
+/* The library comparison: columns side by side, or one block per question on a phone (.cm-stack in base.css). */
+@media (min-width: 641px) { .cm-versus { min-width: 600px; } }
 .cm-versus tbody th { width: 17%; border-bottom-color: var(--cm-line); }
 .cm-versus td { width: 27%; }
 .cm-versus td:nth-child(2) { background: color-mix(in srgb, var(--cm-accent) 7%, transparent); }
+@media (max-width: 640px) { .cm-versus tbody th, .cm-versus td { width: auto; } .cm-versus tbody tr > * { padding: 6px 10px; } }
 /* What's new on the current release line (data/changelog.json): one line per change with its release. */
 .cm-news { margin: 0; padding: 0; list-style: none; }
 .cm-news li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cm-space-4); padding: var(--cm-space-3) 0; border-bottom: 1px solid var(--cm-line); }

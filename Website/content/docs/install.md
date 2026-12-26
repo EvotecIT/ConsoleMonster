@@ -3,6 +3,7 @@ title: Install
 description: Add the ConsoleMonster package to a .NET project or install the PowerShell module, then print a first table.
 slug: install
 order: 1
+search_terms: [net8, net9, net10, .net 8, framework versions, requirements, update, uninstall, remove]
 group: start
 card: formatting
 chips: [NuGet, PowerShell Gallery]
@@ -141,6 +142,13 @@ The PowerShell module includes the Markdown and Graphics bridges and loads them 
 Windows PowerShell 5.1 loads only one version of ConsoleMonster per session, so two modules that need different versions cannot both load there. PowerShell 7 keeps them apart. Keep the modules that use ConsoleMonster on the same, current version.
 
 Every type and cmdlet is in the [.NET API reference](/api/) and the [PowerShell command reference](/powershell/commands/), and the [widget gallery](/widgets/) shows every widget with its source.
+
+## Update or remove the module
+
+```powershell
+Update-Module ConsoleMonster
+Uninstall-Module ConsoleMonster -AllVersions
+```
 
 ## Next
 

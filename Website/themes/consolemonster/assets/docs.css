@@ -76,6 +76,14 @@
 .cm-catalog__layers { margin-top: var(--cm-space-8); padding-top: var(--cm-space-6); border-top: 1px solid var(--cm-line); }
 .cm-catalog__layers h2 { margin-bottom: var(--cm-space-4); font-size: 24px; }
 .cm-catalog__layers .cm-prose { max-width: 76ch; }
+/* On a phone the catalogue is a list to scan, without the miniatures. */
+@media (max-width: 600px) {
+  .cm-catalog__cards { gap: var(--cm-space-3); }
+  .cm-catalog__cards .cm-card { grid-template-rows: auto auto; border-left: 3px solid var(--key); }
+  .cm-catalog__cards .cm-card__thumb, .cm-catalog__cards .cm-catalog__chips { display: none; }
+  .cm-catalog__cards .cm-card__title { padding-top: 12px; }
+  .cm-catalog__cards .cm-card__body { padding-bottom: 12px; }
+}
 
 @media (max-width: 1180px) {
   .cm-docs, .cm-docs--wide, .cm-docs:has(.cm-window--wide) { grid-template-columns: 200px minmax(0, 1fr); }
