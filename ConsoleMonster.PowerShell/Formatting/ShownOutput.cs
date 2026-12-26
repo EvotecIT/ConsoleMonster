@@ -4,7 +4,6 @@ using System.Management.Automation;
 using System.Management.Automation.Host;
 using System.Text;
 using System.Text.RegularExpressions;
-using ConsoleMonster.Canvas;
 using ConsoleMonster.PowerShell.Display;
 
 namespace ConsoleMonster.PowerShell {
@@ -21,36 +20,54 @@ namespace ConsoleMonster.PowerShell {
         private readonly List<object> _parts = new List<object>();
         private int _lines;
         private int _objects;
+        // Table and group starts that are kept and not yet closed, innermost last.
+        private readonly Stack<string> _open = new Stack<string>();
 
         /// <summary>Whether something shown is missing, because of the object limit or <see cref="MaxLines"/>.</summary>
         internal bool Cut { get; private set; }
 
-        internal void Add(CellBuffer view) {
+        /// <summary>Adds a drawn view, or a block of one.</summary>
+        /// <param name="view">Its text, which may still carry colour codes.</param>
+        internal void Add(string view) {
             if (_lines >= MaxLines) { Cut = true; return; }
-            _lines += view.Height;
-            _parts.Add(view.ToPlainText());
+            _lines++;
+            foreach (char character in view) { if (character == '\n') { _lines++; } }
+            _parts.Add(view);
         }
 
         internal void Add(PSObject value, int limit) {
-            if (_objects >= limit) {
-                Cut = true;
-                // Without its closing records PowerShell refuses a table that was cut.
-                if (!Closes(value)) { return; }
-            } else { _objects++; }
+            string? record = Record(value);
+            // PowerShell refuses a table whose starts and ends do not match: an end stays exactly when its start did.
+            if (record == "FormatEndData" || record == "GroupEndData") {
+                string start = record.Replace("End", "Start");
+                if (_open.Count > 0 && _open.Peek() == start) { _open.Pop(); _parts.Add(value); }
+                return;
+            }
+            if (_objects >= limit) { Cut = true; return; }
+            if (record == "FormatStartData" || record == "GroupStartData") { _open.Push(record); }
+            else { _objects++; }
+            if (value.BaseObject is ConsoleRendering rendering) { rendering.KeepsText = true; }
             _parts.Add(value);
         }
 
         internal void Trim(int limit) {
             if (_objects <= limit) { return; }
-            int kept = 0;
-            Cut = _parts.RemoveAll(part => part is PSObject value && !Closes(value) && ++kept > limit) > 0 || Cut;
-            _objects = limit;
+            object[] parts = _parts.ToArray();
+            _parts.Clear();
+            _open.Clear();
+            _objects = 0;
+            foreach (object part in parts) {
+                if (part is PSObject value) { Add(value, limit); } else { _parts.Add(part); }
+            }
         }
 
-        private static bool Closes(PSObject value) {
-            string? name = value.BaseObject.GetType().FullName;
-            return name == FormatRecords + "FormatEndData" || name == FormatRecords + "GroupEndData";
+        // The name of a format record, or null for any other object.
+        private static string? Record(PSObject value) {
+            Type type = value.BaseObject.GetType();
+            return type.FullName?.StartsWith(FormatRecords, StringComparison.Ordinal) == true ? type.Name : null;
         }
+
+        private static string Text(ConsoleRendering rendering, PSHost? host) => rendering.Drawn ?? rendering.ToText(host);
 
         /// <summary>The text without colours, trailing spaces and blank lines around it.</summary>
         /// <param name="host">The host whose width PowerShell's part takes.</param>
@@ -72,7 +89,7 @@ namespace ConsoleMonster.PowerShell {
             foreach (object part in _parts) {
                 if (part is PSObject value && !(value.BaseObject is ConsoleRendering)) { native.Add(value); continue; }
                 Flush();
-                text.Append(part is string view ? view : ((ConsoleRendering)((PSObject)part).BaseObject).ToText(host));
+                text.Append(part is string view ? view : Text((ConsoleRendering)((PSObject)part).BaseObject, host));
                 Line();
             }
             Flush();

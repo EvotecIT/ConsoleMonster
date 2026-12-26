@@ -36,6 +36,17 @@ namespace ConsoleMonster.PowerShell {
         /// </summary>
         internal bool DisplayOnly { get; set; }
 
+        /// <summary>Set for a rendering that the last output keeps: <see cref="Drawn"/> then holds what was shown.</summary>
+        internal bool KeepsText { get; set; }
+
+        /// <summary>The text of the first drawing, which a later change of the window's width does not touch.</summary>
+        internal string? Drawn { get; private set; }
+
+        internal string Keep(string text) {
+            if (KeepsText) { Drawn ??= text; }
+            return text;
+        }
+
         /// <summary>The view as plain text (no colour), as wide as asked for or the console.</summary>
         /// <param name="host">The host whose width to use when no width was asked for, or null.</param>
         /// <returns>The text.</returns>

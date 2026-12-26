@@ -97,7 +97,7 @@ namespace ConsoleMonster.PowerShell.Display {
             List<Segment> segments = new List<Segment>();
             Through(cmdlet, () => {
                 foreach (CellBuffer block in Terminal.RenderChunks(widget, host.Width, context)) {
-                    Terminal.ViewShown?.Invoke(block);
+                    Terminal.ViewShown?.Invoke(block.ToPlainText());
                     for (int y = 0; y < block.Height; y++) {
                         CollectRow(block, y, colors, segments);
                         EmitLine(cmdlet, route, segments);

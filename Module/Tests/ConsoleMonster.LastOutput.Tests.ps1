@@ -216,11 +216,42 @@ Copy-ConsoleLastOutput
             @{ Case = 'only the error of a command that showed nothing else'; Command = "'before'`nthrow 'it broke'"; Expected = '^(?!before)(.|\n)*it broke' }
             @{ Case = 'a view that a function drew'; Command = "function Show-Report { [pscustomobject]@{ Name = 'web01' } | Show-ConsoleTable }`nShow-Report"; Expected = 'web01' }
             @{ Case = 'the first objects of a table PowerShell drew'; Command = "Enable-ConsoleFormatting -Exclude FormatCommands -LastOutputLimit 6`n1..20 | ForEach-Object { [pscustomobject]@{ Row = `"row`$_`" } } | Format-Table"; Expected = 'Row\s+-+\s+row1\s(?!(.|\n)*row9)' }
+            @{ Case = 'the first rows of a table PowerShell drew in groups'; Command = "Enable-ConsoleFormatting -Exclude FormatCommands -LastOutputLimit 4`n1..9 | ForEach-Object { [pscustomobject]@{ Row = `"row`$_`"; Group = [int] [Math]::Ceiling(`$_ / 2) } } | Format-Table Row -GroupBy Group"; Expected = 'row1(.|\n)*Group: 2(.|\n)*row3(?!(.|\n)*(row4|Group: 3))' }
+            @{ Case = 'a view registered for a type'; Command = "Add-Type -TypeDefinition 'namespace CopyViews { public sealed class Server { public string Name { get; set; } } }'`nRegister-ConsoleView -Path '__DIR__/copy.consoleviews.psd1'`n'before'`n[CopyViews.Server]@{ Name = 'web01' }"; Expected = '^(?!before)(.|\n)*Server(.|\n)*web01' }
+            @{ Case = 'a view as it was drawn'; Command = "[pscustomobject]@{ Name = 'web01' } | Show-ConsoleTable`n`$null = Set-ConsoleSetting Border Double"; Expected = '╭(.|\n)*web01(.|\n)*╯' }
             @{ Case = 'nothing that was captured'; Command = "'shown'`n`$null = [pscustomobject]@{ Name = 'hidden' } | Out-String"; Expected = '^shown$' }
         ) {
+            "@{ SchemaVersion = 2; Views = @(@{ TypeName = 'CopyViews.Server'; ViewId = 'CopyViews.Server'; View = 'Table'; Batch = 'Collect'; Property = @(@{ Name = 'Name'; Label = 'Server' }) }) }" | Set-Content -LiteralPath (Join-Path $TestDrive 'copy.consoleviews.psd1')
             $path = Join-Path $TestDrive 'shown.txt'
-            $null = Invoke-Submission "Enable-ConsoleFormatting`n$Command`n[IO.File]::WriteAllText('$path', (Get-ConsoleLastOutput -AsText -WarningAction SilentlyContinue))"
+            $null = Invoke-Submission "Enable-ConsoleFormatting`n$($Command.Replace('__DIR__', $TestDrive))`n[IO.File]::WriteAllText('$path', (Get-ConsoleLastOutput -AsText -WarningAction SilentlyContinue))"
             [IO.File]::ReadAllText($path) | Should -Match $Expected
+        }
+
+        It 'keeps the output of a command apart from the parser error of the line after it' {
+            $screens = Invoke-Prompt @(
+                @{ wait = '^PS (.|\n)+> ?$' }
+                @{ send = "function prompt { 'CM> ' }; $script:Import; Set-PSReadLineOption -PredictionSource None; Enable-ConsoleFormatting`r" }
+                @{ wait = '^CM>$' }
+                @{ send = "'before'`r" }
+                @{ wait = '^before(.|\n)*^CM>$' }
+                @{ send = "1 +* 2`r" }
+                @{ wait = 'expression(.|\n)*^CM>$' }
+                @{ send = "`$text = Get-ConsoleLastOutput -AsText; Write-Host ('PARSER=' + (`$text -match 'expression') + (`$text -match 'before'))`r" }
+                @{ wait = '^PARSER=\w' }
+            )
+            $screens.last | Should -Match '(?m)^PARSER=TrueFalse$'
+        }
+
+        It 'sends the copy to the terminal, not into a recording that is being made' {
+            $text = Invoke-Submission @'
+$env:SSH_TTY = '/dev/pts/9'
+Enable-ConsoleFormatting
+'kept for the terminal'
+$null = Invoke-ConsoleRecording { Copy-ConsoleLastOutput } -Headless -Path __DIR__/copy.html -RecordingPath __DIR__/copy.cast
+'@.Replace('__DIR__', $TestDrive)
+            $payload = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('kept for the terminal'))
+            $text | Should -Match ([regex]::Escape("]52;c;$payload"))
+            [IO.File]::ReadAllText((Join-Path $TestDrive 'copy.cast')) | Should -Not -Match '\]52;'
         }
 
         It 'copies from a key and returns to the line being typed' {

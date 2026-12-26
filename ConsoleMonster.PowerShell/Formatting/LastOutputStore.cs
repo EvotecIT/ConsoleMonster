@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Management.Automation;
-using ConsoleMonster.Canvas;
 using ConsoleMonster.PowerShell.Display;
 
 namespace ConsoleMonster.PowerShell {
@@ -150,9 +149,17 @@ namespace ConsoleMonster.PowerShell {
 
             internal void Show(PSObject value) => Text()?.Add(value, _store.Limit);
 
-            private void Show(CellBuffer view) => Text()?.Add(view);
+            private void Show(string view) => Text()?.Add(view);
+
+            // The host reports a line it could not parse in the same way as an error that stopped a command, but the line
+            // never ran. A parser error from a command or a script names it.
+            private static bool IsUnparsedLine(PSObject value) => value.BaseObject is ErrorRecord error
+                && error.CategoryInfo.Category == ErrorCategory.ParserError
+                && error.FullyQualifiedErrorId.IndexOf(',') < 0
+                && string.IsNullOrEmpty(error.InvocationInfo?.ScriptName);
 
             public void Process(PSObject value) {
+                if (_alone && value != null && IsUnparsedLine(value)) { _shown = null; }
                 if (_stopped || value == null || IsPresentation(value)) { return; }
                 _output ??= new Output();
                 _store._output = _output;

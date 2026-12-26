@@ -269,22 +269,22 @@ namespace ConsoleMonster {
                 throw new ArgumentNullException(nameof(widget));
             }
             TerminalProfile p = profile ?? GetCurrentProfile();
-            Action<CellBuffer>? shown = writer == null && IsConsole(Target) ? ViewShown : null;
+            Action<string>? shown = writer == null && IsConsole(Target) ? ViewShown : null;
             writer = writer ?? Target.Writer;
             RenderContext context = CreateContext(p, theme);
             WriteBlocks(() => Shown(RenderChunks(widget, LineWidth(widget, p, context), context), shown), p, writer);
         }
 
-        /// <summary>Receives each block of a view this thread shows on the console, before it is written; the last output keeps their text.</summary>
+        /// <summary>Receives the text of each block of a view this thread shows on the console, before it is written; the last output keeps their text.</summary>
         [ThreadStatic]
-        internal static Action<CellBuffer>? ViewShown;
+        internal static Action<string>? ViewShown;
 
-        private static IEnumerable<CellBuffer> Shown(IEnumerable<CellBuffer> blocks, Action<CellBuffer>? shown) {
+        private static IEnumerable<CellBuffer> Shown(IEnumerable<CellBuffer> blocks, Action<string>? shown) {
             if (shown == null) { return blocks; }
             return Report();
             IEnumerable<CellBuffer> Report() {
                 foreach (CellBuffer block in blocks) {
-                    shown(block);
+                    shown(block.ToPlainText());
                     yield return block;
                 }
             }

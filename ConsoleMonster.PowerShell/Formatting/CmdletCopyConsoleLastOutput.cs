@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Management.Automation;
 using ConsoleMonster.Interactive;
+using ConsoleMonster.Output;
 using ConsoleMonster.PowerShell.Display;
 
 namespace ConsoleMonster.PowerShell {
@@ -32,7 +33,8 @@ namespace ConsoleMonster.PowerShell {
         /// <inheritdoc />
         protected override void EndProcessing() {
             if (!CmdletGetConsoleLastOutput.IsKept(this) || !(CmdletGetConsoleLastOutput.ReadText(this) is string[] lines)) { return; }
-            if (!InteractiveClipboard.TryCopy(Terminal.Target, string.Join(Environment.NewLine, lines), out string? error)) {
+            // The last output is what the console showed, so it goes back there, also while a recording takes other output.
+            if (!InteractiveClipboard.TryCopy(ConsoleTarget.Instance, string.Join(Environment.NewLine, lines), out string? error)) {
                 WriteError(new ErrorRecord(new InvalidOperationException(error), "ClipboardUnavailable", ErrorCategory.ResourceUnavailable, null));
                 return;
             }

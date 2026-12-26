@@ -2174,7 +2174,7 @@ Get-Process</dev:code>
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>System.Management.Automation.PSObject</maml:name>
+          <maml:name>None</maml:name>
         </dev:type>
       </command:inputType>
     </command:inputTypes>
