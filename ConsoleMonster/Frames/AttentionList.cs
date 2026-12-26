@@ -4,6 +4,7 @@ using System.Linq;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Text;
+using ConsoleMonster.Widgets;
 
 namespace ConsoleMonster.Frames;
 
@@ -145,6 +146,7 @@ public sealed class AttentionList {
                 for (int v = 0; v < entry.Values.Count; v++) valueWidths[v] = Math.Max(valueWidths[v], FrameText.Width(FrameText.Escape(entry.Values[v]), context));
             }
             // Reasons stay on the row while every row fits; otherwise each reason moves under its row.
+            // It wraps there; the capped Summary list gives it two lines, so one long reason cannot use up the list.
             bool narrow = false;
             for (int i = 0; i < shown && !narrow; i++) narrow = WideWidth(entries[i], identity, valueWidths, context) > width;
             List<StyledLine> lines = new List<StyledLine>();
@@ -168,7 +170,11 @@ public sealed class AttentionList {
                 StyledLine reason = FrameText.Line("[muted]" + FrameText.Escape(entry.Reason) + "[/]", context);
                 if (narrow) {
                     itemLines.Add(Truncate(new StyledLine(spans), width, context));
-                    if (reason.Width > 0) itemLines.Add(Truncate(Indent(reason, 2), width, context));
+                    if (reason.Width > 0) {
+                        foreach (StyledLine part in CellRendering.FitLines(new List<StyledLine> { reason }, Math.Max(1, width - 2), ColumnOverflow.Wrap, _scale.AttentionCap.HasValue ? 2 : 0, context)) {
+                            itemLines.Add(Truncate(Indent(part, 2), width, context));
+                        }
+                    }
                 } else {
                     spans.Add(new TextSpan("  "));
                     spans.AddRange(reason);

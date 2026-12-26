@@ -42,10 +42,16 @@ namespace ConsoleMonster.Frames {
             return frame;
         }
 
-        /// <summary>Names what the attention list counts, as in <c>3 of 48 servers</c>.</summary><param name="frame">The frame.</param><param name="noun">The singular noun.</param><param name="outOf">The total, or null to leave it out.</param><returns>The frame.</returns>
+        /// <summary>Names what the attention list counts, as in <c>3 of 48 servers</c>.</summary><param name="frame">The frame.</param><param name="noun">The singular noun; its plural adds an <c>s</c>.</param><param name="outOf">The total, or null to leave it out.</param><returns>The frame.</returns>
         public static DashboardFrame AttentionOf(this DashboardFrame frame, string noun, long? outOf = null) {
             Require(frame).Attention.Noun = noun ?? throw new ArgumentNullException(nameof(noun));
             frame.Attention.OutOf = outOf;
+            return frame;
+        }
+
+        /// <summary>Names what the attention list counts with a plural of its own, as in <c>3 of 48 policies</c>.</summary><param name="frame">The frame.</param><param name="noun">The singular noun.</param><param name="plural">The plural noun.</param><param name="outOf">The total, or null to leave it out.</param><returns>The frame.</returns>
+        public static DashboardFrame AttentionOf(this DashboardFrame frame, string noun, string plural, long? outOf) {
+            frame.AttentionOf(noun, outOf).Attention.PluralNoun = plural ?? throw new ArgumentNullException(nameof(plural));
             return frame;
         }
 

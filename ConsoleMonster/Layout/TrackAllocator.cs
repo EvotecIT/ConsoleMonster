@@ -89,6 +89,25 @@ namespace ConsoleMonster.Layout {
             return sizes;
         }
 
+        /// <summary>Widens tracks to the size they want, smallest shortfall first, only where the spare length covers all of it: half of one is no use.</summary>
+        /// <param name="sizes">The track sizes, changed in place.</param><param name="wanted">The size each track wants.</param><param name="spare">The length left over.</param>
+        /// <returns>The length still left over.</returns>
+        public static int WidenToWanted(int[] sizes, IReadOnlyList<int> wanted, int spare) {
+            while (true) {
+                int best = -1;
+                for (int i = 0; i < sizes.Length; i++) {
+                    if (wanted[i] > sizes[i] && (best < 0 || wanted[i] - sizes[i] < wanted[best] - sizes[best])) {
+                        best = i;
+                    }
+                }
+                if (best < 0 || wanted[best] - sizes[best] > spare) {
+                    return spare;
+                }
+                spare -= wanted[best] - sizes[best];
+                sizes[best] = wanted[best];
+            }
+        }
+
         public static int Sum(int[] values) {
             int total = 0;
             foreach (int v in values) {
