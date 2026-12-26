@@ -118,6 +118,7 @@ namespace ConsoleMonster.Rendering {
             try {
                 _writer.Write(Esc + "?1049h" + Esc + "?25l" + SgrEncoder.ResetFor(Profile) + Esc + "2J" + Esc + "H");
                 _writer.Flush();
+                Input.EnhancedKeyboard.ScreenChanged(_writer, true);
             } catch {
                 // A writer can fail after a partial screen switch. Attempt screen cleanup without hiding its failure.
                 try { EndLive(); } catch (Exception) { }
@@ -187,10 +188,12 @@ namespace ConsoleMonster.Rendering {
             _previous = null;
             try {
                 string reset = SgrEncoder.TerminalResetFor(Profile);
+                Input.EnhancedKeyboard.LeavingAlternateScreen(_writer);
                 // DEC 1049 restores the main screen's cursor and attributes. Reset after that switch,
                 // then finish any caller's partial line before the shell redraws its prompt.
                 _writer.Write(SynchronizedUpdate.End + Esc + "?1049l" + reset + Esc + "?25h\r\n");
                 _writer.Flush();
+                Input.EnhancedKeyboard.ScreenChanged(_writer, false);
                 _live = false;
             } finally {
                 _outputMode?.Dispose();

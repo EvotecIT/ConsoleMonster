@@ -318,6 +318,51 @@ namespace ConsoleMonster.Tests.Input {
             Assert.True(KeyChord.Parse("Ctrl+\\").Matches(events[5]));
         }
 
+        // What a terminal sends once the kitty protocol is on: keys that used to share bytes, other layouts and the keypad.
+        [Theory]
+        [InlineData("\u001b[13;2u", ConsoleKey.Enter, KeyModifiers.Shift)]
+        [InlineData("\u001b[13;5:2u", ConsoleKey.Enter, KeyModifiers.Control)]
+        [InlineData("\u001b[27;2;13~", ConsoleKey.Enter, KeyModifiers.Shift)]
+        [InlineData("\u001b[105:73;6u", ConsoleKey.I, KeyModifiers.Control | KeyModifiers.Shift)]
+        [InlineData("\u001b[1089::99;5u", ConsoleKey.C, KeyModifiers.Control)]
+        [InlineData("\u001b[99;69u", ConsoleKey.C, KeyModifiers.Control)]
+        [InlineData("\u001b[91;5u", ConsoleKey.Escape, KeyModifiers.None)]
+        [InlineData("\u001b[1;5:1A", ConsoleKey.UpArrow, KeyModifiers.Control)]
+        [InlineData("\u001b[57414u", ConsoleKey.Enter, KeyModifiers.None)]
+        [InlineData("\u001b[57419;129u", ConsoleKey.UpArrow, KeyModifiers.None)]
+        [InlineData("\u001b[57376u", ConsoleKey.F13, KeyModifiers.None)]
+        public void KittyKeysKeepTheirOwnIdentity(string sequence, ConsoleKey key, KeyModifiers modifiers) {
+            Assert.True(Assert.Single(Decode(sequence)).Is(key, modifiers));
+        }
+
+        [Theory]
+        [InlineData("\u001b[97:65;2u", "A")]
+        [InlineData("\u001b[49:33;2u", "!")]
+        [InlineData("\u001b[1078;2u", "Ж")]
+        [InlineData("\u001b[57404u\u001b[57413u", "5+")]
+        // A release, Cmd+C, a lone Shift, volume up and the reply to a query are not typing.
+        [InlineData("\u001b[97;1:3u\u001b[1;1:3A\u001b[99;9u\u001b[57441;2u\u001b[57439u\u001b[?5uz", "z")]
+        public void KittyReportsTypeOnlyWhatTheKeyTypes(string sequence, string typed) {
+            List<InputEvent> events = Decode(sequence);
+            Assert.All(events, e => Assert.True(e.IsText));
+            Assert.Equal(typed, new string(events.ConvertAll(e => e.Char).ToArray()));
+        }
+
+        // An unknown terminal can read the switch as "restore the cursor", and a multiplexer inherits the outer terminal's names.
+        [Theory]
+        [InlineData("TERM=xterm-kitty", true)]
+        [InlineData("TERM=xterm-256color;TERM_PROGRAM=iTerm.app", true)]
+        [InlineData("TERM=xterm-256color;TERM_PROGRAM=Apple_Terminal", false)]
+        [InlineData("TERM=xterm-256color", false)]
+        [InlineData("TERM=screen-256color;KITTY_WINDOW_ID=1;TMUX=/tmp/tmux", false)]
+        [InlineData("TERM=xterm-kitty;CONSOLEMONSTER_KEYBOARD=basic", false)]
+        [InlineData("TERM=tmux-256color;TMUX=/tmp/tmux;CONSOLEMONSTER_KEYBOARD=enhanced", true)]
+        public void EnhancedKeysAreRequestedOnlyWhereTheTerminalKnowsThem(string environment, bool expected) {
+            var values = new Dictionary<string, string>();
+            foreach (string pair in environment.Split(';')) { values[pair.Split('=')[0]] = pair.Split('=')[1]; }
+            Assert.Equal(expected, EnhancedKeyboard.IsSupported(name => values.TryGetValue(name, out string? value) ? value : null));
+        }
+
         [Fact]
         public void Feed_OverlongCsi_DropsSequence() {
             Assert.Empty(Decode("\u001b[" + new string('1', 70) + "A"));

@@ -239,8 +239,12 @@ namespace ConsoleMonster.Input {
                 DecodeMouse(parameters.Substring(1), final, output);
                 return;
             }
+            if (final == 'u') {
+                DecodeKitty(parameters, output);
+                return;
+            }
             int[] values;
-            if (!TryParameters(parameters, out values)) {
+            if (!TryParameters(parameters, out values, out bool released) || released) {
                 return;
             }
             if (final == 'I' && parameters.Length == 0) {
@@ -255,10 +259,6 @@ namespace ConsoleMonster.Input {
                 DecodeWin32(values, output);
                 return;
             }
-            if (final == 'u' && values.Length >= 1) {
-                DecodeKitty(values, output);
-                return;
-            }
             if (final == '~' && values.Length >= 1) {
                 if (values[0] == 200) {
                     _inPaste = true;
@@ -266,6 +266,11 @@ namespace ConsoleMonster.Input {
                     return;
                 }
                 if (values[0] == 201) {
+                    return;
+                }
+                if (values[0] == 27 && values.Length == 3) {
+                    // xterm's modifyOtherKeys form of the same report, which tmux and some key maps send for Shift+Enter.
+                    AddKey(values[2], 0, 0, values[1] - 1, output);
                     return;
                 }
                 ConsoleKey key = TildeKey(values[0]);
@@ -375,28 +380,94 @@ namespace ConsoleMonster.Input {
             }
         }
 
-        private static void DecodeKitty(int[] values, List<InputEvent> output) {
-            int code = values[0];
-            KeyModifiers modifiers = values.Length > 1 ? ModifierParameter(values[1]) : KeyModifiers.None;
-            if (code == 13) {
-                output.Add(InputEvent.Press(ConsoleKey.Enter, modifiers));
-            } else if (code == 9) {
-                output.Add(InputEvent.Press(ConsoleKey.Tab, modifiers));
-            } else if (code == 27) {
-                output.Add(InputEvent.Press(ConsoleKey.Escape, modifiers));
-            } else if (code == 127) {
-                output.Add(InputEvent.Press(ConsoleKey.Backspace, modifiers));
-            } else if (code >= 0x20 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)) {
-                string value = char.ConvertFromUtf32(code);
-                if ((modifiers & KeyModifiers.Control) != 0 && value.Length == 1 && char.IsLetter(value[0])) {
-                    output.Add(InputEvent.Press(InputEvent.KeyFor(value[0]), modifiers));
-                } else if (code == '\\' && (modifiers & KeyModifiers.Control) != 0) {
-                    output.Add(InputEvent.Press(ConsoleKey.Oem5, modifiers));
-                } else if (value.Length == 1) {
-                    output.Add(InputEvent.Character(value[0], modifiers));
+        // CSI code:shifted:base ; modifiers:event u, the kitty keyboard protocol. Replies (CSI ? flags u) fail to parse and drop.
+        private static void DecodeKitty(string parameters, List<InputEvent> output) {
+            string[] parts = parameters.Split(';');
+            string[] codes = parts[0].Split(':');
+            string[] state = parts.Length > 1 ? parts[1].Split(':') : new string[0];
+            if (!int.TryParse(codes[0], NumberStyles.None, CultureInfo.InvariantCulture, out int code) || (state.Length > 1 && state[1] == "3")) {
+                return;
+            }
+            AddKey(code, Field(codes, 1), Field(codes, 2), Math.Max(0, Field(state, 0) - 1), output);
+        }
+
+        private static int Field(string[] fields, int index) =>
+            index < fields.Length && int.TryParse(fields[index], NumberStyles.None, CultureInfo.InvariantCulture, out int value) ? value : 0;
+
+        // One reported key: its character, the character with Shift and the key's US-layout character (0 when not reported).
+        private static void AddKey(int code, int shifted, int layout, int mask, List<InputEvent> output) {
+            // Super, Hyper and Meta (Cmd+C) are shortcuts of the terminal or the system, never typed text.
+            if ((mask & (8 | 16 | 32)) != 0) {
+                return;
+            }
+            KeyModifiers modifiers = ModifierParameter(mask + 1);
+            ConsoleKey named = NamedKey(code);
+            if (named != 0) {
+                output.Add(InputEvent.Press(named, modifiers));
+                return;
+            }
+            if (code >= 57399 && code <= 57416) {
+                // The keypad's digits and operators; Enter is a named key.
+                code = "0123456789./*-+\r=,"[code - 57399];
+            } else if (code >= 0xe000 && code <= 0xf8ff) {
+                // Modifier, lock and media keys, which have no meaning here.
+                return;
+            }
+            if (code < 0x20 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) {
+                return;
+            }
+            bool shift = (modifiers & KeyModifiers.Shift) != 0;
+            bool chord = (modifiers & (KeyModifiers.Control | KeyModifiers.Alt)) != 0;
+            // Shortcuts name Latin keys, so on another layout they go by the key's place, as the plain control byte does.
+            if (chord && code > 0x7f && layout >= 0x20 && layout < 0x7f) {
+                code = layout;
+                shifted = 0;
+            }
+            string value = char.ConvertFromUtf32(code);
+            if (value.Length > 1) {
+                if (!chord) { output.Add(InputEvent.Paste(value)); }
+                return;
+            }
+            char character = value[0];
+            if ((modifiers & KeyModifiers.Control) != 0) {
+                ConsoleKey key = character == '\\' ? ConsoleKey.Oem5 : InputEvent.KeyFor(character);
+                if (character == '[' && modifiers == KeyModifiers.Control) {
+                    // Ctrl+[ has always been Escape in a terminal.
+                    output.Add(InputEvent.Press(ConsoleKey.Escape));
+                } else if (key != 0) {
+                    output.Add(InputEvent.Press(key, modifiers));
                 } else {
-                    output.Add(InputEvent.Paste(value));
+                    output.Add(InputEvent.Character(character, modifiers));
                 }
+                return;
+            }
+            if (shift) {
+                character = shifted >= 0x20 && shifted <= 0xffff && !(shifted >= 0xd800 && shifted <= 0xdfff) ? (char)shifted : char.ToUpperInvariant(character);
+            }
+            output.Add(InputEvent.Character(character, modifiers));
+        }
+
+        private static ConsoleKey NamedKey(int code) {
+            if (code >= 57376 && code <= 57387) {
+                return ConsoleKey.F13 + (code - 57376);
+            }
+            switch (code) {
+                case 9: return ConsoleKey.Tab;
+                case 13: case 57414: return ConsoleKey.Enter;
+                case 27: return ConsoleKey.Escape;
+                case 127: return ConsoleKey.Backspace;
+                case 57363: return ConsoleKey.Applications;
+                case 57417: return ConsoleKey.LeftArrow;
+                case 57418: return ConsoleKey.RightArrow;
+                case 57419: return ConsoleKey.UpArrow;
+                case 57420: return ConsoleKey.DownArrow;
+                case 57421: return ConsoleKey.PageUp;
+                case 57422: return ConsoleKey.PageDown;
+                case 57423: return ConsoleKey.Home;
+                case 57424: return ConsoleKey.End;
+                case 57425: return ConsoleKey.Insert;
+                case 57426: return ConsoleKey.Delete;
+                default: return 0;
             }
         }
 
@@ -434,13 +505,17 @@ namespace ConsoleMonster.Input {
             return result;
         }
 
-        private static bool TryParameters(string parameters, out int[] values) {
+        // A parameter may carry subparameters (1;2:3): the value is the first, and event type 3 on the modifiers is a key release.
+        private static bool TryParameters(string parameters, out int[] values, out bool released) {
             values = new int[0];
+            released = false;
             if (parameters.Length == 0) return true;
             string[] parts = parameters.Split(';');
             values = new int[parts.Length];
             for (int i = 0; i < parts.Length; i++) {
-                if (parts[i].Length == 0 || !int.TryParse(parts[i], NumberStyles.None, CultureInfo.InvariantCulture, out values[i])) return false;
+                string[] fields = parts[i].Split(':');
+                if (!int.TryParse(fields[0], NumberStyles.None, CultureInfo.InvariantCulture, out values[i])) return false;
+                if (i == 1 && fields.Length > 1 && fields[1] == "3") released = true;
             }
             return true;
         }

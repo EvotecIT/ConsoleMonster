@@ -4,6 +4,7 @@ import json
 import fcntl
 import os
 import pty
+import re
 import select
 import shutil
 import signal
@@ -11,6 +12,19 @@ import struct
 import sys
 import termios
 import time
+
+
+def keyboard_stacks(output):
+    """The keyboard modes left on the main and the alternate screen, which a terminal keeps apart."""
+    stacks, screen = [0, 0], 0
+    for match in re.finditer(rb"\x1b\[(\?1049[hl]|>5u|<u)", bytes(output)):
+        control = match.group(1)
+        if control.startswith(b"?"):
+            screen = 1 if control.endswith(b"h") else 0
+        else:
+            stacks[screen] += 1 if control.startswith(b">") else -1
+            assert 0 <= stacks[screen] <= 1, "keyboard mode pushed twice or popped without a push: %r" % bytes(output[-300:])
+    return stacks
 
 
 def run(dotnet, host, result, runtime=None):
@@ -27,7 +41,7 @@ def run(dotnet, host, result, runtime=None):
             os.dup2(slave, descriptor)
         if slave > 2:
             os.close(slave)
-        env = dict(os.environ, TERM="xterm-256color", LANG="en_US.UTF-8")
+        env = dict(os.environ, TERM="xterm-256color", LANG="en_US.UTF-8", CONSOLEMONSTER_KEYBOARD="enhanced")
         for key in ("CI", "GITHUB_ACTIONS", "CONSOLEMONSTER_INPUT", "CONSOLEMONSTER_SNAPSHOT"):
             env.pop(key, None)
         command = [dotnet, "exec", "--runtimeconfig", runtime, host] if runtime else [dotnet, host]
@@ -69,10 +83,13 @@ def run(dotnet, host, result, runtime=None):
         # Focus the second original object before handing off the screen.
         os.write(master, b"\x1b[B\x1b[15~")
         wait_for(b"CHILD_READY")
+        # The child sees plain keys on the main screen; the app takes its own back when it returns.
+        assert b"\x1b[>5u" in output and keyboard_stacks(output[:output.index(b"CHILD_READY")]) == [0, 0], "the child inherited the app's keyboard mode"
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 28, 100, 0, 0))
         os.kill(pid, signal.SIGWINCH)
         os.write(master, b"handoff-input\n")
         wait_for(b"RESUMED")
+        assert keyboard_stacks(output)[1] == 1, "the app did not take its keyboard mode back"
         with open(result, encoding="utf-8") as stream:
             proof = stream.read()
         assert "exit=7" in proof, proof
@@ -117,6 +134,7 @@ def run(dotnet, host, result, runtime=None):
             raise AssertionError("app did not exit")
         assert os.waitstatus_to_exitcode(status) == 0, bytes(output[-2500:])
         assert b"\x1b[?1049l" in output and b"\x1b[?1049h" in output, "alternate screen was not handed off"
+        assert keyboard_stacks(output) == [0, 0], "the keyboard mode stayed on"
         print("PTY_HANDOFF_OK: tty, colours, input, resize, exit7, focus, output view, timeout, child/app cancellation, invalid startup, modes restored")
     finally:
         # Darwin can hold a killed session leader in terminal teardown while the

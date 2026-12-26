@@ -51,7 +51,11 @@ namespace ConsoleMonster.Sessions {
         private static string LinkSequence(Style style) => "\u001b]8;" + (style.LinkIsDetected ? HyperlinkTarget.PartParameter : string.Empty) + ";" + style.Link + "\u001b\\";
 
         private static bool Housekeeping(string control) => control.StartsWith("\u001b]0;", StringComparison.Ordinal) || control.StartsWith("\u001b]2;", StringComparison.Ordinal)
-            || control is "\u001b[6n" or "\u001b[?25h" or "\u001b[?25l" or "\u001b[?9001h" or "\u001b[?9001l" or "\u001b[?1004h" or "\u001b[?1004l";
+            || control is "\u001b[6n" or "\u001b[?25h" or "\u001b[?25l" or "\u001b[?9001h" or "\u001b[?9001l" or "\u001b[?1004h" or "\u001b[?1004l" || KeyboardProtocol(control);
+
+        // Pushing, popping, setting or asking for the terminal's keyboard mode draws nothing.
+        private static bool KeyboardProtocol(string control) => control.Length > 3 && control.StartsWith("\u001b[", StringComparison.Ordinal)
+            && control[control.Length - 1] == 'u' && "<=>?".IndexOf(control[2]) >= 0;
 
         private static bool CursorTransport(string control) {
             if (!control.StartsWith("\u001b[", StringComparison.Ordinal) || "HfABCDEFGd`".IndexOf(control[control.Length - 1]) < 0) { return false; }

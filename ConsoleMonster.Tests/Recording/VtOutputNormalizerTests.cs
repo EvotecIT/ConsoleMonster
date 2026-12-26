@@ -9,6 +9,7 @@ namespace ConsoleMonster.Tests.Sessions {
         [Theory]
         [InlineData("A\r\n\u001b[38;5;8mB\u001b[m", "A\u001b[m\u001b[38;5;8m\r\nB")]
         [InlineData("A\u001b[?25h\u001b[?9001l\u001b[?1004l\u001b[m", "A\u001b[m\u001b[?1004l\u001b[?25h\u001b[?9001l")]
+        [InlineData("A\u001b[>5u\r\nB\u001b[<u", "A\r\nB")]
         [InlineData("help paragraph      \r\nnext", "help paragraph\r\nnext")]
         [InlineData("A\u001b]0;window title\a\r\nB", "A\r\n\u001b]2;other title\aB")]
         public void IncidentalHostOrderingHasOneEncoding(string left, string right) {
