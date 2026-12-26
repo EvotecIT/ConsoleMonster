@@ -26,8 +26,7 @@ IWidget Check(string text)
             ? TextBlock.FromMarkup("[fail]The port must be 65535 or lower.[/]")
             : TextBlock.FromMarkup($"[pass]Ready:[/] {name} listens on port {port}.");
     }
-    catch (Exception error) when (error is JsonException or KeyNotFoundException
-        or InvalidOperationException or FormatException)
+    catch (Exception)
     {
         return TextBlock.FromMarkup("[warn]This is not valid JSON yet.[/]");
     }

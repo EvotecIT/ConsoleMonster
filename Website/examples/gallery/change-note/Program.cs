@@ -39,6 +39,6 @@ Rows layout = new Rows(
     new AppBinding(state => Advice(state.Get<string>("Note", string.Empty))));
 
 // Behaviour: the app takes only the rows it needs and leaves the note in the scrollback; Escape finishes.
-ConsoleApp.Run(layout, options: new ConsoleAppOptions { Inline = true, KeepView = true });
+ConsoleApp.Run(layout, null, new ConsoleAppOptions { Inline = true, KeepView = true });
 
 record ChangedFile(string File, int Added, int Removed);

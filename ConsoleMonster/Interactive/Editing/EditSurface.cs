@@ -28,6 +28,8 @@ namespace ConsoleMonster.Interactive.Editing {
 
         internal TextArea Input { get; }
 
+        private bool _complete;
+
         internal bool LineNumbers { get; set; }
 
         internal ITextHighlighter? Syntax {
@@ -65,7 +67,7 @@ namespace ConsoleMonster.Interactive.Editing {
             if (area.Width < 4 || area.Height < 1) { return; }
             if (gutter > 0) { DrawNumbers(region, gutter - 1, text, context); }
             if (_syntax != null && !ReferenceEquals(_source, text)) {
-                _tokens = _source != null && _syntax is RegexHighlighter { CanUpdate: true } rules ? rules.Update(text, _source, _tokens) : _syntax.Tokenize(text);
+                _tokens = _syntax is RegexHighlighter rules ? rules.Update(text, _source, _tokens, ref _complete) : _syntax.Tokenize(text);
                 _source = text;
             }
             IReadOnlyList<FindBar.Match> matches = _find.Matches;

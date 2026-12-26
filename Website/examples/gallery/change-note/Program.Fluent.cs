@@ -40,9 +40,9 @@ Rows layout = Ui.Rows().Content(rowsContent =>
 });
 
 // Behaviour: the app takes only the rows it needs and leaves the note in the scrollback; Escape finishes.
-ConsoleApp.Run(layout, options2 =>
+ConsoleApp.Run(layout, options =>
 {
-    options2.Inline().KeepView();
-});
+    options.Inline().KeepView();
+}, null);
 
 record ChangedFile(string File, int Added, int Removed);

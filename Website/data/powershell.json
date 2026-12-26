@@ -469,7 +469,7 @@
     },
     {
       "verb": "New",
-      "count": 56,
+      "count": 57,
       "commands": [
         {
           "name": "New-ConsoleAccordion",
@@ -730,6 +730,11 @@
           "name": "New-ConsoleText",
           "synopsis": "Creates rich text: multicolour words for table cells, calculated properties, titles, labels, log lines or output on its own.",
           "url": "/powershell/commands/new-consoletext/"
+        },
+        {
+          "name": "New-ConsoleTextEditor",
+          "synopsis": "Creates a text editor for Show-ConsoleApp.",
+          "url": "/powershell/commands/new-consoletexteditor/"
         },
         {
           "name": "New-ConsoleTextInput",

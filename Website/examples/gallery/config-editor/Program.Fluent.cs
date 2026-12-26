@@ -27,8 +27,7 @@ IWidget Check(string text)
             ? Ui.Markup("[fail]The port must be 65535 or lower.[/]")
             : Ui.Markup($"[pass]Ready:[/] {name} listens on port {port}.");
     }
-    catch (Exception error)
-        when (error is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
+    catch (Exception)
     {
         return Ui.Markup("[warn]This is not valid JSON yet.[/]");
     }

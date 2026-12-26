@@ -42,7 +42,7 @@ namespace ConsoleMonster.Highlighting {
             return this;
         }
 
-        /// <summary>Whether <see cref="Update"/> may be used: no rule looks further ahead than the next line that has text.</summary>
+        /// <summary>Whether <see cref="Update"/> may be used: no rule looks further ahead than three lines that have text.</summary>
         internal bool CanUpdate { get; private set; }
         internal RegexHighlighter Updatable() { CanUpdate = true; return this; }
 
@@ -72,15 +72,22 @@ namespace ConsoleMonster.Highlighting {
         /// The tokens after an edit, reusing those of the text before it. Matching holds no state between tokens, so it starts
         /// again a little before the edit and stops at the first token after it that the old text had in the same place.
         /// </summary>
-        internal IReadOnlyList<HighlightToken> Update(string text, string before, IReadOnlyList<HighlightToken> old) {
+        // complete: whether the old tokens cover the whole text. After the time limit cut them short, the text is matched whole.
+        internal IReadOnlyList<HighlightToken> Update(string text, string? before, IReadOnlyList<HighlightToken> old, ref bool complete) {
+            if (before == null || !complete || !CanUpdate) {
+                List<HighlightToken> whole = new List<HighlightToken>();
+                complete = Scan(text, 0, whole, null);
+                return whole;
+            }
             int shorter = Math.Min(text.Length, before.Length);
             int same = 0;
             while (same < shorter && text[same] == before[same]) { same++; }
             int tail = 0;
             while (tail < shorter - same && text[text.Length - 1 - tail] == before[before.Length - 1 - tail]) { tail++; }
-            // A rule can look ahead past its match and over blank lines, so the line with text before the edited one is matched again too.
+            // A rule can look ahead past its match and over blank lines, so the lines with text before the edited one
+            // are matched again too: C# finds a type by the name and the sign after it, at most three such lines further on.
             int line = same;
-            for (int i = 0; i < 2 && line > 0; i++) {
+            for (int i = 0; i < 4 && line > 0; i++) {
                 line = Math.Max(0, text.LastIndexOf('\n', line - 1));
                 while (line > 0 && char.IsWhiteSpace(text[line - 1])) { line--; }
             }
@@ -92,7 +99,7 @@ namespace ConsoleMonster.Highlighting {
             // Look-behinds and line anchors see only text both versions share from the second line after the edit on.
             int joins = text.IndexOf('\n', text.Length - tail);
             if (joins < 0) { joins = text.Length; }
-            Scan(text, start, tokens, token => {
+            complete = Scan(text, start, tokens, token => {
                 if (token.Start <= joins) { return false; }
                 while (next < old.Count && old[next].Start + moved < token.Start) { next++; }
                 if (next == old.Count || old[next].Start + moved != token.Start || old[next].Length != token.Length || old[next].Role != token.Role) { return false; }
@@ -102,8 +109,8 @@ namespace ConsoleMonster.Highlighting {
             return tokens;
         }
 
-        // Adds the tokens from a position on, until the caller says the rest is known.
-        private void Scan(string text, int start, List<HighlightToken> tokens, Func<HighlightToken, bool>? known) {
+        // Adds the tokens from a position on, until the caller says the rest is known. False when the time limit stopped it.
+        private bool Scan(string text, int start, List<HighlightToken> tokens, Func<HighlightToken, bool>? known) {
             Regex regex = Combined();
             try {
                 for (Match match = regex.Match(text, start); match.Success; match = match.NextMatch()) {
@@ -113,13 +120,15 @@ namespace ConsoleMonster.Highlighting {
                     for (int g = 0; g < _rules.Count; g++) {
                         if (match.Groups["r" + g.ToString(System.Globalization.CultureInfo.InvariantCulture)].Success) {
                             HighlightToken token = new HighlightToken(match.Index, match.Length, _rules[g].Value);
-                            if (known != null && known(token)) { return; }
+                            if (known != null && known(token)) { return true; }
                             tokens.Add(token);
                             break;
                         }
                     }
                 }
+                return true;
             } catch (RegexMatchTimeoutException) {
+                return false;
             }
         }
 

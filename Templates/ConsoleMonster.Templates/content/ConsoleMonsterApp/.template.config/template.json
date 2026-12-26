@@ -181,6 +181,9 @@
         },
         {
           "choice": "config-editor"
+        },
+        {
+          "choice": "assessment-review"
         }
       ],
       "defaultValue": "none"
@@ -917,6 +920,22 @@
         "config-editor/Program.Fluent.cs": "Program.Fluent.cs"
       },
       "condition": "(demo == \"config-editor\")"
+    },
+    {
+      "source": "gallery/",
+      "target": "./",
+      "include": [
+        "assessment-review/Program.cs",
+        "assessment-review/Program.Fluent.cs"
+      ],
+      "copyOnly": [
+        "**/*.cs"
+      ],
+      "rename": {
+        "assessment-review/Program.cs": "Program.cs",
+        "assessment-review/Program.Fluent.cs": "Program.Fluent.cs"
+      },
+      "condition": "(demo == \"assessment-review\")"
     }
   ]
 }
