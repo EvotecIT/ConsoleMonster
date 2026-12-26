@@ -28,6 +28,9 @@ namespace ConsoleMonster.Interactive {
 
         internal virtual void CancelPointer() { }
 
+        /// <summary>Gives the dialog's editors the clipboard of the app that shows it.</summary>
+        internal virtual void CopyTo(Func<string, bool> clipboard) { }
+
         public void Close() => IsClosed = true;
     }
 

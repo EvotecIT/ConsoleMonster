@@ -86,6 +86,9 @@ namespace ConsoleMonster.Interactive {
         }
         private void Cancel() { Close(); _completed(new DialogResult<T>(false, default)); }
         internal override void CancelPointer() { _capture?.CancelPointer(); _capture = null; }
+        internal override void CopyTo(Func<string, bool> clipboard) {
+            foreach (TextEditor editor in _fields.OfType<TextEditor>()) { editor.AppClipboard = clipboard; }
+        }
         public void Dispose() {
             foreach (InputControl field in _fields) { field.ValueCommitted -= Commit; }
             _focus.Dispose(); _viewport.Reset();

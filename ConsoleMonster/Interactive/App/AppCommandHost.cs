@@ -17,6 +17,7 @@ namespace ConsoleMonster.Interactive {
         private readonly PromptLabels _labels;
         private readonly AppActionSession _session;
         private Modal? _modal;
+        private Func<string, bool>? _clipboard;
         private readonly AppDialogs? _dialogs;
         private readonly AppActions? _actions;
         private ViewFrame? _frame;
@@ -129,8 +130,17 @@ namespace ConsoleMonster.Interactive {
         private void SetBarFocus() {
             if (_barFocus != null) { foreach (InputControl control in _barFocus.Controls) { control.Focused = _barActive && control == _barFocus.Current; } }
         }
+        /// <summary>The clipboard for the editors of the dialogs this app shows, also of one that is open already.</summary>
+        internal void CopyTo(Func<string, bool> clipboard) {
+            lock (_gate) {
+                _clipboard = clipboard;
+                _modal?.CopyTo(clipboard);
+            }
+        }
+
         private void ReplaceModal(Modal modal) {
             (_modal as IDisposable)?.Dispose(); _modal = modal;
+            if (_clipboard != null) { modal.CopyTo(_clipboard); }
             // Consecutive keyboard events in the same burst need context before the next paint.
             if (_frame != null) { modal.Build(_frame, _frame.Caret); }
         }
