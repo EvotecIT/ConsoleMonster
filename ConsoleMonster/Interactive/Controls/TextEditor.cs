@@ -180,7 +180,7 @@ namespace ConsoleMonster.Interactive {
 
         internal override void AddOwnKeys(List<KeyBinding> keys, RenderContext context) => Read(() => { keys.AddRange(OwnBindings(PromptLabels.For(context.Profile.Language))); return true; });
 
-        internal override bool TakesEditingKey(KeyChord chord) => Read(() => _tools.Open && FindBar.TakesEditingKey(chord));
+        internal override bool TakesEditingKey(KeyChord chord) => Read(() => _tools.Open && (FindBar.TakesEditingKey(chord) || _tools.Replaces(chord)));
 
         internal override bool Takes(KeyChord chord, RenderContext context) => Read(() => {
             if (_tools.Open) { return true; }

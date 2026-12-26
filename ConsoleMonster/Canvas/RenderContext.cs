@@ -80,6 +80,15 @@ namespace ConsoleMonster.Canvas {
         // Set by a live session: containers report a child that throws here and draw a note in its place.
         internal Rendering.WidgetFailures? Failures { get; set; }
 
+        /// <summary>The terminal window around an inline area; null when the frame is the window.</summary>
+        internal Layout.Size? Window { get; private set; }
+
+        internal RenderContext InWindow(int width, int height) {
+            RenderContext next = WithClock(_tick, Elapsed);
+            next.Window = new Layout.Size(width, height);
+            return next;
+        }
+
         internal RenderContext AsFinalFrame() {
             RenderContext final = WithClock(_tick, Elapsed);
             final.FinalFrame = true;
@@ -138,7 +147,7 @@ namespace ConsoleMonster.Canvas {
         /// <returns>A context sharing profile, theme and glyphs.</returns>
         public RenderContext WithClock(long tick, TimeSpan elapsed) {
             // A final frame stays final with another clock, so its key hints stay out.
-            RenderContext next = new RenderContext(Profile, Theme, Glyphs, tick, elapsed, _tokenStyles, _markupCache) { FinalFrame = FinalFrame, Failures = Failures };
+            RenderContext next = new RenderContext(Profile, Theme, Glyphs, tick, elapsed, _tokenStyles, _markupCache) { FinalFrame = FinalFrame, Failures = Failures, Window = Window };
             return next;
         }
 

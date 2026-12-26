@@ -118,12 +118,14 @@ namespace ConsoleMonster.Interactive {
 
         // The frame for a window of this size: the whole window, or the inline area the session would draw in it.
         internal CellBuffer PrepareFrame(int width, int height) {
+            RenderContext context = _context;
             if (_overlay.Inline) {
+                context = context.InWindow(width, height);
                 width = LiveSession.InlineWidth(width);
                 int limit = LiveSession.InlineLimit(height, _options.HeightPercent / 100.0);
-                height = Math.Max(1, Math.Min(limit, Root.Measure(new Constraints(width, limit), _context).Height));
+                height = Math.Max(1, Math.Min(limit, Root.Measure(new Constraints(width, limit), context).Height));
             }
-            return Rendering.FrameComposer.Compose(Root, width, height, _context);
+            return Rendering.FrameComposer.Compose(Root, width, height, context);
         }
 
         internal bool CommitLayoutValues() {

@@ -241,6 +241,7 @@ namespace ConsoleMonster.Live {
                 if (inline) {
                     // Inline: output captured during the run goes above the area, and the area is as tall as its content.
                     FlushUnrouted();
+                    context = context.InWindow(width, height);
                     width = InlineWidth(width);
                     int limit = InlineLimit(height, _options.InlineHeightFraction);
                     height = Math.Min(limit, InlineHeight(width, limit, context));

@@ -21,15 +21,18 @@ namespace ConsoleMonster.Interactive {
         }
         public IReadOnlyList<IWidget> Children => new[] { _content };
         public Size Measure(Constraints constraints, RenderContext context) {
-            // An inline app takes the rows it needs from the window, so only a window without them is too small.
-            Size size = _content.Measure(constraints, context);
-            return new Size(size.Width, Math.Min(constraints.MaxHeight, Math.Max(size.Height, _height)));
+            return (Small(constraints.MaxWidth, constraints.MaxHeight, context) ? Message : _content).Measure(constraints, context);
         }
         public void Render(Region region, RenderContext context) {
-            bool small = region.Width < _width || region.Height < _height;
+            bool small = Small(region.Width, region.Height, context);
             _small(small);
-            if (small) { TextBlock.Plain(_message, ThemeToken.Muted).Render(region, context); }
-            else { _content.Render(region, context); }
+            (small ? Message : _content).Render(region, context);
+        }
+        private IWidget Message => TextBlock.Plain(_message, ThemeToken.Muted);
+        // The minimum is about the window; an inline app is drawn in only some of its rows.
+        private bool Small(int width, int height, RenderContext context) {
+            Size window = context.Window ?? new Size(width, height);
+            return window.Width < _width || window.Height < _height;
         }
     }
 }

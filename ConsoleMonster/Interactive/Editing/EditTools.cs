@@ -42,6 +42,9 @@ namespace ConsoleMonster.Interactive.Editing {
         /// <summary>Whether find, replace or go to line has the keys.</summary>
         internal bool Open => _line != null || _replacement != null || Find.Open;
 
+        /// <summary>Whether the open replace bar uses this key to replace every match.</summary>
+        internal bool Replaces(KeyChord chord) => _replacement != null && Array.IndexOf(AllKeys, chord) >= 0;
+
         /// <summary>Rows the open tool needs under the text.</summary>
         internal int Rows => _replacement != null ? 2 : Open ? 1 : 0;
 

@@ -32,6 +32,26 @@ namespace ConsoleMonster.Tests.Interactive.App {
             return terminal;
         }
 
+        [Theory]
+        [InlineData(20, true)]
+        [InlineData(11, false)]
+        public async Task TheMinimumHeightIsAboutTheWindowNotTheRowsAnInlineAppMayUse(int window, bool fits) {
+            using HeadlessTerminal terminal = Shell(window);
+            ConsoleAppOptions options = Options(terminal);
+            options.HeightPercent = 40;
+            options.MinimumHeight = 12;
+            var query = new TextInput("Query");
+            Task<AppState> run = ConsoleApp.RunAsync(query, new AppState(), options);
+            terminal.WaitForText(fits ? "Query" : "Make the window larger", Wait);
+            // The first row still shows what was there before, so neither view takes more rows than it needs.
+            Assert.Equal("PS> earlier", Rows(terminal)[0]);
+            terminal.Send("a b");
+            if (fits) { terminal.WaitForText("ab", Wait); }
+            terminal.Send("Escape");
+            await run;
+            Assert.Equal(fits ? "ab" : string.Empty, query.Value);
+        }
+
         [Fact]
         public async Task TheAreaSitsBelowEarlierOutputAndGrowsAndShrinksWithTheContent() {
             using HeadlessTerminal terminal = Shell();
