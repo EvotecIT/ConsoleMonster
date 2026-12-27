@@ -92,6 +92,7 @@ namespace ConsoleMonster.Sessions {
         private void ScrollDown(int lines) {
             CellBuffer screen = Current;
             lines = Math.Min(lines, _bottom - _top + 1);
+            if (!_onAlternate && LowestRow >= _top && LowestRow <= _bottom) { LowestRow = Math.Min(_bottom, LowestRow + lines); }
             for (int n = 0; n < lines; n++) {
                 for (int y = _bottom; y > _top; y--) {
                     CopyRow(screen, y - 1, y);

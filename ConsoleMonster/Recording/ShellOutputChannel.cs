@@ -63,6 +63,8 @@ namespace ConsoleMonster.Sessions {
                         if (_stop.IsCancellationRequested) { return; }
                     } catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) {
                         // The other side went away, or belongs to someone else.
+                    } catch (TimeoutException) {
+                        // No answer is better than one from before the question; the shell reports it.
                     } catch (ObjectDisposedException) { return; }
                     try { if (pipe.IsConnected) { pipe.Disconnect(); } }
                     catch (Exception error) when (error is IOException || error is InvalidOperationException) { return; }
@@ -90,7 +92,11 @@ namespace ConsoleMonster.Sessions {
             await pipe.WriteAsync(answer, 0, answer.Length, cancellation).ConfigureAwait(false);
             await pipe.FlushAsync(cancellation).ConfigureAwait(false);
             // Disconnecting on Windows drops what the shell has not read yet.
-            if (Path.DirectorySeparatorChar != '/') { pipe.WaitForPipeDrain(); }
+            if (Path.DirectorySeparatorChar != '/') {
+                // Waits no longer than the question may take. Disconnecting then ends the drain with an error of no interest.
+                Task drain = Task.Run(() => { try { pipe.WaitForPipeDrain(); } catch (Exception error) when (error is IOException || error is InvalidOperationException) { } });
+                await Task.WhenAny(drain, Task.Delay(Timeout.Infinite, cancellation)).ConfigureAwait(false);
+            }
         }
 
         public void Dispose() {

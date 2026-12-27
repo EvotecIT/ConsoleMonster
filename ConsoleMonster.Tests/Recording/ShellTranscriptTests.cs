@@ -34,6 +34,7 @@ namespace ConsoleMonster.Tests.Sessions {
         [InlineData("0123456789012345678\u4e2d\u6587\r\n", "0123456789012345678\u4e2d\u6587")]
         [InlineData("old\r\n\u001b[H\u001b[2J\u001b[3Jnew\r\n", "new")]
         [InlineData("before\r\n\u001b[?1049h\u001b[Hfull screen\u001b[?1049lafter\r\n", "before\nafter")]
+        [InlineData("a\r\nb\u001b7\u001b[H\u001b[2L\u001b8", "PS> x\na\nb")]
         [InlineData("\u001b7one\r\ntwo\u001b8", "one\ntwo")]
         [InlineData("\r\n  \u001b[31mred\u001b[0m  \r\n\r\n", "  red")]
         public void KeepsWhatTheScreenShowedWhenTheCommandEnded(string output, string expected) {
@@ -61,9 +62,8 @@ namespace ConsoleMonster.Tests.Sessions {
             for (int i = 1; i <= 20; i++) { output.Append(i).Append("\r\n"); }
             Command(shell, output.ToString());
 
-            // Three rows had scrolled away and four were still on the screen.
             ShellOutput? kept = Ask(shell);
-            Assert.Equal("14\n15\n16\n17\n18\n19\n20", kept?.Text);
+            Assert.Equal("18\n19\n20", kept?.Text);
             Assert.True(kept?.Cut);
             Command(shell, "short\r\n");
             Assert.False(Ask(shell)?.Cut);
@@ -114,8 +114,26 @@ namespace ConsoleMonster.Tests.Sessions {
             }
 
             ShellOutput? kept = Ask(shell);
-            Assert.Equal("13\n14\n15\n16\n17\n18\n19\n20", kept?.Text);
+            Assert.Equal("18\n19\n20", kept?.Text);
             Assert.True(kept?.Cut);
+        }
+
+        [Fact]
+        public void KeepsEachRowOnceWhenTheWindowShrinksDuringAFullScreenProgram() {
+            ShellTranscript shell = Shell(height: 6);
+            Send(shell, Mark(ShellTranscript.Run) + "one\r\ntwo\r\nthree\r\nfour\r\n\u001b[?1049h");
+            shell.Resize(20, 2);
+            Send(shell, "\u001b[Hfull\u001b[?1049lfive\r\n" + Mark(ShellTranscript.End));
+
+            Assert.Equal("one\ntwo\nthree\nfour\nfive", Ask(shell)?.Text);
+        }
+
+        [Fact]
+        public void FailsRatherThanAnswerWithTextFromBeforeTheQuestion() {
+            ShellTranscript shell = Shell();
+            Command(shell, "old\r\n");
+
+            Assert.Throws<TimeoutException>(() => shell.Answer("unseen", false, TimeSpan.Zero));
         }
 
         [Fact]

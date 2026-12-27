@@ -80,6 +80,17 @@
         Send-Line 'exit 3' '"$PID $LASTEXITCODE $((Get-Command Copy-ConsoleLastOutput).Name)"' | Should -Match '^\d+ 3 Copy-ConsoleLastOutput$'
     }
 
+    It 'leaves the alternate screen when the session is killed on it' {
+        $null = Send-Line 'Invoke-ConsoleShell -NoProfile' '1'
+        $from = $script:Observer.Text.Length
+        $state = Send-Line '[Console]::Write("$([char] 27)[?1049h$([char] 27)[?25l"); Stop-Process -Id $PID -Force' '$LASTEXITCODE'
+        $state | Should -Not -Be '0'
+        $shown = $script:Observer.Text.Substring($from)
+        $entered = $shown.IndexOf("$([char] 27)[?1049h", [StringComparison]::Ordinal)
+        $entered | Should -BeGreaterOrEqual 0
+        $shown.IndexOf("$([char] 27)[?1049l", $entered, [StringComparison]::Ordinal) | Should -BeGreaterThan $entered
+    }
+
     It 'needs a terminal' {
         . (Join-Path $PSScriptRoot 'Support/Invoke-TestChild.ps1')
         $runtime = [Diagnostics.Process]::GetCurrentProcess().Path

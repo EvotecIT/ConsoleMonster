@@ -38,7 +38,8 @@ namespace ConsoleMonster.Sessions {
                     ? (IPseudoTerminal)new WindowsPseudoTerminal(options) : new UnixPseudoTerminal(options)) {
                     Action<string> write = text => { output.Write(text); output.Flush(); };
                     TerminalRelay relay = new TerminalRelay(terminal, text => transcript.Accept(text, write)) { Resizing = transcript.Resize };
-                    return relay.Run(width, height, cancellation);
+                    try { return relay.Run(width, height, cancellation); }
+                    finally { write(transcript.Restore()); }
                 }
             }
         }

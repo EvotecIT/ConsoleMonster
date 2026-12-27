@@ -33,12 +33,16 @@ namespace ConsoleMonster.Sessions {
 
         /// <summary>Resizes as a terminal does: in a lower window the rows above the cursor scroll off, so the cursor's row stays.</summary>
         internal void ResizeAroundCursor(int width, int height) {
-            if (!_onAlternate && _y >= height) {
-                int lines = _y - height + 1;
+            int row = _onAlternate ? _mainY : _y;
+            if (row >= height) {
+                int lines = row - height + 1;
+                bool alternate = _onAlternate;
+                _onAlternate = false;
                 _top = 0;
                 _bottom = Height - 1;
                 ScrollUp(lines);
-                _y -= lines;
+                _onAlternate = alternate;
+                if (alternate) { _mainY -= lines; } else { _y -= lines; }
             }
             Resize(width, height);
         }
