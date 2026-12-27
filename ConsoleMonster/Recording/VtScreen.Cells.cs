@@ -8,7 +8,9 @@ namespace ConsoleMonster.Sessions {
         private void Print(string glyph) {
             CellBuffer screen = Current;
             Style style = Linked(_style);
-            if (TryJoiningCell(glyph, out int px, out Cell previous)) {
+            // Two plain characters never form one grapheme, and most output is plain.
+            bool plain = IsPlain(glyph);
+            if (!(plain && FollowsPlain(screen)) && TryJoiningCell(glyph, out int px, out Cell previous)) {
                 string joined = previous.Glyph + glyph;
                 // Use the canonical grapheme segmenter even when a cluster spans UTF-8 reads or cast events.
                 if (joined.Length > 4096) { throw new FormatException("The terminal grapheme exceeds the playback input limit."); }
@@ -17,11 +19,13 @@ namespace ConsoleMonster.Sessions {
                 screen.Set(px, _y, " ", previous.Style);
                 _x = px;
                 _pendingWrap = false;
+                plain = false;
             }
-            int width = DisplayWidth.Measure(glyph);
+            int width = plain ? 1 : DisplayWidth.Measure(glyph);
             if (width == 0) { return; }
             if (_pendingWrap) {
                 if (_autowrap) {
+                    EndRow(RowEnd.Continues);
                     _x = 0;
                     LineFeed();
                 }
@@ -30,6 +34,7 @@ namespace ConsoleMonster.Sessions {
             if (width == 2 && _x == Width - 1) {
                 if (_autowrap) {
                     screen.Set(_x, _y, " ", _style);
+                    EndRow(RowEnd.ContinuesAfterBlank);
                     _x = 0;
                     LineFeed();
                 } else {
@@ -37,12 +42,22 @@ namespace ConsoleMonster.Sessions {
                 }
             }
             screen.Set(_x, _y, glyph, style, width);
+            if (!_onAlternate && _y > LowestRow) { LowestRow = _y; }
             if (_x + width >= Width) {
                 _x = Width - 1;
                 _pendingWrap = true;
+                EndRow(RowEnd.Line);
             } else {
                 _x += width;
             }
+        }
+
+        private static bool IsPlain(string glyph) => glyph.Length == 1 && glyph[0] >= ' ' && glyph[0] < '\u007f';
+
+        // At the start of a row there is nothing to join.
+        private bool FollowsPlain(CellBuffer screen) {
+            int x = _pendingWrap ? _x : _x - 1;
+            return x < 0 || IsPlain(screen[x, _y].Glyph);
         }
 
         private void LineFeed() {
@@ -58,6 +73,7 @@ namespace ConsoleMonster.Sessions {
             CellBuffer screen = Current;
             lines = Math.Min(lines, _bottom - _top + 1);
             for (int n = 0; n < lines; n++) {
+                if (remember && !_onAlternate && _top == 0) { RowScrolledOff?.Invoke(_main.GetRowText(0), _rowEnds[0]); }
                 if (_keepScrollback && remember && !_onAlternate && _top == 0) {
                     Cell[] row = new Cell[Width];
                     for (int x = 0; x < Width; x++) {
@@ -69,12 +85,14 @@ namespace ConsoleMonster.Sessions {
                     CopyRow(screen, y + 1, y);
                 }
                 ClearRow(screen, _bottom, 0, Width);
+                if (!_onAlternate && _top == 0 && LowestRow >= 0 && LowestRow <= _bottom) { LowestRow--; }
             }
         }
 
         private void ScrollDown(int lines) {
             CellBuffer screen = Current;
             lines = Math.Min(lines, _bottom - _top + 1);
+            if (!_onAlternate && LowestRow >= _top && LowestRow <= _bottom) { LowestRow = Math.Min(_bottom, LowestRow + lines); }
             for (int n = 0; n < lines; n++) {
                 for (int y = _bottom; y > _top; y--) {
                     CopyRow(screen, y - 1, y);
@@ -95,24 +113,16 @@ namespace ConsoleMonster.Sessions {
         }
 
         private void CopyRow(CellBuffer screen, int from, int to) {
-            for (int x = 0; x < Width; x++) {
-                Cell cell = screen[x, from];
-                if (cell.IsContinuation) {
-                    continue;
-                }
-                screen.Set(x, to, string.IsNullOrEmpty(cell.Glyph) ? " " : cell.Glyph, cell.Style, Math.Max(1, (int)cell.Width));
-                if (cell.Width < 2 && x + 1 < Width && screen[x + 1, to].IsContinuation && !screen[x + 1, from].IsContinuation) {
-                    screen.Set(x + 1, to, " ", Style.Plain);
-                }
-            }
+            screen.CopyRow(from, to);
+            if (!_onAlternate) { _rowEnds[to] = _rowEnds[from]; }
         }
 
         private void ClearRow(CellBuffer screen, int y, int from, int to) {
             // Erased cells take the current background, as terminals do (back-colour erase).
             Style blank = _style.BackgroundColor.IsDefault ? Style.Plain : new Style(Color.Default, _style.BackgroundColor);
-            for (int x = Math.Max(0, from); x < Math.Min(Width, to); x++) {
-                screen.Set(x, y, " ", blank);
-            }
+            if (from <= 0 && to >= Width) { screen.FillRow(y, blank); }
+            else { for (int x = Math.Max(0, from); x < Math.Min(Width, to); x++) { screen.Set(x, y, " ", blank); } }
+            if (to >= Width && !_onAlternate) { _rowEnds[y] = RowEnd.Line; }
         }
 
     }

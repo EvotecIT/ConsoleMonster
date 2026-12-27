@@ -75,6 +75,13 @@ namespace ConsoleMonster.Sessions {
             char[] chars = new char[Encoding.UTF8.GetMaxCharCount(4096)];
             return new string(chars, 0, _decoder.GetChars(bytes, 0, count, chars, 0, false));
         }
+        /// <summary>Waits until input arrives, or for the given time. Returns early for events that carry no input too.</summary>
+        public void Wait(int milliseconds) {
+            if (_disposed) { throw new ObjectDisposedException(nameof(TerminalInputRelay)); }
+            if (_windows) { WaitForSingleObject(_input, (uint)milliseconds); return; }
+            PollFd descriptor = new PollFd { File = 0, Events = 1 };
+            poll(ref descriptor, (UIntPtr)1, milliseconds);
+        }
         /// <summary>Restores the terminal mode and code page without changing other terminals.</summary>
         public void Dispose() {
             if (_disposed) { return; } _disposed = true;
@@ -91,6 +98,7 @@ namespace ConsoleMonster.Sessions {
         [DllImport("kernel32.dll", SetLastError = true)] private static extern bool PeekConsoleInputW(IntPtr handle, IntPtr records, uint count, out uint read);
         [DllImport("kernel32.dll", SetLastError = true)] private static extern bool ReadConsoleInputW(IntPtr handle, IntPtr records, uint count, out uint read);
         [DllImport("kernel32.dll", SetLastError = true)] private static extern bool ReadFile(IntPtr handle, byte[] bytes, int count, out int read, IntPtr overlapped);
+        [DllImport("kernel32.dll")] private static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
         [DllImport("libc", SetLastError = true)] private static extern int tcgetattr(int fd, IntPtr termios);
         [DllImport("libc", SetLastError = true)] private static extern int tcsetattr(int fd, int actions, IntPtr termios);
         [DllImport("libc")] private static extern void cfmakeraw(IntPtr termios);

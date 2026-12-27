@@ -145,7 +145,7 @@ namespace ConsoleMonster.PowerShell {
             _extraPromptLines = null;
         }
 
-        private bool OwnsPrompt() {
+        internal bool OwnsPrompt() {
             ScriptBlock? current = FormatCommandInstallation.GlobalFunction(_session, "prompt");
             return current != null && current.ToString() == _installed?.ToString();
         }
@@ -175,6 +175,7 @@ namespace ConsoleMonster.PowerShell {
                     return frame;
                 }
                 bool shellPrompt = !_removed && IsHostPromptCall(invocation, host, stack);
+                if (shellPrompt) { Sessions.ShellOutputClient.Current?.Mark(Sessions.ShellTranscript.End); }
                 if (!shellPrompt || !DirectHost(host)) {
                     if (shellPrompt && _extraPromptLines.HasValue) { RestoreEditor(); }
                     if (_original == null) { frame.Text = NativePrompt(); }

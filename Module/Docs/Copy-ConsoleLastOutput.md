@@ -20,7 +20,7 @@ Enable-ConsoleFormatting keeps what the last command showed at the prompt: Conso
 What is not copied
 ------------------
 
-Text that goes to the terminal without passing through the pipeline: warnings, Write-Host, Write-ConsoleText and native programs that write to the terminal themselves. Pass a native program's text through the pipeline to keep it, for example git status | Write-Output. Get-ConsoleLastOutput explains what is kept and for how long; -LastOutputLimit of Enable-ConsoleFormatting also limits the objects PowerShell draws itself.
+Text that goes to the terminal without passing through the pipeline: warnings, Write-Host, Write-ConsoleText and native programs that write to the terminal themselves. Pass a native program's text through the pipeline to keep it, for example git status | Write-Output, or start a session with Invoke-ConsoleShell, where everything the terminal showed is copied. Get-ConsoleLastOutput explains what is kept and for how long; -LastOutputLimit of Enable-ConsoleFormatting also limits the objects PowerShell draws itself.
 
 Where it goes
 -------------

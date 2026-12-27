@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -107,59 +106,12 @@ namespace ConsoleMonster.Interactive {
                     using IPseudoTerminal terminal = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
                         ? (IPseudoTerminal)new WindowsPseudoTerminal(child) : new UnixPseudoTerminal(child);
                     lock (_gate) { _lastOutput.Clear(); }
-                    return Pump(terminal, child, output, cancellationToken);
+                    var relay = new TerminalRelay(terminal, text => { AppendOutput(text); output.Write(text); output.Flush(); }) {
+                        Timeout = child.Timeout, PreserveOutputProcessing = true
+                    };
+                    return relay.Run(child.Width, child.Height, cancellationToken);
                 } finally { mode.Resume(); }
             } finally { lock (_gate) { _running = false; } }
-        }
-
-        private int Pump(IPseudoTerminal terminal, SessionRecordingOptions options, ITerminalWriter output, CancellationToken cancellation) {
-            Exception? readerError = null;
-            var reader = new Thread(() => {
-                try {
-                    Decoder decoder = new UTF8Encoding(false).GetDecoder();
-                    var bytes = new byte[8192];
-                    var chars = new char[Encoding.UTF8.GetMaxCharCount(bytes.Length)];
-                    while (true) {
-                        int length;
-                        try { length = terminal.Read(bytes); }
-                        catch (IOException) when (terminal.HasExited) {
-                            // Windows reports a closed ConPTY output pipe as EOF after the child exits.
-                            break;
-                        }
-                        if (length <= 0) { break; }
-                        string text = new string(chars, 0, decoder.GetChars(bytes, 0, length, chars, 0, false));
-                        AppendOutput(text);
-                        output.Write(text); output.Flush();
-                    }
-                } catch (Exception error) { Interlocked.Exchange(ref readerError, error); }
-            }) { IsBackground = true, Name = "ConsoleMonster child output" };
-            reader.Start();
-            try {
-                using var relay = new TerminalInputRelay(preserveOutputProcessing: true);
-                Stopwatch elapsed = Stopwatch.StartNew();
-                int width = options.Width, height = options.Height;
-                while (!terminal.HasExited) {
-                    cancellation.ThrowIfCancellationRequested();
-                    Exception? failure = Interlocked.CompareExchange(ref readerError, null, null);
-                    if (failure != null) { throw new IOException("Child terminal output failed.", failure); }
-                    if (elapsed.Elapsed > options.Timeout) { throw new TimeoutException("The child terminal exceeded its time limit."); }
-                    string keys = relay.ReadAvailable();
-                    // Resize may arrive with the same input batch. Apply it before delivering that batch.
-                    if (TerminalSize.TryGet(out int nextWidth, out int nextHeight) && nextWidth > 1 && nextHeight > 1 && (nextWidth != width || nextHeight != height)) {
-                        terminal.Resize(nextWidth, nextHeight); width = nextWidth; height = nextHeight;
-                    }
-                    if (keys.Length > 0) { terminal.Write(Encoding.UTF8.GetBytes(keys)); }
-                    cancellation.WaitHandle.WaitOne(10);
-                }
-                terminal.Complete();
-                if (!reader.Join(TimeSpan.FromSeconds(10))) { terminal.Dispose(); if (!reader.Join(TimeSpan.FromSeconds(2))) { throw new IOException("Child output did not drain."); } }
-                if (readerError != null) { throw new IOException("Child terminal output failed.", readerError); }
-                return terminal.ExitCode;
-            } finally {
-                terminal.Stop();
-                terminal.Complete();
-                if (reader.IsAlive && !reader.Join(TimeSpan.FromSeconds(10))) { terminal.Dispose(); reader.Join(TimeSpan.FromSeconds(2)); }
-            }
         }
 
         private void AppendOutput(string text) {

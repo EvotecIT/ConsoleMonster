@@ -95,6 +95,13 @@
               "text": "Copy-ConsoleLastOutput copies what the last command showed as plain text, errors included, without running it again. It also works over SSH, in terminals that support OSC 52. Get-ConsoleLastOutput -AsText returns the same text, and Enable-ConsoleFormatting -LastOutputCopyKey F7 binds a free key."
             },
             {
+              "lead": "<strong><a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/Everyday-Formatting.md#recorded-shell\">Recorded shell</a></strong>: <code>Invoke-ConsoleShell</code> starts a PowerShell session that keeps everything the last command showed.",
+              "more": [
+                "<code>Copy-ConsoleLastOutput</code> and <code>Get-ConsoleLastOutput -AsText</code> then include warnings, <code>Write-Host</code> and programs such as <code>git</code>. The text stays in memory until another command shows something."
+              ],
+              "text": "Recorded shell: Invoke-ConsoleShell starts a PowerShell session that keeps everything the last command showed. Copy-ConsoleLastOutput and Get-ConsoleLastOutput -AsText then include warnings, Write-Host and programs such as git. The text stays in memory until another command shows something."
+            },
+            {
               "lead": "XML elements and documents typed at the prompt show their attributes, child elements and text instead of PowerShell&#39;s table of nodes.",
               "more": [],
               "text": "XML elements and documents typed at the prompt show their attributes, child elements and text instead of PowerShell's table of nodes."

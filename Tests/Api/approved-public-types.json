@@ -912,6 +912,7 @@
     "ConsoleMonster.PowerShell.CmdletInvokeConsoleHeadless",
     "ConsoleMonster.PowerShell.CmdletInvokeConsoleRecording",
     "ConsoleMonster.PowerShell.CmdletInvokeConsoleRun",
+    "ConsoleMonster.PowerShell.CmdletInvokeConsoleShell",
     "ConsoleMonster.PowerShell.CmdletNewConsoleAccordion",
     "ConsoleMonster.PowerShell.CmdletNewConsoleActivityList",
     "ConsoleMonster.PowerShell.CmdletNewConsoleBinding",

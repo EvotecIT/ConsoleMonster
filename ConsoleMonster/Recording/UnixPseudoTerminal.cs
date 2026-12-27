@@ -114,10 +114,11 @@ namespace ConsoleMonster.Sessions {
                 throw Error();
             }
         }
-        public void Write(byte[] bytes) {
+        public void Write(byte[] bytes, System.Threading.CancellationToken cancellation = default) {
             int offset = 0;
             byte[] remaining = bytes;
             while (offset < bytes.Length) {
+                cancellation.ThrowIfCancellationRequested();
                 if (_stopping || HasExited) { throw new System.IO.IOException("The recorded child stopped before accepting terminal input."); }
                 long count = write(_master, remaining, (UIntPtr)remaining.Length).ToInt64();
                 if (count < 0) {

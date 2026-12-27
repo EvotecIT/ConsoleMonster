@@ -97,6 +97,9 @@ Records a script, an app on a headless terminal, or an interactive child shell a
 ### [Invoke-ConsoleRun](Invoke-ConsoleRun.md)
 Runs a script block for every input item, optionally in parallel, with a live view of the run.
 
+### [Invoke-ConsoleShell](Invoke-ConsoleShell.md)
+Starts a PowerShell session that keeps everything the last command showed, so you can copy it as text.
+
 ### [New-ConsoleAccordion](New-ConsoleAccordion.md)
 Creates an accordion for Show-ConsoleApp: collapsible sections that keep one open.
 
