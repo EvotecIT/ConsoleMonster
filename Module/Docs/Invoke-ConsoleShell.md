@@ -20,7 +20,7 @@ Copy-ConsoleLastOutput and Get-ConsoleLastOutput -AsText normally return what pa
 What is kept
 ------------
 
-The text of the last command that showed anything, as it looked when the command ended: a progress line that was redrawn counts once, text that was erased is gone, and a line that wrapped at the edge is one line again. Full-screen programs such as vim leave nothing. Your input is not kept, except where the terminal echoes it to a running program. The text stays in memory, is replaced when another command shows something and is gone when the session ends. Nothing is written to disk. Use Invoke-ConsoleRecording to record a session to a file.
+The text of the last command that showed anything, as it looked when the command ended: a progress line that was redrawn counts once, text that was erased is gone, and a line that wrapped at the edge is one line again. Full-screen programs such as vim leave nothing. A command that replaces your prompt may keep the upper lines of the new prompt once. Your input is not kept, except where the terminal echoes it to a running program. The text stays in memory, is replaced when another command shows something and is gone when the session ends. Nothing is written to disk. Use Invoke-ConsoleRecording to record a session to a file.
 
 The session
 -----------

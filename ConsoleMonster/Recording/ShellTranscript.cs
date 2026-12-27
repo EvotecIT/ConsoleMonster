@@ -107,6 +107,7 @@ namespace ConsoleMonster.Sessions {
             _rows.Clear();
             _cut = _paused = false;
             _screen.MainCursor(out _startColumn, out _startRow, out _);
+            _screen.ForgetLowestRow();
         }
 
         private void Finish(int promptRows) {
@@ -121,13 +122,15 @@ namespace ConsoleMonster.Sessions {
         /// <summary>Resizes the followed terminal.</summary>
         internal void Resize(int width, int height) {
             lock (_gate) {
-                if (_running) {
-                    // Terminals move the rows about in ways of their own, so the rows above the cursor count as they are now.
-                    _screen.MainCursor(out _, out int row, out _);
+                _screen.MainCursor(out _, out int row, out _);
+                // With another width terminals wrap the rows again, each in its own way, so the rows above the cursor count as
+                // they are now. With another height they only move, and a command can still redraw them.
+                if (_running && (width != _screen.Width || (_screen.OnAlternate && row >= height))) {
                     for (int y = _startRow; y < row; y++) { Keep(MainRow(y)); }
                     if (row > _startRow) { _startRow = row; _startColumn = 0; }
                 }
                 _screen.ResizeAroundCursor(width, height);
+                _startRow = Math.Min(_startRow, height - 1);
             }
         }
 
@@ -194,6 +197,8 @@ namespace ConsoleMonster.Sessions {
         private ShellOutput Output(int promptRows) {
             if (_paused) { return _earlier!; }
             _screen.MainCursor(out _, out int last, out _);
+            // A command may leave the cursor above its last row. An unmarked prompt was written too, so there only the cursor tells.
+            if (promptRows == 0) { last = Math.Min(Math.Max(last, _screen.LowestRow), _screen.Height - 1); }
             List<string> lines = new List<string>();
             StringBuilder line = new StringBuilder();
             foreach (Row row in _rows) { Add(row, line, lines); }
@@ -204,7 +209,10 @@ namespace ConsoleMonster.Sessions {
             while (end > first && lines[end - 1].Length == 0) { end--; }
             string text = string.Join("\n", lines.GetRange(first, end - first));
             if (_earlier == null || _earlier.Text.Length == 0) { return new ShellOutput(text, _cut); }
-            return new ShellOutput(text.Length == 0 ? _earlier.Text : _earlier.Text + "\n" + text, _cut || _earlier.Cut);
+            string[] all = (text.Length == 0 ? _earlier.Text : _earlier.Text + "\n" + text).Split('\n');
+            // The limit counts for the whole command, also when it copies its own output on the way.
+            int extra = Math.Max(0, all.Length - _lineLimit - _screen.Height);
+            return new ShellOutput(string.Join("\n", all, extra, all.Length - extra), _cut || _earlier.Cut || extra > 0);
         }
 
         private static void Add(Row row, StringBuilder line, List<string> lines) {

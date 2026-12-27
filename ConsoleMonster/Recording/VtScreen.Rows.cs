@@ -43,6 +43,11 @@ namespace ConsoleMonster.Sessions {
             Resize(width, height);
         }
 
+        /// <summary>The lowest row of the main screen that text was written to since <see cref="ForgetLowestRow"/>, or -1.</summary>
+        internal int LowestRow { get; private set; } = -1;
+
+        internal void ForgetLowestRow() => LowestRow = -1;
+
         private void EndRow(RowEnd end) {
             if (!_onAlternate) { _rowEnds[_y] = end; }
         }

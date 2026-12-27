@@ -63,6 +63,7 @@
         @{ Case = 'a wrapped line as one line'; Line = "Write-Host ('x' * 250)"; Expected = '^x{250}$' }
         @{ Case = 'more lines than fit on the screen'; Line = '1..70 | ForEach-Object { "line $_" }'; Expected = '^line 1\n(line \d+\n){68}line 70$' }
         @{ Case = 'the same text after a copy, without its message'; Line = 'Write-Host kept', 'Copy-ConsoleLastOutput'; Expected = '^kept$' }
+        @{ Case = 'what follows a call of the prompt function'; Line = 'Write-Host before; $null = prompt; Write-Host after'; Expected = '^before\nafter$' }
         @{ Case = 'nothing of a prompt that was replaced and spans two lines'; Line = 'function prompt { "[$?] two`nnew> " }', 'Write-Host plain'; Expected = '^plain$' }
         @{ Case = "nothing of ConsoleMonster's own prompt"; Line = 'Enable-ConsoleFormatting -Include Prompt', 'Write-Host styled'; Expected = '^styled$' }
     ) {

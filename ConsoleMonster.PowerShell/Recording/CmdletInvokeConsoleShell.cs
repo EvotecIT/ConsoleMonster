@@ -11,7 +11,7 @@ namespace ConsoleMonster.PowerShell {
     /// <para>Copy-ConsoleLastOutput and Get-ConsoleLastOutput -AsText normally return what passed through PowerShell. In this session they return what the terminal showed, so warnings, Write-Host and programs such as git and dotnet are included. Type exit to return to the session you came from.</para>
     /// <para>What is kept
     /// ------------</para>
-    /// <para>The text of the last command that showed anything, as it looked when the command ended: a progress line that was redrawn counts once, text that was erased is gone, and a line that wrapped at the edge is one line again. Full-screen programs such as vim leave nothing. Your input is not kept, except where the terminal echoes it to a running program. The text stays in memory, is replaced when another command shows something and is gone when the session ends. Nothing is written to disk. Use Invoke-ConsoleRecording to record a session to a file.</para>
+    /// <para>The text of the last command that showed anything, as it looked when the command ended: a progress line that was redrawn counts once, text that was erased is gone, and a line that wrapped at the edge is one line again. Full-screen programs such as vim leave nothing. A command that replaces your prompt may keep the upper lines of the new prompt once. Your input is not kept, except where the terminal echoes it to a running program. The text stays in memory, is replaced when another command shows something and is gone when the session ends. Nothing is written to disk. Use Invoke-ConsoleRecording to record a session to a file.</para>
     /// <para>The session
     /// -----------</para>
     /// <para>It is a new process of the same PowerShell in the current folder. It runs your profile, but does not see variables, functions or modules of the session you came from. To start every terminal this way, add the command to the terminal's own settings rather than to your profile, which the new session runs as well. $LASTEXITCODE holds the session's exit code afterwards.</para>
@@ -90,7 +90,12 @@ namespace ConsoleMonster.PowerShell {
         public static void Connect(SessionState session, System.Management.Automation.Host.PSHost host) {
             if (session == null) { throw new ArgumentNullException(nameof(session)); }
             if (host == null) { throw new ArgumentNullException(nameof(host)); }
-            ShellOutputClient? shell = ShellOutputClient.Connect();
+            ShellOutputClient? shell;
+            try { shell = ShellOutputClient.Connect(); }
+            catch (Exception error) when (error is System.IO.IOException || error is UnauthorizedAccessException) {
+                host.UI.WriteWarningLine("This session keeps no output. " + error.Message);
+                return;
+            }
             if (shell == null) { return; }
             if (!RecordedShellMarks.Install(shell, session)) {
                 ShellOutputClient.Disconnect();

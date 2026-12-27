@@ -42,6 +42,7 @@ namespace ConsoleMonster.Sessions {
                 }
             }
             screen.Set(_x, _y, glyph, style, width);
+            if (!_onAlternate && _y > LowestRow) { LowestRow = _y; }
             if (_x + width >= Width) {
                 _x = Width - 1;
                 _pendingWrap = true;
@@ -84,6 +85,7 @@ namespace ConsoleMonster.Sessions {
                     CopyRow(screen, y + 1, y);
                 }
                 ClearRow(screen, _bottom, 0, Width);
+                if (!_onAlternate && _top == 0 && LowestRow >= 0 && LowestRow <= _bottom) { LowestRow--; }
             }
         }
 

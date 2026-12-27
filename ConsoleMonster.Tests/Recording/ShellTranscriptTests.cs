@@ -34,6 +34,7 @@ namespace ConsoleMonster.Tests.Sessions {
         [InlineData("0123456789012345678\u4e2d\u6587\r\n", "0123456789012345678\u4e2d\u6587")]
         [InlineData("old\r\n\u001b[H\u001b[2J\u001b[3Jnew\r\n", "new")]
         [InlineData("before\r\n\u001b[?1049h\u001b[Hfull screen\u001b[?1049lafter\r\n", "before\nafter")]
+        [InlineData("\u001b7one\r\ntwo\u001b8", "one\ntwo")]
         [InlineData("\r\n  \u001b[31mred\u001b[0m  \r\n\r\n", "  red")]
         public void KeepsWhatTheScreenShowedWhenTheCommandEnded(string output, string expected) {
             ShellTranscript shell = Shell();
@@ -100,6 +101,31 @@ namespace ConsoleMonster.Tests.Sessions {
             Send(shell, Mark(ShellTranscript.Run) + "one\r\nremote> " + Mark(ShellTranscript.Read));
 
             Assert.Equal("one", Ask(shell)?.Text);
+        }
+
+        [Fact]
+        public void LimitsACommandThatCopiesItsOwnOutputOnTheWay() {
+            ShellTranscript shell = Shell(limit: 3);
+            Send(shell, Mark(ShellTranscript.Run));
+            for (int i = 1; i <= 20; i++) {
+                Send(shell, i + "\r\n");
+                Ask(shell, copy: true);
+                Send(shell, Mark(ShellTranscript.Resume));
+            }
+
+            ShellOutput? kept = Ask(shell);
+            Assert.Equal("13\n14\n15\n16\n17\n18\n19\n20", kept?.Text);
+            Assert.True(kept?.Cut);
+        }
+
+        [Fact]
+        public void KeepsWhatWasRedrawnAfterTheWindowBecameTaller() {
+            ShellTranscript shell = Shell();
+            Send(shell, Mark(ShellTranscript.Run) + "old\r\nkeep\r\n");
+            shell.Resize(20, 7);
+            Send(shell, "\u001b[2A\r\u001b[2Knew\r\u001b[2B" + Mark(ShellTranscript.End));
+
+            Assert.Equal("new\nkeep", Ask(shell)?.Text);
         }
 
         [Fact]

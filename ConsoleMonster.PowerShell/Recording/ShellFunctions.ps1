@@ -3,7 +3,8 @@
 if ($Name -eq 'prompt') {
     return {
         $succeeded = $?
-        $Shell.PromptStarting()
+        # Only the host's own call ends a command; a script may call prompt as well.
+        if (-not $MyInvocation.ScriptName -and "$($MyInvocation.Line)".Trim() -in '', 'prompt') { $Shell.PromptStarting() }
         if (-not $succeeded) { Microsoft.PowerShell.Utility\Write-Error -Message 'The previous command failed.' -ErrorAction Ignore }
         & $Original
     }.GetNewClosure()

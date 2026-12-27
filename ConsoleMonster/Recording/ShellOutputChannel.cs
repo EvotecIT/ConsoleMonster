@@ -9,13 +9,15 @@ using ConsoleMonster.Interop;
 namespace ConsoleMonster.Sessions {
     /// <summary>
     /// Answers the recorded shell's questions about its last output. Only the same user can connect, and a question must
-    /// carry the secret that the shell got when it started.
+    /// carry a secret. The shell's environment only has a ticket for it that works once: programs that the profile starts
+    /// inherit the environment, and what they have is worthless as soon as the shell connected.
     /// </summary>
     internal sealed class ShellOutputServer : IDisposable {
         private const int MaximumQuestion = 256;
         private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
         private readonly string _secret;
         private readonly string _pipe;
+        private string? _ticket = Guid.NewGuid().ToString("N");
         private readonly ShellTranscript _transcript;
         private readonly CancellationTokenSource _stop = new CancellationTokenSource();
         private readonly Task _serving;
@@ -32,7 +34,7 @@ namespace ConsoleMonster.Sessions {
         }
 
         /// <summary>What the shell needs to connect.</summary>
-        internal string Address => _secret + ";" + _pipe;
+        internal string Address => _ticket + ";" + _pipe;
 
         private NamedPipeServerStream Create() {
 #if NET10_0_OR_GREATER
@@ -68,7 +70,7 @@ namespace ConsoleMonster.Sessions {
             }
         }
 
-        // Question: secret;name;copy|read and a line feed. Answer: none|whole|cut, a line feed and the text.
+        // Question: ticket;name;connect or secret;name;copy|read, and a line feed. Answer: none|whole|cut, a line feed and the text.
         private async Task Answer(NamedPipeServerStream pipe, CancellationToken cancellation) {
             byte[] bytes = new byte[MaximumQuestion];
             int length = 0;
@@ -79,8 +81,11 @@ namespace ConsoleMonster.Sessions {
                 length += count;
             }
             string[] question = Encoding.UTF8.GetString(bytes, 0, length - 1).Split(';');
-            if (question.Length != 3 || question[0] != _secret) { return; }
-            ShellOutput? output = _transcript.Answer(question[1], question[2] == "copy", TimeSpan.FromSeconds(3));
+            if (question.Length != 3) { return; }
+            bool connect = question[2] == "connect" && _ticket != null && question[0] == _ticket;
+            if (connect) { _ticket = null; }
+            else if (question[0] != _secret) { return; }
+            ShellOutput? output = connect ? new ShellOutput(_secret, false) : _transcript.Answer(question[1], question[2] == "copy", TimeSpan.FromSeconds(3));
             byte[] answer = Encoding.UTF8.GetBytes((output == null ? "none" : output.Cut ? "cut" : "whole") + "\n" + output?.Text);
             await pipe.WriteAsync(answer, 0, answer.Length, cancellation).ConfigureAwait(false);
             await pipe.FlushAsync(cancellation).ConfigureAwait(false);
@@ -105,12 +110,15 @@ namespace ConsoleMonster.Sessions {
         /// <summary>The connection of this process, when it is a recorded shell.</summary>
         internal static ShellOutputClient? Current { get; private set; }
 
-        /// <summary>Takes the connection from the environment, so programs started later do not get it.</summary>
+        /// <summary>Takes the connection from the environment. Throws when the recorded shell does not answer.</summary>
         internal static ShellOutputClient? Connect() {
             string? address = Environment.GetEnvironmentVariable(Variable);
             Environment.SetEnvironmentVariable(Variable, null);
             int end = address?.IndexOf(';') ?? -1;
-            return end <= 0 ? Current : Current = new ShellOutputClient(address!.Substring(0, end), address.Substring(end + 1));
+            if (end <= 0) { return Current; }
+            string ticket = address!.Substring(0, end), pipe = address.Substring(end + 1);
+            ShellOutput? secret = Send(pipe, ticket + ";;connect");
+            return Current = secret == null ? null : new ShellOutputClient(secret.Text, pipe);
         }
 
         /// <summary>Forgets the connection of a session that cannot mark its commands.</summary>
@@ -133,15 +141,19 @@ namespace ConsoleMonster.Sessions {
         internal ShellOutput? Read(bool copy) {
             string question = Guid.NewGuid().ToString("N");
             Mark(ShellTranscript.Ask + question);
+            return Send(_pipe, _secret + ";" + question + ";" + (copy ? "copy" : "read"));
+        }
+
+        private static ShellOutput? Send(string address, string question) {
 #if NET10_0_OR_GREATER
             const PipeOptions options = PipeOptions.CurrentUserOnly;
 #else
             const PipeOptions options = PipeOptions.None;
 #endif
-            using (NamedPipeClientStream pipe = new NamedPipeClientStream(".", _pipe, PipeDirection.InOut, options)) {
+            using (NamedPipeClientStream pipe = new NamedPipeClientStream(".", address, PipeDirection.InOut, options)) {
                 try { pipe.Connect(5000); }
                 catch (TimeoutException error) { throw new IOException("The recorded shell did not answer.", error); }
-                byte[] bytes = Encoding.UTF8.GetBytes(_secret + ";" + question + ";" + (copy ? "copy" : "read") + "\n");
+                byte[] bytes = Encoding.UTF8.GetBytes(question + "\n");
                 pipe.Write(bytes, 0, bytes.Length);
                 pipe.Flush();
                 using (StreamReader reader = new StreamReader(pipe, new UTF8Encoding(false))) {

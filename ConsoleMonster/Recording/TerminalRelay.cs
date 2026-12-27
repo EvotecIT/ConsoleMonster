@@ -39,11 +39,13 @@ namespace ConsoleMonster.Sessions {
             try {
                 using var input = new TerminalInputRelay(PreserveOutputProcessing);
                 Stopwatch elapsed = Stopwatch.StartNew();
+                using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+                if (Timeout >= TimeSpan.Zero && Timeout.TotalMilliseconds < int.MaxValue) { limit.CancelAfter(Timeout); }
                 while (!_terminal.HasExited) {
                     cancellation.ThrowIfCancellationRequested();
                     Exception? failure = Interlocked.CompareExchange(ref readerError, null, null);
                     if (failure != null) { throw new IOException("Child terminal output failed.", failure); }
-                    if (Timeout >= TimeSpan.Zero && elapsed.Elapsed > Timeout) { throw new TimeoutException("The child terminal exceeded its time limit."); }
+                    if (Timeout >= TimeSpan.Zero && elapsed.Elapsed > Timeout) { throw TimedOut(); }
                     string keys = input.ReadAvailable();
                     // Resize may arrive with the same input batch. Apply it before delivering that batch.
                     if (TerminalSize.TryGet(out int nextWidth, out int nextHeight) && nextWidth > 1 && nextHeight > 1 && (nextWidth != width || nextHeight != height)) {
@@ -51,8 +53,9 @@ namespace ConsoleMonster.Sessions {
                         _terminal.Resize(nextWidth, nextHeight); width = nextWidth; height = nextHeight;
                     }
                     if (keys.Length > 0) {
-                        try { _terminal.Write(Encoding.UTF8.GetBytes(keys)); }
+                        try { _terminal.Write(Encoding.UTF8.GetBytes(keys), limit.Token); }
                         catch (IOException) when (_terminal.HasExited) { break; }
+                        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested) { throw TimedOut(); }
                     }
                     input.Wait(10);
                 }
@@ -66,6 +69,8 @@ namespace ConsoleMonster.Sessions {
                 if (reader.IsAlive && !reader.Join(TimeSpan.FromSeconds(10))) { _terminal.Dispose(); reader.Join(TimeSpan.FromSeconds(2)); }
             }
         }
+
+        private static TimeoutException TimedOut() => new TimeoutException("The child terminal exceeded its time limit.");
 
         private void ReadOutput() {
             Decoder decoder = new UTF8Encoding(false).GetDecoder();

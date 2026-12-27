@@ -67,7 +67,8 @@ namespace ConsoleMonster.Sessions {
         internal static string Quote(string value) => Interactive.CommandLine.Quote(value, Interactive.CommandStyle.Windows);
         public int Read(byte[] bytes) => _output!.Read(bytes);
         internal void CancelRead() => _output?.Cancel();
-        public void Write(byte[] bytes) { _input!.Write(bytes, 0, bytes.Length); _input.Flush(); }
+        // The pseudo-console takes input off this pipe itself, whether or not the child reads.
+        public void Write(byte[] bytes, System.Threading.CancellationToken cancellation = default) { cancellation.ThrowIfCancellationRequested(); _input!.Write(bytes, 0, bytes.Length); _input.Flush(); }
         public void Resize(int width, int height) { int hr = ResizePseudoConsole(_pty, new Coord(width, height)); if (hr != 0) { throw new Win32Exception(hr); } }
         public bool HasExited => _process.Process != IntPtr.Zero && WaitForSingleObject(_process.Process, 0) == 0;
         public int ExitCode { get { return GetExitCodeProcess(_process.Process, out uint code) ? unchecked((int)code) : -1; } }
