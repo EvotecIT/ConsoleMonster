@@ -269,24 +269,32 @@ namespace ConsoleMonster {
                 throw new ArgumentNullException(nameof(widget));
             }
             TerminalProfile p = profile ?? GetCurrentProfile();
+            Action<string>? shown = writer == null && IsConsole(Target) ? ViewShown : null;
             writer = writer ?? Target.Writer;
             RenderContext context = CreateContext(p, theme);
-            WriteBlocks(() => RenderChunks(widget, LineWidth(widget, p, context), context), p, writer);
+            WriteBlocks(() => RenderChunks(widget, LineWidth(widget, p, context), context), p, writer, shown);
         }
+
+        /// <summary>Receives the text of each block of a view this thread shows on the console, once it is written or a live session has taken it; the last output keeps their text.</summary>
+        [ThreadStatic]
+        internal static Action<string>? ViewShown;
 
         // Blocks for one destination: above a live session that owns the console, otherwise straight to the writer. Direct
         // output renders under the gate, so two writes of one widget never prepare it at the same time.
-        internal static void WriteBlocks(Func<IEnumerable<CellBuffer>> render, TerminalProfile p, ITerminalWriter? writer) {
+        internal static void WriteBlocks(Func<IEnumerable<CellBuffer>> render, TerminalProfile p, ITerminalWriter? writer, Action<string>? shown = null) {
             Live.LiveSession? owner = writer == null ? ConsoleOwner : null;
             if (owner != null) {
-                Live.ConsoleWriteBlock prepared = new Live.ConsoleWriteBlock(render());
+                List<CellBuffer> blocks = new List<CellBuffer>(render());
+                Live.ConsoleWriteBlock prepared = new Live.ConsoleWriteBlock(blocks);
                 if (!owner.TryWriteAbove(prepared) && !owner.TryWriteFallback(prepared)) { WritePrepared(prepared, p, writer); }
+                if (shown != null) { foreach (CellBuffer block in blocks) { shown(block.ToPlainText()); } }
                 return;
             }
             lock (WriteGate) {
                 using (ITerminalOutput output = CreateOutput(p, writer)) {
                     foreach (CellBuffer block in render()) {
                         output.WriteBlock(block);
+                        shown?.Invoke(block.ToPlainText());
                     }
                 }
                 writer?.Flush();

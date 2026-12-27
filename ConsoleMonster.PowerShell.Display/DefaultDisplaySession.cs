@@ -324,6 +324,7 @@ public sealed partial class DefaultDisplaySession : IDisposable {
         // One bounded host call. Host transport errors are not renderer errors: replay could duplicate a partial write.
         if (encoded.Length > 0) {
             _sink.Host.UI.Write(encoded);
+            Terminal.ViewShown?.Invoke(encoded);
             _separatorPending = operation.SingleBuilder != null || operation.Collected || operation.NativeCount > 0 || operation.StreamEnd || view.Batch != DefaultDisplayBatch.Stream;
         }
         if (operation.StreamEnd) { _separatorPending = true; }

@@ -36,6 +36,12 @@ namespace ConsoleMonster.PowerShell {
         /// </summary>
         internal bool DisplayOnly { get; set; }
 
+        /// <summary>Receives the text each time PowerShell draws this rendering; set by the last output when it is shown.</summary>
+        internal Action<string>? Drawn { get; set; }
+
+        /// <summary>Text to draw instead of the view.</summary>
+        internal string? Fixed { get; set; }
+
         /// <summary>The view as plain text (no colour), as wide as asked for or the console.</summary>
         /// <param name="host">The host whose width to use when no width was asked for, or null.</param>
         /// <returns>The text.</returns>

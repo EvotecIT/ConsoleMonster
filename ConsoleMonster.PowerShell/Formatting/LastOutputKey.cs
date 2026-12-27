@@ -4,9 +4,24 @@ using System.Globalization;
 using System.Management.Automation;
 
 namespace ConsoleMonster.PowerShell {
-    /// <summary>The opt-in PSReadLine key that opens the last displayed objects in Show-ConsoleGrid. It never takes a bound key.</summary>
+    /// <summary>An opt-in PSReadLine key for the last output: one opens its objects in Show-ConsoleGrid, one copies its text. It never takes a bound key.</summary>
     internal sealed class LastOutputKey {
         private static readonly string Script = PSScriptResources.Read("Formatting.LastOutputKey.ps1");
+
+        private readonly string _option;
+
+        /// <param name="option">The Enable-ConsoleFormatting parameter that binds the key, for messages.</param>
+        /// <param name="copies">Whether the key copies the text instead of opening the grid.</param>
+        internal LastOutputKey(string option, bool copies) {
+            _option = option;
+            Copies = copies;
+        }
+
+        /// <summary>Whether the key copies the text instead of opening the grid; read by the key script.</summary>
+        public bool Copies { get; }
+
+        /// <summary>The name PSReadLine lists the key under; read by the key script.</summary>
+        public string Name => Copies ? "ConsoleMonsterCopyLastOutput" : "ConsoleMonsterLastOutput";
 
         private string? Chord { get; set; }
 
@@ -23,13 +38,13 @@ namespace ConsoleMonster.PowerShell {
                     break;
                 case "Missing":
                     // A profile also runs in sessions without a line editor, where a warning would only be noise.
-                    cmdlet.WriteVerbose("LastOutputKey needs PSReadLine, which is not loaded in this session.");
+                    cmdlet.WriteVerbose(_option + " needs PSReadLine, which is not loaded in this session.");
                     break;
                 case "Invalid":
-                    cmdlet.WriteWarning("LastOutputKey '" + chord + "' was not bound. Use one key: a function key, or a key with Ctrl or Alt, such as F9 or Alt+g.");
+                    cmdlet.WriteWarning(_option + " '" + chord + "' was not bound. Use one key: a function key, or a key with Ctrl or Alt, such as F9 or Alt+g.");
                     break;
                 default:
-                    cmdlet.WriteWarning("LastOutputKey '" + chord + "' was not bound because PSReadLine already uses it for " + result + ". Choose another key.");
+                    cmdlet.WriteWarning(_option + " '" + chord + "' was not bound because PSReadLine already uses it for " + result + ". Choose another key.");
                     break;
             }
         }
@@ -44,6 +59,9 @@ namespace ConsoleMonster.PowerShell {
 
         /// <summary>Called by the key handler, on the runspace that owns the output.</summary>
         public PSObject[] Objects() => FormattingSessionState.Current.LastOutput.Snapshot();
+
+        /// <summary>Called by the key handler: whether there is text to copy.</summary>
+        public bool HasText() => FormattingSessionState.Current.LastOutput.Shown != null;
 
         /// <summary>Called by the key handler: the grid's title, with the number of objects past the limit.</summary>
         public string Title() {

@@ -46,7 +46,7 @@ namespace ConsoleMonster.PowerShell {
                 Force = Force.IsPresent, Transcript = Transcript.IsPresent, Shim = Shim.IsPresent,
                 TopLevel = TopLevel.IsPresent, HelpSink = HelpSink
             });
-            if (Shim.IsPresent) { _lastOutput = LastOutputStore.Observe(this, TopLevel.IsPresent); }
+            if (Shim.IsPresent) { _lastOutput = LastOutputStore.Observe(HelpSink ?? this, TopLevel.IsPresent); }
             _lastOutput?.Begin();
         }
         /// <inheritdoc />

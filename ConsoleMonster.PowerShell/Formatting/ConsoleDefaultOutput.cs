@@ -171,7 +171,12 @@ namespace ConsoleMonster.PowerShell {
                 return;
             }
             Flush();
+            Native(item);
+        }
 
+        // PowerShell draws these, so their text is made again when it is asked for.
+        private void Native(PSObject item) {
+            FormattingSessionState.Current.LastOutput.AddShown(item);
             _inner!.Process(item);
         }
 
@@ -208,7 +213,7 @@ namespace ConsoleMonster.PowerShell {
             };
             // Through PowerShell's Out-Default as a rendering (drawn by ConsoleMonster's out-of-band view), so it stays in
             // order with the table rows PowerShell may still be holding.
-            _inner!.Process(PSObject.AsPSObject(new ConsoleRendering(widget, 0, null) { DisplayOnly = true }));
+            Native(PSObject.AsPSObject(new ConsoleRendering(widget, 0, null) { DisplayOnly = true }));
             return true;
         }
 

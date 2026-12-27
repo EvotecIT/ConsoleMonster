@@ -61,6 +61,27 @@ Enable-ConsoleFormatting -LastOutputKey F9
 
 A key that already does something is left alone, with a warning. `Disable-ConsoleFormatting` removes the key, unless you have bound it to something else since. `-Save` and `-ProfileSnippet` include the limit and the key.
 
+### Copy it as text
+
+`Copy-ConsoleLastOutput` copies what the last command showed, ready for a ticket or a chat. Errors are included, also the one that stopped the command.
+
+```powershell
+Get-Item ./README.md, ./missing.txt
+Copy-ConsoleLastOutput
+
+# The same text for a file or another command.
+Get-ConsoleLastOutput -AsText | Set-Content ./output.txt
+
+# Or press a key while you type the next command.
+Enable-ConsoleFormatting -LastOutputCopyKey F7
+```
+
+The text has no colours or trailing spaces. ConsoleMonster's views are copied as they were drawn. Tables that PowerShell draws are formatted again at the current width, so an object that changed shows its current values. A command that only reported an error or only drew a view counts here, although it leaves the objects of `Get-ConsoleLastOutput` as they were.
+
+Text that goes to the terminal without passing through the pipeline is not copied: warnings, `Write-Host`, `Write-ConsoleText` and native programs. Pass a native program's text through the pipeline to keep it, for example `git status | Write-Output`.
+
+Over SSH the text is sent to your terminal, which puts it on the clipboard of the computer you sit at if it supports OSC 52 and allows it. On Linux desktops this needs `wl-copy` or `xclip`.
+
 ## Compact host errors
 
 The standard error view is enabled by default. Choose `-ErrorLayout Compact` for the message-first layout; error-producing commands remain native.

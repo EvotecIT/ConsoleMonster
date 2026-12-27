@@ -1035,6 +1035,17 @@
       ]
     },
     {
+      "verb": "Copy",
+      "count": 1,
+      "commands": [
+        {
+          "name": "Copy-ConsoleLastOutput",
+          "synopsis": "Copies what the last command showed to the clipboard as plain text, without running it again.",
+          "url": "/powershell/commands/copy-consolelastoutput/"
+        }
+      ]
+    },
+    {
       "verb": "Disable",
       "count": 1,
       "commands": [

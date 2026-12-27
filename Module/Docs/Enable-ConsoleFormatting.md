@@ -11,7 +11,7 @@ Enables the everyday console views, native format commands and theme colours.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Enable-ConsoleFormatting [-Include <ConsoleFormattingFeature[]>] [-Exclude <ConsoleFormattingFeature[]>] [-ErrorLayout <string>] [-LastOutputLimit <int>] [-LastOutputKey <string>] [-Force] [-NoBuiltIn] [-ProfileSnippet] [-Save] [-WhatIf] [-Confirm] [<CommonParameters>]
+Enable-ConsoleFormatting [-Include <ConsoleFormattingFeature[]>] [-Exclude <ConsoleFormattingFeature[]>] [-ErrorLayout <string>] [-LastOutputLimit <int>] [-LastOutputKey <string>] [-LastOutputCopyKey <string>] [-Force] [-NoBuiltIn] [-ProfileSnippet] [-Save] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -189,6 +189,22 @@ Type: ConsoleFormattingFeature[]
 Parameter Sets: Default
 Aliases: None
 Possible values: None, Output, Errors, Progress, FormatCommands, Streams, Help, ReadLine, GridView, Prompt, LastOutput
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -LastOutputCopyKey
+A PSReadLine key that copies what the last command showed, as Copy-ConsoleLastOutput does, and then returns to the line you were typing, for example F7. No key is bound by default. A key that already does something is left alone, with a warning. Disable-ConsoleFormatting removes the key.
+
+```yaml
+Type: String
+Parameter Sets: Default
+Aliases: None
+Possible values:
 
 Required: False
 Position: named

@@ -48,7 +48,8 @@ namespace ConsoleMonster.PowerShell {
         internal StreamFormattingInstallation Streams { get; } = new StreamFormattingInstallation();
         internal ReadLineFormattingInstallation ReadLine { get; } = new ReadLineFormattingInstallation();
         internal LastOutputStore LastOutput { get; } = new LastOutputStore();
-        internal LastOutputKey LastOutputKey { get; } = new LastOutputKey();
+        internal LastOutputKey LastOutputKey { get; } = new LastOutputKey(nameof(ConsoleFormattingOptions.LastOutputKey), false);
+        internal LastOutputKey LastOutputCopyKey { get; } = new LastOutputKey(nameof(ConsoleFormattingOptions.LastOutputCopyKey), true);
         internal PromptInstallation? Prompt { get; set; }
         internal PromptConfiguration? PromptConfiguration { get; set; }
 
@@ -67,6 +68,7 @@ namespace ConsoleMonster.PowerShell {
             LastOutput.Clear();
             LastOutput.Limit = LastOutputStore.DefaultLimit;
             LastOutputKey.Remove();
+            LastOutputCopyKey.Remove();
             SessionProgress.Reset(Progress);
             Features = ConsoleFormattingFeature.None;
             DetailedErrors = false;

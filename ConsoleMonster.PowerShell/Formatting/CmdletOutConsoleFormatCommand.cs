@@ -39,7 +39,10 @@ namespace ConsoleMonster.PowerShell {
             }
             using (SteppablePipeline native = ScriptBlock.Create("Microsoft.PowerShell.Core\\Out-Default").GetSteppablePipeline(CommandOrigin.Internal)) {
                 native.Begin(this);
-                foreach (PSObject record in _records) { native.Process(record); }
+                foreach (PSObject record in _records) {
+                    FormattingSessionState.Current.LastOutput.AddShown(record);
+                    native.Process(record);
+                }
                 native.End();
             }
         }

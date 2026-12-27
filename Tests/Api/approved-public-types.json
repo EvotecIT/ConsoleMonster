@@ -894,6 +894,7 @@
     "ConsoleMonster.PowerShell.CmdletCompareConsoleText",
     "ConsoleMonster.PowerShell.CmdletCompleteConsoleRun",
     "ConsoleMonster.PowerShell.CmdletConvertToConsoleView",
+    "ConsoleMonster.PowerShell.CmdletCopyConsoleLastOutput",
     "ConsoleMonster.PowerShell.CmdletDisableConsoleFormatting",
     "ConsoleMonster.PowerShell.CmdletEnableConsoleFormatting",
     "ConsoleMonster.PowerShell.CmdletExportConsoleFrame",

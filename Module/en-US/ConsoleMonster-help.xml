@@ -2149,6 +2149,74 @@ Get-Process</dev:code>
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
+      <command:name>Copy-ConsoleLastOutput</command:name>
+      <command:verb>Copy</command:verb>
+      <command:noun>ConsoleLastOutput</command:noun>
+      <maml:description>
+        <maml:para>Copies what the last command showed to the clipboard as plain text, without running it again.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Enable-ConsoleFormatting keeps what the last command showed at the prompt: ConsoleMonster's views as they were drawn, PowerShell's own tables, and errors. This command copies it in the same order, without colours, trailing spaces and surrounding blank lines, ready for a ticket or a chat. Copying shows one line that says how much was copied and leaves the last output as it is.</maml:para>
+      <maml:para>What is not copied
+------------------</maml:para>
+      <maml:para>Text that goes to the terminal without passing through the pipeline: warnings, Write-Host, Write-ConsoleText and native programs that write to the terminal themselves. Pass a native program's text through the pipeline to keep it, for example git status | Write-Output. Get-ConsoleLastOutput explains what is kept and for how long; -LastOutputLimit of Enable-ConsoleFormatting also limits the objects PowerShell draws itself.</maml:para>
+      <maml:para>Where it goes
+-------------</maml:para>
+      <maml:para>The clipboard of this computer: the Windows clipboard, pbcopy on macOS, and wl-copy or xclip on Linux. Over SSH the text is sent to your terminal, which puts it on the clipboard of the computer you sit at if it supports OSC 52 and allows it. The terminal does not confirm this.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Copy-ConsoleLastOutput</maml:name>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters />
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>None</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.Void</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>EXAMPLE 1</maml:title>
+        <dev:code>Enable-ConsoleFormatting
+Get-Item ./README.md, ./missing.txt
+Copy-ConsoleLastOutput</dev:code>
+        <dev:remarks>
+          <maml:para>Copy the table and the error of the previous command</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>EXAMPLE 2</maml:title>
+        <dev:code>Enable-ConsoleFormatting -LastOutputCopyKey F7</dev:code>
+        <dev:remarks>
+          <maml:para>Copy with a key while you type the next command</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks>
+      <maml:navigationLink>
+        <maml:linkText />
+        <maml:uri>https://consolemonster.dev/powershell/commands/copy-consolelastoutput/</maml:uri>
+      </maml:navigationLink>
+    </command:relatedLinks>
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
       <command:name>Disable-ConsoleFormatting</command:name>
       <command:verb>Disable</command:verb>
       <command:noun>ConsoleFormatting</command:noun>
@@ -2368,6 +2436,18 @@ Disable-ConsoleFormatting @formattingOptions</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LastOutputCopyKey</maml:name>
+          <maml:description>
+            <maml:para>A PSReadLine key that copies what the last command showed, as Copy-ConsoleLastOutput does, and then returns to the line you were typing, for example F7. No key is bound by default. A key that already does something is left alone, with a warning. Disable-ConsoleFormatting removes the key.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LastOutputKey</maml:name>
           <maml:description>
             <maml:para>A PSReadLine key that opens the last displayed objects in the grid and then returns to the line you were typing, for example F9 or Alt+g. No key is bound by default. A key that already does something is left alone, with a warning. Disable-ConsoleFormatting removes the key.</maml:para>
@@ -2527,6 +2607,18 @@ Disable-ConsoleFormatting @formattingOptions</dev:code>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>ConsoleFormattingFeature[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LastOutputCopyKey</maml:name>
+        <maml:description>
+          <maml:para>A PSReadLine key that copies what the last command showed, as Copy-ConsoleLastOutput does, and then returns to the line you were typing, for example F7. No key is bound by default. A key that already does something is left alone, with a warning. Disable-ConsoleFormatting removes the key.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -5376,13 +5468,41 @@ Enable-ConsoleFormatting @formattingOptions; Get-ConsoleFormatting</dev:code>
       <maml:para>How long it is kept&#xD;
 ------------------</maml:para>
       <maml:para>The first 1000 objects are kept and the rest are counted; a warning says when some are missing. Enable-ConsoleFormatting -LastOutputLimit changes the limit and -Exclude LastOutput keeps nothing. The objects are released when another command displays its first object, when Disable-ConsoleFormatting turns the feature off, when the module is removed and when the session ends. They are the same objects, not copies, so a changed or disposed object is returned in its current state.</maml:para>
+      <maml:para>As text
+-------</maml:para>
+      <maml:para>-AsText returns what the command showed instead: one string with the views as they were drawn, PowerShell's own tables, and errors, in order and without colours. Views keep the width they were drawn at. What PowerShell draws itself is formatted again at the current width, so a changed object shows its current values. Text that goes to the terminal without passing through the pipeline is missing: warnings, Write-Host and native programs that write to the terminal themselves. A command that only reported errors or only drew a view counts here, although it leaves the objects as they were. Copy-ConsoleLastOutput puts the same text on the clipboard.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
         <maml:name>Get-ConsoleLastOutput</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AsText</maml:name>
+          <maml:description>
+            <maml:para>Returns what the command showed as one plain string, errors included, instead of the objects.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>$false</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
-    <command:parameters />
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AsText</maml:name>
+        <maml:description>
+          <maml:para>Returns what the command showed as one plain string, errors included, instead of the objects.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>$false</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
     <command:inputTypes>
       <command:inputType>
         <dev:type>
@@ -5424,6 +5544,13 @@ Get-ConsoleLastOutput | Show-ConsoleGrid -OutputMode None</dev:code>
         <dev:code>Get-ConsoleLastOutput | Show-ConsoleObject</dev:code>
         <dev:remarks>
           <maml:para>Explore the members of the displayed objects</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>EXAMPLE 4</maml:title>
+        <dev:code>Get-ConsoleLastOutput -AsText | Set-Content ./output.txt</dev:code>
+        <dev:remarks>
+          <maml:para>Save what the previous command showed, errors included</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>

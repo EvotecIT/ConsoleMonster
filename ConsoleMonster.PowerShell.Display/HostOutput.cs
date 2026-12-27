@@ -101,6 +101,7 @@ namespace ConsoleMonster.PowerShell.Display {
                         CollectRow(block, y, colors, segments);
                         EmitLine(cmdlet, route, segments);
                     }
+                    Terminal.ViewShown?.Invoke(block.ToPlainText());
                 }
             });
         }

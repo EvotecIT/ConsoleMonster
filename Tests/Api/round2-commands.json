@@ -1,12 +1,13 @@
 {
   "BaselineCount": 144,
-  "ExpectedCount": 128,
+  "ExpectedCount": 129,
   "Commands": [
     "Add-ConsoleRecordingMarker",
     "Assert-ConsoleOutput",
     "Compare-ConsoleObject",
     "Compare-ConsoleText",
     "Complete-ConsoleRun",
+    "Copy-ConsoleLastOutput",
     "Disable-ConsoleFormatting",
     "Enable-ConsoleFormatting",
     "Export-ConsoleFrame",

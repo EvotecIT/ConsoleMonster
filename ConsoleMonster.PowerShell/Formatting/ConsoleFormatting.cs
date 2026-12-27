@@ -183,6 +183,7 @@ namespace ConsoleMonster.PowerShell {
                 + (!string.Equals(configuration.ErrorLayout, "Standard", StringComparison.OrdinalIgnoreCase) ? " -ErrorLayout " + configuration.ErrorLayout : string.Empty)
                 + (configuration.LastOutputLimit is int limit ? " -LastOutputLimit " + limit.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)
                 + (configuration.LastOutputKey is string key ? " -LastOutputKey " + CommandLine.QuotePowerShell(key) : string.Empty)
+                + (configuration.LastOutputCopyKey is string copy ? " -LastOutputCopyKey " + CommandLine.QuotePowerShell(copy) : string.Empty)
                 + (!configuration.BuiltIn ? " -NoBuiltIn" : string.Empty) + (configuration.Force ? " -Force" : string.Empty);
             List<string> lines = new List<string> {
                 "# ConsoleMonster: nicer default output in every session." + (string.IsNullOrEmpty(profilePath) ? string.Empty : " Add these lines to " + profilePath),

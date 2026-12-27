@@ -20,6 +20,8 @@ namespace ConsoleMonster.PowerShell {
         public int? LastOutputLimit { get; set; }
         /// <summary>An unused PSReadLine key that opens the last displayed objects in the grid; null binds none.</summary>
         public string? LastOutputKey { get; set; }
+        /// <summary>An unused PSReadLine key that copies what the last command showed as plain text; null binds none.</summary>
+        public string? LastOutputCopyKey { get; set; }
         internal bool Detailed => string.Equals(ErrorLayout, "Detailed", StringComparison.OrdinalIgnoreCase);
         internal bool CompactErrors => !string.Equals(ErrorLayout, "Standard", StringComparison.OrdinalIgnoreCase);
         /// <summary>Returns profile setup lines through the host instead of changing the session.</summary>
@@ -54,9 +56,9 @@ namespace ConsoleMonster.PowerShell {
                 throw new ArgumentException("ErrorLayout requires the Errors feature.");
             }
             if (options.LastOutputLimit < 1) { throw new ArgumentException("LastOutputLimit must be at least 1. Use Exclude LastOutput to keep nothing.", nameof(options)); }
-            if ((options.LastOutputLimit != null || options.LastOutputKey != null || (Combine(options.Include) & ~Combine(options.Exclude) & ConsoleFormattingFeature.LastOutput) != 0)
+            if ((options.LastOutputLimit != null || options.LastOutputKey != null || options.LastOutputCopyKey != null || (Combine(options.Include) & ~Combine(options.Exclude) & ConsoleFormattingFeature.LastOutput) != 0)
                 && (wanted & ConsoleFormattingFeature.LastOutput) == 0) {
-                throw new ArgumentException("LastOutput, LastOutputLimit and LastOutputKey require the Output and LastOutput features.");
+                throw new ArgumentException("LastOutput, LastOutputLimit, LastOutputKey and LastOutputCopyKey require the Output and LastOutput features.");
             }
             if (options.ProfileSnippet) {
                 foreach (string line in ConsoleFormatting.ProfileSnippet(Convert.ToString(source.SessionState.PSVariable.GetValue("PROFILE"), System.Globalization.CultureInfo.InvariantCulture), options)) {
@@ -150,6 +152,7 @@ namespace ConsoleMonster.PowerShell {
             if ((ConsoleFormatting.Features & ConsoleFormattingFeature.LastOutput) != 0) {
                 if (options.LastOutputLimit is int limit) { FormattingSessionState.Current.LastOutput.Limit = limit; }
                 if (options.LastOutputKey != null) { FormattingSessionState.Current.LastOutputKey.Bind(source, options.LastOutputKey); }
+                if (options.LastOutputCopyKey != null) { FormattingSessionState.Current.LastOutputCopyKey.Bind(source, options.LastOutputCopyKey); }
             }
         }
 
@@ -189,6 +192,7 @@ namespace ConsoleMonster.PowerShell {
                 FormattingSessionState.Current.LastOutput.Clear();
                 FormattingSessionState.Current.LastOutput.Limit = LastOutputStore.DefaultLimit;
                 FormattingSessionState.Current.LastOutputKey.Remove();
+                FormattingSessionState.Current.LastOutputCopyKey.Remove();
             }
             ConsoleFormatting.Features &= ~off;
             EmbeddedDisplayIntegration.SetOutputEnabled((ConsoleFormatting.Features & ConsoleFormattingFeature.Output) != 0);

@@ -8,7 +8,7 @@ if (-not $get -or -not $set -or -not $remove) { return 'Missing' }
 $assembly = $set.ImplementingType.Assembly
 $converter = $assembly.GetType('Microsoft.PowerShell.ConsoleKeyChordConverter')
 $line = $assembly.GetType('Microsoft.PowerShell.PSConsoleReadLine')
-$name = 'ConsoleMonsterLastOutput'
+$name = $Key.Name
 $wanted = @(try { $converter::Convert($Chord) } catch { })
 if ($wanted.Count -ne 1) { return 'Invalid' }
 # A plain character would stop being typed, so the key needs Ctrl, Alt or to be a function key.
@@ -28,6 +28,22 @@ if ($Action -in 'Remove', 'Release') {
     return 'Removed'
 }
 if ($others.Count -gt 0) { return [string] $others[0].Function }
+$copy = {
+    if (-not $Key.HasText()) {
+        $line::Ding()
+        return
+    }
+    [Console]::WriteLine()
+    # A long suggestion can reach past the line being typed.
+    if ($Host.UI.SupportsVirtualTerminal) { [Console]::Write([char] 27 + '[J') }
+    try {
+        ConsoleMonster\Copy-ConsoleLastOutput
+    } catch {
+        Microsoft.PowerShell.Utility\Write-Warning -Message $_.Exception.Message
+    }
+    # The line being typed is drawn again, unchanged, below the message.
+    $line::InvokePrompt($null, [Console]::CursorTop)
+}.GetNewClosure()
 $open = {
     $objects = @($Key.Objects())
     if ($objects.Count -eq 0) {
@@ -39,9 +55,15 @@ $open = {
     } catch {
         [Console]::WriteLine()
         Microsoft.PowerShell.Utility\Write-Warning -Message $_.Exception.Message
+        $line::InvokePrompt($null, [Console]::CursorTop)
+        return
     }
     # The line being typed is drawn again, unchanged.
     $line::InvokePrompt()
 }.GetNewClosure()
-& $set -Chord $Chord -BriefDescription $name -Description 'Open the objects the last command displayed in the ConsoleMonster grid' -ScriptBlock $open
+if ($Key.Copies) {
+    & $set -Chord $Chord -BriefDescription $name -Description 'Copy what the last command showed as plain text' -ScriptBlock $copy
+} else {
+    & $set -Chord $Chord -BriefDescription $name -Description 'Open the objects the last command displayed in the ConsoleMonster grid' -ScriptBlock $open
+}
 'Bound'

@@ -34,6 +34,7 @@ namespace ConsoleMonster.PowerShell {
             bool keepsOutput = (state.Features & ConsoleFormattingFeature.LastOutput) != 0;
             result.Properties.Add(new PSNoteProperty("LastOutputLimit", keepsOutput ? state.LastOutput.Limit : 0));
             result.Properties.Add(new PSNoteProperty("LastOutputKey", state.LastOutputKey.Active()));
+            result.Properties.Add(new PSNoteProperty("LastOutputCopyKey", state.LastOutputCopyKey.Active()));
             WriteObject(result);
         }
     }
