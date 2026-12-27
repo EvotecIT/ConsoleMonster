@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Management.Automation;
+using ConsoleMonster.Sessions;
 
 namespace ConsoleMonster.PowerShell {
     /// <summary>An opt-in PSReadLine key for the last output: one opens its objects in Show-ConsoleGrid, one copies its text. It never takes a bound key.</summary>
@@ -61,7 +62,7 @@ namespace ConsoleMonster.PowerShell {
         public PSObject[] Objects() => FormattingSessionState.Current.LastOutput.Snapshot();
 
         /// <summary>Called by the key handler: whether there is text to copy.</summary>
-        public bool HasText() => FormattingSessionState.Current.LastOutput.Shown != null;
+        public bool HasText() => ShellOutputClient.Current != null || FormattingSessionState.Current.LastOutput.Shown != null;
 
         /// <summary>Called by the key handler: the grid's title, with the number of objects past the limit.</summary>
         public string Title() {

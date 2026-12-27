@@ -30,7 +30,7 @@ The first 1000 objects are kept and the rest are counted; a warning says when so
 As text
 -------
 
--AsText returns what the command showed instead: one string with the views as they were drawn, PowerShell's own tables, and errors, in order and without colours. Views keep the width they were drawn at. What PowerShell draws itself is formatted again at the current width, so a changed object shows its current values. Text that goes to the terminal without passing through the pipeline is missing: warnings, Write-Host and native programs that write to the terminal themselves. A command that only reported errors or only drew a view counts here, although it leaves the objects as they were. Copy-ConsoleLastOutput puts the same text on the clipboard.
+-AsText returns what the command showed instead: one string with the views as they were drawn, PowerShell's own tables, and errors, in order and without colours. Views keep the width they were drawn at. What PowerShell draws itself is formatted again at the current width, so a changed object shows its current values. Text that goes to the terminal without passing through the pipeline is missing: warnings, Write-Host and native programs that write to the terminal themselves. In a session started with Invoke-ConsoleShell, -AsText returns everything the terminal showed instead, these included. A command that only reported errors or only drew a view counts here, although it leaves the objects as they were. Copy-ConsoleLastOutput puts the same text on the clipboard.
 
 ## EXAMPLES
 

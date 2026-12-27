@@ -1,6 +1,8 @@
 using System;
 using System.Globalization;
+using System.IO;
 using System.Management.Automation;
+using ConsoleMonster.Sessions;
 
 namespace ConsoleMonster.PowerShell {
     /// <summary>Returns the objects the last command displayed, without running it again.</summary>
@@ -14,7 +16,7 @@ namespace ConsoleMonster.PowerShell {
     /// <para>The first 1000 objects are kept and the rest are counted; a warning says when some are missing. Enable-ConsoleFormatting -LastOutputLimit changes the limit and -Exclude LastOutput keeps nothing. The objects are released when another command displays its first object, when Disable-ConsoleFormatting turns the feature off, when the module is removed and when the session ends. They are the same objects, not copies, so a changed or disposed object is returned in its current state.</para>
     /// <para>As text
     /// -------</para>
-    /// <para>-AsText returns what the command showed instead: one string with the views as they were drawn, PowerShell's own tables, and errors, in order and without colours. Views keep the width they were drawn at. What PowerShell draws itself is formatted again at the current width, so a changed object shows its current values. Text that goes to the terminal without passing through the pipeline is missing: warnings, Write-Host and native programs that write to the terminal themselves. A command that only reported errors or only drew a view counts here, although it leaves the objects as they were. Copy-ConsoleLastOutput puts the same text on the clipboard.</para>
+    /// <para>-AsText returns what the command showed instead: one string with the views as they were drawn, PowerShell's own tables, and errors, in order and without colours. Views keep the width they were drawn at. What PowerShell draws itself is formatted again at the current width, so a changed object shows its current values. Text that goes to the terminal without passing through the pipeline is missing: warnings, Write-Host and native programs that write to the terminal themselves. In a session started with Invoke-ConsoleShell, -AsText returns everything the terminal showed instead, these included. A command that only reported errors or only drew a view counts here, although it leaves the objects as they were. Copy-ConsoleLastOutput puts the same text on the clipboard.</para>
     /// </remarks>
     /// <example>
     ///   <para>Browse the objects of the previous command in the grid</para>
@@ -45,11 +47,11 @@ namespace ConsoleMonster.PowerShell {
 
         /// <inheritdoc />
         protected override void EndProcessing() {
-            if (!IsKept(this)) { return; }
             if (AsText.IsPresent) {
-                if (ReadText(this) is string[] lines) { WriteObject(string.Join(Environment.NewLine, lines)); }
+                if (ReadText(this, false) is string[] lines) { WriteObject(string.Join(Environment.NewLine, lines)); }
                 return;
             }
+            if (!IsKept(this)) { return; }
             LastOutputStore output = FormattingSessionState.Current.LastOutput;
             // Displaying these objects replaces the list, so everything is read before the first one is written.
             PSObject[] items = output.Snapshot();
@@ -65,15 +67,19 @@ namespace ConsoleMonster.PowerShell {
             foreach (PSObject item in items) { WriteObject(item, false); }
         }
 
-        internal static bool IsKept(PSCmdlet cmdlet) {
+        private static bool IsKept(PSCmdlet cmdlet) {
             if ((ConsoleFormatting.Features & ConsoleFormattingFeature.LastOutput) != 0) { return true; }
             cmdlet.WriteError(new ErrorRecord(new InvalidOperationException("The last output is not kept in this session. Run Enable-ConsoleFormatting, then the command again."),
                 "LastOutputNotEnabled", ErrorCategory.InvalidOperation, null));
             return false;
         }
 
-        /// <summary>What the last command showed, or null after a warning when there is nothing.</summary>
-        internal static string[]? ReadText(PSCmdlet cmdlet) {
+        /// <summary>What the last command showed, or null after a warning or an error when there is nothing.</summary>
+        /// <param name="cmdlet">The command that asks.</param>
+        /// <param name="copy">Whether the command only copies the text, so its own message is not output.</param>
+        internal static string[]? ReadText(PSCmdlet cmdlet, bool copy) {
+            if (ShellOutputClient.Current is ShellOutputClient shell) { return ReadShell(cmdlet, shell, copy); }
+            if (!IsKept(cmdlet)) { return null; }
             ShownOutput? shown = FormattingSessionState.Current.LastOutput.Shown;
             string[] lines = shown?.ToLines(cmdlet.Host) ?? Array.Empty<string>();
             if (lines.Length == 0) {
@@ -84,6 +90,24 @@ namespace ConsoleMonster.PowerShell {
                 cmdlet.WriteWarning("The output was longer than what is kept, so its end is missing. Use Enable-ConsoleFormatting -LastOutputLimit to keep more objects.");
             }
             return lines;
+        }
+
+        // A recorded shell has everything the terminal showed, also what never passed through PowerShell.
+        private static string[]? ReadShell(PSCmdlet cmdlet, ShellOutputClient shell, bool copy) {
+            ShellOutput? output;
+            try { output = shell.Read(copy); }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) {
+                cmdlet.WriteError(new ErrorRecord(error, "RecordedShellUnavailable", ErrorCategory.ConnectionError, null));
+                return null;
+            }
+            if (output == null) {
+                cmdlet.WriteWarning("No command has shown anything in this recorded shell.");
+                return null;
+            }
+            if (output.Cut) {
+                cmdlet.WriteWarning("The output was longer than what is kept, so its start is missing. Use Invoke-ConsoleShell -LineLimit to keep more lines.");
+            }
+            return output.Text.Split('\n');
         }
     }
 }

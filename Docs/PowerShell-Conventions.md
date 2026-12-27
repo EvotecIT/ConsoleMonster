@@ -26,6 +26,7 @@ Application controls (`New-ConsoleSelect` and friends inside `Show-ConsoleApp`) 
 | Run an action menu or app | `Show-ConsoleMenu`, `Show-ConsoleApp` | `New-ConsoleMenuItem` defines an action. `New-ConsoleSelect` and the other application controls persist in app state. |
 | Debug a script | `Invoke-ConsoleDebugger` | Waits until the debugger closes. The script runs in a session of its own; `-PassThru` returns its output. See [Script-Debugger.md](Script-Debugger.md). |
 | Record a child terminal | `Invoke-ConsoleRecording` | Supply a script and `-Path`, or use `-Interactive`. Stop and marker commands apply inside the recorded child. |
+| Keep what native programs print | `Invoke-ConsoleShell` | Starts a session whose last output includes warnings, `Write-Host` and native programs, and waits until it exits. |
 | Play dashboard events | `Show-ConsoleReplay` | `-PlaybackMode Interactive` is the player; `Automatic` plays through the same event engine without keys. |
 | Export output | `Export-ConsoleFrame`, `Export-ConsoleRecording` | Frame export accepts ordinary objects as well as widgets and snapshots. Pipe the exported text to `Set-Clipboard` when needed. |
 | Browse embedded demos | `Get-ConsoleDemo`, `Show-ConsoleDemo` | `(Get-ConsoleDemo <slug>).Source` returns the standalone script. |

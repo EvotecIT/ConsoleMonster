@@ -23,6 +23,8 @@ namespace ConsoleMonster.Sessions {
         private bool _onAlternate;
         private readonly List<Cell[]> _scrollback = new List<Cell[]>();
         private readonly bool _keepScrollback;
+        // Per row of the main screen: whether the text goes on in the next row because it reached the edge.
+        private RowEnd[] _rowEnds;
         private int _x;
         private int _y;
         private int _savedX;
@@ -57,6 +59,7 @@ namespace ConsoleMonster.Sessions {
             Height = height;
             _main = new CellBuffer(width, height);
             _alternate = new CellBuffer(width, height);
+            _rowEnds = new RowEnd[height];
             _top = 0;
             _bottom = height - 1;
         }
@@ -74,7 +77,9 @@ namespace ConsoleMonster.Sessions {
                     if (x + _alternate[x, y].Width <= width) { Put(alternate, x, y, _alternate[x, y]); }
                 }
             }
-            _main = main; _alternate = alternate; Width = width; Height = height;
+            RowEnd[] ends = new RowEnd[height];
+            if (width == Width) { Array.Copy(_rowEnds, ends, Math.Min(height, Height)); }
+            _main = main; _alternate = alternate; _rowEnds = ends; Width = width; Height = height;
             _x = Math.Min(_x, width - 1); _y = Math.Min(_y, height - 1);
             _savedX = Math.Min(_savedX, width - 1); _savedY = Math.Min(_savedY, height - 1);
             _mainX = Math.Min(_mainX, width - 1); _mainY = Math.Min(_mainY, height - 1);
@@ -214,6 +219,13 @@ namespace ConsoleMonster.Sessions {
             }
         }
 
+        private static readonly string[] Plain = CreatePlain();
+        private static string[] CreatePlain() {
+            string[] glyphs = new string[0x7F];
+            for (int i = 0; i < glyphs.Length; i++) { glyphs[i] = ((char)i).ToString(); }
+            return glyphs;
+        }
+
         private void Ground(char c) {
             if (_pendingHigh != '\0') {
                 char high = _pendingHigh;
@@ -256,7 +268,7 @@ namespace ConsoleMonster.Sessions {
                 _pendingHigh = c;
                 return;
             }
-            Print(c.ToString());
+            Print(c < 0x7F ? Plain[c] : c.ToString());
         }
 
         private void Escape(char c) {
@@ -312,7 +324,9 @@ namespace ConsoleMonster.Sessions {
         private void Reset() {
             _main = new CellBuffer(Width, Height);
             _alternate = new CellBuffer(Width, Height);
+            _rowEnds = new RowEnd[Height];
             _onAlternate = false;
+            ScreenCleared?.Invoke();
             SynchronizedOutput = false;
             _x = _y = _savedX = _savedY = _mainX = _mainY = 0;
             _origin = false;
@@ -421,6 +435,7 @@ namespace ConsoleMonster.Sessions {
                 }
                 case 'J': {
                     int mode = p.Length > 0 ? p[0] : 0;
+                    bool whole = mode >= 2 || (mode == 0 && _x == 0 && _y == 0);
                     if (mode == 0) {
                         ClearRow(screen, _y, _x, Width);
                         for (int y = _y + 1; y < Height; y++) {
@@ -439,6 +454,7 @@ namespace ConsoleMonster.Sessions {
                             _scrollback.Clear();
                         }
                     }
+                    if (whole && !_onAlternate) { ScreenCleared?.Invoke(); }
                     return;
                 }
                 case 'X': {

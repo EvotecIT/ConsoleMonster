@@ -169,6 +169,14 @@ namespace ConsoleMonster.Canvas {
             return rows;
         }
 
+        // Whole rows keep their wide graphemes intact, so no cell needs checking.
+        internal void CopyRow(int from, int to) => Array.Copy(_cells, from * Width, _cells, to * Width, Width);
+
+        internal void FillRow(int y, Style style) {
+            Cell blank = new Cell(" ", style, 1);
+            for (int i = y * Width, end = i + Width; i < end; i++) { _cells[i] = blank; }
+        }
+
         internal void RestoreRows(int y, Cell[] rows) => Array.Copy(rows, 0, _cells, Math.Max(0, Math.Min(y, Height)) * Width, rows.Length);
 
         /// <summary>Copies another buffer of the same size into this one.</summary>

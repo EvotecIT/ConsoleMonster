@@ -78,7 +78,24 @@ Enable-ConsoleFormatting -LastOutputCopyKey F7
 
 The text has no colours or trailing spaces. ConsoleMonster's views are copied as they were drawn. Tables that PowerShell draws are formatted again at the current width, so an object that changed shows its current values. A command that only reported an error or only drew a view counts here, although it leaves the objects of `Get-ConsoleLastOutput` as they were.
 
-Text that goes to the terminal without passing through the pipeline is not copied: warnings, `Write-Host`, `Write-ConsoleText` and native programs. Pass a native program's text through the pipeline to keep it, for example `git status | Write-Output`.
+Text that goes to the terminal without passing through the pipeline is not copied: warnings, `Write-Host`, `Write-ConsoleText` and native programs. Pass a native program's text through the pipeline to keep it, for example `git status | Write-Output`, or work in a recorded shell.
+
+### Recorded shell
+
+`Invoke-ConsoleShell` starts a PowerShell session that keeps everything the last command showed, also warnings, `Write-Host` and native programs:
+
+```powershell
+Invoke-ConsoleShell
+git status
+Copy-ConsoleLastOutput
+exit
+```
+
+In this session `Copy-ConsoleLastOutput`, `Get-ConsoleLastOutput -AsText` and the copy key use the text of the terminal, with or without `Enable-ConsoleFormatting`. It is the text as it looked when the command ended: a progress line that was redrawn counts once, a wrapped line is one line again, and full-screen programs leave nothing. `Get-ConsoleLastOutput` without `-AsText` still returns the objects that `Enable-ConsoleFormatting` keeps.
+
+The session is a new process of the same PowerShell in the current folder. It runs your profile but does not see the variables of the session you came from; `exit` returns there. The text stays in memory, is replaced when another command shows something and is never written to disk. The last 10,000 lines of a command are kept; `-LineLimit` changes that. It needs a terminal and PSReadLine.
+
+To open every terminal this way, put `Invoke-ConsoleShell` into the terminal's own start command, not into your profile: `pwsh -NoLogo -Command Invoke-ConsoleShell`.
 
 Over SSH the text is sent to your terminal, which puts it on the clipboard of the computer you sit at if it supports OSC 52 and allows it. On Linux desktops this needs `wl-copy` or `xclip`.
 

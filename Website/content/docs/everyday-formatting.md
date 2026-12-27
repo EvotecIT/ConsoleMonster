@@ -90,7 +90,23 @@ Copy-ConsoleLastOutput
 
 `Get-ConsoleLastOutput -AsText` returns the same text for a file or another command, and `Enable-ConsoleFormatting -LastOutputCopyKey F7` copies it with a key. Over SSH it reaches the clipboard of the computer you sit at, if your terminal supports OSC 52 and allows it.
 
-Warnings, `Write-Host` and native programs write to the terminal themselves, so they are not copied. `git status | Write-Output` passes a program's text through the pipeline, and then it is.
+Warnings, `Write-Host` and native programs write to the terminal themselves, so they are not copied. `git status | Write-Output` passes a program's text through the pipeline, and then it is. To keep them without changing the command, use a recorded shell.
+
+### Recorded shell
+
+{{< cm-since text="Invoke-ConsoleShell" >}}
+
+`Invoke-ConsoleShell` starts a PowerShell session that keeps everything the last command showed, also warnings, `Write-Host` and native programs:
+
+```powershell
+Invoke-ConsoleShell
+git status
+Copy-ConsoleLastOutput
+```
+
+The text is what the screen showed when the command ended, so a progress line that was redrawn counts once. It stays in memory until another command shows something and is never written to disk. The session runs your profile in a new process; `exit` returns to the one you came from. The last 10,000 lines of a command are kept, and `-LineLimit` changes that.
+
+To open every terminal this way, set the terminal's start command to `pwsh -NoLogo -Command Invoke-ConsoleShell`. Leave it out of your profile, which the new session runs as well.
 
 ## Summary lines
 

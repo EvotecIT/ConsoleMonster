@@ -935,7 +935,7 @@
     },
     {
       "verb": "Invoke",
-      "count": 6,
+      "count": 7,
       "commands": [
         {
           "name": "Invoke-ConsoleDashboard",
@@ -966,6 +966,11 @@
           "name": "Invoke-ConsoleRun",
           "synopsis": "Runs a script block for every input item, optionally in parallel, with a live view of the run.",
           "url": "/powershell/commands/invoke-consolerun/"
+        },
+        {
+          "name": "Invoke-ConsoleShell",
+          "synopsis": "Starts a PowerShell session that keeps everything the last command showed, so you can copy it as text.",
+          "url": "/powershell/commands/invoke-consoleshell/"
         }
       ]
     },

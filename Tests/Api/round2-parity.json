@@ -3722,6 +3722,58 @@
       ]
     },
     {
+      "Command": "Invoke-ConsoleShell",
+      "Job": "Invoke-ConsoleShell",
+      "CSharpType": "ConsoleMonster.PowerShell.CmdletInvokeConsoleShell",
+      "Bindings": [
+        {
+          "Parameter": "LineLimit",
+          "ParameterType": "System.Int32",
+          "Default": 10000,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "HostPolicy",
+          "Reason": "Limits what the recorded PowerShell session keeps of one command; C# has no prompt whose output could be kept."
+        },
+        {
+          "Parameter": "NoProfile",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "HostPolicy",
+          "Reason": "Starts the recorded PowerShell session without the profile; C# has no profile."
+        },
+        {
+          "Parameter": "PipelineInput",
+          "ParameterType": "System.Management.Automation.PSObject",
+          "Default": null,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "PipelineInputPolicy",
+          "Reason": "Rejects unsupported pipeline objects once at the PowerShell boundary."
+        }
+      ]
+    },
+    {
       "Command": "New-ConsoleActivityList",
       "Job": "New-ConsoleActivityList",
       "CSharpType": "ConsoleMonster.Widgets.ActivityList",
@@ -31955,7 +32007,7 @@
   ],
   "SchemaVersion": 2,
   "BaselineCount": 144,
-  "ExpectedCount": 129,
+  "ExpectedCount": 130,
   "ConfigurableRoots": [
     "ConsoleMonster.Interactive.BrowserGridOptions",
     "ConsoleMonster.Capabilities.CapabilityDetector",

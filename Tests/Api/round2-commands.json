@@ -1,6 +1,6 @@
 {
   "BaselineCount": 144,
-  "ExpectedCount": 129,
+  "ExpectedCount": 130,
   "Commands": [
     "Add-ConsoleRecordingMarker",
     "Assert-ConsoleOutput",
@@ -25,6 +25,7 @@
     "Invoke-ConsolePester",
     "Invoke-ConsoleRecording",
     "Invoke-ConsoleRun",
+    "Invoke-ConsoleShell",
     "New-ConsoleAccordion",
     "New-ConsoleActivityList",
     "New-ConsoleBinding",
