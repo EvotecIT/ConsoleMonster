@@ -138,9 +138,9 @@
           "title": "Changed",
           "items": [
             {
-              "lead": "<code>ConsoleMonster.Markdown</code> and the module use OfficeIMO.Markdown 4.0.1, so they load next to other packages that already moved to OfficeIMO 4.",
+              "lead": "<code>ConsoleMonster.Markdown</code> and the module use OfficeIMO.Markdown 4.1.0, so they load next to other packages that already moved to OfficeIMO 4.",
               "more": [],
-              "text": "ConsoleMonster.Markdown and the module use OfficeIMO.Markdown 4.0.1, so they load next to other packages that already moved to OfficeIMO 4."
+              "text": "ConsoleMonster.Markdown and the module use OfficeIMO.Markdown 4.1.0, so they load next to other packages that already moved to OfficeIMO 4."
             },
             {
               "lead": "Lines and keys typed or pasted while a prompt is closing now reach the next prompt on Linux and macOS.",

@@ -22,7 +22,7 @@
 - **[Metrics and traces in the hosting dashboard](https://consolemonster.dev/docs/hosting/)**: `AddConsoleDashboard(dashboard => dashboard.ShowTelemetry = true)` shows a .NET host's own `Meter` and `ActivitySource` data live, with no exporter or collector. Counters and gauges have trends, histograms show p50, p95 and p99, and recent activities are drawn as a waterfall with errors marked. Filter by meter, instrument and activity source. `Telemetry.PlainSummary` writes a plain summary at the end when there is no interactive terminal.
 
 #### Changed
-- `ConsoleMonster.Markdown` and the module use OfficeIMO.Markdown 4.0.1, so they load next to other packages that already moved to OfficeIMO 4.
+- `ConsoleMonster.Markdown` and the module use OfficeIMO.Markdown 4.1.0, so they load next to other packages that already moved to OfficeIMO 4.
 - Lines and keys typed or pasted while a prompt is closing now reach the next prompt on Linux and macOS. Prompts and apps there turn on bracketed paste, so a pasted text with several lines stays in one answer.
 - Recordings and screens served to other programs redact more: the value after names such as `DB_PASSWORD`, `GITHUB_TOKEN` and `AWS_SECRET_ACCESS_KEY`, JSON members such as `"password": "…"`, passwords in URLs, `Authorization` headers, options such as `--password value` with any quoting or escapes, and GitLab and Slack tokens.
 - `Invoke-ConsoleDashboard` warns when it receives pipeline input without `-Parallel`, because the script runs once and ignores the items.

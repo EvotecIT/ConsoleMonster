@@ -20,7 +20,7 @@
   <ItemGroup>
     <PackageReference Include="PowerForge.Generators" Version="$(PowerForgeGeneratorsVersion)" PrivateAssets="all" />
     <ProjectReference Include="..\ConsoleMonster\ConsoleMonster.csproj" />
-    <PackageReference Include="OfficeIMO.Markdown" Version="4.0.1" />
+    <PackageReference Include="OfficeIMO.Markdown" Version="4.1.0" />
     <None Include="README.md" Pack="true" PackagePath="/" />
     <None Include="..\Website\static\site\icon-192.png" Pack="true" PackagePath="\icon.png" Visible="false" />
   </ItemGroup>
