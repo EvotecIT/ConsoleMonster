@@ -1,5 +1,7 @@
 ### Unreleased
 
+### 3.3.0 - 2026-12-28
+
 #### Breaking changes
 - **[Supported runtimes](https://consolemonster.dev/docs/install/)**: ConsoleMonster now targets only runtimes that are still supported, so .NET 8, .NET 9 and PowerShell 7.0 to 7.5 are gone. The packages target net10.0 and net472, plus netstandard2.0 where they had it. The module needs Windows PowerShell 5.1 or PowerShell 7.6 or later, and says so when an older PowerShell 7 imports it. The `cmon` .NET tool and the app template need the .NET 10 SDK; the native `cmon` archives need no .NET. A .NET 8 or 9 app that updates gets the netstandard2.0 build, which has no trimming or AOT annotations and does not read `JsonElement` members; stay on 3.2.2 until the app moves to .NET 10.
 - **Prompts stop the script when there is no answer.** After Esc or Ctrl+C, or in a job where nobody can answer, `$name = Read-ConsoleText 'Database to drop'` used to report an error and let the next line run with an empty value. Prompts now stop the script with exit code 1, as `throw` does, and so does a form that needs an answer nobody can give. `try`/`catch` works as before, with the same `PromptCanceled` and `PromptNeedsValue` error ids. A cancelled form still returns nothing, and closing a grid or menu still continues.

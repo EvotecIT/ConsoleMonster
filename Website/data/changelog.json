@@ -1,11 +1,11 @@
 {
   "source": "CHANGELOG.MD",
-  "line": "3.2",
+  "line": "3.3",
   "releases": [
     {
-      "version": "Unreleased",
-      "unreleased": true,
-      "anchor": "unreleased",
+      "version": "3.3.0",
+      "unreleased": false,
+      "anchor": "v3-3-0",
       "sections": [
         {
           "title": "Breaking changes",
@@ -436,7 +436,8 @@
             }
           ]
         }
-      ]
+      ],
+      "date": "2026-12-28"
     },
     {
       "version": "3.2.2",
@@ -3140,40 +3141,40 @@
   ],
   "highlights": [
     {
-      "version": "3.2.2",
-      "anchor": "v3-2-2",
-      "title": "Open Commander and the other cmon apps from a searchable launcher.",
-      "url": "/docs/whats-new/#v3-2-2"
+      "version": "3.3.0",
+      "anchor": "v3-3-0",
+      "title": "Apps below the prompt",
+      "url": "https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/Interactive-Apps.md#below-the-prompt"
     },
     {
-      "version": "3.2.2",
-      "anchor": "v3-2-2",
-      "title": "Read a README in the terminal with cmon view README.md or Show-Console -View Markdown -Path ./README.md.",
-      "url": "/docs/whats-new/#v3-2-2"
+      "version": "3.3.0",
+      "anchor": "v3-3-0",
+      "title": "Text editor",
+      "url": "https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/Full-Screen-Controls.md#text-editor"
     },
     {
-      "version": "3.2.1",
-      "anchor": "v3-2-1",
-      "title": "Document viewer in apps",
-      "url": "/docs/app-parts/#documentviewer"
+      "version": "3.3.0",
+      "anchor": "v3-3-0",
+      "title": "Script debugger",
+      "url": "/docs/debugger/"
     },
     {
-      "version": "3.2.1",
-      "anchor": "v3-2-1",
-      "title": "Prompt segments",
-      "url": "/docs/prompt/#optional-segments"
+      "version": "3.3.0",
+      "anchor": "v3-3-0",
+      "title": "Recorded shell",
+      "url": "https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/Everyday-Formatting.md#recorded-shell"
     },
     {
-      "version": "3.2.1",
-      "anchor": "v3-2-1",
-      "title": "Install cmon",
-      "url": "/docs/prompt/#other-shells"
+      "version": "3.3.0",
+      "anchor": "v3-3-0",
+      "title": "Dump",
+      "url": "/docs/csharp-quick-start/#show-any-value-with-dump"
     },
     {
-      "version": "3.2.1",
-      "anchor": "v3-2-1",
-      "title": "Find and linked selection",
-      "url": "/docs/app-parts/#the-find-bar"
+      "version": "3.3.0",
+      "anchor": "v3-3-0",
+      "title": "Single-file apps",
+      "url": "/docs/csharp-quick-start/#single-file-apps"
     }
   ]
 }
