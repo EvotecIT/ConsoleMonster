@@ -83,6 +83,11 @@ namespace ConsoleMonster.Interactive {
             if (hidden != null != _hidesColumns) {
                 _hidesColumns = hidden != null;
                 buffer = LayOutRows(region, context, out head, out footer, out hidden);
+                if (hidden != null && !_hidesColumns) {
+                    // The row that the free line brought in needs a narrower table, so the line stays free.
+                    _hidesColumns = true;
+                    buffer = LayOutRows(region, context, out head, out footer, out hidden);
+                }
             }
             _positionLine = -1;
             region.Buffer.Blit(buffer, 0, 0, Math.Min(region.Width, buffer.Width), Math.Min(region.Height, buffer.Height), region.Bounds.X, region.Bounds.Y);
@@ -113,7 +118,7 @@ namespace ConsoleMonster.Interactive {
         // Lays out the rows of the current page above the line that the position and the hidden columns share.
         private CellBuffer LayOutRows(Region region, RenderContext context, out int head, out bool footer, out string? hidden) {
             int count = Math.Max(1, region.Height - (_hidesColumns ? 3 : 2));
-            footer = ShowPosition && (_top > 0 || _visible.Count > count) || _quickSearch.Length > 0;
+            footer = ShowPosition && _visible.Count > count || _quickSearch.Length > 0;
             if (footer && !_hidesColumns) { count = Math.Max(1, count - 1); }
             _pageRows = Math.Max(1, count - 1);
             if (_cursor < _top) { _top = _cursor; }
