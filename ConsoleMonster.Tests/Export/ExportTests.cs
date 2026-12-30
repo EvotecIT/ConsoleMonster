@@ -253,6 +253,7 @@ namespace ConsoleMonster.Tests.Export {
         public void Recording_Asciicast_IsValidV3() {
             IWidget root = Build(out string recording);
             string cast = Recording.ToAsciicast(root, new StringReader(recording), new RecordingExportOptions { Width = 40, Height = 6, FramesPerSecond = 5, Title = "Build", Timestamp = new DateTimeOffset(2026, 10, 17, 0, 0, 0, TimeSpan.Zero) });
+            Assert.Equal("Build", ConsoleMonster.Sessions.SessionRecording.Read(new StringReader(cast)).Title);
             string[] lines = cast.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
             Assert.StartsWith("{\"version\":3,\"term\":{\"cols\":40,\"rows\":6,\"type\":\"xterm-256color\",\"theme\":{\"fg\":\"#cccccc\",\"bg\":\"#0c0c0c\",\"palette\":\"#0c0c0c:", lines[0]);
             Assert.Contains("\"timestamp\":1792195200", lines[0]);

@@ -660,9 +660,54 @@ namespace ConsoleMonster.Tests.Sessions {
         }
 
         [Fact]
+        public void Reader_Version3PlaysAtTheRecordedTimesAndWritesVersion2() {
+            const string theme = "{\"fg\":\"#202020\",\"bg\":\"#f8f8f8\",\"palette\":\"#000000:#aa0000:#00aa00:#aa5500:#0000aa:#aa00aa:#00aaaa:#aaaaaa:#555555:#ff5555:#55ff55:#ffff55:#5555ff:#ff55ff:#55ffff:#ffffff\"}";
+            string cast = "{\"version\":3,\"term\":{\"cols\":12,\"rows\":4,\"type\":\"xterm-256color\",\"theme\":" + theme + "},\"timestamp\":1700000000,\"title\":\"Version three\"}\n"
+                + "# a comment\n[0.5,\"o\",\"one\"]\n[1,\"m\",\"Second\"]\n[1.5,\"o\",\" two\"]\n[0.25,\"x\",\"0\"]\n";
+
+            SessionRecording recording = SessionRecording.Read(new StringReader(cast));
+
+            Assert.Equal("Version three", recording.Title);
+            Assert.Equal((12, 4), (recording.Width, recording.Height));
+            Assert.Equal("one", recording.FrameAt(TimeSpan.FromSeconds(2.9)).ToPlainText().Trim());
+            Assert.Equal("one two", recording.FrameAt(TimeSpan.FromSeconds(3)).ToPlainText().Trim());
+            Assert.Equal(TimeSpan.FromSeconds(1.5), Assert.Single(recording.Chapters).Time);
+            Assert.Contains("\"theme\":\"light\"", recording.ToPlayerData());
+
+            SessionRecording copy = SessionRecording.Read(new StringReader(recording.ToAsciicast()));
+            Assert.StartsWith("{\"version\":2", recording.ToAsciicast().Replace(" ", ""));
+            Assert.Equal("Version three", copy.Title);
+            Assert.Equal("one", copy.FrameAt(TimeSpan.FromSeconds(2.9)).ToPlainText().Trim());
+            Assert.Equal(recording.ToPlayerData(), copy.ToPlayerData());
+        }
+
+        [Fact]
+        public void Reader_Version3KeepsTheEndIdleLimitAndEightColourTheme() {
+            const string cast = "{\"version\":3,\"term\":{\"cols\":12,\"rows\":4,\"theme\":{\"fg\":\"#202020\",\"bg\":\"#f8f8f8\",\"palette\":\"#000000:#aa0000:#00aa00:#aa5500:#0000aa:#aa00aa:#00aaaa:#aaaaaa\"}},\"idle_time_limit\":2.5}\n[0,\"o\",\"Ready\"]\n[10,\"x\",\"0\"]\n";
+
+            SessionRecording recording = SessionRecording.Read(new StringReader(cast));
+
+            Assert.Contains("\"theme\":\"light\"", recording.ToPlayerData());
+            string exported = recording.ToAsciicast();
+            Assert.Contains("\"idle_time_limit\":2.5", exported.Replace(" ", ""));
+            Assert.Contains("\n[10,\"o\",\"\"]", exported);
+        }
+
+        [Fact]
+        public void Reader_OneRowRecordingPlaysAndKeepsADateBefore1970() {
+            SessionRecording recording = SessionRecording.Read(new StringReader("{\"version\":3,\"term\":{\"cols\":12,\"rows\":1},\"timestamp\":-1}\n[0,\"o\",\"first\"]\n[1,\"o\",\"\\r\\nlast\"]\n"));
+
+            Assert.Equal("last", recording.FinalFrame().ToPlainText().Trim());
+            Assert.Contains("last", recording.ToPlayerData());
+            Assert.Contains("\"timestamp\":-1", recording.ToAsciicast().Replace(" ", ""));
+        }
+
+        [Fact]
         public void Reader_InvalidHeaderOrEventFailsWithoutRendering() {
             foreach (string cast in new[] {
                 "{\"version\":3,\"width\":12,\"height\":4}",
+                "{\"version\":4,\"width\":12,\"height\":4}",
+                "{\"version\":3,\"term\":{\"cols\":12,\"rows\":4}}\n[1,\"o\",\"a\"]\n[-0.5,\"o\",\"b\"]",
                 "{\"version\":2,\"width\":100000,\"height\":4}",
                 "{\"version\":2,\"width\":12,\"height\":4}\n[1,\"r\",\"0x4\"]",
                 "{\"version\":2,\"width\":12,\"height\":4}\n[1,\"o\",\"a\"]\n[0,\"o\",\"b\"]"

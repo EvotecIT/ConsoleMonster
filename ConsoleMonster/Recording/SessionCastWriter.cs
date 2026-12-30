@@ -271,6 +271,7 @@ namespace ConsoleMonster.Sessions {
             _file.Write(bytes, 0, bytes.Length); _file.Flush();
         }
         internal static string Json(string text) => MiniJson.Write(text);
+        internal static string Json(Dictionary<string, object?> value) => MiniJson.Write(value).Replace("\r", "").Replace("\n", "");
         internal static string Seconds(double value) => value.ToString("0.######", CultureInfo.InvariantCulture);
         public void Dispose() {
             if (_disposed) { return; }

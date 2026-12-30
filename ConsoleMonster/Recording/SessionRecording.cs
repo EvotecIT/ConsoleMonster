@@ -8,7 +8,7 @@ using ConsoleMonster.Export;
 using ConsoleMonster.Serialization;
 
 namespace ConsoleMonster.Sessions {
-    /// <summary>Reads asciicast v2 sessions and replays their VT output through ConsoleMonster's cell renderer.</summary>
+    /// <summary>Reads asciicast v2 and v3 sessions and replays their VT output through ConsoleMonster's cell renderer.</summary>
     public sealed class SessionRecording {
         private readonly List<CastEvent> _events = new List<CastEvent>();
         private string _header = string.Empty;
@@ -26,14 +26,18 @@ namespace ConsoleMonster.Sessions {
         public static SessionRecording Read(string path) {
             using (StreamReader reader = new StreamReader(path, Encoding.UTF8)) { return Read(reader); }
         }
-        /// <summary>Reads a v2 cast, rejecting invalid headers, dimensions and non-monotonic event times.</summary>
+        /// <summary>Reads a v2 or v3 cast, rejecting invalid headers, dimensions and event times that go backwards.</summary>
         public static SessionRecording Read(TextReader reader) {
             if (reader == null) { throw new ArgumentNullException(nameof(reader)); }
             SessionRecording recording = new SessionRecording();
             long size = 0;
             recording._header = ReadBoundedLine(reader, ref size) ?? throw new FormatException("Missing asciicast header.");
             Dictionary<string, object?> header = MiniJson.Read(recording._header) as Dictionary<string, object?> ?? throw new FormatException("Invalid asciicast header.");
-            if (Number(header, "version") != 2) { throw new FormatException("Session recordings require asciicast v2."); }
+            int version = Number(header, "version");
+            if (version == 3) {
+                recording._header = SessionCastWriter.Json(ToVersion2Header(header));
+                header = (Dictionary<string, object?>)MiniJson.Read(recording._header)!;
+            } else if (version != 2) { throw new FormatException("Session recordings require asciicast v2 or v3."); }
             recording._recordedTheme = SessionPalette.Read(header);
             recording.Width = Number(header, "width"); recording.Height = Number(header, "height");
             Dimensions(recording.Width, recording.Height);
@@ -43,16 +47,28 @@ namespace ConsoleMonster.Sessions {
             double previous = 0;
             while ((line = ReadBoundedLine(reader, ref size)) != null) {
                 if (recording._events.Count >= 1000000) { throw new FormatException("The recording exceeds the playback input limit."); }
-                if (string.IsNullOrWhiteSpace(line)) { continue; }
+                if (string.IsNullOrWhiteSpace(line) || (version == 3 && line[0] == '#')) { continue; }
                 List<object?> item = MiniJson.Read(line) as List<object?> ?? throw new FormatException("Invalid asciicast event.");
                 if (item.Count != 3 || !(item[1] is string kind) || !(item[2] is string data) || !double.TryParse(item[0] as string, NumberStyles.Float, CultureInfo.InvariantCulture, out double seconds)
-                    || double.IsNaN(seconds) || double.IsInfinity(seconds) || seconds < previous || seconds > 86400 * 365) { throw new FormatException("Invalid asciicast event time or payload."); }
+                    || double.IsNaN(seconds) || double.IsInfinity(seconds) || (version == 3 ? (seconds < 0 || (seconds += previous) < previous) : seconds < previous) || seconds > 86400 * 365) { throw new FormatException("Invalid asciicast event time or payload."); }
                 previous = seconds;
                 if (kind == "cm") { SessionMarkerData.Read(TimeSpan.FromSeconds(seconds), data); }
                 if (kind == "r") { ParseSize(data, out int w, out int h); Dimensions(w, h); }
                 if (kind == "o" || kind == "r" || kind == "m" || kind == "cm") { recording._events.Add(new CastEvent(seconds, kind, data)); }
+                // The exit status isn't shown, but the time until it is part of the recording.
+                else if (version == 3 && kind == "x") { recording._events.Add(new CastEvent(seconds, "o", "")); }
             }
             return recording;
+        }
+        // Version 3 keeps the size and theme under "term" and stores each event's delay instead of its time.
+        private static Dictionary<string, object?> ToVersion2Header(Dictionary<string, object?> header) {
+            if (!header.TryGetValue("term", out object? value) || !(value is Dictionary<string, object?> term)) { throw new FormatException("Missing or invalid term."); }
+            Dictionary<string, object?> result = new Dictionary<string, object?> { ["version"] = 2, ["width"] = Number(term, "cols"), ["height"] = Number(term, "rows") };
+            if (header.TryGetValue("title", out object? title) && title is string) { result["title"] = title; }
+            if (header.TryGetValue("timestamp", out object? timestamp) && long.TryParse(timestamp as string, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long seconds)) { result["timestamp"] = seconds; }
+            if (header.TryGetValue("idle_time_limit", out object? idle) && decimal.TryParse(idle as string, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal limit)) { result["idle_time_limit"] = limit; }
+            if (term.TryGetValue("theme", out object? theme) && theme is Dictionary<string, object?>) { result["theme"] = theme; }
+            return result;
         }
         private static string? ReadBoundedLine(TextReader reader, ref long size) {
             StringBuilder line = new StringBuilder();
@@ -77,7 +93,7 @@ namespace ConsoleMonster.Sessions {
             return number;
         }
         private static void Dimensions(int width, int height) {
-            if (width < 2 || height < 2 || width > 1000 || height > 1000 || (long)width * height > 250000) { throw new FormatException("Invalid terminal dimensions."); }
+            if (width < 1 || height < 1 || width > 1000 || height > 1000 || (long)width * height > 250000) { throw new FormatException("Invalid terminal dimensions."); }
         }
         private static void ParseSize(string data, out int width, out int height) {
             string[] parts = data.Split('x');

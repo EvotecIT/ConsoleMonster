@@ -80,7 +80,7 @@ Export-ConsoleRecording -RecordingPath ./command-review.cast -Path ./command-rev
     -FinalFrame -Theme Light -ChromeStyle Windows
 ```
 
-`-Format PlayerData` writes JSON for embedding the same player. `-Theme Dark` or `Light` uses the exporter's dark or light palette. Animated SVG uses CSS keyframes; the final-frame SVG is static. Text and Markdown include the main screen's scrollback. Whole-session casts remain asciicast v2, including output, marker and resize events. In C#, `ExportFinalSvg` writes a static frame and `FinalFrame` returns a `CellBuffer` for the exporter.
+`-Format PlayerData` writes JSON for embedding the same player. `-Theme Dark` or `Light` uses the exporter's dark or light palette. Animated SVG uses CSS keyframes; the final-frame SVG is static. Text and Markdown include the main screen's scrollback. `-RecordingPath` reads asciicast v2 and v3. Whole-session casts are written as v2, including output, marker and resize events. In C#, `ExportFinalSvg` writes a static frame and `FinalFrame` returns a `CellBuffer` for the exporter.
 
 ### Redact values and bound a recording
 

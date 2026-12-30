@@ -1,5 +1,8 @@
 ### Unreleased
 
+#### What's new
+- [Recordings](https://consolemonster.dev/docs/recording/) in asciicast v3, which asciinema 3 and dashboard exports write, play and export like v2 ones: with `Export-ConsoleRecording`, `cmon view` and `SessionRecording.Read`.
+
 ### 3.4.0 - 2026-12-30
 
 #### What's new
