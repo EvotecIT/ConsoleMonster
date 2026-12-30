@@ -118,7 +118,7 @@ namespace ConsoleMonster.Tests.Interactive.App {
         public void AWidenedGridShowsEveryRowAgain() {
             var model = new Grid("Files").Column(new TableColumn("File") { IsKey = true, Width = 12 }).Column(new TableColumn("Location") { Width = 24 });
             for (int i = 0; i < 5; i++) { model.Row(i, "file" + i + ".txt", "archive"); }
-            using var grid = new DataGrid("files", model) { Focused = true };
+            using var grid = new DataGrid("files", model) { Focused = true, ShowPosition = true };
             grid.Move(4);
             Assert.DoesNotContain("file0.txt", FrameComposer.Compose(grid, 24, 9, Context).ToPlainText());
 
