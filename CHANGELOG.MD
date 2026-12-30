@@ -3,6 +3,9 @@
 #### What's new
 - [Recordings](https://consolemonster.dev/docs/recording/) in asciicast v3, which asciinema 3 and dashboard exports write, play and export like v2 ones: with `Export-ConsoleRecording`, `cmon view` and `SessionRecording.Read`.
 
+#### Fixes
+- In a grid that is too narrow for all of its columns, the note about the hidden ones no longer covers the last row.
+
 ### 3.4.0 - 2026-12-30
 
 #### What's new

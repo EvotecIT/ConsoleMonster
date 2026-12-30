@@ -7,6 +7,6 @@
 |       entry-3.json  3,072            |
 |       entry-4.log   4,096            |
 |       entry-5.json  5,120            |
-|       entry-6.lo+1 column (Modified) |
+|                 +1 column (Modified) |
 +--------------------------------------+
  F2 O... F5 Copy F6 Move F8 ... Alt+0.

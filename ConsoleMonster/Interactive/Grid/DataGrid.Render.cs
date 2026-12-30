@@ -19,6 +19,7 @@ namespace ConsoleMonster.Interactive {
         private List<int> _rowLines = new List<int>();
         private List<int> _rowEnds = new List<int>();
         private int _positionLine = -1;
+        private bool _hidesColumns;
         internal bool ShowPosition { get; set; }
         internal bool StatusPresenters { get; set; }
 
@@ -77,24 +78,17 @@ namespace ConsoleMonster.Interactive {
         internal void RenderRows(Region region, RenderContext context) {
             _bodyBounds = region.Bounds;
             if (region.Height <= 0 || region.Width <= 0) { return; }
-            int count = Math.Max(1, region.Height - 2);
-            bool footer = ShowPosition && (_top > 0 || _visible.Count > count) || _quickSearch.Length > 0;
-            if (footer) { count = Math.Max(1, count - 1); }
-            _pageRows = Math.Max(1, count - 1);
-            if (_cursor < _top) { _top = _cursor; }
-            else if (_cursor >= _top + count) { _top = _cursor - count + 1; }
-            _top = Math.Max(0, Math.Min(_top, Math.Max(0, _visible.Count - count)));
-
-            // The table negotiates columns over at most 128 sample rows plus this page. Pending sample
-            // cells stay placeholders: only visible cells start work. No full-list presentation or layout.
-            int sample = _visible.Count <= 128 ? 0 : Math.Min(128, _visible.Count);
-            _pageColumns = ShownColumns();
-            Table table = BuildPage(context, sample, count, columns: _pageColumns);
-            _page = table;
-            int start = sample == 0 ? _top : sample;
-            CellBuffer buffer = table.RenderWindow(region.Width, start, count, context, out int head, out _rowLines, out string? hidden);
-            _rowEnds = new List<int>(_rowLines.Count);
-            for (int i = 0; i < _rowLines.Count; i++) { _rowEnds.Add(i + 1 < _rowLines.Count ? _rowLines[i + 1] : buffer.Height); }
+            // Only the layout tells whether columns are hidden, so a change of that lays the rows out once more.
+            CellBuffer buffer = LayOutRows(region, context, out int head, out bool footer, out string? hidden);
+            if (hidden != null != _hidesColumns) {
+                _hidesColumns = hidden != null;
+                buffer = LayOutRows(region, context, out head, out footer, out hidden);
+                if (hidden != null && !_hidesColumns) {
+                    // The row that the free line brought in needs a narrower table, so the line stays free.
+                    _hidesColumns = true;
+                    buffer = LayOutRows(region, context, out head, out footer, out hidden);
+                }
+            }
             _positionLine = -1;
             region.Buffer.Blit(buffer, 0, 0, Math.Min(region.Width, buffer.Width), Math.Min(region.Height, buffer.Height), region.Bounds.X, region.Bounds.Y);
             if (_visible.Count == 0) {
@@ -119,6 +113,29 @@ namespace ConsoleMonster.Interactive {
                 string text = TextWrapper.Truncate(note, region.Width, context.Ellipsis);
                 region.Write(Math.Max(0, region.Width - DisplayWidth.Measure(text)), region.Height - 1, text, context.Style(ThemeToken.Muted));
             }
+        }
+
+        // Lays out the rows of the current page above the line that the position and the hidden columns share.
+        private CellBuffer LayOutRows(Region region, RenderContext context, out int head, out bool footer, out string? hidden) {
+            int count = Math.Max(1, region.Height - (_hidesColumns ? 3 : 2));
+            footer = ShowPosition && _visible.Count > count || _quickSearch.Length > 0;
+            if (footer && !_hidesColumns) { count = Math.Max(1, count - 1); }
+            _pageRows = Math.Max(1, count - 1);
+            if (_cursor < _top) { _top = _cursor; }
+            else if (_cursor >= _top + count) { _top = _cursor - count + 1; }
+            _top = Math.Max(0, Math.Min(_top, Math.Max(0, _visible.Count - count)));
+
+            // The table negotiates columns over at most 128 sample rows plus this page. Pending sample
+            // cells stay placeholders: only visible cells start work. No full-list presentation or layout.
+            int sample = _visible.Count <= 128 ? 0 : Math.Min(128, _visible.Count);
+            _pageColumns = ShownColumns();
+            Table table = BuildPage(context, sample, count, columns: _pageColumns);
+            _page = table;
+            int start = sample == 0 ? _top : sample;
+            CellBuffer buffer = table.RenderWindow(region.Width, start, count, context, out head, out _rowLines, out hidden);
+            _rowEnds = new List<int>(_rowLines.Count);
+            for (int i = 0; i < _rowLines.Count; i++) { _rowEnds.Add(i + 1 < _rowLines.Count ? _rowLines[i + 1] : buffer.Height); }
+            return buffer;
         }
 
         internal Table Snapshot(RenderContext context) {

@@ -16,6 +16,16 @@
               "text": "Recordings in asciicast v3, which asciinema 3 and dashboard exports write, play and export like v2 ones: with Export-ConsoleRecording, cmon view and SessionRecording.Read."
             }
           ]
+        },
+        {
+          "title": "Fixes",
+          "items": [
+            {
+              "lead": "In a grid that is too narrow for all of its columns, the note about the hidden ones no longer covers the last row.",
+              "more": [],
+              "text": "In a grid that is too narrow for all of its columns, the note about the hidden ones no longer covers the last row."
+            }
+          ]
         }
       ]
     },

@@ -97,6 +97,51 @@ namespace ConsoleMonster.Tests.Interactive.App {
             Assert.Equal("new b", grid.CurrentRow!.Item);
         }
 
+        [Theory]
+        [InlineData(3)]
+        [InlineData(40)]
+        public void TheHiddenColumnsNoteCoversNoRow(int rows) {
+            var model = new Grid("Files").Column(new TableColumn("File") { IsKey = true, Width = 12 }).Column(new TableColumn("Location") { Width = 24 });
+            for (int i = 0; i < rows; i++) { model.Row(i, "file" + i.ToString("D2") + ".txt", "archive"); }
+            using var grid = new DataGrid("files", model) { Focused = true };
+            grid.Move(rows - 1);
+
+            // Three rows fill the height without a note, and forty need the position as well.
+            string[] lines = FrameComposer.Compose(grid, 24, 7, Context).ToPlainText().Split('\n');
+
+            string note = Assert.Single(lines, line => line.Contains("+1 column") || line.Contains(" of 40"));
+            Assert.DoesNotContain(".txt", note);
+            Assert.Contains(lines, line => line.Contains("file" + (rows - 1).ToString("D2") + ".txt"));
+        }
+
+        [Fact]
+        public void AWidenedGridShowsEveryRowAgain() {
+            var model = new Grid("Files").Column(new TableColumn("File") { IsKey = true, Width = 12 }).Column(new TableColumn("Location") { Width = 24 });
+            for (int i = 0; i < 5; i++) { model.Row(i, "file" + i + ".txt", "archive"); }
+            using var grid = new DataGrid("files", model) { Focused = true, ShowPosition = true };
+            grid.Move(4);
+            Assert.DoesNotContain("file0.txt", FrameComposer.Compose(grid, 24, 9, Context).ToPlainText());
+
+            string wide = FrameComposer.Compose(grid, 60, 9, Context).ToPlainText();
+
+            Assert.Contains("file0.txt", wide);
+            Assert.DoesNotContain(" of 5", wide);
+        }
+
+        [Fact]
+        public void RowsThatDecideAboutTheHiddenColumnsDontMakeTheGridFlicker() {
+            var model = new Grid("Files").Column(new TableColumn("A") { IsKey = true, Width = 3 }).Column("B");
+            for (int i = 0; i < 200; i++) { model.Row(i, i, i == 132 ? "twelve chars" : "x"); }
+            using var grid = new DataGrid("files", model) { Focused = true, ShowPosition = false };
+            grid.Move(135);
+            FrameComposer.Compose(grid, 20, 9, Context);
+            grid.Move(-7);
+
+            string first = FrameComposer.Compose(grid, 20, 9, Context).ToPlainText();
+
+            Assert.Equal(first, FrameComposer.Compose(grid, 20, 9, Context).ToPlainText());
+        }
+
         [Fact]
         public async Task LargeListingOnlyStartsVisibleCellsAndRepaintsCompletedValues() {
             int started = 0;
