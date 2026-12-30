@@ -1,7 +1,7 @@
 ### Unreleased
 
 #### What's new
-- [`DefaultDisplayRegistration.RecordSize`](Docs/Module-Views.md#records-that-hold-large-objects) lets a module state the size of its records. Before, a view that collects its records left one with more than about 8,000 nested values to PowerShell's own formatting.
+- [`DefaultDisplayRegistration.RecordSize`](Docs/Module-Views.md#records-that-hold-large-objects) lets a module state the size of its records. Without it, a record with more than about 8,000 nested values doesn't fit into a view.
 
 ### 3.3.0 - 2026-12-28
 

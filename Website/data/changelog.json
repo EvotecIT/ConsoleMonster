@@ -13,9 +13,9 @@
             {
               "lead": "<a href=\"https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/Module-Views.md#records-that-hold-large-objects\"><code>DefaultDisplayRegistration.RecordSize</code></a> lets a module state the size of its records.",
               "more": [
-                "Before, a view that collects its records left one with more than about 8,000 nested values to PowerShell&#39;s own formatting."
+                "Without it, a record with more than about 8,000 nested values doesn&#39;t fit into a view."
               ],
-              "text": "DefaultDisplayRegistration.RecordSize lets a module state the size of its records. Before, a view that collects its records left one with more than about 8,000 nested values to PowerShell's own formatting."
+              "text": "DefaultDisplayRegistration.RecordSize lets a module state the size of its records. Without it, a record with more than about 8,000 nested values doesn't fit into a view."
             }
           ]
         }
