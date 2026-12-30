@@ -68,6 +68,22 @@ The generic view chooses its shape from the records:
   and `TimeSpan` minimum and maximum, are `never`; `Int32`, `Int64`, `UInt32` and `UInt64` minimum and maximum are
   `never` in members whose names end in `Days` or contain `Logon` or `Login`, and `not reported` elsewhere.
 
+## Records that hold large objects
+
+A view holds records until their scope ends, within a budget of 16 MB. ConsoleMonster measures every record through its
+fields for that, and leaves a record with more than about 8,000 nested values to PowerShell. When your records hold large
+objects that the view doesn't show, state their size instead:
+
+```csharp
+DefaultDisplayRegistration findings = lease.Register(typeof(Finding).FullName, "Contoso.Findings", new Version(1, 0),
+    DefaultDisplayBatch.Collect, null, (batch, _) => FindingsTable(batch), runtimeType: typeof(Finding));
+findings.RecordSize = value => 1024 + ((Finding)value).Events.Count * 4096L;
+```
+
+The function runs for every record, so it must not load data. Pass `minimumFeatureLevel: 6` when you register the module.
+
+## What the generic view reads
+
 The view reads public fields and auto-properties through their storage, so it never runs a product getter that could
 query a directory or the network. Set `ReadComputedProperties` when every computed property of the covered types is
 cheap and has no side effects. A nested object without a name member shows through its own `ToString()` override, and
