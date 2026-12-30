@@ -53,7 +53,8 @@ internal static class DisplayData {
             return ceiling + 1;
         }
     }
-    private static long Estimate(object value, long ceiling) {
+    // The command module calls this, also one that is older than this assembly.
+    internal static long Estimate(object value, long ceiling) {
         HashSet<object> seen = new HashSet<object>(ReferenceComparer.Instance);
         int visited = 0;
         return Estimate(value, ceiling, seen, ref visited, 0);
