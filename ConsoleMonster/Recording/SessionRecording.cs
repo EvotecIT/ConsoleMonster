@@ -55,6 +55,8 @@ namespace ConsoleMonster.Sessions {
                 if (kind == "cm") { SessionMarkerData.Read(TimeSpan.FromSeconds(seconds), data); }
                 if (kind == "r") { ParseSize(data, out int w, out int h); Dimensions(w, h); }
                 if (kind == "o" || kind == "r" || kind == "m" || kind == "cm") { recording._events.Add(new CastEvent(seconds, kind, data)); }
+                // The exit status isn't shown, but the time until it is part of the recording.
+                else if (version == 3 && kind == "x") { recording._events.Add(new CastEvent(seconds, "o", "")); }
             }
             return recording;
         }
@@ -64,6 +66,7 @@ namespace ConsoleMonster.Sessions {
             Dictionary<string, object?> result = new Dictionary<string, object?> { ["version"] = 2, ["width"] = Number(term, "cols"), ["height"] = Number(term, "rows") };
             if (header.TryGetValue("title", out object? title) && title is string) { result["title"] = title; }
             if (header.TryGetValue("timestamp", out object? timestamp) && long.TryParse(timestamp as string, NumberStyles.None, CultureInfo.InvariantCulture, out long seconds)) { result["timestamp"] = seconds; }
+            if (header.TryGetValue("idle_time_limit", out object? idle) && double.TryParse(idle as string, NumberStyles.Float, CultureInfo.InvariantCulture, out double limit)) { result["idle_time_limit"] = limit; }
             if (term.TryGetValue("theme", out object? theme) && theme is Dictionary<string, object?>) { result["theme"] = theme; }
             return result;
         }

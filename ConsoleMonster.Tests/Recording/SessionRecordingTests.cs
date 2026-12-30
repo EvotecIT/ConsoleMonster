@@ -682,6 +682,18 @@ namespace ConsoleMonster.Tests.Sessions {
         }
 
         [Fact]
+        public void Reader_Version3KeepsTheEndIdleLimitAndEightColourTheme() {
+            const string cast = "{\"version\":3,\"term\":{\"cols\":12,\"rows\":4,\"theme\":{\"fg\":\"#202020\",\"bg\":\"#f8f8f8\",\"palette\":\"#000000:#aa0000:#00aa00:#aa5500:#0000aa:#aa00aa:#00aaaa:#aaaaaa\"}},\"idle_time_limit\":2.5}\n[0,\"o\",\"Ready\"]\n[10,\"x\",\"0\"]\n";
+
+            SessionRecording recording = SessionRecording.Read(new StringReader(cast));
+
+            Assert.Contains("\"theme\":\"light\"", recording.ToPlayerData());
+            string exported = recording.ToAsciicast();
+            Assert.Contains("\"idle_time_limit\":2.5", exported.Replace(" ", ""));
+            Assert.Contains("\n[10,\"o\",\"\"]", exported);
+        }
+
+        [Fact]
         public void Reader_InvalidHeaderOrEventFailsWithoutRendering() {
             foreach (string cast in new[] {
                 "{\"version\":3,\"width\":12,\"height\":4}",

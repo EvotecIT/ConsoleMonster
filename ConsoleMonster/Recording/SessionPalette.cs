@@ -21,6 +21,8 @@ namespace ConsoleMonster.Sessions {
             if (!header.TryGetValue("theme", out object? value) || !(value is Dictionary<string, object?> data)
                 || !data.TryGetValue("palette", out object? paletteValue) || !(paletteValue is string palette)) { return null; }
             string[] entries = palette.Split(':');
+            // Casts may carry only the eight normal colours; the bright ones then look the same.
+            if (entries.Length == 8) { entries = entries.Concat(entries).ToArray(); }
             if (entries.Length != 16) { return null; }
             Color Rgb(object? text) {
                 if (!(text is string hex) || !Color.TryParse(hex, out Color color) || color.Kind != ColorKind.Rgb) { throw new FormatException("Invalid RGB colour in the recording's theme header."); }
