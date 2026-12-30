@@ -13,9 +13,9 @@ public static class DefaultDisplay {
     public const int AbiEpoch = 1;
     /// <summary>
     /// Implemented adapter feature level. Level 4 adds views that cover derived types (<see cref="DefaultDisplayRegistration.IncludeDerivedTypes"/>);
-    /// level 5 adds generic module views (<see cref="ModuleLease.RegisterGenericView"/>), row limits and worst-first ordering.
+    /// level 5 adds generic module views (<see cref="ModuleLease.RegisterGenericView"/>), row limits and worst-first ordering; level 6 adds stated record sizes (<see cref="DefaultDisplayRegistration.RecordSize"/>).
     /// </summary>
-    public const int FeatureLevel = 5;
+    public const int FeatureLevel = 6;
     internal static DisplayRunspaceState Current => Sessions.GetValue(Runspace.DefaultRunspace
         ?? throw new InvalidOperationException("Default display registration requires an owning PowerShell runspace."), owner => new DisplayRunspaceState(owner));
     /// <summary>Acquires one module import lease. Call from the owning runspace and dispose on removal.</summary>

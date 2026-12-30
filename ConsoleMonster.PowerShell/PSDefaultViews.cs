@@ -47,7 +47,7 @@ namespace ConsoleMonster.PowerShell {
                 if (view.Batch != DefaultDisplayBatch.Single && generic == false) {
                     long bytes = 0;
                     foreach (object value in values) {
-                        bytes += Estimate(value, view.Budget.Bytes);
+                        bytes += Size(value, view);
                         if (bytes > view.Budget.Bytes) { return null; }
                     }
                 }
@@ -97,6 +97,15 @@ namespace ConsoleMonster.PowerShell {
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static IWidget Collected(DefaultDisplayRegistration view, object[] values, DefaultDisplayContext context) => DisplayRows.Collected(view, values, context, 0, null);
+
+        // A display copy of version 3.3 or older has no stated sizes.
+        private static long Size(object value, DefaultDisplayRegistration view) {
+            try { return StatedSize(value, view); }
+            catch (MissingMethodException) { return Estimate(value, view.Budget.Bytes); }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static long StatedSize(object value, DefaultDisplayRegistration view) => DisplayData.Size(value, view);
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static long Estimate(object value, long ceiling) => DisplayData.Estimate(value, ceiling);

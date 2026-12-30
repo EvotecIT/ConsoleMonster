@@ -48,6 +48,7 @@ namespace ExportDefaultViews {
                     }
                     return string.Empty;
                 }, typeof(Record));
+            if (failure == "stated-size") { view.RecordSize = row => 100; }
             view.SingleRecordBuilder = (row, context) => Build(failure);
             view.CollectedBuilder = (rows, context) => Build(failure);
             return lease;

@@ -78,6 +78,13 @@ public sealed class DefaultDisplayRegistration {
     /// before the rest (numbers rank higher as worse). Records keep their arrival order otherwise.
     /// </summary>
     public string? SeverityMember { get; set; }
+    /// <summary>
+    /// Optional approximate size of one record in bytes, for types whose objects hold large graphs. Without it, every record
+    /// is measured through its fields, and one with more than about 8,000 of them stays native. The function runs for every
+    /// record, so it must be cheap and must not load data. The byte budget applies to the stated size; a negative size or an
+    /// exception keeps the record native. Requires feature level 6. Configure before output starts.
+    /// </summary>
+    public Func<object, long>? RecordSize { get; set; }
     /// <summary>The module's generic view this registration was made for, or null for an explicit registration.</summary>
     public DefaultDisplayGenericView? Generic { get; internal set; }
     /// <summary>Builds without host I/O, for explicit preview and presentation qualification.</summary>

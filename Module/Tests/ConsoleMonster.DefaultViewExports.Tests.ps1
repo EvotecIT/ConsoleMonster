@@ -240,6 +240,25 @@ foreach ($batch in 'Collect', 'Stream', 'Single') {
         $result -join "`n" | Should -Match 'BUDGETS_OK'
     }
 
+    It 'uses the size that a view states instead of measuring the record' {
+        $body = @'
+$row = [Activator]::CreateInstance($record)
+$row.Name = 'original-marker'
+$row.Detail = 'x' * 4096
+foreach ($expected in @{ none = 'original-marker'; 'stated-size' = 'registered-marker' }.GetEnumerator()) {
+    $lease = $fixture::Register('Collect', 512, $expected.Key)
+    try {
+        $text = $row | Export-ConsoleFrame -Format Text -Width 80
+        if ($text -notmatch $expected.Value) { throw "Unexpected view for $($expected.Key): $text" }
+    } finally { $lease.Dispose() }
+}
+'STATED_SIZE_OK'
+'@
+        $result = Invoke-TestChild -Runtime $script:ExportRuntime -Script ("try {`n" + $script:ExportSetup + "`n" + $body + "`n} catch { [Console]::Out.WriteLine((`$_ | Out-String)); exit 1 }")
+        if ($LASTEXITCODE -ne 0) { throw ($result -join "`n") }
+        $result -join "`n" | Should -Match 'STATED_SIZE_OK'
+    }
+
     It 'keeps later records and registrations usable after application selector access errors' {
         $body = @'
 foreach ($failure in 'scope-member', 'scope-type', 'resolve-member', 'resolve-type') {

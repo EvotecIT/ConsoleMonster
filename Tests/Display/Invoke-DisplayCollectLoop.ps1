@@ -42,6 +42,14 @@ $commands=@(
     'Use-CollectView -Bytes 512',
     '& { [DisplayHostContract.Row]::new(''byte-first'',''a''); [DisplayHostContract.Row]::new((''byte-over-''+(''x''*300)),''a''); [DisplayHostContract.Row]::new(''byte-last'',''a'') }',
     'Assert-Collect ''Collect_ByteBudgetExceeded_ReplaysPrefixAndRemainderInOrder'' ($global:CollectBatches.Count -eq 0 -and (Test-CollectOrder @(''byte-first'',''byte-over-'',''byte-last'',''3 rows'')))',
+    'Use-CollectView -Bytes 512; $global:CollectView.RecordSize=[Func[object,long]]{ param($row) 200 }',
+    '& { [DisplayHostContract.Row]::new(''stated-a'',(''s''*300)); [DisplayHostContract.Row]::new(''stated-b'',(''s''*300)) }',
+    'Assert-Collect ''Collect_StatedRecordSize_ReplacesMeasuring'' ($global:CollectBatches.Count -eq 1 -and (Test-CollectOrder @(''COLLECT<stated-a,stated-b>'')))',
+    '& { [DisplayHostContract.Row]::new(''stated-c'',''a''); [DisplayHostContract.Row]::new(''stated-d'',''a''); [DisplayHostContract.Row]::new(''stated-e'',''a'') }',
+    'Assert-Collect ''Collect_StatedRecordSize_StillCountsAgainstTheBudget'' ($global:CollectBatches.Count -eq 1 -and (Test-CollectOrder @(''stated-c'',''stated-e'',''3 rows'')))',
+    'Use-CollectView; $global:CollectView.RecordSize=[Func[object,long]]{ throw ''size failed'' }',
+    '[DisplayHostContract.Row]::new(''unsized'',''a'')',
+    'Assert-Collect ''Collect_RecordSizeThrows_StaysNative'' ($global:CollectBatches.Count -eq 0 -and (Test-CollectOrder @(''unsized'',''1 rows'')))',
     'Use-CollectView; $huge=[DisplayHostContract.Row]::new((''ceiling16mb-''+(''x''*8388608)),''a'')',
     '$huge',
     'Assert-Collect ''Collect_16MiBCeiling_DelegatesOversizedRecordNatively'' ($global:CollectBatches.Count -eq 0 -and (Test-CollectOrder @(''ceiling16mb-'',''1 rows''))); $huge=$null',
@@ -93,4 +101,4 @@ if(-not $process.WaitForExit(45000)){Stop-Process -Id $process.Id;throw 'The own
 $process.Refresh()
 $report=Get-Content -LiteralPath $ResultsPath -Raw|ConvertFrom-Json
 $report.Tests|Format-Table Name,Passed -AutoSize
-if($process.ExitCode -ne 0 -or $report.Failed -or $report.Tests.Count -ne 26 -or [DateTime]$report.RecordedUtc -lt $started){throw 'Collect host proof failed; see its result file.'}
+if($process.ExitCode -ne 0 -or $report.Failed -or $report.Tests.Count -ne 29 -or [DateTime]$report.RecordedUtc -lt $started){throw 'Collect host proof failed; see its result file.'}

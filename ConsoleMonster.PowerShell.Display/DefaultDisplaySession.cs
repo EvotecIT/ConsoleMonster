@@ -134,9 +134,7 @@ public sealed partial class DefaultDisplaySession : IDisposable {
             Status(view, profile);
             return output;
         }
-        long estimate;
-        try { estimate = DisplayData.Estimate(value.BaseObject, view.Budget.Bytes); }
-        catch (Exception) { estimate = view.Budget.Bytes + 1; }
+        long estimate = DisplayData.Size(value.BaseObject, view);
         if (_pending.Count >= view.Budget.Records || estimate > view.Budget.Bytes - _bytes) {
             _status?.Dispose(); _status = null;
             _nativeBatch = true;
@@ -161,7 +159,7 @@ public sealed partial class DefaultDisplaySession : IDisposable {
     private void Hold(PSObject value, DefaultDisplayRegistration view, List<DefaultDisplayOperation> output) {
         if (_severity == null) {
             if (_cappedOpen) { _overflow++; return; }
-            long size = Size(value, view);
+            long size = DisplayData.Size(value.BaseObject, view);
             // Held records stay within the byte budget: when the next one would not fit, the rows so far draw now.
             if (_pending.Count > 0 && size > view.Budget.Bytes - _bytes) {
                 _status?.Dispose(); _status = null;
@@ -178,7 +176,7 @@ public sealed partial class DefaultDisplaySession : IDisposable {
             return;
         }
         double rank = DisplayRows.Rank(DisplayRows.Read(_severity, value.BaseObject));
-        long estimate = Size(value, view);
+        long estimate = DisplayData.Size(value.BaseObject, view);
         if (_pending.Count == 0 || (_pending.Count < _limit && estimate <= view.Budget.Bytes - _bytes)) {
             _pending.Add(value); _ranks.Add(rank); _sizes.Add(estimate); _bytes += estimate;
             return;
@@ -193,10 +191,6 @@ public sealed partial class DefaultDisplaySession : IDisposable {
             _pending.RemoveAt(weakest); _ranks.RemoveAt(weakest); _sizes.RemoveAt(weakest);
             _pending.Add(value); _ranks.Add(rank); _sizes.Add(estimate);
         }
-    }
-    private static long Size(PSObject value, DefaultDisplayRegistration view) {
-        try { return DisplayData.Estimate(value.BaseObject, view.Budget.Bytes); }
-        catch (Exception) { return view.Budget.Bytes + 1; }
     }
     // Explains once per reason, while verbose output is on, why a registered view stayed native.
     private void Explain(string reason, PSObject value) {

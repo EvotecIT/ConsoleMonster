@@ -42,6 +42,18 @@ internal static class DisplayData {
         }
         return result.ToString();
     }
+    /// <summary>Size of a record that a view holds, or more than its budget when the record has to stay native.</summary>
+    internal static long Size(object value, DefaultDisplayRegistration view) {
+        long ceiling = view.Budget.Bytes;
+        try {
+            if (view.RecordSize == null) { return Estimate(value, ceiling); }
+            long size = view.RecordSize(value);
+            return size < 0 || size > ceiling ? ceiling + 1 : size;
+        } catch (Exception) {
+            return ceiling + 1;
+        }
+    }
+    // The command module calls this, also one that is older than this assembly.
     internal static long Estimate(object value, long ceiling) {
         HashSet<object> seen = new HashSet<object>(ReferenceComparer.Instance);
         int visited = 0;
