@@ -97,6 +97,23 @@ namespace ConsoleMonster.Tests.Interactive.App {
             Assert.Equal("new b", grid.CurrentRow!.Item);
         }
 
+        [Theory]
+        [InlineData(3)]
+        [InlineData(40)]
+        public void TheHiddenColumnsNoteCoversNoRow(int rows) {
+            var model = new Grid("Files").Column(new TableColumn("File") { IsKey = true, Width = 12 }).Column(new TableColumn("Location") { Width = 24 });
+            for (int i = 0; i < rows; i++) { model.Row(i, "file" + i.ToString("D2") + ".txt", "archive"); }
+            using var grid = new DataGrid("files", model) { Focused = true };
+            grid.Move(rows - 1);
+
+            // Three rows fill the height without a note, and forty need the position as well.
+            string[] lines = FrameComposer.Compose(grid, 24, 7, Context).ToPlainText().Split('\n');
+
+            string note = Assert.Single(lines, line => line.Contains("+1 column") || line.Contains(" of 40"));
+            Assert.DoesNotContain(".txt", note);
+            Assert.Contains(lines, line => line.Contains("file" + (rows - 1).ToString("D2") + ".txt"));
+        }
+
         [Fact]
         public async Task LargeListingOnlyStartsVisibleCellsAndRepaintsCompletedValues() {
             int started = 0;
