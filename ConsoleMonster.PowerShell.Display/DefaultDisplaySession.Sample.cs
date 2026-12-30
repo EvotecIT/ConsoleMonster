@@ -7,9 +7,7 @@ namespace ConsoleMonster.PowerShell.Display;
 public sealed partial class DefaultDisplaySession {
     // Runspace callbacks own all host work. A quiet producer cannot trigger an independent timer write.
     private void Sample(PSObject value, DefaultDisplayRegistration view, List<DefaultDisplayOperation> output) {
-        long estimate;
-        try { estimate = DisplayData.Estimate(value.BaseObject, view.Budget.Bytes); }
-        catch (Exception) { estimate = view.Budget.Bytes + 1; }
+        long estimate = DisplayData.Size(value.BaseObject, view);
         if (estimate > view.Budget.Bytes - _bytes) {
             _nativeBatch = true;
             _nativeCount = _pending.Count + 1L;
