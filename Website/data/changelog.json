@@ -1,11 +1,11 @@
 {
   "source": "CHANGELOG.MD",
-  "line": "3.3",
+  "line": "3.4",
   "releases": [
     {
-      "version": "Unreleased",
-      "unreleased": true,
-      "anchor": "unreleased",
+      "version": "3.4.0",
+      "unreleased": false,
+      "anchor": "v3-4-0",
       "sections": [
         {
           "title": "What's new",
@@ -19,7 +19,8 @@
             }
           ]
         }
-      ]
+      ],
+      "date": "2026-12-30"
     },
     {
       "version": "3.3.0",
@@ -3160,40 +3161,10 @@
   ],
   "highlights": [
     {
-      "version": "3.3.0",
-      "anchor": "v3-3-0",
-      "title": "Apps below the prompt",
-      "url": "https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/Interactive-Apps.md#below-the-prompt"
-    },
-    {
-      "version": "3.3.0",
-      "anchor": "v3-3-0",
-      "title": "Text editor",
-      "url": "https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/Full-Screen-Controls.md#text-editor"
-    },
-    {
-      "version": "3.3.0",
-      "anchor": "v3-3-0",
-      "title": "Script debugger",
-      "url": "/docs/debugger/"
-    },
-    {
-      "version": "3.3.0",
-      "anchor": "v3-3-0",
-      "title": "Recorded shell",
-      "url": "https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/Everyday-Formatting.md#recorded-shell"
-    },
-    {
-      "version": "3.3.0",
-      "anchor": "v3-3-0",
-      "title": "Dump",
-      "url": "/docs/csharp-quick-start/#show-any-value-with-dump"
-    },
-    {
-      "version": "3.3.0",
-      "anchor": "v3-3-0",
-      "title": "Single-file apps",
-      "url": "/docs/csharp-quick-start/#single-file-apps"
+      "version": "3.4.0",
+      "anchor": "v3-4-0",
+      "title": "DefaultDisplayRegistration.RecordSize lets a module state the size of its records.",
+      "url": "/docs/whats-new/#v3-4-0"
     }
   ]
 }

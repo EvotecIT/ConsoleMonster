@@ -1,5 +1,7 @@
 ### Unreleased
 
+### 3.4.0 - 2026-12-30
+
 #### What's new
 - [`DefaultDisplayRegistration.RecordSize`](Docs/Module-Views.md#records-that-hold-large-objects) lets a module state the size of its records. Without it, a record with more than about 8,000 nested values doesn't fit into a view.
 
