@@ -65,7 +65,7 @@ namespace ConsoleMonster.Sessions {
             if (!header.TryGetValue("term", out object? value) || !(value is Dictionary<string, object?> term)) { throw new FormatException("Missing or invalid term."); }
             Dictionary<string, object?> result = new Dictionary<string, object?> { ["version"] = 2, ["width"] = Number(term, "cols"), ["height"] = Number(term, "rows") };
             if (header.TryGetValue("title", out object? title) && title is string) { result["title"] = title; }
-            if (header.TryGetValue("timestamp", out object? timestamp) && long.TryParse(timestamp as string, NumberStyles.None, CultureInfo.InvariantCulture, out long seconds)) { result["timestamp"] = seconds; }
+            if (header.TryGetValue("timestamp", out object? timestamp) && long.TryParse(timestamp as string, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long seconds)) { result["timestamp"] = seconds; }
             if (header.TryGetValue("idle_time_limit", out object? idle) && decimal.TryParse(idle as string, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal limit)) { result["idle_time_limit"] = limit; }
             if (term.TryGetValue("theme", out object? theme) && theme is Dictionary<string, object?>) { result["theme"] = theme; }
             return result;
@@ -93,7 +93,7 @@ namespace ConsoleMonster.Sessions {
             return number;
         }
         private static void Dimensions(int width, int height) {
-            if (width < 2 || height < 2 || width > 1000 || height > 1000 || (long)width * height > 250000) { throw new FormatException("Invalid terminal dimensions."); }
+            if (width < 1 || height < 1 || width > 1000 || height > 1000 || (long)width * height > 250000) { throw new FormatException("Invalid terminal dimensions."); }
         }
         private static void ParseSize(string data, out int width, out int height) {
             string[] parts = data.Split('x');

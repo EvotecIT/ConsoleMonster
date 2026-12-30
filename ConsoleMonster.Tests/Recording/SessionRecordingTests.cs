@@ -694,6 +694,15 @@ namespace ConsoleMonster.Tests.Sessions {
         }
 
         [Fact]
+        public void Reader_OneRowRecordingPlaysAndKeepsADateBefore1970() {
+            SessionRecording recording = SessionRecording.Read(new StringReader("{\"version\":3,\"term\":{\"cols\":12,\"rows\":1},\"timestamp\":-1}\n[0,\"o\",\"first\"]\n[1,\"o\",\"\\r\\nlast\"]\n"));
+
+            Assert.Equal("last", recording.FinalFrame().ToPlainText().Trim());
+            Assert.Contains("last", recording.ToPlayerData());
+            Assert.Contains("\"timestamp\":-1", recording.ToAsciicast().Replace(" ", ""));
+        }
+
+        [Fact]
         public void Reader_InvalidHeaderOrEventFailsWithoutRendering() {
             foreach (string cast in new[] {
                 "{\"version\":3,\"width\":12,\"height\":4}",
