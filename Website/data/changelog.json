@@ -3,9 +3,9 @@
   "line": "3.4",
   "releases": [
     {
-      "version": "Unreleased",
-      "unreleased": true,
-      "anchor": "unreleased",
+      "version": "3.4.1",
+      "unreleased": false,
+      "anchor": "v3-4-1",
       "sections": [
         {
           "title": "What's new",
@@ -27,7 +27,8 @@
             }
           ]
         }
-      ]
+      ],
+      "date": "2026-12-30"
     },
     {
       "version": "3.4.0",
@@ -3187,6 +3188,12 @@
     }
   ],
   "highlights": [
+    {
+      "version": "3.4.1",
+      "anchor": "v3-4-1",
+      "title": "Recordings in asciicast v3, which asciinema 3 and dashboard exports write, play and export like v2 ones: with…",
+      "url": "/docs/whats-new/#v3-4-1"
+    },
     {
       "version": "3.4.0",
       "anchor": "v3-4-0",
