@@ -66,7 +66,7 @@ namespace ConsoleMonster.Sessions {
             Dictionary<string, object?> result = new Dictionary<string, object?> { ["version"] = 2, ["width"] = Number(term, "cols"), ["height"] = Number(term, "rows") };
             if (header.TryGetValue("title", out object? title) && title is string) { result["title"] = title; }
             if (header.TryGetValue("timestamp", out object? timestamp) && long.TryParse(timestamp as string, NumberStyles.None, CultureInfo.InvariantCulture, out long seconds)) { result["timestamp"] = seconds; }
-            if (header.TryGetValue("idle_time_limit", out object? idle) && double.TryParse(idle as string, NumberStyles.Float, CultureInfo.InvariantCulture, out double limit)) { result["idle_time_limit"] = limit; }
+            if (header.TryGetValue("idle_time_limit", out object? idle) && decimal.TryParse(idle as string, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal limit)) { result["idle_time_limit"] = limit; }
             if (term.TryGetValue("theme", out object? theme) && theme is Dictionary<string, object?>) { result["theme"] = theme; }
             return result;
         }
