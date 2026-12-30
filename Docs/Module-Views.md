@@ -128,8 +128,9 @@ The generic view chooses its shape from the records:
 ### Records that hold large objects
 
 A view holds records until their scope ends, within a budget of 16 MB. ConsoleMonster measures every record through its
-fields for that, and leaves a record with more than about 8,000 nested values to PowerShell. When your records hold large
-objects that the view doesn't show, state their size instead:
+fields for that. A view that collects its records leaves one with more than about 8,000 nested values to PowerShell; the
+generic view shows its first rows and counts the rest. When your records hold large objects that the view doesn't show,
+state their size instead. `RecordSize` needs ConsoleMonster 3.4.0 or later:
 
 ```csharp
 DefaultDisplayRegistration findings = lease.Register(typeof(Finding).FullName, "Contoso.Findings", new Version(1, 0),
