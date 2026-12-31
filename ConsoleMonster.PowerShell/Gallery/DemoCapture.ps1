@@ -44,8 +44,12 @@ try {
             $null = & $Demo @arguments
         }
         catch {
-            # A partial input script deliberately stops at the screen being documented.
-            if (-not $state.incomplete -or $_.FullyQualifiedErrorId -notlike 'InputClosed*') { throw }
+            # A partial input script deliberately stops at the screen being documented. A dashboard wraps that error in its own.
+            $ended = $_.FullyQualifiedErrorId -like 'InputClosed*'
+            for ($cause = $_.Exception; $cause -and -not $ended; $cause = $cause.InnerException) {
+                $ended = $cause.GetType().Name -eq 'InputClosedException' -or $cause.ErrorRecord.FullyQualifiedErrorId -like 'InputClosed*'
+            }
+            if (-not $state.incomplete -or -not $ended) { throw }
         }
     } finally { $targetScope.Dispose() }
 } finally {
