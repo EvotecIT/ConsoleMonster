@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using ConsoleMonster.Live;
+using ConsoleMonster.Widgets;
 using Xunit;
 
 namespace ConsoleMonster.Tests.Live {
@@ -116,6 +117,68 @@ namespace ConsoleMonster.Tests.Live {
                 recorder.Write(new LiveEvent("work", "advance", value: 1));
             }
             Assert.Single(LiveRecordingReader.Read(new StringReader(writer.ToString())));
+        }
+
+        [Fact]
+        public void ReplayedTableRowsKeepTheirValueTypes() {
+            object?[] values = { "7", 10, 2.5, 1.10m, true, null, TimeSpan.FromTicks(12345678), new DateTime(2026, 1, 2, 3, 4, 5, 678, DateTimeKind.Utc), new DateTimeOffset(2026, 1, 2, 3, 4, 5, 678, TimeSpan.FromHours(2)), "a\tb" };
+            LiveTable table = new LiveTable(new Table().Column("Value"));
+            StringWriter recording = new StringWriter();
+            LiveSessionOptions options = LiveSessionTests.Options(new FakeOutput(false));
+            options.RecordWriter = recording;
+            using (LiveSession session = new LiveSession(table, options)) {
+                session.Start();
+                table.Handle(session).AddRow("typed", values);
+                session.Stop();
+            }
+            LiveEvent row = Assert.Single(LiveRecordingReader.Read(new StringReader(recording.ToString())));
+            object?[] replayed = Assert.IsType<object?[]>(row.Payload);
+            values[values.Length - 1] = "a b"; // The text form has one tab between cells.
+            Assert.Equal(values, replayed);
+        }
+
+        [Fact]
+        public void CustomEventsKeepTheirOwnText() {
+            StringWriter recording = new StringWriter();
+            new LiveRecorder(recording).Write(new LiveEvent("custom", "add", text: "kept") { Payload = new object?[] { "a", 7 } });
+            LiveEvent read = Assert.Single(LiveRecordingReader.Read(new StringReader(recording.ToString())));
+            Assert.Equal("kept", read.Text);
+            Assert.Null(read.Payload);
+        }
+
+        [Fact]
+        public void NumbersReplayExactly() {
+            const double number = 0.6822871999174;
+            StringWriter recording = new StringWriter();
+            new LiveRecorder(recording).Write(new LiveEvent("table", "add", "a", value: number) { Payload = new object?[] { number, 0.1f } });
+            LiveEvent read = Assert.Single(LiveRecordingReader.Read(new StringReader(recording.ToString())));
+            Assert.Equal(number, read.Value);
+            Assert.Equal(new object?[] { number, 0.1f }, Assert.IsType<object?[]>(read.Payload));
+        }
+
+        [Fact]
+        public void RowEventsWithOnlyTypedValuesReplay() {
+            StringWriter recording = new StringWriter();
+            LiveSessionOptions options = LiveSessionTests.Options(new FakeOutput(false));
+            options.RecordWriter = recording;
+            using (LiveSession session = new LiveSession(new LiveTable(new Table().Column("Name").Column("Count")), options)) {
+                session.Start();
+                session.Post(new LiveEvent("table", "add", "a") { Payload = new object?[] { "x\ty", 7 } });
+                session.Stop();
+            }
+            LiveEvent row = Assert.Single(LiveRecordingReader.Read(new StringReader(recording.ToString())));
+            Assert.Equal(new object?[] { "x y", 7 }, Assert.IsType<object?[]>(row.Payload));
+        }
+
+        [Theory]
+        [InlineData("i1")]
+        [InlineData("\\tix")]
+        [InlineData("\\tq1")]
+        [InlineData("\\tnx")]
+        [InlineData("\\tb2")]
+        public void MalformedTypedTableValuesReportTheirLine(string values) {
+            string line = "{\"target\":\"table\",\"op\":\"update\",\"key\":\"a\",\"text\":\"a\\t1\",\"values\":\"" + values + "\"}";
+            Assert.Contains("line 1", Assert.Throws<FormatException>(() => LiveRecordingReader.Read(new StringReader(line)).ToArray()).Message);
         }
     }
 }

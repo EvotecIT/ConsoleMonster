@@ -81,12 +81,6 @@ Describe 'ConsoleMonster exports' {
         $html | Should -Match 'ConsoleMonsterPlayer'
         $html | Should -Not -Match 'src="http'
 
-        # Text keeps its existing dashboard HTML fallback; Markdown is owned by the bundled add-on.
-        foreach ($extension in 'txt') {
-            $fallbackPath = Join-Path $TestDrive ('run.' + $extension)
-            Export-ConsoleRecording -Dashboard $dashboard -RecordingPath $recording -Path $fallbackPath -Width 60 -Height 8
-            Get-Content -LiteralPath $fallbackPath -Raw -Encoding UTF8 | Should -Match 'ConsoleMonsterPlayer'
-        }
         foreach ($extension in 'md', 'markdown') {
             $markdownPath = Join-Path $TestDrive ('run.' + $extension)
             Export-ConsoleRecording -Dashboard $dashboard -RecordingPath $recording -Path $markdownPath -Width 60 -Height 16

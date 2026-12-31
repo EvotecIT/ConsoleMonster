@@ -22,6 +22,9 @@ namespace ConsoleMonster.Interactive {
         /// <summary>Fixed above the parts: the synopsis and badges of a command's help.</summary>
         internal IWidget? Header { get; set; }
 
+        /// <summary>Whether <see cref="Header"/> is only a title, which stays visible in low viewers too.</summary>
+        internal bool HeaderIsTitle { get; private set; }
+
         internal List<DocumentPart> Parts { get; } = new List<DocumentPart>();
 
         /// <summary>
@@ -40,7 +43,9 @@ namespace ConsoleMonster.Interactive {
             IReadOnlyList<MarkdownView.HeadingEntry> headings = markdown.Headings;
             if (headings.Count == 0) {
                 if (markdown.OpenDocument == null) { return null; }
-                DocumentModel plain = Plain(markdown, title);
+                DocumentModel plain = Plain(Body(markdown.Children, 0, markdown.Children.Count) ?? new Rows(), title);
+                plain.Header = markdown.Title;
+                plain.HeaderIsTitle = true;
                 plain.Parts[0].OpenDocument = markdown.OpenDocument;
                 return plain;
             }
@@ -54,7 +59,7 @@ namespace ConsoleMonster.Interactive {
                 string text = heading.Text.PlainText.Trim();
                 part.Sections.Add(new DocumentSection(text, heading.Level, slugs.Next(text), Body(blocks, heading.Block + 1, end)));
             }
-            DocumentModel model = new DocumentModel(title);
+            DocumentModel model = new DocumentModel(title) { Header = markdown.Title, HeaderIsTitle = true };
             model.Parts.Add(part);
             return model;
         }

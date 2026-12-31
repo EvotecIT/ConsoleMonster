@@ -37,6 +37,83 @@
           "title": "Fixes",
           "items": [
             {
+              "lead": "In CI, <code>cmon</code> and C# programs no longer write colour codes into a file, so <code>cmon explore settings.json &gt; copy.json</code> stays valid JSON.",
+              "more": [
+                "CI logs keep their colours."
+              ],
+              "text": "In CI, cmon and C# programs no longer write colour codes into a file, so cmon explore settings.json > copy.json stays valid JSON. CI logs keep their colours."
+            },
+            {
+              "lead": "Theme names work in every spelling everywhere: <code>HighContrast</code>, <code>high-contrast</code> or <code>colorblind</code>, in <code>Set-ConsoleTheme</code>, <code>Test-ConsoleTheme</code>, <code>cmon view --theme</code>, <code>cmon theme</code>, the settings and <code>CONSOLEMONSTER_THEME</code>.",
+              "more": [
+                "<code>cmon view --theme</code> also takes the catalogue schemes."
+              ],
+              "text": "Theme names work in every spelling everywhere: HighContrast, high-contrast or colorblind, in Set-ConsoleTheme, Test-ConsoleTheme, cmon view --theme, cmon theme, the settings and CONSOLEMONSTER_THEME. cmon view --theme also takes the catalogue schemes."
+            },
+            {
+              "lead": "<code>Export-ConsoleRecording</code> applies the trims to text, Markdown, asciicast and the final frame too, so output after the cut no longer ends up in those files.",
+              "more": [
+                "A clip that ends inside a full-screen program shows that program&#39;s last screen as text. In C#, <code>SessionRecording.Trim</code> gives the selected part."
+              ],
+              "text": "Export-ConsoleRecording applies the trims to text, Markdown, asciicast and the final frame too, so output after the cut no longer ends up in those files. A clip that ends inside a full-screen program shows that program's last screen as text. In C#, SessionRecording.Trim gives the selected part."
+            },
+            {
+              "lead": "An asciicast export keeps the last character of a row that fills the whole width.",
+              "more": [],
+              "text": "An asciicast export keeps the last character of a row that fills the whole width."
+            },
+            {
+              "lead": "A short clip from a long recording keeps its full frame rate and exports much faster.",
+              "more": [],
+              "text": "A short clip from a long recording keeps its full frame rate and exports much faster."
+            },
+            {
+              "lead": "<code>Export-ConsoleRecording -Dashboard</code> writes the last screen for <code>-Format Text</code> or a <code>.txt</code> file.",
+              "more": [
+                "Before, it wrote HTML."
+              ],
+              "text": "Export-ConsoleRecording -Dashboard writes the last screen for -Format Text or a .txt file. Before, it wrote HTML."
+            },
+            {
+              "lead": "<code>New-ConsoleTable -Live -GroupBy</code> shows the groups.",
+              "more": [
+                "Rows added later join theirs, also in a table that starts empty. A row without a value goes under <code>(none)</code>."
+              ],
+              "text": "New-ConsoleTable -Live -GroupBy shows the groups. Rows added later join theirs, also in a table that starts empty. A row without a value goes under (none)."
+            },
+            {
+              "lead": "<code>New-ConsoleTable -Live</code> applies <code>-CardsBelow</code>, <code>-RecordViewRows</code> and <code>-NoStableWidths</code>, and with <code>-Table</code> also the title, border, header and other display options, including <code>-ShowTotals:$false</code> and <code>-Wrap:$false</code>.",
+              "more": [],
+              "text": "New-ConsoleTable -Live applies -CardsBelow, -RecordViewRows and -NoStableWidths, and with -Table also the title, border, header and other display options, including -ShowTotals:$false and -Wrap:$false."
+            },
+            {
+              "lead": "A replayed live table sorts and formats numbers, dates and durations like the original run.",
+              "more": [
+                "Older recordings still play."
+              ],
+              "text": "A replayed live table sorts and formats numbers, dates and durations like the original run. Older recordings still play."
+            },
+            {
+              "lead": "A live table follows <code>SortColumn</code>, <code>SortDescending</code> and <code>MaxRows</code> when they change after the first render.",
+              "more": [],
+              "text": "A live table follows SortColumn, SortDescending and MaxRows when they change after the first render."
+            },
+            {
+              "lead": "<code>Show-Console -Title</code> works in the Markdown and Error views.",
+              "more": [],
+              "text": "Show-Console -Title works in the Markdown and Error views."
+            },
+            {
+              "lead": "A log region with <code>Wrap</code> and <code>ShowTimestamp</code> shows the end of long messages in its first render too.",
+              "more": [],
+              "text": "A log region with Wrap and ShowTimestamp shows the end of long messages in its first render too."
+            },
+            {
+              "lead": "Large tables with <code>MaxRows</code>, live tables with <code>MaxRows</code> and long logs with timestamps redraw much faster.",
+              "more": [],
+              "text": "Large tables with MaxRows, live tables with MaxRows and long logs with timestamps redraw much faster."
+            },
+            {
               "lead": "<code>FreePhysicalMemory</code>, <code>TotalVisibleMemorySize</code> and the other sizes that <code>Win32_OperatingSystem</code> and <code>Get-ComputerInfo</code> report in kilobytes show as <code>3.73 GB</code> instead of <code>3.73 MB</code>, also in bar charts.",
               "more": [],
               "text": "FreePhysicalMemory, TotalVisibleMemorySize and the other sizes that Win32_OperatingSystem and Get-ComputerInfo report in kilobytes show as 3.73 GB instead of 3.73 MB, also in bar charts."

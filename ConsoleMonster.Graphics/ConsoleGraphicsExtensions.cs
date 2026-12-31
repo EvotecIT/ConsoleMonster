@@ -30,8 +30,12 @@ namespace ConsoleMonster.Graphics {
         /// <summary>Renders a widget and saves PNG.</summary>
         public static void Save(this IWidget widget, string path, GraphicsExportOptions options) => GraphicsOutput.Bytes(path, widget.ToPng(options));
         /// <summary>Saves a recording's final frame, or the frame at a source time.</summary>
-        public static void Save(this SessionRecording recording, string path, GraphicsExportOptions options, TimeSpan? at = null) =>
-            (at.HasValue ? recording.FrameAt(at.Value) : recording.FinalFrame()).Save(path, (options ?? new GraphicsExportOptions()).ForRecording(recording));
+        public static void Save(this SessionRecording recording, string path, GraphicsExportOptions options, TimeSpan? at = null) {
+            GraphicsExportOptions settings = (options ?? new GraphicsExportOptions()).ForRecording(recording);
+            CellBuffer frame = at.HasValue ? recording.FrameAt(at.Value)
+                : (settings.Playback == null ? recording : recording.Trim(settings.Playback)).FinalFrame();
+            frame.Save(path, settings);
+        }
         /// <summary>Saves one numbered PNG per chapter. Destination is a directory; chapter labels never become paths.</summary>
         public static IReadOnlyList<string> SaveChapters(this SessionRecording recording, string directory, GraphicsExportOptions? options = null, CancellationToken cancellationToken = default) {
             options = (options ?? new GraphicsExportOptions()).ForRecording(recording);

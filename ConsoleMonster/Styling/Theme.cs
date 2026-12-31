@@ -100,28 +100,39 @@ namespace ConsoleMonster.Styling {
             return TokenNames.TryGetValue(name.Trim(), out token);
         }
 
+        // The one spelling of a built-in theme for every way people write it (high-contrast, HighContrast, colorblind), or null.
+        internal static string? BuiltInName(string? name) {
+            switch ((name ?? string.Empty).Trim().Replace("-", "").ToLowerInvariant()) {
+                case "auto": return "Auto";
+                case "dark": return "Dark";
+                case "light": return "Light";
+                case "terminal": return "Terminal";
+                case "highcontrast": return "HighContrast";
+                case "colorblind": case "colorblindsafe": return "ColorBlindSafe";
+                case "colorblindlight": case "colorblindsafelight": return "ColorBlindSafeLight";
+                case "colorblinddark": case "colorblindsafedark": return "ColorBlindSafeDark";
+                default: return null;
+            }
+        }
+
         /// <summary>Returns a built-in theme, catalogue scheme or paired family by name, or <see cref="Dark"/> for an unknown name.</summary>
         /// <remarks>Catalogue names accept the suffix " · accessible". Family names choose the detected background, falling back to dark.</remarks>
         /// <param name="name">The name.</param>
         /// <returns>The theme.</returns>
         public static Theme FromName(string? name) {
             if (TrySchemeName(name, out string scheme, out bool accessible, out _)) { return CatalogueTheme(scheme, accessible); }
-            switch ((name ?? string.Empty).Trim().ToLowerInvariant()) {
-                case "terminal":
+            switch (BuiltInName(name) ?? (name ?? string.Empty).Trim().ToLowerInvariant()) {
+                case "Terminal":
                     return Terminal;
-                case "light":
+                case "Light":
                     return Light;
-                case "highcontrast":
-                case "high-contrast":
+                case "HighContrast":
                 case "contrast":
                     return HighContrast;
-                case "colorblindsafe":
-                case "color-blind-safe":
-                case "colorblindsafedark":
-                case "color-blind-safe-dark":
+                case "ColorBlindSafe":
+                case "ColorBlindSafeDark":
                     return ColorBlindSafe;
-                case "colorblindsafelight":
-                case "color-blind-safe-light":
+                case "ColorBlindSafeLight":
                     return ColorBlindSafeLight;
                 default:
                     return Dark;

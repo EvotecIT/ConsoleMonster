@@ -93,6 +93,15 @@ namespace ConsoleMonster.Capabilities {
         // The console output code page at capture, or zero when unknown. Redirected Windows output is written in it.
         internal int OutputCodePage { get; private set; }
 
+        // Whether stdout is a file on disk. A CI log arrives through a pipe, so a file there is one that something else reads.
+        internal bool IsOutputFile { get; private set; }
+
+        internal TerminalEnvironment WithOutputFile(bool isFile) {
+            var copy = (TerminalEnvironment)MemberwiseClone();
+            copy.IsOutputFile = isFile;
+            return copy;
+        }
+
         internal TerminalEnvironment WithOutputCodePage(int codePage) {
             var copy = (TerminalEnvironment)MemberwiseClone();
             copy.OutputCodePage = codePage;
@@ -118,7 +127,7 @@ namespace ConsoleMonster.Capabilities {
             WindowsConsole.TryGetFont(handle, out string? face, out bool raster);
             TerminalSize.TryGet(out int width, out int height);
             return new TerminalEnvironment(WindowsAccessibility.HighContrastEnabled(), variables, redirected, windows, WindowsConsole.BuildNumber(), console, vt, face, raster, width, height, inputRedirected)
-                .WithOutputCodePage(StreamEncoding.CurrentCodePage());
+                .WithOutputCodePage(StreamEncoding.CurrentCodePage()).WithOutputFile(redirected && StandardOutputFile.IsFile(handle));
         }
 
         /// <summary>The environment of a terminal that is not the process's standard output (see <see cref="ControllingTerminal"/>).</summary>

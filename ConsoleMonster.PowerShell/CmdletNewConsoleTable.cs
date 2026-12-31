@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Management.Automation;
 using ConsoleMonster.Widgets;
 using ConsoleMonster.Interactive;
@@ -60,7 +61,7 @@ namespace ConsoleMonster.PowerShell {
         [Parameter]
         public object[]? Property { get; set; }
 
-        /// <summary><para type="description">Groups rows by a property or script block.</para></summary>
+        /// <summary><para type="description">Groups rows by a property or script block. In a live table, rows added later join their group, and a changed row moves when it brings another value.</para></summary>
         [Parameter] public object? GroupBy { get; set; }
         /// <summary><para type="description">Adds totals for numeric columns.</para></summary>
         [Parameter] [PSDefaultValue(Help = "$false")]
@@ -113,7 +114,7 @@ namespace ConsoleMonster.PowerShell {
         public string WidgetId { get; set; } = "table";
         /// <summary><para type="description">For Live, the input property used as the stable row key; omitted uses the first column.</para></summary>
         [Parameter(ParameterSetName = "Live")] public string? KeyProperty { get; set; }
-        /// <summary><para type="description">For Live, a table model supplying columns and presentation options.</para></summary>
+        /// <summary><para type="description">For Live, a table model supplying columns and presentation options. Presentation parameters given beside it override the model.</para></summary>
         [Parameter(ParameterSetName = "Live")] public Table? Table { get; set; }
         /// <summary><para type="description">For Live, keeps this many recent rows; zero keeps all.</para></summary>
         [Parameter, ValidateRange(0, int.MaxValue)] [PSDefaultValue(Help = "0")]
@@ -145,9 +146,19 @@ namespace ConsoleMonster.PowerShell {
             if (Property != null && Table != null) { throw new PSArgumentException("Use Property or Table, not both."); }
             var boundRows = Live.IsPresent && Table == null ? new List<(PSObject Input, object?[] Values, object? Identity)>() : null;
             Table table = Table ?? BuildTable(_items, boundRows: boundRows);
+            if (Live.IsPresent && GroupBy != null) { Binding.TableBindings.RememberGrouping(table, GroupBy); }
             if (Live.IsPresent) {
                 if (table.Columns.Count == 0) { throw new PSArgumentException("Live tables require columns or input objects that define them."); }
-                var live = new LiveTable(table, WidgetId) { MaxRows = MaxRows, SortDescending = Descending.IsPresent, KeyProperty = KeyProperty, Filter = Filter };
+                var live = new LiveTable(table, WidgetId) { MaxRows = MaxRows, SortDescending = Descending.IsPresent, KeyProperty = KeyProperty, Filter = Filter, SortGroups = !NoSort.IsPresent };
+                // A live table starts as a fixed grid; options given on the command line still win over that and over -Table.
+                if (boundRows != null) { table.RowTitles = null; }
+                ApplyOptions(table, true);
+                if (Table != null && MyInvocation.BoundParameters.ContainsKey(nameof(ShowTotals))) {
+                    table.ShowTotals = table.AutoTotals = ShowTotals.IsPresent;
+                    if (!MyInvocation.BoundParameters.ContainsKey(nameof(ShowSubtotals))) { table.ShowSubtotals = ShowTotals.IsPresent; }
+                }
+                // The live table keeps the newest rows itself, so its limit can change later.
+                if (MyInvocation.BoundParameters.ContainsKey(nameof(MaxRows))) { table.MaxRows = 0; }
                 if (SortColumn != null) { live.SortColumn = ResolveColumn(table, PSWidgets.ToText(SortColumn)); }
                 if (boundRows == null) { PSItems.AddAll(this, live, _items, KeyProperty); }
                 else {
@@ -158,7 +169,9 @@ namespace ConsoleMonster.PowerShell {
                         }
                         if (key == null || key is Values.FieldError || key is Values.BudgetExceeded) { throw new PSArgumentException("The row needs an unformatted first-column value or an explicit KeyProperty for its stable key."); }
                         if (key is TableCell cell) { key = cell.HasValue ? cell.Value : Text.Markup.Strip(cell.Markup); }
-                        live.Set(PSWidgets.ToText(key), row.Values);
+                        string id = PSWidgets.ToText(key);
+                        live.Set(id, row.Values);
+                        if (Binding.TableBindings.GroupOf(table, row.Input) is string group) { live.SetGroup(id, group); }
                     }
                 }
                 WriteObject(live);
@@ -177,12 +190,27 @@ namespace ConsoleMonster.PowerShell {
             Table table;
             if (items.Count == 0 && property != null) {
                 table = new Table();
-                foreach (object descriptor in property) {
-                    object? column = PSText.Unwrap(descriptor);
+                List<object?> columns = property.Select(PSText.Unwrap).ToList();
+                // As with rows, the group heading replaces the column that would repeat it, unless that is the only one.
+                bool Repeats(object? column, System.StringComparison comparison) => column is string name && GroupBy is string group && string.Equals(name, group, comparison);
+                // Columns that differ only in case are different keys of a dictionary, so only the exact one is the group.
+                bool caseMatters = columns.Where(column => Repeats(column, System.StringComparison.OrdinalIgnoreCase)).Distinct().Count() > 1;
+                bool IsGroup(object? column) => Repeats(column, caseMatters ? System.StringComparison.Ordinal : System.StringComparison.OrdinalIgnoreCase);
+                if (!ShowGroupColumn.IsPresent && columns.Any(IsGroup)) {
+                    columns = columns.All(IsGroup) ? columns.GetRange(0, 1) : columns.Where(column => !IsGroup(column)).ToList();
+                }
+                foreach (object? column in columns) {
                     table.Column(column is System.Collections.IDictionary record ? Binding.PropertyBinder.ColumnFrom(record) : new TableColumn(Text.Markup.Escape(PSWidgets.ToText(column))));
                 }
             } else { table = ConsoleHostViews.TableModelCore(items, new ConsoleTableViewOptions { Property = property, GroupBy = GroupBy, ShowTotals = ShowTotals.IsPresent, NoSort = NoSort.IsPresent, ShowGroupColumn = ShowGroupColumn.IsPresent }, cmdlet ?? this,
                 boundRows == null ? null : (row, values, identity) => boundRows.Add((row, values, identity))); }
+            ApplyOptions(table, false);
+            return table;
+        }
+
+        // A new table takes every option; an existing one (-Table, or the grid defaults of a live table) only those given.
+        private void ApplyOptions(Table table, bool boundOnly) {
+            bool Use(string name) => !boundOnly || MyInvocation.BoundParameters.ContainsKey(name);
             if (StatusProperty != null) {
                 foreach (TableColumn column in table.Columns) {
                     if (string.Equals(column.Key, StatusProperty, System.StringComparison.OrdinalIgnoreCase) || string.Equals(Text.Markup.Strip(column.Header), StatusProperty, System.StringComparison.OrdinalIgnoreCase)) {
@@ -193,15 +221,15 @@ namespace ConsoleMonster.PowerShell {
             if (Title != null) {
                 table.Title = PSText.Markup(Title);
             }
-            table.MaxRows = MaxRows;
-            table.Caption = PSText.Markup(Caption);
-            table.Border = Border;
-            table.Expand = Expand.IsPresent;
-            table.HeaderSeparator = !NoHeaderSeparator.IsPresent;
-            table.CardsBelow = CardsBelow;
+            if (Use(nameof(MaxRows))) { table.MaxRows = MaxRows; }
+            if (Use(nameof(Caption))) { table.Caption = PSText.Markup(Caption); }
+            if (Use(nameof(Border))) { table.Border = Border; }
+            if (Use(nameof(Expand))) { table.Expand = Expand.IsPresent; }
+            if (Use(nameof(NoHeaderSeparator))) { table.HeaderSeparator = !NoHeaderSeparator.IsPresent; }
+            if (Use(nameof(CardsBelow))) { table.CardsBelow = CardsBelow; }
             if (Wrap.IsPresent) { table.WrapLines = 0; }
+            else if (boundOnly && Use(nameof(Wrap))) { table.WrapLines = new Table().WrapLines; }
             ApplyTableConfiguration(table);
-            return table;
         }
 
         private static int ResolveColumn(Table table, string name) {

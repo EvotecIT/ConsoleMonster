@@ -40,6 +40,14 @@ namespace ConsoleMonster.PowerShell {
             }
         }
 
+        // The document keeps its headings and links, also for a caller that pages it.
+        private void SetDocumentTitle(IWidget view) {
+            if (view is MarkdownView document && PSText.Markup(Title) is string title) { document.Title = TextBlock.FromMarkup(title); }
+        }
+
+        // Views without a heading of their own show -Title above them.
+        private IWidget Titled(IWidget view) => PSText.Markup(Title) is string title ? new Rows(TextBlock.FromMarkup(title), view) : view;
+
         private IWidget? BuildView(string view, IReadOnlyList<PSObject> items) {
             switch (view.ToLowerInvariant()) {
                 case "table": return BuildTableView(items);
@@ -89,7 +97,7 @@ namespace ConsoleMonster.PowerShell {
             return code;
         }
 
-        private IWidget BuildErrorView(IReadOnlyList<PSObject> items) => Views.ConsoleView.BuildErrors(
+        private IWidget BuildErrorView(IReadOnlyList<PSObject> items) => Titled(Views.ConsoleView.BuildErrors(
             items.Select(item => (object?)PSErrors.Describe(PSText.Unwrap(item)!, !string.Equals(ErrorLayout, "Standard", StringComparison.OrdinalIgnoreCase))).ToArray(),
             new Views.ConsoleViewOptions {
                 ShowFrameworkFrames = ShowFrameworkFrames.IsPresent, MaxFrames = MaxFrames,
@@ -98,6 +106,6 @@ namespace ConsoleMonster.PowerShell {
                 DetailsHint = string.Equals(ErrorLayout, "Compact", StringComparison.OrdinalIgnoreCase) && InvokeCommand.GetCommand("Get-Error", CommandTypes.Cmdlet) != null
                     ? Localization.WidgetLabels.For(Terminal.GetCurrentProfile().Language).GetErrorDetails : null,
                 BasePath = SessionState.Path.CurrentFileSystemLocation.ProviderPath
-            });
+            }));
     }
 }

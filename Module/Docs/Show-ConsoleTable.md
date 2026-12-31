@@ -24,6 +24,8 @@ Pipe one object per row. Property is an ordered array: a string selects a proper
 
 Header changes the displayed heading. Presenter formats the cell value, such as rendering a byte count as a human-readable size. Priority affects which columns are kept when the grid has too little room. GroupBy adds group headings. ShowTotals automatically sums eligible numeric columns other than the key column and columns using the Identifier presenter. The column name can influence the default presenter. An explicit Presenter overrides that default, and an explicit Aggregate controls the total for its column. Wrap keeps long text readable. The renderer can use labelled cards for narrow output.
 
+Every value is shown, also passwords and tokens that Show-Console would mask. Leave such columns out with Property.
+
 Show-ConsoleTable displays the table immediately. Use New-ConsoleTable to place a table in a layout or pass it to Export-ConsoleFrame. Enable-ConsoleFormatting opts into ConsoleMonster's display for ordinary prompt output.
 
 ## EXAMPLES

@@ -10,22 +10,18 @@ namespace ConsoleMonster.Export {
         private const long SettleMilliseconds = 350;
 
         /// <summary>Keep exact instruction and trim boundaries in addition to the bounded regular samples.</summary>
-        internal static SortedSet<double> SampleTimes(double end, double interval, int maxFrames, RecordingExportOptions options) {
-            SortedSet<double> times = new SortedSet<double> { 0, end };
-            for (int sample = 0; sample < maxFrames - 1 && sample * interval < end; sample++) { times.Add(sample * interval); }
-            foreach (RecordingMarker marker in options.Markers) { Add(marker.Time.TotalMilliseconds); }
-            List<RecordingMarker> markers = new List<RecordingMarker>(options.Markers);
-            Add(Boundary(options.TrimStart, options.TrimStartChapter, 0, markers));
-            Add(Boundary(options.TrimEnd, options.TrimEndChapter, end, markers));
+        internal static SortedSet<double> SampleTimes(RecordingRange range, double interval, int maxFrames, RecordingExportOptions options) {
+            SortedSet<double> times = new SortedSet<double> { range.From, range.Until };
+            for (int sample = 0; sample < maxFrames - 1 && range.From + sample * interval < range.Until; sample++) { times.Add(range.From + sample * interval); }
+            foreach (RecordingMarker marker in options.Markers) {
+                double at = marker.Time.TotalMilliseconds;
+                if (at >= range.From && at <= range.Until) { times.Add(at); }
+            }
             return times;
-            void Add(double at) { if (at >= 0 && at <= end) { times.Add(at); } }
         }
 
-        internal static List<RecordedFrame> Apply(IReadOnlyList<RecordingSourceFrame> source, RecordingExportOptions options) {
-            options.ToFrameOptions();
-            List<RecordingMarker> markers = options.Markers.OrderBy(marker => marker.Time).ThenBy(marker => marker.SourceSequence ?? long.MaxValue).ToList();
-            // Add in ticks before converting, so a final marker cannot round past the source boundary.
-            double end = (source[source.Count - 1].Time + source[source.Count - 1].Duration).TotalMilliseconds;
+        /// <summary>The selected part of a recording that ends at <paramref name="end"/>; throws when the trims leave nothing.</summary>
+        internal static RecordingRange Range(RecordingExportOptions options, List<RecordingMarker> markers, double end) {
             double from = Boundary(options.TrimStart, options.TrimStartChapter, 0, markers);
             double until = Boundary(options.TrimEnd, options.TrimEndChapter, end, markers);
             long? fromSequence = options.TrimStartChapter == null ? null : FindChapter(options.TrimStartChapter, markers).SourceSequence;
@@ -34,6 +30,17 @@ namespace ConsoleMonster.Export {
             if (from > end || until > end || until < from || (until == from && (options.TrimEnd.HasValue || options.TrimEndChapter != null) && !logicalRange)) {
                 throw new ArgumentException("The trim range must contain part of the source recording.");
             }
+            return new RecordingRange(from, until, fromSequence, untilSequence);
+        }
+
+        internal static List<RecordedFrame> Apply(IReadOnlyList<RecordingSourceFrame> source, RecordingExportOptions options) {
+            options.ToFrameOptions();
+            List<RecordingMarker> markers = options.Markers.OrderBy(marker => marker.Time).ThenBy(marker => marker.SourceSequence ?? long.MaxValue).ToList();
+            // Add in ticks before converting, so a final marker cannot round past the source boundary.
+            double end = (source[source.Count - 1].Time + source[source.Count - 1].Duration).TotalMilliseconds;
+            RecordingRange range = Range(options, markers, end);
+            double from = range.From, until = range.Until;
+            long? fromSequence = range.FromSequence, untilSequence = range.UntilSequence;
             foreach (string label in options.ChapterSpeeds.Keys) { FindChapter(label, markers); }
             bool exclusiveEnd = options.TrimEnd.HasValue || options.TrimEndChapter != null;
             List<RecordedFrame> result = new List<RecordedFrame>();
@@ -181,6 +188,16 @@ namespace ConsoleMonster.Export {
                 if (changed) { lines++; }
             }
         }
+    }
+    /// <summary>The selected source time in milliseconds, and the arrival order of the chapters that bound it.</summary>
+    internal readonly struct RecordingRange {
+        internal RecordingRange(double from, double until, long? fromSequence, long? untilSequence) {
+            From = from; Until = until; FromSequence = fromSequence; UntilSequence = untilSequence;
+        }
+        internal double From { get; }
+        internal double Until { get; }
+        internal long? FromSequence { get; }
+        internal long? UntilSequence { get; }
     }
     /// <summary>An unquantized source screen. Playback offsets are rounded only after holds, speed and trims.</summary>
     internal sealed class RecordingSourceFrame {

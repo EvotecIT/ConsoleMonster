@@ -131,14 +131,17 @@ namespace ConsoleMonster.PowerShell {
             if (_items.Count == 0) { return; }
             IWidget? widget = document ?? BuildView(view, _items);
             if (widget == null) { return; }
-            if (AsWidget.IsPresent) { WriteObject(Culture == null ? widget : (IWidget)new CultureScope(widget, Culture)); return; }
+            bool markdown = string.Equals(view, "Markdown", StringComparison.OrdinalIgnoreCase);
+            if (AsWidget.IsPresent) { SetDocumentTitle(widget); WriteObject(Culture == null ? widget : (IWidget)new CultureScope(widget, Culture)); return; }
             using (var stop = new CancellationTokenSource()) {
                 _paging = stop;
                 try {
                     if (_stopped) { stop.Cancel(); }
-                    if (string.Equals(view, "Markdown", StringComparison.OrdinalIgnoreCase) && !NoPager.IsPresent && FormatCommandRouter.IsDirectHostOutput(this)) {
-                        if (Interactive.WidgetPager.TryShow(widget, "Markdown", PSInteractive.Options(this, null), stop.Token, contentWidth: Width > 0 ? Width : (int?)null)) { return; }
+                    if (markdown && !NoPager.IsPresent && FormatCommandRouter.IsDirectHostOutput(this)) {
+                        if (Interactive.WidgetPager.TryShow(widget, PSText.Markup(Title) is string title ? Text.Markup.Strip(title) : "Markdown", PSInteractive.Options(this, null), stop.Token, contentWidth: Width > 0 ? Width : (int?)null)) { return; }
                     }
+                    // The document viewer showed the title in its own header; the printed document gets it here.
+                    SetDocumentTitle(widget);
                     stop.Token.ThrowIfCancellationRequested();
                     PSFormatting.Emit(this, widget, Width, Culture, false, PassThru.IsPresent,
                         appendBlankLine: !_items.Exists(item => PSText.Unwrap(item) is IWidget));

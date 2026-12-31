@@ -148,7 +148,7 @@ git show HEAD:README.md | cmon view -
 | `--format markdown`, `--format code`, `--format json` | Override detection. Other formats include `jsonl`, `ndjson`, `xml`, `csv`, `tsv`, `text`, `log`, `image`, `mermaid`, `hex` and `cast`. Use `--format code` on a README to inspect the Markdown source. |
 | `--toc` | Include an outline before the Markdown document. |
 | `--images` | Draw supported standalone images from the local Markdown file's directory tree. Missing or unsupported images keep their labels. The reader makes no network requests for images. |
-| `--theme` | Choose `auto`, `dark`, `light`, `terminal`, `high-contrast` or `color-blind-safe`. |
+| `--theme` | A theme for this document, such as `dark`, `light` or `high-contrast`. `cmon theme` lists them. |
 | `--width` | Set the wrap width in columns, from 1 to 500. The available terminal width limits interactive output. |
 | `--no-pager` | Write directly to the terminal. A pipe or redirected output already skips paging. |
 | `--watch` | Preview the file at the top of the live screen, refreshing on save. Press Ctrl+C to stop. Redirecting input or output prints one snapshot. |

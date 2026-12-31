@@ -215,6 +215,7 @@ namespace ConsoleMonster.Widgets {
             _rows.Clear();
             _rowGroups.Clear();
             _groups.Clear();
+            _maxima = Array.Empty<double?>();
         }
 
         /// <summary>Adds a row of plain text values (brackets are shown literally).</summary>
@@ -312,7 +313,11 @@ namespace ConsoleMonster.Widgets {
             column.Aggregate != ColumnAggregate.None ? column.Aggregate : _autoSums.Contains(column) ? ColumnAggregate.Sum : ColumnAggregate.None;
 
         // Table<T> replaces the property columns it inferred once explicit columns are added.
-        private protected void RemoveColumn(TableColumn column) => _columns.Remove(column);
+        private protected void RemoveColumn(TableColumn column) {
+            _columns.Remove(column);
+            _maxima = Array.Empty<double?>();
+        }
+
         private int KeyColumn {
             get {
                 for (int c = 0; c < _columns.Count; c++) {

@@ -6,6 +6,19 @@
 - `Compare-ConsoleObject` compares nested objects below `-Depth` by their values. Equal ones are no longer reported as changed, and a difference is one change under the name of the nested object. Values it cannot compare are listed as not compared.
 
 #### Fixes
+- In CI, `cmon` and C# programs no longer write colour codes into a file, so `cmon explore settings.json > copy.json` stays valid JSON. CI logs keep their colours.
+- Theme names work in every spelling everywhere: `HighContrast`, `high-contrast` or `colorblind`, in `Set-ConsoleTheme`, `Test-ConsoleTheme`, `cmon view --theme`, `cmon theme`, the settings and `CONSOLEMONSTER_THEME`. `cmon view --theme` also takes the catalogue schemes.
+- `Export-ConsoleRecording` applies the trims to text, Markdown, asciicast and the final frame too, so output after the cut no longer ends up in those files. A clip that ends inside a full-screen program shows that program's last screen as text. In C#, `SessionRecording.Trim` gives the selected part.
+- An asciicast export keeps the last character of a row that fills the whole width.
+- A short clip from a long recording keeps its full frame rate and exports much faster.
+- `Export-ConsoleRecording -Dashboard` writes the last screen for `-Format Text` or a `.txt` file. Before, it wrote HTML.
+- `New-ConsoleTable -Live -GroupBy` shows the groups. Rows added later join theirs, also in a table that starts empty. A row without a value goes under `(none)`.
+- `New-ConsoleTable -Live` applies `-CardsBelow`, `-RecordViewRows` and `-NoStableWidths`, and with `-Table` also the title, border, header and other display options, including `-ShowTotals:$false` and `-Wrap:$false`.
+- A replayed live table sorts and formats numbers, dates and durations like the original run. Older recordings still play.
+- A live table follows `SortColumn`, `SortDescending` and `MaxRows` when they change after the first render.
+- `Show-Console -Title` works in the Markdown and Error views.
+- A log region with `Wrap` and `ShowTimestamp` shows the end of long messages in its first render too.
+- Large tables with `MaxRows`, live tables with `MaxRows` and long logs with timestamps redraw much faster.
 - `FreePhysicalMemory`, `TotalVisibleMemorySize` and the other sizes that `Win32_OperatingSystem` and `Get-ComputerInfo` report in kilobytes show as `3.73 GB` instead of `3.73 MB`, also in bar charts.
 - `New-ConsoleChart` labels rows without a `Name` property with their number instead of `System.Reflection.Missing`.
 - Dates without a time, times, big numbers, patterns, script blocks and mail addresses show as one value in tables, the inspector and comparisons instead of a list of their properties.

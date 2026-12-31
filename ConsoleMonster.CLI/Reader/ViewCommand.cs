@@ -7,6 +7,7 @@ using ConsoleMonster.Graphics;
 using ConsoleMonster.Interactive;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Live;
+using System.Linq;
 using ConsoleMonster.Markdown;
 using ConsoleMonster.Styling;
 
@@ -20,8 +21,9 @@ namespace ConsoleMonster.CLI.Reader {
             }.AcceptOnly("auto", "markdown", "code", "json", "jsonl", "ndjson", "xml", "csv", "tsv", "log", "text", "hex", "image", "mermaid", "cast");
             var toc = new Option<bool>("--toc") { Description = "Include a table of contents before the Markdown document." };
             var images = new Option<bool>("--images") { Description = "Render supported local images in Markdown files." };
-            var theme = new Option<string>("--theme") { Description = "Choose a terminal theme.", DefaultValue = "auto" }
-                .AcceptOnly("auto", "dark", "light", "terminal", "high-contrast", "color-blind-safe");
+            var theme = new Option<string>("--theme") { Description = "A theme for this document, such as dark, light or high-contrast. 'cmon theme' lists them.", DefaultValue = "auto" }
+                .Validate(value => ConsoleSettings.Get("Theme").Values.Contains(Theme.BuiltInName(value) ?? value, StringComparer.OrdinalIgnoreCase)
+                    ? null : "There is no theme named '" + value + "'. 'cmon theme' lists them.");
             var width = new Option<int>("--width") { Description = "Wrap at this many columns (1 to 500)." }
                 .Validate(value => value is < 1 or > 500 ? "Width must be between 1 and 500." : null);
             var noPager = new Option<bool>("--no-pager") { Description = "Write the document directly, even on an interactive terminal." };
@@ -46,7 +48,7 @@ namespace ConsoleMonster.CLI.Reader {
             });
             app.SetAction(async context => {
                 string name = context.GetValue(theme);
-                if (name != "auto") { Terminal.Theme = Theme.FromName(name); }
+                if (!name.Equals("auto", StringComparison.OrdinalIgnoreCase)) { Terminal.Theme = Theme.FromName(name); }
                 var options = new MarkdownRenderOptions { TableOfContents = context.GetValue(toc) };
                 if (context.GetValue(images)) { options.LocalImage = ConsoleImage.LoadMarkdown; }
                 var document = new Document(context.GetValue(file), context.GetValue(format), options);

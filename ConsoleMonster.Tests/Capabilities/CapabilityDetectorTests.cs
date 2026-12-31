@@ -29,6 +29,8 @@ namespace ConsoleMonster.Tests.Capabilities {
         [InlineData("colorblind", ThemeMode.Auto, ThemePalette.ColorBlind, false)]
         [InlineData("color-blind-safe-light", ThemeMode.Light, ThemePalette.ColorBlind, false)]
         [InlineData("ColorBlind-Dark", ThemeMode.Dark, ThemePalette.ColorBlind, false)]
+        [InlineData("ColorBlindSafeLight", ThemeMode.Light, ThemePalette.ColorBlind, false)]
+        [InlineData("high-contrast", ThemeMode.Auto, ThemePalette.HighContrast, false)]
         [InlineData("terminal", ThemeMode.Auto, ThemePalette.Terminal, false)]
         [InlineData("sepia", ThemeMode.Auto, ThemePalette.Default, true)]
         public void Detect_ThemeEnvironmentValue_UsesModeAndPaletteOrRecordsIgnoredValue(string value, ThemeMode mode, ThemePalette palette, bool invalid) {
@@ -224,6 +226,16 @@ namespace ConsoleMonster.Tests.Capabilities {
             Assert.Equal(ColorDepth.None, profile.ColorDepth);
             Assert.Equal(GlyphTier.Ascii, profile.Glyphs);
             Assert.False(profile.IsLive);
+        }
+
+        [Theory]
+        [InlineData(true, ColorDepth.None)]
+        [InlineData(false, ColorDepth.Ansi16)]
+        public void ContinuousIntegrationColoursItsLogButNotAFile(bool file, ColorDepth expected) {
+            TerminalProfile profile = new CapabilityDetector(new TerminalEnvironment(new Dictionary<string, string> {
+                ["CI"] = "true"
+            }, isOutputRedirected: true).WithOutputFile(file)).Detect();
+            Assert.Equal(expected, profile.ColorDepth);
         }
 
         [Theory]

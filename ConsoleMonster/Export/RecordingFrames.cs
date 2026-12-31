@@ -189,8 +189,9 @@ namespace ConsoleMonster.Export {
             foreach (LiveEvent e in events) {
                 end = Math.Max(end, e.Time);
             }
+            RecordingRange range = RecordingTimeline.Range(options, new List<RecordingMarker>(options.Markers), end);
             double period = 1000.0 / options.FramesPerSecond;
-            while (end / period > options.MaxFrames) {
+            while ((range.Until - range.From) / period > options.MaxFrames) {
                 period *= 2;
             }
             Dictionary<string, ILiveTarget> targets = new Dictionary<string, ILiveTarget>(StringComparer.Ordinal);
@@ -199,7 +200,7 @@ namespace ConsoleMonster.Export {
             RenderContext context = options.Context ?? ConsoleExporter.CreateContext(frame, options.RenderTheme, options.Height);
             int index = 0;
             long tick = 0;
-            foreach (double next in RecordingTimeline.SampleTimes(end, period, options.MaxFrames + 1, options)) {
+            foreach (double next in RecordingTimeline.SampleTimes(range, period, options.MaxFrames + 1, options)) {
                 TimeSpan until = RecordingTimeline.FromMilliseconds(next);
                 while (index < events.Count && events[index].Time <= until.TotalMilliseconds) {
                     Apply(events[index], targets, log);

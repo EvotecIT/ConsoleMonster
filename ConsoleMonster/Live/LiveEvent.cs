@@ -66,7 +66,8 @@ namespace ConsoleMonster.Live {
         /// <summary>
         /// An in-process object for the target (a replacement widget for a <see cref="Widgets.RegionWidget"/>, row values for a
         /// <see cref="Widgets.LiveTable"/>, or an <see cref="Layout.IWidget"/> to append through a log target), or null.
-        /// It is not recorded: a replayed recording sees only the text fields.
+        /// Of these only the numbers, dates, durations and true/false values of a table row are recorded; everything else
+        /// replays from the text fields.
         /// </summary>
         public object? Payload { get; set; }
 

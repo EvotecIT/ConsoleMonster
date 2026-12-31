@@ -50,6 +50,38 @@
         $data.duration | Should -Be 51
     }
 
+    It 'applies trims to <Name>' -ForEach @(
+        @{ Name = 'text'; Options = @{ Format = 'Text' } }
+        @{ Name = 'asciicast'; Options = @{ Format = 'Asciicast' } }
+        @{ Name = 'Markdown'; Options = @{ Format = 'Markdown' } }
+        @{ Name = 'the final SVG frame'; Options = @{ Format = 'Svg'; FinalFrame = $true } }
+    ) {
+        $cast = Join-Path $TestDrive 'trimmed.cast'
+        [IO.File]::WriteAllLines($cast, @('{"version":2,"width":30,"height":4}', '[0,"o","BEFORE\r\n"]', '[1,"o","INSIDE\r\n"]', '[3,"o","AFTER\r\n"]'))
+        $output = (Export-ConsoleRecording $cast -TrimEndSeconds 2 @Options) -join "`n"
+        $output | Should -Match 'INSIDE'
+        $output | Should -Not -Match 'AFTER'
+    }
+
+    It 'ends a PNG of the last frame at the trim' {
+        $cast = Join-Path $TestDrive 'trimmed-png.cast'
+        [IO.File]::WriteAllLines($cast, @('{"version":2,"width":30,"height":4}', '[1,"o","INSIDE\r\n"]', '[3,"o","AFTER\r\n"]'))
+        $trimmed, $expected = (Join-Path $TestDrive 'trimmed.png'), (Join-Path $TestDrive 'expected.png')
+        Export-ConsoleRecording $cast -Path $trimmed -TrimEndSeconds 2
+        Export-ConsoleRecording $cast -Path $expected -AtSeconds 1
+        (Get-FileHash $trimmed).Hash | Should -Be (Get-FileHash $expected).Hash
+    }
+
+    It 'writes the last screen of a dashboard as text' {
+        $path = Join-Path $TestDrive 'dashboard.jsonl'
+        [IO.File]::WriteAllLines($path, @('{"consolemonster":"recording","version":1}', '{"t":10,"target":"jobs","op":"update","key":"a","text":"nightly"}'))
+        $target = Join-Path $TestDrive 'dashboard.txt'
+        Export-ConsoleRecording -Dashboard (New-ConsoleTable -Live -WidgetId jobs -Property Job) -RecordingPath $path -Path $target
+        $text = [IO.File]::ReadAllText($target)
+        $text | Should -Match 'nightly'
+        $text | Should -Not -Match '<html'
+    }
+
     It 'adds an unnamed hold in an ordinary recorded script without sleeping' {
         $cast = Join-Path $TestDrive 'hold.cast'
         Invoke-ConsoleRecording {

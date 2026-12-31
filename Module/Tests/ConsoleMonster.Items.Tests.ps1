@@ -384,6 +384,79 @@ if ([regex]::Matches($text, 'leaf').Count -ne 2) { throw 'Shared content was rej
             $table.Keys.Count | Should -Be 2
         }
 
+        It 'groups a live table and puts rows that arrive later into their group' {
+            $rows = 1..4 | ForEach-Object { [pscustomobject] @{ Id = "row$_"; Site = @('West', 'East')[$_ % 2] } }
+            $table = $rows | New-ConsoleTable -Live -WidgetId sites -Property Id, Site -GroupBy Site
+            $table.Keys | Should -Be @('row1', 'row3', 'row2', 'row4')
+            Invoke-ConsoleDashboard (New-ConsoleDashboard -Title 'Sites' -Content { $table }) {
+                Update-Console -WidgetId sites -Row ([pscustomobject] @{ Id = 'row5'; Site = 'East' })
+                Update-Console -WidgetId sites -Row ([pscustomobject] @{ Id = 'row1'; Site = 'West' })
+            } | Out-Null
+            $table | Get-WidgetText | Should -Match '(?s)East.*row3.*row5.*West.*row1.*row2.*row4'
+        }
+
+        It 'moves a live row without a group value under (none)' {
+            $table = [pscustomobject] @{ Id = 'a'; Site = 'West' } | New-ConsoleTable -Live -WidgetId sites -Property Id, Site -GroupBy Site
+            Invoke-ConsoleDashboard (New-ConsoleDashboard -Title 'Sites' -Content { $table }) {
+                Update-Console -WidgetId sites -Row ([pscustomobject] @{ Id = 'a'; Site = $null })
+            } | Out-Null
+            $text = $table | Get-WidgetText
+            $text | Should -Match '\(none\)'
+            $text | Should -Not -Match 'West'
+        }
+
+        It 'groups a live table that starts without rows' {
+            $table = New-ConsoleTable -Live -WidgetId sites -Property Id, Site -GroupBy Site
+            $table.Table.Columns.Count | Should -Be 1
+            Invoke-ConsoleDashboard (New-ConsoleDashboard -Title 'Sites' -Content { $table }) {
+                Update-Console -WidgetId sites -Row ([pscustomobject] @{ Id = 'row1'; Site = 'West' })
+                Update-Console -WidgetId sites -Row ([pscustomobject] @{ Id = 'row2'; Site = 'East' })
+            } | Out-Null
+            $table | Get-WidgetText | Should -Match '(?s)East.*row2.*West.*row1'
+        }
+
+        It 'turns off totals and wrapping of a -Table model with $false' {
+            $model = [pscustomobject] @{ Id = 1 } | New-ConsoleTable -ShowTotals -Wrap
+            $model.ShowTotals, $model.WrapLines | Should -Be @($true, 0)
+            $table = (New-ConsoleTable -Live -Table $model -ShowTotals:$false -Wrap:$false).Table
+            $table.ShowTotals, $table.AutoTotals, $table.WrapLines | Should -Be @($false, $false, 3)
+        }
+
+        It 'turns off subtotals of a grouped -Table model together with totals' {
+            $model = [pscustomobject] @{ Id = 1; Site = 'West' } | New-ConsoleTable -GroupBy Site -ShowTotals
+            $model.ShowSubtotals | Should -BeTrue
+            (New-ConsoleTable -Live -Table $model -ShowTotals:$false).Table.ShowSubtotals | Should -BeFalse
+            (New-ConsoleTable -Live -Table $model -ShowTotals:$false -ShowSubtotals).Table.ShowSubtotals | Should -BeTrue
+        }
+
+        It 'keeps the group column of an empty live table when it is the only one' {
+            (New-ConsoleTable -Live -Property Site, Site -GroupBy Site).Table.Columns.Header | Should -Be 'Site'
+        }
+
+        It 'keeps a column of an empty live table that differs from the group only in case' {
+            $live = New-ConsoleTable -Live -Property Id, Site, site -GroupBy Site
+            $live.Table.Columns.Header | Should -BeExactly @('Id', 'site')
+            (New-ConsoleTable -Live -Property Id, site -GroupBy Site).Table.Columns.Header | Should -BeExactly 'Id'
+        }
+
+        It 'shows more rows when MaxRows of a live table grows' -ForEach @(@{ FromModel = $false }, @{ FromModel = $true }) {
+            $live = if ($FromModel) { New-ConsoleTable -Live -Table (New-ConsoleTable -Property Id) -MaxRows 1 -WidgetId rows } else { New-ConsoleTable -Live -Property Id -MaxRows 1 -WidgetId rows }
+            $live.Set('a', @('first'))
+            $live | Get-WidgetText | Should -Match 'first'
+            $live.MaxRows = 2
+            $live.Set('b', @('second'))
+            $live | Get-WidgetText | Should -Match '(?s)first.*second'
+        }
+
+        It 'applies presentation parameters to a live table and over its -Table model' {
+            $rows = 1..3 | ForEach-Object { [pscustomobject] @{ Id = $_ } }
+            $live = $rows | New-ConsoleTable -Live -NoStableWidths -CardsBelow 40 -RecordViewRows 3
+            $live.Table.StableWidths, $live.Table.CardsBelow, $live.Table.RecordViewRows | Should -Be @($false, 40, 3)
+            $model = $rows | New-ConsoleTable -Title 'Old' -Caption 'Kept'
+            $table = (New-ConsoleTable -Live -Table $model -Title 'New' -NoHeader).Table
+            $table.Title, $table.Caption, $table.ShowHeader, $table.CardsBelow | Should -Be @('New', 'Kept', $false, 0)
+        }
+
         It 'explains what a widget takes when an item does not fit' {
             { New-ConsoleTree 'x' -Content { 42 } } | Should -Throw '*records with Label and Children*'
         }

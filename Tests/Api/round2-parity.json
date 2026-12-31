@@ -33941,6 +33941,15 @@
       "Reason": "Live construction applies the same Table.MaxRows setting."
     },
     {
+      "CSharpType": "ConsoleMonster.Widgets.LiveTable",
+      "Member": "SortGroups",
+      "MemberId": "ConsoleMonster.Widgets.LiveTable.SortGroups",
+      "CSharpTypeName": "System.Boolean",
+      "Command": "New-ConsoleTable",
+      "Parameter": "NoSort",
+      "Reason": "Groups are sorted by title unless NoSort keeps the order in which they first appear."
+    },
+    {
       "CSharpType": "ConsoleMonster.Views.ConsoleViewOptions",
       "Member": "MaxDepth",
       "MemberId": "ConsoleMonster.Views.ConsoleViewOptions.MaxDepth",
@@ -34438,6 +34447,15 @@
       "Parameter": "Row",
       "RecordField": "Values",
       "Reason": "The Row record supplies the stable Key and typed Values in column order."
+    },
+    {
+      "CSharpType": "ConsoleMonster.Live.ConsoleTableRow",
+      "Member": "Group",
+      "MemberId": "ConsoleMonster.Live.ConsoleTableRow.Group",
+      "CSharpTypeName": "System.String",
+      "Command": "New-ConsoleTable",
+      "Parameter": "GroupBy",
+      "Reason": "GroupBy on the live table supplies the group of each row, including rows added later by Update-Console."
     },
     {
       "CSharpType": "ConsoleMonster.Graphics.GraphicsExportOptions",

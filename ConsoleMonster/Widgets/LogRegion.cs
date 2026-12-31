@@ -434,6 +434,9 @@ namespace ConsoleMonster.Widgets {
             for (int i = all.Length - count; i < all.Length; i++) {
                 levelWidth = Math.Max(levelWidth, DisplayWidth.Measure(Tag(all[i].Level, context)));
             }
+            // The same columns as Render: they keep the widest value seen, and an entry wraps in what they leave.
+            levelWidth = Math.Max(levelWidth, _levelColumn.Resolve(0));
+            MeasureTimestamps(all);
             _sourceWidth = SourceWidth(all, all.Length, count);
             int rows = 0;
             for (int i = all.Length - 1; i >= all.Length - count && rows < PreferredHeight; i--) {
@@ -458,6 +461,16 @@ namespace ConsoleMonster.Widgets {
         private readonly StatColumn _sourceColumn = new StatColumn(new ColumnFormat(HorizontalAlignment.Left));
         private int _sourceWidth;
         private bool _sourceSeen;
+
+        private void MeasureTimestamps(LogEntry[] all) {
+            _timestampWidth = 0;
+            if (!ShowTimestamp) { return; }
+            foreach (LogEntry entry in all) {
+                entry.TimestampText(TimestampFormat, out int width);
+                _timestampWidth = Math.Max(_timestampWidth, width);
+            }
+            _timestampWidth = _timestampColumn.Resolve(_timestampWidth);
+        }
 
         private LogEntry[] VisibleEntries() {
             if (Filter == null || Filter.IsEmpty) {
@@ -497,13 +510,7 @@ namespace ConsoleMonster.Widgets {
             LogEntry[] all = VisibleEntries();
             int end = all.Length - Math.Max(0, Math.Min(ScrollOffset, Math.Max(0, all.Length - (Wrap ? 1 : region.Height))));
             int count = Math.Min(end, region.Height);
-            _timestampWidth = 0;
-            if (ShowTimestamp) {
-                foreach (LogEntry entry in all) {
-                    _timestampWidth = Math.Max(_timestampWidth, DisplayWidth.Measure(SourceTime(entry)));
-                }
-                _timestampWidth = _timestampColumn.Resolve(_timestampWidth);
-            }
+            MeasureTimestamps(all);
             int startRow = 0;
             int levelWidth = 0;
             for (int i = 0; i < count; i++) {
@@ -529,7 +536,7 @@ namespace ConsoleMonster.Widgets {
             int x = 0;
             if (ShowTimestamp) {
                 if (_timestampWidth > 0) {
-                    region.Write(0, y, SourceTime(entry), muted, _timestampWidth);
+                    region.Write(0, y, entry.TimestampText(TimestampFormat, out _), muted, _timestampWidth);
                     x = _timestampWidth + 1;
                 }
             } else if (ShowElapsed) {
@@ -668,8 +675,6 @@ namespace ConsoleMonster.Widgets {
             }
             return new StyledLine(spans);
         }
-
-        private string SourceTime(LogEntry entry) => entry.Timestamp?.ToString(TimestampFormat, CultureInfo.InvariantCulture) ?? string.Empty;
 
         private static string Level(string level) => LogTags.Normalize(level);
 

@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using ConsoleMonster.Text;
 
 namespace ConsoleMonster.Widgets {
@@ -35,6 +36,28 @@ namespace ConsoleMonster.Widgets {
 
         /// <summary>The source timestamp, or null when none was supplied.</summary>
         public DateTimeOffset? Timestamp { get; }
+
+        // The timestamp text of the last format asked for, so redrawing a long history formats each entry once.
+        private string? _timestampFormat;
+        private string _timestampText = string.Empty;
+        private int _timestampWidth;
+        private TerminalWidthProfile? _timestampProfile;
+
+        internal string TimestampText(string format, out int width) {
+            if (!string.Equals(_timestampFormat, format, StringComparison.Ordinal)) {
+                _timestampText = Timestamp?.ToString(format, CultureInfo.InvariantCulture) ?? string.Empty;
+                _timestampFormat = format;
+                _timestampProfile = null;
+            }
+            // A running session can learn how wide its terminal draws a character.
+            TerminalWidthProfile profile = DisplayWidth.Profile;
+            if (!Equals(_timestampProfile, profile)) {
+                _timestampWidth = DisplayWidth.Measure(_timestampText, profile);
+                _timestampProfile = profile;
+            }
+            width = _timestampWidth;
+            return _timestampText;
+        }
 
         /// <summary>The source the entry came from (a job, component or item name), or null.</summary>
         public string? Tag { get; }

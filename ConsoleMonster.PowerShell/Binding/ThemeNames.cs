@@ -8,7 +8,7 @@ using System.Management.Automation.Language;
 namespace ConsoleMonster.PowerShell.Binding {
     internal sealed class ThemeNameAttribute : ValidateArgumentsAttribute {
         protected override void Validate(object arguments, EngineIntrinsics engineIntrinsics) {
-            if (!(arguments is string text) || !ThemeNameCompleter.Names().Contains(text, StringComparer.OrdinalIgnoreCase)) {
+            if (!(arguments is string text) || !ThemeNameCompleter.Names().Contains(Styling.Theme.BuiltInName(text) ?? text, StringComparer.OrdinalIgnoreCase)) {
                 throw new ValidationMetadataException("Choose a built-in theme, a catalogue scheme or family, optionally followed by · accessible.");
             }
         }

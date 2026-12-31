@@ -13,10 +13,26 @@ namespace ConsoleMonster.Widgets {
 
         // Per column: the largest number (data bars scale to it) and the decimals its numbers share (the most any value
         // needs, at most two), so a column of 7 / 11.7 / 344.4 reads 7,0 / 11,7 / 344,4 with the separators in line.
-        private double?[] ColumnMaxima(out int?[] decimals) {
-            double?[] maxima = new double?[_columns.Count];
-            decimals = new int?[_columns.Count];
-            foreach (TableCell[] row in _rows) {
+        // Rows are only appended or all cleared, so rows measured by an earlier render are not read again.
+        private double?[] _maxima = Array.Empty<double?>();
+        private int?[] _decimals = Array.Empty<int?>();
+        private int _measuredRows;
+
+        private double?[] ColumnMaxima(out int?[] columnDecimals) {
+            // The same table can be drawn by two threads, such as a live view and an export.
+            lock (_rows) { return MeasureColumns(out columnDecimals); }
+        }
+
+        private double?[] MeasureColumns(out int?[] columnDecimals) {
+            if (_maxima.Length != _columns.Count) {
+                _maxima = new double?[_columns.Count];
+                _decimals = new int?[_columns.Count];
+                _measuredRows = 0;
+            }
+            double?[] maxima = _maxima;
+            int?[] decimals = columnDecimals = _decimals;
+            for (; _measuredRows < _rows.Count; _measuredRows++) {
+                TableCell[] row = _rows[_measuredRows];
                 for (int c = 0; c < _columns.Count && c < row.Length; c++) {
                     if (row[c].HasValue && PresenterValues.TryGetNumber(row[c].Value, out double number)) {
                         maxima[c] = maxima[c].HasValue ? Math.Max(maxima[c]!.Value, number) : number;

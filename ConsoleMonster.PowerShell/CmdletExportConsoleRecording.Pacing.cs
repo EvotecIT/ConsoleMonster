@@ -15,10 +15,10 @@ namespace ConsoleMonster.PowerShell {
         /// <summary><para type="description">Final screen hold after the source timeline and reading holds (default 2 seconds).</para></summary>
         [Parameter, ValidateRange(0, 86400)] [PSDefaultValue(Help = "2")]
         public double HoldLastFrameSeconds { get; set; } = 2;
-        /// <summary><para type="description">Inclusive source position at which to begin. Cannot be combined with TrimStartChapter.</para></summary>
+        /// <summary><para type="description">Inclusive source position at which to begin, in every format. Text, Markdown and Asciicast of a session then open with the screen as it was at that point. Text of a dashboard is only its last selected screen. AtSeconds, Chapter and PerChapter always choose from the whole recording. Cannot be combined with TrimStartChapter.</para></summary>
         [Parameter, ValidateRange(0, 31536000)] [PSDefaultValue(Help = "0")]
         public double TrimStartSeconds { get; set; }
-        /// <summary><para type="description">Exclusive source position at which to end. Cannot be combined with TrimEndChapter.</para></summary>
+        /// <summary><para type="description">Exclusive source position at which to end, in every format. AtSeconds, Chapter and PerChapter always choose from the whole recording. Cannot be combined with TrimEndChapter.</para></summary>
         [Parameter, ValidateRange(0, 31536000)] [PSDefaultValue(Help = "0")]
         public double TrimEndSeconds { get; set; }
         /// <summary><para type="description">Begin at this chapter marker, retaining its hold and all later output.</para></summary>

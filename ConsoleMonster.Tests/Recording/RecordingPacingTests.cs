@@ -7,6 +7,7 @@ using ConsoleMonster.Sessions;
 using ConsoleMonster.Serialization;
 using ConsoleMonster.Live;
 using ConsoleMonster.Widgets;
+using ConsoleMonster.Rendering;
 using Xunit;
 
 namespace ConsoleMonster.Tests.Sessions {
@@ -364,6 +365,126 @@ namespace ConsoleMonster.Tests.Sessions {
             Assert.Contains("\"duration\":7000", data);
             Assert.Contains("[6000,\"Results\"]", data);
             Assert.Equal(new long[] { 1000, 5000, 1000 }, frames.Select(frame => frame.Duration));
+        }
+
+        [Fact]
+        public void TrimsApplyToTextAndAsciicast() {
+            var recording = Read(Event(0, "o", "BEFORE\r\n") + Event(1, "o", "INSIDE\r\n") + Event(3, "o", "AFTER\r\n"));
+            var options = Source(); options.TrimEnd = TimeSpan.FromSeconds(2);
+            Assert.Equal("BEFORE\nINSIDE", recording.Render(OutputFormat.Text, options).ToText().Trim());
+            var cast = SessionRecording.Read(new StringReader(recording.Render(OutputFormat.Asciicast, options).ToText()));
+            Assert.Equal("BEFORE\nINSIDE", ConsoleExporter.ToText(cast.FinalFrame()).Trim());
+            options.TrimStart = TimeSpan.FromSeconds(9);
+            Assert.Throws<ArgumentException>(() => recording.Render(OutputFormat.Text, options));
+        }
+
+        [Fact]
+        public void ClipSpendsItsFrameBudgetInsideTheSelectedTime() {
+            var recording = Read(string.Concat(Enumerable.Range(0, 1001).Select(i => Event(i / 10.0, "o", "\u001b[H" + i.ToString("0000")))));
+            var options = Source(); options.MaxFrames = 12; options.FramesPerSecond = 10;
+            options.TrimStart = TimeSpan.FromSeconds(50); options.TrimEnd = TimeSpan.FromSeconds(51);
+            var frames = recording.CaptureFrames(options);
+            Assert.Equal(Enumerable.Range(500, 10).Select(i => i.ToString("0000")), frames.Select(f => ConsoleExporter.ToText(f.Frame).Trim()));
+        }
+
+        [Fact]
+        public void DashboardTextIsItsLastSelectedScreen() {
+            var options = Source(); options.Width = 40; options.Height = 3;
+            var events = new[] { new LiveEvent("table", "add", "a", "first", time: 1000), new LiveEvent("table", "add", "b", "second", time: 3000) };
+            Func<LiveTable> root = () => new LiveTable(new Table().Column("Name"));
+            options.Height = 8;
+            Assert.Contains("second", Recording.Render(root(), events, OutputFormat.Text, options).ToText());
+            options.TrimEnd = TimeSpan.FromSeconds(2);
+            string clipped = Recording.Render(root(), events, OutputFormat.Text, options).ToText();
+            Assert.Contains("first", clipped);
+            Assert.DoesNotContain("second", clipped);
+        }
+
+        [Fact]
+        public void TrimmedRecordingContinuesFromTheScreenAtItsStart() {
+            var recording = Read(Event(0, "o", "gone\r\n1\r\n2\r\n3\r\n\u001b[2;3r\u001b[31m\u001b[3;2Hx") + Event(1, "m", "Start") + Event(1, "o", "y\r\nz\u001b[?1049hfull") + Event(2, "o", "\u001b[?1049lback"));
+            var options = Source(); options.TrimStartChapter = "Start";
+            SessionRecording trimmed = recording.Trim(options);
+            Assert.Equal(new[] { "Start" }, trimmed.Chapters.Select(chapter => chapter.Label));
+            Assert.Equal(TimeSpan.Zero, trimmed.Chapters[0].Time);
+            Assert.True(RecordingFrames.Same(recording.FinalFrame(), trimmed.FinalFrame()));
+            Assert.True(RecordingFrames.Same(recording.FrameAt(TimeSpan.FromSeconds(1)), trimmed.FrameAt(TimeSpan.Zero)));
+            Assert.DoesNotContain("gone", trimmed.ToAsciicast());
+        }
+
+        [Theory]
+        [InlineData("x*80", "y")]
+        [InlineData("x*78\u754c", "y")]
+        [InlineData("x*80\r\n", "y")]
+        [InlineData("a\u001b[2;5H\u001b[31m\u001b7\u001b[0m\u001b[4;1H", "\u001b8X")]
+        [InlineData("\u001b[2;3r\u001b[?6h\u001b[2;4H", "X\u001b[1;1HY")]
+        [InlineData("\u001b(0", "q")]
+        [InlineData("\u001b)0\u000e", "q\u000fq")]
+        [InlineData("\u001b(0q\u001b[?1049h", "q\u001b(Bq\u001b[?1049lq")]
+        [InlineData("x*80\u001b[?1049h", "q\u001b[?1049ly")]
+        [InlineData("\u001b]8;;https://example.test\u001b\\a", "b")]
+        [InlineData("a\u001b", "[31mb")]
+        [InlineData("a\u001b[3", "1mb")]
+        [InlineData("a\u001b(", "0q")]
+        [InlineData("a\u001b]0;Ti", "tle\u0007b")]
+        [InlineData("a\u001bPq#", "1\u001b\\b")]
+        [InlineData("\u001b[4;1HZ\u001b[HA", "\u001b[3b")]
+        [InlineData("\u001b[4;1HZ\u001b[H\u001b[31m\u754c", "\u001b[3b")]
+        public void TrimmedRecordingHandlesLaterOutputLikeTheWholeOne(string before, string after) {
+            before = before.Replace("x*80", new string('x', 80)).Replace("x*78", new string('x', 78));
+            var recording = Read(Event(0, "o", before) + Event(2, "o", after));
+            var options = Source(); options.TrimStart = TimeSpan.FromSeconds(1);
+            SessionRecording trimmed = recording.Trim(options);
+            Assert.Equal(ConsoleExporter.ToText(recording.FinalFrame()), ConsoleExporter.ToText(trimmed.FinalFrame()));
+            Assert.True(RecordingFrames.Same(recording.FinalFrame(), trimmed.FinalFrame()));
+        }
+
+        [Fact]
+        public void TrimmedLargeColourfulScreenCanBeReadAgain() {
+            const int width = 500, height = 120;
+            var events = new System.Text.StringBuilder("{\"version\":2,\"width\":" + width + ",\"height\":" + height + "}\n");
+            for (int y = 0; y < height; y++) {
+                var row = new System.Text.StringBuilder("\u001b[" + (y + 1) + ";1H");
+                for (int x = 0; x < width; x++) { row.Append("\u001b[38;2;").Append(x % 256).Append(";100;").Append(y).Append(";48;2;200;").Append(x % 256).Append(";150m\u2588"); }
+                events.Append(Event(0, "o", row.ToString()));
+            }
+            var recording = SessionRecording.Read(new StringReader(events + Event(2, "o", "")));
+            var options = Source(); options.TrimStart = TimeSpan.FromSeconds(1);
+            SessionRecording again = SessionRecording.Read(new StringReader(recording.Trim(options).ToAsciicast()));
+            Assert.True(RecordingFrames.Same(recording.FinalFrame(), again.FinalFrame()));
+        }
+
+        [Fact]
+        public void ClipThatStartsDuringTheFirstRedrawOpensWithTheScreenBeforeIt() {
+            var recording = Read(Event(0, "o", "Old") + Event(0.5, "o", "\u001b[?2026h\u001b[2J\u001b[HNew") + Event(2, "o", "\u001b[?2026l") + Event(3, "o", ""));
+            var options = Source(); options.TrimStart = TimeSpan.FromSeconds(1);
+            var frames = recording.CaptureFrames(options);
+            Assert.Equal(new[] { "Old", "New" }, frames.Select(f => ConsoleExporter.ToText(f.Frame).Trim()));
+            Assert.Equal(1000, frames[0].Duration);
+        }
+
+        [Fact]
+        public void TextOfARecordingEndsWithTheFullScreenProgramThatIsStillOpen() {
+            var recording = Read(Event(0, "o", "shell\r\n\u001b[?1049h\u001b[Hprogram") + Event(2, "o", "\u001b[?1049lafter"));
+            var options = Source(); options.TrimEnd = TimeSpan.FromSeconds(1);
+            Assert.Equal("shell\nprogram", recording.Render(OutputFormat.Text, options).ToText().Trim());
+            Assert.Equal("shell\nafter", recording.Render(OutputFormat.Text, Source()).ToText().Trim());
+        }
+
+        [Fact]
+        public void TextOfARecordingKeepsAColouredBlankRowAboveAFullScreenProgram() {
+            var recording = Read(Event(0, "o", "\u001b[41m \r\u001b[0m\u001b[?1049h\u001b[HX") + Event(1, "o", ""));
+            Assert.Equal(new[] { "", "X" }, recording.Render(OutputFormat.Text, Source()).ToText().Split('\n').Take(2).Select(row => row.TrimEnd()));
+        }
+
+        [Fact]
+        public void ClipThatStartsDuringARedrawOpensWithTheLastCompleteScreen() {
+            string Start(string text) => "\u001b[?2026h\u001b[2J\u001b[H" + text;
+            var recording = Read(Event(0, "o", Start("One") + "\u001b[?2026l" + Start("Two")) + Event(2, "o", "\u001b[?2026l") + Event(3, "o", ""));
+            var options = Source(); options.TrimStart = TimeSpan.FromSeconds(1);
+            var frames = recording.CaptureFrames(options);
+            Assert.Equal(new[] { "One", "Two" }, frames.Select(f => ConsoleExporter.ToText(f.Frame).Trim()));
+            Assert.Equal(1000, frames[0].Duration);
         }
     }
 }

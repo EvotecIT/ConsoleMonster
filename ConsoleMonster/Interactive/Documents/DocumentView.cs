@@ -131,9 +131,12 @@ namespace ConsoleMonster.Interactive {
             bool showFind = _find.Open && (!_embedded || _embeddedFocused);
             bool showToast = _embedded && CurrentToast != null;
             int fixedRows = _embedded ? (showFind || showToast ? 1 : 0) : 2;
-            IWidget? card = _page.Model.Header != null && frame.Height >= CardMinimumHeight ? _page.Model.Header : null;
-            int cardRows = card == null ? 0 : Math.Min(6, card.Measure(new Constraints(frame.Width, frame.Height), frame.Context).Height);
+            bool roomForCard = frame.Height >= CardMinimumHeight;
             bool tabs = _page.Model.Parts.Count > 1;
+            // In a low viewer a title takes at most half of the rows that the bars leave, so the document always keeps one.
+            int titleRows = (frame.Height - fixedRows - (tabs ? TabStrip.Height : 0) - (HasHeadings(Part) ? 1 : 0)) / 2;
+            IWidget? card = roomForCard || (_page.Model.HeaderIsTitle && titleRows > 0) ? _page.Model.Header : null;
+            int cardRows = card == null ? 0 : Math.Min(roomForCard ? 6 : titleRows, card.Measure(new Constraints(frame.Width, frame.Height), frame.Context).Height);
             fixedRows += cardRows + (tabs ? TabStrip.Height : 0);
             int bodyRows = Math.Max(1, frame.Height - fixedRows);
             _outlineShown = ShowOutline(frame.Width, Part);

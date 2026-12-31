@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 
 namespace ConsoleMonster.Sessions {
     internal sealed partial class VtScreen {
@@ -33,6 +34,12 @@ namespace ConsoleMonster.Sessions {
             internal void Designate(char target, char set) {
                 if (target == '(') { _first = set == '0'; }
                 else if (target == ')') { _second = set == '0'; }
+            }
+
+            internal readonly void Append(StringBuilder output) {
+                if (_first) { output.Append("\u001b(0"); }
+                if (_second) { output.Append("\u001b)0"); }
+                if (Shifted) { output.Append('\u000e'); }
             }
         }
     }

@@ -16,7 +16,7 @@ namespace ConsoleMonster.CLI.Applications {
         internal static Command Create() {
             var values = new ListArgument<string>("choices") { Optional = true, Description = "Choices, or pipe one choice per line." };
             var filter = new Option<string>("--filter") { Description = "Print the first line containing this text, ignoring case." };
-            var first = new Option<bool>("--first") { Description = "Print the first nonempty item without prompting." };
+            var first = new Option<bool>("--first") { Description = "Print the first nonempty item without prompting. cmon asks only in a terminal; in CI jobs, scheduled tasks and services use this or --filter." };
             var command = new Command("pick", "Select one item and print just its value.") { values, filter, first };
             command.Examples.Add(new CommandExample("git branch --format='%(refname:short)' | cmon pick"));
             command.SetAction(async ctx => {

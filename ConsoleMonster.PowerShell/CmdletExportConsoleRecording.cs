@@ -61,7 +61,7 @@ namespace ConsoleMonster.PowerShell {
         [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Session")]
         public string RecordingPath { get; set; } = string.Empty;
 
-        /// <summary><para type="description">Png, Gif, Apng, Html, Svg, Asciicast, Text, Markdown, FencedText or PlayerData. The destination extension selects a default; .json means PlayerData. Text applies to terminal sessions; Markdown also exports dashboard recordings as timestamped fenced frames.</para></summary>
+        /// <summary><para type="description">Png, Gif, Apng, Html, Svg, Asciicast, Text, Markdown, FencedText or PlayerData. The destination extension selects a default; .json means PlayerData. Text gives the whole output of a terminal session, or the last screen of a dashboard; Markdown also exports dashboard recordings as timestamped fenced frames.</para></summary>
         [Parameter]
         [ValidateSet("Html", "Svg", "Asciicast", "PlayerData", "Text", "Markdown", "FencedText", "Png", "Gif", "Apng")]
         public string? Format { get; set; }
@@ -196,14 +196,13 @@ namespace ConsoleMonster.PowerShell {
             string selectedFormat = PSOutputExport.FormatFor(playerData ? "Html" : Format, Path);
             bool markdown = PSOutputExport.IsMarkdown(selectedFormat);
             OutputFormat format = markdown ? OutputFormat.Html : PSOutputExport.CoreFormat(selectedFormat);
-            if (ParameterSetName == "Dashboard" && format == OutputFormat.Text) { format = OutputFormat.Html; }
 
             string document;
             using (StreamReader reader = new StreamReader(source, Encoding.UTF8)) {
                 if (ParameterSetName == "Session") {
                     SessionRecording session = SessionRecording.Read(reader);
-                    document = FinalFrame.IsPresent ? session.ToFinalSvg(options.ToFrameOptions())
-                        : playerData ? session.ToPlayerData(options) : markdown ? MarkdownExportBridge.Recording(session) : session.Render(format, options).ToText();
+                    document = FinalFrame.IsPresent ? session.Trim(options).ToFinalSvg(options.ToFrameOptions())
+                        : playerData ? session.ToPlayerData(options) : markdown ? MarkdownExportBridge.Recording(session.Trim(options)) : session.Render(format, options).ToText();
                 } else {
                     document = playerData ? Export.Recording.ToPlayerData(Dashboard, reader, options)
                         : markdown ? MarkdownExportBridge.Dashboard(Dashboard, reader, options) : Export.Recording.Render(Dashboard, reader, format, options).ToText();

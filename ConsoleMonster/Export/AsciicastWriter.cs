@@ -61,12 +61,14 @@ namespace ConsoleMonster.Export {
             return sb.ToString();
         }
 
-        private static void AppendRow(StringBuilder data, CellBuffer frame, int y) {
+        internal static void AppendRow(StringBuilder data, CellBuffer frame, int y) {
             data.Append(Escape).Append('[').Append((y + 1).ToString(CultureInfo.InvariantCulture)).Append(";1H").Append(Escape).Append("[0m");
             int end = CellEncoder.ContentEnd(frame, y, ColorDepth.TrueColor);
             Style? current = null;
             CellEncoder.AppendRun(data, frame, y, 0, end, ColorDepth.TrueColor, ref current, false, true, document: true);
-            data.Append(Escape).Append("[0m").Append(Escape).Append("[K");
+            data.Append(Escape).Append("[0m");
+            // After a full row the cursor is still on the last cell, which an erase would take away.
+            if (end < frame.Width) { data.Append(Escape).Append("[K"); }
         }
 
         private static void Event(StringBuilder sb, long milliseconds, string data) {
