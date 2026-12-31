@@ -116,8 +116,10 @@ namespace ConsoleMonster.Export {
                     return AnimatedSvgWriter.Write(frames, o);
                 case OutputFormat.Asciicast:
                     return AsciicastWriter.Write(frames, o);
+                case OutputFormat.Text:
+                    return ConsoleExporter.ToText(frames[frames.Count - 1].Frame);
                 default:
-                    throw new ArgumentException("Recordings export to Html, Svg or Asciicast.", nameof(format));
+                    throw new ArgumentException("Recordings export to Html, Svg, Asciicast or Text.", nameof(format));
             }
         }
 
@@ -148,8 +150,10 @@ namespace ConsoleMonster.Export {
                         normalized.Add(new RecordedFrame(canvas, frame.Start) { Duration = frame.Duration });
                     }
                     return AsciicastWriter.Write(normalized, o);
+                case OutputFormat.Text:
+                    return ConsoleExporter.ToText(frames[frames.Count - 1].Frame);
                 default:
-                    throw new ArgumentException("Frames export to Html, Svg or Asciicast.", nameof(format));
+                    throw new ArgumentException("Frames export to Html, Svg, Asciicast or Text.", nameof(format));
             }
         }
 

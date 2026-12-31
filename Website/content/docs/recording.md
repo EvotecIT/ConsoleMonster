@@ -221,9 +221,9 @@ Export-ConsoleRecording ./run.cast -Path ./results.gif -Preset Slide16x9 `
 Export-ConsoleRecording ./run.cast -Path ./excerpt.svg -TrimStartSeconds 4 -TrimEndSeconds 18
 ```
 
-Chapter speed multiplies `-Speed` for source and reading delays; explicit holds keep their requested duration. GIF, APNG, HTML/player data and animated SVG share this timeline. Raw session asciicast, text/transcripts and still PNG/SVG exports retain their source content and positions.
+Chapter speed multiplies `-Speed` for source and reading delays; explicit holds keep their requested duration. GIF, APNG, HTML/player data and animated SVG share this timeline. Session asciicast, text, Markdown and the final PNG or SVG frame keep the source timing. Trims apply to them too: a trimmed asciicast or text opens with the screen as it was at the new start. `-AtSeconds`, `-Chapter` and `-PerChapter` pick from the whole recording.
 
-In C#, use `RecordingExportOptions.Pace`, `IdleLimit`, `ChapterHold`, `TrimStart`, `TrimEnd`, `TrimStartChapter`, `TrimEndChapter` and `ChapterSpeeds`. Durations are `TimeSpan` values. A running `SessionRecorder` accepts `AddMarker(TimeSpan.FromSeconds(3))` or `AddMarker(TimeSpan.FromSeconds(3), "Results")`; `SetPace(RecordingPace.Slow)` records a pace instruction. From a recorded child, write `SessionRecorder.MarkerSequence(TimeSpan.FromSeconds(3))` to its terminal output.
+In C#, use `RecordingExportOptions.Pace`, `IdleLimit`, `ChapterHold`, `TrimStart`, `TrimEnd`, `TrimStartChapter`, `TrimEndChapter` and `ChapterSpeeds`. Durations are `TimeSpan` values. `SessionRecording.Trim` returns the selected part as a recording of its own. A running `SessionRecorder` accepts `AddMarker(TimeSpan.FromSeconds(3))` or `AddMarker(TimeSpan.FromSeconds(3), "Results")`; `SetPace(RecordingPace.Slow)` records a pace instruction. From a recorded child, write `SessionRecorder.MarkerSequence(TimeSpan.FromSeconds(3))` to its terminal output.
 
 ### Record dashboard updates
 

@@ -172,7 +172,46 @@ namespace ConsoleMonster.Sessions {
             if (item.Kind == "o") { screen.Feed(item.Data); }
             else if (item.Kind == "r") { ParseSize(item.Data, out int width, out int height); screen.ResizeAroundCursor(width, height); }
         }
-        /// <summary>Renders an HTML player, animated SVG, v2 asciicast, or scrollback as plain text.</summary>
+        /// <summary>
+        /// The part of the recording selected by the trim options, as a recording of its own that starts at zero. It opens with
+        /// the screen as it was at the start of the selection; output that had scrolled away by then is left out. Without trim
+        /// options this recording is returned. Speed, pace and holds are not applied.
+        /// </summary>
+        /// <param name="options">TrimStart or TrimStartChapter, and TrimEnd or TrimEndChapter.</param>
+        /// <returns>The selected part.</returns>
+        public SessionRecording Trim(RecordingExportOptions options) {
+            if (options == null) { throw new ArgumentNullException(nameof(options)); }
+            bool ends = options.TrimEnd.HasValue || options.TrimEndChapter != null;
+            if (!ends && !options.TrimStart.HasValue && options.TrimStartChapter == null) { return this; }
+            Ready(options);
+            List<RecordingMarker> markers = new List<RecordingMarker>(options.Markers);
+            for (int i = 0; i < _events.Count; i++) {
+                if (Marker(_events[i]) is RecordingMarker marker) { marker.SourceSequence = i; markers.Add(marker); }
+            }
+            RecordingRange range = RecordingTimeline.Range(options, markers, EndTime.TotalMilliseconds);
+            TimeSpan from = RecordingTimeline.FromMilliseconds(range.From), until = RecordingTimeline.FromMilliseconds(range.Until);
+            SessionRecording result = new SessionRecording { _header = _header, _recordedTheme = _recordedTheme, Width = Width, Height = Height, Title = Title, Mode = Mode };
+            VtScreen screen = new VtScreen(Width, Height, false);
+            int first = 0;
+            while (first < _events.Count && (range.FromSequence.HasValue ? first < range.FromSequence.Value : _events[first].At < from)) { Apply(screen, _events[first++]); }
+            if (first > 0) {
+                if (screen.Width != Width || screen.Height != Height) {
+                    result._events.Add(new CastEvent(0, "r", screen.Width.ToString(CultureInfo.InvariantCulture) + "x" + screen.Height.ToString(CultureInfo.InvariantCulture)));
+                }
+                result._events.Add(new CastEvent(0, "o", screen.RestoreSequence()));
+            }
+            for (int i = first; i < _events.Count; i++) {
+                CastEvent item = _events[i];
+                if (ends && (range.UntilSequence.HasValue ? i >= range.UntilSequence.Value : item.At >= until)) { break; }
+                result._events.Add(new CastEvent((item.At - from).TotalSeconds, item.Kind, item.Data));
+            }
+            // Playback stays on the last screen until the selected end.
+            if (ends) { result._events.Add(new CastEvent((until - from).TotalSeconds, "o", string.Empty)); }
+            return result;
+        }
+        private TimeSpan EndTime => _events.Count > 0 ? _events[_events.Count - 1].At : TimeSpan.Zero;
+
+        /// <summary>Renders an HTML player, animated SVG, v2 asciicast, or scrollback as plain text. Trim options apply to every format; pacing applies to the player and SVG.</summary>
         /// <param name="format">Html, Svg, Asciicast or Text.</param>
         /// <param name="options">Pacing, theme and player settings.</param>
         /// <returns>The rendered output.</returns>
@@ -200,8 +239,10 @@ namespace ConsoleMonster.Sessions {
         public string ToText() => Text(OutputFormat.Text, null);
 
         internal string Text(OutputFormat format, RecordingExportOptions? options = null) {
-            if (format == OutputFormat.Asciicast) { return ToAsciicast(); }
-            if (format == OutputFormat.Text) { return ConsoleExporter.ToText(Transcript()); }
+            if (format == OutputFormat.Asciicast || format == OutputFormat.Text) {
+                SessionRecording selected = options == null ? this : Trim(options);
+                return format == OutputFormat.Asciicast ? selected.ToAsciicast() : ConsoleExporter.ToText(selected.Transcript());
+            }
             RecordingExportOptions effective = Ready(options);
             List<RecordedFrame> frames = Frames(effective);
             if (format == OutputFormat.Html) { return HtmlPlayerWriter.Write(frames, effective); }
@@ -263,42 +304,55 @@ namespace ConsoleMonster.Sessions {
             List<RecordingMarker> capturedMarkers = new List<RecordingMarker>();
             TimeSpan eventTime = TimeSpan.Zero;
             long sequence = 0;
+            // The chapters' arrival order is enough to validate the range; exact replay positions replace it below.
+            int castMarkerCount = Markers.Count;
+            for (int i = 0; i < castMarkerCount; i++) { options.Markers[options.Markers.Count - castMarkerCount + i].SourceSequence = i; }
+            RecordingRange range = RecordingTimeline.Range(options, new List<RecordingMarker>(options.Markers), EndTime.TotalMilliseconds);
+            TimeSpan from = RecordingTimeline.FromMilliseconds(range.From), until = RecordingTimeline.FromMilliseconds(range.Until);
+            // Only the selected time is sampled. Earlier output is replayed to reach the first screen, later output is not needed.
             void ApplyEvent(CastEvent item) {
                 eventTime = item.At;
                 RecordingMarker? marker = Marker(item);
                 if (marker != null) {
                     marker.SourceSequence = ++sequence;
-                    marker.Snapshot = Pad(screen.Snapshot(), options.Width, options.Height);
                     capturedMarkers.Add(marker);
-                    AddFrame(samples, marker.Snapshot, item.At, sequence);
+                    if (item.At >= from && item.At <= until) {
+                        marker.Snapshot = Pad(screen.Snapshot(), options.Width, options.Height);
+                        AddFrame(samples, marker.Snapshot, item.At, sequence);
+                    }
                 }
-                Apply(screen, item);
+                if (item.At <= until) { Apply(screen, item); }
             }
-            double lastTime = _events.Count > 0 ? _events[_events.Count - 1].Time : 0;
-            int completedCount = CountSynchronizedFrames();
+            int completedCount = CountSynchronizedFrames(from, until, out int earlierCount);
             int completedBudget = Math.Min(completedCount, options.MaxFrames - 2);
             int regularBudget = options.MaxFrames - completedBudget;
-            double interval = Math.Max(1.0 / options.FramesPerSecond, lastTime / (regularBudget - 1));
-            int eventIndex = 0, completedIndex = 0;
+            double interval = Math.Max(1.0 / options.FramesPerSecond, (range.Until - range.From) / 1000 / (regularBudget - 1));
+            int eventIndex = 0, completedIndex = 0, earlierIndex = 0;
+            CellBuffer? opening = null;
             screen.SynchronizedFrameCompleted = () => {
+                if (eventTime < from) {
+                    if (++earlierIndex == earlierCount) { opening = Pad(screen.Snapshot(), options.Width, options.Height); }
+                    return;
+                }
                 int previous = completedIndex++;
                 // Retain an evenly distributed, bounded set of completed logical redraws.
                 if (completedBudget > 0 && (long)completedIndex * completedBudget / completedCount > (long)previous * completedBudget / completedCount) {
                     AddFrame(samples, Pad(screen.Snapshot(), options.Width, options.Height), eventTime, ++sequence, completed: true);
                 }
             };
-            foreach (double milliseconds in RecordingTimeline.SampleTimes(lastTime * 1000, interval * 1000, regularBudget, options)) {
+            while (eventIndex < _events.Count && _events[eventIndex].At < from) { ApplyEvent(_events[eventIndex++]); }
+            // The selection starts while a redraw is being painted: the last complete one is still on screen.
+            if (screen.SynchronizedOutput && opening != null) { AddFrame(samples, opening, from, ++sequence); }
+            foreach (double milliseconds in RecordingTimeline.SampleTimes(range, interval * 1000, regularBudget, options)) {
                 TimeSpan at = RecordingTimeline.FromMilliseconds(milliseconds);
                 while (eventIndex < _events.Count && _events[eventIndex].At <= at) { ApplyEvent(_events[eventIndex++]); }
                 if (!screen.SynchronizedOutput) { AddFrame(samples, Pad(screen.Snapshot(), options.Width, options.Height), at, ++sequence); }
             }
             while (eventIndex < _events.Count) { ApplyEvent(_events[eventIndex++]); }
-            TimeSpan end = RecordingTimeline.FromMilliseconds(lastTime * 1000);
-            AddFrame(samples, Pad(screen.Snapshot(), options.Width, options.Height), end, ++sequence);
+            AddFrame(samples, Pad(screen.Snapshot(), options.Width, options.Height), until, ++sequence);
             for (int i = 0; i < samples.Count - 1; i++) { samples[i].Duration = samples[i + 1].Time - samples[i].Time; }
-            samples[samples.Count - 1].Duration = end - samples[samples.Count - 1].Time;
+            samples[samples.Count - 1].Duration = until - samples[samples.Count - 1].Time;
             // Replace cast markers with copies carrying the exact screen at their arrival.
-            int castMarkerCount = Markers.Count;
             for (int i = 0; i < castMarkerCount; i++) { options.Markers.RemoveAt(options.Markers.Count - 1); }
             foreach (RecordingMarker marker in capturedMarkers) { options.Markers.Add(marker); }
             List<RecordedFrame> frames = RecordingTimeline.Apply(samples, options);
@@ -314,11 +368,17 @@ namespace ConsoleMonster.Sessions {
             return frames;
         }
         // Count without retaining snapshots, so a large input cannot bypass the frame budget.
-        private int CountSynchronizedFrames() {
-            int count = 0;
+        private int CountSynchronizedFrames(TimeSpan from, TimeSpan until, out int earlier) {
+            int count = 0, before = 0;
+            TimeSpan at = TimeSpan.Zero;
             VtScreen screen = new VtScreen(Width, Height, false);
-            screen.SynchronizedFrameCompleted = () => count++;
-            foreach (CastEvent item in _events) { Apply(screen, item); }
+            screen.SynchronizedFrameCompleted = () => { if (at < from) { before++; } else { count++; } };
+            foreach (CastEvent item in _events) {
+                if (item.At > until) { break; }
+                at = item.At;
+                Apply(screen, item);
+            }
+            earlier = before;
             return count;
         }
         // Only export geometry is trimmed. The raw cast and terminal replay retain their recorded size and wrapping.

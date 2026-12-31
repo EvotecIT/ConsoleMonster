@@ -61,7 +61,7 @@ namespace ConsoleMonster.Export {
             return sb.ToString();
         }
 
-        private static void AppendRow(StringBuilder data, CellBuffer frame, int y) {
+        internal static void AppendRow(StringBuilder data, CellBuffer frame, int y) {
             data.Append(Escape).Append('[').Append((y + 1).ToString(CultureInfo.InvariantCulture)).Append(";1H").Append(Escape).Append("[0m");
             int end = CellEncoder.ContentEnd(frame, y, ColorDepth.TrueColor);
             Style? current = null;
