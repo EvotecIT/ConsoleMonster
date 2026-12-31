@@ -52,6 +52,7 @@ namespace ConsoleMonster.Live {
                 else {
                     object?[] values = (object?[])u.Row!.Values.Clone();
                     Add("update", u.Row.Key, LiveTable.TextOf(values), payload: values);
+                    if (u.Row.Group != null) { Add("group", u.Row.Key, u.Row.Group); }
                 }
             } else if (target is Phases && u.Has(nameof(u.ParentKey))) {
                 string item = u.ParentKey + Phases.ItemSeparator + u.Key;

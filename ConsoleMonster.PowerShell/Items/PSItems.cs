@@ -337,6 +337,7 @@ namespace ConsoleMonster.PowerShell {
             try {
                 Live.ConsoleTableRow row = Binding.TableBindings.Project(table, item, keyProperty);
                 table.Set(row.Key, row.Values);
+                if (row.Group != null) { table.SetGroup(row.Key, row.Group); }
                 problem = null;
                 return true;
             } catch (ArgumentException error) {

@@ -384,6 +384,26 @@ if ([regex]::Matches($text, 'leaf').Count -ne 2) { throw 'Shared content was rej
             $table.Keys.Count | Should -Be 2
         }
 
+        It 'groups a live table and puts rows that arrive later into their group' {
+            $rows = 1..4 | ForEach-Object { [pscustomobject] @{ Id = "row$_"; Site = @('West', 'East')[$_ % 2] } }
+            $table = $rows | New-ConsoleTable -Live -WidgetId sites -Property Id, Site -GroupBy Site
+            $table.Keys | Should -Be @('row1', 'row3', 'row2', 'row4')
+            Invoke-ConsoleDashboard (New-ConsoleDashboard -Title 'Sites' -Content { $table }) {
+                Update-Console -WidgetId sites -Row ([pscustomobject] @{ Id = 'row5'; Site = 'East' })
+                Update-Console -WidgetId sites -Row ([pscustomobject] @{ Id = 'row1'; Site = 'West' })
+            } | Out-Null
+            $table | Get-WidgetText | Should -Match '(?s)East.*row3.*row5.*West.*row1.*row2.*row4'
+        }
+
+        It 'applies presentation parameters to a live table and over its -Table model' {
+            $rows = 1..3 | ForEach-Object { [pscustomobject] @{ Id = $_ } }
+            $live = $rows | New-ConsoleTable -Live -NoStableWidths -CardsBelow 40 -RecordViewRows 3
+            $live.Table.StableWidths, $live.Table.CardsBelow, $live.Table.RecordViewRows | Should -Be @($false, 40, 3)
+            $model = $rows | New-ConsoleTable -Title 'Old' -Caption 'Kept'
+            $table = (New-ConsoleTable -Live -Table $model -Title 'New' -NoHeader).Table
+            $table.Title, $table.Caption, $table.ShowHeader, $table.CardsBelow | Should -Be @('New', 'Kept', $false, 0)
+        }
+
         It 'explains what a widget takes when an item does not fit' {
             { New-ConsoleTree 'x' -Content { 42 } } | Should -Throw '*records with Label and Children*'
         }

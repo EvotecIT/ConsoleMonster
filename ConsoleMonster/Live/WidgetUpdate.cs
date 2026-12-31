@@ -176,6 +176,8 @@ namespace ConsoleMonster.Live {
         public string Key { get; set; } = string.Empty;
         /// <summary>Typed cell values, in column order.</summary>
         public object?[] Values { get; set; } = Array.Empty<object?>();
+        /// <summary>The group heading of the row as plain text, or null to leave an existing row in its group.</summary>
+        public string? Group { get; set; }
     }
 
     /// <summary>An update to one item of a caller-managed run.</summary>

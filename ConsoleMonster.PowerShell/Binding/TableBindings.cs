@@ -14,7 +14,25 @@ namespace ConsoleMonster.PowerShell.Binding {
 
         internal static void Remember(BoundColumn column) => Columns.Add(column.Column, column.WithOptions(column.Options?.Clone() ?? PSShaping.Options()));
 
+        private static readonly ConditionalWeakTable<Table, object> Groupings = new ConditionalWeakTable<Table, object>();
+
+        /// <summary>Keeps what a live table groups by, so rows that arrive later join the right group.</summary>
+        internal static void RememberGrouping(Table table, object groupBy) {
+            Groupings.Remove(table);
+            Groupings.Add(table, groupBy);
+        }
+
+        /// <summary>The group of an input row, or null when the table has no groups or the row doesn't say.</summary>
+        internal static string? GroupOf(Table table, object source) =>
+            Groupings.TryGetValue(table, out object? groupBy) && groupBy != null ? GroupBinder.Title(PSObject.AsPSObject(source), groupBy, PSShaping.Options()) : null;
+
         internal static ConsoleTableRow Project(LiveTable table, object source, string? keyProperty = null) {
+            ConsoleTableRow row = ProjectCells(table, source, keyProperty);
+            row.Group = GroupOf(table.Table, source);
+            return row;
+        }
+
+        private static ConsoleTableRow ProjectCells(LiveTable table, object source, string? keyProperty) {
             var columns = new List<BoundColumn>(table.Table.Columns.Count);
             ShapeOptions? shape = null;
             bool bound = false;

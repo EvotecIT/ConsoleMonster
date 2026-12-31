@@ -270,6 +270,7 @@ namespace ConsoleMonster.PowerShell {
             bool titled = items.Count <= TitledRows && keyColumn >= 0 && idColumn >= 0 && ValueShaper.TitleIndex(columns.Select(column => column.Name).ToList()) == keyColumn;
             List<string?> titles = new List<string?>();
             if (grouping != null) {
+                if (boundRow != null) { TableBindings.RememberGrouping(table, grouping); }
                 table.ShowSubtotals = options.Total;
                 Dictionary<PSObject, int> index = new Dictionary<PSObject, int>(ReferenceComparer.Instance);
                 for (int i = 0; i < items.Count; i++) {

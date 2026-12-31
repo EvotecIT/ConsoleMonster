@@ -16,14 +16,20 @@ namespace ConsoleMonster.Widgets {
     /// so rows never jitter while values change. Optionally only the most recent <see cref="MaxRows"/> rows are kept, and
     /// rows can be kept sorted by a column.
     /// Live operations (Key = row key): <c>add</c> and <c>update</c> (Payload = the values; both insert or replace),
-    /// <c>remove</c>, <c>clear</c>. A recording replays the tab-separated text form of the values.
+    /// <c>group</c> (Text = the group heading of an existing row), <c>remove</c>, <c>clear</c>. A recording keeps the
+    /// tab-separated text form of the values, and the type of numbers, dates, durations and true/false values.
     /// </summary>
     public sealed partial class LiveTable : LiveWidget {
+        // Row keys in the order they were added, which is also the order MaxRows drops them in.
         private readonly List<string> _order = new List<string>();
         private readonly Dictionary<string, object?[]> _rows = new Dictionary<string, object?[]>(StringComparer.Ordinal);
-        private readonly Dictionary<string, long> _inserted = new Dictionary<string, long>(StringComparer.Ordinal);
-        private long _sequence;
+        private readonly Dictionary<string, string> _rowGroups = new Dictionary<string, string>(StringComparer.Ordinal);
+        private int _maxRows;
+        private int? _sortColumn;
+        private bool _sortDescending;
+        private bool _sortGroups;
         private bool _dirty = true;
+        private string[] _keys = Array.Empty<string>();
         private string _filter = string.Empty;
         private string[] _visibleKeys = Array.Empty<string>();
 
@@ -42,13 +48,28 @@ namespace ConsoleMonster.Widgets {
         public Table Table { get; }
 
         /// <summary>Keeps only the most recently added rows (0, the default, keeps them all): a bounded "recent N" window.</summary>
-        public int MaxRows { get; set; }
+        public int MaxRows {
+            get => _maxRows;
+            set { _maxRows = value; Trim(); }
+        }
 
         /// <summary>The column index to keep rows sorted by, or null (default) for insertion order.</summary>
-        public int? SortColumn { get; set; }
+        public int? SortColumn {
+            get => _sortColumn;
+            set { _sortColumn = value; _dirty = true; }
+        }
 
         /// <summary>Whether <see cref="SortColumn"/> sorts from the largest value down.</summary>
-        public bool SortDescending { get; set; }
+        public bool SortDescending {
+            get => _sortDescending;
+            set { _sortDescending = value; _dirty = true; }
+        }
+
+        /// <summary>Whether groups (see <see cref="SetGroup"/>) are sorted by title. False (default) keeps the order they first appear in.</summary>
+        public bool SortGroups {
+            get => _sortGroups;
+            set { _sortGroups = value; _dirty = true; }
+        }
 
         /// <summary>Only show rows whose cell values contain each literal word before formatting, ignoring case. Empty restores the full table.</summary>
         public string Filter {
@@ -65,7 +86,7 @@ namespace ConsoleMonster.Widgets {
         public IReadOnlyList<string> Keys {
             get {
                 Rebuild();
-                return _order.ToArray();
+                return Array.AsReadOnly(_keys);
             }
         }
 
@@ -83,10 +104,23 @@ namespace ConsoleMonster.Widgets {
             }
             if (!_rows.ContainsKey(key)) {
                 _order.Add(key);
-                _inserted[key] = ++_sequence;
             }
             _rows[key] = values ?? new object?[0];
             Trim();
+            _dirty = true;
+        }
+
+        /// <summary>
+        /// Puts a row under a group heading directly (not thread-safe; use a handle while a session runs). The row stays in
+        /// its group while its values change. Once any row has a group, rows without one are shown under "(none)".
+        /// </summary>
+        /// <param name="key">The row key. An unknown key changes nothing.</param>
+        /// <param name="title">The heading as plain text, or null to take the row out of its group.</param>
+        public void SetGroup(string key, string? title) {
+            if (key == null) { throw new ArgumentNullException(nameof(key)); }
+            if (!_rows.ContainsKey(key)) { return; }
+            if (title == null) { _rowGroups.Remove(key); }
+            else { _rowGroups[key] = title; }
             _dirty = true;
         }
 
@@ -98,7 +132,7 @@ namespace ConsoleMonster.Widgets {
                 return false;
             }
             _order.Remove(key);
-            _inserted.Remove(key);
+            _rowGroups.Remove(key);
             _dirty = true;
             return true;
         }
@@ -107,7 +141,7 @@ namespace ConsoleMonster.Widgets {
         public void Clear() {
             _rows.Clear();
             _order.Clear();
-            _inserted.Clear();
+            _rowGroups.Clear();
             _dirty = true;
         }
 
@@ -118,6 +152,11 @@ namespace ConsoleMonster.Widgets {
                 case "update":
                     if (liveEvent.Key != null) {
                         Set(liveEvent.Key, Values(liveEvent));
+                    }
+                    break;
+                case "group":
+                    if (liveEvent.Key != null) {
+                        SetGroup(liveEvent.Key, liveEvent.Text);
                     }
                     break;
                 case "remove":
@@ -192,15 +231,7 @@ namespace ConsoleMonster.Widgets {
                 return;
             }
             while (_order.Count > MaxRows) {
-                string oldest = _order[0];
-                long first = _inserted[oldest];
-                foreach (string key in _order) {
-                    if (_inserted[key] < first) {
-                        oldest = key;
-                        first = _inserted[key];
-                    }
-                }
-                Remove(oldest);
+                Remove(_order[0]);
             }
         }
 
@@ -208,25 +239,36 @@ namespace ConsoleMonster.Widgets {
             if (!_dirty) {
                 return;
             }
+            // Both sorts are stable: equal rows keep the order they were added in.
+            IEnumerable<string> rows = _order;
             if (SortColumn.HasValue) {
                 int column = SortColumn.Value;
-                int direction = SortDescending ? -1 : 1;
-                List<string> sorted = new List<string>(_order);
-                sorted.Sort((a, b) => {
-                    int compared = Compare(Cell(_rows[a], column), Cell(_rows[b], column));
-                    return compared != 0 ? compared * direction : _inserted[a].CompareTo(_inserted[b]);
-                });
-                _order.Clear();
-                _order.AddRange(sorted);
+                Comparer<object?> compare = SortDescending ? Comparer<object?>.Create((a, b) => Compare(b, a)) : Comparer<object?>.Create(Compare);
+                rows = rows.OrderBy(key => Cell(_rows[key], column), compare);
             }
+            if (_rowGroups.Count > 0) {
+                List<string> titles = _order.Select(GroupOf).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                if (SortGroups) { titles = GroupTitles.Sort(titles); }
+                Dictionary<string, int> position = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                foreach (string title in titles) { position.Add(title, position.Count); }
+                rows = rows.OrderBy(key => position[GroupOf(key)]);
+            }
+            _keys = rows.ToArray();
             Table.ClearRows();
             string[] words = _filter.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
-            _visibleKeys = words.Length == 0 ? _order.ToArray() : _order.Where(key => Matches(_rows[key], words)).ToArray();
+            _visibleKeys = words.Length == 0 ? _keys : _keys.Where(key => Matches(_rows[key], words)).ToArray();
+            string? group = null;
             foreach (string key in _visibleKeys) {
+                if (_rowGroups.Count > 0 && !string.Equals(GroupOf(key), group, StringComparison.OrdinalIgnoreCase)) {
+                    group = GroupOf(key);
+                    Table.Group(Markup.Escape(group));
+                }
                 Table.Values(_rows[key]);
             }
             _dirty = false;
         }
+
+        private string GroupOf(string key) => _rowGroups.TryGetValue(key, out string? title) ? title : GroupTitles.None;
 
         private bool Matches(object?[] values, string[] words) {
             CultureInfo culture = Table.Presentation.Culture ?? CultureInfo.CurrentCulture;
@@ -277,6 +319,11 @@ namespace ConsoleMonster.Widgets {
         /// <param name="key">The row key.</param>
         /// <param name="values">The new values.</param>
         public void UpdateRow(string key, params object?[] values) => Send("update", key, values);
+
+        /// <summary>Puts the row with that key under a group heading, where it stays while its values change.</summary>
+        /// <param name="key">The row key. An unknown key changes nothing.</param>
+        /// <param name="title">The heading as plain text, or null to take the row out of its group.</param>
+        public void SetGroup(string key, string? title) => Post("group", key ?? throw new ArgumentNullException(nameof(key)), title);
 
         /// <summary>Removes the row with that key.</summary>
         /// <param name="key">The row key.</param>
