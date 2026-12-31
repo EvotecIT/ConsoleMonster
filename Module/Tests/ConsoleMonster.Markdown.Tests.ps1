@@ -7,6 +7,13 @@ Describe 'Markdown reader adapter contracts' {
         $Value | Show-Console -View $View -Title 'TOP' -AsWidget | Export-ConsoleFrame -Format Text | Should -Match '(?s)^TOP.*body'
     }
 
+    It 'keeps the headings of a Markdown document that has a Title' {
+        $view = "# One`n`ntext" | Show-Console -View Markdown -Title '[bold]TOP[/]' -AsWidget
+        $view.GetType().Name | Should -Be 'MarkdownView'
+        $view.Children.Count | Should -Be 2
+        $view | Export-ConsoleFrame -Format Text | Should -Match '(?s)^TOP.*One.*text'
+    }
+
     It 'loads the bundled Markdown exporter only when a Markdown operation is requested' {
         . (Join-Path $PSScriptRoot 'Support/Invoke-TestChild.ps1')
         $module = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../ConsoleMonster.psd1'))

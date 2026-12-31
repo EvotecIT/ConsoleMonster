@@ -27,6 +27,9 @@ namespace ConsoleMonster.Widgets {
         /// <summary>The rendered blocks, in document order.</summary>
         public IReadOnlyList<IWidget> Children => _blocks.AsReadOnly();
 
+        /// <summary>Shown directly above the document, without being one of its blocks.</summary>
+        internal IWidget? Title { get; set; }
+
         /// <summary>Adds a paragraph. Literal segments remain literal; links get a visible URL on terminals without OSC 8.</summary>
         /// <param name="text">Parsed inline content.</param>
         /// <returns>This view.</returns>
@@ -173,7 +176,10 @@ namespace ConsoleMonster.Widgets {
         /// <inheritdoc />
         public void Render(Region region, RenderContext context) => Layout().Render(region, context);
 
-        private Rows Layout() => new Rows(_blocks.ToArray()) { Gap = 1 };
+        private Rows Layout() {
+            Rows document = new Rows(_blocks.ToArray()) { Gap = 1 };
+            return Title == null ? document : new Rows(Title, document);
+        }
 
         // The headings, by the index of the block that draws them, which the document viewer turns into its outline.
         internal IReadOnlyList<HeadingEntry> Headings => _headings;

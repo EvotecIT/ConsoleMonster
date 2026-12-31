@@ -40,7 +40,8 @@ namespace ConsoleMonster.Interactive {
             IReadOnlyList<MarkdownView.HeadingEntry> headings = markdown.Headings;
             if (headings.Count == 0) {
                 if (markdown.OpenDocument == null) { return null; }
-                DocumentModel plain = Plain(markdown, title);
+                DocumentModel plain = Plain(Body(markdown.Children, 0, markdown.Children.Count) ?? markdown, title);
+                plain.Header = markdown.Title;
                 plain.Parts[0].OpenDocument = markdown.OpenDocument;
                 return plain;
             }
@@ -54,7 +55,7 @@ namespace ConsoleMonster.Interactive {
                 string text = heading.Text.PlainText.Trim();
                 part.Sections.Add(new DocumentSection(text, heading.Level, slugs.Next(text), Body(blocks, heading.Block + 1, end)));
             }
-            DocumentModel model = new DocumentModel(title);
+            DocumentModel model = new DocumentModel(title) { Header = markdown.Title };
             model.Parts.Add(part);
             return model;
         }

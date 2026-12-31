@@ -40,6 +40,11 @@ namespace ConsoleMonster.PowerShell {
             }
         }
 
+        // The document keeps its headings and links, also for a caller that pages it.
+        private void SetDocumentTitle(IWidget view) {
+            if (view is MarkdownView document && PSText.Markup(Title) is string title) { document.Title = TextBlock.FromMarkup(title); }
+        }
+
         // Views without a heading of their own show -Title above them.
         private IWidget Titled(IWidget view) => PSText.Markup(Title) is string title ? new Rows(TextBlock.FromMarkup(title), view) : view;
 
