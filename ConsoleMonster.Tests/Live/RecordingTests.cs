@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using ConsoleMonster.Live;
+using ConsoleMonster.Widgets;
 using Xunit;
 
 namespace ConsoleMonster.Tests.Live {
@@ -116,6 +117,33 @@ namespace ConsoleMonster.Tests.Live {
                 recorder.Write(new LiveEvent("work", "advance", value: 1));
             }
             Assert.Single(LiveRecordingReader.Read(new StringReader(writer.ToString())));
+        }
+
+        [Fact]
+        public void ReplayedTableRowsKeepTheirValueTypes() {
+            object?[] values = { "7", 10, 2.5, 1.10m, true, null, TimeSpan.FromTicks(12345678), new DateTime(2026, 1, 2, 3, 4, 5, 678, DateTimeKind.Utc), new DateTimeOffset(2026, 1, 2, 3, 4, 5, 678, TimeSpan.FromHours(2)), "a\tb" };
+            LiveTable table = new LiveTable(new Table().Column("Value"));
+            StringWriter recording = new StringWriter();
+            LiveSessionOptions options = LiveSessionTests.Options(new FakeOutput(false));
+            options.RecordWriter = recording;
+            using (LiveSession session = new LiveSession(table, options)) {
+                session.Start();
+                table.Handle(session).AddRow("typed", values);
+                session.Stop();
+            }
+            LiveEvent row = Assert.Single(LiveRecordingReader.Read(new StringReader(recording.ToString())));
+            object?[] replayed = Assert.IsType<object?[]>(row.Payload);
+            values[values.Length - 1] = "a b"; // The text form has one tab between cells.
+            Assert.Equal(values, replayed);
+        }
+
+        [Theory]
+        [InlineData("i1")]
+        [InlineData("\\tix")]
+        [InlineData("\\tq1")]
+        public void MalformedTypedTableValuesReportTheirLine(string values) {
+            string line = "{\"target\":\"table\",\"op\":\"update\",\"key\":\"a\",\"text\":\"a\\t1\",\"values\":\"" + values + "\"}";
+            Assert.Contains("line 1", Assert.Throws<FormatException>(() => LiveRecordingReader.Read(new StringReader(line)).ToArray()).Message);
         }
     }
 }

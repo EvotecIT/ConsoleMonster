@@ -1,0 +1,73 @@
+using System;
+using System.Globalization;
+using System.Text;
+
+namespace ConsoleMonster.Live {
+    /// <summary>
+    /// The typed cells of a recorded table row. The event's text keeps every cell as text; this second, optional field holds
+    /// a type letter and the exact value for each cell that is not text (<c>i10</c>, <c>d2.5</c>), tab-separated and empty for
+    /// cells the text already describes. Readers that don't know the field still get the text.
+    /// </summary>
+    internal static class RecordedValues {
+        /// <summary>Encodes the typed cells, or returns null when text describes them all.</summary>
+        internal static string? Write(object?[] values) {
+            StringBuilder result = new StringBuilder();
+            bool typed = false;
+            for (int i = 0; i < values.Length; i++) {
+                if (i > 0) { result.Append('\t'); }
+                string? cell = Encode(values[i]);
+                typed |= cell != null;
+                result.Append(cell);
+            }
+            return typed ? result.ToString() : null;
+        }
+
+        /// <summary>Combines the text cells with their typed values.</summary>
+        internal static object?[] Read(string text, string encoded) {
+            string[] cells = text.Split('\t');
+            string[] typed = encoded.Split('\t');
+            if (cells.Length != typed.Length) { throw new FormatException("The typed values do not match the text cells."); }
+            object?[] result = new object?[cells.Length];
+            for (int i = 0; i < cells.Length; i++) { result[i] = typed[i].Length == 0 ? cells[i] : Decode(typed[i][0], typed[i].Substring(1)); }
+            return result;
+        }
+
+        private static string? Encode(object? value) {
+            CultureInfo culture = CultureInfo.InvariantCulture;
+            switch (value) {
+                case null: return "n";
+                case bool flag: return flag ? "b1" : "b0";
+                case int number: return "i" + number.ToString(culture);
+                case byte _: case sbyte _: case short _: case ushort _: case uint _: case long _:
+                    return value is Enum ? null : "l" + Convert.ToInt64(value, culture).ToString(culture);
+                case ulong number: return "m" + number.ToString(culture);
+                case decimal number: return "m" + number.ToString(culture);
+                case double number: return "d" + number.ToString("R", culture);
+                case float number: return "f" + number.ToString("R", culture);
+                case DateTime date: return "t" + date.ToString("o", culture);
+                case DateTimeOffset date: return "o" + date.ToString("o", culture);
+                case TimeSpan span: return "s" + span.Ticks.ToString(culture);
+                default: return null;
+            }
+        }
+
+        private static object? Decode(char type, string text) {
+            CultureInfo culture = CultureInfo.InvariantCulture;
+            try {
+                switch (type) {
+                    case 'n': return null;
+                    case 'b': return text == "1";
+                    case 'i': return int.Parse(text, NumberStyles.AllowLeadingSign, culture);
+                    case 'l': return long.Parse(text, NumberStyles.AllowLeadingSign, culture);
+                    case 'm': return decimal.Parse(text, NumberStyles.Number, culture);
+                    case 'd': return double.Parse(text, NumberStyles.Float, culture);
+                    case 'f': return float.Parse(text, NumberStyles.Float, culture);
+                    case 't': return DateTime.ParseExact(text, "o", culture, DateTimeStyles.RoundtripKind);
+                    case 'o': return DateTimeOffset.ParseExact(text, "o", culture, DateTimeStyles.RoundtripKind);
+                    case 's': return TimeSpan.FromTicks(long.Parse(text, NumberStyles.AllowLeadingSign, culture));
+                    default: throw new FormatException("Unknown value type '" + type + "'.");
+                }
+            } catch (OverflowException ex) { throw new FormatException("A typed value is out of range.", ex); }
+        }
+    }
+}

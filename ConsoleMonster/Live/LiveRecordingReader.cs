@@ -38,9 +38,13 @@ namespace ConsoleMonster.Live {
                     throw new FormatException("Invalid event timestamp.");
                 }
             }
+            string? text = GetString(fields, strings, "text");
+            string? values = GetString(fields, strings, "values");
             return new LiveEvent(GetString(fields, strings, "target", true)!, GetString(fields, strings, "op", true)!,
-                GetString(fields, strings, "key"), GetString(fields, strings, "text"), GetString(fields, strings, "state"),
-                GetNumber(fields, strings, "value"), GetNumber(fields, strings, "total"), time, GetNumber(fields, strings, "markup") == 1);
+                GetString(fields, strings, "key"), text, GetString(fields, strings, "state"),
+                GetNumber(fields, strings, "value"), GetNumber(fields, strings, "total"), time, GetNumber(fields, strings, "markup") == 1) {
+                Payload = values == null ? null : RecordedValues.Read(text ?? string.Empty, values)
+            };
         }
 
         private static string? GetString(Dictionary<string, string?> fields, HashSet<string> strings, string name, bool required = false) {
