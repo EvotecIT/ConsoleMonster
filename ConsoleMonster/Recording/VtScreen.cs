@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using ConsoleMonster.Canvas;
+using ConsoleMonster.Export;
 using ConsoleMonster.Rendering;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Text;
@@ -114,6 +115,8 @@ namespace ConsoleMonster.Sessions {
 
         /// <summary>Notifies replay when a complete synchronized repaint becomes visible.</summary>
         internal Action? SynchronizedFrameCompleted { get; set; }
+        /// <summary>Notifies replay before a synchronized repaint changes the screen.</summary>
+        internal Action? SynchronizedFrameStarted { get; set; }
         /// <summary>Optional headless terminal reply sink. Parsing recordings without a sink never sends input.</summary>
         internal Action<string>? TerminalResponse { get; set; }
 
@@ -164,6 +167,18 @@ namespace ConsoleMonster.Sessions {
                     Put(all, x, _scrollback.Count + y, _main[x, y]);
                 }
             }
+            return all;
+        }
+
+        /// <summary>The transcript, followed by the alternate screen while a program still draws on it.</summary>
+        internal CellBuffer TranscriptWithOpenScreen() {
+            CellBuffer printed = Transcript();
+            if (!_onAlternate) { return printed; }
+            int above = ConsoleExporter.MeasureContentRows(printed);
+            if (above == 1 && string.IsNullOrWhiteSpace(printed.GetRowText(0))) { above = 0; }
+            CellBuffer all = new CellBuffer(printed.Width, above + Height);
+            if (above > 0) { all.Blit(printed, 0, 0, printed.Width, above, 0, 0); }
+            all.Blit(_alternate, 0, 0, Width, Height, 0, above);
             return all;
         }
 
@@ -574,6 +589,7 @@ namespace ConsoleMonster.Sessions {
                         break;
                     case 2026:
                         bool completed = SynchronizedOutput && !set;
+                        if (set && !SynchronizedOutput) { SynchronizedFrameStarted?.Invoke(); }
                         SynchronizedOutput = set;
                         if (completed) { SynchronizedFrameCompleted?.Invoke(); }
                         break;

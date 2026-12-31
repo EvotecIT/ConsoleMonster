@@ -4100,7 +4100,7 @@ Export-ConsolePrompt @promptOptions</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TrimEndSeconds</maml:name>
           <maml:description>
-            <maml:para>Exclusive source position at which to end, in every format. Cannot be combined with TrimEndChapter.</maml:para>
+            <maml:para>Exclusive source position at which to end, in every format. AtSeconds, Chapter and PerChapter always choose from the whole recording. Cannot be combined with TrimEndChapter.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -4124,7 +4124,7 @@ Export-ConsolePrompt @promptOptions</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TrimStartSeconds</maml:name>
           <maml:description>
-            <maml:para>Inclusive source position at which to begin, in every format. Text, Markdown and Asciicast then open with the screen as it was at that point. Cannot be combined with TrimStartChapter.</maml:para>
+            <maml:para>Inclusive source position at which to begin, in every format. Text, Markdown and Asciicast of a session then open with the screen as it was at that point. Text of a dashboard is only its last selected screen. AtSeconds, Chapter and PerChapter always choose from the whole recording. Cannot be combined with TrimStartChapter.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -4509,7 +4509,7 @@ Export-ConsolePrompt @promptOptions</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TrimEndSeconds</maml:name>
           <maml:description>
-            <maml:para>Exclusive source position at which to end, in every format. Cannot be combined with TrimEndChapter.</maml:para>
+            <maml:para>Exclusive source position at which to end, in every format. AtSeconds, Chapter and PerChapter always choose from the whole recording. Cannot be combined with TrimEndChapter.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -4533,7 +4533,7 @@ Export-ConsolePrompt @promptOptions</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TrimStartSeconds</maml:name>
           <maml:description>
-            <maml:para>Inclusive source position at which to begin, in every format. Text, Markdown and Asciicast then open with the screen as it was at that point. Cannot be combined with TrimStartChapter.</maml:para>
+            <maml:para>Inclusive source position at which to begin, in every format. Text, Markdown and Asciicast of a session then open with the screen as it was at that point. Text of a dashboard is only its last selected screen. AtSeconds, Chapter and PerChapter always choose from the whole recording. Cannot be combined with TrimStartChapter.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -4966,7 +4966,7 @@ Export-ConsolePrompt @promptOptions</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>TrimEndSeconds</maml:name>
         <maml:description>
-          <maml:para>Exclusive source position at which to end, in every format. Cannot be combined with TrimEndChapter.</maml:para>
+          <maml:para>Exclusive source position at which to end, in every format. AtSeconds, Chapter and PerChapter always choose from the whole recording. Cannot be combined with TrimEndChapter.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
         <dev:type>
@@ -4990,7 +4990,7 @@ Export-ConsolePrompt @promptOptions</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>TrimStartSeconds</maml:name>
         <maml:description>
-          <maml:para>Inclusive source position at which to begin, in every format. Text, Markdown and Asciicast then open with the screen as it was at that point. Cannot be combined with TrimStartChapter.</maml:para>
+          <maml:para>Inclusive source position at which to begin, in every format. Text, Markdown and Asciicast of a session then open with the screen as it was at that point. Text of a dashboard is only its last selected screen. AtSeconds, Chapter and PerChapter always choose from the whole recording. Cannot be combined with TrimStartChapter.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
         <dev:type>

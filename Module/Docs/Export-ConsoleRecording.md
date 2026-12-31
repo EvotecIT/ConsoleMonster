@@ -551,7 +551,7 @@ Accept wildcard characters: False
 ```
 
 ### -TrimEndSeconds
-Exclusive source position at which to end, in every format. Cannot be combined with TrimEndChapter.
+Exclusive source position at which to end, in every format. AtSeconds, Chapter and PerChapter always choose from the whole recording. Cannot be combined with TrimEndChapter.
 
 ```yaml
 Type: Double
@@ -583,7 +583,7 @@ Accept wildcard characters: False
 ```
 
 ### -TrimStartSeconds
-Inclusive source position at which to begin, in every format. Text, Markdown and Asciicast then open with the screen as it was at that point. Cannot be combined with TrimStartChapter.
+Inclusive source position at which to begin, in every format. Text, Markdown and Asciicast of a session then open with the screen as it was at that point. Text of a dashboard is only its last selected screen. AtSeconds, Chapter and PerChapter always choose from the whole recording. Cannot be combined with TrimStartChapter.
 
 ```yaml
 Type: Double

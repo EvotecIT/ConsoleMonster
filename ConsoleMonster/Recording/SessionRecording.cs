@@ -161,8 +161,11 @@ namespace ConsoleMonster.Sessions {
         }
         private static RecordingMarker? Marker(CastEvent item) => item.Kind == "m" ? new RecordingMarker(item.At, item.Data)
             : item.Kind == "cm" ? SessionMarkerData.Read(item.At, item.Data) : null;
-        /// <summary>Reconstructs print-once terminal scrollback and the final main screen.</summary>
-        public CellBuffer Transcript() => Replay(true).Transcript();
+        /// <summary>
+        /// Reconstructs print-once terminal scrollback and the final main screen. When the recording ends while a full-screen
+        /// program is open, its last screen follows.
+        /// </summary>
+        public CellBuffer Transcript() => Replay(true).TranscriptWithOpenScreen();
         private VtScreen Replay(bool keepScrollback = false) {
             VtScreen screen = new VtScreen(Width, Height, keepScrollback);
             foreach (CastEvent item in _events) { Apply(screen, item); }
@@ -198,7 +201,7 @@ namespace ConsoleMonster.Sessions {
                 if (screen.Width != Width || screen.Height != Height) {
                     result._events.Add(new CastEvent(0, "r", screen.Width.ToString(CultureInfo.InvariantCulture) + "x" + screen.Height.ToString(CultureInfo.InvariantCulture)));
                 }
-                result._events.Add(new CastEvent(0, "o", screen.RestoreSequence()));
+                AddOutput(result._events, screen.RestoreSequence());
             }
             for (int i = first; i < _events.Count; i++) {
                 CastEvent item = _events[i];
@@ -208,6 +211,16 @@ namespace ConsoleMonster.Sessions {
             // Playback stays on the last screen until the selected end.
             if (ends) { result._events.Add(new CastEvent((until - from).TotalSeconds, "o", string.Empty)); }
             return result;
+        }
+        // A large colourful screen needs more output than one event may hold when the clip is read again.
+        private static void AddOutput(List<CastEvent> events, string output) {
+            const int limit = 64 * 1024;
+            for (int start = 0; start < output.Length;) {
+                int length = Math.Min(limit, output.Length - start);
+                if (start + length < output.Length && char.IsHighSurrogate(output[start + length - 1])) { length--; }
+                events.Add(new CastEvent(0, "o", output.Substring(start, length)));
+                start += length;
+            }
         }
         private TimeSpan EndTime => _events.Count > 0 ? _events[_events.Count - 1].At : TimeSpan.Zero;
 
@@ -323,17 +336,17 @@ namespace ConsoleMonster.Sessions {
                 }
                 if (item.At <= until) { Apply(screen, item); }
             }
-            int completedCount = CountSynchronizedFrames(from, until, out int earlierCount);
+            int completedCount = CountSynchronizedFrames(from, until, out int startedCount);
             int completedBudget = Math.Min(completedCount, options.MaxFrames - 2);
             int regularBudget = options.MaxFrames - completedBudget;
             double interval = Math.Max(1.0 / options.FramesPerSecond, (range.Until - range.From) / 1000 / (regularBudget - 1));
-            int eventIndex = 0, completedIndex = 0, earlierIndex = 0;
+            int eventIndex = 0, completedIndex = 0, startedIndex = 0;
             CellBuffer? opening = null;
+            screen.SynchronizedFrameStarted = () => {
+                if (++startedIndex == startedCount) { opening = Pad(screen.Snapshot(), options.Width, options.Height); }
+            };
             screen.SynchronizedFrameCompleted = () => {
-                if (eventTime < from) {
-                    if (++earlierIndex == earlierCount) { opening = Pad(screen.Snapshot(), options.Width, options.Height); }
-                    return;
-                }
+                if (eventTime < from) { return; }
                 int previous = completedIndex++;
                 // Retain an evenly distributed, bounded set of completed logical redraws.
                 if (completedBudget > 0 && (long)completedIndex * completedBudget / completedCount > (long)previous * completedBudget / completedCount) {
@@ -341,12 +354,12 @@ namespace ConsoleMonster.Sessions {
                 }
             };
             while (eventIndex < _events.Count && _events[eventIndex].At < from) { ApplyEvent(_events[eventIndex++]); }
-            // The selection starts while a redraw is being painted: the last complete one is still on screen.
-            if (screen.SynchronizedOutput && opening != null) { AddFrame(samples, opening, from, ++sequence); }
             foreach (double milliseconds in RecordingTimeline.SampleTimes(range, interval * 1000, regularBudget, options)) {
                 TimeSpan at = RecordingTimeline.FromMilliseconds(milliseconds);
                 while (eventIndex < _events.Count && _events[eventIndex].At <= at) { ApplyEvent(_events[eventIndex++]); }
                 if (!screen.SynchronizedOutput) { AddFrame(samples, Pad(screen.Snapshot(), options.Width, options.Height), at, ++sequence); }
+                // A clip that starts while a redraw is being painted opens with the screen that is still visible.
+                else if (at == from && samples.Count == 0 && opening != null) { AddFrame(samples, opening, at, ++sequence); }
             }
             while (eventIndex < _events.Count) { ApplyEvent(_events[eventIndex++]); }
             AddFrame(samples, Pad(screen.Snapshot(), options.Width, options.Height), until, ++sequence);
@@ -368,17 +381,19 @@ namespace ConsoleMonster.Sessions {
             return frames;
         }
         // Count without retaining snapshots, so a large input cannot bypass the frame budget.
-        private int CountSynchronizedFrames(TimeSpan from, TimeSpan until, out int earlier) {
+        private int CountSynchronizedFrames(TimeSpan from, TimeSpan until, out int started) {
             int count = 0, before = 0;
             TimeSpan at = TimeSpan.Zero;
             VtScreen screen = new VtScreen(Width, Height, false);
-            screen.SynchronizedFrameCompleted = () => { if (at < from) { before++; } else { count++; } };
+            // A recording shown from its beginning has no earlier screen to open with.
+            screen.SynchronizedFrameStarted = () => { if (from > TimeSpan.Zero && at <= from) { before++; } };
+            screen.SynchronizedFrameCompleted = () => { if (at >= from) { count++; } };
             foreach (CastEvent item in _events) {
                 if (item.At > until) { break; }
                 at = item.At;
                 Apply(screen, item);
             }
-            earlier = before;
+            started = before;
             return count;
         }
         // Only export geometry is trimmed. The raw cast and terminal replay retain their recorded size and wrapping.
