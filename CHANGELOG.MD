@@ -7,6 +7,7 @@
 
 #### Fixes
 - `FreePhysicalMemory`, `TotalVisibleMemorySize` and the other sizes that `Win32_OperatingSystem` and `Get-ComputerInfo` report in kilobytes show as `3.73 GB` instead of `3.73 MB`, also in bar charts.
+- `New-ConsoleChart` labels rows without a `Name` property with their number instead of `System.Reflection.Missing`.
 - Dates without a time, times, big numbers, patterns, script blocks and mail addresses show as one value in tables, the inspector and comparisons instead of a list of their properties.
 - `Compare-ConsoleObject` notices different tuples, patterns and script blocks.
 - Diagrams with more than 60 nodes or links, and those where no route between the boxes is found, show as a tree. Before, they took many seconds or failed.

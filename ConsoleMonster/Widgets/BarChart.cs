@@ -74,7 +74,11 @@ namespace ConsoleMonster.Widgets {
         public int? BarWidth { get; set; }
 
         /// <summary>Optional presenter for measured values, such as compact durations.</summary>
-        public Presenters.ICellPresenter? ValuePresenter { get; set; }
+        public Presenters.ICellPresenter? ValuePresenter {
+            get => _valuePresenter;
+            set { _valuePresenter = value; PresentsUnit = false; }
+        }
+        private Presenters.ICellPresenter? _valuePresenter;
 
         // Whether the presenter only formats the unit of the values, so a whole keeps its usual percentage or value/whole
         // text. A presenter the caller chose writes the complete text.

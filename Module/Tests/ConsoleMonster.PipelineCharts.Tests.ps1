@@ -20,6 +20,13 @@ Describe 'ConsoleMonster pipeline charts' {
         ($chart | Export-ConsoleFrame -Format Text -Width 60) | Should -Match '\[red\]api'
     }
 
+    It 'labels rows without the label property with their number and honours a presenter set later' {
+        $chart = [pscustomobject]@{ SizeBytes = 50 }, [pscustomobject]@{ SizeBytes = 60 } | New-ConsoleChart -Property SizeBytes -Maximum 100
+        $chart.Items.Label | Should -Be @('1', '2')
+        $chart.ValuePresenter = [ConsoleMonster.Presenters.NumberPresenter]::new('bytes')
+        $chart | Export-ConsoleFrame -Format Text -Width 60 | Should -Match '50 bytes'
+    }
+
     It 'uses raw calculated numeric values despite <FormatString> formatting in <Culture>' -TestCases @(
         @{ Culture = 'en-US'; FormatString = 'N2' }
         @{ Culture = 'pl-PL'; FormatString = 'F2' }

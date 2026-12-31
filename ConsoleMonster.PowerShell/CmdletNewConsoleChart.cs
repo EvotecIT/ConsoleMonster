@@ -195,6 +195,7 @@ namespace ConsoleMonster.PowerShell {
                 row++;
                 object? raw = PSText.Unwrap(value.GetValue(item));
                 object? name = label == null ? null : PSText.Unwrap(label.GetValue(item));
+                if (name is System.Reflection.Missing) { name = null; } // The row number labels an object without the property.
                 if (!Chart.TryNumber(raw, out double number) || name is Values.FieldError) {
                     skipped++;
                     continue;
