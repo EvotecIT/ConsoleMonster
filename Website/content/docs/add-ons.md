@@ -19,7 +19,7 @@ Add `ConsoleMonster.Markdown` to a C# application. `MarkdownConsole.Parse` and `
 
 ## Graphics
 
-`ConsoleMonster.Graphics` exports PNG, GIF and APNG through ChartForgeX 3.1.0. It includes frame and recording exports and slide presets. See [Talks and demos](/docs/talks-and-demos/). It also draws images inline with Kitty, iTerm2 or Sixel pixels, or half blocks; see [Inline images](/docs/inline-images/).
+`ConsoleMonster.Graphics` exports PNG, GIF and APNG through ChartForgeX 3.4.0. It includes frame and recording exports and slide presets. See [Talks and demos](/docs/talks-and-demos/). It also draws images inline with Kitty, iTerm2 or Sixel pixels, or half blocks; see [Inline images](/docs/inline-images/).
 
 ## Hosting and logging
 

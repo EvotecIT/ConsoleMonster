@@ -48,6 +48,8 @@ To use it in a pipeline:
 
 2. Nothing else to configure: GitHub Actions sets `CI`, so live output streams as lines. Other systems are detected by their own variables, and `CI=true` works for any of them.
 
+   C# programs and `cmon` write 16-colour codes in CI, because the log viewers show them. A file gets none. A pipe to another program looks the same as the log, so set `NO_COLOR=1` for a command whose output another program reads.
+
 3. For logs with ASCII glyphs and no escape sequences, also set `CONSOLEMONSTER_MODE: plain` under the step's `env:`.
 
 {{< cm-frame id="plain" caption="`Show-ConsoleTable` with `CONSOLEMONSTER_MODE=plain`: ASCII glyphs and no escape sequences, for logs that keep every byte." >}}

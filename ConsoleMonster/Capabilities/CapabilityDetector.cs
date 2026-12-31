@@ -94,27 +94,21 @@ namespace ConsoleMonster.Capabilities {
             ThemeMode themeMode = ThemeMode.Auto;
             ThemePalette palette = ThemePalette.Default;
             string themeValue = Get("CONSOLEMONSTER_THEME");
-            switch (themeValue.ToLowerInvariant()) {
+            switch ((Styling.Theme.BuiltInName(themeValue) ?? themeValue).ToLowerInvariant()) {
                 case "terminal":
                     palette = ThemePalette.Terminal;
                     break;
                 case "highcontrast":
                     palette = ThemePalette.HighContrast;
                     break;
-                case "colorblind":
                 case "colorblindsafe":
-                case "color-blind-safe":
                     palette = ThemePalette.ColorBlind;
                     break;
-                case "colorblind-light":
-                case "colorblindsafe-light":
-                case "color-blind-safe-light":
+                case "colorblindsafelight":
                     palette = ThemePalette.ColorBlind;
                     themeMode = ThemeMode.Light;
                     break;
-                case "colorblind-dark":
-                case "colorblindsafe-dark":
-                case "color-blind-safe-dark":
+                case "colorblindsafedark":
                     palette = ThemePalette.ColorBlind;
                     themeMode = ThemeMode.Dark;
                     break;
@@ -343,7 +337,7 @@ namespace ConsoleMonster.Capabilities {
         }
 
         private ColorDepth DetectColor(bool ci, bool vt, out string reason) {
-            if (ci) {
+            if (ci && !_environment.IsOutputFile) {
                 reason = "CI ANSI log support";
                 return ColorDepth.Ansi16;
             }

@@ -285,7 +285,7 @@ How it renders:
 - ConsoleColor names render exactly as PowerShell shows them. PowerShell's `DarkRed` is ANSI red and `Red` is bright
   red, so a script looks the same as with `Write-Host -ForegroundColor`.
 - Wrapping, truncation (also in the middle), padding and alignment keep the styles.
-- Without colour (`NO_COLOR`, CI, redirected output) the text and status symbols stay readable.
+- Without colour (`NO_COLOR`, redirected output) the text and status symbols stay readable.
 
 It's safe by default. Plain strings from data are always literal: no markup interpretation, and control characters
 are removed. Rich text is opt-in:
@@ -319,7 +319,8 @@ updates in place:
 
 ### Markup
 
-Markup follows the Spectre.Console dialect, so markup strings move over unchanged:
+Markup follows the Spectre.Console dialect, so most markup strings move over unchanged. Emoji shortcodes such as
+`:rocket:` are off by default, and `Write-ConsoleText -Markup` refuses unknown tags:
 
 - Styles: `[bold]`, `[dim]`, `[italic]`, `[underline]`, `[strikethrough]`, `[invert]`, combined as
   `[bold red on blue]`; `[/]` closes the innermost tag; `[[` and `]]` are literal brackets.

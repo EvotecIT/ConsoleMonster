@@ -98,14 +98,8 @@ namespace ConsoleMonster {
                     }
                 },
                 value => {
-                    switch (value.ToLowerInvariant()) {
-                        case "colorblind": case "colorblindsafe": case "color-blind-safe": return "ColorBlindSafe";
-                        case "colorblind-light": case "colorblindsafe-light": case "color-blind-safe-light": return "ColorBlindSafeLight";
-                        case "colorblind-dark": case "colorblindsafe-dark": case "color-blind-safe-dark": return "ColorBlindSafeDark";
-                        default:
-                            if (Theme.TrySchemeName(value, out string scheme, out bool accessible, out _)) { return scheme + (accessible ? AccessibleThemeSuffix : ""); }
-                            return Canonical(new[] { "Auto", "Dark", "Light", "HighContrast", "Terminal" }, value) ?? value;
-                    }
+                    if (Theme.TrySchemeName(value, out string scheme, out bool accessible, out _)) { return scheme + (accessible ? AccessibleThemeSuffix : ""); }
+                    return Theme.BuiltInName(value) ?? value;
                 }),
             new Definition("Color", "CONSOLEMONSTER_COLOR", "Auto",
                 "How many colours to use. Auto detects the terminal; None turns colour off.",
@@ -469,6 +463,7 @@ namespace ConsoleMonster {
             if (named != null) { return named; }
             switch (definition.Name) {
                 case "Theme":
+                    if (Theme.BuiltInName(trimmed) is string theme) { return theme; }
                     return IsPath(trimmed) ? Path.GetFullPath(ThemePath(trimmed)) + (trimmed.EndsWith(AccessibleThemeSuffix, StringComparison.OrdinalIgnoreCase) ? AccessibleThemeSuffix : "") : null;
                 case "Language":
                 case "Culture":

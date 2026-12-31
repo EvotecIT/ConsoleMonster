@@ -64,7 +64,7 @@ namespace ConsoleMonster.PowerShell {
         /// <inheritdoc />
         protected override void ProcessWithoutPipelineInput() {
             if (ParameterSetName == "Name") {
-                string choice = Theme;
+                string choice = Styling.Theme.BuiltInName(Theme) ?? Theme;
                 if (Accessible) {
                     if (!Styling.Theme.TrySchemeName(choice, out string name, out _, out _)) {
                         ThrowTerminatingError(new ErrorRecord(new ArgumentException("-Accessible requires a catalogue scheme or a BaseScheme file."), "ConsoleThemeNeedsScheme", ErrorCategory.InvalidArgument, choice));
@@ -72,7 +72,7 @@ namespace ConsoleMonster.PowerShell {
                     }
                     choice = name + ConsoleSettings.AccessibleThemeSuffix;
                 }
-                Theme selected = string.Equals(Theme, "ColorBlindSafe", StringComparison.OrdinalIgnoreCase)
+                Theme selected = choice == "ColorBlindSafe"
                     ? (Styling.Theme)Terminal.ResolveTheme(Terminal.Profile.WithThemeMode(ThemeMode.Auto).WithPalette(ThemePalette.ColorBlind))
                     : Styling.Theme.FromName(choice);
                 Remember(choice);

@@ -103,7 +103,7 @@ Terminal.WriteMarkupLine("[accent bold]Deploy[/] finished: [pass]3 passed[/], [f
 
 ## Where the output goes
 
-By default a widget is drawn to the console with the colour depth and glyphs the terminal supports. Redirected output, CI logs and `CONSOLEMONSTER_MODE=plain` get plain lines instead, from the same widget. To send output somewhere else on purpose:
+By default a widget is drawn to the console with the colour depth and glyphs the terminal supports. Redirected output, CI logs and `CONSOLEMONSTER_MODE=plain` get plain lines instead, from the same widget. In CI logs, C# programs and `cmon` keep 16 colours. To send output somewhere else on purpose:
 
 - `Export-ConsoleFrame` writes a widget to an HTML page, an SVG image, Markdown, text or PNG, with the format taken from the file extension. In C#, `widget.Save(path)` writes the same formats, and `ToHtml`, `ToSvg` and `ToText` return them as strings.
 - `Use-ConsoleTarget` runs a script block with all ConsoleMonster output going to a file or returned as a string; `Terminal.Use(target)` does the same in C#.

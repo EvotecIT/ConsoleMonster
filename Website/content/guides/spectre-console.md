@@ -115,7 +115,7 @@ Terminal.Write(tree);
 </div>
 </div>
 
-Use typed columns to retain numbers and choose presenters, aggregates and width priorities. Apply `Markup.Escape` to external text when constructing markup labels; do not assume table cells, prompts and markup writers all interpret strings identically.
+Use typed columns to retain numbers and choose presenters, aggregates and width priorities. Apply `Markup.Escape` to external text when constructing markup labels; not every string is markup. Headers, rows and titles of `Table`, titles of `Panel` and `Rule`, and nodes of `Tree` are read as markup, so escape data before `Table.Row` and `Tree.Add`. Values of `Table.For`, `TextBlock`, `KeyValueList` keys and `StatusList` details are shown as they are.
 
 {{< cm-try ids="migration-report-100,migration-report-48" project="InventoryReport" >}}
 

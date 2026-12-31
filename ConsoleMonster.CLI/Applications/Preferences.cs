@@ -78,7 +78,7 @@ namespace ConsoleMonster.CLI.Applications {
                         if (!confirm.TryShow(out persist, cancellationToken: ctx.CancellationToken)) { return; }
                     }
                 }
-                string canonical = theme.Values.FirstOrDefault(item => item.Equals(chosen, StringComparison.OrdinalIgnoreCase))
+                string canonical = theme.Values.FirstOrDefault(item => item.Equals(ConsoleMonster.Styling.Theme.BuiltInName(chosen) ?? chosen, StringComparison.OrdinalIgnoreCase))
                     ?? throw new ArgumentException("Choose a theme from " + string.Join(", ", theme.Values));
                 ConsoleSettings.Set("Theme", canonical, persist);
                 Show((persist ? "Saved theme  " : "Theme  ") + canonical);

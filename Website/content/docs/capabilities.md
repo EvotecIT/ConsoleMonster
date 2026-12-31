@@ -18,7 +18,7 @@ Detection runs once and produces a `TerminalProfile`: the output mode, the colou
 ## What is detected
 
 - **Mode.** Interactive on a VT console, Stream when output is redirected or a CI system is detected, Plain when asked for. Stream and Plain write lines instead of redrawing.
-- **Colour depth.** 24-bit, 256, 16 or none. `NO_COLOR` turns colour off.
+- **Colour depth.** 24-bit, 256, 16 or none. `NO_COLOR` turns colour off. Redirected output has none, except in a CI log, where C# programs and `cmon` use 16.
 - **Glyph tier.** Full, Basic or ASCII. On conhost the console font is read to choose; in stream and CI output the tier is Basic. The tier changes only ConsoleMonster's own borders, markers and spinners; your text keeps its emoji and symbols on every tier.
 - **Size.** The visible window, not the screen buffer, so nothing is written past the window or into its bottom-right cell.
 - **Widths.** Display widths come from Unicode 17 tables, with emoji and ambiguous widths that can be overridden. A width probe reads the console screen buffer and never reads input.

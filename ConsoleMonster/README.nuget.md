@@ -4,8 +4,12 @@
 
 ConsoleMonster makes the output of the commands you already run readable, and draws tables, trees, charts, live
 runs, dashboards, menus and forms when you need more. It is one engine for Windows PowerShell 5.1, PowerShell 7.6
-or later and .NET, with no package dependencies. A setting has one name everywhere (`-Title` in PowerShell, `Title =`
-and `.Title()` in C#), and when the output goes to a file, a log or CI, it writes plain lines instead of escape codes.
+or later and .NET. A setting has the same name in both (`-Title` in PowerShell, `Title =` and `.Title()` in C#). When
+the output goes to a file, it writes plain lines instead of escape codes, and CI logs get plain lines with simple colours.
+
+**Nothing else to install.** The .NET library has no package dependencies, so it can't clash with versions that your app
+already uses. The PowerShell module brings its Markdown and image libraries along. Importing it changes nothing in your
+session: PowerShell's own output looks different only after `Enable-ConsoleFormatting`.
 
 ![A live assessment dashboard: progress per target, a results summary, charts, failures by category and the log](https://raw.githubusercontent.com/EvotecIT/ConsoleMonster/master/Website/static/readme/hero-light.png)
 
@@ -164,8 +168,8 @@ Subtitles and live values occupy separate lines. **Needs attention** lists every
 default; hide it with `ShowSummary = false`, fluent `.Summary(false)` or PowerShell `-NoSummary`. Configure the model
 before sharing it with a session, then use `diagram.Handle(session)` for thread-safe live updates.
 
-[Eight examples in initializer, fluent and PowerShell forms](ConsoleMonster.Examples/Diagrams/README.md) ·
-[Graphics registration, file loading and playback](ConsoleMonster.Graphics/README.md#diagrams-and-use-case-playback)
+[Eight examples in initializer, fluent and PowerShell forms](https://github.com/EvotecIT/ConsoleMonster/blob/master/ConsoleMonster.Examples/Diagrams/README.md) ·
+[Graphics registration, file loading and playback](https://github.com/EvotecIT/ConsoleMonster/blob/master/ConsoleMonster.Graphics/README.md#diagrams-and-use-case-playback)
 
 ## Apps, documents and charts you can explore
 

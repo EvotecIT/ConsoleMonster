@@ -57,18 +57,14 @@ namespace ConsoleMonster.Styling {
         }
 
         private static Theme Preset(string name) {
-            switch (name.Trim().ToLowerInvariant()) {
-                case "terminal": return Theme.Terminal;
-                case "dark": return Theme.Dark;
-                case "light": return Theme.Light;
-                case "highcontrast":
-                case "high-contrast": return Theme.HighContrast;
-                case "colorblindsafe":
-                case "color-blind-safe":
-                case "colorblindsafedark":
-                case "color-blind-safe-dark": return Theme.ColorBlindSafe;
-                case "colorblindsafelight":
-                case "color-blind-safe-light": return Theme.ColorBlindSafeLight;
+            switch (Theme.BuiltInName(name)) {
+                case "Terminal": return Theme.Terminal;
+                case "Dark": return Theme.Dark;
+                case "Light": return Theme.Light;
+                case "HighContrast": return Theme.HighContrast;
+                case "ColorBlindSafe":
+                case "ColorBlindSafeDark": return Theme.ColorBlindSafe;
+                case "ColorBlindSafeLight": return Theme.ColorBlindSafeLight;
                 default: throw Error("BaseTheme", "must be Terminal, Dark, Light, HighContrast, ColorBlindSafe, ColorBlindSafeDark or ColorBlindSafeLight");
             }
         }

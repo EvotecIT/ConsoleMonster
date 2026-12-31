@@ -4,8 +4,12 @@
 
 ConsoleMonster makes the output of the commands you already run readable, and draws tables, trees, charts, live
 runs, dashboards, menus and forms when you need more. It is one engine for Windows PowerShell 5.1, PowerShell 7.6
-or later and .NET, with no package dependencies. A setting has one name everywhere (`-Title` in PowerShell, `Title =`
-and `.Title()` in C#), and when the output goes to a file, a log or CI, it writes plain lines instead of escape codes.
+or later and .NET. A setting has the same name in both (`-Title` in PowerShell, `Title =` and `.Title()` in C#). When
+the output goes to a file, it writes plain lines instead of escape codes, and CI logs get plain lines with simple colours.
+
+**Nothing else to install.** The .NET library has no package dependencies, so it can't clash with versions that your app
+already uses. The PowerShell module brings its Markdown and image libraries along. Importing it changes nothing in your
+session: PowerShell's own output looks different only after `Enable-ConsoleFormatting`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/EvotecIT/ConsoleMonster/master/Website/static/readme/hero-dark.png">
@@ -315,7 +319,8 @@ $dashboard = New-ConsoleDashboard -Title 'Workers' -Content {
   ([trimming notes](https://consolemonster.dev/docs/install/)).
 - **Consoles** are [detected](https://consolemonster.dev/docs/capabilities/) (colour, glyphs, size, CI, redirection);
   `NO_COLOR` and [`CONSOLEMONSTER_*`](https://consolemonster.dev/docs/environment/) override it
-  ([hosts and CI](https://consolemonster.dev/docs/hosts-and-ci/)).
+  ([hosts and CI](https://consolemonster.dev/docs/hosts-and-ci/)). When output looks wrong, `Get-ConsoleCapability` or
+  `cmon doctor` shows what was detected and why.
 
 [Benchmarks](https://consolemonster.dev/benchmarks/) ·
 [Changelog](https://github.com/EvotecIT/ConsoleMonster/blob/master/CHANGELOG.MD) ·
