@@ -211,9 +211,11 @@ namespace ConsoleMonster.Live {
                 total += files[i].Length;
                 if (i >= Math.Max(0, keep) || total > maxBytes) {
                     try {
-                        files[i].Delete();
+                        // Unix deletes a file another session is still writing. Opening it without sharing fails then on every
+                        // platform, so only a finished recording is removed.
+                        using (new FileStream(files[i].FullName, FileMode.Open, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose)) { }
                     } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
-                        Debug.WriteLine(ex.Message); // A recording still open elsewhere stays.
+                        Debug.WriteLine(ex.Message);
                     }
                 }
             }

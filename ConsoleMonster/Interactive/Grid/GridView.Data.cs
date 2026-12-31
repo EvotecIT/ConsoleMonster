@@ -151,20 +151,24 @@ namespace ConsoleMonster.Interactive {
         }
 
         private static GridResult Lines(Grid grid, GridOptions options, LinePrompter lines, System.Threading.CancellationToken cancellationToken) {
-            // A list shows every row at once, so values computed on demand are needed before sorting and filtering.
-            foreach (GridRow row in grid.Rows) {
-                foreach (object? value in row.Values) {
-                    if (!(value is DataGridCell lazy)) { continue; }
-                    try { lazy.Start(cancellationToken).Wait(cancellationToken); }
-                    catch (AggregateException) { cancellationToken.ThrowIfCancellationRequested(); }
-                }
-            }
             int[] order;
             List<int> shown;
             using (DataGrid data = new DataGrid("Grid", grid)) {
                 GridView.Arrange(data, options);
-                order = data.VisibleIndices();
                 shown = data.ShownColumns();
+                // A list shows every row at once, so values computed on demand are needed before sorting and filtering. A
+                // hidden column is waited for only when the rows are sorted by it.
+                List<int> needed = new List<int>(shown);
+                if (data.SortColumn >= 0 && !needed.Contains(data.SortColumn)) { needed.Add(data.SortColumn); }
+                foreach (GridRow row in grid.Rows) {
+                    foreach (int c in needed) {
+                        if (c >= row.Values.Count || !(row.Values[c] is DataGridCell lazy)) { continue; }
+                        try { lazy.Start(cancellationToken).Wait(cancellationToken); }
+                        catch (AggregateException) { cancellationToken.ThrowIfCancellationRequested(); }
+                    }
+                }
+                data.RefreshRows();
+                order = data.VisibleIndices();
             }
             if (order.Length == 0) {
                 lines.Say(grid.Title);

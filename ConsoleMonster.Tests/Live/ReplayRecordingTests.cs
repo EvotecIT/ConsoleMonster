@@ -173,5 +173,20 @@ namespace ConsoleMonster.Tests.Live {
                 Assert.InRange(new DirectoryInfo(folder).GetFiles().Sum(file => file.Length), 1, 65_536);
             } finally { Directory.Delete(folder, true); }
         }
+
+        [Fact]
+        public void PruningKeepsARecordingAnotherSessionIsWriting() {
+            string folder = Path.Combine(Path.GetTempPath(), "cm-record-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try {
+                string active = Path.Combine(folder, "session-20260101-120000.jsonl"), finished = Path.Combine(folder, "session-20260101-120001.jsonl");
+                File.WriteAllText(finished, "{}");
+                using (var writer = new StreamWriter(active)) {
+                    LiveSession.PruneRecordings(folder, "session", 0, 65_536);
+                    Assert.True(File.Exists(active));
+                    Assert.False(File.Exists(finished));
+                }
+            } finally { Directory.Delete(folder, true); }
+        }
     }
 }

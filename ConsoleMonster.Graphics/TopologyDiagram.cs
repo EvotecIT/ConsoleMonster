@@ -172,13 +172,30 @@ namespace ConsoleMonster.Graphics {
         /// <param name="delta">1 for the next node, -1 for the previous one.</param>
         public void FocusNext(int delta = 1) {
             lock (_gate) {
-                TopologyCellLayout layout = Layout(_layoutWidth > 0 ? _layoutWidth : 120);
-                List<TopologyCellNode> order = layout.Nodes.OrderBy(node => node.Row).ThenBy(node => node.Column).ToList();
+                List<string> order = _treeOrder ?? LayoutOrder();
                 if (order.Count == 0) return;
-                int current = _focus == null ? (delta > 0 ? -1 : 0) : order.FindIndex(node => node.Id == _focus);
-                _focus = order[((current + delta) % order.Count + order.Count) % order.Count].Id;
+                int current = _focus == null ? (delta > 0 ? -1 : 0) : order.IndexOf(_focus);
+                _focus = order[((current + delta) % order.Count + order.Count) % order.Count];
             }
         }
+
+        // The node ids in the order of the tree shown instead of the drawing, or null while the drawing is shown.
+        private List<string>? _treeOrder;
+
+        internal void SetTreeOrder(IEnumerable<string>? order) {
+            lock (_gate) { _treeOrder = order?.Where(id => _chart.Nodes.Any(node => node.Id == id)).ToList(); }
+        }
+
+        private List<string> LayoutOrder() {
+            try {
+                return Layout(_layoutWidth > 0 ? _layoutWidth : 120).Nodes.OrderBy(node => node.Row).ThenBy(node => node.Column).Select(node => node.Id).ToList();
+            } catch (Exception ex) when (HasNoRoute(ex)) {
+                return _chart.Nodes.Select(node => node.Id).ToList();
+            }
+        }
+
+        // The engine's own exception for a link it finds no way for is not public.
+        internal static bool HasNoRoute(Exception error) => error.GetType().Name == "CellRouteUnavailableException";
 
         /// <summary>Sets a live value and optional status on a node, such as a health percentage or a count.</summary>
         /// <param name="nodeId">The node id.</param>

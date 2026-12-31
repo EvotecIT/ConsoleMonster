@@ -41,7 +41,6 @@ namespace ConsoleMonster.Interactive {
         private readonly AppOverlay _overlay;
         private readonly FooterBar? _defaultFooter;
         private readonly List<ILinkedSelection> _linked = new List<ILinkedSelection>();
-        private readonly List<DocumentViewer> _documentViewers = new List<DocumentViewer>();
         // The control whose selection is being written to state: it already shows it, so it does not follow its own write.
         private ILinkedSelection? _sharing;
         // Keys written while one input event is handled, including by the control's own Changed handlers: a selection
@@ -66,10 +65,7 @@ namespace ConsoleMonster.Interactive {
                 _actions = new AppCommandHost(commands, () => options?.CaptureSelection(_state) ?? Array.Empty<object?>(), PromptLabels.For(context.Profile.Language), cancellationToken, dispatcher: options?.Dispatcher, actionClock: actionClock, keys: _options.Keys, dialogs: _options.Dialogs, actions: _options.Actions);
                 foreach (InputControl control in _focus.Controls) {
                     _inputs.Add(control.Key, control);
-                    if (control is DocumentViewer viewer) {
-                        viewer.InitializeLayoutValue(context);
-                        _documentViewers.Add(viewer);
-                    }
+                    if (control is DocumentViewer viewer) { viewer.InitializeLayoutValue(context); }
                     state[control.Key] = control.CurrentValue;
                     control.ValueCommitted += Commit;
                     control.Invalidated += Invalidate;
@@ -130,7 +126,7 @@ namespace ConsoleMonster.Interactive {
 
         internal bool CommitLayoutValues() {
             bool changed = false;
-            foreach (DocumentViewer viewer in _documentViewers) { changed |= viewer.CommitLayoutValue(); }
+            foreach (InputControl control in _inputs.Values) { changed |= control.CommitLayoutValue(); }
             return changed;
         }
 

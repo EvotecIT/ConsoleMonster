@@ -238,5 +238,16 @@ namespace ConsoleMonster.Tests.Changes {
             ChangeSet opaque = ObjectDiff.Compare(new { Value = new Opaque() }, new { Value = new Opaque() });
             Assert.Equal(new[] { "Value" }, opaque.NotCompared);
         }
+
+        [Fact]
+        public void ValuesLeftOutStayListedBesideACaseOnlyDifference() {
+            ChangeSet items = ObjectDiff.Compare(new { Values = new object[] { "a", new Opaque() } }, new { Values = new object[] { "A", new Opaque() } });
+            Assert.Equal(new[] { "Values" }, items.NotCompared);
+
+            Node before = Chain(4, "a"), after = Chain(4, "A");
+            before.Next!.Next!.Next!.Next = before;
+            after.Next!.Next!.Next!.Next = after;
+            Assert.Equal(new[] { "Next.Next.Next" }, ObjectDiff.Compare(before, after).NotCompared);
+        }
     }
 }

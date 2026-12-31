@@ -200,13 +200,15 @@ namespace ConsoleMonster.PowerShell {
                 }
                 charted++;
                 if (bytes && !(Presenters.CellPresenters.ForMember(value.Name, raw!.GetType(), PSFormatting.SourceType(item)) is Presenters.BytesPresenter)) { bytes = false; }
-                if (bytes && Presenters.CellPresenters.IsKilobyteName(value.Name)) { number *= 1024; }
                 if (label == null) { samples.Add(number); continue; }
                 string text = Convert.ToString(name, System.Globalization.CultureInfo.CurrentCulture) ?? string.Empty;
                 options.Item(Chart.UniqueLabel(text.Length == 0 ? row.ToString(System.Globalization.CultureInfo.InvariantCulture) : text, labels), number);
             }
             if (Type != ChartType.Bar) { options.Values = samples.ToArray(); }
-            if (bytes && charted > 0 && _valuePresenter == null) { _valuePresenter = Presenters.CellPresenters.Bytes; }
+            if (bytes && charted > 0 && _valuePresenter == null) {
+                // Only the text is scaled: units, limits and thresholds stay in the unit of the property.
+                _valuePresenter = Presenters.CellPresenters.IsKilobyteName(value.Name) ? Presenters.CellPresenters.Kilobytes : Presenters.CellPresenters.Bytes;
+            }
             return skipped;
         }
 

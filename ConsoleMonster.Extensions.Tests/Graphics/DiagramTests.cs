@@ -426,5 +426,22 @@ namespace ConsoleMonster.Extensions.Tests.Graphics {
             }
             Assert.Contains("Leaf149", Text(diagram, 120));
         }
+
+        [Fact]
+        public void FocusKeysFollowTheTreeOfADiagramWithoutARoute() {
+            var diagram = Ui.Diagram("Star").Node("Hub", node => { });
+            for (int i = 0; i < 59; i++) {
+                diagram.Node("Leaf" + i, node => { });
+                diagram.Links.Add(new DiagramLink("Leaf" + i, "Hub"));
+            }
+            Assert.True(diagram.HandleInput(InputEvent.Press(ConsoleKey.DownArrow)));
+            Assert.NotNull(diagram.FocusNodeId);
+            Text(diagram, 120);
+            diagram.FocusNode("Leaf0");
+            Assert.True(diagram.HandleInput(InputEvent.Press(ConsoleKey.DownArrow)));
+            Assert.Equal("Hub", diagram.FocusNodeId);
+            Assert.True(diagram.HandleInput(InputEvent.Press(ConsoleKey.DownArrow)));
+            Assert.Equal("Leaf1", diagram.FocusNodeId);
+        }
     }
 }

@@ -48,6 +48,26 @@ namespace ConsoleMonster.Widgets {
             }
             return parents;
         }
+        // The node ids from top to bottom as TreeView lists them.
+        internal List<string> TreeOrder() {
+            Resolve();
+            List<DiagramLink> links = AllLinks().ToList();
+            Dictionary<string, DiagramLink> parents = ForestParents(links);
+            var order = new List<string>();
+            void AddNode(string id) {
+                order.Add(id);
+                foreach (DiagramLink link in links) {
+                    if (link.From == id && parents.TryGetValue(link.To, out DiagramLink? nested) && ReferenceEquals(nested, link)) AddNode(link.To);
+                }
+            }
+            void AddGroup(DiagramGroup group) {
+                foreach (DiagramNode node in group.Nodes) AddNode(node.Id);
+                foreach (DiagramGroup child in group.Groups) AddGroup(child);
+            }
+            foreach (DiagramGroup group in Groups) AddGroup(group);
+            foreach (DiagramNode node in Nodes) if (!parents.ContainsKey(node.Id)) AddNode(node.Id);
+            return order;
+        }
         private sealed class TreeSnapshot : IWidget {
             private readonly Diagram _diagram;
             internal TreeSnapshot(Diagram diagram) { _diagram = diagram; }

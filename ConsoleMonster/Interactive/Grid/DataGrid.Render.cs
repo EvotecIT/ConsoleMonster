@@ -17,6 +17,8 @@ namespace ConsoleMonster.Interactive {
         private List<int> _pageColumns = new List<int>();
         private int _findDirty;
         private int _orderDirty;
+        // The selection before late values moved it, until the input thread publishes the new one.
+        private IReadOnlyList<object?>? _unpublished;
         private List<int> _rowLines = new List<int>();
         private List<int> _rowEnds = new List<int>();
         private int _positionLine = -1;
@@ -24,10 +26,27 @@ namespace ConsoleMonster.Interactive {
         internal bool ShowPosition { get; set; }
         internal bool StatusPresenters { get; set; }
 
+        internal override bool CommitLayoutValue() {
+            IReadOnlyList<object?>? after = null;
+            IReadOnlyList<object?>? before = Read(() => {
+                IReadOnlyList<object?>? pending = _unpublished;
+                _unpublished = null;
+                if (pending != null) { after = SelectionCore(); }
+                return pending;
+            });
+            if (before == null || ValuesEqual(before, after)) { return false; }
+            Notify(before, after);
+            return true;
+        }
+
         /// <inheritdoc />
         protected override void RenderContent(Region region, RenderContext context) {
             // Values that arrived since the last frame take their place in the order; a drag in progress keeps its rows.
-            if (_dragAnchor < 0 && Interlocked.Exchange(ref _orderDirty, 0) != 0 && (_sortColumn >= 0 || _filter.Length > 0)) { Rebuild(); }
+            if (_dragAnchor < 0 && Interlocked.Exchange(ref _orderDirty, 0) != 0 && (_sortColumn >= 0 || _filter.Length > 0)) {
+                IReadOnlyList<object?> before = SelectionCore();
+                Rebuild();
+                if (_unpublished == null && !ValuesEqual(before, SelectionCore())) { _unpublished = before; }
+            }
             int findRows = _find.Open && Focused && region.Height > 0 ? 1 : 0;
             Region body = region.Sub(0, 0, region.Width, region.Height - findRows);
             bool resized = _bodyBounds.Width != body.Width || _bodyBounds.Height != body.Height;

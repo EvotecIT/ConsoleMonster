@@ -206,5 +206,25 @@ namespace ConsoleMonster.Tests.Interactive.App {
                 return text.IndexOf("small", StringComparison.Ordinal) < text.IndexOf("large", StringComparison.Ordinal);
             }, TimeSpan.FromSeconds(5)), text);
         }
+
+        [Fact]
+        public async Task ALateValueThatRemovesTheHighlightedRowPublishesTheNewSelection() {
+            var listing = new Grid("Files"); listing.Column("Name"); listing.Column("State");
+            var late = new DataGridCell(() => "gone", "keep");
+            listing.Row(new GridRow("a", "a", late) { Id = 1 });
+            listing.Row(new GridRow("b", "b", "keep") { Id = 2 });
+            using var grid = new DataGrid("Rows", listing) { Filter = "keep" };
+            var state = new AppState();
+            using var app = new AppController(grid, state, Context, 60);
+            Assert.Equal(new object?[] { "a" }, state.Get<object?[]>("Rows"));
+            app.PrepareFrame(60, 12);
+            await late.Start(CancellationToken.None);
+            Assert.True(SpinWait.SpinUntil(() => {
+                app.PrepareFrame(60, 12);
+                return Equals(grid.CurrentRow!.Item, "b");
+            }, TimeSpan.FromSeconds(5)));
+            app.Refresh(null);
+            Assert.Equal(new object?[] { "b" }, state.Get<object?[]>("Rows"));
+        }
     }
 }

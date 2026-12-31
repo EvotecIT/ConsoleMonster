@@ -256,7 +256,7 @@ namespace ConsoleMonster.Changes {
                 if (options.Skips > skips) {
                     // Items have no path of their own, so what was skipped in them is listed as the collection.
                     options.NotCompared.RemoveRange(listed, options.NotCompared.Count - listed);
-                    if (equal && items.Count == 0) { options.Skip(label); }
+                    if (equal) { options.Skip(label); }
                 }
                 if (!equal || items.Count > 0) {
                     changes.Add(new PropertyChange(label, before, after, isCaseOnly: equal));
@@ -307,9 +307,8 @@ namespace ConsoleMonster.Changes {
             }
             if (nested.Count > 0) {
                 changes.Add(new PropertyChange(label, before, after, isCaseOnly: nested.All(p => p.IsCaseOnly)));
-            } else if (deep.Incomplete) {
-                options.Skip(label);
             }
+            if (deep.Incomplete && nested.All(p => p.IsCaseOnly)) { options.Skip(label); }
         }
 
         // Objects that show nothing to compare member by member: their own equality decides, and where that only means "the

@@ -196,7 +196,7 @@ namespace ConsoleMonster.Presenters {
             "CsPhysicallyInstalledMemory", "CsPhyicallyInstalledMemory"
         };
 
-        private static readonly ICellPresenter Kilobytes = new BytesPresenter { InKilobytes = true };
+        internal static readonly ICellPresenter Kilobytes = new BytesPresenter { InKilobytes = true };
 
         internal static bool IsKilobyteName(string? name) => name != null && KilobyteNames.Contains(name);
 
