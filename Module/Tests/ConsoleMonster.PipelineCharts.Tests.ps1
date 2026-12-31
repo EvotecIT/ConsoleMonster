@@ -23,7 +23,7 @@ Describe 'ConsoleMonster pipeline charts' {
     It 'labels rows without the label property with their number and honours a presenter set later' {
         $chart = [pscustomobject]@{ SizeBytes = 50 }, [pscustomobject]@{ SizeBytes = 60 } | New-ConsoleChart -Property SizeBytes -Maximum 100
         $chart.Items.Label | Should -Be @('1', '2')
-        $chart.ValuePresenter = [ConsoleMonster.Presenters.NumberPresenter]::new('bytes')
+        $chart.ValuePresenter = $chart.GetType().Assembly.GetType('ConsoleMonster.Presenters.NumberPresenter')::new('bytes')
         $chart | Export-ConsoleFrame -Format Text -Width 60 | Should -Match '50 bytes'
     }
 
