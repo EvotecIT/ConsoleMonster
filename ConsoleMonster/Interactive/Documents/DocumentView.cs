@@ -18,7 +18,6 @@ namespace ConsoleMonster.Interactive {
     /// </summary>
     internal sealed class DocumentView : InteractiveView {
         private const int CardMinimumHeight = 18;
-        private const int TitleMinimumHeight = 4;
         private const int OutlineMinimumWidth = 72;
         private readonly int? _contentWidth;
         private readonly bool _embedded;
@@ -133,9 +132,11 @@ namespace ConsoleMonster.Interactive {
             bool showToast = _embedded && CurrentToast != null;
             int fixedRows = _embedded ? (showFind || showToast ? 1 : 0) : 2;
             bool roomForCard = frame.Height >= CardMinimumHeight;
-            IWidget? card = roomForCard || (_page.Model.HeaderIsTitle && frame.Height >= TitleMinimumHeight) ? _page.Model.Header : null;
-            int cardRows = card == null ? 0 : Math.Min(roomForCard ? 6 : 1, card.Measure(new Constraints(frame.Width, frame.Height), frame.Context).Height);
             bool tabs = _page.Model.Parts.Count > 1;
+            // In a low viewer a title takes at most half of the rows that the bars leave, so the document always keeps one.
+            int titleRows = (frame.Height - fixedRows - (tabs ? TabStrip.Height : 0) - (HasHeadings(Part) ? 1 : 0)) / 2;
+            IWidget? card = roomForCard || (_page.Model.HeaderIsTitle && titleRows > 0) ? _page.Model.Header : null;
+            int cardRows = card == null ? 0 : Math.Min(roomForCard ? 6 : titleRows, card.Measure(new Constraints(frame.Width, frame.Height), frame.Context).Height);
             fixedRows += cardRows + (tabs ? TabStrip.Height : 0);
             int bodyRows = Math.Max(1, frame.Height - fixedRows);
             _outlineShown = ShowOutline(frame.Width, Part);

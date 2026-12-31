@@ -192,7 +192,10 @@ namespace ConsoleMonster.PowerShell {
                 table = new Table();
                 List<object?> columns = property.Select(PSText.Unwrap).ToList();
                 // As with rows, the group heading replaces the column that would repeat it, unless that is the only one.
-                bool IsGroup(object? column) => column is string name && GroupBy is string group && string.Equals(name, group, System.StringComparison.OrdinalIgnoreCase);
+                bool Repeats(object? column, System.StringComparison comparison) => column is string name && GroupBy is string group && string.Equals(name, group, comparison);
+                // Columns that differ only in case are different keys of a dictionary, so only the exact one is the group.
+                bool caseMatters = columns.Where(column => Repeats(column, System.StringComparison.OrdinalIgnoreCase)).Distinct().Count() > 1;
+                bool IsGroup(object? column) => Repeats(column, caseMatters ? System.StringComparison.Ordinal : System.StringComparison.OrdinalIgnoreCase);
                 if (!ShowGroupColumn.IsPresent && columns.Any(IsGroup)) {
                     columns = columns.All(IsGroup) ? columns.GetRange(0, 1) : columns.Where(column => !IsGroup(column)).ToList();
                 }

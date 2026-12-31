@@ -690,6 +690,17 @@ namespace ConsoleMonster.Tests.Interactive {
             Assert.Equal(2, frame.Split(new[] { "TOP" }, StringSplitOptions.None).Length);
         }
 
+        [Theory]
+        [InlineData(4, "body")]
+        [InlineData(5, "body", "one")]
+        [InlineData(10, "body", "one", "two")]
+        public void LowViewerShowsTheWholeTitleOnlyWhenTheDocumentKeepsARow(int height, params string[] expected) {
+            var view = new MarkdownView { Title = new TextBlock("one\ntwo") };
+            view.Paragraph(RichText.Plain("body")).Heading(RichText.Plain("Section"));
+            string shown = Draw(View(view), height: height);
+            Assert.Equal(expected, new[] { "body", "one", "two" }.Where(shown.Contains));
+        }
+
         private static DocumentView View(Layout.IWidget content, Func<string, Layout.IWidget?>? open = null) =>
             new DocumentView(content, "Document", DocumentModel.From(content, "Document", Context, open != null)!, new PromptLabels(), open: open);
 

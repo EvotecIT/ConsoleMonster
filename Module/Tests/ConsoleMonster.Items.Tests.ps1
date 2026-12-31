@@ -433,6 +433,12 @@ if ([regex]::Matches($text, 'leaf').Count -ne 2) { throw 'Shared content was rej
             (New-ConsoleTable -Live -Property Site, Site -GroupBy Site).Table.Columns.Header | Should -Be 'Site'
         }
 
+        It 'keeps a column of an empty live table that differs from the group only in case' {
+            $live = New-ConsoleTable -Live -Property Id, Site, site -GroupBy Site
+            $live.Table.Columns.Header | Should -BeExactly @('Id', 'site')
+            (New-ConsoleTable -Live -Property Id, site -GroupBy Site).Table.Columns.Header | Should -BeExactly 'Id'
+        }
+
         It 'shows more rows when MaxRows of a live table grows' -ForEach @(@{ FromModel = $false }, @{ FromModel = $true }) {
             $live = if ($FromModel) { New-ConsoleTable -Live -Table (New-ConsoleTable -Property Id) -MaxRows 1 -WidgetId rows } else { New-ConsoleTable -Live -Property Id -MaxRows 1 -WidgetId rows }
             $live.Set('a', @('first'))
