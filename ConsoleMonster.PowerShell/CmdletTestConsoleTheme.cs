@@ -66,7 +66,7 @@ namespace ConsoleMonster.PowerShell {
                 if (ParameterSetName == "Path") {
                     selected = ConsoleThemeDataFile.Load(SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path)).ToTheme();
                 } else if (Theme != null) {
-                    selected = string.Equals(Theme, "ColorBlindSafe", StringComparison.OrdinalIgnoreCase)
+                    selected = string.Equals(Styling.Theme.BuiltInName(Theme) ?? Theme, "ColorBlindSafe", StringComparison.OrdinalIgnoreCase)
                         ? Terminal.ResolveTheme(Terminal.Profile.WithThemeMode(ThemeMode.Auto).WithPalette(ThemePalette.ColorBlind)) : Styling.Theme.FromName(Theme);
                 }
                 report = ThemeCheck.Run(selected, new ThemeCheckOptions {

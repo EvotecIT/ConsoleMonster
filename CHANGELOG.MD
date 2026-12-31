@@ -7,12 +7,13 @@
 
 #### Fixes
 - In CI, `cmon` and C# programs no longer write colour codes into a file, so `cmon explore settings.json > copy.json` stays valid JSON. CI logs keep their colours.
-- Theme names work in every spelling everywhere: `HighContrast`, `high-contrast` or `colorblind`, in `Set-ConsoleTheme`, `cmon view --theme`, `cmon theme`, the settings and `CONSOLEMONSTER_THEME`. `cmon view --theme` also takes the catalogue schemes.
-- `Export-ConsoleRecording` applies the trims to text, Markdown, asciicast and the final frame too, so output after the cut no longer ends up in those files. In C#, `SessionRecording.Trim` gives the selected part.
+- Theme names work in every spelling everywhere: `HighContrast`, `high-contrast` or `colorblind`, in `Set-ConsoleTheme`, `Test-ConsoleTheme`, `cmon view --theme`, `cmon theme`, the settings and `CONSOLEMONSTER_THEME`. `cmon view --theme` also takes the catalogue schemes.
+- `Export-ConsoleRecording` applies the trims to text, Markdown, asciicast and the final frame too, so output after the cut no longer ends up in those files. A clip that ends inside a full-screen program shows that program's last screen as text. In C#, `SessionRecording.Trim` gives the selected part.
+- An asciicast export keeps the last character of a row that fills the whole width.
 - A short clip from a long recording keeps its full frame rate and exports much faster.
 - `Export-ConsoleRecording -Dashboard` writes the last screen for `-Format Text` or a `.txt` file. Before, it wrote HTML.
-- `New-ConsoleTable -Live -GroupBy` shows the groups. Rows added later join theirs.
-- `New-ConsoleTable -Live` applies `-CardsBelow`, `-RecordViewRows` and `-NoStableWidths`, and with `-Table` also the title, border, header and other display options.
+- `New-ConsoleTable -Live -GroupBy` shows the groups. Rows added later join theirs, also in a table that starts empty. A row without a value goes under `(none)`.
+- `New-ConsoleTable -Live` applies `-CardsBelow`, `-RecordViewRows` and `-NoStableWidths`, and with `-Table` also the title, border, header and other display options, including `-ShowTotals:$false` and `-Wrap:$false`.
 - A replayed live table sorts and formats numbers, dates and durations like the original run. Older recordings still play.
 - A live table follows `SortColumn`, `SortDescending` and `MaxRows` when they change after the first render.
 - `Show-Console -Title` works in the Markdown and Error views.

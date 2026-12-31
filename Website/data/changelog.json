@@ -44,18 +44,23 @@
               "text": "In CI, cmon and C# programs no longer write colour codes into a file, so cmon explore settings.json > copy.json stays valid JSON. CI logs keep their colours."
             },
             {
-              "lead": "Theme names work in every spelling everywhere: <code>HighContrast</code>, <code>high-contrast</code> or <code>colorblind</code>, in <code>Set-ConsoleTheme</code>, <code>cmon view --theme</code>, <code>cmon theme</code>, the settings and <code>CONSOLEMONSTER_THEME</code>.",
+              "lead": "Theme names work in every spelling everywhere: <code>HighContrast</code>, <code>high-contrast</code> or <code>colorblind</code>, in <code>Set-ConsoleTheme</code>, <code>Test-ConsoleTheme</code>, <code>cmon view --theme</code>, <code>cmon theme</code>, the settings and <code>CONSOLEMONSTER_THEME</code>.",
               "more": [
                 "<code>cmon view --theme</code> also takes the catalogue schemes."
               ],
-              "text": "Theme names work in every spelling everywhere: HighContrast, high-contrast or colorblind, in Set-ConsoleTheme, cmon view --theme, cmon theme, the settings and CONSOLEMONSTER_THEME. cmon view --theme also takes the catalogue schemes."
+              "text": "Theme names work in every spelling everywhere: HighContrast, high-contrast or colorblind, in Set-ConsoleTheme, Test-ConsoleTheme, cmon view --theme, cmon theme, the settings and CONSOLEMONSTER_THEME. cmon view --theme also takes the catalogue schemes."
             },
             {
               "lead": "<code>Export-ConsoleRecording</code> applies the trims to text, Markdown, asciicast and the final frame too, so output after the cut no longer ends up in those files.",
               "more": [
-                "In C#, <code>SessionRecording.Trim</code> gives the selected part."
+                "A clip that ends inside a full-screen program shows that program&#39;s last screen as text. In C#, <code>SessionRecording.Trim</code> gives the selected part."
               ],
-              "text": "Export-ConsoleRecording applies the trims to text, Markdown, asciicast and the final frame too, so output after the cut no longer ends up in those files. In C#, SessionRecording.Trim gives the selected part."
+              "text": "Export-ConsoleRecording applies the trims to text, Markdown, asciicast and the final frame too, so output after the cut no longer ends up in those files. A clip that ends inside a full-screen program shows that program's last screen as text. In C#, SessionRecording.Trim gives the selected part."
+            },
+            {
+              "lead": "An asciicast export keeps the last character of a row that fills the whole width.",
+              "more": [],
+              "text": "An asciicast export keeps the last character of a row that fills the whole width."
             },
             {
               "lead": "A short clip from a long recording keeps its full frame rate and exports much faster.",
@@ -72,14 +77,14 @@
             {
               "lead": "<code>New-ConsoleTable -Live -GroupBy</code> shows the groups.",
               "more": [
-                "Rows added later join theirs."
+                "Rows added later join theirs, also in a table that starts empty. A row without a value goes under <code>(none)</code>."
               ],
-              "text": "New-ConsoleTable -Live -GroupBy shows the groups. Rows added later join theirs."
+              "text": "New-ConsoleTable -Live -GroupBy shows the groups. Rows added later join theirs, also in a table that starts empty. A row without a value goes under (none)."
             },
             {
-              "lead": "<code>New-ConsoleTable -Live</code> applies <code>-CardsBelow</code>, <code>-RecordViewRows</code> and <code>-NoStableWidths</code>, and with <code>-Table</code> also the title, border, header and other display options.",
+              "lead": "<code>New-ConsoleTable -Live</code> applies <code>-CardsBelow</code>, <code>-RecordViewRows</code> and <code>-NoStableWidths</code>, and with <code>-Table</code> also the title, border, header and other display options, including <code>-ShowTotals:$false</code> and <code>-Wrap:$false</code>.",
               "more": [],
-              "text": "New-ConsoleTable -Live applies -CardsBelow, -RecordViewRows and -NoStableWidths, and with -Table also the title, border, header and other display options."
+              "text": "New-ConsoleTable -Live applies -CardsBelow, -RecordViewRows and -NoStableWidths, and with -Table also the title, border, header and other display options, including -ShowTotals:$false and -Wrap:$false."
             },
             {
               "lead": "A replayed live table sorts and formats numbers, dates and durations like the original run.",
