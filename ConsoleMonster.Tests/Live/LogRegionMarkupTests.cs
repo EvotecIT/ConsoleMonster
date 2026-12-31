@@ -6,6 +6,7 @@ using ConsoleMonster.Live;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Text;
 using ConsoleMonster.Widgets;
+using ConsoleMonster.Export;
 using Xunit;
 
 namespace ConsoleMonster.Tests.Live {
@@ -226,6 +227,13 @@ namespace ConsoleMonster.Tests.Live {
                     Assert.Null(session.LastError);
                 }
             } finally { Markup.Strict = previous; }
+        }
+
+        [Fact]
+        public void WrappedTimestampedEntry_ShowsItsWholeTextInTheFirstRender() {
+            LogRegion log = new LogRegion { Wrap = true, ShowTimestamp = true };
+            log.WriteTimestamped("abcdefghij1234567890", "info", new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero));
+            Assert.Contains("234567890", ConsoleExporter.ToText(log, new ExportOptions { Width = 42 }));
         }
     }
 }
