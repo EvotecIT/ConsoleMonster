@@ -10,6 +10,9 @@ namespace ConsoleMonster.Interactive {
 
         /// <summary>Preserves accepted values on close, even if the host never polls its queued callbacks again.</summary>
         public void Detach() {
+            foreach (FieldState state in _states.Values) {
+                state.CancelLoad();
+            }
             lock (_applyGate) {
                 _detached = true;
                 foreach (Dictionary<string, object?> values in _pendingApplications) {

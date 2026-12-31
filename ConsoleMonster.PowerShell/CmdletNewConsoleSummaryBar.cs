@@ -74,7 +74,7 @@ namespace ConsoleMonster.PowerShell {
 
         /// <inheritdoc />
         protected override void ProcessWithoutPipelineInput() {
-            SummaryBar bar = new SummaryBar(WidgetId) { BarWidth = BarWidth, Elapsed = Elapsed, ShowElapsed = !NoElapsed.IsPresent, DoneLabel = DoneLabel };
+            SummaryBar bar = new SummaryBar(WidgetId) { BarWidth = BarWidth, Elapsed = Elapsed, ShowElapsed = !NoElapsed.IsPresent, ShowRemaining = !NoElapsed.IsPresent, DoneLabel = DoneLabel };
             bar.Progress(Value, Total);
             if (Counter != null) {
                 foreach (DictionaryEntry entry in Counter) {

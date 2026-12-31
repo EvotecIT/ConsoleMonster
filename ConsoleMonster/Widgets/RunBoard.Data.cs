@@ -140,7 +140,7 @@ namespace ConsoleMonster.Widgets {
             TimeSpan? remaining = snapshot.Remaining;
             // Before the moving rate settles, the average so far gives the estimate.
             if (!remaining.HasValue && snapshot.Done > 0 && snapshot.Elapsed > TimeSpan.Zero) {
-                remaining = TimeSpan.FromSeconds(snapshot.Elapsed.TotalSeconds / snapshot.Done * (snapshot.Total - snapshot.Done));
+                remaining = NumberFormat.Seconds(snapshot.Elapsed.TotalSeconds / snapshot.Done * (snapshot.Total - snapshot.Done));
             }
             return "ETA " + (remaining.HasValue ? NumberFormat.Remaining(remaining.Value) : "--");
         }

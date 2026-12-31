@@ -17,6 +17,7 @@ namespace ConsoleMonster.PowerShell {
                 if (raw == null) { throw new PSArgumentException("Chart data cannot contain null."); }
                 object record = Item(item);
                 if (options.Type == ChartType.Histogram || options.Type == ChartType.Sparkline) {
+                    if (raw is IDictionary) { throw new PSArgumentException("A " + options.Type + " chart takes numbers, not a hashtable. Pass its Values, or use -Property for objects."); }
                     samples.Add(ChartNumber(raw));
                 } else if (options.Type == ChartType.Line || options.Type == ChartType.Scatter) {
                     if (raw is ChartSeries series) { options.Series.Add(series); }

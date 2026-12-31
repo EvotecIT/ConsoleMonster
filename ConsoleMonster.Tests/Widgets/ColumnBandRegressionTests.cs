@@ -26,6 +26,35 @@ namespace ConsoleMonster.Tests.Widgets {
         private static RenderContext Context(int width) => Terminal.CreateContext(
             TerminalProfile.Fixed(width, 4000, ColorDepth.None, GlyphTier.Full), Theme.Dark);
 
+        private static string Draw(Table table) => FrameComposer.Compose(table, 60, 40, Context(60)).ToPlainText();
+
+        [Fact]
+        public void Subtotal_CoversTheWholeGroupThatMaxRowsCuts() {
+            Table table = new Table { ShowTotals = true, ShowSubtotals = true, MaxRows = 2 };
+            table.Column("Name");
+            table.Column(new TableColumn("Count") { Aggregate = ColumnAggregate.Sum });
+            table.Group("A").Values("a", 1);
+            table.Group("B").Values("b", 20).Values("c", 300);
+            table.Group("C").Values("d", 4000);
+
+            string text = Draw(table);
+
+            Assert.Contains("320", text);
+            Assert.DoesNotContain("4000", text);
+        }
+
+        [Fact]
+        public void TitleAndCaption_ShowEveryLineOfTheirText() {
+            Table table = new Table { Title = "one\ntwo", Caption = "three\nfour" };
+            table.Column("A");
+            table.Values("1");
+
+            string text = Draw(table);
+
+            Assert.Contains("one two", text);
+            Assert.Contains("three four", text);
+        }
+
         // Fields left out before the table was built are named once, whichever layout shows the rest.
         [Theory]
         [InlineData("bands")]

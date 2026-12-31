@@ -36,11 +36,17 @@ namespace ConsoleMonster.CLI.Reader {
                 using var lines = new StringReader(text);
                 var records = new List<JsonElement>();
                 int count = 0;
+                int number = 0;
                 while (lines.ReadLine() is string line) {
+                    number++;
                     if (string.IsNullOrWhiteSpace(line)) { continue; }
                     if (++count > 10000) { throw new InvalidDataException("JSON Lines supports up to 10,000 records."); }
-                    using var json = JsonDocument.Parse(line);
-                    if (interactive) { records.Add(json.RootElement.Clone()); }
+                    try {
+                        using var json = JsonDocument.Parse(line);
+                        if (interactive) { records.Add(json.RootElement.Clone()); }
+                    } catch (JsonException error) {
+                        throw new InvalidDataException(FormattableString.Invariant($"Line {number} is not valid JSON, near character {error.BytePositionInLine + 1}."), error);
+                    }
                 }
                 if (interactive) { _tree = new ObjectExplorer(records, inspection) { Title = Title }; }
             }

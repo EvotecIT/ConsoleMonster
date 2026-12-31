@@ -82,6 +82,12 @@ namespace ConsoleMonster.PowerShell {
                 int firstLine = IncludeHelp.IsPresent ? PowerShellFunctionHelp.FirstLine(text, tokens, functions[0]) : extent.StartLineNumber;
                 sourceLines = new[] { firstLine, extent.EndLineNumber };
             }
+            if (json && Path != null && input.All(item => item is string)) {
+                string content = string.Join("\n", input).TrimStart();
+                if ((content.StartsWith("{", StringComparison.Ordinal) || content.StartsWith("[", StringComparison.Ordinal)) && !Values.ValueJson.TryReindent(content, out _)) {
+                    throw new PSArgumentException("'" + Path + "' is not valid JSON. Use -View Code to show it as it is.");
+                }
+            }
             CodeView code = Views.ConsoleView.BuildCode(input, new Views.ConsoleViewOptions {
                 View = json ? Views.ConsoleViewKind.Json : Views.ConsoleViewKind.Code,
                 Language = FunctionName != null && string.Equals(Language, "Auto", StringComparison.OrdinalIgnoreCase) ? "PowerShell" : Language, Path = Path,

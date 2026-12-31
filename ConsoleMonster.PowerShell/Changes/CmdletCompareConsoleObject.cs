@@ -185,6 +185,8 @@ namespace ConsoleMonster.PowerShell {
                 ThrowTerminatingError(new ErrorRecord(new ArgumentException("Choose either PassThru or AsWidget."), "ComparisonOutputConflict", ErrorCategory.InvalidArgument, null));
             }
             DiffOptions diffOptions = PSChanges.Options(Key, CompareProperty, Ignore, Depth, IncludeUnchanged.IsPresent, CaseSensitive.IsPresent, Normalize);
+            WarnAboutUnknown(nameof(Key), Key);
+            WarnAboutUnknown(nameof(CompareProperty), CompareProperty);
             if (ParameterSetName == "Baseline") {
                 WriteBaseline(diffOptions);
                 return;
@@ -217,6 +219,21 @@ namespace ConsoleMonster.PowerShell {
                 WriteObject(ChangePreview.Ask(changes, options));
             }
         }
+        // A mistyped name would silently pair unrelated objects or compare nothing.
+        private void WarnAboutUnknown(string parameter, string[]? names) {
+            object?[] items = (ReferenceObject ?? Array.Empty<object>()).Concat(_difference).Where(item => item != null).ToArray();
+            if (items.Length == 0) { return; }
+            foreach (string name in names ?? Array.Empty<string>()) {
+                string member = name.Split('.', '[')[0];
+                if (member.Length == 0 || WildcardPattern.ContainsWildcardCharacters(member)) { continue; }
+                if (!items.Any(item => PSText.Unwrap(item) is IDictionary dictionary
+                    ? dictionary.Keys.Cast<object>().Any(key => string.Equals(PSWidgets.ToText(key), member, StringComparison.OrdinalIgnoreCase))
+                    : PSObject.AsPSObject(item).Properties[member] != null)) {
+                    WriteWarning("No object has the property '" + member + "' from -" + parameter + ".");
+                }
+            }
+        }
+
         private void WriteBaseline(DiffOptions options) {
             try {
                 if (MyInvocation.BoundParameters.ContainsKey(nameof(View)) && View != ChangeViewMode.Baseline) {

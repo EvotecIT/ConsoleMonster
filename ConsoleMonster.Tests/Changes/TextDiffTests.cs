@@ -22,6 +22,18 @@ namespace ConsoleMonster.Tests.Changes {
             Assert.Equal(expected + "@@ -1,1 +1,1 @@\n-old\n+new\n", TextDiff.Compare("old\n", "new\n", options).ToUnifiedText());
         }
 
+        [Fact]
+        public void Compare_FindsTheChangedLinesOfALargeText() {
+            string[] before = Enumerable.Range(1, 12000).Select(line => "line " + line).ToArray();
+            string[] after = Enumerable.Range(1, 12000).Select(line => line % 20 == 0 ? "changed " + line : "line " + line).ToArray();
+
+            TextDiffResult result = TextDiff.Compare(string.Join("\n", before) + "\n", string.Join("\n", after) + "\n");
+
+            Assert.Equal((600, 600), (result.Added, result.Removed));
+            Assert.Equal(before, result.Lines.Where(line => line.Kind != ChangeKind.Added).Select(line => line.Text));
+            Assert.Equal(after, result.Lines.Where(line => line.Kind != ChangeKind.Removed).Select(line => line.Text));
+        }
+
         [Theory]
         [InlineData("insert")]
         [InlineData("delete")]

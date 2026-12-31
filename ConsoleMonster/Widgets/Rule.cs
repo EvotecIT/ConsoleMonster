@@ -47,7 +47,7 @@ namespace ConsoleMonster.Widgets {
             if (string.IsNullOrEmpty(Title) || region.Width < 8) {
                 return;
             }
-            StyledLine title = TextWrapper.Truncate(context.Markup(Title!).Lines[0].WithBaseStyle(context.Style(ThemeToken.Title)), region.Width - 6, context.Ellipsis);
+            StyledLine title = TextWrapper.Truncate(context.Markup(Title!).JoinedLine().WithBaseStyle(context.Style(ThemeToken.Title)), region.Width - 6, context.Ellipsis);
             int x;
             switch (Alignment) {
                 case HorizontalAlignment.Center:

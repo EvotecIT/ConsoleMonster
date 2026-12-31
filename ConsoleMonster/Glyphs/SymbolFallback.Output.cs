@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using ConsoleMonster.Capabilities;
+using ConsoleMonster.Rendering;
 using ConsoleMonster.Text;
 
 namespace ConsoleMonster.Glyphs {
@@ -10,6 +11,8 @@ namespace ConsoleMonster.Glyphs {
         internal static string Constrain(string text, GlyphTier tier) {
             if (tier == GlyphTier.Full || string.IsNullOrEmpty(text)) return text;
             if (Kept(text, tier)) return text;
+            // Colour codes in the data never show. Clean them as a whole, before their parts look like unknown characters.
+            if (text.IndexOf('\u001B') >= 0 || text.IndexOf('\u009B') >= 0) text = TextSanitizer.Clean(text, preserveLineBreaks: true);
             var result = new StringBuilder(text.Length);
             foreach (TextCluster cluster in DisplayWidth.Clusters(text)) {
                 string glyph = text.Substring(cluster.Start, cluster.Length);

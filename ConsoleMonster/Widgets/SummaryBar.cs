@@ -69,6 +69,9 @@ namespace ConsoleMonster.Widgets {
         /// </summary>
         public bool ShowElapsed { get; set; } = true;
 
+        /// <summary>Whether a run in progress shows the estimated time left (default true).</summary>
+        public bool ShowRemaining { get; set; } = true;
+
         // The elapsed time the line uses: the explicit one, else the session's, else real time (null when unknown here).
         private TimeSpan? Effective => Elapsed ?? _sessionElapsed;
 
@@ -136,7 +139,8 @@ namespace ConsoleMonster.Widgets {
         /// <summary>The time left, estimated from the elapsed time and the share done, or null while it cannot be known.</summary>
         public TimeSpan? Remaining {
             get {
-                TimeSpan elapsed = Effective ?? _clock.Elapsed;
+                // A bar that was just made says nothing about the speed of the work.
+                TimeSpan elapsed = Effective ?? (_clock.Elapsed >= TimeSpan.FromSeconds(1) ? _clock.Elapsed : TimeSpan.Zero);
                 if (Total <= 0 || Value <= 0 || Value >= Total || elapsed <= TimeSpan.Zero) {
                     return null;
                 }
@@ -210,7 +214,7 @@ namespace ConsoleMonster.Widgets {
                 facts.Add(Value.ToString("N0", context.Culture) + "/" + Total.ToString("N0", context.Culture), label: string.Empty, role: ThemeToken.Text);
                 facts.Add(NumberFormat.Percent(Math.Min(1, Value / Total)), label: string.Empty, role: ThemeToken.Text);
                 TimeSpan? left = Remaining;
-                if (left.HasValue) { facts.Add("~" + Localization.WidgetLabels.Format(context.Labels.TimeLeft, NumberFormat.Remaining(left.Value)), role: ThemeToken.Muted); }
+                if (ShowRemaining && left.HasValue) { facts.Add("~" + Localization.WidgetLabels.Format(context.Labels.TimeLeft, NumberFormat.Remaining(left.Value)), role: ThemeToken.Muted); }
             } else if (Value > 0) {
                 string format = DoneLabel ?? context.Labels.DoneCount;
                 int slot = format.IndexOf("{0}", StringComparison.Ordinal);

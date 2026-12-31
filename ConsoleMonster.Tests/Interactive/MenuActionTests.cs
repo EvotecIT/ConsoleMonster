@@ -19,10 +19,16 @@ namespace ConsoleMonster.Tests.Interactive
     [Collection("Live sessions")]
     public sealed class MenuActionTests
     {
-        private static RecordingSurface Run(Menu menu, string keys, MenuLayout layout, int width = 100, int height = 26)
+        private static RecordingSurface Run(Menu menu, string keys, MenuLayout layout, int width = 100, int height = 26, Func<bool>? closeWhen = null)
         {
             RecordingSurface surface = new RecordingSurface(width, height, false);
             InteractiveOptions options = PromptHarness.Options(keys, surface);
+            if (closeWhen != null)
+            {
+                ScriptedInput input = (ScriptedInput)options.Input!;
+                input.WaitUntil(closeWhen, TimeSpan.FromSeconds(20));
+                input.Append("Ctrl+Q");
+            }
             PromptHarness.Guard(surface, () =>
             {
                 menu.Run(new MenuOptions { Layout = layout, Interactive = options, StorageRoot = Path.Combine(Path.GetTempPath(), "cm-menu-none-" + Guid.NewGuid().ToString("N").Substring(0, 6)) });
@@ -237,6 +243,61 @@ namespace ConsoleMonster.Tests.Interactive
             RecordingSurface surface = Run(menu, "o End \"X\" Escape n Escape y Ctrl+Q", MenuLayout.Shell);
             Assert.Contains(surface.Frames, f => f.ToPlainText().Contains("Discard the changes to Options?"));
             Assert.Equal(@"C:\Reports", options.Find("Folder")!.Value);
+        }
+
+        [Fact]
+        public async Task ClosingTheMenu_CancelsWhatAnAsyncActionAsksAfterwards()
+        {
+            TaskCompletionSource<bool> gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            TaskCompletionSource<Exception?> asked = new TaskCompletionSource<Exception?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            bool contextCancelled = false;
+            bool started = false;
+            Menu menu = new Menu("Tools");
+            menu.Item("Deploy", i =>
+            {
+                i.Hotkey = 'd';
+                i.ActionAsync = async (ctx, token) =>
+                {
+                    Volatile.Write(ref started, true);
+                    await gate.Task.ConfigureAwait(false);
+                    contextCancelled = ctx.CancellationToken.IsCancellationRequested;
+                    try
+                    {
+                        ctx.Confirm("Deploy to staging?");
+                        asked.TrySetResult(null);
+                    }
+                    catch (Exception ex)
+                    {
+                        asked.TrySetResult(ex);
+                    }
+                };
+            });
+            Run(menu, "d", MenuLayout.Classic, closeWhen: () => Volatile.Read(ref started));
+            gate.SetResult(true);
+            Assert.Same(asked.Task, await Task.WhenAny(asked.Task, Task.Delay(TimeSpan.FromSeconds(20))));
+            Assert.IsAssignableFrom<OperationCanceledException>(await asked.Task);
+            Assert.True(contextCancelled);
+        }
+
+        [Fact]
+        public void ClosingTheMenu_CancelsOptionsThatStillLoad()
+        {
+            CancellationToken loading = default;
+            bool started = false;
+            Menu menu = new Menu("Tools");
+            MenuItem item = new MenuItem("Server");
+            menu.Items.Add(item);
+            item.Hotkey = 's';
+            item.LoadChoices = async (ctx, token) =>
+            {
+                loading = token;
+                Volatile.Write(ref started, true);
+                await Task.Delay(Timeout.Infinite, token).ConfigureAwait(false);
+                return new Choice[0];
+            };
+            Run(menu, "s", MenuLayout.Classic, closeWhen: () => Volatile.Read(ref started));
+            Assert.True(loading.CanBeCanceled, "The options never started to load.");
+            Assert.True(loading.IsCancellationRequested);
         }
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Glyphs;
 using ConsoleMonster.Layout;
@@ -122,9 +123,10 @@ namespace ConsoleMonster.Widgets {
         /// <inheritdoc />
         public override void Render(Region region, RenderContext context) {
             List<KeyValuePair<Activity, int>> ordered = new List<KeyValuePair<Activity, int>>();
-            Order(-1, 0, ordered, new HashSet<int>());
+            HashSet<int> seen = new HashSet<int>();
+            Order(-1, 0, _activities.ToLookup(activity => activity.Parent), ordered, seen);
             foreach (Activity orphan in _activities) {
-                if (!ordered.Exists(p => p.Key == orphan)) {
+                if (!seen.Contains(orphan.Id)) {
                     ordered.Add(new KeyValuePair<Activity, int>(orphan, 0));
                 }
             }
@@ -171,8 +173,9 @@ namespace ConsoleMonster.Widgets {
                 titleX += _idWidth;
             }
             string tail = activity.Status ?? string.Empty;
-            if (activity.SecondsLeft >= 0) {
-                string left = "~" + Localization.WidgetLabels.Format(context.Labels.TimeLeft, NumberFormat.Remaining(TimeSpan.FromSeconds(activity.SecondsLeft)));
+            // An estimate without end (a rate of zero) says nothing, so none is shown.
+            if (NumberFormat.Seconds(activity.SecondsLeft) is TimeSpan remaining) {
+                string left = "~" + Localization.WidgetLabels.Format(context.Labels.TimeLeft, NumberFormat.Remaining(remaining));
                 tail = tail.Length == 0 ? left : tail + " " + Interactive.InteractiveGlyphs.For(context).Separator + " " + left;
             }
             // The title column ends at the same place for every depth, so bars line up under each other.
@@ -198,11 +201,11 @@ namespace ConsoleMonster.Widgets {
         }
 
 
-        private void Order(int parent, int depth, List<KeyValuePair<Activity, int>> ordered, HashSet<int> seen) {
-            foreach (Activity a in _activities) {
-                if (a.Parent == parent && seen.Add(a.Id)) {
+        private static void Order(int parent, int depth, ILookup<int, Activity> children, List<KeyValuePair<Activity, int>> ordered, HashSet<int> seen) {
+            foreach (Activity a in children[parent]) {
+                if (seen.Add(a.Id)) {
                     ordered.Add(new KeyValuePair<Activity, int>(a, depth));
-                    Order(a.Id, depth + 1, ordered, seen);
+                    Order(a.Id, depth + 1, children, ordered, seen);
                 }
             }
         }

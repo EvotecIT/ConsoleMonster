@@ -96,7 +96,7 @@ Invoke-ConsoleRecording {
 
 Resolving the default recording folder does not check Documents access. An explicit destination can record without touching that folder.
 
-Redaction runs before the cast or chapter metadata is written, and also catches secrets split across reads or colour codes. When a pattern cannot be applied safely, the cast shows a visible omission message instead of the raw text. Review a recording before sharing it because patterns cannot recognize every secret.
+Redaction runs before the cast or chapter metadata is written, and also catches secrets split across reads or colour codes. When a pattern cannot be applied safely, the cast shows a visible omission message instead of the raw text. The metadata in a cast names the computer that made the recording. Add its name to `-Redact` when it should stay private. Review a recording before sharing it because patterns cannot recognize every secret.
 
 `-RedactionText` chooses a replacement such as seven bullets; the default is `[REDACTED]`. Match only the value when surrounding context should stay visible. Replacement text cannot contain control characters. In C#, set `SessionRecordingOptions.RedactionText`.
 

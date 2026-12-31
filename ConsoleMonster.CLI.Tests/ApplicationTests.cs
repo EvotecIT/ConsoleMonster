@@ -33,6 +33,26 @@ namespace ConsoleMonster.CLI.Tests {
         }
 
         [Fact]
+        public async Task ARedirectedFileKeepsItsLongLines() {
+            using var temp = new TempFolder();
+            string json = "{\n  \"text\": \"" + new string('w', 300) + "\"\n}";
+            var shown = await CmonProcess.Run("", "explore", temp.File("long.json", json));
+            Assert.Equal(0, shown.Code);
+            Assert.Equal(json, shown.Output.Replace("\r\n", "\n").TrimEnd());
+        }
+
+        [Theory]
+        [InlineData("a.jsonl", "{\"a\":1}\n\nnot json", "Line 3 is not valid JSON")]
+        [InlineData("a.csv", "Name;Value\na;1,5", "semicolons")]
+        [InlineData("b.csv", "Name,Value\na,1\nb", "Row 3 has 1 field")]
+        public async Task ADamagedFileIsRefusedWithThePlaceOfTheProblem(string name, string content, string expected) {
+            using var temp = new TempFolder();
+            var shown = await CmonProcess.Run("", "view", temp.File(name, content));
+            Assert.NotEqual(0, shown.Code);
+            Assert.Contains(expected, shown.Error);
+        }
+
+        [Fact]
         public async Task PickKeepsOnlyMatchingDataOnStandardOutput() {
             var item = await CmonProcess.Run("server01\nWEB node\nserver02", "pick", "--filter", "web");
             Assert.Equal(0, item.Code);

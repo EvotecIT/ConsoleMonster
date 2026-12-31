@@ -114,6 +114,8 @@ namespace ConsoleMonster.Widgets {
                     rows.Add(new TableLayoutRow(TableRowKind.Data) { Cells = cells, Source = r });
                 }
             }
+            // The subtotal covers the whole group, as the total covers the whole table, also when MaxRows ends inside it.
+            for (int r = shown; groupRows.Count > 0 && r < _rows.Count && _rowGroups[r] == group; r++) { groupRows.Add(r); }
             AddSubtotal(rows, groupRows, contexts);
             return rows;
         }

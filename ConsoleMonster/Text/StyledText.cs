@@ -27,6 +27,17 @@ namespace ConsoleMonster.Text {
             }
         }
 
+        // Titles and captions have one row, so their line breaks become spaces.
+        internal StyledLine JoinedLine() {
+            if (Lines.Count == 1) { return Lines[0]; }
+            List<TextSpan> spans = new List<TextSpan>();
+            foreach (StyledLine line in Lines) {
+                if (spans.Count > 0) { spans.Add(new TextSpan(" ", Style.Plain)); }
+                foreach (TextSpan span in line) { spans.Add(span); }
+            }
+            return new StyledLine(spans);
+        }
+
         /// <summary>Splits plain text (no markup) into lines with one style.</summary>
         /// <param name="text">The text; <c>\r\n</c>, <c>\n</c> and <c>\r</c> separate lines.</param>
         /// <param name="style">The style.</param>

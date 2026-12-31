@@ -16,10 +16,18 @@ namespace ConsoleMonster.PowerShell {
         internal static bool IsMarkdown(string format) => string.Equals(format, "Markdown", StringComparison.OrdinalIgnoreCase)
             || string.Equals(format, "FencedText", StringComparison.OrdinalIgnoreCase);
 
+        // Text under one of these names would look like a damaged file.
+        private static readonly string[] BinaryExtensions = {
+            ".gif", ".pdf", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff", ".ico", ".mp4", ".webm", ".docx", ".xlsx", ".pptx", ".zip"
+        };
+
         internal static string FormatFor(string? format, string? path = null) {
             if (format != null) { return format; }
             string extension = path == null ? "" : System.IO.Path.GetExtension(path);
             if (string.Equals(extension, ".md", StringComparison.OrdinalIgnoreCase) || string.Equals(extension, ".markdown", StringComparison.OrdinalIgnoreCase)) { return "Markdown"; }
+            if (Array.IndexOf(BinaryExtensions, extension.ToLowerInvariant()) >= 0) {
+                throw new PSArgumentException("This command can't write " + extension + " files. Use .html, .svg, .png, .md or .txt, or name the content with -Format.");
+            }
             return path == null ? "Html" : ConsoleExporter.FormatFor(path).ToString();
         }
 

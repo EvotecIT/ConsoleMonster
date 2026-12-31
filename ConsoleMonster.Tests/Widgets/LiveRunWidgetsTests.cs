@@ -171,5 +171,31 @@ namespace ConsoleMonster.Tests.LiveRuns {
             Assert.Contains("run 42", line);
             Assert.EndsWith("report", line.TrimEnd());
         }
+
+        [Theory]
+        [InlineData(double.PositiveInfinity)]
+        [InlineData(1e300)]
+        public void ActivityList_AnEstimateWithoutEnd_IsLeftOut(double seconds) {
+            ActivityList list = new ActivityList();
+            list.Apply(new LiveEvent(ActivityList.ProgressTarget, "update", key: "1", text: "Copying", status: "file 3", value: 50, total: seconds));
+            string line = Render(list, 100)[0];
+            Assert.Contains("file 3", line);
+            Assert.DoesNotContain("~", line);
+        }
+
+        [Fact]
+        public void ActivityList_ChildrenFollowTheirParent_AndActivitiesWithoutOneStay() {
+            ActivityList list = new ActivityList();
+            void Add(int id, int parent, string title) {
+                list.Apply(new LiveEvent(ActivityList.ProgressTarget, "update", key: id.ToString(), text: title, value: -1, total: -1));
+                list.Apply(new LiveEvent(ActivityList.ProgressTarget, "parent", key: id.ToString(), value: parent));
+            }
+            Add(1, -1, "First");
+            Add(2, -1, "Second");
+            Add(3, 1, "Child");
+            Add(4, 99, "Orphan");
+            string[] lines = Render(list, 60);
+            Assert.Equal(new[] { "First", "Child", "Second", "Orphan" }, new[] { lines[0], lines[1], lines[2], lines[3] }.Select(line => line.Trim().Split(' ').Last()).ToArray());
+        }
     }
 }

@@ -212,10 +212,20 @@ namespace ConsoleMonster.Widgets {
             return segmentIndex < shades.Length ? glyphs.Get(shades[segmentIndex]) : AdditionalFills[(segmentIndex - shades.Length) % AdditionalFills.Length].ToString();
         }
 
-        private int[] SegmentWidths(int width) {
+        // Values near the largest double add up to infinity; divided by their count, they still show their shares.
+        private double Scale() {
             double total = 0;
             foreach (ChartItem segment in _segments) {
                 total += NumberFormat.PositiveOrZero(segment.Value);
+            }
+            return double.IsInfinity(total) ? _segments.Count : 1;
+        }
+
+        private int[] SegmentWidths(int width) {
+            double scale = Scale();
+            double total = 0;
+            foreach (ChartItem segment in _segments) {
+                total += NumberFormat.PositiveOrZero(segment.Value) / scale;
             }
             int[] widths = new int[_segments.Count];
             if (total <= 0) {
@@ -224,7 +234,7 @@ namespace ConsoleMonster.Widgets {
             double[] remainders = new double[_segments.Count];
             int used = 0;
             for (int i = 0; i < _segments.Count; i++) {
-                double exact = NumberFormat.PositiveOrZero(_segments[i].Value) / total * width;
+                double exact = NumberFormat.PositiveOrZero(_segments[i].Value) / scale / total * width;
                 widths[i] = (int)Math.Floor(exact);
                 if (widths[i] == 0 && NumberFormat.PositiveOrZero(_segments[i].Value) > 0) {
                     widths[i] = 1;
@@ -354,11 +364,16 @@ namespace ConsoleMonster.Widgets {
         internal int[] WholePercents(double total) {
             int[] result = new int[_segments.Count];
             if (!(total > 0)) { return result; }
+            double scale = double.IsInfinity(total) ? Scale() : 1;
+            if (scale != 1) {
+                total = 0;
+                foreach (ChartItem segment in _segments) { total += NumberFormat.PositiveOrZero(segment.Value) / scale; }
+            }
             double[] remainders = new double[_segments.Count];
             int assigned = 0;
             for (int i = 0; i < _segments.Count; i++) {
                 if (!NumberFormat.IsFinite(_segments[i].Value)) { continue; }
-                double exact = NumberFormat.PositiveOrZero(_segments[i].Value) / total * 100;
+                double exact = NumberFormat.PositiveOrZero(_segments[i].Value) / scale / total * 100;
                 result[i] = (int)Math.Floor(exact + 1e-9);
                 remainders[i] = exact - result[i];
                 assigned += result[i];

@@ -48,5 +48,14 @@ namespace ConsoleMonster.Tests.Interactive {
                 Mode = InteractionMode.Line, LineConsole = lines, Labels = new PromptLabels()
             }));
         }
+
+        [Theory]
+        [InlineData("Up Enter", 1)]
+        [InlineData("PageDown Enter", -1)]
+        public void NumberPrompt_SteppingStopsAtTheLargestValue(string keys, int sign) {
+            decimal edge = sign > 0 ? decimal.MaxValue : decimal.MinValue;
+            RecordingSurface surface = new RecordingSurface(80, 16, false);
+            Assert.Equal(edge, PromptHarness.Guard(surface, () => new NumberPrompt("Bytes") { Default = edge }.Show(PromptHarness.Options(keys, surface))));
+        }
     }
 }

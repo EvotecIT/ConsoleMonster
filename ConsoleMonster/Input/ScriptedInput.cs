@@ -85,6 +85,9 @@ namespace ConsoleMonster.Input {
             _steps.Enqueue(new Step(() => capture.LastFrame?.ToPlainText().IndexOf(text, StringComparison.Ordinal) >= 0, timeout));
         }
 
+        // Input after this waits until the condition is met.
+        internal void WaitUntil(Func<bool> ready, TimeSpan timeout) => _steps.Enqueue(new Step(ready, timeout));
+
         /// <inheritdoc />
         public InputEvent? Read(TimeSpan timeout, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();

@@ -52,5 +52,15 @@ namespace ConsoleMonster.Tests.Widgets {
             Assert.Equal(context.Style(ThemeToken.Muted).Color, neutral[0, 0].Style.Color);
             Assert.Equal(context.Style(ThemeToken.Pass).Color, coloured[0, 0].Style.Color);
         }
+
+        [Fact]
+        public void Render_ValuesThatAddUpToInfinity_KeepTheirShares() {
+            StackedBar bar = new StackedBar { MaxLegendColumns = 1, ShowTotal = false }.Add("left", 1e308, ThemeToken.Pass).Add("right", 1e308, ThemeToken.Fail);
+            string[] lines = Render(bar, ColorDepth.TrueColor, out CellBuffer buffer, out _);
+            Assert.Equal(buffer[0, 0].Style, buffer[19, 0].Style);
+            Assert.NotEqual(buffer[19, 0].Style, buffer[20, 0].Style);
+            Assert.Contains("50%", lines[1]);
+            Assert.Contains("50%", lines[2]);
+        }
     }
 }

@@ -119,7 +119,9 @@ namespace ConsoleMonster.TestRuns {
                     : status == StatusKind.Fail ? context.Labels.TestsStatusFailed
                     : status == StatusKind.Error ? context.Labels.TestsStatusErrored
                     : status == StatusKind.Investigate ? context.Labels.TestsStatusInvestigate
-                    : status == StatusKind.Warn ? context.Labels.TestsStatusInconclusive : context.Labels.TestsStatusPassed),
+                    : status == StatusKind.Warn ? context.Labels.TestsStatusInconclusive
+                    : status == StatusKind.Skip ? context.Labels.TestsStatusSkipped
+                    : status == StatusKind.NotRun ? context.Labels.TestsStatusNotRun : context.Labels.TestsStatusPassed),
                 Status = status,
                 ShowElapsed = true
             };

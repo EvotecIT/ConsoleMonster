@@ -53,6 +53,9 @@ namespace ConsoleMonster.Interactive {
 
         internal override string? Check(object? value, FormValues values, PromptLabels labels) {
             if (Normalize(value) is decimal d) {
+                if (Integer && decimal.Truncate(d) != d) {
+                    return labels.NotAWholeNumber;
+                }
                 if (Minimum.HasValue && d < Minimum.Value) {
                     return PromptLabels.Format(labels.Minimum, Format(Minimum.Value));
                 }

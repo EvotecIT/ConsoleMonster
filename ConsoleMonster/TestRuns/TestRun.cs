@@ -189,6 +189,10 @@ namespace ConsoleMonster.TestRuns {
                 if (string.Equals(container.Current, record.Name, StringComparison.Ordinal)) {
                     container.Current = null;
                 }
+                if (string.Equals(_currentContainer, record.Container, StringComparison.OrdinalIgnoreCase) && string.Equals(_currentName, record.Name, StringComparison.Ordinal)) {
+                    _currentName = null;
+                    _currentBlocks = null;
+                }
                 // Pending (a result word the run does not know) shows as skipped in the outcome grid.
                 _outcomes.Add(record.Status == StatusKind.Pending ? StatusKind.Skip : record.Status);
             }

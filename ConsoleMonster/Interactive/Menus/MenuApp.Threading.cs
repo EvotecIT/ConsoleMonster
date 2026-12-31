@@ -58,7 +58,7 @@ namespace ConsoleMonster.Interactive {
             }
             EnsureAsyncCaller();
             PendingCall pending = new PendingCall(() => call());
-            _calls.Enqueue(pending);
+            Enqueue(pending);
             pending.Wait(cancellationToken);
             return (T)pending.Result!;
         }
@@ -69,10 +69,25 @@ namespace ConsoleMonster.Interactive {
                 return;
             }
             EnsureAsyncCaller();
-            _calls.Enqueue(new PendingCall(() => {
+            Enqueue(new PendingCall(() => {
                 call();
                 return null;
             }));
+        }
+
+        // A call that arrives while or after the menu closes fails at once: nobody is left to carry it out.
+        private void Enqueue(PendingCall call) {
+            _calls.Enqueue(call);
+            Thread.MemoryBarrier();
+            if (_closed) {
+                FailCalls();
+            }
+        }
+
+        private void FailCalls() {
+            while (_calls.TryDequeue(out PendingCall? pending)) {
+                pending.Fail(new OperationCanceledException("The menu has closed."));
+            }
         }
 
         /// <summary>
@@ -115,18 +130,18 @@ namespace ConsoleMonster.Interactive {
         /// queued, so its worker never waits for a menu that is gone.
         /// </summary>
         internal void Shutdown() {
-            Volatile.Write(ref _closed, true);
+            _closed = true;
+            Thread.MemoryBarrier();
             try {
                 _asyncCancel?.Cancel();
             } catch (ObjectDisposedException) {
             }
-            while (_calls.TryDequeue(out PendingCall? pending)) {
-                pending.Fail(new OperationCanceledException("The menu has closed."));
-            }
+            FailCalls();
             EndOutputSilently();
-            // Values applied to the menu's forms from now on go to the forms themselves.
+            // Values applied to the menu's forms from now on go to the forms themselves; options still loading are cancelled.
             foreach (IPane pane in _panes.Values) {
                 (pane as FormView)?.Detach();
+                (pane as ChoiceItemPane)?.CancelLoad();
             }
         }
 

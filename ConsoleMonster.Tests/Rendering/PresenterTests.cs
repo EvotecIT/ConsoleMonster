@@ -124,5 +124,12 @@ namespace ConsoleMonster.Tests.Rendering {
             Assert.Equal("3.73 GB", CellPresenters.ForMember("OsFreePhysicalMemory", typeof(ulong))!.Present(3911164UL, presenter).Line.PlainText);
             Assert.Equal("3.73 MB", CellPresenters.ForMember("PrivateMemory", typeof(ulong))!.Present(3911164UL, presenter).Line.PlainText);
         }
+
+        [Fact]
+        public void DatePresenter_ADateOutsideTheCulturesCalendar_ShowsInTheGregorianOne() {
+            DateTimeOffset old = new DateTimeOffset(1800, 1, 1, 0, 0, 0, TimeSpan.Zero);
+            Assert.EndsWith("ago", new DatePresenter(DateDisplay.Relative).Present(old, Context(culture: "ar-SA")).Text);
+            Assert.StartsWith("1800-01-01", new DatePresenter(DateDisplay.Absolute).Present(old, Context(culture: "ar-SA")).Text);
+        }
     }
 }

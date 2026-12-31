@@ -24,7 +24,7 @@ The script runs in this session against a headless terminal of the given size, s
 $headlessOptions = @{
     Width = 56
     Height = 10
-    InputScript = 'Down click:4,5 Escape'
+    InputScript = 'Down click:4,4 Escape'
     ScriptBlock = {
         Show-ConsoleApp -Content {
             $selectOptions = @{

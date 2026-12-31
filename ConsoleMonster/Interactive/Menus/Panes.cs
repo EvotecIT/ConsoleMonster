@@ -218,14 +218,13 @@ namespace ConsoleMonster.Interactive {
 
         public bool Loading => _load != null && !_load.IsCompleted;
 
+        internal void CancelLoad() => _cancel?.Cancel();
+
         private void StartLoad() {
             if (_item.LoadChoices == null || _context == null) {
                 return;
             }
-            try {
-                _cancel?.Cancel();
-            } catch (ObjectDisposedException) {
-            }
+            CancelLoad();
             _cancel = new System.Threading.CancellationTokenSource();
             System.Threading.CancellationToken token = _cancel.Token;
             MenuContext context = _context();
@@ -287,7 +286,7 @@ namespace ConsoleMonster.Interactive {
             }
             if (Loading) {
                 bindings.Add(new KeyBinding(_labels.KeyCancel, () => {
-                    _cancel?.Cancel();
+                    CancelLoad();
                     _load = null;
                     _loadError = _labels.Canceled;
                 }, new KeyChord(ConsoleKey.Escape)) { Order = 20 });
