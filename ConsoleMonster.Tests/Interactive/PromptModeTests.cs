@@ -132,5 +132,48 @@ namespace ConsoleMonster.Tests.Interactive {
         public void Show_LineModeWhenInputEnds_ThrowsInsteadOfHanging() {
             Assert.Throws<InputClosedException>(() => new TextPrompt("Name").Show(Lines(new FakeLines(), accessible: false)));
         }
+
+        [Fact]
+        public void TextArea_LineMode_ARequiredAnswerAtTheEndOfInputFails() {
+            Assert.Throws<ConsoleMonster.Input.InputClosedException>(() => new TextAreaPrompt("Notes") { Required = true }.Show(Lines(new FakeLines(), false)));
+        }
+
+        [Fact]
+        public void Show_NonInteractiveWithADefaultThatIsNotAccepted_NamesTheProblem() {
+            PromptUnavailableException number = Assert.Throws<PromptUnavailableException>(() => new NumberPrompt("Port") { Maximum = 100, Default = 443 }.Show(None()));
+            Assert.Contains("443", number.Message);
+            Assert.Contains("100", number.Message);
+            Assert.Throws<PromptUnavailableException>(() => new TextPrompt("Name") { Required = true, Default = string.Empty }.Show(None()));
+            Assert.Throws<PromptUnavailableException>(() => new SelectPrompt<string>("Site", new[] { "Berlin" }) { Default = "Paris" }.Show(None()));
+            Assert.Throws<PromptUnavailableException>(() => new MultiSelectPrompt<string>("Sites", new[] { "Berlin", "Paris" }) { Minimum = 2, Default = new[] { "Berlin" } }.Show(None()));
+        }
+
+        [Fact]
+        public void Text_LineMode_RefusesMoreThanTheMaximumLength() {
+            Assert.Equal("abc", new TextPrompt("Code") { MaxLength = 3 }.Show(Lines(new FakeLines("abcd", "abc"), false)));
+        }
+
+        [Fact]
+        public void Number_LineMode_ValidatesEachAnswerOnce() {
+            int calls = 0;
+            NumberPrompt prompt = new NumberPrompt("Count") { Validator = _ => { calls++; return null; } };
+            Assert.Equal(7m, prompt.Show(Lines(new FakeLines("7"), false)));
+            Assert.Equal(1, calls);
+        }
+
+        [Fact]
+        public void Select_LineMode_ADisabledDefaultCannotBeAccepted() {
+            Choice[] choices = { new Choice("a", "Alpha") { DisabledReason = "offline" }, new Choice("b", "Beta") };
+            FakeLines lines = new FakeLines(string.Empty, "2");
+            Assert.Equal("b", new SelectPrompt<string>("Host", choices) { Default = "a" }.Show(Lines(lines, false)));
+        }
+
+        [Fact]
+        public void MultiSelect_ShownAgainWithAnotherDefault_StartsFromThatDefaultOnly() {
+            MultiSelectPrompt<string> prompt = new MultiSelectPrompt<string>("Sites", new[] { "Berlin", "Paris", "Rome" }) { Default = new[] { "Berlin" } };
+            Assert.Equal(new[] { "Berlin" }, prompt.Show(Lines(new FakeLines(string.Empty), false)));
+            prompt.Default = new[] { "Rome" };
+            Assert.Equal(new[] { "Rome" }, prompt.Show(Lines(new FakeLines(string.Empty), false)));
+        }
     }
 }

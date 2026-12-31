@@ -27,6 +27,8 @@ namespace ConsoleMonster.Live {
         public static void Replay(IWidget root, IEnumerable<LiveEvent> events, LiveSessionOptions? options = null, double speed = 1.0, CancellationToken ct = default) {
             if (events == null) { throw new ArgumentNullException(nameof(events)); }
             if (double.IsNaN(speed) || double.IsInfinity(speed)) { throw new ArgumentOutOfRangeException(nameof(speed)); }
+            // Starting the session opens (and empties) its recording file, so a cancelled replay must not get that far.
+            ct.ThrowIfCancellationRequested();
             LiveSessionOptions configuration = options ?? new LiveSessionOptions();
             using (LiveSession session = new LiveSession(root, configuration)) {
                 if (speed > 0) {

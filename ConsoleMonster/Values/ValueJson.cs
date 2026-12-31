@@ -70,6 +70,11 @@ namespace ConsoleMonster.Values {
                 builder.Append(Convert.ToString(prepared, CultureInfo.InvariantCulture));
                 return;
             }
+            if (Data.ObjectInspector.IsScriptBlock(prepared)) {
+                // Its line breaks are part of the script.
+                Quote(builder, prepared.ToString() ?? string.Empty);
+                return;
+            }
             if (ValueShaper.IsScalar(prepared)) {
                 Quote(builder, ValueShaper.ScalarText(prepared, new ShapeOptions { Culture = CultureInfo.InvariantCulture }));
                 return;

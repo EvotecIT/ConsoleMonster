@@ -160,5 +160,18 @@ namespace ConsoleMonster.Tests.Interactive {
             Assert.False(cancelled.Accepted);
             Assert.Empty(cancelled.Items);
         }
+
+        [Fact]
+        public void LineMode_ListsTheFilteredSortedRowsAndShownColumns() {
+            PromptModeTests.FakeLines lines = new PromptModeTests.FakeLines("1");
+            GridOptions options = new GridOptions { Filter = "web", SortColumn = 2, SortDescending = true, Interactive = new InteractiveOptions { Mode = InteractionMode.Line, LineConsole = lines, Labels = new PromptLabels() } };
+            options.HiddenColumns.Add("Last seen");
+
+            GridResult result = Servers(GridSelection.Single).Show(options);
+
+            Assert.Equal("SRV05", result.Items.Single()); // 85 %, the busiest web server
+            Assert.DoesNotContain("SRV01", lines.Text);
+            Assert.DoesNotContain("2026", lines.Text);
+        }
     }
 }

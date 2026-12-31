@@ -5,12 +5,13 @@ using ConsoleMonster.Text;
 
 namespace ConsoleMonster.Sessions {
     internal sealed partial class VtScreen {
-        private void Print(string glyph) {
+        private void Print(string glyph, bool narrow = false) {
+            _lastPrinted = glyph;
             CellBuffer screen = Current;
             Style style = Linked(_style);
             // Two plain characters never form one grapheme, and most output is plain.
             bool plain = IsPlain(glyph);
-            if (!(plain && FollowsPlain(screen)) && TryJoiningCell(glyph, out int px, out Cell previous)) {
+            if (!narrow && !(plain && FollowsPlain(screen)) && TryJoiningCell(glyph, out int px, out Cell previous)) {
                 string joined = previous.Glyph + glyph;
                 // Use the canonical grapheme segmenter even when a cluster spans UTF-8 reads or cast events.
                 if (joined.Length > 4096) { throw new FormatException("The terminal grapheme exceeds the playback input limit."); }
@@ -21,7 +22,7 @@ namespace ConsoleMonster.Sessions {
                 _pendingWrap = false;
                 plain = false;
             }
-            int width = plain ? 1 : DisplayWidth.Measure(glyph);
+            int width = plain || narrow ? 1 : DisplayWidth.Measure(glyph);
             if (width == 0) { return; }
             if (_pendingWrap) {
                 if (_autowrap) {
@@ -31,7 +32,7 @@ namespace ConsoleMonster.Sessions {
                 }
                 _pendingWrap = false;
             }
-            if (width == 2 && _x == Width - 1) {
+            if (width >= 2 && _x + width > Width) {
                 if (_autowrap) {
                     screen.Set(_x, _y, " ", _style);
                     EndRow(RowEnd.ContinuesAfterBlank);

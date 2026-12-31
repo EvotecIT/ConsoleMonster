@@ -114,7 +114,7 @@ namespace ConsoleMonster.Text {
             if (strong < 0 || strong == any) {
                 return any;
             }
-            return SegmentWidth(map, strong) <= width ? strong : any;
+            return SegmentWidth(map, strong, width) <= width ? strong : any;
         }
 
         // The strongest separator in the run that ends at last ("/." in ".xyz/.well-known" counts as strong).
@@ -132,10 +132,11 @@ namespace ConsoleMonster.Text {
             return kind;
         }
 
-        // Cells from index up to and including the next space or strong separator (or the end of the text).
-        private static int SegmentWidth(StyledLineMap map, int index) {
+        // Cells from index up to and including the next space or strong separator (or the end of the text),
+        // counted only until they are wider than the limit.
+        private static int SegmentWidth(StyledLineMap map, int index, int limit) {
             int cells = 0;
-            for (int i = index; i < map.Clusters.Count; i++) {
+            for (int i = index; i < map.Clusters.Count && cells <= limit; i++) {
                 if (map.IsSpace(i)) {
                     break;
                 }
@@ -204,7 +205,7 @@ namespace ConsoleMonster.Text {
             }
             if (links) { map.AttachLinks(); }
             string marker = ClipMarker(ellipsis, width, profile);
-            int end = map.PrefixEnd(0, width - DisplayWidth.Measure(marker));
+            int end = map.PrefixEnd(0, width - DisplayWidth.Measure(marker, profile));
             List<TextSpan> spans = new List<TextSpan>(map.Slice(0, end));
             Style markerStyle = map.Clusters.Count == 0 ? Style.Plain : map.StyleAt(end > 0 ? end - 1 : 0);
             if (marker.Length > 0) {

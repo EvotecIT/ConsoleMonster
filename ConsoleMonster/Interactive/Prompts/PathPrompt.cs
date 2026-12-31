@@ -138,6 +138,8 @@ namespace ConsoleMonster.Interactive {
             return false;
         }
 
+        internal override string? CheckDefault(PromptLabels labels) => Validate(Default ?? string.Empty, labels);
+
         internal override PromptView<string> CreateView(PromptLabels labels) => new PathView(this, labels);
 
         internal override string AskLines(LinePrompter lines, CancellationToken cancellationToken) {

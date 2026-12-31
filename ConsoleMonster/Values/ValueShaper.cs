@@ -872,7 +872,8 @@ namespace ConsoleMonster.Values {
                 return new TableCell(ConsoleMonster.Text.Markup.Escape(multiline.Replace("\r\n", "\n").TrimEnd('\n')));
             }
             if (IsScalar(prepared)) {
-                return prepared;
+                // A script block over several lines stays one line in a cell.
+                return ObjectInspector.IsScriptBlock(prepared) ? ScalarText(prepared, o) : prepared;
             }
             string text = TextAt(prepared, o, budget, 0, null);
             // Placeholders stay apart from the data until the cell is drawn for its glyph tier.

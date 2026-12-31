@@ -63,6 +63,8 @@ namespace ConsoleMonster.Interactive {
             return Validator?.Invoke(text);
         }
 
+        internal override string? CheckDefault(PromptLabels labels) => Validate(Default ?? string.Empty, labels);
+
         internal override PromptView<string> CreateView(PromptLabels labels) => new SecretView(this, labels);
 
         internal override string AskLines(LinePrompter lines, CancellationToken cancellationToken) {

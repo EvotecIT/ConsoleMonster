@@ -8,24 +8,34 @@ namespace ConsoleMonster.Glyphs {
         // The code page that rendering for the current profile may keep in caller text (see TerminalProfile.TextCodePage).
         // Rendering and encoding are synchronous, so the scope is per thread.
         [ThreadStatic] private static CodePageText? _codePageText;
+        // The same for redirected Unicode output on the Basic tier, whose stream carries any character.
+        [ThreadStatic] private static CodePageText? _unicodeText;
         private static readonly ConcurrentDictionary<int, CodePageText?> CodePageTexts = new ConcurrentDictionary<int, CodePageText?>();
 
         /// <summary>
-        /// Lets ASCII-tier text keep the characters the profile's code page can encode until the scope is disposed.
-        /// Other profiles, including explicitly chosen ASCII, clear the scope so their text keeps transliterating.
+        /// Lets ASCII-tier text keep the characters the profile's code page can encode, and Basic-tier text everything a
+        /// redirected Unicode stream carries, until the scope is disposed.
+        /// Other profiles, including explicitly chosen tiers, clear the scope so their text keeps transliterating.
         /// </summary>
         internal static CodePageTextScope KeepCodePageText(TerminalProfile? profile) {
-            CodePageText? previous = _codePageText;
-            _codePageText = profile != null && profile.Glyphs == GlyphTier.Ascii && profile.TextCodePage != 0
-                ? CodePageTexts.GetOrAdd(profile.TextCodePage, CodePageText.Create)
-                : null;
-            return new CodePageTextScope(previous);
+            CodePageTextScope previous = new CodePageTextScope(_codePageText, _unicodeText);
+            CodePageText? text = profile != null && profile.TextCodePage != 0 ? CodePageTexts.GetOrAdd(profile.TextCodePage, CodePageText.Create) : null;
+            _codePageText = profile?.Glyphs == GlyphTier.Ascii ? text : null;
+            _unicodeText = profile?.Glyphs == GlyphTier.Basic ? text : null;
+            return previous;
         }
 
         // Whether every character of the text survives the tier: its own repertoire, or on the ASCII tier the code page in
         // scope. A surrogate pair is checked as one code point; an isolated surrogate never is.
         private static bool Kept(string text, GlyphTier tier) {
-            CodePageText? codePage = tier == GlyphTier.Ascii ? _codePageText : null;
+            return Kept(text, tier, tier == GlyphTier.Ascii ? _codePageText : null);
+        }
+
+        // Text without an alternative of its own that a redirected Unicode stream shows as the caller wrote it.
+        private static bool KeptInUnicode(string text, GlyphTier tier) =>
+            tier == GlyphTier.Basic && _unicodeText != null && Kept(text, tier, _unicodeText);
+
+        private static bool Kept(string text, GlyphTier tier, CodePageText? codePage) {
             for (int i = 0; i < text.Length; i++) {
                 char c = text[i];
                 if (Allowed(c, tier)) continue;
@@ -40,11 +50,18 @@ namespace ConsoleMonster.Glyphs {
         }
 
         internal readonly struct CodePageTextScope : IDisposable {
-            private readonly CodePageText? _previous;
+            private readonly CodePageText? _codePage;
+            private readonly CodePageText? _unicode;
 
-            internal CodePageTextScope(CodePageText? previous) { _previous = previous; }
+            internal CodePageTextScope(CodePageText? codePage, CodePageText? unicode) {
+                _codePage = codePage;
+                _unicode = unicode;
+            }
 
-            public void Dispose() => _codePageText = _previous;
+            public void Dispose() {
+                _codePageText = _codePage;
+                _unicodeText = _unicode;
+            }
         }
 
         internal sealed class CodePageText {

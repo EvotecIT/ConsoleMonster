@@ -25,7 +25,7 @@ namespace ConsoleMonster.Interactive {
         /// <summary>The fewest characters accepted.</summary>
         public int MinLength { get; set; }
 
-        /// <summary>The most characters the box takes.</summary>
+        /// <summary>The most characters accepted.</summary>
         public int MaxLength { get; set; } = int.MaxValue;
 
         /// <summary>A pattern the whole answer must match.</summary>
@@ -54,11 +54,16 @@ namespace ConsoleMonster.Interactive {
             if (text.Length < MinLength) {
                 return PromptLabels.Format(labels.MinimumLength, MinLength);
             }
+            if (text.Length > MaxLength) {
+                return PromptLabels.Format(labels.MaximumLength, MaxLength);
+            }
             if (!string.IsNullOrEmpty(Pattern) && !Regex.IsMatch(text, "^(?:" + Pattern + ")$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1))) {
                 return PatternMessage ?? labels.InvalidFormat;
             }
             return Validator?.Invoke(text);
         }
+
+        internal override string? CheckDefault(PromptLabels labels) => Validate(Default ?? string.Empty, labels);
 
         internal override PromptView<string> CreateView(PromptLabels labels) => new TextView(this, labels);
 

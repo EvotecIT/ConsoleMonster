@@ -1,5 +1,28 @@
 ### Unreleased
 
+#### Changed
+- Redirected output in a Unicode encoding, such as a file, a pipe or a CI log, keeps your text in any script: `東京 🦄` stays, where it used to become `?? *`. Borders, markers and symbols such as `✅` still use the simpler set. `CONSOLEMONSTER_GLYPHS=basic` brings the replacements back.
+- A default that the prompt itself would refuse, such as port 443 with `-Maximum 100` or an empty required text, is an error in a job where nobody can answer. The message names the problem. Before, the script went on with that value.
+- `Compare-ConsoleObject` compares nested objects below `-Depth` by their values. Equal ones are no longer reported as changed, and a difference is one change under the name of the nested object. Values it cannot compare are listed as not compared.
+
+#### Fixes
+- `FreePhysicalMemory`, `TotalVisibleMemorySize` and the other sizes that `Win32_OperatingSystem` and `Get-ComputerInfo` report in kilobytes show as `3.73 GB` instead of `3.73 MB`, also in bar charts.
+- Dates without a time, times, big numbers, patterns, script blocks and mail addresses show as one value in tables, the inspector and comparisons instead of a list of their properties.
+- `Compare-ConsoleObject` notices different tuples, patterns and script blocks.
+- Diagrams with more than 60 nodes or links, and those where no route between the boxes is found, show as a tree. Before, they took many seconds or failed.
+- A tree with one collapsed or repeated node keeps the values of all its nodes in narrow windows, directly after their labels.
+- Markdown export of a tree ends at a node that contains itself, and includes the value columns.
+- Recordings, exports and players keep the row with the cursor when the window gets smaller, draw the lines of programs such as `dialog` and `mc` instead of letters, and repeat characters that a program asks to repeat.
+- Highlighted code that already has colour codes no longer shows their remains, such as `[32m`.
+- Lists without a full-screen grid, including the one for screen readers, follow the filter, sort order and hidden columns of the grid.
+- Grid values that load later move to their place in the sort order.
+- Line prompts end with an error when the input ends before a required multiline answer. Before, they asked forever.
+- Text prompts apply the maximum length in line and accessible mode too, a disabled choice can no longer be taken as the default, and a multiple choice that is shown again starts from its current default only.
+- Custom validation of numbers and dates runs once per answer in line mode.
+- A replay that is cancelled before it starts leaves an existing recording alone. `AutoRecordMaxBytes` counts bytes and covers all automatic recordings together when a session ends.
+- `Markup.Interpolate` aligns and formats values that contain brackets.
+- Very long lines with many colours, such as minified code, wrap much faster. Wide characters no longer spill over the edge of a clipped area or a shortened text.
+
 ### 3.4.1 - 2026-12-30
 
 #### What's new

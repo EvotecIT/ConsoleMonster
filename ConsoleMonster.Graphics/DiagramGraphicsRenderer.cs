@@ -73,12 +73,32 @@ namespace ConsoleMonster.Graphics {
                 _view.SetLinkMetadata(_view.Chart.Edges[link].Id, links[link].Status, links[link].HasStatus);
             }
         }
+        // Routing takes far more than linear time: at this size a layout still takes about a second.
+        private const int MaximumNodes = 60;
+        private const int MaximumLinks = 60;
+        private (TopologyDiagram View, int Width, Capabilities.GlyphTier Glyphs)? _unroutable;
+
+        // The layout, or null when the engine finds no way around the boxes for a link. The search is slow, so its failure
+        // is remembered until the diagram, the width or the glyphs change.
+        private TopologyCellLayout? Route(TopologyDiagram view, int width, Capabilities.GlyphTier glyphs) {
+            if (_unroutable is (TopologyDiagram failed, int failedWidth, Capabilities.GlyphTier failedGlyphs)
+                && ReferenceEquals(failed, view) && failedWidth == width && failedGlyphs == glyphs) return null;
+            try {
+                return view.Layout(width, glyphs);
+            } catch (Exception ex) when (ex.GetType().Name == "CellRouteUnavailableException") {
+                _unroutable = (view, width, glyphs);
+                return null;
+            }
+        }
+
         public IWidget View(int width, RenderContext context) {
             if (width >= Constraints.Unbounded / 2) width = 120;
             TopologyDiagram view = Current;
             if (context.Profile.IsAccessible) return _model.TreeView(context);
             if (width < 20) return _model.TreeView(context);
-            TopologyCellLayout layout = view.Layout(width, context.Profile.Glyphs);
+            if (view.Chart.Nodes.Count > MaximumNodes || view.Chart.Edges.Count > MaximumLinks) return _model.TreeView(context);
+            TopologyCellLayout? layout = Route(view, width, context.Profile.Glyphs);
+            if (layout == null) return _model.TreeView(context);
             bool lost = layout.Columns > width || view.Chart.Nodes.Any(node => {
                 TopologyCellNode? placed = layout.FindNode(node.Id);
                 return placed == null || placed.Label != DiagramText.ForTier(node.Label, context) || (!string.IsNullOrEmpty(node.Subtitle) && placed.Subtitle != DiagramText.ForTier(node.Subtitle!, context));

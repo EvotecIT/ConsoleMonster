@@ -31,11 +31,17 @@ namespace ConsoleMonster.Interactive {
             if (options.Command.Count > 0 || options.Dispatcher != null) { _actions = new AppCommandHost(options.Command, ActionRows, labels, cancellationToken, commandBar: true, requiresRows: true, dispatcher: options.Dispatcher, selectionLabel: ActionSelectionLabel, completed: command => RefreshActionRows(options, command), actionClock: actionClock); }
             _filter = new LineEditor(options.Filter);
             _data = new DataGrid("Grid", grid) { Focused = true, QuickSearch = false, StatusPresenters = _actions?.HasCommands == true, ShowPosition = _actions?.HasCommands == true };
-            for (int c = 0; c < grid.Columns.Count; c++) {
-                if (options.HiddenColumns.Contains(Markup.Strip(grid.Columns[c].Header))) { _data.SetHidden(c, true); }
+            Arrange(_data, options);
+        }
+
+        // The columns, order and filter a grid starts with, on the screen and as a list.
+        internal static void Arrange(DataGrid data, GridOptions options) {
+            IReadOnlyList<TableColumn> columns = data.Grid.Columns;
+            for (int c = 0; c < columns.Count; c++) {
+                if (options.HiddenColumns.Contains(Markup.Strip(columns[c].Header))) { data.SetHidden(c, true); }
             }
-            _data.Sort(options.SortColumn >= 0 && options.SortColumn < grid.Columns.Count ? options.SortColumn : -1, options.SortDescending);
-            _data.Filter = _filter.Text;
+            data.Sort(options.SortColumn >= 0 && options.SortColumn < columns.Count ? options.SortColumn : -1, options.SortDescending);
+            data.Filter = options.Filter ?? string.Empty;
         }
 
         private void RebuildSearch() => _data.RefreshRows();

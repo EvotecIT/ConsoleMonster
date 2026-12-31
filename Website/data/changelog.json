@@ -3,6 +3,132 @@
   "line": "3.4",
   "releases": [
     {
+      "version": "Unreleased",
+      "unreleased": true,
+      "anchor": "unreleased",
+      "sections": [
+        {
+          "title": "Changed",
+          "items": [
+            {
+              "lead": "Redirected output in a Unicode encoding, such as a file, a pipe or a CI log, keeps your text in any script: <code>東京 &#129412;</code> stays, where it used to become <code>?? *</code>.",
+              "more": [
+                "Borders, markers and symbols such as <code>✅</code> still use the simpler set. <code>CONSOLEMONSTER_GLYPHS=basic</code> brings the replacements back."
+              ],
+              "text": "Redirected output in a Unicode encoding, such as a file, a pipe or a CI log, keeps your text in any script: 東京 \uD83E\uDD84 stays, where it used to become ?? *. Borders, markers and symbols such as ✅ still use the simpler set. CONSOLEMONSTER_GLYPHS=basic brings the replacements back."
+            },
+            {
+              "lead": "A default that the prompt itself would refuse, such as port 443 with <code>-Maximum 100</code> or an empty required text, is an error in a job where nobody can answer.",
+              "more": [
+                "The message names the problem. Before, the script went on with that value."
+              ],
+              "text": "A default that the prompt itself would refuse, such as port 443 with -Maximum 100 or an empty required text, is an error in a job where nobody can answer. The message names the problem. Before, the script went on with that value."
+            },
+            {
+              "lead": "<code>Compare-ConsoleObject</code> compares nested objects below <code>-Depth</code> by their values.",
+              "more": [
+                "Equal ones are no longer reported as changed, and a difference is one change under the name of the nested object. Values it cannot compare are listed as not compared."
+              ],
+              "text": "Compare-ConsoleObject compares nested objects below -Depth by their values. Equal ones are no longer reported as changed, and a difference is one change under the name of the nested object. Values it cannot compare are listed as not compared."
+            }
+          ]
+        },
+        {
+          "title": "Fixes",
+          "items": [
+            {
+              "lead": "<code>FreePhysicalMemory</code>, <code>TotalVisibleMemorySize</code> and the other sizes that <code>Win32_OperatingSystem</code> reports in kilobytes show as <code>3.73 GB</code> instead of <code>3.73 MB</code>, also in bar charts.",
+              "more": [],
+              "text": "FreePhysicalMemory, TotalVisibleMemorySize and the other sizes that Win32_OperatingSystem reports in kilobytes show as 3.73 GB instead of 3.73 MB, also in bar charts."
+            },
+            {
+              "lead": "Dates without a time, times, big numbers, patterns, script blocks and mail addresses show as one value in tables, the inspector and comparisons instead of a list of their properties.",
+              "more": [],
+              "text": "Dates without a time, times, big numbers, patterns, script blocks and mail addresses show as one value in tables, the inspector and comparisons instead of a list of their properties."
+            },
+            {
+              "lead": "<code>Compare-ConsoleObject</code> notices different tuples, patterns and script blocks.",
+              "more": [],
+              "text": "Compare-ConsoleObject notices different tuples, patterns and script blocks."
+            },
+            {
+              "lead": "Diagrams with more than 60 nodes or links, and those where no route between the boxes is found, show as a tree.",
+              "more": [
+                "Before, they took many seconds or failed."
+              ],
+              "text": "Diagrams with more than 60 nodes or links, and those where no route between the boxes is found, show as a tree. Before, they took many seconds or failed."
+            },
+            {
+              "lead": "A tree with one collapsed or repeated node keeps the values of all its nodes in narrow windows, directly after their labels.",
+              "more": [],
+              "text": "A tree with one collapsed or repeated node keeps the values of all its nodes in narrow windows, directly after their labels."
+            },
+            {
+              "lead": "Markdown export of a tree ends at a node that contains itself, and includes the value columns.",
+              "more": [],
+              "text": "Markdown export of a tree ends at a node that contains itself, and includes the value columns."
+            },
+            {
+              "lead": "Recordings, exports and players keep the row with the cursor when the window gets smaller, draw the lines of programs such as <code>dialog</code> and <code>mc</code> instead of letters, and repeat characters that a program asks to repeat.",
+              "more": [],
+              "text": "Recordings, exports and players keep the row with the cursor when the window gets smaller, draw the lines of programs such as dialog and mc instead of letters, and repeat characters that a program asks to repeat."
+            },
+            {
+              "lead": "Highlighted code that already has colour codes no longer shows their remains, such as <code>[32m</code>.",
+              "more": [],
+              "text": "Highlighted code that already has colour codes no longer shows their remains, such as [32m."
+            },
+            {
+              "lead": "Lists without a full-screen grid, including the one for screen readers, follow the filter, sort order and hidden columns of the grid.",
+              "more": [],
+              "text": "Lists without a full-screen grid, including the one for screen readers, follow the filter, sort order and hidden columns of the grid."
+            },
+            {
+              "lead": "Grid values that load later move to their place in the sort order.",
+              "more": [],
+              "text": "Grid values that load later move to their place in the sort order."
+            },
+            {
+              "lead": "Line prompts end with an error when the input ends before a required multiline answer.",
+              "more": [
+                "Before, they asked forever."
+              ],
+              "text": "Line prompts end with an error when the input ends before a required multiline answer. Before, they asked forever."
+            },
+            {
+              "lead": "Text prompts apply the maximum length in line and accessible mode too, a disabled choice can no longer be taken as the default, and a multiple choice that is shown again starts from its current default only.",
+              "more": [],
+              "text": "Text prompts apply the maximum length in line and accessible mode too, a disabled choice can no longer be taken as the default, and a multiple choice that is shown again starts from its current default only."
+            },
+            {
+              "lead": "Custom validation of numbers and dates runs once per answer in line mode.",
+              "more": [],
+              "text": "Custom validation of numbers and dates runs once per answer in line mode."
+            },
+            {
+              "lead": "A replay that is cancelled before it starts leaves an existing recording alone.",
+              "more": [
+                "<code>AutoRecordMaxBytes</code> counts bytes and covers all automatic recordings together when a session ends."
+              ],
+              "text": "A replay that is cancelled before it starts leaves an existing recording alone. AutoRecordMaxBytes counts bytes and covers all automatic recordings together when a session ends."
+            },
+            {
+              "lead": "<code>Markup.Interpolate</code> aligns and formats values that contain brackets.",
+              "more": [],
+              "text": "Markup.Interpolate aligns and formats values that contain brackets."
+            },
+            {
+              "lead": "Very long lines with many colours, such as minified code, wrap much faster.",
+              "more": [
+                "Wide characters no longer spill over the edge of a clipped area or a shortened text."
+              ],
+              "text": "Very long lines with many colours, such as minified code, wrap much faster. Wide characters no longer spill over the edge of a clipped area or a shortened text."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "3.4.1",
       "unreleased": false,
       "anchor": "v3-4-1",

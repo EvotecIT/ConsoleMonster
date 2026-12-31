@@ -16,6 +16,7 @@ namespace ConsoleMonster.Interactive {
         private Table? _page;
         private List<int> _pageColumns = new List<int>();
         private int _findDirty;
+        private int _orderDirty;
         private List<int> _rowLines = new List<int>();
         private List<int> _rowEnds = new List<int>();
         private int _positionLine = -1;
@@ -25,6 +26,8 @@ namespace ConsoleMonster.Interactive {
 
         /// <inheritdoc />
         protected override void RenderContent(Region region, RenderContext context) {
+            // Values that arrived since the last frame take their place in the order; a drag in progress keeps its rows.
+            if (_dragAnchor < 0 && Interlocked.Exchange(ref _orderDirty, 0) != 0 && (_sortColumn >= 0 || _filter.Length > 0)) { Rebuild(); }
             int findRows = _find.Open && Focused && region.Height > 0 ? 1 : 0;
             Region body = region.Sub(0, 0, region.Width, region.Height - findRows);
             bool resized = _bodyBounds.Width != body.Width || _bodyBounds.Height != body.Height;

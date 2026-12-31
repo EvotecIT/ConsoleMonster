@@ -9,6 +9,9 @@ namespace ConsoleMonster.Presenters {
     public sealed class BytesPresenter : ICellPresenter {
         private static readonly string[] Units = { "B", "KB", "MB", "GB", "TB", "PB" };
 
+        // For sources that count kilobytes. Only the text is scaled; tone rules keep reading the source's own number.
+        internal bool InKilobytes { get; set; }
+
         /// <summary>Fixed decimal places for scaled values, or null for the ordinary compact formatting.</summary>
         public int? DecimalPlaces { get; set; }
 
@@ -20,7 +23,7 @@ namespace ConsoleMonster.Presenters {
             if (!PresenterValues.TryGetNumber(value, out double bytes) || value is TimeSpan) {
                 return new TextPresenter().Present(value, context);
             }
-            double scaled = Math.Abs(bytes);
+            double scaled = Math.Abs(InKilobytes ? bytes * 1024 : bytes);
             int unit = 0;
             while (scaled >= 1024 && unit < Units.Length - 1) {
                 scaled /= 1024;

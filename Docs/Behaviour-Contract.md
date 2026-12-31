@@ -52,11 +52,15 @@ structural dictionary keys remain data identities.
 - Record sheets hide null, empty and missing fields by default (`RecordView.HideEmpty = true`). Setting it to
   false includes those fields with the ordinary display policy; `ConsoleViewOptions.ShowEmpty` controls
   inclusion in the list renderer. Hidden fields are not converted into missing values.
-- ASCII output contains printable ASCII, including caller text. Basic output stays within WGL4.
+- ASCII output contains printable ASCII, including caller text. Basic output stays within WGL4, except for caller
+  text in redirected output (below).
   Known symbols keep their tier alternatives. ASCII decomposes letters and drops combining marks,
   transliterates letters such as `ł`, `ø`, `ß` and `æ`, and uses `?` only when there is no reasonable ASCII
   form: `Łódź 東京 ✅ café` becomes `Lodz ?? [OK] cafe`. Basic retains WGL4 caller text; unsupported
   graphemes become `?`. Full retains caller text.
+  Redirected output that chose Basic itself and is written in a Unicode encoding keeps caller text in any script,
+  because its reader has the font: `東京 🦄 ✅` becomes `東京 🦄 √`. Borders, markers and known symbols stay Basic. An
+  explicit `CONSOLEMONSTER_GLYPHS=basic`, an interactive console and a non-Unicode code page still substitute.
   Reduced-tier conversion is a display operation: source values and search inputs
   are not rewritten. Link destinations use IDNA hostnames and percent-encoded UTF-8 paths in reduced
   tiers, preserving the URI. Plain log-tail output keeps literal lines and applies only the repertoire restriction.

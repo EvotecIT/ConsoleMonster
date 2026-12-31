@@ -415,5 +415,16 @@ namespace ConsoleMonster.Extensions.Tests.Graphics {
             Assert.DoesNotContain("play/pause", writer.ToString());
             Assert.DoesNotContain("focus", writer.ToString());
         }
+
+        [Fact]
+        public void DiagramTooLargeToRouteShowsItsTree() {
+            const int leaves = 150;
+            var diagram = Ui.Diagram("Star").Node("Hub", node => { });
+            for (int i = 0; i < leaves; i++) {
+                diagram.Node("Leaf" + i, node => { });
+                diagram.Links.Add(new DiagramLink("Hub", "Leaf" + i));
+            }
+            Assert.Contains("Leaf149", Text(diagram, 120));
+        }
     }
 }

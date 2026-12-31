@@ -252,7 +252,7 @@ namespace ConsoleMonster.Headless {
         private void ApplySize(int width, int height) {
             lock (_gate) {
                 if (width == _screen.Width && height == _screen.Height) { return; }
-                _screen.Resize(width, height);
+                _screen.ResizeAroundCursor(width, height);
                 SessionRecorder? recorder = _recorder;
                 if (recorder != null && !recorder.HasExited) {
                     try { recorder.Resize(width, height); }

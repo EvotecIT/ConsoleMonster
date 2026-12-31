@@ -158,9 +158,10 @@ namespace ConsoleMonster.Capabilities {
         internal ImageProtocol ImageSupport { get; set; } = ImageProtocol.HalfBlock;
 
         /// <summary>
-        /// The code page whose characters caller text keeps on the ASCII tier, or zero. Set when redirected Windows output on
+        /// The code page whose characters caller text keeps on a reduced tier, or zero. Set when redirected Windows output on
         /// a non-Unicode code page chose ASCII: decorations stay ASCII, while text the parent can decode stays as written.
-        /// Explicitly chosen ASCII (an environment variable, plain mode, WithGlyphs) keeps transliterating.
+        /// Redirected output in a Unicode encoding sets it on the Basic tier in the same way, so text in any script stays.
+        /// An explicitly chosen tier (an environment variable, plain mode, WithGlyphs) keeps transliterating.
         /// </summary>
         internal int TextCodePage { get; set; }
 
@@ -430,9 +431,15 @@ namespace ConsoleMonster.Capabilities {
         /// such as standard error, instead of building a profile by hand.
         /// </summary>
         /// <returns>The copy.</returns>
-        public TerminalProfile WithRedirectedOutput() =>
-            Copy(colorDepth: ColorDepth.None, glyphs: Glyphs == GlyphTier.Full ? GlyphTier.Basic : Glyphs, mode: Mode == OutputMode.Plain ? OutputMode.Plain : OutputMode.Stream,
+        public TerminalProfile WithRedirectedOutput() {
+            TerminalProfile copy = Copy(colorDepth: ColorDepth.None, glyphs: Glyphs == GlyphTier.Full ? GlyphTier.Basic : Glyphs, mode: Mode == OutputMode.Plain ? OutputMode.Plain : OutputMode.Stream,
                 supportsHyperlinks: false, redirected: true).WithDecision("redirected output (WithRedirectedOutput)");
+            if (Glyphs == GlyphTier.Full && copy.Mode != OutputMode.Plain && copy.WidthProfile.AmbiguousWidth != 2
+                && (copy.IsContinuousIntegration || !Interop.WindowsConsole.IsWindows || Output.StreamEncoding.IsUnicode(Output.StreamEncoding.CurrentCodePage()))) {
+                copy.TextCodePage = Output.StreamEncoding.Utf8CodePage;
+            }
+            return copy;
+        }
 
         /// <summary>
         /// Returns this profile in plain mode, as <c>CONSOLEMONSTER_MODE=plain</c> gives: append-only ASCII lines without

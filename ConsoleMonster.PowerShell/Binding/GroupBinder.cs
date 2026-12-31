@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Management.Automation;
+using ConsoleMonster.Presenters;
 using ConsoleMonster.Values;
 
 namespace ConsoleMonster.PowerShell.Binding {
@@ -49,7 +50,7 @@ namespace ConsoleMonster.PowerShell.Binding {
                 string key = raw == null || raw is FieldError
                     ? NoKey
                     : raw is DateTime date ? date.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
-                    : ValueShaper.IsScalar(raw) ? Convert.ToString(raw, CultureInfo.InvariantCulture) ?? NoKey : ValueShaper.Text(raw, shape);
+                    : ValueShaper.IsScalar(raw) ? PresenterValues.ToText(raw, CultureInfo.InvariantCulture) : ValueShaper.Text(raw, shape);
                 if (key.Length == 0) {
                     key = NoKey;
                 }

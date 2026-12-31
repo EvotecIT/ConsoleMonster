@@ -200,6 +200,7 @@ namespace ConsoleMonster.PowerShell {
                 }
                 charted++;
                 if (bytes && !(Presenters.CellPresenters.ForMember(value.Name, raw!.GetType(), PSFormatting.SourceType(item)) is Presenters.BytesPresenter)) { bytes = false; }
+                if (bytes && Presenters.CellPresenters.IsKilobyteName(value.Name)) { number *= 1024; }
                 if (label == null) { samples.Add(number); continue; }
                 string text = Convert.ToString(name, System.Globalization.CultureInfo.CurrentCulture) ?? string.Empty;
                 options.Item(Chart.UniqueLabel(text.Length == 0 ? row.ToString(System.Globalization.CultureInfo.InvariantCulture) : text, labels), number);

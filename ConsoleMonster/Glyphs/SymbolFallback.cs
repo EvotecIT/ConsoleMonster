@@ -164,6 +164,7 @@ namespace ConsoleMonster.Glyphs {
             string key = Strip(original);
             string replacement;
             if (map.TryGetValue(key, out string[]? entry)) replacement = Safe(entry[tier == GlyphTier.Basic ? 0 : 1], tier);
+            else if (KeptInUnicode(original, tier)) return original;
             else if (IsEmoji(original)) replacement = "*";
             else if (decorative) replacement = Safe(key, tier);
             else return key;

@@ -174,6 +174,7 @@ namespace ConsoleMonster.Live {
                 try {
                     LiveRecorder recorder = new LiveRecorder(writer, false) { Limit = _options.AutoRecordMaxBytes };
                     RecordingPath = path;
+                    _autoRecordingName = name;
                     return recorder;
                 } catch {
                     writer.Dispose();
@@ -183,6 +184,14 @@ namespace ConsoleMonster.Live {
                 Error(ex);
                 return null;
             }
+        }
+
+        private string? _autoRecordingName;
+
+        // The new recording counts towards the size limit too, and its size is known only once it is closed.
+        private void PruneAfterAutoRecording() {
+            if (_autoRecordingName == null || RecordingPath == null) { return; }
+            PruneRecordings(Path.GetDirectoryName(RecordingPath)!, _autoRecordingName, _options.AutoRecord, _options.AutoRecordMaxBytes);
         }
 
         /// <summary>

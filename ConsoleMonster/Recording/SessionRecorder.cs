@@ -116,7 +116,7 @@ namespace ConsoleMonster.Sessions {
             lock (_gate) {
                 if (_disposed) { throw new ObjectDisposedException(nameof(SessionRecorder)); }
                 _terminal?.Resize(width, height);
-                _terminalScreen?.Resize(width, height);
+                _terminalScreen?.ResizeAroundCursor(width, height);
                 _writer.Resize(width, height);
             }
         }

@@ -238,5 +238,18 @@ namespace ConsoleMonster.Extensions.Tests.Markdown {
             Assert.Throws<ArgumentNullException>(() => MarkdownExporter.ToMarkdown((IWidget)null!));
             Assert.Throws<ArgumentNullException>(() => MarkdownExporter.ToMarkdown((CellBuffer)null!));
         }
+
+        [Fact]
+        public void TreeEndsAtACycleAndKeepsItsValueColumns() {
+            var tree = new Tree("Groups");
+            tree.ValueColumns.Add(new TableColumn("Members") { Key = "members" });
+            TreeNode admins = tree.Add("Admins");
+            admins.Values["members"] = TableCell.FromValue(12);
+            TreeNode nested = admins.Add("Nested");
+            nested.Add(admins);
+            string markdown = MarkdownExporter.ToMarkdown(tree);
+            Assert.Contains("- Admins · Members: 12", markdown);
+            Assert.Contains("cycle", markdown);
+        }
     }
 }

@@ -140,5 +140,38 @@ namespace ConsoleMonster.Tests.Live {
             Assert.Throws<ArgumentOutOfRangeException>(() => options.AutoRecordMaxBytes = 10);
             Assert.EndsWith(Path.Combine("ConsoleMonster", "Recordings"), LiveSessionOptions.DefaultRecordingFolder);
         }
+
+        [Fact]
+        public void CancelledReplayLeavesAnExistingRecordingAlone() {
+            string path = Path.GetTempFileName();
+            try {
+                File.WriteAllText(path, "earlier");
+                LiveSessionOptions options = LiveSessionTests.Options(new FakeOutput(false));
+                options.RecordingPath = path;
+                Assert.ThrowsAny<OperationCanceledException>(() => LiveSession.Replay(new FakeTarget(), new[] { new LiveEvent("work", "advance") }, options, ct: new CancellationToken(true)));
+                Assert.Equal("earlier", File.ReadAllText(path));
+            } finally { File.Delete(path); }
+        }
+
+        [Fact]
+        public void AutoRecord_LimitCountsBytesOfAllRecordingsTogether() {
+            string folder = Path.Combine(Path.GetTempPath(), "cm-record-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try {
+                string old = Path.Combine(folder, "session-20260101-120000.jsonl");
+                File.WriteAllText(old, new string('x', 40_000));
+                File.SetLastWriteTimeUtc(old, DateTime.UtcNow.AddDays(-1));
+                LiveSessionOptions options = LiveSessionTests.Options(new FakeOutput(false));
+                options.AutoRecord = 5;
+                options.AutoRecordFolder = folder;
+                options.AutoRecordMaxBytes = 65_536;
+                using (LiveSession session = new LiveSession(new FakeTarget(), options)) {
+                    session.Start();
+                    for (int i = 0; i < 40; i++) { session.Post(new LiveEvent("work", "detail", text: new string('ł', 1000))); }
+                    session.Stop();
+                }
+                Assert.InRange(new DirectoryInfo(folder).GetFiles().Sum(file => file.Length), 1, 65_536);
+            } finally { Directory.Delete(folder, true); }
+        }
     }
 }

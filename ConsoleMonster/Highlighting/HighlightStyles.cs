@@ -64,7 +64,7 @@ namespace ConsoleMonster.Highlighting {
 
         /// <summary>
         /// Highlighted text as styled lines: tokens take their role's style, the rest plain. The text is literal (never
-        /// markup); tabs become spaces to the next multiple of four and other control characters are dropped.
+        /// markup); tabs become spaces to the next multiple of four and other control characters and whole escape sequences are dropped.
         /// </summary>
         /// <param name="text">The text.</param>
         /// <param name="highlighter">The highlighter, or null for plain text.</param>
@@ -82,7 +82,7 @@ namespace ConsoleMonster.Highlighting {
         /// <param name="typeTone">The type-token tone, or null for the language default.</param>
         /// <returns>The styled lines without interpreting source text as markup.</returns>
         public static List<StyledLine> ToLines(string text, ITextHighlighter? highlighter, RenderContext context, int maxLines, ThemeToken? typeTone) {
-            string source = text ?? string.Empty;
+            string source = WithoutEscapes(text ?? string.Empty);
             IReadOnlyList<HighlightToken> tokens = highlighter?.Tokenize(source) ?? new HighlightToken[0];
             List<StyledLine> lines = new List<StyledLine>();
             List<TextSpan> spans = new List<TextSpan>();
@@ -140,13 +140,13 @@ namespace ConsoleMonster.Highlighting {
 
         /// <summary>
         /// Highlighted text as markup with theme role names (for log regions and other markup sinks). The text is escaped,
-        /// so nothing in it is read as markup; control characters other than line breaks are dropped.
+        /// so nothing in it is read as markup; control characters other than line breaks and whole escape sequences are dropped.
         /// </summary>
         /// <param name="text">The text.</param>
         /// <param name="highlighter">The highlighter.</param>
         /// <returns>The markup.</returns>
         public static string ToMarkup(string text, ITextHighlighter highlighter) {
-            string source = text ?? string.Empty;
+            string source = WithoutEscapes(text ?? string.Empty);
             StringBuilder sb = new StringBuilder(source.Length + 32);
             int position = 0;
             foreach (HighlightToken token in highlighter.Tokenize(source)) {
@@ -162,6 +162,20 @@ namespace ConsoleMonster.Highlighting {
                 position = token.Start + token.Length;
             }
             sb.Append(Markup.Escape(Clean(source.Substring(position))));
+            return sb.ToString();
+        }
+
+        // Escape sequences go before the text is split into tokens; afterwards their printable rest would be text.
+        internal static string WithoutEscapes(string text) {
+            if (text.IndexOf('\u001b') < 0) { return text; }
+            StringBuilder sb = new StringBuilder(text.Length);
+            for (int i = 0; i < text.Length;) {
+                if (text[i] != '\u001b') { sb.Append(text[i++]); continue; }
+                int end = Rendering.TextSanitizer.SkipEscape(text, i);
+                // An unfinished sequence ends with its line, not with the document.
+                int line = text.IndexOf('\n', i, end - i);
+                i = line >= 0 ? line : end;
+            }
             return sb.ToString();
         }
 

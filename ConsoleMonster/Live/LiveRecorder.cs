@@ -6,6 +6,7 @@ using System.Text;
 namespace ConsoleMonster.Live {
     /// <summary>Writes dependency-free JSON-lines recordings. Calls must be serialized by the owner.</summary>
     public sealed class LiveRecorder : IDisposable {
+        private const string Header = "{\"consolemonster\":\"recording\",\"version\":1}";
         private readonly TextWriter _writer;
         private readonly bool _leaveOpen;
         private bool _disposed;
@@ -14,7 +15,7 @@ namespace ConsoleMonster.Live {
         // Retain only failures at the physical writer boundary, not invalid event/serialization diagnostics.
         internal Exception? WriteFailure { get; private set; }
 
-        /// <summary>The most characters written before further events are dropped (0: no limit). Used by automatic recording.</summary>
+        /// <summary>The most bytes (as UTF-8, header and line ends included) written before further events are dropped (0: no limit). Used by automatic recording.</summary>
         internal long Limit { get; set; }
 
         /// <summary>Whether events were dropped because <see cref="Limit"/> was reached.</summary>
@@ -26,7 +27,8 @@ namespace ConsoleMonster.Live {
         public LiveRecorder(TextWriter writer, bool leaveOpen = true) {
             _writer = writer ?? throw new ArgumentNullException(nameof(writer));
             _leaveOpen = leaveOpen;
-            _writer.WriteLine("{\"consolemonster\":\"recording\",\"version\":1}");
+            _writer.WriteLine(Header);
+            _written = Header.Length + _writer.NewLine.Length;
         }
 
         /// <summary>Records an applied event with invariant, round-trip numeric values.</summary>
@@ -49,14 +51,16 @@ namespace ConsoleMonster.Live {
             if (liveEvent.IsMarkup) { json.Append("\"markup\":1,"); }
             json.Length--;
             json.Append('}');
+            string line = json.ToString();
             if (Limit > 0) {
-                if (Truncated || _written + json.Length > Limit) {
+                int size = Encoding.UTF8.GetByteCount(line) + _writer.NewLine.Length;
+                if (Truncated || _written + size > Limit) {
                     Truncated = true;
                     return;
                 }
-                _written += json.Length + 2;
+                _written += size;
             }
-            try { _writer.WriteLine(json.ToString()); }
+            try { _writer.WriteLine(line); }
             catch (Exception ex) { WriteFailure ??= ex; throw; }
         }
 

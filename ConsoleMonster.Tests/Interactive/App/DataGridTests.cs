@@ -189,5 +189,22 @@ namespace ConsoleMonster.Tests.Interactive.App {
             ConsoleApp.Run(grid, options: options);
             Assert.Equal(3, calls);
         }
+
+        [Fact]
+        public async Task ValuesThatArriveLaterTakeTheirPlaceInTheSortOrder() {
+            var listing = new Grid("Sizes"); listing.Column("Name"); listing.Column("Size");
+            var small = new DataGridCell(() => 1); var large = new DataGridCell(() => 20);
+            listing.Row(new GridRow("large", "large", large) { Id = 1 });
+            listing.Row(new GridRow("small", "small", small) { Id = 2 });
+            using var grid = new DataGrid("Rows", listing);
+            grid.Sort(1);
+            FrameComposer.Compose(grid, 40, 8, Context);
+            await Task.WhenAll(small.Start(CancellationToken.None), large.Start(CancellationToken.None));
+            string text = string.Empty;
+            Assert.True(SpinWait.SpinUntil(() => {
+                text = FrameComposer.Compose(grid, 40, 8, Context).ToPlainText();
+                return text.IndexOf("small", StringComparison.Ordinal) < text.IndexOf("large", StringComparison.Ordinal);
+            }, TimeSpan.FromSeconds(5)), text);
+        }
     }
 }

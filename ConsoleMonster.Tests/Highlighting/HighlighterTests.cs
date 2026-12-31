@@ -241,5 +241,16 @@ namespace ConsoleMonster.Tests.Highlighting {
             Assert.Equal("«Keyword:alpha» beta «Number:42»\n", Dump("alpha beta 42", Highlighters.ForPath("x.demo")!));
             Assert.Contains("demo-lang", Highlighters.Names);
         }
+
+        [Fact]
+        public void EscapeSequencesAreRemovedWhole() {
+            string code = "\u001b[32mGet-Item\u001b[0m\n\u001b]0;open\nlast";
+            string text = TestTerminal.RenderText(CodeView.For(code, "powershell"), 40);
+            Assert.DoesNotContain("[32m", text);
+            Assert.DoesNotContain("[0m", text);
+            Assert.Contains("Get-Item", text);
+            Assert.Contains("last", text);
+            Assert.DoesNotContain("0m", ConsoleMonster.Text.Markup.Strip(HighlightStyles.ToMarkup(code, Highlighters.Get("powershell")!)));
+        }
     }
 }

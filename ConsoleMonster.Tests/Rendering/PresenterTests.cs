@@ -115,5 +115,14 @@ namespace ConsoleMonster.Tests.Rendering {
             Assert.Equal("5 km", ((NumberPresenter)CellPresenters.FromName("number", "km")).Present(5, Context()).Text);
             Assert.Throws<ArgumentException>(() => CellPresenters.FromName("Nope"));
         }
+
+        [Fact]
+        public void KilobyteMembersOfTheOperatingSystemShowTheSizeTheyStandFor() {
+            RenderContext context = Terminal.CreateContext(TerminalProfile.Fixed(80, 10));
+            PresenterContext presenter = new PresentationOptions { Culture = CultureInfo.InvariantCulture }.CreateContext(context);
+            Assert.Equal("3.73 GB", CellPresenters.ForMember("FreePhysicalMemory", typeof(ulong))!.Present(3911164UL, presenter).Line.PlainText);
+            Assert.Equal("3.73 GB", CellPresenters.ForMember("OsFreePhysicalMemory", typeof(ulong))!.Present(3911164UL, presenter).Line.PlainText);
+            Assert.Equal("3.73 MB", CellPresenters.ForMember("PrivateMemory", typeof(ulong))!.Present(3911164UL, presenter).Line.PlainText);
+        }
     }
 }

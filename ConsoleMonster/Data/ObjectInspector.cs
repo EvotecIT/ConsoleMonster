@@ -83,7 +83,7 @@ namespace ConsoleMonster.Data {
             return options.Unwrap(value);
         }
 
-        /// <summary>Whether a value is shown as one value rather than as members: null, primitives, enums, strings, decimals, dates, durations, GUIDs, URIs, versions and types.</summary>
+        /// <summary>Whether a value is shown as one value rather than as members: null, primitives, enums, strings, decimals, dates, times, durations, GUIDs, URIs, versions, types, regular expressions, mail addresses, script blocks and large or half-precision numbers.</summary>
         /// <param name="value">The value.</param>
         /// <returns>True for a scalar.</returns>
         public static bool IsScalarValue(object? value) {
@@ -105,8 +105,19 @@ namespace ConsoleMonster.Data {
                 || value is byte[]
                 || value is DBNull
                 || value is System.Security.SecureString
-                || value is Text.RichText;
+                || value is Text.RichText
+                || ScalarTypes.Contains(type.FullName ?? string.Empty);
         }
+
+        internal static bool IsScriptBlock(object? value) =>
+            string.Equals(value?.GetType().FullName, "System.Management.Automation.ScriptBlock", StringComparison.Ordinal);
+
+        // Types whose text is the value, matched by name because the older targets or this library do not have all of them.
+        private static readonly HashSet<string> ScalarTypes = new HashSet<string>(StringComparer.Ordinal) {
+            "System.DateOnly", "System.TimeOnly", "System.Half", "System.Int128", "System.UInt128",
+            "System.Numerics.BigInteger", "System.Numerics.Complex", "System.Text.RegularExpressions.Regex",
+            "System.Net.Mail.MailAddress", "System.Management.Automation.SemanticVersion", "System.Management.Automation.ScriptBlock"
+        };
 
         internal static bool MemberIncluded(string name, InspectorOptions options) {
             if (

@@ -27,10 +27,7 @@ namespace ConsoleMonster.Changes {
                 return Compare(Items(before), Items(after), options);
             }
             options ??= new DiffOptions();
-            // Each comparison has its own stall guard and field cache (options may be reused).
-            options.Budget = new Values.ShapeBudget(options.TimeBudget, int.MaxValue);
-            options.Shape = null;
-            options.NotCompared.Clear();
+            options.Reset();
             return WithNotCompared(CompareOne(before, after, options), options);
         }
 
@@ -62,10 +59,7 @@ namespace ConsoleMonster.Changes {
         /// <returns>The change set.</returns>
         public static ChangeSet Compare(IEnumerable<object?> before, IEnumerable<object?> after, DiffOptions? options = null) {
             options ??= new DiffOptions();
-            // Each comparison has its own stall guard and field cache (options may be reused).
-            options.Budget = new Values.ShapeBudget(options.TimeBudget, int.MaxValue);
-            options.Shape = null;
-            options.NotCompared.Clear();
+            options.Reset();
             return WithNotCompared(CompareMany(before, after, options), options);
         }
 
@@ -152,10 +146,7 @@ namespace ConsoleMonster.Changes {
         /// <returns>The changes.</returns>
         public static IReadOnlyList<PropertyChange> CompareObjects(object? before, object? after, DiffOptions? options = null) {
             options ??= new DiffOptions();
-            // A direct call is its own comparison: fresh stall guard and field cache, even when the options are reused.
-            options.Budget = new Values.ShapeBudget(options.TimeBudget, int.MaxValue);
-            options.Shape = null;
-            options.NotCompared.Clear();
+            options.Reset();
             return CompareObjectsCore(before, after, options);
         }
 
@@ -226,13 +217,11 @@ namespace ConsoleMonster.Changes {
             if (before is Values.BudgetExceeded || after is Values.BudgetExceeded) {
                 // A member that stopped being read (its getter kept stalling) is not compared: neither changed nor the same.
                 // The change set lists it, so the view can say so.
-                string skipped = path.Length == 0 ? "(value)" : path;
-                if (!options.NotCompared.Contains(skipped)) {
-                    options.NotCompared.Add(skipped);
-                }
+                options.Skip(path.Length == 0 ? "(value)" : path);
                 return;
             }
             string label = path.Length == 0 ? "(value)" : path;
+            if (options.Deep != null && !options.Deep.TryEnter(depth)) { return; }
             if ((!hasBefore || !hasAfter) &&
                 (options.Normalize.ContainsKey(label) || depth >= options.Depth || IsCollection(before) ||
                     IsCollection(after) || IsLeaf(before) && IsLeaf(after))) {
@@ -247,7 +236,11 @@ namespace ConsoleMonster.Changes {
                 }
                 return;
             }
-            if (IsLeaf(before) && IsLeaf(after) || depth >= options.Depth) {
+            if (options.Deep == null && depth >= options.Depth && !IsLeaf(before) && !IsLeaf(after)) {
+                CompareBelowDepth(changes, label, path, before!, after!, options, depth);
+                return;
+            }
+            if (IsLeaf(before) && IsLeaf(after) || options.Deep == null && depth >= options.Depth) {
                 bool equal = ValuesEqual(before, after, options.CaseSensitive);
                 bool caseOnly = equal && !options.CaseSensitive && !ValuesEqual(before, after, true);
                 if (!equal || caseOnly) {
@@ -257,7 +250,14 @@ namespace ConsoleMonster.Changes {
             }
             if (IsCollection(before) || IsCollection(after)) {
                 var items = new List<PropertyChange>();
+                int skips = options.Skips;
+                int listed = options.NotCompared.Count;
                 bool equal = CollectionsEqual(before, after, options, depth, items);
+                if (options.Skips > skips) {
+                    // Items have no path of their own, so what was skipped in them is listed as the collection.
+                    options.NotCompared.RemoveRange(listed, options.NotCompared.Count - listed);
+                    if (equal && items.Count == 0) { options.Skip(label); }
+                }
                 if (!equal || items.Count > 0) {
                     changes.Add(new PropertyChange(label, before, after, isCaseOnly: equal));
                 }
@@ -275,7 +275,12 @@ namespace ConsoleMonster.Changes {
                 changes.Add(new PropertyChange(label, before, after, hasBefore, hasAfter));
                 return;
             }
+            if (names.Count == 0) {
+                CompareWithoutMembers(changes, label, before, after, options);
+                return;
+            }
             foreach (string name in names) {
+                if (options.Deep != null && changes.Any(p => !p.IsCaseOnly)) { return; }
                 string child = path.Length == 0 ? name : path + "." + name;
                 if (depth == 0 && options.Properties.Count > 0 && !options.Properties.Any(p => string.Equals(p, name, StringComparison.OrdinalIgnoreCase))) {
                     continue;
@@ -288,6 +293,45 @@ namespace ConsoleMonster.Changes {
                 CompareInto(changes, child, oldValue, newValue, options, depth + 1, oldPresent, newPresent);
             }
         }
+
+        // Two objects at the depth limit: the nested values are still compared, as one property and within a bound, so equal
+        // objects are no change. What the bound leaves out is listed as not compared.
+        private static void CompareBelowDepth(List<PropertyChange> changes, string label, string path, object before, object after, DiffOptions options, int depth) {
+            if (ReferenceEquals(before, after)) { return; }
+            var nested = new List<PropertyChange>();
+            DeepComparison deep = options.StartDeep(depth);
+            try {
+                CompareInto(nested, path, before, after, options, depth, normalize: false);
+            } finally {
+                options.EndDeep();
+            }
+            if (nested.Count > 0) {
+                changes.Add(new PropertyChange(label, before, after, isCaseOnly: nested.All(p => p.IsCaseOnly)));
+            } else if (deep.Incomplete) {
+                options.Skip(label);
+            }
+        }
+
+        // Objects that show nothing to compare member by member: their own equality decides, and where that only means "the
+        // same instance" the value is listed as not compared.
+        private static void CompareWithoutMembers(List<PropertyChange> changes, string label, object? before, object? after, DiffOptions options) {
+            if (before == null || after == null) {
+                changes.Add(new PropertyChange(label, before, after));
+                return;
+            }
+            bool emptyBefore = IsEmptyRecord(before);
+            bool emptyAfter = IsEmptyRecord(after);
+            if (emptyBefore && emptyAfter || before.Equals(after)) { return; }
+            if (before.GetType() != after.GetType() || before is ValueType) {
+                changes.Add(new PropertyChange(label, before, after));
+            } else {
+                options.Skip(label);
+            }
+        }
+
+        private static bool IsEmptyRecord(object value) => value is IDictionary || value.GetType() == typeof(object)
+            || Values.ValueShaper.FindStructuralAdapter(value) != null
+            || value.GetType().FullName is "System.Management.Automation.PSCustomObject" or "System.Management.Automation.PSObject" or "System.Text.Json.JsonElement";
 
         // An added or removed object's compared simple properties (not its key, not empty) with the value on its side, and
         // the short summary of the first few.
@@ -393,6 +437,13 @@ namespace ConsoleMonster.Changes {
             if (a.Equals(b)) {
                 return true;
             }
+            // These only equal themselves; their text is the value.
+            if (a is System.Text.RegularExpressions.Regex leftPattern && b is System.Text.RegularExpressions.Regex rightPattern) {
+                return leftPattern.Options == rightPattern.Options && string.Equals(leftPattern.ToString(), rightPattern.ToString(), StringComparison.Ordinal);
+            }
+            if (ObjectInspector.IsScriptBlock(a) && ObjectInspector.IsScriptBlock(b)) {
+                return ValuesEqual(a.ToString(), b.ToString(), caseSensitive);
+            }
             if (IsNumber(a) && IsNumber(b)) {
                 // Integral and decimal values share an exact decimal representation. Floating-point values only
                 // compare across float/double; mixing them with fixed precision must not hide a rounded value.
@@ -417,6 +468,7 @@ namespace ConsoleMonster.Changes {
                     CompareInto(itemChanges, string.Empty, left.Current, right.Current, options, depth + 1);
                     differences.AddRange(itemChanges);
                     if (itemChanges.Any(p => !p.IsCaseOnly)) { return false; }
+                    if (options.Deep != null && options.Deep.Incomplete) { return true; }
                 }
                 return !right.MoveNext();
             }
