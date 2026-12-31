@@ -175,7 +175,7 @@ namespace ConsoleMonster.Sessions {
             CellBuffer printed = Transcript();
             if (!_onAlternate) { return printed; }
             int above = ConsoleExporter.MeasureContentRows(printed);
-            if (above == 1 && string.IsNullOrWhiteSpace(printed.GetRowText(0))) { above = 0; }
+            if (above == 1 && HtmlFrameWriter.ContentEnd(printed, 0) == 0) { above = 0; }
             CellBuffer all = new CellBuffer(printed.Width, above + Height);
             if (above > 0) { all.Blit(printed, 0, 0, printed.Width, above, 0, 0); }
             all.Blit(_alternate, 0, 0, Width, Height, 0, above);

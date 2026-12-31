@@ -18,6 +18,7 @@ namespace ConsoleMonster.Interactive {
     /// </summary>
     internal sealed class DocumentView : InteractiveView {
         private const int CardMinimumHeight = 18;
+        private const int TitleMinimumHeight = 4;
         private const int OutlineMinimumWidth = 72;
         private readonly int? _contentWidth;
         private readonly bool _embedded;
@@ -131,8 +132,9 @@ namespace ConsoleMonster.Interactive {
             bool showFind = _find.Open && (!_embedded || _embeddedFocused);
             bool showToast = _embedded && CurrentToast != null;
             int fixedRows = _embedded ? (showFind || showToast ? 1 : 0) : 2;
-            IWidget? card = _page.Model.Header != null && frame.Height >= CardMinimumHeight ? _page.Model.Header : null;
-            int cardRows = card == null ? 0 : Math.Min(6, card.Measure(new Constraints(frame.Width, frame.Height), frame.Context).Height);
+            bool roomForCard = frame.Height >= CardMinimumHeight;
+            IWidget? card = roomForCard || (_page.Model.HeaderIsTitle && frame.Height >= TitleMinimumHeight) ? _page.Model.Header : null;
+            int cardRows = card == null ? 0 : Math.Min(roomForCard ? 6 : 1, card.Measure(new Constraints(frame.Width, frame.Height), frame.Context).Height);
             bool tabs = _page.Model.Parts.Count > 1;
             fixedRows += cardRows + (tabs ? TabStrip.Height : 0);
             int bodyRows = Math.Max(1, frame.Height - fixedRows);

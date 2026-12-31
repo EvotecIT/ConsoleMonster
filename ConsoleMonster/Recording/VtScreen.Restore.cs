@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using System.Text;
 using ConsoleMonster.Canvas;
@@ -21,6 +22,7 @@ namespace ConsoleMonster.Sessions {
                 AppendDefaults(output);
                 Draw(output, _alternate);
             }
+            AppendLastPrinted(output);
             // The scroll region is set after the saved cursors, so their rows count from the top of the screen.
             AppendCursor(output, Current, _savedX, _savedY, _savedWrap, _savedOrigin, 0, _savedStyle, _savedSets);
             output.Append("\u001b7");
@@ -33,6 +35,22 @@ namespace ConsoleMonster.Sessions {
             if (SynchronizedOutput) { output.Append("\u001b[?2026h"); }
             // Later output finishes a sequence or character that is still incomplete, so nothing may follow it.
             return output.Append(IncompleteSequence()).ToString();
+        }
+
+        // A program can ask for the last printed character again, so a cell that shows it is drawn last.
+        private void AppendLastPrinted(StringBuilder output) {
+            if (_lastPrinted == null) { return; }
+            CellBuffer screen = Current;
+            for (int y = 0; y < Height; y++) {
+                for (int x = 0; x < Width; x++) {
+                    if (screen[x, y].Glyph != _lastPrinted) { continue; }
+                    Move(output, x, y);
+                    Style? current = null;
+                    CellEncoder.AppendRun(output, screen, y, x, x + Math.Max(1, (int)screen[x, y].Width), ColorDepth.TrueColor, ref current, false, true, document: true);
+                    AppendDefaults(output);
+                    return;
+                }
+            }
         }
 
         private static void AppendCursor(StringBuilder output, CellBuffer screen, int x, int y, bool wrap, bool origin, int firstRow, Style style, CharacterSets sets) {

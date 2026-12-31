@@ -41,10 +41,9 @@ namespace ConsoleMonster.Live {
             }
             string? text = liveEvent.Text;
             object?[]? values = liveEvent.Payload as object?[];
-            // A row's typed cells complete its text cells one by one, so the text has to have the same cells.
-            if (values?.Length > 0 && (liveEvent.Operation == "add" || liveEvent.Operation == "update") && (text == null || text.Split('\t').Length != values.Length)) {
-                text = Widgets.LiveTable.TextOf(values);
-            }
+            if (text == null && values?.Length > 0 && (liveEvent.Operation == "add" || liveEvent.Operation == "update")) { text = Widgets.LiveTable.TextOf(values); }
+            // Typed cells complete the text cells one by one. Text a custom target wrote in another shape is recorded alone.
+            if (values != null && (text ?? string.Empty).Split('\t').Length != values.Length) { values = null; }
             StringBuilder json = new StringBuilder("{");
             if (liveEvent.Time != 0) { json.Append("\"t\":").Append(liveEvent.Time.ToString(CultureInfo.InvariantCulture)).Append(','); }
             Field(json, "target", liveEvent.WidgetId);
@@ -53,8 +52,8 @@ namespace ConsoleMonster.Live {
             Field(json, "text", text);
             if (values != null) { Field(json, "values", RecordedValues.Write(values)); }
             Field(json, "state", liveEvent.Status);
-            if (liveEvent.Value != 0) { json.Append("\"value\":").Append(liveEvent.Value.ToString("R", CultureInfo.InvariantCulture)).Append(','); }
-            if (liveEvent.Total != 0) { json.Append("\"total\":").Append(liveEvent.Total.ToString("R", CultureInfo.InvariantCulture)).Append(','); }
+            if (liveEvent.Value != 0) { json.Append("\"value\":").Append(RecordedValues.Exact(liveEvent.Value)).Append(','); }
+            if (liveEvent.Total != 0) { json.Append("\"total\":").Append(RecordedValues.Exact(liveEvent.Total)).Append(','); }
             if (liveEvent.IsMarkup) { json.Append("\"markup\":1,"); }
             json.Length--;
             json.Append('}');

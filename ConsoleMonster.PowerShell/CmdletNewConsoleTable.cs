@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Management.Automation;
 using ConsoleMonster.Widgets;
 using ConsoleMonster.Interactive;
@@ -152,7 +153,12 @@ namespace ConsoleMonster.PowerShell {
                 // A live table starts as a fixed grid; options given on the command line still win over that and over -Table.
                 if (boundRows != null) { table.RowTitles = null; }
                 ApplyOptions(table, true);
-                if (Table != null && MyInvocation.BoundParameters.ContainsKey(nameof(ShowTotals))) { table.ShowTotals = table.AutoTotals = ShowTotals.IsPresent; }
+                if (Table != null && MyInvocation.BoundParameters.ContainsKey(nameof(ShowTotals))) {
+                    table.ShowTotals = table.AutoTotals = ShowTotals.IsPresent;
+                    if (!MyInvocation.BoundParameters.ContainsKey(nameof(ShowSubtotals))) { table.ShowSubtotals = ShowTotals.IsPresent; }
+                }
+                // The live table keeps the newest rows itself, so its limit can change later.
+                if (MyInvocation.BoundParameters.ContainsKey(nameof(MaxRows))) { table.MaxRows = 0; }
                 if (SortColumn != null) { live.SortColumn = ResolveColumn(table, PSWidgets.ToText(SortColumn)); }
                 if (boundRows == null) { PSItems.AddAll(this, live, _items, KeyProperty); }
                 else {
@@ -184,10 +190,13 @@ namespace ConsoleMonster.PowerShell {
             Table table;
             if (items.Count == 0 && property != null) {
                 table = new Table();
-                foreach (object descriptor in property) {
-                    object? column = PSText.Unwrap(descriptor);
-                    // As with rows, the group heading replaces the column that would repeat it.
-                    if (!ShowGroupColumn.IsPresent && property.Length > 1 && column is string name && GroupBy is string group && string.Equals(name, group, System.StringComparison.OrdinalIgnoreCase)) { continue; }
+                List<object?> columns = property.Select(PSText.Unwrap).ToList();
+                // As with rows, the group heading replaces the column that would repeat it, unless that is the only one.
+                bool IsGroup(object? column) => column is string name && GroupBy is string group && string.Equals(name, group, System.StringComparison.OrdinalIgnoreCase);
+                if (!ShowGroupColumn.IsPresent && columns.Any(IsGroup)) {
+                    columns = columns.All(IsGroup) ? columns.GetRange(0, 1) : columns.Where(column => !IsGroup(column)).ToList();
+                }
+                foreach (object? column in columns) {
                     table.Column(column is System.Collections.IDictionary record ? Binding.PropertyBinder.ColumnFrom(record) : new TableColumn(Text.Markup.Escape(PSWidgets.ToText(column))));
                 }
             } else { table = ConsoleHostViews.TableModelCore(items, new ConsoleTableViewOptions { Property = property, GroupBy = GroupBy, ShowTotals = ShowTotals.IsPresent, NoSort = NoSort.IsPresent, ShowGroupColumn = ShowGroupColumn.IsPresent }, cmdlet ?? this,

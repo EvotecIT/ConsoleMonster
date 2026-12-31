@@ -428,6 +428,8 @@ namespace ConsoleMonster.Tests.Sessions {
         [InlineData("a\u001b(", "0q")]
         [InlineData("a\u001b]0;Ti", "tle\u0007b")]
         [InlineData("a\u001bPq#", "1\u001b\\b")]
+        [InlineData("\u001b[4;1HZ\u001b[HA", "\u001b[3b")]
+        [InlineData("\u001b[4;1HZ\u001b[H\u001b[31m\u754c", "\u001b[3b")]
         public void TrimmedRecordingHandlesLaterOutputLikeTheWholeOne(string before, string after) {
             before = before.Replace("x*80", new string('x', 80)).Replace("x*78", new string('x', 78));
             var recording = Read(Event(0, "o", before) + Event(2, "o", after));
@@ -467,6 +469,12 @@ namespace ConsoleMonster.Tests.Sessions {
             var options = Source(); options.TrimEnd = TimeSpan.FromSeconds(1);
             Assert.Equal("shell\nprogram", recording.Render(OutputFormat.Text, options).ToText().Trim());
             Assert.Equal("shell\nafter", recording.Render(OutputFormat.Text, Source()).ToText().Trim());
+        }
+
+        [Fact]
+        public void TextOfARecordingKeepsAColouredBlankRowAboveAFullScreenProgram() {
+            var recording = Read(Event(0, "o", "\u001b[41m \r\u001b[0m\u001b[?1049h\u001b[HX") + Event(1, "o", ""));
+            Assert.Equal(new[] { "", "X" }, recording.Render(OutputFormat.Text, Source()).ToText().Split('\n').Take(2).Select(row => row.TrimEnd()));
         }
 
         [Fact]

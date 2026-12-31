@@ -138,6 +138,25 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Fact]
+        public void CustomEventsKeepTheirOwnText() {
+            StringWriter recording = new StringWriter();
+            new LiveRecorder(recording).Write(new LiveEvent("custom", "add", text: "kept") { Payload = new object?[] { "a", 7 } });
+            LiveEvent read = Assert.Single(LiveRecordingReader.Read(new StringReader(recording.ToString())));
+            Assert.Equal("kept", read.Text);
+            Assert.Null(read.Payload);
+        }
+
+        [Fact]
+        public void NumbersReplayExactly() {
+            const double number = 0.6822871999174;
+            StringWriter recording = new StringWriter();
+            new LiveRecorder(recording).Write(new LiveEvent("table", "add", "a", value: number) { Payload = new object?[] { number, 0.1f } });
+            LiveEvent read = Assert.Single(LiveRecordingReader.Read(new StringReader(recording.ToString())));
+            Assert.Equal(number, read.Value);
+            Assert.Equal(new object?[] { number, 0.1f }, Assert.IsType<object?[]>(read.Payload));
+        }
+
+        [Fact]
         public void RowEventsWithOnlyTypedValuesReplay() {
             StringWriter recording = new StringWriter();
             LiveSessionOptions options = LiveSessionTests.Options(new FakeOutput(false));

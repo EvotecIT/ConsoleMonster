@@ -422,6 +422,26 @@ if ([regex]::Matches($text, 'leaf').Count -ne 2) { throw 'Shared content was rej
             $table.ShowTotals, $table.AutoTotals, $table.WrapLines | Should -Be @($false, $false, 3)
         }
 
+        It 'turns off subtotals of a grouped -Table model together with totals' {
+            $model = [pscustomobject] @{ Id = 1; Site = 'West' } | New-ConsoleTable -GroupBy Site -ShowTotals
+            $model.ShowSubtotals | Should -BeTrue
+            (New-ConsoleTable -Live -Table $model -ShowTotals:$false).Table.ShowSubtotals | Should -BeFalse
+            (New-ConsoleTable -Live -Table $model -ShowTotals:$false -ShowSubtotals).Table.ShowSubtotals | Should -BeTrue
+        }
+
+        It 'keeps the group column of an empty live table when it is the only one' {
+            (New-ConsoleTable -Live -Property Site, Site -GroupBy Site).Table.Columns.Header | Should -Be 'Site'
+        }
+
+        It 'shows more rows when MaxRows of a live table grows' -ForEach @(@{ FromModel = $false }, @{ FromModel = $true }) {
+            $live = if ($FromModel) { New-ConsoleTable -Live -Table (New-ConsoleTable -Property Id) -MaxRows 1 -WidgetId rows } else { New-ConsoleTable -Live -Property Id -MaxRows 1 -WidgetId rows }
+            $live.Set('a', @('first'))
+            $live | Get-WidgetText | Should -Match 'first'
+            $live.MaxRows = 2
+            $live.Set('b', @('second'))
+            $live | Get-WidgetText | Should -Match '(?s)first.*second'
+        }
+
         It 'applies presentation parameters to a live table and over its -Table model' {
             $rows = 1..3 | ForEach-Object { [pscustomobject] @{ Id = $_ } }
             $live = $rows | New-ConsoleTable -Live -NoStableWidths -CardsBelow 40 -RecordViewRows 3

@@ -42,13 +42,24 @@ namespace ConsoleMonster.Live {
                     return value is Enum ? null : "l" + Convert.ToInt64(value, culture).ToString(culture);
                 case ulong number: return "m" + number.ToString(culture);
                 case decimal number: return "m" + number.ToString(culture);
-                case double number: return "d" + number.ToString("R", culture);
-                case float number: return "f" + number.ToString("R", culture);
+                case double number: return "d" + Exact(number);
+                case float number: return "f" + Exact(number);
                 case DateTime date: return "t" + date.ToString("o", culture);
                 case DateTimeOffset date: return "o" + date.ToString("o", culture);
                 case TimeSpan span: return "s" + span.Ticks.ToString(culture);
                 default: return null;
             }
+        }
+
+        /// <summary>The shortest text that reads back as the same number. "R" alone loses the last digit of some on .NET Framework.</summary>
+        internal static string Exact(double number) {
+            string text = number.ToString("R", CultureInfo.InvariantCulture);
+            return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double read) && read.Equals(number) ? text : number.ToString("G17", CultureInfo.InvariantCulture);
+        }
+
+        private static string Exact(float number) {
+            string text = number.ToString("R", CultureInfo.InvariantCulture);
+            return float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float read) && read.Equals(number) ? text : number.ToString("G9", CultureInfo.InvariantCulture);
         }
 
         private static object? Decode(char type, string text) {

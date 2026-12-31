@@ -674,6 +674,22 @@ namespace ConsoleMonster.Tests.Interactive {
             return new HelpView(topic);
         }
 
+        [Theory]
+        [InlineData(false, 10)]
+        [InlineData(false, 30)]
+        [InlineData(true, 10)]
+        [InlineData(true, 30)]
+        public void MarkdownTitleShowsOnceInLowAndTallViewers(bool empty, int height) {
+            var view = new MarkdownView { Title = new TextBlock("TOP") };
+            if (!empty) { view.Heading(RichText.Plain("One")).Paragraph(RichText.Plain("text")); }
+            view.OpenDocument = _ => null;
+            string shown = Draw(View(view), height: height);
+            Assert.Equal(2, shown.Split(new[] { "TOP" }, StringSplitOptions.None).Length);
+            var embedded = new DocumentViewer("doc", view) { Height = height };
+            string frame = FrameComposer.Compose(embedded, 100, height, Context).ToPlainText();
+            Assert.Equal(2, frame.Split(new[] { "TOP" }, StringSplitOptions.None).Length);
+        }
+
         private static DocumentView View(Layout.IWidget content, Func<string, Layout.IWidget?>? open = null) =>
             new DocumentView(content, "Document", DocumentModel.From(content, "Document", Context, open != null)!, new PromptLabels(), open: open);
 
