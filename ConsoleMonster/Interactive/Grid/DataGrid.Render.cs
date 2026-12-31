@@ -19,12 +19,31 @@ namespace ConsoleMonster.Interactive {
         private int _orderDirty;
         // The selection before late values moved it, until the input thread publishes the new one.
         private IReadOnlyList<object?>? _unpublished;
+        // The source row before late values moved the cursor; rows can hold equal items, so it is kept apart.
+        private int? _unsharedRow;
+        private bool _unshared;
         private List<int> _rowLines = new List<int>();
         private List<int> _rowEnds = new List<int>();
         private int _positionLine = -1;
         private bool _hidesColumns;
         internal bool ShowPosition { get; set; }
         internal bool StatusPresenters { get; set; }
+
+        private int? RowCore => CurrentRowCore == null ? (int?)null : _visible[_cursor];
+
+        // Whether late values moved the cursor to another source row since the last call, and the row it was on. While no
+        // row is left the move stays pending, so linked controls follow once one arrives.
+        internal bool TakeMovedRow(out int? before) {
+            int? was = null;
+            bool moved = Read(() => {
+                if (!_unshared || RowCore == null) { return false; }
+                was = _unsharedRow;
+                _unshared = false;
+                return was != RowCore;
+            });
+            before = was;
+            return moved;
+        }
 
         internal override bool CommitLayoutValue() {
             IReadOnlyList<object?>? after = null;
@@ -44,7 +63,9 @@ namespace ConsoleMonster.Interactive {
             // Values that arrived since the last frame take their place in the order; a drag in progress keeps its rows.
             if (_dragAnchor < 0 && Interlocked.Exchange(ref _orderDirty, 0) != 0 && (_sortColumn >= 0 || _filter.Length > 0)) {
                 IReadOnlyList<object?> before = SelectionCore();
+                int? row = RowCore;
                 Rebuild();
+                if (!_unshared && row != RowCore) { _unsharedRow = row; _unshared = true; }
                 if (_unpublished == null && !ValuesEqual(before, SelectionCore())) { _unpublished = before; }
             }
             int findRows = _find.Open && Focused && region.Height > 0 ? 1 : 0;

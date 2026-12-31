@@ -53,11 +53,12 @@ namespace ConsoleMonster.Widgets {
             Resolve();
             List<DiagramLink> links = AllLinks().ToList();
             Dictionary<string, DiagramLink> parents = ForestParents(links);
+            ILookup<string, DiagramLink> outgoing = links.ToLookup(link => link.From, StringComparer.Ordinal);
             var order = new List<string>();
             void AddNode(string id) {
                 order.Add(id);
-                foreach (DiagramLink link in links) {
-                    if (link.From == id && parents.TryGetValue(link.To, out DiagramLink? nested) && ReferenceEquals(nested, link)) AddNode(link.To);
+                foreach (DiagramLink link in outgoing[id]) {
+                    if (parents.TryGetValue(link.To, out DiagramLink? nested) && ReferenceEquals(nested, link)) AddNode(link.To);
                 }
             }
             void AddGroup(DiagramGroup group) {

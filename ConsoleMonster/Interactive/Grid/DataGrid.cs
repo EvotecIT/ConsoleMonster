@@ -82,7 +82,7 @@ namespace ConsoleMonster.Interactive {
         /// </summary>
         public string? LinkKey { get; set; }
 
-        int? ILinkedSelection.LinkIndex => Read(() => CurrentRowCore == null ? (int?)null : _visible[_cursor]);
+        int? ILinkedSelection.LinkIndex => Read(() => RowCore);
         void ILinkedSelection.FollowLink(int? index) => Change(() => {
             int position = index.HasValue ? _visible.IndexOf(index.Value) : -1;
             if (position >= 0) { _cursor = position; }

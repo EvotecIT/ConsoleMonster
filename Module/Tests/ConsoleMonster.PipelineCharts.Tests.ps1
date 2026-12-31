@@ -183,6 +183,7 @@ Describe 'ConsoleMonster pipeline charts' {
         $free = $memory | New-ConsoleChart -Property FreePhysicalMemory
         $free.Items[0].Value | Should -Be 2097152
         $free | Export-ConsoleFrame -Format Text -Width 80 | Should -Match '2 GB'
+        $memory | New-ConsoleChart -Property FreePhysicalMemory -Maximum 4194304 | Export-ConsoleFrame -Format Text -Width 80 | Should -Match '2 GB/4 GB'
         ($memory | New-ConsoleChart -Property FreePhysicalMemory -Unit ' KB').Items[0].Value | Should -Be 2097152
         # A count that only ends in Length is not a byte size.
         [pscustomobject]@{Name='rule';MaxLength=260} | New-ConsoleChart -Property MaxLength | Export-ConsoleFrame -Format Text -Width 80 | Should -Not -Match '\d B\b'

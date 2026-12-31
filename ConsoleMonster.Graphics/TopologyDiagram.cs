@@ -172,19 +172,26 @@ namespace ConsoleMonster.Graphics {
         /// <param name="delta">1 for the next node, -1 for the previous one.</param>
         public void FocusNext(int delta = 1) {
             lock (_gate) {
-                List<string> order = _treeOrder ?? LayoutOrder();
+                List<string> order = _treeShown && _treeOrder != null ? _treeOrder : LayoutOrder();
                 if (order.Count == 0) return;
                 int current = _focus == null ? (delta > 0 ? -1 : 0) : order.IndexOf(_focus);
                 _focus = order[((current + delta) % order.Count + order.Count) % order.Count];
             }
         }
 
-        // The node ids in the order of the tree shown instead of the drawing, or null while the drawing is shown.
+        // The node ids in the order of the tree that can replace the drawing, read once: a changed structure gets a new view.
         private List<string>? _treeOrder;
+        private bool _treeShown;
 
-        internal void SetTreeOrder(IEnumerable<string>? order) {
-            lock (_gate) { _treeOrder = order?.Where(id => _chart.Nodes.Any(node => node.Id == id)).ToList(); }
+        internal bool HasTreeOrder { get { lock (_gate) { return _treeOrder != null; } } }
+
+        internal void SetTreeOrder(IEnumerable<string> order) {
+            var ids = new HashSet<string>(_chart.Nodes.Select(node => node.Id), StringComparer.Ordinal);
+            List<string> known = order.Where(ids.Contains).ToList();
+            lock (_gate) { _treeOrder = known; }
         }
+
+        internal void ShowTree(bool shown) { lock (_gate) { _treeShown = shown; } }
 
         private List<string> LayoutOrder() {
             try {

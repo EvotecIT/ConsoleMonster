@@ -22,7 +22,7 @@ namespace ConsoleMonster.Graphics {
             _imported = imported;
             _view = new TopologyDiagram(imported?.Chart ?? DiagramConversion.ToChart(model), model.WidgetId);
             SetBoundaries();
-            if (TooLarge(_view)) _view.SetTreeOrder(_model.TreeOrder());
+            if (TooLarge(_view)) FollowTree(_view);
         }
         private TopologyDiagram Current {
             get {
@@ -36,7 +36,7 @@ namespace ConsoleMonster.Graphics {
                         _view = new TopologyDiagram(_imported?.Update(_model) ?? DiagramConversion.ToChart(_model), _model.WidgetId);
                         _key = key;
                         SetBoundaries();
-                        if (TooLarge(_view)) _view.SetTreeOrder(_model.TreeOrder());
+                        if (TooLarge(_view)) FollowTree(_view);
                         int index = _model.UseCases.FindIndex(c => c.Id == scenario);
                         if (scenario == null) _view.SelectScenario(null);
                         else if (index >= 0) _view.SelectScenario(_imported?.ScenarioId(_model.UseCases[index]) ?? "case-" + index.ToString(CultureInfo.InvariantCulture));
@@ -96,8 +96,13 @@ namespace ConsoleMonster.Graphics {
 
         // The tree instead of the drawing; focus keys then follow its order and need no layout.
         private IWidget Tree(TopologyDiagram view, RenderContext context) {
-            view.SetTreeOrder(_model.TreeOrder());
+            FollowTree(view);
             return _model.TreeView(context);
+        }
+
+        private void FollowTree(TopologyDiagram view) {
+            if (!view.HasTreeOrder) view.SetTreeOrder(_model.TreeOrder());
+            view.ShowTree(true);
         }
 
         public IWidget View(int width, RenderContext context) {
@@ -133,7 +138,7 @@ namespace ConsoleMonster.Graphics {
                 });
             }
             if (lost) return Tree(view, context);
-            view.SetTreeOrder(null);
+            view.ShowTree(false);
             var widgets = new System.Collections.Generic.List<IWidget> { view };
             IWidget? legend = _model.Legend(context);
             if (legend != null) widgets.Add(legend);

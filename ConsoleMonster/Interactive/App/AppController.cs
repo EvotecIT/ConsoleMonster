@@ -126,7 +126,10 @@ namespace ConsoleMonster.Interactive {
 
         internal bool CommitLayoutValues() {
             bool changed = false;
-            foreach (InputControl control in _inputs.Values) { changed |= control.CommitLayoutValue(); }
+            foreach (InputControl control in _inputs.Values) {
+                changed |= control.CommitLayoutValue();
+                if (control is DataGrid grid && grid.TakeMovedRow(out int? before)) { changed |= ShareMoved(grid, before); }
+            }
             return changed;
         }
 
@@ -440,8 +443,24 @@ namespace ConsoleMonster.Interactive {
             int? index = string.IsNullOrEmpty(key) ? null : control.LinkIndex;
             if (key == null || !index.HasValue || index == before) { return; }
             lock (_written) { if (_written.Contains(key)) { return; } }
+            Publish(control, key, index.Value);
+        }
+
+        // Late values moved the grid, not an input: the link follows only while state still holds the row the grid was on,
+        // so a value a callback wrote stays.
+        private bool ShareMoved(ILinkedSelection control, int? before) {
+            string? key = control.LinkKey;
+            int? index = string.IsNullOrEmpty(key) ? null : control.LinkIndex;
+            if (key == null || !index.HasValue) { return false; }
+            int? shared = LinkIndex(_state.TryGetValue(key, out object? value) ? value : null);
+            if (shared != before || shared == index) { return false; }
+            Publish(control, key, index.Value);
+            return true;
+        }
+
+        private void Publish(ILinkedSelection control, string key, int index) {
             _sharing = control;
-            try { _state[key] = index.Value; }
+            try { _state[key] = index; }
             finally { _sharing = null; }
         }
 
