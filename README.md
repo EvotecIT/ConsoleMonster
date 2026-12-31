@@ -189,8 +189,8 @@ Subtitles and live values occupy separate lines. **Needs attention** lists every
 default; hide it with `ShowSummary = false`, fluent `.Summary(false)` or PowerShell `-NoSummary`. Configure the model
 before sharing it with a session, then use `diagram.Handle(session)` for thread-safe live updates.
 
-[Eight examples in initializer, fluent and PowerShell forms](ConsoleMonster.Examples/Diagrams/README.md) ·
-[Graphics registration, file loading and playback](ConsoleMonster.Graphics/README.md#diagrams-and-use-case-playback)
+[Eight examples in initializer, fluent and PowerShell forms](https://github.com/EvotecIT/ConsoleMonster/blob/master/ConsoleMonster.Examples/Diagrams/README.md) ·
+[Graphics registration, file loading and playback](https://github.com/EvotecIT/ConsoleMonster/blob/master/ConsoleMonster.Graphics/README.md#diagrams-and-use-case-playback)
 
 ## Apps, documents and charts you can explore
 

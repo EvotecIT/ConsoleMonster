@@ -130,7 +130,7 @@ The release archive is a native executable and needs no .NET. Then add `eval "$(
 | --- | --- | --- |
 | `ConsoleMonster` | Terminal rendering and text/HTML/SVG/asciicast output | None |
 | `ConsoleMonster.Markdown` | Markdown display and widget/frame/recording export | `OfficeIMO.Markdown` |
-| `ConsoleMonster.Graphics` | PNG, GIF and APNG rendering | `ChartForgeX` 3.4.0 |
+| `ConsoleMonster.Graphics` | PNG, GIF and APNG rendering | `ChartForgeX` |
 | `ConsoleMonster.Commands` | Command-line parsing, help and completions | None beyond `ConsoleMonster` |
 | `ConsoleMonster.Hosting` | Hosted-service dashboard | `Microsoft.Extensions.Hosting.Abstractions` |
 | `ConsoleMonster.Extensions.Logging` | Dashboard logging provider | `Microsoft.Extensions.Logging.Abstractions` |

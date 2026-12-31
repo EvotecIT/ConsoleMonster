@@ -19,6 +19,11 @@ namespace ConsoleMonster.Widgets {
         private int _measuredRows;
 
         private double?[] ColumnMaxima(out int?[] columnDecimals) {
+            // The same table can be drawn by two threads, such as a live view and an export.
+            lock (_rows) { return MeasureColumns(out columnDecimals); }
+        }
+
+        private double?[] MeasureColumns(out int?[] columnDecimals) {
             if (_maxima.Length != _columns.Count) {
                 _maxima = new double?[_columns.Count];
                 _decimals = new int?[_columns.Count];
