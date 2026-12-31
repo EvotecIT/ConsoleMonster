@@ -39,13 +39,19 @@ namespace ConsoleMonster.Live {
             if (!Finite(liveEvent.Value) || !Finite(liveEvent.Total)) {
                 throw new ArgumentException("JSON numbers must be finite.", nameof(liveEvent));
             }
+            string? text = liveEvent.Text;
+            object?[]? values = liveEvent.Payload as object?[];
+            // A row's typed cells complete its text cells one by one, so the text has to have the same cells.
+            if (values?.Length > 0 && (liveEvent.Operation == "add" || liveEvent.Operation == "update") && (text == null || text.Split('\t').Length != values.Length)) {
+                text = Widgets.LiveTable.TextOf(values);
+            }
             StringBuilder json = new StringBuilder("{");
             if (liveEvent.Time != 0) { json.Append("\"t\":").Append(liveEvent.Time.ToString(CultureInfo.InvariantCulture)).Append(','); }
             Field(json, "target", liveEvent.WidgetId);
             Field(json, "op", liveEvent.Operation);
             Field(json, "key", liveEvent.Key);
-            Field(json, "text", liveEvent.Text);
-            if (liveEvent.Payload is object?[] values) { Field(json, "values", RecordedValues.Write(values)); }
+            Field(json, "text", text);
+            if (values != null) { Field(json, "values", RecordedValues.Write(values)); }
             Field(json, "state", liveEvent.Status);
             if (liveEvent.Value != 0) { json.Append("\"value\":").Append(liveEvent.Value.ToString("R", CultureInfo.InvariantCulture)).Append(','); }
             if (liveEvent.Total != 0) { json.Append("\"total\":").Append(liveEvent.Total.ToString("R", CultureInfo.InvariantCulture)).Append(','); }

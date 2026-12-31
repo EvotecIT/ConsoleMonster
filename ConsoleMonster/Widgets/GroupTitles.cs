@@ -10,12 +10,14 @@ namespace ConsoleMonster.Widgets {
         internal const string None = "(none)";
 
         /// <summary>Sorts headings by text, numerically when every one is a number, with <see cref="None"/> last.</summary>
-        internal static List<string> Sort(List<string> titles) {
+        /// <param name="titles">The headings.</param>
+        /// <param name="text">How text compares.</param>
+        internal static List<string> Sort(List<string> titles, StringComparer text) {
             List<string> named = titles.Where(title => !string.Equals(title, None, StringComparison.Ordinal)).ToList();
             bool numeric = named.Count > 0 && named.All(title => double.TryParse(title, NumberStyles.Float, CultureInfo.InvariantCulture, out _));
             List<string> sorted = numeric
                 ? named.OrderBy(title => double.Parse(title, NumberStyles.Float, CultureInfo.InvariantCulture)).ToList()
-                : named.OrderBy(title => title, StringComparer.CurrentCultureIgnoreCase).ToList();
+                : named.OrderBy(title => title, text).ToList();
             if (named.Count < titles.Count) { sorted.Add(None); }
             return sorted;
         }

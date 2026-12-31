@@ -55,8 +55,8 @@ namespace ConsoleMonster.Live {
             CultureInfo culture = CultureInfo.InvariantCulture;
             try {
                 switch (type) {
-                    case 'n': return null;
-                    case 'b': return text == "1";
+                    case 'n' when text.Length == 0: return null;
+                    case 'b' when text == "0" || text == "1": return text == "1";
                     case 'i': return int.Parse(text, NumberStyles.AllowLeadingSign, culture);
                     case 'l': return long.Parse(text, NumberStyles.AllowLeadingSign, culture);
                     case 'm': return decimal.Parse(text, NumberStyles.Number, culture);
@@ -65,7 +65,7 @@ namespace ConsoleMonster.Live {
                     case 't': return DateTime.ParseExact(text, "o", culture, DateTimeStyles.RoundtripKind);
                     case 'o': return DateTimeOffset.ParseExact(text, "o", culture, DateTimeStyles.RoundtripKind);
                     case 's': return TimeSpan.FromTicks(long.Parse(text, NumberStyles.AllowLeadingSign, culture));
-                    default: throw new FormatException("Unknown value type '" + type + "'.");
+                    default: throw new FormatException("Unknown typed value '" + type + text + "'.");
                 }
             } catch (OverflowException ex) { throw new FormatException("A typed value is out of range.", ex); }
         }

@@ -49,7 +49,7 @@ namespace ConsoleMonster.PowerShell.Binding {
                 group.Add(item);
             }
             if (sort) {
-                keys = Widgets.GroupTitles.Sort(keys);
+                keys = Widgets.GroupTitles.Sort(keys, StringComparer.CurrentCultureIgnoreCase);
             }
             List<KeyValuePair<string, IReadOnlyList<PSObject>>> result = new List<KeyValuePair<string, IReadOnlyList<PSObject>>>();
             foreach (string key in keys)

@@ -248,7 +248,7 @@ namespace ConsoleMonster.Widgets {
             }
             if (_rowGroups.Count > 0) {
                 List<string> titles = _order.Select(GroupOf).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-                if (SortGroups) { titles = GroupTitles.Sort(titles); }
+                if (SortGroups) { titles = GroupTitles.Sort(titles, StringComparer.OrdinalIgnoreCase); }
                 Dictionary<string, int> position = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                 foreach (string title in titles) { position.Add(title, position.Count); }
                 rows = rows.OrderBy(key => position[GroupOf(key)]);

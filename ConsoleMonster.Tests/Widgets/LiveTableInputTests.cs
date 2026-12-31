@@ -58,6 +58,18 @@ namespace ConsoleMonster.Tests.Widgets {
         }
 
         [Fact]
+        public void GroupOrder_DoesNotDependOnTheCulture() {
+            var original = System.Globalization.CultureInfo.CurrentCulture;
+            try {
+                System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("en-US");
+                var table = new LiveTable(new Table().Column("Name")) { SortGroups = true };
+                LiveTableHandle rows = table.Handle(new ImmediateDispatcher(table));
+                foreach (string group in new[] { "\u00e4", "Z", "b" }) { rows.AddRow(group, group); rows.SetGroup(group, group); }
+                Assert.Equal(new[] { "b", "Z", "\u00e4" }, table.Keys);
+            } finally { System.Globalization.CultureInfo.CurrentCulture = original; }
+        }
+
+        [Fact]
         public void RowsAddedAfterARender_StillSetTheColumnDecimals() {
             var table = new Table().Column("Name").Column("Value");
             table.Values("a", 7.0);

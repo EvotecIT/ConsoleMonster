@@ -235,5 +235,18 @@ namespace ConsoleMonster.Tests.Live {
             log.WriteTimestamped("abcdefghij1234567890", "info", new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero));
             Assert.Contains("234567890", ConsoleExporter.ToText(log, new ExportOptions { Width = 42 }));
         }
+
+        [Fact]
+        public void TimestampsAreMeasuredAgainWhenTheTerminalWidthsChange() {
+            TerminalWidthProfile original = DisplayWidth.Profile;
+            try {
+                LogRegion log = new LogRegion { Wrap = true, ShowTimestamp = true, TimestampFormat = "'\u00a7\u00a7\u00a7\u00a7'" };
+                log.WriteTimestamped("abcdefghij1234567890", "info", new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero));
+                ExportOptions options = new ExportOptions { Width = 28 };
+                ConsoleExporter.ToText(log, options);
+                DisplayWidth.Profile = original.WithAmbiguousWidth(2);
+                Assert.Contains("\u00a7\u00a7\u00a7\u00a7", ConsoleExporter.ToText(log, options));
+            } finally { DisplayWidth.Profile = original; }
+        }
     }
 }

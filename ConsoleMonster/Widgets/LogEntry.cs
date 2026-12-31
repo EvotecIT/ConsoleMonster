@@ -41,12 +41,19 @@ namespace ConsoleMonster.Widgets {
         private string? _timestampFormat;
         private string _timestampText = string.Empty;
         private int _timestampWidth;
+        private TerminalWidthProfile? _timestampProfile;
 
         internal string TimestampText(string format, out int width) {
             if (!string.Equals(_timestampFormat, format, StringComparison.Ordinal)) {
                 _timestampText = Timestamp?.ToString(format, CultureInfo.InvariantCulture) ?? string.Empty;
-                _timestampWidth = DisplayWidth.Measure(_timestampText);
                 _timestampFormat = format;
+                _timestampProfile = null;
+            }
+            // A running session can learn how wide its terminal draws a character.
+            TerminalWidthProfile profile = DisplayWidth.Profile;
+            if (!Equals(_timestampProfile, profile)) {
+                _timestampWidth = DisplayWidth.Measure(_timestampText, profile);
+                _timestampProfile = profile;
             }
             width = _timestampWidth;
             return _timestampText;

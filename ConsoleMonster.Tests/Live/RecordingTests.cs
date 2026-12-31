@@ -137,10 +137,26 @@ namespace ConsoleMonster.Tests.Live {
             Assert.Equal(values, replayed);
         }
 
+        [Fact]
+        public void RowEventsWithOnlyTypedValuesReplay() {
+            StringWriter recording = new StringWriter();
+            LiveSessionOptions options = LiveSessionTests.Options(new FakeOutput(false));
+            options.RecordWriter = recording;
+            using (LiveSession session = new LiveSession(new LiveTable(new Table().Column("Name").Column("Count")), options)) {
+                session.Start();
+                session.Post(new LiveEvent("table", "add", "a") { Payload = new object?[] { "x\ty", 7 } });
+                session.Stop();
+            }
+            LiveEvent row = Assert.Single(LiveRecordingReader.Read(new StringReader(recording.ToString())));
+            Assert.Equal(new object?[] { "x y", 7 }, Assert.IsType<object?[]>(row.Payload));
+        }
+
         [Theory]
         [InlineData("i1")]
         [InlineData("\\tix")]
         [InlineData("\\tq1")]
+        [InlineData("\\tnx")]
+        [InlineData("\\tb2")]
         public void MalformedTypedTableValuesReportTheirLine(string values) {
             string line = "{\"target\":\"table\",\"op\":\"update\",\"key\":\"a\",\"text\":\"a\\t1\",\"values\":\"" + values + "\"}";
             Assert.Contains("line 1", Assert.Throws<FormatException>(() => LiveRecordingReader.Read(new StringReader(line)).ToArray()).Message);

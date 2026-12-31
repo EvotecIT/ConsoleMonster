@@ -395,6 +395,33 @@ if ([regex]::Matches($text, 'leaf').Count -ne 2) { throw 'Shared content was rej
             $table | Get-WidgetText | Should -Match '(?s)East.*row3.*row5.*West.*row1.*row2.*row4'
         }
 
+        It 'moves a live row without a group value under (none)' {
+            $table = [pscustomobject] @{ Id = 'a'; Site = 'West' } | New-ConsoleTable -Live -WidgetId sites -Property Id, Site -GroupBy Site
+            Invoke-ConsoleDashboard (New-ConsoleDashboard -Title 'Sites' -Content { $table }) {
+                Update-Console -WidgetId sites -Row ([pscustomobject] @{ Id = 'a'; Site = $null })
+            } | Out-Null
+            $text = $table | Get-WidgetText
+            $text | Should -Match '\(none\)'
+            $text | Should -Not -Match 'West'
+        }
+
+        It 'groups a live table that starts without rows' {
+            $table = New-ConsoleTable -Live -WidgetId sites -Property Id, Site -GroupBy Site
+            $table.Table.Columns.Count | Should -Be 1
+            Invoke-ConsoleDashboard (New-ConsoleDashboard -Title 'Sites' -Content { $table }) {
+                Update-Console -WidgetId sites -Row ([pscustomobject] @{ Id = 'row1'; Site = 'West' })
+                Update-Console -WidgetId sites -Row ([pscustomobject] @{ Id = 'row2'; Site = 'East' })
+            } | Out-Null
+            $table | Get-WidgetText | Should -Match '(?s)East.*row2.*West.*row1'
+        }
+
+        It 'turns off totals and wrapping of a -Table model with $false' {
+            $model = [pscustomobject] @{ Id = 1 } | New-ConsoleTable -ShowTotals -Wrap
+            $model.ShowTotals, $model.WrapLines | Should -Be @($true, 0)
+            $table = (New-ConsoleTable -Live -Table $model -ShowTotals:$false -Wrap:$false).Table
+            $table.ShowTotals, $table.AutoTotals, $table.WrapLines | Should -Be @($false, $false, 3)
+        }
+
         It 'applies presentation parameters to a live table and over its -Table model' {
             $rows = 1..3 | ForEach-Object { [pscustomobject] @{ Id = $_ } }
             $live = $rows | New-ConsoleTable -Live -NoStableWidths -CardsBelow 40 -RecordViewRows 3
