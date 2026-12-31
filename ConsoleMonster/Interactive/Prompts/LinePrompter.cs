@@ -79,7 +79,7 @@ namespace ConsoleMonster.Interactive {
                 _io.Write(question + ": ");
                 string? line = secret ? _io.ReadSecret() : _io.ReadLine();
                 if (line == null) {
-                    if (defaultValue != null) {
+                    if (defaultValue != null && validate?.Invoke(defaultValue) == null) {
                         return defaultValue;
                     }
                     throw new InputClosedException();
@@ -107,8 +107,10 @@ namespace ConsoleMonster.Interactive {
                 token.ThrowIfCancellationRequested();
                 _io.WriteLine(title + " (" + _labels.EndWithEmptyLine + "):");
                 List<string> lines = new List<string>();
+                bool closed;
                 while (true) {
                     string? line = _io.ReadLine();
+                    closed = line == null;
                     if (line == null || line.Length == 0) {
                         break;
                     }
@@ -121,16 +123,20 @@ namespace ConsoleMonster.Interactive {
                 string? error = validate?.Invoke(answer);
                 if (error != null) {
                     _io.WriteLine(error);
+                    // Nobody is left to correct the answer.
+                    if (closed) { throw new InputClosedException(); }
                     continue;
                 }
                 Confirmed(lines.Count <= 1 ? answer : PromptLabels.Format(_labels.TextAreaCounter, lines.Count, answer.Length));
                 return answer;
             }
         }
+
         public int Select(string title, string? description, IReadOnlyList<Choice> choices, int defaultIndex, CancellationToken token) {
             if (choices.Count == 0) {
                 throw new ArgumentException("There is nothing to choose from.", nameof(choices));
             }
+            if (defaultIndex >= 0 && !choices[defaultIndex].IsEnabled) { defaultIndex = -1; }
             _io.WriteLine(title);
             WriteDescription(description);
             List<int> order = WriteChoices(choices, null);

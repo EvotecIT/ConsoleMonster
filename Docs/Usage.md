@@ -1074,7 +1074,8 @@ zero-based integer index or unique name; null uses the first column, and a numer
 Name matching follows `CaseSensitive`. `DiffOptions.Properties`,
 `Ignore`, `Depth`, `IncludeUnchanged`, `CaseSensitive`, and `Normalize` apply to both comparison modes.
 Collections within properties compare in order and retain the existing collection display, while nested records
-use dotted paths. Member reads that exhaust the comparison budget appear in `NotCompared`.
+use dotted paths. Below `Depth`, a nested record that differs is one change under its own name. Values that cannot be
+compared within the budget, or that have neither members nor an equality of their own, appear in `NotCompared`.
 
 Normalize known noise before comparing without replacing displayed values:
 
@@ -1356,7 +1357,8 @@ Two rules keep logs readable:
   Tables, panels and charts still lay out at the default width; set `COLUMNS` (or `WithSize`) to choose it. Interactive
   output and redirected output with `COLUMNS` keep the real width for everything.
 - **One marker set per profile.** Status lists, status lines and status cells in tables take their marker from the
-  profile's glyph tier: redirected output gets the Basic tier (`▲ warning`), plain output and non-Unicode code pages get
+  profile's glyph tier: redirected output gets the Basic tier (`▲ warning`) and, in a Unicode encoding, keeps your text
+  in any script; plain output and non-Unicode code pages get
   ASCII (`[WARN] warning`). Two hosts writing to one log show the same marker only when they use the same profile, so a
   host derives its second destination with `WithRedirectedOutput()` or `WithPlainOutput()` rather than choosing a tier
   itself. `CONSOLEMONSTER_STATUS_MARKERS=words` gives word markers on every tier.

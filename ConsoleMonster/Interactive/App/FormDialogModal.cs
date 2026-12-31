@@ -54,6 +54,7 @@ namespace ConsoleMonster.Interactive {
         }
         public override bool HandleUnbound(InputEvent input) {
             if (_frame == null) { return false; }
+            CommitLayoutValues();
             if (_viewport.HandleContainerInput(input)) { return true; }
             if (input.Kind == InputEventKind.Mouse) {
                 if (input.MouseAction == MouseAction.Wheel && _viewport.Scroll(input)) { return true; }
@@ -71,17 +72,18 @@ namespace ConsoleMonster.Interactive {
             InputControl field = _focus.Current!;
             // The row an open find bar led to is the answer; Enter must not go on to the next match.
             field.CloseFind();
+            CommitLayoutValues();
             // A list commits its highlighted choice on Enter.
             if (_frame != null) { field.HandleInput(InputEvent.Press(ConsoleKey.Enter), _frame.Context); }
             if (ReferenceEquals(field, _fields[_fields.Count - 1])) { Accept(); } else { _focus.MoveNext(); }
         }
+        // What drawing changed is published before input or an answer changes it again, as the app loop does.
+        private void CommitLayoutValues() { foreach (InputControl field in _fields) { field.CommitLayoutValue(); } }
         private void Commit(AppValueChangedEventArgs change) { _values[change.Key] = _fields.Find(field => field.Key == change.Key)!.CurrentValue; }
         private void Accept() {
             T value;
             try {
-                foreach (InputControl field in _fields) {
-                    if (field is DocumentViewer viewer) { viewer.CommitLayoutValue(); }
-                }
+                CommitLayoutValues();
                 _error = _dialog.Validator?.Invoke(_values);
                 if (_error != null) { return; }
                 value = _dialog.Result(_values);

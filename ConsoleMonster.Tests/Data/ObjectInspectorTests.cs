@@ -390,5 +390,18 @@ namespace ConsoleMonster.Tests.Data {
 
             IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
         }
+
+        [Fact]
+        public void IsScalarValue_IncludesFrameworkValuesWhoseTextIsTheValue() {
+            Assert.True(ObjectInspector.IsScalarValue(new System.Numerics.BigInteger(5)));
+            Assert.True(ObjectInspector.IsScalarValue(new System.Text.RegularExpressions.Regex("a+")));
+            Assert.True(ObjectInspector.IsScalarValue(new System.Net.Mail.MailAddress("ann@example.com")));
+#if NET10_0_OR_GREATER
+            string table = ConsoleMonster.Testing.TestTerminal.RenderText(
+                new ConsoleMonster.Widgets.Table().Column("Day").Column("At").Row(ConsoleMonster.Widgets.TableCell.FromValue(new DateOnly(2026, 3, 4)), ConsoleMonster.Widgets.TableCell.FromValue(new TimeOnly(17, 5))), 60);
+            Assert.Contains("2026-03-04", table);
+            Assert.Contains("17:05:00", table);
+#endif
+        }
     }
 }

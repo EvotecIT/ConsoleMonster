@@ -30,8 +30,7 @@ namespace ConsoleMonster.Markdown {
                 Record(output, record, context, options);
             } else if (widget is Tree tree) {
                 var presenter = tree.Presentation.CreateContext(context);
-                if (tree.ShowRoot) { Node(output, tree.Root, 0, presenter); }
-                else { foreach (TreeNode node in tree.Root.Children) { Node(output, node, 0, presenter); } }
+                foreach ((TreeNode node, int depth, string? note) in tree.Outline(context)) { Node(output, tree, node, depth, note, presenter); }
                 output.Append('\n');
             } else if (widget is TestRuns.TestRunSummary summary) {
                 if (summary.Snapshot.Containers.Count > 0 || summary.Snapshot.Groups.Count > 0) {
@@ -121,14 +120,19 @@ namespace ConsoleMonster.Markdown {
             output.Append('\n');
         }
 
-        private static void Node(StringBuilder output, TreeNode node, int depth, PresenterContext presenter) {
+        private static void Node(StringBuilder output, Tree tree, TreeNode node, int depth, string? note, PresenterContext presenter) {
             string label = node.IsScalarCollectionItem ? string.Empty : Plain(node.LabelFor(presenter.Render), presenter.Render);
             if (node.Status.HasValue) { label = presenter.Render.Glyphs.StatusMarker(node.Status.Value) + " " + label; }
             if (node.Value != null) { label += (label.Length > 0 ? ": " : string.Empty) + Cell(CellRendering.Content(node.Value, node.Presenter, null, presenter), node.Value, node.Presenter); }
-            string? note = node.NoteFor(presenter.Render);
+            foreach (TableColumn column in tree.ValueColumns) {
+                if (!node.Values.TryGetValue(column.Id, out TableCell? cell)) { continue; }
+                CellContent content = CellRendering.Content(cell, column.Presenter, (IReadOnlyList<RoleRule>)column.RoleRules, presenter);
+                if (content.IsEmpty) { continue; }
+                string header = Plain(column.Header, presenter.Render);
+                label += " · " + (header.Length > 0 ? header + ": " : string.Empty) + Cell(content, cell, column.Presenter);
+            }
             if (!string.IsNullOrEmpty(note)) { label += " · " + note; }
             output.Append(' ', depth * 2).Append("- ").Append(Prose(label)).Append('\n');
-            foreach (TreeNode child in node.Children) { Node(output, child, depth + 1, presenter); }
         }
 
         private static string Cell(CellContent cell, TableCell? source = null, ICellPresenter? presenter = null) =>

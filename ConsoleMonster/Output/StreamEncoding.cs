@@ -10,6 +10,8 @@ namespace ConsoleMonster.Output {
     /// use UTF-8.
     /// </summary>
     internal static class StreamEncoding {
+        internal const int Utf8CodePage = 65001;
+
         private static readonly Encoding Utf8 = new UTF8Encoding(false);
 
         /// <summary>The encoding for redirected output from this process.</summary>

@@ -169,7 +169,7 @@ namespace ConsoleMonster.PowerShell {
             }
             if (skipped > 0) { WriteWarning(skipped.ToString(System.Globalization.CultureInfo.InvariantCulture) + " rows without chartable values skipped."); }
             IWidget chart = Chart.Create(options);
-            if (chart is BarChart bar && _valuePresenter != null && !MyInvocation.BoundParameters.ContainsKey(nameof(Unit))) { bar.ValuePresenter = _valuePresenter; }
+            if (chart is BarChart bar && _valuePresenter != null && !MyInvocation.BoundParameters.ContainsKey(nameof(Unit))) { bar.ValuePresenter = _valuePresenter; bar.PresentsUnit = true; }
             WriteObject(chart);
         }
 
@@ -189,23 +189,31 @@ namespace ConsoleMonster.PowerShell {
             int skipped = 0;
             // Byte units label the whole chart, so every charted row must be a byte count (a file's Length, a WorkingSet64).
             bool bytes = Type == ChartType.Bar;
+            Presenters.ICellPresenter? sizes = null;
             int charted = 0;
             foreach (PSObject item in rows) {
                 row++;
                 object? raw = PSText.Unwrap(value.GetValue(item));
                 object? name = label == null ? null : PSText.Unwrap(label.GetValue(item));
+                if (name is System.Reflection.Missing) { name = null; } // The row number labels an object without the property.
                 if (!Chart.TryNumber(raw, out double number) || name is Values.FieldError) {
                     skipped++;
                     continue;
                 }
                 charted++;
-                if (bytes && !(Presenters.CellPresenters.ForMember(value.Name, raw!.GetType(), PSFormatting.SourceType(item)) is Presenters.BytesPresenter)) { bytes = false; }
+                if (bytes) {
+                    // The presenter a table uses for this property, so both show the same size.
+                    Presenters.ICellPresenter? presenter = Presenters.CellPresenters.ForMember(value.Name, raw!.GetType(), PSFormatting.SourceType(item));
+                    bytes = presenter is Presenters.BytesPresenter && (sizes == null || ReferenceEquals(sizes, presenter));
+                    sizes = presenter;
+                }
                 if (label == null) { samples.Add(number); continue; }
                 string text = Convert.ToString(name, System.Globalization.CultureInfo.CurrentCulture) ?? string.Empty;
                 options.Item(Chart.UniqueLabel(text.Length == 0 ? row.ToString(System.Globalization.CultureInfo.InvariantCulture) : text, labels), number);
             }
             if (Type != ChartType.Bar) { options.Values = samples.ToArray(); }
-            if (bytes && charted > 0 && _valuePresenter == null) { _valuePresenter = Presenters.CellPresenters.Bytes; }
+            // Only the text is scaled: units, limits and thresholds stay in the unit of the property.
+            if (bytes && charted > 0) { _valuePresenter = sizes; }
             return skipped;
         }
 

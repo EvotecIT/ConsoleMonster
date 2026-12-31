@@ -74,7 +74,15 @@ namespace ConsoleMonster.Widgets {
         public int? BarWidth { get; set; }
 
         /// <summary>Optional presenter for measured values, such as compact durations.</summary>
-        public Presenters.ICellPresenter? ValuePresenter { get; set; }
+        public Presenters.ICellPresenter? ValuePresenter {
+            get => _valuePresenter;
+            set { _valuePresenter = value; PresentsUnit = false; }
+        }
+        private Presenters.ICellPresenter? _valuePresenter;
+
+        // Whether the presenter only formats the unit of the values, so a whole keeps its usual percentage or value/whole
+        // text. A presenter the caller chose writes the complete text.
+        internal bool PresentsUnit { get; set; }
 
         /// <summary>Optional label-column heading; any heading enables a segmented table header.</summary>
         public string? LabelHeader { get; set; }
@@ -294,8 +302,9 @@ namespace ConsoleMonster.Widgets {
         }
 
         private string WholeValue(double value, RenderContext context) {
-            if (!HasWhole || ValuePresenter != null) return FormatValue(value, context);
-            return Maximum == 100 ? NumberFormat.Compact(value) + "%" : NumberFormat.Compact(value) + "/" + NumberFormat.Compact(Maximum!.Value) + (Unit ?? string.Empty);
+            if (!HasWhole || (ValuePresenter != null && !PresentsUnit)) return FormatValue(value, context);
+            if (Maximum == 100) return NumberFormat.Compact(value) + "%";
+            return ValuePresenter != null ? FormatValue(value, context) + "/" + FormatValue(Maximum!.Value, context) : NumberFormat.Compact(value) + "/" + NumberFormat.Compact(Maximum!.Value) + (Unit ?? string.Empty);
         }
 
         // NaN and infinite values draw no bar and show a dash instead of "InfinityM".

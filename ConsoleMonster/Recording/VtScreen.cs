@@ -12,7 +12,8 @@ namespace ConsoleMonster.Sessions {
     /// A small VT/ANSI terminal model: it reads the byte stream a program wrote to a pseudo console and keeps the screen as
     /// ConsoleMonster cells, so captured output goes through the same HTML converter as frames rendered in-process.
     /// It covers what console programs and ConPTY emit: SGR colours (16, 256, 24-bit) and decorations, cursor movement,
-    /// erase, insert and delete, scroll regions, the alternate screen, autowrap and OSC 8 hyperlinks. Widths come from
+    /// erase, insert and delete, repeat, scroll regions, the alternate screen, autowrap, the line-drawing character set and
+    /// OSC 8 hyperlinks. Widths come from
     /// ConsoleMonster's own display-width tables, so wide glyphs take two cells exactly as the library laid them out.
     /// </summary>
     internal sealed partial class VtScreen {
@@ -52,6 +53,11 @@ namespace ConsoleMonster.Sessions {
         private readonly StringBuilder _params = new StringBuilder();
         private readonly StringBuilder _osc = new StringBuilder();
         private char _intermediate;
+        private char _designated;
+        private CharacterSets _sets;
+        private CharacterSets _savedSets;
+        private CharacterSets _mainSets;
+        private string? _lastPrinted;
 
         public VtScreen(int width, int height, bool keepScrollback = true) {
             _keepScrollback = keepScrollback;
@@ -202,11 +208,14 @@ namespace ConsoleMonster.Sessions {
                     _state = 0;
                     Osc(_osc.ToString());
                     if (c != '\\') {
+                        // The escape ended the unfinished OSC and starts the next sequence.
+                        _state = 1;
                         Process(c);
                     }
                     return;
                 case 5: // charset designation: one more character
                     _state = 0;
+                    _sets.Designate(_designated, c);
                     return;
                 case 6: // DCS / SOS / PM / APC: skip to ST
                     if (c == '\u001b') {
@@ -257,6 +266,10 @@ namespace ConsoleMonster.Sessions {
                 case '\t':
                     _x = Math.Min(Width - 1, ((_x / 8) + 1) * 8);
                     return;
+                case '\u000e':
+                case '\u000f':
+                    _sets.Shifted = c == '\u000e';
+                    return;
                 case '\u0007':
                 case '\0':
                     return;
@@ -266,6 +279,10 @@ namespace ConsoleMonster.Sessions {
             }
             if (char.IsHighSurrogate(c)) {
                 _pendingHigh = c;
+                return;
+            }
+            if (_sets.DrawsLines && c >= LineDrawingStart && c < 0x7F) {
+                PrintLine(c - LineDrawingStart);
                 return;
             }
             Print(c < 0x7F ? Plain[c] : c.ToString());
@@ -293,6 +310,7 @@ namespace ConsoleMonster.Sessions {
                 case ')':
                 case '*':
                 case '+':
+                    _designated = c;
                     _state = 5;
                     return;
                 case '7':
@@ -336,6 +354,8 @@ namespace ConsoleMonster.Sessions {
             _autowrap = true;
             _style = Style.Plain;
             _savedStyle = _mainStyle = Style.Plain;
+            _sets = _savedSets = _mainSets = default;
+            _lastPrinted = null;
             _top = 0;
             _bottom = Height - 1;
         }
@@ -490,6 +510,9 @@ namespace ConsoleMonster.Sessions {
                     _top = saveTop;
                     return;
                 }
+                case 'b':
+                    Repeat(Arg(p, 0, 1));
+                    return;
                 case 'S':
                     ScrollUp(Arg(p, 0, 1));
                     return;
@@ -525,12 +548,12 @@ namespace ConsoleMonster.Sessions {
 
         private void SaveCursor() {
             _savedX = _x; _savedY = _y; _savedWrap = _pendingWrap;
-            _savedOrigin = _origin; _savedStyle = _style;
+            _savedOrigin = _origin; _savedStyle = _style; _savedSets = _sets;
         }
 
         private void RestoreCursor() {
             _x = _savedX; _y = _savedY; _pendingWrap = _savedWrap;
-            _origin = _savedOrigin; _style = _savedStyle;
+            _origin = _savedOrigin; _style = _savedStyle; _sets = _savedSets;
         }
 
         private void PositionRow(int row) {
@@ -570,6 +593,7 @@ namespace ConsoleMonster.Sessions {
                                 _mainWrap = _pendingWrap;
                                 _mainOrigin = _origin;
                                 _mainStyle = _style;
+                                _mainSets = _sets;
                                 _pendingWrap = false;
                             }
                             _onAlternate = true;
@@ -582,6 +606,7 @@ namespace ConsoleMonster.Sessions {
                                 _pendingWrap = _mainWrap;
                                 _origin = _mainOrigin;
                                 _style = _mainStyle;
+                                _sets = _mainSets;
                             }
                         }
                         break;

@@ -15,6 +15,7 @@ namespace ConsoleMonster.Glyphs {
                 string glyph = text.Substring(cluster.Start, cluster.Length);
                 if (Kept(glyph, tier)) { result.Append(glyph); continue; }
                 if (TryGet(glyph, tier, out string fallback)) { result.Append(Safe(fallback, tier)); continue; }
+                if (KeptInUnicode(glyph, tier)) { result.Append(glyph); continue; }
                 // Invisible format characters (a byte order mark, zero-width spaces and joiners) take no cell: drop them
                 // rather than show a '?' for something the source never displayed.
                 string visible = WithoutFormatCharacters(glyph);

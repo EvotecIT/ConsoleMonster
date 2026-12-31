@@ -63,18 +63,27 @@ namespace ConsoleMonster.Interactive {
             return null;
         }
 
+        // The choice the default stands for: one that can be picked, else a disabled one, else -1.
+        private int DefaultIndex() {
+            int disabled = -1;
+            for (int i = 0; i < Choices.Count; i++) {
+                if (!Equals(Choices[i].Value, Default)) { continue; }
+                if (Choices[i].IsEnabled) { return i; }
+                if (disabled < 0) { disabled = i; }
+            }
+            return disabled;
+        }
+
+        internal override string? CheckDefault(PromptLabels labels) {
+            int index = DefaultIndex();
+            return index < 0 ? PromptLabels.Format(labels.NotAChoice, Default == null ? string.Empty : Describe(Default))
+                : Choices[index].IsEnabled ? null : PromptLabels.Format(labels.Disabled, Choices[index].DisabledReason);
+        }
+
         internal override PromptView<T> CreateView(PromptLabels labels) => new SelectView(this, labels);
 
         internal override T AskLines(LinePrompter lines, CancellationToken cancellationToken) {
-            int defaultIndex = -1;
-            if (HasDefault) {
-                for (int i = 0; i < Choices.Count; i++) {
-                    if (Equals(Choices[i].Value, Default)) {
-                        defaultIndex = i;
-                    }
-                }
-            }
-            int index = lines.Select(Title, Description, new List<Choice>(Choices), defaultIndex, cancellationToken);
+            int index = lines.Select(Title, Description, new List<Choice>(Choices), HasDefault ? DefaultIndex() : -1, cancellationToken);
             return (T)Choices[index].Value!;
         }
 

@@ -11,8 +11,14 @@ internal static class DisplayData {
     internal static bool IsScalar(object value) {
         Type type = value.GetType();
         return value is string || type.IsPrimitive || type.IsEnum || value is decimal || value is DateTime
-            || value is DateTimeOffset || value is TimeSpan || value is Guid;
+            || value is DateTimeOffset || value is TimeSpan || value is Guid || PlainTypes.Contains(type.FullName ?? string.Empty);
     }
+    // Framework values whose own text is safe to read; by name because older runtimes do not have all of them.
+    private static readonly HashSet<string> PlainTypes = new HashSet<string>(StringComparer.Ordinal) {
+        "System.DateOnly", "System.TimeOnly", "System.Half", "System.Int128", "System.UInt128", "System.Version", "System.Uri",
+        "System.Numerics.BigInteger", "System.Text.RegularExpressions.Regex", "System.Net.IPAddress", "System.Net.Mail.MailAddress",
+        "System.Management.Automation.SemanticVersion"
+    };
     // Read only materialized fields and compiler-generated auto-properties. Never call arbitrary or lazy getters.
     internal static object? Read(object value, string name) {
         Type type = value.GetType();

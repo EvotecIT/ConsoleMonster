@@ -22,6 +22,7 @@ namespace ConsoleMonster.Graphics {
             _imported = imported;
             _view = new TopologyDiagram(imported?.Chart ?? DiagramConversion.ToChart(model), model.WidgetId);
             SetBoundaries();
+            if (TooLarge(_view)) FollowTree(_view);
         }
         private TopologyDiagram Current {
             get {
@@ -35,6 +36,7 @@ namespace ConsoleMonster.Graphics {
                         _view = new TopologyDiagram(_imported?.Update(_model) ?? DiagramConversion.ToChart(_model), _model.WidgetId);
                         _key = key;
                         SetBoundaries();
+                        if (TooLarge(_view)) FollowTree(_view);
                         int index = _model.UseCases.FindIndex(c => c.Id == scenario);
                         if (scenario == null) _view.SelectScenario(null);
                         else if (index >= 0) _view.SelectScenario(_imported?.ScenarioId(_model.UseCases[index]) ?? "case-" + index.ToString(CultureInfo.InvariantCulture));
@@ -73,12 +75,43 @@ namespace ConsoleMonster.Graphics {
                 _view.SetLinkMetadata(_view.Chart.Edges[link].Id, links[link].Status, links[link].HasStatus);
             }
         }
+        // Routing takes far more than linear time: at this size a layout still takes about a second.
+        private const int MaximumNodes = 60;
+        private const int MaximumLinks = 60;
+        private static bool TooLarge(TopologyDiagram view) => view.Chart.Nodes.Count > MaximumNodes || view.Chart.Edges.Count > MaximumLinks;
+        private (TopologyDiagram View, int Width, Capabilities.GlyphTier Glyphs)? _unroutable;
+
+        // The layout, or null when the engine finds no way around the boxes for a link. The search is slow, so its failure
+        // is remembered until the diagram, the width or the glyphs change.
+        private TopologyCellLayout? Route(TopologyDiagram view, int width, Capabilities.GlyphTier glyphs) {
+            if (_unroutable is (TopologyDiagram failed, int failedWidth, Capabilities.GlyphTier failedGlyphs)
+                && ReferenceEquals(failed, view) && failedWidth == width && failedGlyphs == glyphs) return null;
+            try {
+                return view.Layout(width, glyphs);
+            } catch (Exception ex) when (TopologyDiagram.HasNoRoute(ex)) {
+                _unroutable = (view, width, glyphs);
+                return null;
+            }
+        }
+
+        // The tree instead of the drawing; focus keys then follow its order and need no layout.
+        private IWidget Tree(TopologyDiagram view, RenderContext context) {
+            FollowTree(view);
+            return _model.TreeView(context);
+        }
+
+        private void FollowTree(TopologyDiagram view) {
+            if (!view.HasTreeOrder) view.SetTreeOrder(_model.TreeOrder());
+            view.ShowTree(true);
+        }
+
         public IWidget View(int width, RenderContext context) {
             if (width >= Constraints.Unbounded / 2) width = 120;
             TopologyDiagram view = Current;
-            if (context.Profile.IsAccessible) return _model.TreeView(context);
-            if (width < 20) return _model.TreeView(context);
-            TopologyCellLayout layout = view.Layout(width, context.Profile.Glyphs);
+            if (context.Profile.IsAccessible || width < 20) return Tree(view, context);
+            if (TooLarge(view)) return Tree(view, context);
+            TopologyCellLayout? layout = Route(view, width, context.Profile.Glyphs);
+            if (layout == null) return Tree(view, context);
             bool lost = layout.Columns > width || view.Chart.Nodes.Any(node => {
                 TopologyCellNode? placed = layout.FindNode(node.Id);
                 return placed == null || placed.Label != DiagramText.ForTier(node.Label, context) || (!string.IsNullOrEmpty(node.Subtitle) && placed.Subtitle != DiagramText.ForTier(node.Subtitle!, context));
@@ -104,7 +137,8 @@ namespace ConsoleMonster.Graphics {
                     }
                 });
             }
-            if (lost) return _model.TreeView(context);
+            if (lost) return Tree(view, context);
+            view.ShowTree(false);
             var widgets = new System.Collections.Generic.List<IWidget> { view };
             IWidget? legend = _model.Legend(context);
             if (legend != null) widgets.Add(legend);

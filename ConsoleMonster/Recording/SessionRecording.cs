@@ -170,7 +170,7 @@ namespace ConsoleMonster.Sessions {
         }
         private static void Apply(VtScreen screen, CastEvent item) {
             if (item.Kind == "o") { screen.Feed(item.Data); }
-            else if (item.Kind == "r") { ParseSize(item.Data, out int width, out int height); screen.Resize(width, height); }
+            else if (item.Kind == "r") { ParseSize(item.Data, out int width, out int height); screen.ResizeAroundCursor(width, height); }
         }
         /// <summary>Renders an HTML player, animated SVG, v2 asciicast, or scrollback as plain text.</summary>
         /// <param name="format">Html, Svg, Asciicast or Text.</param>

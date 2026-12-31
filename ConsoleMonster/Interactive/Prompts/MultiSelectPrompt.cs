@@ -83,17 +83,39 @@ namespace ConsoleMonster.Interactive {
             return null;
         }
 
+        // The choices the last default selected, so showing the prompt again starts from the current default only.
+        private readonly HashSet<Choice> _selectedByDefault = new HashSet<Choice>();
+
         private void ApplyDefault() {
+            foreach (Choice c in _selectedByDefault) { c.Selected = false; }
+            _selectedByDefault.Clear();
             if (!HasDefault || Default == null) {
                 return;
             }
             foreach (Choice c in Choices) {
                 foreach (T v in Default) {
-                    if (Equals(c.Value, v)) {
+                    if (Equals(c.Value, v) && !c.Selected) {
                         c.Selected = true;
+                        _selectedByDefault.Add(c);
                     }
                 }
             }
+        }
+
+        internal override string? CheckDefault(PromptLabels labels) {
+            int count = Default?.Count ?? 0;
+            if (Minimum.HasValue && count < Minimum.Value) { return PromptLabels.Format(labels.MinimumSelected, Minimum.Value); }
+            if (Maximum.HasValue && count > Maximum.Value) { return PromptLabels.Format(labels.MaximumSelected, Maximum.Value); }
+            for (int i = 0; i < count; i++) {
+                T value = Default![i];
+                Choice? match = null;
+                foreach (Choice c in Choices) {
+                    if (Equals(c.Value, value) && (match == null || c.IsEnabled)) { match = c; }
+                }
+                if (match == null) { return PromptLabels.Format(labels.NotAChoice, value); }
+                if (!match.IsEnabled) { return PromptLabels.Format(labels.Disabled, match.DisabledReason); }
+            }
+            return null;
         }
 
         internal override PromptView<IReadOnlyList<T>> CreateView(PromptLabels labels) {

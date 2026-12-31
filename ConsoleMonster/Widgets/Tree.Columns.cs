@@ -55,6 +55,9 @@ namespace ConsoleMonster.Widgets {
                 List<TextSpan> body = new List<TextSpan>();
                 int primaryWidth = notes ? width : labelWidth;
                 body.AddRange(Primary(row, primaryWidth, notes, context));
+                // Without value columns this only marks references, so values stay beside their labels at every width.
+                bool besideLabel = node.Value != null && ValueColumns.Count == 0;
+                if (besideLabel) { AppendValue(body, row, primaryWidth, CellRendering.Content(node.Value!, node.Presenter, null, presenter).Lines[0], context); }
                 if (notes) {
                     AppendNote(body, ReferenceWords(row), primaryWidth, context);
                     AppendNote(body, row.DetailFor(context), primaryWidth, context);
@@ -69,7 +72,7 @@ namespace ConsoleMonster.Widgets {
                         AppendNote(body, value.PlainText, primaryWidth, context);
                     }
                 }
-                if (node.Value != null && width >= 60) AppendNote(body, CellRendering.Content(node.Value, node.Presenter, null, presenter).Lines[0].PlainText, primaryWidth, context);
+                if (node.Value != null && !besideLabel && width >= 60) AppendNote(body, CellRendering.Content(node.Value, node.Presenter, null, presenter).Lines[0].PlainText, primaryWidth, context);
                 if (!notes) AppendNote(body, row.DetailFor(context), primaryWidth, context);
                 if (!notes) {
                     int used = new StyledLine(body).Width;
@@ -128,6 +131,14 @@ namespace ConsoleMonster.Widgets {
             if (remaining < 1) return;
             spans.Add(new TextSpan("  "));
             spans.AddRange(FitNote(StyledLine.From(text!, context.Style(ThemeToken.Muted)), remaining, context));
+        }
+
+        private static void AppendValue(List<TextSpan> spans, TreeRow row, int width, StyledLine value, RenderContext context) {
+            int room = width - new StyledLine(spans).Width;
+            int padding = Math.Min(KeyPadding(row, width, context, out _), Math.Max(0, room));
+            if (room - padding - 2 < 4) { return; }
+            spans.Add(new TextSpan(new string(' ', padding + 2)));
+            spans.AddRange(TextWrapper.Truncate(value, room - padding - 2, context.Ellipsis));
         }
 
         private static string ReferenceGlyphs(TreeReferenceKind reference, RenderContext context) {

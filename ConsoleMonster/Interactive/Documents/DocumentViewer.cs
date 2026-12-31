@@ -68,7 +68,7 @@ namespace ConsoleMonster.Interactive {
         });
 
         // Reflow can move the reading position. Publish the layout's value on the input thread.
-        internal bool CommitLayoutValue() {
+        internal override bool CommitLayoutValue() {
             bool footer = Read(() => {
                 bool pending = _footerPending;
                 _footerPending = false;

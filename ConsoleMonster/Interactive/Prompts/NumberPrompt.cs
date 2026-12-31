@@ -90,11 +90,13 @@ namespace ConsoleMonster.Interactive {
             return range ?? defaultHint;
         }
 
+        internal override string? CheckDefault(PromptLabels labels) => Check(Default, labels);
+
         internal override PromptView<decimal> CreateView(PromptLabels labels) => new NumberView(this, labels);
 
         internal override decimal AskLines(LinePrompter lines, CancellationToken cancellationToken) {
-            string text = lines.Text(Title + (RangeHint(lines.Labels) is string hint ? " [" + hint + "]" : string.Empty), Description, null, t => Parse(t, lines.Labels, out _), false, cancellationToken);
-            Parse(text, lines.Labels, out decimal value);
+            decimal value = 0;
+            lines.Text(Title + (RangeHint(lines.Labels) is string hint ? " [" + hint + "]" : string.Empty), Description, null, t => Parse(t, lines.Labels, out value), false, cancellationToken);
             return value;
         }
 

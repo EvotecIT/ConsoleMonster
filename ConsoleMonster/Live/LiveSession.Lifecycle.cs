@@ -294,6 +294,7 @@ namespace ConsoleMonster.Live {
                 }
                 _guardRegistration.Dispose();
                 Attempt(() => _recorder?.Dispose(), fatal: RecordingRequired);
+                Attempt(PruneAfterAutoRecording);
                 CellBuffer? summaryFrame = null;
                 if (drawn && _output != null && _context != null) {
                     IWidget? summary = _options.Summary ?? (_options.PrintFinalState ? _root : null);

@@ -81,5 +81,28 @@ namespace ConsoleMonster.Tests.Output {
             }
             return writer.ToString();
         }
+
+        [Fact]
+        public void RedirectedUnicodeOutputKeepsTextInAnyScriptAndDrawsWithTheBasicGlyphs() {
+            StringTerminalWriter writer = new StringTerminalWriter();
+            TerminalProfile profile = Redirected(65001);
+            using (ITerminalOutput output = Terminal.CreateOutput(profile, writer)) {
+                output.WriteBlock(Terminal.Render(new Table().Column("Name").Column("Note").Row("東京", "🦜 ✅ Łódź"), profile));
+            }
+            string text = writer.ToString();
+            Assert.Contains("東京", text);
+            Assert.Contains("🦜 √", text);
+            Assert.DoesNotContain("╭", text);
+        }
+
+        [Fact]
+        public void ExplicitBasicStillReplacesTextOutsideItsRepertoire() {
+            string text = SymbolFallbackOf(Redirected(65001, new Dictionary<string, string> { ["CONSOLEMONSTER_GLYPHS"] = "basic" }));
+            Assert.Equal("??", text);
+        }
+
+        private static string SymbolFallbackOf(TerminalProfile profile) {
+            using (SymbolFallback.KeepCodePageText(profile)) { return SymbolFallback.Constrain("東京", profile.Glyphs); }
+        }
     }
 }

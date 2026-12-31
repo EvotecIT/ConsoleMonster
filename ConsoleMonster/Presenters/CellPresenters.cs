@@ -44,6 +44,9 @@ namespace ConsoleMonster.Presenters {
         /// <item><description>exactly Length or Size, only when <paramref name="sourceType"/> is file-like
         /// (<see cref="IsFileSource(Type)"/>), as for a <see cref="System.IO.FileInfo"/>.</description></item>
         /// </list>
+        /// The members of <c>Win32_OperatingSystem</c> that Windows reports in kilobytes (FreePhysicalMemory, FreeVirtualMemory,
+        /// TotalVisibleMemorySize, TotalVirtualMemorySize, SizeStoredInPagingFiles, FreeSpaceInPagingFiles,
+        /// TotalSwapSpaceSize, MaxProcessMemorySize), and their copies from <c>Get-ComputerInfo</c>, are shown as the size they stand for.
         /// Other names ending in Length or Size (MinLength, MaxLength, BatchSize, PageSize) are counts and stay numbers.
         /// </summary>
         /// <param name="name">The member or column name.</param>
@@ -70,6 +73,9 @@ namespace ConsoleMonster.Presenters {
             bool integer = actual == typeof(long) || actual == typeof(ulong) || actual == typeof(int) || actual == typeof(uint) || actual == typeof(short) || actual == typeof(ushort);
             if (integer && IdentifierPresenter.LooksLikeIdentifier(name)) {
                 return Identifier;
+            }
+            if (integer && IsKilobyteName(name)) {
+                return Kilobytes;
             }
             if (integer && IsByteName(name, sourceType)) {
                 return Bytes;
@@ -178,6 +184,21 @@ namespace ConsoleMonster.Presenters {
             sourceType != null && (typeof(System.IO.FileSystemInfo).IsAssignableFrom(sourceType) || typeof(System.IO.Stream).IsAssignableFrom(sourceType));
 
         private static readonly string[] ByteSuffixes = { "Bytes", "Memory", "WorkingSet", "WorkingSet64", "MemorySize64", "FileSize" };
+
+        // Win32_OperatingSystem documents these in kilobytes; no other common class uses the names, so the name decides also
+        // for selected and deserialized copies.
+        private static readonly HashSet<string> KilobyteNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+            "FreePhysicalMemory", "FreeVirtualMemory", "TotalVisibleMemorySize", "TotalVirtualMemorySize",
+            "SizeStoredInPagingFiles", "FreeSpaceInPagingFiles", "TotalSwapSpaceSize", "MaxProcessMemorySize",
+            // Get-ComputerInfo repeats them with a prefix, and its installed memory is in kilobytes too (Windows PowerShell misspells it).
+            "OsFreePhysicalMemory", "OsFreeVirtualMemory", "OsInUseVirtualMemory", "OsTotalVisibleMemorySize", "OsTotalVirtualMemorySize",
+            "OsSizeStoredInPagingFiles", "OsFreeSpaceInPagingFiles", "OsTotalSwapSpaceSize", "OsMaxProcessMemorySize",
+            "CsPhysicallyInstalledMemory", "CsPhyicallyInstalledMemory"
+        };
+
+        private static readonly ICellPresenter Kilobytes = new BytesPresenter { InKilobytes = true };
+
+        private static bool IsKilobyteName(string? name) => name != null && KilobyteNames.Contains(name);
 
         private static bool IsByteName(string? name, Type? sourceType) {
             if (string.IsNullOrEmpty(name)) {

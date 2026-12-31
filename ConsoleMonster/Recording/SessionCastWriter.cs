@@ -234,7 +234,7 @@ namespace ConsoleMonster.Sessions {
         }
         public void Resize(int width, int height) {
             if (!_disposed && !StopRequested && !LimitReached) {
-                _screen.Resize(width, height);
+                _screen.ResizeAroundCursor(width, height);
                 Queue(new BufferedEvent(Now(), "r", width + "x" + height));
             }
         }

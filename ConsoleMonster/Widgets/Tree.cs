@@ -198,7 +198,15 @@ namespace ConsoleMonster.Widgets {
             return node.Value == null ? 0 : 2 + CellRendering.Content(node.Value, node.Presenter, null, presenter).TextWidth;
         }
 
-        private List<TreeRow> Flatten(RenderContext context) {
+        /// <summary>
+        /// The rows of the tree for writers without a layout, with their depth and note. The children of a collapsed node are
+        /// included; a cycle or a repeated node ends its branch and says so in the note.
+        /// </summary>
+        internal IEnumerable<(TreeNode Node, int Depth, string? Note)> Outline(RenderContext context) {
+            foreach (TreeRow row in Flatten(context, expand: true)) { yield return (row.Node, row.Depth, row.NoteFor(context)); }
+        }
+
+        private List<TreeRow> Flatten(RenderContext context, bool expand = false) {
             List<TreeRow> rows = new List<TreeRow>();
             HashSet<object> path = new HashSet<object>();
             HashSet<object> seen = new HashSet<object>();
@@ -206,13 +214,13 @@ namespace ConsoleMonster.Widgets {
             path.Add(identity);
             seen.Add(identity);
             if (ShowRoot) {
-                rows.Add(Row(string.Empty, Root, Root.Reference));
+                rows.Add(Row(string.Empty, Root, Shown(Root, Root.Reference, expand), 0));
             }
-            if (!Stops(Root.Reference)) Walk(Root, string.Empty, rows, context, path, seen);
+            if (!Stops(Shown(Root, Root.Reference, expand))) Walk(Root, string.Empty, rows, context, path, seen, ShowRoot ? 1 : 0, expand);
             return rows;
         }
 
-        private void Walk(TreeNode node, string indent, List<TreeRow> rows, RenderContext context, HashSet<object> path, HashSet<object> seen) {
+        private void Walk(TreeNode node, string indent, List<TreeRow> rows, RenderContext context, HashSet<object> path, HashSet<object> seen, int depth, bool expand) {
             IGlyphSet glyphs = context.Glyphs;
             for (int i = 0; i < node.Children.Count; i++) {
                 bool last = i == node.Children.Count - 1;
@@ -221,31 +229,37 @@ namespace ConsoleMonster.Widgets {
                 TreeReferenceKind reference = child.Reference;
                 if (path.Contains(identity)) reference |= TreeReferenceKind.Cycle;
                 else if (DetectRepeatedNodes && seen.Contains(identity)) reference |= TreeReferenceKind.Repeat;
+                reference = Shown(child, reference, expand);
                 string branch = glyphs.Get(last ? Glyph.TreeLast : Glyph.TreeBranch);
                 string continuation = glyphs.Get(last ? Glyph.TreeSpace : Glyph.TreeVertical);
                 if (CompactGuides) {
                     branch = context.Glyphs.Tier == Capabilities.GlyphTier.Ascii ? last ? "`- " : "|- " : last ? "└─ " : "├─ ";
                     continuation = last ? "   " : context.Glyphs.Tier == Capabilities.GlyphTier.Ascii ? "|  " : "│  ";
                 }
-                rows.Add(Row(indent + (child.Bare ? string.Empty : branch), child, reference));
+                rows.Add(Row(indent + (child.Bare ? string.Empty : branch), child, reference, depth));
                 seen.Add(identity);
                 if (Stops(reference)) continue;
                 path.Add(identity);
-                Walk(child, indent + (child.Bare ? string.Empty : continuation), rows, context, path, seen);
+                Walk(child, indent + (child.Bare ? string.Empty : continuation), rows, context, path, seen, depth + 1, expand);
                 path.Remove(identity);
             }
         }
 
-        private TreeRow Row(string prefix, TreeNode node, TreeReferenceKind reference) => new TreeRow(prefix, node, reference,
+        private TreeRow Row(string prefix, TreeNode node, TreeReferenceKind reference, int depth) => new TreeRow(prefix, node, reference, depth,
             (reference & TreeReferenceKind.Collapsed) != 0 ? CollapsedSummary?.Invoke(node) ?? node.ReferenceSummary : node.ReferenceSummary);
+
+        // A collapsed node whose children are listed below it is not collapsed there.
+        private static TreeReferenceKind Shown(TreeNode node, TreeReferenceKind reference, bool expand) =>
+            expand && node.Children.Count > 0 ? reference & ~TreeReferenceKind.Collapsed : reference;
 
         private static bool Stops(TreeReferenceKind reference) => (reference & (TreeReferenceKind.Cycle | TreeReferenceKind.Repeat | TreeReferenceKind.Collapsed)) != 0;
 
         private sealed class TreeRow {
-            public TreeRow(string prefix, TreeNode node, TreeReferenceKind reference, string? summary) {
+            public TreeRow(string prefix, TreeNode node, TreeReferenceKind reference, int depth, string? summary) {
                 Prefix = prefix;
                 Node = node;
                 Reference = reference;
+                Depth = depth;
                 Summary = summary;
             }
 
@@ -253,6 +267,7 @@ namespace ConsoleMonster.Widgets {
 
             public TreeNode Node { get; }
             public TreeReferenceKind Reference { get; }
+            public int Depth { get; }
             private string? Summary { get; }
 
             public string? NoteFor(RenderContext context) {

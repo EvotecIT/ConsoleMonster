@@ -84,6 +84,8 @@ namespace ConsoleMonster.Interactive {
                     throw new PromptUnavailableException("A snapshot has no answer. Use Snapshot(options) to render the initialized prompt.");
                 case InteractionMode.None:
                     if (HasDefault) {
+                        string? problem = CheckDefault(labels);
+                        if (problem != null) { throw Unavailable(labels, problem); }
                         return Default;
                     }
                     throw Unavailable(labels);
@@ -117,10 +119,17 @@ namespace ConsoleMonster.Interactive {
             }
         }
 
-        internal PromptUnavailableException Unavailable(PromptLabels labels) {
+        // What a typed answer equal to the default would be refused for, or null. Nobody can correct it without a user.
+        internal virtual string? CheckDefault(PromptLabels labels) => null;
+
+        internal PromptUnavailableException Unavailable(PromptLabels labels, string? problem = null) {
             string message = string.IsNullOrEmpty(ParameterName)
                 ? PromptLabels.Format(labels.NonInteractiveNeedsDefault, Title)
                 : PromptLabels.Format(labels.NonInteractiveNeedsValue, Title, ParameterName);
+            if (problem != null) {
+                string value = Default == null ? string.Empty : Describe(Default);
+                message += " " + (value.Length == 0 ? string.Empty : PromptLabels.Format(labels.DefaultHint, value) + ": ") + problem;
+            }
             return new PromptUnavailableException(message) { Prompt = Title, Parameter = ParameterName };
         }
 

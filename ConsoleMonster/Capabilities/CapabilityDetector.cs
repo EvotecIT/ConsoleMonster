@@ -393,9 +393,14 @@ namespace ConsoleMonster.Capabilities {
 
         private const string CodePageReason = "redirected, code page ";
 
-        // Caller text keeps what the code page can encode only when the code page itself chose ASCII.
+        private const string StreamReason = "stream/CI";
+
+        // Caller text keeps what the code page can encode only when the code page itself chose ASCII, and everything when
+        // redirected Unicode output chose the Basic tier (a file or a log has no font to draw it with; its reader has).
         private int TextCodePage(GlyphTier glyphs, string reason, TerminalWidthProfile widths)
-            => glyphs == GlyphTier.Ascii && widths.AmbiguousWidth != 2 && reason.StartsWith(CodePageReason, StringComparison.Ordinal)
+            => glyphs == GlyphTier.Basic && widths.AmbiguousWidth != 2 && reason == StreamReason && _environment.IsOutputRedirected && !_environment.IsConsoleHandle
+                ? StreamEncoding.Utf8CodePage
+                : glyphs == GlyphTier.Ascii && widths.AmbiguousWidth != 2 && reason.StartsWith(CodePageReason, StringComparison.Ordinal)
                 ? _environment.OutputCodePage : 0;
 
         private GlyphTier DetectGlyphs(OutputMode mode, bool ci, out string reason) {
@@ -411,7 +416,7 @@ namespace ConsoleMonster.Capabilities {
                 return GlyphTier.Ascii;
             }
             if (mode != OutputMode.Interactive || ci) {
-                reason = "stream/CI";
+                reason = StreamReason;
                 return GlyphTier.Basic;
             }
             if (!_environment.IsWindows) {

@@ -160,5 +160,30 @@ namespace ConsoleMonster.Tests.Interactive {
             Assert.False(cancelled.Accepted);
             Assert.Empty(cancelled.Items);
         }
+
+        [Fact]
+        public void LineMode_ListsTheFilteredSortedRowsAndShownColumns() {
+            PromptModeTests.FakeLines lines = new PromptModeTests.FakeLines("1");
+            GridOptions options = new GridOptions { Filter = "web", SortColumn = 2, SortDescending = true, Interactive = new InteractiveOptions { Mode = InteractionMode.Line, LineConsole = lines, Labels = new PromptLabels() } };
+            options.HiddenColumns.Add("Last seen");
+
+            GridResult result = Servers(GridSelection.Single).Show(options);
+
+            Assert.Equal("SRV05", result.Items.Single()); // 85 %, the busiest web server
+            Assert.DoesNotContain("SRV01", lines.Text);
+            Assert.DoesNotContain("2026", lines.Text);
+        }
+
+        [Fact]
+        public void LineMode_DoesNotStartTheValuesOfAHiddenColumn() {
+            bool started = false;
+            Grid grid = new Grid("Files") { OutputMode = GridSelection.Single };
+            grid.Column("Name"); grid.Column("Details");
+            grid.Row("a", "a", new DataGridCell(() => started = true));
+            GridOptions options = new GridOptions { Interactive = new InteractiveOptions { Mode = InteractionMode.Line, LineConsole = new PromptModeTests.FakeLines("1"), Labels = new PromptLabels() } };
+            options.HiddenColumns.Add("Details");
+            Assert.Equal("a", grid.Show(options).Items.Single());
+            Assert.False(started);
+        }
     }
 }

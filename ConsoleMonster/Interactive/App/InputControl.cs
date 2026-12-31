@@ -270,7 +270,10 @@ namespace ConsoleMonster.Interactive {
             else { DrawPlainCaret(buffer, caret, cell.Style); }
         }
 
-        private void Notify(object? before, object? after) {
+        // Publishes, on the input thread, a value that drawing changed. True when consumers were told.
+        internal virtual bool CommitLayoutValue() => false;
+
+        private protected void Notify(object? before, object? after) {
             if (!ValuesEqual(before, after)) {
                 AppValueChangedEventArgs change = new AppValueChangedEventArgs(Key, before, after);
                 ValueCommitted?.Invoke(change);

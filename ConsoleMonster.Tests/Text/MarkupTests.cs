@@ -180,5 +180,12 @@ namespace ConsoleMonster.Tests.Text {
             Style actual = Markup.Parse("[bold #123456 on #fedcba]x[/]", null, depth).Lines[0][0].Style;
             Assert.Equal(new Style(Color.FromHex("#123456"), Color.FromHex("#fedcba"), TextDecoration.Bold).Downsample(depth), actual);
         }
+
+        [Fact]
+        public void Interpolate_AlignsTheTextThatIsShown() {
+            string name = "[x]";
+            string markup = Markup.Interpolate(System.Globalization.CultureInfo.InvariantCulture, $"[bold]{{{name,-6}|{1.5,6:N2}}}[/]");
+            Assert.Equal("{[x]   |  1.50}", Markup.Strip(markup));
+        }
     }
 }

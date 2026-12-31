@@ -37,8 +37,9 @@ namespace ConsoleMonster.Interactive {
                     if (start.HasValue && answer < start.Value) { return "The range end precedes its start."; }
                     return checker.Check(start.HasValue ? (object)new DateRange(start.Value, answer) : answer);
                 }
-                string text = lines.Text(label + " [yyyy-MM-dd]", Description, initial?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Check, false, cancellationToken);
-                Check(text); return answer;
+                // The accepted text is the last one checked, so the answer is already read.
+                lines.Text(label + " [yyyy-MM-dd]", Description, initial?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Check, false, cancellationToken);
+                return answer;
             }
             DateTime? first = Default is DateRange dates ? dates.Start : HasDefault && Default is DateTime date ? date : (DateTime?)null;
             DateTime start = Read(Range ? Title + " — start" : Title, first);
@@ -46,6 +47,7 @@ namespace ConsoleMonster.Interactive {
             DateTime end = Read(Title + " — end", Default is DateRange range ? range.End : first, start);
             return new DateRange(start, end);
         }
+        internal override string? CheckDefault(PromptLabels labels) => Selection.CreatePicker("Date", Range).Check(Default);
         internal override PromptView<object> CreateView(PromptLabels labels) => new DateView(this, labels);
         private sealed class DateView : PromptView<object> {
             private readonly DatePicker _picker;

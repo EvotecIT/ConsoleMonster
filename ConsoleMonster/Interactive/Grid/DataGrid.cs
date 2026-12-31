@@ -82,7 +82,7 @@ namespace ConsoleMonster.Interactive {
         /// </summary>
         public string? LinkKey { get; set; }
 
-        int? ILinkedSelection.LinkIndex => Read(() => CurrentRowCore == null ? (int?)null : _visible[_cursor]);
+        int? ILinkedSelection.LinkIndex => Read(() => RowCore);
         void ILinkedSelection.FollowLink(int? index) => Change(() => {
             int position = index.HasValue ? _visible.IndexOf(index.Value) : -1;
             if (position >= 0) { _cursor = position; }
@@ -161,6 +161,8 @@ namespace ConsoleMonster.Interactive {
         internal int SortColumn => _sortColumn;
         internal bool Descending => _descending;
         internal int PageRows => _pageRows;
+        /// <summary>The source rows shown, in display order.</summary>
+        internal int[] VisibleIndices() => Read(() => _visible.ToArray());
         internal int[] SelectedIndices() => Read(() => _marked.Count > 0
             ? _order.Where(i => _marked.Contains(_rows[i].Id)).ToArray()
             : CurrentRowCore == null ? Array.Empty<int>() : new[] { _visible[_cursor] });
@@ -261,6 +263,7 @@ namespace ConsoleMonster.Interactive {
         private void CellChanged() {
             if (_disposed) { return; }
             System.Threading.Interlocked.Exchange(ref _findDirty, 1);
+            System.Threading.Interlocked.Exchange(ref _orderDirty, 1);
             Invalidate();
         }
     }

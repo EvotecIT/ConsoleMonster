@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
@@ -188,6 +189,93 @@ namespace ConsoleMonster.Tests.Interactive.App {
             options.HandleInput = (_, input) => { if (input.Is(ConsoleKey.Tab) || input.Is(ConsoleKey.F6) || input.Is(ConsoleKey.F8)) { calls++; return true; } return false; };
             ConsoleApp.Run(grid, options: options);
             Assert.Equal(3, calls);
+        }
+
+        [Fact]
+        public async Task ValuesThatArriveLaterTakeTheirPlaceInTheSortOrder() {
+            var listing = new Grid("Sizes"); listing.Column("Name"); listing.Column("Size");
+            var small = new DataGridCell(() => 1); var large = new DataGridCell(() => 20);
+            listing.Row(new GridRow("large", "large", large) { Id = 1 });
+            listing.Row(new GridRow("small", "small", small) { Id = 2 });
+            using var grid = new DataGrid("Rows", listing);
+            grid.Sort(1);
+            FrameComposer.Compose(grid, 40, 8, Context);
+            await Task.WhenAll(small.Start(CancellationToken.None), large.Start(CancellationToken.None));
+            string text = string.Empty;
+            Assert.True(SpinWait.SpinUntil(() => {
+                text = FrameComposer.Compose(grid, 40, 8, Context).ToPlainText();
+                return text.IndexOf("small", StringComparison.Ordinal) < text.IndexOf("large", StringComparison.Ordinal);
+            }, TimeSpan.FromSeconds(5)), text);
+        }
+
+        [Fact]
+        public async Task ALateValueThatRemovesTheHighlightedRowPublishesTheNewSelection() {
+            var listing = new Grid("Files"); listing.Column("Name"); listing.Column("State");
+            var late = new DataGridCell(() => "gone", "keep");
+            listing.Row(new GridRow("a", "a", late) { Id = 1 });
+            listing.Row(new GridRow("b", "b", "keep") { Id = 2 });
+            using var grid = new DataGrid("Rows", listing) { Filter = "keep" };
+            var state = new AppState();
+            using var app = new AppController(grid, state, Context, 60);
+            Assert.Equal(new object?[] { "a" }, state.Get<object?[]>("Rows"));
+            app.PrepareFrame(60, 12);
+            await late.Start(CancellationToken.None);
+            Assert.True(SpinWait.SpinUntil(() => {
+                app.PrepareFrame(60, 12);
+                return Equals(grid.CurrentRow!.Item, "b");
+            }, TimeSpan.FromSeconds(5)));
+            app.Refresh(null);
+            Assert.Equal(new object?[] { "b" }, state.Get<object?[]>("Rows"));
+        }
+
+        [Theory]
+        [InlineData(false, 1)]
+        [InlineData(true, 7)]
+        public async Task ALateValueThatMovesTheHighlightMovesLinkedControlsUnlessACallbackWroteTheKey(bool callback, int expected) {
+            // Both rows hold the same item, so only the source row tells them apart.
+            var listing = new Grid("Files"); listing.Column("Name"); listing.Column("State");
+            var late = new DataGridCell(() => "gone", "keep");
+            listing.Row(new GridRow("same", "a", late) { Id = 1 });
+            listing.Row(new GridRow("same", "b", "keep") { Id = 2 });
+            using var grid = new DataGrid("Rows", listing) { Filter = "keep", LinkKey = "row" };
+            var state = new AppState();
+            using var app = new AppController(grid, state, Context, 60);
+            Assert.Equal(0, state["row"]);
+            app.PrepareFrame(60, 12);
+            await late.Start(CancellationToken.None);
+            Assert.True(SpinWait.SpinUntil(() => {
+                app.PrepareFrame(60, 12);
+                return Equals(grid.CurrentRow!.Id, 2);
+            }, TimeSpan.FromSeconds(5)));
+            if (callback) { state["row"] = 7; }
+            app.Refresh(null);
+            Assert.Equal(expected, state["row"]);
+        }
+
+        [Fact]
+        public async Task ADialogPublishesASelectionLateValuesMovedBeforeAKeyMovesItAgain() {
+            var listing = new Grid("Files"); listing.Column("Name"); listing.Column("State");
+            var late = new DataGridCell(() => "gone", "keep");
+            listing.Row(new GridRow("a", "a", late) { Id = 1 });
+            listing.Row(new GridRow("b", "b", "keep") { Id = 2 });
+            listing.Row(new GridRow("c", "c", "keep") { Id = 3 });
+            using var grid = new DataGrid("Rows", listing) { Filter = "keep" };
+            var published = new List<object?>();
+            grid.ValueCommitted += _ => published.Add(grid.CurrentRow!.Item);
+            var dialogs = new AppDialogs();
+            var options = new ConsoleAppOptions { Dialogs = dialogs };
+            options.KeyBindings.Add(new KeyBinding("Pick", () => dialogs.Show(new FormDialog<bool>("Pick", grid, _ => true) { InitialFocus = "Rows" }, _ => { }), new KeyChord(ConsoleKey.F2)));
+            using var app = new AppController(new TextInput("Name"), new AppState(), Context, 60, options);
+            app.PrepareFrame(60, 16);
+            app.Handle(InputEvent.Press(ConsoleKey.F2), true);
+            app.PrepareFrame(60, 16);
+            await late.Start(CancellationToken.None);
+            Assert.True(SpinWait.SpinUntil(() => {
+                app.PrepareFrame(60, 16);
+                return Equals(grid.CurrentRow!.Item, "b");
+            }, TimeSpan.FromSeconds(5)));
+            app.Handle(InputEvent.Press(ConsoleKey.DownArrow), true);
+            Assert.Equal(new object?[] { "b", "c" }, published);
         }
     }
 }

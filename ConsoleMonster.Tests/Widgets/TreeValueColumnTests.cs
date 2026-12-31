@@ -112,5 +112,15 @@ namespace ConsoleMonster.Tests.Widgets {
             Assert.Contains("incomplete", text);
             Assert.DoesNotContain("hidden", text);
         }
+
+        [Theory]
+        [InlineData(50)]
+        [InlineData(80)]
+        public void Render_ACollapsedNodeKeepsTheValuesOfTheOthers(int width) {
+            Tree tree = new Tree("Server");
+            tree.Root.Add(new TreeNode("Memory") { Value = TableCell.FromValue("64 GB") });
+            tree.Root.Add(new TreeNode("Disks") { Reference = TreeReferenceKind.Collapsed });
+            Assert.Contains("Memory  64 GB", TestTerminal.RenderText(tree, width));
+        }
     }
 }

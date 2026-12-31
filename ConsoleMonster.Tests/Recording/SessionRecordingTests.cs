@@ -839,5 +839,15 @@ namespace ConsoleMonster.Tests.Sessions {
         }
 
         public void Dispose() { if (Directory.Exists(_folder)) { Directory.Delete(_folder, true); } }
+
+        [Fact]
+        public void ShrinkingKeepsTheRowWithTheCursor() {
+            string path = System.IO.Path.Combine(_folder, "shrink.cast");
+            File.WriteAllText(path, "{\"version\":2,\"width\":20,\"height\":6}\n"
+                + "[0.1,\"o\",\"one\\r\\ntwo\\r\\nthree\\r\\nfour\\r\\nfive\"]\n[0.2,\"r\",\"20x3\"]\n[0.3,\"o\",\"!\"]\n");
+            SessionRecording recording = SessionRecording.Read(path);
+            Assert.Equal("three\nfour\nfive!", recording.FinalFrame().ToPlainText());
+            Assert.Contains("one", recording.Transcript().ToPlainText());
+        }
     }
 }

@@ -187,7 +187,9 @@ the focused details retain the full text.
 
 Full, Basic and ASCII glyph tiers are supported: Basic swaps rounded corners,
 dashes and heavy lines for their WGL4 equivalents. When a topology cannot fit
-without losing labels, the widget falls back to the grouped tree.
+without losing labels, the widget falls back to the grouped tree. The same
+happens when no route between the boxes is found, and for diagrams with more
+than 60 nodes or 60 links, which would take seconds to lay out.
 `diagram.ToPng()` exports the current widget through Graphics, including its
 active step and live values.
 

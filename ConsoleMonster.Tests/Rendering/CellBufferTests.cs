@@ -32,5 +32,15 @@ namespace ConsoleMonster.Tests.Rendering {
             Assert.Equal("  abcd", buffer.GetRowText(1).TrimEnd());
             Assert.Equal(string.Empty, buffer.GetRowText(2).Trim());
         }
+
+        [Fact]
+        public void BlitKeepsWideGraphemesInsideItsRectangle() {
+            CellBuffer source = new CellBuffer(4, 1);
+            source.Write(0, 0, "日本", Style.Plain);
+            CellBuffer target = new CellBuffer(6, 1);
+            target.Write(0, 0, "abcdef", Style.Plain);
+            target.Blit(source, 1, 0, 2, 1, 2, 0);
+            Assert.Equal("ab  ef", target.GetRowText(0));
+        }
     }
 }

@@ -203,5 +203,51 @@ namespace ConsoleMonster.Tests.Changes {
             Assert.True(ChangePreview.Ask(onlyAdded, new ChangePreviewOptions { Interactive = TestTerminal.Interactive("y", capture) }));
             Assert.NotNull(capture.FindFrame("Apply these changes?"));
         }
+
+        private sealed class Node {
+            public string Name { get; set; } = string.Empty;
+            public Node? Next { get; set; }
+        }
+
+        private static Node Chain(int length, string last) => length == 1 ? new Node { Name = last } : new Node { Name = "same", Next = Chain(length - 1, last) };
+
+        [Fact]
+        public void ObjectsNestedBelowTheDepthAreAChangeOnlyWhenTheirValuesDiffer() {
+            Assert.Empty(ObjectDiff.CompareObjects(Chain(8, "a"), Chain(8, "a")));
+
+            PropertyChange change = Assert.Single(ObjectDiff.CompareObjects(Chain(8, "a"), Chain(8, "b")));
+            Assert.Equal("Next.Next.Next", change.Path);
+
+            Node before = Chain(4, "a"), after = Chain(4, "a");
+            before.Next!.Next!.Next!.Next = before;
+            after.Next!.Next!.Next!.Next = after;
+            ChangeSet cycle = ObjectDiff.Compare(before, after);
+            Assert.Equal(0, cycle.Changed);
+            Assert.Equal(new[] { "Next.Next.Next" }, cycle.NotCompared);
+        }
+
+        private sealed class Opaque { }
+
+        [Fact]
+        public void ValuesWithoutMembersAreComparedByTheirOwnEquality() {
+            Assert.Single(ObjectDiff.CompareObjects(new { Value = (1, "a") }, new { Value = (1, "b") }));
+            Assert.Empty(ObjectDiff.CompareObjects(new { Value = (1, "a") }, new { Value = (1, "a") }));
+            Assert.Single(ObjectDiff.CompareObjects(new { Value = new System.Text.RegularExpressions.Regex("a") }, new { Value = new System.Text.RegularExpressions.Regex("b") }));
+            Assert.Empty(ObjectDiff.CompareObjects(new { Value = new System.Text.RegularExpressions.Regex("a") }, new { Value = new System.Text.RegularExpressions.Regex("a") }));
+
+            ChangeSet opaque = ObjectDiff.Compare(new { Value = new Opaque() }, new { Value = new Opaque() });
+            Assert.Equal(new[] { "Value" }, opaque.NotCompared);
+        }
+
+        [Fact]
+        public void ValuesLeftOutStayListedBesideACaseOnlyDifference() {
+            ChangeSet items = ObjectDiff.Compare(new { Values = new object[] { "a", new Opaque() } }, new { Values = new object[] { "A", new Opaque() } });
+            Assert.Equal(new[] { "Values" }, items.NotCompared);
+
+            Node before = Chain(4, "a"), after = Chain(4, "A");
+            before.Next!.Next!.Next!.Next = before;
+            after.Next!.Next!.Next!.Next = after;
+            Assert.Equal(new[] { "Next.Next.Next" }, ObjectDiff.Compare(before, after).NotCompared);
+        }
     }
 }

@@ -20,6 +20,13 @@ Describe 'ConsoleMonster pipeline charts' {
         ($chart | Export-ConsoleFrame -Format Text -Width 60) | Should -Match '\[red\]api'
     }
 
+    It 'labels rows without the label property with their number and honours a presenter set later' {
+        $chart = [pscustomobject]@{ SizeBytes = 50 }, [pscustomobject]@{ SizeBytes = 60 } | New-ConsoleChart -Property SizeBytes -Maximum 100
+        $chart.Items.Label | Should -Be @('1', '2')
+        $chart.ValuePresenter = $chart.GetType().Assembly.GetType('ConsoleMonster.Presenters.NumberPresenter')::new('bytes')
+        $chart | Export-ConsoleFrame -Format Text -Width 60 | Should -Match '50 bytes'
+    }
+
     It 'uses raw calculated numeric values despite <FormatString> formatting in <Culture>' -TestCases @(
         @{ Culture = 'en-US'; FormatString = 'N2' }
         @{ Culture = 'pl-PL'; FormatString = 'F2' }
@@ -178,6 +185,13 @@ Describe 'ConsoleMonster pipeline charts' {
         $file = Join-Path $TestDrive 'chart.bin'
         [System.IO.File]::WriteAllBytes($file, [byte[]]::new(1048576))
         Get-Item -LiteralPath $file | New-ConsoleChart -Property Length -Label Name | Export-ConsoleFrame -Format Text -Width 80 | Should -Match '1 MB'
+        # Windows reports these in kilobytes: the text shows the size, the value and an explicit unit stay in kilobytes.
+        $memory = [pscustomobject]@{Name='server';FreePhysicalMemory=[uint64] 2097152}
+        $free = $memory | New-ConsoleChart -Property FreePhysicalMemory
+        $free.Items[0].Value | Should -Be 2097152
+        $free | Export-ConsoleFrame -Format Text -Width 80 | Should -Match '2 GB'
+        $memory | New-ConsoleChart -Property FreePhysicalMemory -Maximum 4194304 | Export-ConsoleFrame -Format Text -Width 80 | Should -Match '2 GB/4 GB'
+        ($memory | New-ConsoleChart -Property FreePhysicalMemory -Unit ' KB').Items[0].Value | Should -Be 2097152
         # A count that only ends in Length is not a byte size.
         [pscustomobject]@{Name='rule';MaxLength=260} | New-ConsoleChart -Property MaxLength | Export-ConsoleFrame -Format Text -Width 80 | Should -Not -Match '\d B\b'
     }

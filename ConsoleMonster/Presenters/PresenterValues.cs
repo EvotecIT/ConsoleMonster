@@ -181,9 +181,18 @@ namespace ConsoleMonster.Presenters {
                 return string.Empty;
             }
             if (value is IFormattable formattable) {
-                return formattable.ToString(null, culture);
+                return formattable.ToString(DateOrTimeFormat(value), DateOrTimeFormat(value) == null ? culture : CultureInfo.InvariantCulture);
             }
             return value.ToString() ?? string.Empty;
+        }
+
+        // A date or a time of day without the other half reads like the dates in tables; the types are missing on older targets.
+        private static string? DateOrTimeFormat(object value) {
+            switch (value.GetType().FullName) {
+                case "System.DateOnly": return "yyyy-MM-dd";
+                case "System.TimeOnly": return "HH:mm:ss.FFFFFFF";
+                default: return null;
+            }
         }
     }
 }

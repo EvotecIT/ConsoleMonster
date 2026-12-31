@@ -13,7 +13,8 @@ namespace ConsoleMonster.Tests.Text {
             Assert.Equal("😀…", TextWrapper.Truncate("😀ab", 2, narrowEmoji));
             Assert.Equal("😀…", TextWrapper.TruncateMiddle("😀abc", 2, narrowEmoji));
             TerminalWidthProfile wideAmbiguous = TerminalWidthProfile.Standard.WithAmbiguousWidth(2);
-            Assert.Equal("▲…", TextWrapper.Truncate("▲ab", 3, wideAmbiguous));
+            Assert.Equal("▲…", TextWrapper.Truncate("▲abcd", 4, wideAmbiguous));
+            Assert.Equal("…", TextWrapper.Truncate("▲ab", 3, wideAmbiguous));
         }
         [Theory]
         [InlineData("one  two three", 8, "one  two|three")]

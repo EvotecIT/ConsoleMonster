@@ -66,7 +66,7 @@ namespace ConsoleMonster.Canvas {
         /// <param name="y">Row.</param>
         /// <param name="glyph">The grapheme.</param>
         /// <param name="style">The style.</param>
-        /// <param name="width">Grapheme width (1 or 2); 0 or less measures the glyph.</param>
+        /// <param name="width">Grapheme width; 0 or less measures the glyph. A cluster wider than two cells is stored as its parts, one or two cells each.</param>
         public void Set(int x, int y, string glyph, Style style, int width = 1) {
             if (x < 0 || y < 0 || x >= Width || y >= Height) {
                 return;
@@ -84,7 +84,8 @@ namespace ConsoleMonster.Canvas {
                 width = Math.Max(1, DisplayWidth.Measure(glyph));
             }
             if (width > 2) {
-                width = 2;
+                SetParts(x, y, glyph, style, width);
+                return;
             }
             if (width == 2 && x + 1 >= Width) {
                 glyph = " ";
@@ -99,6 +100,31 @@ namespace ConsoleMonster.Canvas {
             } else {
                 _cells[row + x] = new Cell(glyph, style, 1);
             }
+        }
+
+        // Joined emoji on a terminal that draws each one, and some conjuncts, take more than the two cells a grapheme can own.
+        // Every character with the marks that follow it gets its own cells, and the text stays complete.
+        private void SetParts(int x, int y, string glyph, Style style, int width) {
+            int end = Math.Min(Width, x + width);
+            int column = x;
+            if (x + width <= Width) {
+                int offset = 0;
+                while (offset < glyph.Length && column < end) {
+                    int start = offset;
+                    int cells = 0;
+                    while (offset < glyph.Length) {
+                        bool pair = char.IsHighSurrogate(glyph[offset]) && offset + 1 < glyph.Length && char.IsLowSurrogate(glyph[offset + 1]);
+                        int next = DisplayWidth.GetWidth(pair ? char.ConvertToUtf32(glyph[offset], glyph[offset + 1]) : glyph[offset]);
+                        if (cells > 0 && next > 0) { break; }
+                        cells += next;
+                        offset += pair ? 2 : 1;
+                    }
+                    if (cells <= 0 || column + cells > end) { break; }
+                    Set(column, y, glyph.Substring(start, offset - start), style, cells);
+                    column += cells;
+                }
+            }
+            for (; column < end; column++) { Set(column, y, " ", style); }
         }
 
         /// <summary>Changes only the style of a cell, keeping its glyph.</summary>
@@ -137,7 +163,7 @@ namespace ConsoleMonster.Canvas {
             return column;
         }
 
-        /// <summary>Copies a region of another buffer into this one.</summary>
+        /// <summary>Copies a region of another buffer into this one. A wide grapheme cut by the edge of the region becomes a blank.</summary>
         /// <param name="source">The source buffer.</param>
         /// <param name="sourceX">Source column.</param>
         /// <param name="sourceY">Source row.</param>
@@ -153,9 +179,11 @@ namespace ConsoleMonster.Canvas {
                 for (int col = 0; col < width; col++) {
                     Cell cell = source[sourceX + col, sourceY + row];
                     if (cell.IsContinuation) {
+                        if (col == 0) { Set(targetX, targetY + row, " ", cell.Style); }
                         continue;
                     }
-                    Set(targetX + col, targetY + row, cell.Glyph, cell.Style, cell.Width);
+                    bool cut = cell.Width == 2 && col == width - 1;
+                    Set(targetX + col, targetY + row, cut ? " " : cell.Glyph, cell.Style, cut ? 1 : cell.Width);
                 }
             }
         }

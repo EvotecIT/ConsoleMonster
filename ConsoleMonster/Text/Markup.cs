@@ -88,7 +88,7 @@ namespace ConsoleMonster.Text {
         public static string Escape(string? text) => (text ?? string.Empty).Replace("[", "[[").Replace("]", "]]");
 
         /// <summary>
-        /// Builds markup from an interpolated string, escaping every argument (format specifiers apply first), so values never
+        /// Builds markup from an interpolated string, escaping every argument (alignment and format specifiers apply first), so values never
         /// become tags: <c>Markup.Interpolate($"[pass]{name}[/] took {elapsed:N1}s")</c>.
         /// </summary>
         /// <param name="value">The interpolated string.</param>
@@ -103,12 +103,22 @@ namespace ConsoleMonster.Text {
             if (value == null) {
                 throw new ArgumentNullException(nameof(value));
             }
+            string format = value.Format;
             object?[] arguments = value.GetArguments();
-            object?[] escaped = new object?[arguments.Length];
-            for (int i = 0; i < arguments.Length; i++) {
-                escaped[i] = new EscapedArgument(arguments[i]);
+            StringBuilder result = new StringBuilder(format.Length);
+            int start = 0;
+            for (int i = 0; i < format.Length; i++) {
+                if (format[i] != '{') { continue; }
+                if (i + 1 < format.Length && format[i + 1] == '{') { i++; continue; }
+                int end = format.IndexOf('}', i);
+                if (end < 0) { break; }
+                // An item is padded to its alignment before it is escaped, so the width counts the text that is shown.
+                result.Append(string.Format(provider, format.Substring(start, i - start), arguments));
+                result.Append(Escape(string.Format(provider, format.Substring(i, end - i + 1), arguments)));
+                start = end + 1;
+                i = end;
             }
-            return string.Format(provider, value.Format, escaped);
+            return result.Append(string.Format(provider, format.Substring(start), arguments)).ToString();
         }
 
         /// <summary>Parses a style, including decorations, foreground/background colours, links and theme tokens.</summary>
@@ -375,23 +385,6 @@ namespace ConsoleMonster.Text {
             internal bool LinkFromText { get; }
 
             internal int SpanStart { get; }
-        }
-
-        private sealed class EscapedArgument : IFormattable {
-            private readonly object? _value;
-
-            internal EscapedArgument(object? value) {
-                _value = value;
-            }
-
-            public string ToString(string? format, IFormatProvider? formatProvider) {
-                string text = _value is IFormattable formattable
-                    ? formattable.ToString(format, formatProvider)
-                    : _value?.ToString() ?? string.Empty;
-                return Escape(text);
-            }
-
-            public override string ToString() => ToString(null, CultureInfo.CurrentCulture);
         }
     }
 }

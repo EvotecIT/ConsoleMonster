@@ -174,5 +174,37 @@ namespace ConsoleMonster.Tests.Sessions {
             Assert.Equal(2001, transcript.Transcript().Height);
             Assert.Equal("line", transcript.Transcript().GetRowText(0).TrimEnd());
         }
+
+        [Theory]
+        [InlineData("\u001b(0lqk\u001b(Bq", "┌─┐q")]
+        [InlineData("\u001b)0\u000exx\u000fx", "││x")]
+        [InlineData("\u001b7\u001b(0q\u001b8q", "q")]
+        [InlineData("ab\u001b[3bc", "abbbbc")]
+        [InlineData("\u001b(0q\u001b[2b", "───")]
+        public void LineDrawingAndRepeatedCharactersAreDrawn(string output, string expected) {
+            VtScreen screen = new VtScreen(12, 2);
+            screen.Feed(output);
+            Assert.Equal(expected, screen.Snapshot().GetRowText(0).TrimEnd());
+        }
+
+        [Fact]
+        public void AnUnfinishedOscEndsWhereTheNextSequenceStarts() {
+            VtScreen screen = new VtScreen(12, 2);
+            screen.Feed("\u001b]0;title\u001b[1mbold");
+            Assert.Equal("bold", screen.Snapshot().GetRowText(0).TrimEnd());
+            Assert.True(screen.Snapshot()[0, 0].Style.Decoration.HasFlag(ConsoleMonster.Styling.TextDecoration.Bold));
+        }
+
+        [Fact]
+        public void ClusterWiderThanTwoCellsOwnsEveryCellItTakes() {
+            TerminalWidthProfile original = DisplayWidth.Profile;
+            try {
+                DisplayWidth.Profile = original.WithZwjSequences(ZwjRendering.Split);
+                CellBuffer buffer = new CellBuffer(6, 1);
+                buffer.Write(0, 0, "......", ConsoleMonster.Styling.Style.Plain);
+                Assert.Equal(4, buffer.Write(0, 0, "👩\u200D💻", ConsoleMonster.Styling.Style.Plain));
+                Assert.Equal("👩\u200D💻..", buffer.GetRowText(0));
+            } finally { DisplayWidth.Profile = original; }
+        }
     }
 }

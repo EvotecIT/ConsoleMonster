@@ -125,7 +125,7 @@ namespace ConsoleMonster.Interactive {
                     return new GridResult(false, Array.Empty<object?>());
                 case InteractionMode.Line:
                 case InteractionMode.Accessible:
-                    return Lines(grid, new LinePrompter(interactive.ResolveLineConsole(), labels, interactive.ResolveMode() == InteractionMode.Accessible), cancellationToken);
+                    return Lines(grid, options, new LinePrompter(interactive.ResolveLineConsole(), labels, interactive.ResolveMode() == InteractionMode.Accessible), cancellationToken);
             }
             using (InputLease lease = ConsoleInput.Acquire(interactive.Input)) {
                 Capabilities.TerminalProfile profile = interactive.ResolveProfile();
@@ -150,25 +150,51 @@ namespace ConsoleMonster.Interactive {
             }
         }
 
-        private static GridResult Lines(Grid grid, LinePrompter lines, System.Threading.CancellationToken cancellationToken) {
+        private static GridResult Lines(Grid grid, GridOptions options, LinePrompter lines, System.Threading.CancellationToken cancellationToken) {
+            int[] order;
+            List<int> shown;
+            using (DataGrid data = new DataGrid("Grid", grid)) {
+                GridView.Arrange(data, options);
+                shown = data.ShownColumns();
+                // A list shows every row at once, so values computed on demand are needed before sorting and filtering. A
+                // hidden column is waited for only when the rows are sorted by it.
+                List<int> needed = new List<int>(shown);
+                if (data.SortColumn >= 0 && !needed.Contains(data.SortColumn)) { needed.Add(data.SortColumn); }
+                foreach (GridRow row in grid.Rows) {
+                    foreach (int c in needed) {
+                        if (c >= row.Values.Count || !(row.Values[c] is DataGridCell lazy)) { continue; }
+                        try { lazy.Start(cancellationToken).Wait(cancellationToken); }
+                        catch (AggregateException) { cancellationToken.ThrowIfCancellationRequested(); }
+                    }
+                }
+                data.RefreshRows();
+                order = data.VisibleIndices();
+            }
+            if (order.Length == 0) {
+                lines.Say(grid.Title);
+                lines.Say(lines.Labels.NoMatches);
+                return new GridResult(true, Array.Empty<object?>());
+            }
             List<Choice> choices = new List<Choice>();
             CultureInfo culture = grid.Presentation.Culture ?? CultureInfo.CurrentCulture;
-            foreach (GridRow row in grid.Rows) {
+            foreach (int source in order) {
+                GridRow row = grid.Rows[source];
                 List<string> parts = new List<string>();
-                foreach (object? value in row.Values) {
-                    parts.Add(PresenterValues.ToText(value, culture));
+                foreach (int c in shown) {
+                    object? value = c < row.Values.Count ? row.Values[c] : null;
+                    parts.Add(PresenterValues.ToText(value is DataGridCell lazy ? lazy.Peek() : value, culture));
                 }
                 choices.Add(new Choice(row.Item, string.Join(" | ", parts)));
             }
             List<object?> items = new List<object?>();
             if (grid.OutputMode == GridSelection.Multiple) {
                 foreach (int index in lines.MultiSelect(grid.Title, null, choices, null, null, cancellationToken)) {
-                    items.Add(grid.Rows[index].Item);
+                    items.Add(grid.Rows[order[index]].Item);
                 }
             } else {
                 int index = lines.Select(grid.Title, null, choices, 0, cancellationToken);
                 if (grid.OutputMode == GridSelection.Single && index >= 0) {
-                    items.Add(grid.Rows[index].Item);
+                    items.Add(grid.Rows[order[index]].Item);
                 }
             }
             return new GridResult(true, items);

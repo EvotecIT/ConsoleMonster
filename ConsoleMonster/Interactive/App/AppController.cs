@@ -41,7 +41,6 @@ namespace ConsoleMonster.Interactive {
         private readonly AppOverlay _overlay;
         private readonly FooterBar? _defaultFooter;
         private readonly List<ILinkedSelection> _linked = new List<ILinkedSelection>();
-        private readonly List<DocumentViewer> _documentViewers = new List<DocumentViewer>();
         // The control whose selection is being written to state: it already shows it, so it does not follow its own write.
         private ILinkedSelection? _sharing;
         // Keys written while one input event is handled, including by the control's own Changed handlers: a selection
@@ -66,10 +65,7 @@ namespace ConsoleMonster.Interactive {
                 _actions = new AppCommandHost(commands, () => options?.CaptureSelection(_state) ?? Array.Empty<object?>(), PromptLabels.For(context.Profile.Language), cancellationToken, dispatcher: options?.Dispatcher, actionClock: actionClock, keys: _options.Keys, dialogs: _options.Dialogs, actions: _options.Actions);
                 foreach (InputControl control in _focus.Controls) {
                     _inputs.Add(control.Key, control);
-                    if (control is DocumentViewer viewer) {
-                        viewer.InitializeLayoutValue(context);
-                        _documentViewers.Add(viewer);
-                    }
+                    if (control is DocumentViewer viewer) { viewer.InitializeLayoutValue(context); }
                     state[control.Key] = control.CurrentValue;
                     control.ValueCommitted += Commit;
                     control.Invalidated += Invalidate;
@@ -130,7 +126,10 @@ namespace ConsoleMonster.Interactive {
 
         internal bool CommitLayoutValues() {
             bool changed = false;
-            foreach (DocumentViewer viewer in _documentViewers) { changed |= viewer.CommitLayoutValue(); }
+            foreach (InputControl control in _inputs.Values) {
+                changed |= control.CommitLayoutValue();
+                if (control is DataGrid grid && grid.TakeMovedRow(out int? before)) { changed |= ShareMoved(grid, before); }
+            }
             return changed;
         }
 
@@ -444,8 +443,24 @@ namespace ConsoleMonster.Interactive {
             int? index = string.IsNullOrEmpty(key) ? null : control.LinkIndex;
             if (key == null || !index.HasValue || index == before) { return; }
             lock (_written) { if (_written.Contains(key)) { return; } }
+            Publish(control, key, index.Value);
+        }
+
+        // Late values moved the grid, not an input: the link follows only while state still holds the row the grid was on,
+        // so a value a callback wrote stays.
+        private bool ShareMoved(ILinkedSelection control, int? before) {
+            string? key = control.LinkKey;
+            int? index = string.IsNullOrEmpty(key) ? null : control.LinkIndex;
+            if (key == null || !index.HasValue) { return false; }
+            int? shared = LinkIndex(_state.TryGetValue(key, out object? value) ? value : null);
+            if (shared != before || shared == index) { return false; }
+            Publish(control, key, index.Value);
+            return true;
+        }
+
+        private void Publish(ILinkedSelection control, string key, int index) {
             _sharing = control;
-            try { _state[key] = index.Value; }
+            try { _state[key] = index; }
             finally { _sharing = null; }
         }
 
