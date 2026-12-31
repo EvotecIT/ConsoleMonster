@@ -186,7 +186,7 @@ Accept wildcard characters: False
 ```
 
 ### -GroupBy
-Groups rows by a property or script block.
+Groups rows by a property or script block. In a live table, rows added later join their group, and a changed row moves when it brings another value.
 
 ```yaml
 Type: Object
@@ -378,7 +378,7 @@ Accept wildcard characters: False
 ```
 
 ### -Table
-For Live, a table model supplying columns and presentation options.
+For Live, a table model supplying columns and presentation options. Presentation parameters given beside it override the model.
 
 ```yaml
 Type: Table
