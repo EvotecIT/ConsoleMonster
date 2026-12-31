@@ -131,13 +131,17 @@ namespace ConsoleMonster.PowerShell {
             if (_items.Count == 0) { return; }
             IWidget? widget = document ?? BuildView(view, _items);
             if (widget == null) { return; }
+            // The document viewer shows the title in its own header, so the document itself is kept for it.
+            bool markdown = string.Equals(view, "Markdown", StringComparison.OrdinalIgnoreCase);
+            IWidget content = widget;
+            if (markdown) { widget = Titled(widget); }
             if (AsWidget.IsPresent) { WriteObject(Culture == null ? widget : (IWidget)new CultureScope(widget, Culture)); return; }
             using (var stop = new CancellationTokenSource()) {
                 _paging = stop;
                 try {
                     if (_stopped) { stop.Cancel(); }
-                    if (string.Equals(view, "Markdown", StringComparison.OrdinalIgnoreCase) && !NoPager.IsPresent && FormatCommandRouter.IsDirectHostOutput(this)) {
-                        if (Interactive.WidgetPager.TryShow(widget, "Markdown", PSInteractive.Options(this, null), stop.Token, contentWidth: Width > 0 ? Width : (int?)null)) { return; }
+                    if (markdown && !NoPager.IsPresent && FormatCommandRouter.IsDirectHostOutput(this)) {
+                        if (Interactive.WidgetPager.TryShow(content, Title == null ? "Markdown" : PSText.PlainText(Title), PSInteractive.Options(this, null), stop.Token, contentWidth: Width > 0 ? Width : (int?)null)) { return; }
                     }
                     stop.Token.ThrowIfCancellationRequested();
                     PSFormatting.Emit(this, widget, Width, Culture, false, PassThru.IsPresent,

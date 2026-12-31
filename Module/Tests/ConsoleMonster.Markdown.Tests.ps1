@@ -3,6 +3,10 @@ Describe 'Markdown reader adapter contracts' {
         Import-Module (Join-Path $PSScriptRoot '../ConsoleMonster.psd1') -Force
     }
 
+    It 'shows Title above the <View> view' -ForEach @(@{ View = 'Markdown'; Value = 'body' }, @{ View = 'Error'; Value = [InvalidOperationException]::new('body') }) {
+        $Value | Show-Console -View $View -Title 'TOP' -AsWidget | Export-ConsoleFrame -Format Text | Should -Match '(?s)^TOP.*body'
+    }
+
     It 'loads the bundled Markdown exporter only when a Markdown operation is requested' {
         . (Join-Path $PSScriptRoot 'Support/Invoke-TestChild.ps1')
         $module = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../ConsoleMonster.psd1'))
