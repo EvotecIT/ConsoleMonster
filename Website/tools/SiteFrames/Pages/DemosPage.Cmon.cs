@@ -11,7 +11,7 @@ namespace SiteFrames.Pages {
             const string escape = "\u001b";
             // Mark the change log and the deploy script, copy both to the other panel, then preview the read-me beside the list.
             yield return CmonApp("cmon-files", "How a release travels", "cmon files release backup", 110, 24, "settings.json",
-                (1500, down), (250, down), (250, down), (250, down), (900, " "), (600, " "), (1200, f5), (1800, "\t"), (500, "\r"), (1800, "\u001b[Z"), (500, "\r"),
+                (1500, down), (250, down), (250, down), (250, down), (900, " "), (600, " "), (1200, f5), (2300, "\r"), (2300, "\r"),
                 (2200, down), (250, down), (250, down), (250, down), (250, down), (250, down), (250, down), (900, "\u0010"), (3000, escape));
             yield return CmonApp("cmon-view", "Orion keeps branch offices", "cmon view release/README.md", 100, 30, "Orion 4.2",
                 (2200, "\u001b[6~"), (2200, "\u001b[6~"), (2200, "\u001b[H"), (2500, "q"));
