@@ -190,10 +190,10 @@ namespace ConsoleMonster.Presenters {
         private static readonly HashSet<string> KilobyteNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
             "FreePhysicalMemory", "FreeVirtualMemory", "TotalVisibleMemorySize", "TotalVirtualMemorySize",
             "SizeStoredInPagingFiles", "FreeSpaceInPagingFiles", "TotalSwapSpaceSize", "MaxProcessMemorySize",
-            // Get-ComputerInfo repeats them with a prefix, and its installed memory (spelled this way) is in kilobytes too.
+            // Get-ComputerInfo repeats them with a prefix, and its installed memory is in kilobytes too (Windows PowerShell misspells it).
             "OsFreePhysicalMemory", "OsFreeVirtualMemory", "OsInUseVirtualMemory", "OsTotalVisibleMemorySize", "OsTotalVirtualMemorySize",
             "OsSizeStoredInPagingFiles", "OsFreeSpaceInPagingFiles", "OsTotalSwapSpaceSize", "OsMaxProcessMemorySize",
-            "CsPhyicallyInstalledMemory"
+            "CsPhysicallyInstalledMemory", "CsPhyicallyInstalledMemory"
         };
 
         private static readonly ICellPresenter Kilobytes = new BytesPresenter { InKilobytes = true };

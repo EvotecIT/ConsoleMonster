@@ -37,9 +37,9 @@
           "title": "Fixes",
           "items": [
             {
-              "lead": "<code>FreePhysicalMemory</code>, <code>TotalVisibleMemorySize</code> and the other sizes that <code>Win32_OperatingSystem</code> reports in kilobytes show as <code>3.73 GB</code> instead of <code>3.73 MB</code>, also in bar charts.",
+              "lead": "<code>FreePhysicalMemory</code>, <code>TotalVisibleMemorySize</code> and the other sizes that <code>Win32_OperatingSystem</code> and <code>Get-ComputerInfo</code> report in kilobytes show as <code>3.73 GB</code> instead of <code>3.73 MB</code>, also in bar charts.",
               "more": [],
-              "text": "FreePhysicalMemory, TotalVisibleMemorySize and the other sizes that Win32_OperatingSystem reports in kilobytes show as 3.73 GB instead of 3.73 MB, also in bar charts."
+              "text": "FreePhysicalMemory, TotalVisibleMemorySize and the other sizes that Win32_OperatingSystem and Get-ComputerInfo report in kilobytes show as 3.73 GB instead of 3.73 MB, also in bar charts."
             },
             {
               "lead": "Dates without a time, times, big numbers, patterns, script blocks and mail addresses show as one value in tables, the inspector and comparisons instead of a list of their properties.",
