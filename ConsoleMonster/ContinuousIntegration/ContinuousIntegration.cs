@@ -119,9 +119,9 @@ namespace ConsoleMonster {
         private static void Property(List<string> properties, string key, string? value, Func<string, string> escape) {
             if (!string.IsNullOrEmpty(value)) { properties.Add(key + "=" + escape(value!)); }
         }
-        internal static string GitHubData(string value) => value.Replace("%", "%25").Replace("\r", "%0D").Replace("\n", "%0A");
+        internal static string GitHubData(string value) => Clean(value).Replace("%", "%25").Replace("\r", "%0D").Replace("\n", "%0A");
         private static string GitHubProperty(string value) => GitHubData(value).Replace(":", "%3A").Replace(",", "%2C");
-        internal static string AzureEscape(string value) => value.Replace("%", "%AZP25").Replace(";", "%3B").Replace("\r", "%0D").Replace("\n", "%0A").Replace("]", "%5D");
+        internal static string AzureEscape(string value) => Clean(value).Replace("%", "%AZP25").Replace(";", "%3B").Replace("\r", "%0D").Replace("\n", "%0A").Replace("]", "%5D");
         // Azure scans for agent commands anywhere in stdout, including inside a group title or plain notice.
         internal static string AzureLiteral(string value) => value.Replace("##vso[", "##vso%5B").Replace("##[", "##%5B");
         internal static void WriteLog(string line, Action<string>? write = null) {
@@ -129,7 +129,9 @@ namespace ConsoleMonster {
             if (provider == ContinuousIntegrationProvider.None && write != null) { write(line); }
             else { Write(provider == ContinuousIntegrationProvider.Azure ? AzureLiteral(line) : line, write); }
         }
-        private static string SingleLine(string value) => value.Replace('\r', ' ').Replace('\n', ' ').Replace('\x1b', ' ');
+        private static string SingleLine(string value) => Clean(value).Replace('\r', ' ').Replace('\n', ' ');
+        // Colours and other terminal sequences have no meaning in a command; line breaks are left for the provider's encoding.
+        private static string Clean(string value) => Rendering.TextSanitizer.Clean(value, preserveLineBreaks: true);
         internal static void Write(string line, Action<string>? write) {
             // A live session's console capture must not turn workflow commands into ordinary log text.
             using (Live.LiveSession.SuspendCapture()) {
