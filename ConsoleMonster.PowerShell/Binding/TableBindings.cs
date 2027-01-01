@@ -23,34 +23,41 @@ namespace ConsoleMonster.PowerShell.Binding {
         }
 
         /// <summary>The group of an input row, or null when the table has no groups. A row without a value goes under "(none)".</summary>
-        internal static string? GroupOf(LiveTable table, object source) {
+        /// <param name="table">The live table.</param>
+        /// <param name="source">The input row.</param>
+        /// <param name="heading">How the heading is written, in the culture of the cells, when that differs from the group.</param>
+        internal static string? GroupOf(LiveTable table, object source, out string? heading) {
+            heading = null;
             if (!Groupings.TryGetValue(table.Table, out object? groupBy) || groupBy == null) { return null; }
-            string? title = GroupBinder.Title(PSObject.AsPSObject(source), groupBy, PSShaping.Options(), out string? heading);
-            if (title != null) { table.WriteGroupAs(title, heading); }
-            return title ?? GroupTitles.None;
+            return GroupBinder.Title(PSObject.AsPSObject(source), groupBy, ShapeOf(table.Table) ?? PSShaping.Options(), out heading) ?? GroupTitles.None;
+        }
+
+        // What the columns were built with, such as the culture, or null for a table without bound columns.
+        private static ShapeOptions? ShapeOf(Table table) {
+            foreach (TableColumn column in table.Columns) {
+                if (Columns.TryGetValue(column, out BoundColumn? binding)) { return binding?.Options?.Clone() ?? PSShaping.Options(); }
+            }
+            return null;
         }
 
         internal static ConsoleTableRow Project(LiveTable table, object source, string? keyProperty = null) {
             ConsoleTableRow row = ProjectCells(table, source, keyProperty);
-            row.Group = GroupOf(table, source);
+            row.Group = GroupOf(table, source, out string? heading);
+            row.GroupHeading = heading;
             return row;
         }
 
         private static ConsoleTableRow ProjectCells(LiveTable table, object source, string? keyProperty) {
             var columns = new List<BoundColumn>(table.Table.Columns.Count);
-            ShapeOptions? shape = null;
-            bool bound = false;
+            ShapeOptions? shape = ShapeOf(table.Table);
+            if (shape == null) { return table.Project(source, keyProperty, PSShaping.Options()); }
             foreach (TableColumn column in table.Table.Columns) {
                 if (Columns.TryGetValue(column, out BoundColumn? binding) && binding != null) {
-                    shape ??= binding.Options?.Clone() ?? PSShaping.Options();
                     columns.Add(binding);
-                    bound = true;
                 } else {
                     columns.Add(new BoundColumn(column.Id, column, column.Id));
                 }
             }
-            if (!bound) { return table.Project(source, keyProperty, PSShaping.Options()); }
-            shape ??= PSShaping.Options();
             for (int i = 0; i < columns.Count; i++) { columns[i] = columns[i].WithOptions(shape); }
             object?[] values = PSFormatting.Values(columns, PSObject.AsPSObject(source), shape, ShapeBudget.For(shape), out object? key);
             string? keyName = keyProperty ?? table.KeyProperty;

@@ -179,7 +179,7 @@ namespace ConsoleMonster.PowerShell {
                         if (key is TableCell cell) { key = cell.HasValue ? cell.Value : Text.Markup.Strip(cell.Markup); }
                         string id = PSWidgets.KeyText(key);
                         live.Set(id, row.Values);
-                        if (Binding.TableBindings.GroupOf(live, row.Input) is string group) { live.SetGroup(id, group); }
+                        if (Binding.TableBindings.GroupOf(live, row.Input, out string? heading) is string group) { live.SetGroupAs(id, group, heading); }
                     }
                 }
                 WriteObject(live);

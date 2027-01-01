@@ -24,6 +24,8 @@ namespace ConsoleMonster.Widgets {
         private readonly List<string> _order = new List<string>();
         private readonly Dictionary<string, object?[]> _rows = new Dictionary<string, object?[]>(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _rowGroups = new Dictionary<string, string>(StringComparer.Ordinal);
+        // How a row writes the heading of its group, in the culture of the run. Groups are told apart by the title alone.
+        private readonly Dictionary<string, string> _rowHeadings = new Dictionary<string, string>(StringComparer.Ordinal);
         private int _maxRows;
         private int? _sortColumn;
         private bool _sortDescending;
@@ -116,19 +118,16 @@ namespace ConsoleMonster.Widgets {
         /// </summary>
         /// <param name="key">The row key. An unknown key changes nothing.</param>
         /// <param name="title">The heading as plain text, or null to take the row out of its group.</param>
-        public void SetGroup(string key, string? title) {
+        public void SetGroup(string key, string? title) => SetGroupAs(key, title, null);
+
+        internal void SetGroupAs(string key, string? title, string? heading) {
             if (key == null) { throw new ArgumentNullException(nameof(key)); }
             if (!_rows.ContainsKey(key)) { return; }
             if (title == null) { _rowGroups.Remove(key); }
             else { _rowGroups[key] = title; }
+            if (title == null || heading == null || heading == title) { _rowHeadings.Remove(key); }
+            else { _rowHeadings[key] = heading; }
             _dirty = true;
-        }
-
-        // How a heading is written in the culture of the run. Groups are told apart by the title alone.
-        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _groupHeadings = new System.Collections.Concurrent.ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-        internal void WriteGroupAs(string title, string? heading) {
-            if (heading != null && heading != title) { _groupHeadings[title] = heading; }
         }
 
         /// <summary>Removes a row directly (not thread-safe; use a handle while a session runs).</summary>
@@ -140,6 +139,7 @@ namespace ConsoleMonster.Widgets {
             }
             _order.Remove(key);
             _rowGroups.Remove(key);
+            _rowHeadings.Remove(key);
             _dirty = true;
             return true;
         }
@@ -149,6 +149,7 @@ namespace ConsoleMonster.Widgets {
             _rows.Clear();
             _order.Clear();
             _rowGroups.Clear();
+            _rowHeadings.Clear();
             _dirty = true;
         }
 
@@ -163,7 +164,7 @@ namespace ConsoleMonster.Widgets {
                     break;
                 case "group":
                     if (liveEvent.Key != null) {
-                        SetGroup(liveEvent.Key, liveEvent.Text);
+                        SetGroupAs(liveEvent.Key, liveEvent.Text, liveEvent.Payload as string);
                     }
                     break;
                 case "remove":
@@ -260,7 +261,9 @@ namespace ConsoleMonster.Widgets {
                 if (SortGroups) { titles = GroupTitles.Sort(titles, StringComparer.OrdinalIgnoreCase); }
                 position = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                 foreach (string title in titles) { position.Add(title, position.Count); }
-                headings = GroupTitles.Headings(titles, _groupHeadings);
+                Dictionary<string, string> written = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (KeyValuePair<string, string> row in _rowHeadings) { written[GroupOf(row.Key)] = row.Value; }
+                headings = GroupTitles.Headings(titles, written);
                 rows = rows.OrderBy(key => position[GroupOf(key)]);
             }
             _keys = rows.ToArray();

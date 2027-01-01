@@ -193,13 +193,14 @@ namespace ConsoleMonster.PowerShell {
             ShapeOptions shape = shapeOptions ?? PSShaping.Options(options.Culture);
             ShapeBudget budget = ShapeBudget.For(shape);
             ConsoleViewRegistration? view = null;
-            PropertyBinder.WarnUnmatchedGroup(items, property, groupBy, shape, options.Cmdlet);
             object[]? resolved = property;
             IReadOnlyList<string> omitted = Array.Empty<string>();
             if (resolved == null || resolved.Length == 0) {
                 items = ExpandRows(items, options.Cmdlet);
                 resolved = ColumnResolver.Resolve(items, options.Cmdlet, shape, out view, out omitted);
             }
+            // A registered row view can add the property, as for the matches of Select-String.
+            PropertyBinder.WarnUnmatchedGroup(items, property, groupBy, shape, options.Cmdlet);
             // Repeated module names belong in the group heading. Decide this before removing the matching column.
             if (property == null && groupBy == null && view?.GroupRepeatedOnly == true && view.GroupBy != null
                 && items.Count >= view.GroupMinimumRows && GroupBinder.Group(items, view.GroupBy, false, shape).Any(group => group.Value.Count > 1)) {

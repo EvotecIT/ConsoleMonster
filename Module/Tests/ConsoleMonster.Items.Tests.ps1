@@ -524,10 +524,45 @@ if ([regex]::Matches($text, 'leaf').Count -ne 2) { throw 'Shared content was rej
             $table | Get-WidgetText | Should -Match '(?s)East.*row2.*West.*row1'
         }
 
+        It 'groups updated rows in the culture that the table was built with' {
+            $rows = [System.Management.Automation.PSObject[]] @([pscustomobject] @{ Id = 'a'; Size = 1.5 })
+            $module = (Get-Command Show-ConsoleTable).ImplementingType.Assembly
+            $options = $module.GetType('ConsoleMonster.PowerShell.ConsoleTableViewOptions')::new()
+            $options.Property = @('Id'); $options.GroupBy = 'Size'; $options.Culture = 'en-US'
+            $before = [cultureinfo]::CurrentCulture
+            try {
+                [cultureinfo]::CurrentCulture = 'de-DE'
+                $live = New-ConsoleTable -Live -WidgetId sizes -Table ($module.GetType('ConsoleMonster.PowerShell.ConsoleHostViews')::TableModel($rows, $options)) -GroupBy Size
+                Invoke-ConsoleDashboard (New-ConsoleDashboard -Title 'Sizes' -Content { $live }) { Update-Console sizes -Row ([pscustomobject] @{ Id = 'b'; Size = 2.5 }) } | Out-Null
+                $live | Get-WidgetText | Should -Match '2\.5'
+            } finally { [cultureinfo]::CurrentCulture = $before }
+        }
+
+        It 'forgets how a heading was written when its rows are gone (<How>)' -ForEach @(@{ How = 'cleared' }, @{ How = 'pushed out' }) {
+            $before = [cultureinfo]::CurrentCulture
+            try {
+                [cultureinfo]::CurrentCulture = 'pl-PL'
+                $live = [pscustomobject] @{ Id = 'a'; Size = 1.5 } | New-ConsoleTable -Live -WidgetId sizes -Property Id -GroupBy Size -MaxRows 1
+                $live | Get-WidgetText | Should -Match '1,5'
+                if ($How -eq 'cleared') { $live.Clear() }
+                $live.Set('b', @('b'))
+                $live.SetGroup('b', '1.5')
+                $live | Get-WidgetText | Should -Match '1\.5'
+            } finally { [cultureinfo]::CurrentCulture = $before }
+        }
+
         It 'leaves a cell empty when an updated row has no value for it' {
             $table = New-ConsoleTable -Live -WidgetId jobs -Property Name, Value
-            Invoke-ConsoleDashboard (New-ConsoleDashboard -Title 'Jobs' -Content { $table }) { Update-Console jobs -Row @{ Name = 'B' } } | Out-String | Should -Not -Match 'Missing'
-            $table | Get-WidgetText | Should -Not -Match 'Missing'
+            $output = Invoke-ConsoleDashboard (New-ConsoleDashboard -Title 'Jobs' -Content { $table }) {
+                Update-Console jobs -Row @{ Name = 'B'; Value = 'old' }
+                Update-Console jobs -Row @{ Name = 'B' }
+            } | Out-String
+            $output | Should -Not -Match 'Missing'
+            $table.Count | Should -Be 1
+            $table.Table.Rows[0][1].Value | Should -BeNullOrEmpty
+            $text = $table | Get-WidgetText
+            @($text -split '\r?\n' -match '\bB\b').Count | Should -Be 1
+            $text | Should -Not -Match 'Missing|old'
         }
 
         It 'turns off totals and wrapping of a -Table model with $false' {
