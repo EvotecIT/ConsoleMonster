@@ -169,6 +169,15 @@ namespace ConsoleMonster.Tests.Text {
         }
 
         [Theory]
+        [InlineData("ok [bold bluu]text[/]", "position 3", "'bluu'", "[[bold bluu]]")]
+        [InlineData("servers[0] down", "position 7", "[0]", "[[0]]")]
+        [InlineData("extra[/]", "position 5", "without an opening tag", "[[/]]")]
+        public void Parse_Strict_SaysWhereAndHowToWriteLiteralText(string markup, params string[] expected) {
+            FormatException error = Assert.Throws<FormatException>(() => Markup.Parse(markup, null, ColorDepth.TrueColor, true));
+            Assert.All(expected, text => Assert.Contains(text, error.Message));
+        }
+
+        [Theory]
         [InlineData("[nosuchcolour]text[/]")]
         [InlineData("[red]unclosed")]
         [InlineData("[/]extra")]

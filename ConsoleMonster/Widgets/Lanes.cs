@@ -377,7 +377,9 @@ namespace ConsoleMonster.Widgets {
 
         private static string Counts(Lane lane) {
             Localization.WidgetLabels labels = Localization.WidgetLabels.Current;
-            return Localization.WidgetLabels.Format(labels.StepCounts, lane.Passed.ToString(CultureInfo.InvariantCulture), lane.Failed.ToString(CultureInfo.InvariantCulture), lane.Warned.ToString(CultureInfo.InvariantCulture))
+            // StepCounts ends with the plural warning phrase; one warning takes the singular one.
+            string counts = lane.Warned == 1 ? labels.StepCounts.Replace(labels.WarningCount.Replace("{0}", "{2}"), labels.OneWarningCount.Replace("{0}", "{2}")) : labels.StepCounts;
+            return Localization.WidgetLabels.Format(counts, lane.Passed.ToString(CultureInfo.InvariantCulture), lane.Failed.ToString(CultureInfo.InvariantCulture), lane.Warned.ToString(CultureInfo.InvariantCulture))
                 + (lane.Skipped > 0 ? ", " + Localization.WidgetLabels.Format(labels.SkippedCount, lane.Skipped.ToString(CultureInfo.InvariantCulture)) : string.Empty)
                 + (lane.Errors > 0 ? ", " + Localization.WidgetLabels.Format(labels.ErrorCount, lane.Errors.ToString(CultureInfo.InvariantCulture)) : string.Empty)
                 + (lane.Investigate > 0 ? ", " + Localization.WidgetLabels.Format(labels.InvestigateCount, lane.Investigate.ToString(CultureInfo.InvariantCulture)) : string.Empty)

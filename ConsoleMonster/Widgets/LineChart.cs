@@ -10,8 +10,8 @@ using ConsoleMonster.Text;
 
 namespace ConsoleMonster.Widgets {
     /// <summary>
-    /// A line or scatter chart. With colour, the canvas uses braille (2x4 dots per cell) on Full, half blocks on Basic
-    /// and characters on Ascii. Without colour, ASCII marks identify each series in the plot and legend.
+    /// A line or scatter chart. With colour, or with a single series, the canvas uses braille (2x4 dots per cell) on Full,
+    /// half blocks on Basic and characters on Ascii. Without colour, ASCII marks tell several series apart in the plot and legend.
     /// A y axis with min/max labels sits on the left, a legend below when there are several series or a semantic status to identify.
     /// Live operation: <c>add</c> (Key = series, Value).
     /// </summary>
@@ -166,7 +166,7 @@ namespace ConsoleMonster.Widgets {
             region.HorizontalLine(axisWidth, plotRows, region.Width - axisWidth, box.Horizontal, axis);
 
             int plotColumns = region.Width - axisWidth;
-            bool monochrome = !context.HasColor;
+            bool monochrome = !context.HasColor && _series.Count > 1;
             PixelCanvas canvas = monochrome ? new CharacterCanvas(plotColumns, plotRows) : PixelCanvas.Create(context.Profile.Glyphs, plotColumns, plotRows);
             int pw = canvas.PixelWidth;
             int ph = canvas.PixelHeight;

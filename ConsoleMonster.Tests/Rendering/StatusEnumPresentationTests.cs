@@ -26,18 +26,18 @@ namespace ConsoleMonster.Tests.Rendering {
         [InlineData(GlyphTier.Full, StatusMarkerStyle.Words)]
         [InlineData(GlyphTier.Basic, StatusMarkerStyle.Words)]
         [InlineData(GlyphTier.Ascii, StatusMarkerStyle.Symbols)]
-        public void WordMarkersReplaceRecognizedSynonymsAndPreserveDistinctText(
+        public void WordMarkersKeepTheWordUnlessTheMarkerSaysIt(
             GlyphTier tier, StatusMarkerStyle markers) {
             var profile = TestTerminal.Profile(60, glyphs: tier).WithStatusMarkers(markers);
             var context = new PresenterContext(Terminal.CreateContext(profile));
-            Assert.Equal("[OK]", CellPresenters.StatusWord.Present("Healthy", context).Text);
+            Assert.Equal("[OK] Healthy", CellPresenters.StatusWord.Present("Healthy", context).Text);
             Assert.Equal("[FAIL]", CellPresenters.StatusWord.Present("Failed", context).Text);
-            Assert.Equal("[BUSY]", CellPresenters.StatusWord.Present("Running", context).Text);
-            Assert.Equal("[WAIT]", CellPresenters.StatusWord.Present("Pending", context).Text);
-            Assert.Equal("[OK]", CellPresenters.StatusWord.Present("Established", context).Text);
-            Assert.Equal("[INFO]", CellPresenters.StatusWord.Present("Listen", context).Text);
-            Assert.Equal("[SKIP]", CellPresenters.StatusWord.Present("TimeWait", context).Text);
-            Assert.Equal("[SKIP]", CellPresenters.StatusWord.Present("CloseWait", context).Text);
+            Assert.Equal("[BUSY] Running", CellPresenters.StatusWord.Present("Running", context).Text);
+            Assert.Equal("[WAIT] Pending", CellPresenters.StatusWord.Present("Pending", context).Text);
+            Assert.Equal("[OK] Established", CellPresenters.StatusWord.Present("Established", context).Text);
+            Assert.Equal("[INFO] Listen", CellPresenters.StatusWord.Present("Listen", context).Text);
+            Assert.Equal("[SKIP] TimeWait", CellPresenters.StatusWord.Present("TimeWait", context).Text);
+            Assert.Equal("[SKIP] CloseWait", CellPresenters.StatusWord.Present("CloseWait", context).Text);
             Assert.Equal("verification failed",
                 CellPresenters.StatusWord.Present("verification failed", context).Text);
         }

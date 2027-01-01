@@ -80,18 +80,18 @@ namespace ConsoleMonster.Widgets {
             foreach (StatusKind outcome in frame.Columns) {
                 int count = frame.All.Count(outcome);
                 if (count == 0 && outcome != StatusKind.Pass) { continue; }
-                bar.Add(StatusWord(outcome), count, outcome.ToToken(), outcome.ToString());
+                bar.Add(StatusWord(outcome, count), count, outcome.ToToken(), outcome.ToString());
                 bar.Segments[bar.Segments.Count - 1].Status = outcome;
             }
             return bar;
         }
 
-        private static string StatusWord(StatusKind outcome) {
+        private static string StatusWord(StatusKind outcome, int count) {
             switch (outcome) {
                 case StatusKind.Pass: return "passed";
                 case StatusKind.Fail: return "failed";
                 case StatusKind.Error: return "errored";
-                case StatusKind.Warn: return "warnings";
+                case StatusKind.Warn: return count == 1 ? "warning" : "warnings";
                 case StatusKind.Investigate: return "to investigate";
                 case StatusKind.Skip: return "skipped";
                 case StatusKind.NotRun: return "not run";

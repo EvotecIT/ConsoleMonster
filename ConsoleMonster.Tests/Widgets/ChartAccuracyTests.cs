@@ -41,6 +41,17 @@ namespace ConsoleMonster.Tests.Widgets {
             Assert.NotEqual(Text(new[] { 1.0, 2, 1 }, new[] { 1.0, 0, 1 }), Text(new[] { 1.0, 0, 1 }, new[] { 1.0, 2, 1 }));
         }
 
+        [Theory]
+        [InlineData(GlyphTier.Full, '\u2800', '\u28FF')]
+        [InlineData(GlyphTier.Basic, '\u2580', '\u259F')]
+        public void LineChart_OneSeriesWithoutColour_KeepsTheFineCanvas(GlyphTier tier, char first, char last) {
+            LineChart one = new LineChart().Add("A", 1).Add("A", 4).Add("A", 2);
+            LineChart two = new LineChart().Add("A", 1).Add("A", 4).Add("B", 3).Add("B", 2);
+            string Text(LineChart chart) => Terminal.RenderText(chart, TerminalProfile.Fixed(40, 20, ColorDepth.None, tier), Theme.Dark);
+            Assert.Contains(Text(one), symbol => symbol >= first && symbol <= last);
+            Assert.DoesNotContain(Text(two), symbol => symbol >= first && symbol <= last);
+        }
+
         [Fact]
         public void LineChart_MaximumBelowTheValues_StaysTheTopOfTheAxis() {
             LineChart line = new LineChart { Maximum = -10 }.Add("A", 1).Add("A", 2);

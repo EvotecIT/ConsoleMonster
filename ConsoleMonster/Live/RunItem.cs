@@ -71,7 +71,7 @@ namespace ConsoleMonster.Live {
         public TimeSpan? Remaining => Rate > 0 && Total > Done ? TimeSpan.FromSeconds(Math.Min(TimeSpan.MaxValue.TotalSeconds / 2, (Total - Done) / Rate)) : (Done == Total ? TimeSpan.Zero : (TimeSpan?)null);
         /// <summary>Formats the same compact progress line used by CI output.</summary>
         /// <returns>Completion counts, ETA and throughput in items per minute.</returns>
-        public string ProgressLine() => Done + "/" + Total + " · " + Passed + " passed · " + Failed + " failed · " + Warned + " warnings · " + Skipped + " skipped"
+        public string ProgressLine() => Done + "/" + Total + " · " + Passed + " passed · " + Failed + " failed · " + Warned + (Warned == 1 ? " warning · " : " warnings · ") + Skipped + " skipped"
             + (Errors > 0 ? " · " + Errors + " errored" : "") + (Investigate > 0 ? " · " + Investigate + " to investigate" : "") + (NotRun > 0 ? " · " + NotRun + " not run" : "") + " · ETA "
             + (Remaining.HasValue ? NumberFormat.Duration(Remaining.Value) : "--") + " · " + (Rate * 60).ToString("0.0", CultureInfo.InvariantCulture) + "/min";
     }

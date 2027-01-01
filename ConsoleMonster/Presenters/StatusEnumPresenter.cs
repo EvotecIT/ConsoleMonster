@@ -8,7 +8,8 @@ namespace ConsoleMonster.Presenters {
     /// <summary>
     /// Enum and text values that read as a status (Running, Stopped, Healthy, Failed, Degraded...) shown with a status
     /// marker and colour, keeping the value's own word: <c>● Running</c>, <c>○ Stopped</c>, <c>✗ Failed</c>. Words it does not
-    /// know show as plain text. Word markers replace recognized status words instead of repeating them.
+    /// know show as plain text. Word markers keep the value's word too (<c>[SKIP] Stopped</c>), unless they already say it
+    /// (<c>[FAIL]</c> for Failed).
     /// </summary>
     public sealed class StatusEnumPresenter : ICellPresenter {
         private static readonly Dictionary<string, StatusKind> Words = new Dictionary<string, StatusKind>(StringComparer.OrdinalIgnoreCase) {
@@ -77,7 +78,7 @@ namespace ConsoleMonster.Presenters {
             Style style = context.Render.Style(status);
             string marker = context.Render.Glyphs.StatusMarker(status);
             List<TextSpan> spans = new List<TextSpan> { new TextSpan(marker, style) };
-            if (!context.Render.Glyphs.MarkersAreWords()) {
+            if (!context.Render.Glyphs.MarkersAreWords() || !text.StartsWith(marker.Trim('[', ']'), StringComparison.OrdinalIgnoreCase)) {
                 spans.Add(new TextSpan(" " + text, status == StatusKind.Skip ? context.Render.Style(ThemeToken.Muted) : style));
             }
             return new PresentedValue(new StyledLine(spans)) { Role = status.ToToken() };
