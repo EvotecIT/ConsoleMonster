@@ -1,7 +1,7 @@
 {
   "name": "ConsoleMonster",
   "short_name": "ConsoleMonster",
-  "description": "Console rendering for .NET and PowerShell, with no dependencies.",
+  "description": "Console rendering for .NET and PowerShell. The .NET library has no dependencies.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

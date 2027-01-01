@@ -29,7 +29,7 @@
   },
   "home": {
     "title": "Rich consoles for .NET and PowerShell",
-    "lede": "Draw tables, charts, live dashboards and whole terminal apps from one library, or improve the output of the commands you already run.",
+    "lede": "One line makes the commands you already run easier to read. When you need more, build tables, charts, live dashboards and whole terminal apps with the same library.",
     "paths": {
       "label": "Choose a recording",
       "items": [
@@ -140,7 +140,7 @@
       ]
     },
     "facts": [
-      "No dependencies",
+      ".NET library without dependencies",
       "{powershell}",
       "{targets}",
       "MIT licence",
@@ -741,7 +741,7 @@
           "label": "Find",
           "figure": "app-find",
           "anchor": "the-find-bar",
-          "api": "New-ConsoleLogRegion, New-ConsoleDataGrid -Find",
+          "api": "New-ConsoleLogRegion, New-ConsoleDataGrid",
           "body": "`/` opens the find bar in a log, a document, and a grid, list or tree with `-Find`. Logs and documents count every match, grids, lists and trees count the matching rows, and Enter and Shift+Enter step through them. In a log, `n` and `N` keep going after the bar closes."
         }
       ],
@@ -886,38 +886,20 @@
       "body": "The stress test program on the live dashboards page measures a whole live session: 32 worker threads posting lane updates, four threads writing stray console output, and the session drawing frames. These are the figures it printed at the end of the 12-second run recorded there."
     },
     "reported": {
-      "title": "Reported in the repository",
-      "body": "Figures stated in the release notes and the README, measured by the maintainers on their machines.",
+      "title": "Very long tables",
+      "body": "Long tables are written 500 rows at a time, so memory stays low. Measured by the maintainers on their machines.",
       "rows": [
-        {
-          "measure": "Frame rate during the stress test",
-          "value": "15.0 fps sustained",
-          "source": "Pull request #11",
-          "url": "https://github.com/EvotecIT/ConsoleMonster/pull/11"
-        },
-        {
-          "measure": "Updates during the stress test",
-          "value": "about 80,000 per second, 0 dropped",
-          "source": "Pull request #11",
-          "url": "https://github.com/EvotecIT/ConsoleMonster/pull/11"
-        },
-        {
-          "measure": "Time per frame during the stress test",
-          "value": "about 0.75 ms",
-          "source": "Pull request #11",
-          "url": "https://github.com/EvotecIT/ConsoleMonster/pull/11"
-        },
         {
           "measure": "Printing 50,000 rows at 140 columns",
           "value": "about 1.7 s",
-          "source": "README",
-          "url": "https://github.com/EvotecIT/ConsoleMonster#readme"
+          "source": "Usage guide",
+          "url": "https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/Usage.md"
         },
         {
           "measure": "Peak memory for those 50,000 rows",
           "value": "about 76 MB above the starting point (510 MB before block printing)",
-          "source": "README",
-          "url": "https://github.com/EvotecIT/ConsoleMonster#readme"
+          "source": "Usage guide",
+          "url": "https://github.com/EvotecIT/ConsoleMonster/blob/master/Docs/Usage.md"
         }
       ]
     }
