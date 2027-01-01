@@ -22,7 +22,7 @@ namespace ConsoleMonster.Interactive {
                 case InteractionMode.Snapshot:
                     throw new PromptUnavailableException("A form needs answers. Use None with field defaults for an unattended result.");
                 case InteractionMode.None:
-                    return NonInteractive(form, labels);
+                    return NonInteractive(form, labels, store, options, cancellationToken);
                 case InteractionMode.Line:
                 case InteractionMode.Accessible:
                     return Lines(form, new LinePrompter(interactive.ResolveLineConsole(), labels, interactive.ResolveMode() == InteractionMode.Accessible), store, options, cancellationToken);
@@ -81,14 +81,20 @@ namespace ConsoleMonster.Interactive {
             return lines;
         }
 
-        private static FormResult NonInteractive(Form form, PromptLabels labels) {
-            FormValues values = form.GetValues();
+        private static FormResult NonInteractive(Form form, PromptLabels labels, ChoiceStore? store, FormOptions options, CancellationToken token) {
             foreach (Field field in form.Fields) {
                 if (field.Value == null && field.Default != null) {
                     field.Value = field.Default;
                 }
             }
-            values = form.GetValues();
+            Dictionary<string, object?> pending = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+            string? preset = ApplyStarting(form, store, options, pending);
+            foreach (Field field in form.Fields) {
+                if (field is ChoiceField choice && choice.LoadChoices != null && pending.ContainsKey(choice.Key) && form.GetValues().IsVisible(choice.Key)) {
+                    LoadChoices(form, choice, pending, token);
+                }
+            }
+            FormValues values = form.GetValues();
             foreach (Field field in form.Fields) {
                 if (!values.IsVisible(field.Key)) {
                     continue;
@@ -100,7 +106,7 @@ namespace ConsoleMonster.Interactive {
                     throw new PromptUnavailableException(message) { Prompt = field.Label, Parameter = field.ParameterName };
                 }
             }
-            return new FormResult(true, values, form.BuildCommand(), null);
+            return new FormResult(true, values, form.BuildCommand(), preset);
         }
 
         private static FormResult Lines(Form form, LinePrompter lines, ChoiceStore? store, FormOptions options, CancellationToken token) {
@@ -108,23 +114,7 @@ namespace ConsoleMonster.Interactive {
             if (store != null && options.RememberLastChoices && store.LoadLast(form.Key) is IDictionary<string, object?> last) {
                 Keep(pending, form.Assign(last, true));
             }
-            string? preset = null;
-            if (!string.IsNullOrEmpty(options.Preset)) {
-                FormPreset? builtIn = form.FindPreset(options.Preset!);
-                if (builtIn != null) {
-                    Keep(pending, form.Assign(builtIn.Values, false));
-                    preset = builtIn.Name;
-                } else if (store != null && store.LoadPreset(form.Key, options.Preset!) is IDictionary<string, object?> saved) {
-                    Keep(pending, form.Assign(saved, true));
-                    preset = options.Preset;
-                }
-            }
-            // Values the app applied before showing win over both (for options that load, the answer offered once they
-            // have loaded): those kept for options, then every batch again in order.
-            Keep(pending, form.TakePending());
-            foreach (KeyValuePair<Dictionary<string, object?>, bool> batch in form.TakeDetached()) {
-                Keep(pending, form.Assign(batch.Key, batch.Value));
-            }
+            string? preset = ApplyStarting(form, store, options, pending);
             lines.Say(form.Title);
             if (!string.IsNullOrEmpty(form.Description)) {
                 lines.Say(form.Description!);
@@ -140,13 +130,7 @@ namespace ConsoleMonster.Interactive {
                     }
                     if (field is ChoiceField choice && choice.LoadChoices != null) {
                         lines.Say(lines.Labels.Loading);
-                        choice.Choices.Clear();
-                        foreach (Choice c in choice.LoadChoices(form.GetValues(), token).GetAwaiter().GetResult()) {
-                            choice.Choices.Add(c);
-                        }
-                        if (pending.TryGetValue(choice.Key, out object? wanted) && Form.TryRestore(choice, wanted, out object? restored)) {
-                            choice.Value = restored;
-                        }
+                        LoadChoices(form, choice, pending, token);
                     }
                     field.Value = Ask(field, lines, form, token);
                 }
@@ -170,6 +154,46 @@ namespace ConsoleMonster.Interactive {
                 catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) { lines.Say(ex.Message); }
             }
             return new FormResult(run, form.GetValues(), command, preset);
+        }
+
+        /// <summary>Applies the preset, then the values the app set before showing; returns the preset's name.</summary>
+        private static string? ApplyStarting(Form form, ChoiceStore? store, FormOptions options, Dictionary<string, object?> pending) {
+            string? preset = null;
+            if (!string.IsNullOrEmpty(options.Preset)) {
+                FormPreset? builtIn = form.FindPreset(options.Preset!);
+                if (builtIn != null) {
+                    Keep(pending, form.Assign(builtIn.Values, false));
+                    preset = builtIn.Name;
+                } else if (store != null && store.LoadPreset(form.Key, options.Preset!) is IDictionary<string, object?> saved) {
+                    Keep(pending, form.Assign(saved, true));
+                    preset = options.Preset;
+                }
+            }
+            // Values the app applied before showing win over both (for options that load, the answer offered once they
+            // have loaded): those kept for options, then every batch again in order.
+            Keep(pending, form.TakePending());
+            List<KeyValuePair<Dictionary<string, object?>, bool>> batches = form.TakeDetached();
+            Dictionary<Field, object?> before = form.SnapshotValues();
+            foreach (KeyValuePair<Dictionary<string, object?>, bool> batch in batches) {
+                Keep(pending, form.Assign(batch.Key, batch.Value));
+            }
+            // A preset can hold an answer that belongs to another value than the one the app gave.
+            foreach (Field dependent in form.StaleDependents(before)) {
+                bool loads = dependent is ChoiceField choice && choice.LoadChoices != null;
+                if (!loads && !batches.Exists(batch => Form.TryGet(batch.Key, dependent.Key, out _))) { dependent.Value = Form.Reset(dependent); }
+            }
+            return preset;
+        }
+
+        // Loads a field's options and chooses the value that waited for them.
+        private static void LoadChoices(Form form, ChoiceField choice, Dictionary<string, object?> pending, CancellationToken token) {
+            choice.Choices.Clear();
+            foreach (Choice c in choice.LoadChoices!(form.GetValues(), token).GetAwaiter().GetResult()) {
+                choice.Choices.Add(c);
+            }
+            if (pending.TryGetValue(choice.Key, out object? wanted) && Form.TryRestore(choice, wanted, out object? restored)) {
+                choice.Value = restored;
+            }
         }
 
         private static void Keep(Dictionary<string, object?> pending, Dictionary<string, object?> values) {

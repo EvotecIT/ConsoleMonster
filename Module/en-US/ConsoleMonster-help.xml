@@ -7231,7 +7231,7 @@ Get-ConsoleDemo -Slug 'log-tail' | Select-Object -ExpandProperty Source</dev:cod
         <dev:code>$headlessOptions = @{&#xD;
     Width = 56&#xD;
     Height = 10&#xD;
-    InputScript = 'Down click:4,5 Escape'&#xD;
+    InputScript = 'Down click:4,4 Escape'&#xD;
     ScriptBlock = {&#xD;
         Show-ConsoleApp -Content {&#xD;
             $selectOptions = @{&#xD;

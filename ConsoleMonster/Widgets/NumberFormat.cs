@@ -112,6 +112,10 @@ namespace ConsoleMonster.Widgets {
             return ((int)duration.TotalHours).ToString(CultureInfo.InvariantCulture) + "h " + duration.Minutes.ToString("00", CultureInfo.InvariantCulture) + "m";
         }
 
+        /// <summary>Seconds as a duration, or null when there is no such duration (negative, not a number, without end).</summary>
+        internal static TimeSpan? Seconds(double seconds) =>
+            seconds >= 0 && seconds < TimeSpan.MaxValue.TotalSeconds / 2 ? TimeSpan.FromSeconds(seconds) : (TimeSpan?)null;
+
         /// <summary>A time left, rounded up: <c>12s</c> under a minute, otherwise as <see cref="Duration"/> (<c>3m 05s</c>).</summary>
         /// <param name="remaining">The time left.</param>
         /// <returns>The text.</returns>

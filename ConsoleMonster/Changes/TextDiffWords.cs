@@ -5,7 +5,16 @@ using ConsoleMonster.Text;
 namespace ConsoleMonster.Changes {
     /// <summary>Word and punctuation alignment for replacement lines, using the same bounded sequence owner.</summary>
     internal static class TextDiffWords {
+        // Emphasised words help to read a line. In a line that fills screens, such as a minified file, they only cost time.
+        private const int MaximumLength = 4096;
+
         internal static (string Before, string After) Highlight(string before, string after) {
+            if (before.Length > MaximumLength || after.Length > MaximumLength) {
+                return ("[fail]" + Markup.Escape(before) + "[/]", "[pass]" + Markup.Escape(after) + "[/]");
+            }
+            if (before.Length == 0 || after.Length == 0) {
+                return (Whole(before, "fail"), Whole(after, "pass"));
+            }
             string[] a = Tokens(before);
             string[] b = Tokens(after);
             StringBuilder left = new StringBuilder();
@@ -24,6 +33,8 @@ namespace ConsoleMonster.Changes {
             }
             return (left.ToString(), right.ToString());
         }
+
+        private static string Whole(string line, string tone) => line.Length == 0 ? string.Empty : "[" + tone + " bold]" + Markup.Escape(line) + "[/]";
 
         private static string[] Tokens(string text) {
             List<string> tokens = new List<string>();

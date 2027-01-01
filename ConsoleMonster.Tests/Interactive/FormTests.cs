@@ -282,5 +282,29 @@ namespace ConsoleMonster.Tests.Interactive {
             Assert.Equal("svc", result.Values["User"]);
             Assert.Contains(lines.Output, l => l.StartsWith("Equivalent command: Install-Agent"));
         }
+
+        [Fact]
+        public void Show_NonInteractive_AppliesThePresetAndThenTheAppsValues() {
+            Form form = new Form("Deploy").Preset("deploy", p => p.Value("Target", "prod").Value("Region", "eu").Value("Ring", 3m));
+            form.Text("Target").Default = "dev";
+            form.Number("Ring").Default = 1m;
+            ChoiceField region = form.Select("Region");
+            region.LoadChoices = (values, token) => System.Threading.Tasks.Task.FromResult<IEnumerable<Choice>>(new[] { new Choice("us", "US"), new Choice("eu", "Europe") });
+            form.Apply(new Dictionary<string, object?> { ["Ring"] = 2m });
+            FormResult result = form.Show(new FormOptions { Preset = "DEPLOY", Interactive = new InteractiveOptions { Mode = InteractionMode.None } });
+            Assert.Equal("prod", result.Values["Target"]);
+            Assert.Equal("eu", result.Values["Region"]);
+            Assert.Equal(2m, result.Values["Ring"]);
+            Assert.Equal("deploy", result.Preset);
+        }
+
+        [Fact]
+        public void Show_NonInteractive_RefusesAFractionForAWholeNumber() {
+            Form form = new Form("Scale");
+            NumberField count = form.Number("Count");
+            count.Integer = true;
+            count.Default = 1.5m;
+            Assert.Throws<PromptUnavailableException>(() => form.Show(new FormOptions { Interactive = new InteractiveOptions { Mode = InteractionMode.None } }));
+        }
     }
 }

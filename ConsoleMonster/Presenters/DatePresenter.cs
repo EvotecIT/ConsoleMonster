@@ -47,7 +47,6 @@ namespace ConsoleMonster.Presenters {
                 // Within a day of the representable range the zone shift cannot be applied; show the value unshifted.
                 local = time;
             }
-            string absolute = local.ToString(TimestampFormat, context.Culture);
             string relative = Relative(time - context.Now);
             Style text = context.Render.Style(ThemeToken.Text);
             Style muted = context.Render.Style(ThemeToken.Muted);
@@ -57,13 +56,22 @@ namespace ConsoleMonster.Presenters {
                     line = StyledLine.From(relative, text);
                     break;
                 case DateDisplay.Both:
-                    line = new StyledLine(new[] { new TextSpan(absolute, text), new TextSpan(" (" + relative + ")", muted) });
+                    line = new StyledLine(new[] { new TextSpan(Absolute(local, context.Culture), text), new TextSpan(" (" + relative + ")", muted) });
                     break;
                 default:
-                    line = StyledLine.From(absolute, text);
+                    line = StyledLine.From(Absolute(local, context.Culture), text);
                     break;
             }
             return new PresentedValue(line) { Number = (time - context.Now).TotalDays };
+        }
+
+        // Some calendars (Um al-Qura of ar-SA) cover only a part of the dates; the others show in the Gregorian calendar.
+        private string Absolute(DateTimeOffset time, CultureInfo culture) {
+            try {
+                return time.ToString(TimestampFormat, culture);
+            } catch (ArgumentOutOfRangeException) {
+                return time.ToString(TimestampFormat, CultureInfo.InvariantCulture);
+            }
         }
 
         /// <summary>

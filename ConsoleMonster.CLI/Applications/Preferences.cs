@@ -25,6 +25,9 @@ namespace ConsoleMonster.CLI.Applications {
                     ConsoleSettings.SaveSection(StartupKey, mode);
                     Show("Startup = " + mode);
                 } else {
+                    if (!ConsoleSettings.Current.Any(setting => setting.Name.Equals(key, StringComparison.OrdinalIgnoreCase))) {
+                        throw new ArgumentException("There is no setting named '" + key + "'. Settings: Startup, " + string.Join(", ", ConsoleSettings.Current.Select(setting => setting.Name)) + ".");
+                    }
                     ConsoleSettings.Set(key, input, save: true);
                     Show(ConsoleSettings.Get(key).ToString());
                 }

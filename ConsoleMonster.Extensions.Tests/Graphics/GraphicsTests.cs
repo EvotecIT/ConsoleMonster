@@ -1,3 +1,4 @@
+using ConsoleMonster.Styling;
 using System;
 using System.IO;
 using System.Collections.Generic;
@@ -331,5 +332,18 @@ namespace ConsoleMonster.Extensions.Tests.Graphics {
         }
         private static bool Ink(RgbaImage image, int x, int y) => image.Pixels[(y * image.Width + x) * 4] > 100;
         private static int BigEndian(byte[] bytes, int offset) => (bytes[offset] << 24) | (bytes[offset + 1] << 16) | (bytes[offset + 2] << 8) | bytes[offset + 3];
+
+        [Fact]
+        public void GifKeepsAnOpeningScreenThatOnlyHasColouredCells() {
+            CellBuffer coloured = new CellBuffer(10, 2), text = new CellBuffer(10, 2);
+            new Region(coloured).HorizontalLine(0, 0, 10, " ", Style.Plain.WithBackgroundColor(Color.FromRgb(200, 0, 0)));
+            new Region(text).Write(0, 0, "done", Style.Plain);
+            string path = Path.Combine(Path.GetTempPath(), "cm-opening-" + Guid.NewGuid().ToString("N") + ".gif");
+            try {
+                new[] { new RecordedFrame(new CellBuffer(10, 2), 0) { Duration = 300 }, new RecordedFrame(coloured, 300) { Duration = 300 }, new RecordedFrame(text, 600) { Duration = 300 } }
+                    .Save(path, GraphicsFormat.Gif);
+                Assert.Equal(2, GifDelays(File.ReadAllBytes(path), out _).Count);
+            } finally { File.Delete(path); }
+        }
     }
 }

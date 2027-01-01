@@ -168,7 +168,12 @@ namespace ConsoleMonster.PowerShell {
                 PSItems.ChartData(options, _items);
             }
             if (skipped > 0) { WriteWarning(skipped.ToString(System.Globalization.CultureInfo.InvariantCulture) + " rows without chartable values skipped."); }
-            IWidget chart = Chart.Create(options);
+            IWidget chart;
+            try { chart = Chart.Create(options); }
+            catch (ArgumentException error) when (error.Message.Contains(" does not support ")) {
+                // Name the switches as they are here.
+                throw new PSArgumentException(System.Text.RegularExpressions.Regex.Replace(error.Message, @"\bShow(Values|Legend|Total|Swatches|Latest)\b", "No$1"));
+            }
             if (chart is BarChart bar && _valuePresenter != null && !MyInvocation.BoundParameters.ContainsKey(nameof(Unit))) { bar.ValuePresenter = _valuePresenter; bar.PresentsUnit = true; }
             WriteObject(chart);
         }

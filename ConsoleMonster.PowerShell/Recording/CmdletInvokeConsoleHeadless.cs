@@ -13,7 +13,7 @@ namespace ConsoleMonster.PowerShell {
     /// $headlessOptions = @{
     ///     Width = 56
     ///     Height = 10
-    ///     InputScript = 'Down click:4,5 Escape'
+    ///     InputScript = 'Down click:4,4 Escape'
     ///     ScriptBlock = {
     ///         Show-ConsoleApp -Content {
     ///             $selectOptions = @{

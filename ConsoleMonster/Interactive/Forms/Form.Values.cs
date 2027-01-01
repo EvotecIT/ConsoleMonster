@@ -96,6 +96,10 @@ namespace ConsoleMonster.Interactive {
                     } else if (!given) {
                         dependent.Value = Reset(dependent);
                     }
+                    if (!given) {
+                        // The view applies the batches again, and an answer that was just reset must not come back.
+                        foreach (KeyValuePair<Dictionary<string, object?>, bool> earlier in _detached) { earlier.Key.Remove(dependent.Key); }
+                    }
                 }
                 _detached.Add(new KeyValuePair<Dictionary<string, object?>, bool>(copy, stored));
             }

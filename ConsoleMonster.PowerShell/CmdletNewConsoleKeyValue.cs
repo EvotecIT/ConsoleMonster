@@ -96,13 +96,13 @@ namespace ConsoleMonster.PowerShell {
                 if (PSItems.IsPairRecord(input) || raw is KeyValueItem) {
                     PSItems.AddAll(this, list, new[] { input });
                 } else if (raw is IDictionary dictionary) {
-                    foreach (DictionaryEntry entry in dictionary) { list.Add(PSWidgets.ToText(entry.Key), Value(entry.Value)); }
+                    foreach (DictionaryEntry entry in dictionary) { Add(list, PSWidgets.ToText(entry.Key), entry.Value); }
                 } else {
                     foreach (PSPropertyInfo property in PSObject.AsPSObject(input).Properties) {
                         if (!property.IsGettable) { continue; }
                         object? value;
                         try { value = property.Value; } catch (GetValueException) { value = null; }
-                        list.Add(property.Name, Value(value));
+                        Add(list, property.Name, value);
                     }
                 }
             }
@@ -113,9 +113,9 @@ namespace ConsoleMonster.PowerShell {
         }
 
 
-        private string Value(object? value) {
-            string text = PSWidgets.ToText(value);
-            return Markup.IsPresent ? text : Text.Markup.Escape(text);
+        private void Add(KeyValueList list, string key, object? value) {
+            if (Markup.IsPresent) { list.Add(key, PSWidgets.ToText(value)); }
+            else { PSItems.AddValue(list, key, value); }
         }
     }
 }

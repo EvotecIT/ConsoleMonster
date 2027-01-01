@@ -249,5 +249,15 @@ namespace ConsoleMonster.Tests.Changes {
             after.Next!.Next!.Next!.Next = after;
             Assert.Equal(new[] { "Next.Next.Next" }, ObjectDiff.Compare(before, after).NotCompared);
         }
+
+        [Fact]
+        public void Compare_KeyPartsWithTheSeparator_StayDifferentItems() {
+            DiffOptions options = new DiffOptions();
+            options.Key.Add("A");
+            options.Key.Add("B");
+            ChangeSet changes = ObjectDiff.Compare(new object[] { new { A = "a|b", B = "c", Value = 42 } }, new object[] { new { A = "a", B = "b|c", Value = 42 } }, options);
+            Assert.Equal(new[] { ChangeKind.Removed, ChangeKind.Added }, changes.Changes.Select(change => change.Kind).ToArray());
+            Assert.Equal("\"a|b\"|c", changes.Changes[0].Key);
+        }
     }
 }

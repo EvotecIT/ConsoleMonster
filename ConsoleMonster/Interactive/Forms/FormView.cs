@@ -724,14 +724,7 @@ namespace ConsoleMonster.Interactive {
 
         private void StepNumber(NumberField field, int direction) {
             decimal current = Field.Normalize(field.Value) is decimal d ? d : field.Minimum ?? 0;
-            decimal next = current + direction * field.Step;
-            if (field.Minimum.HasValue && next < field.Minimum.Value) {
-                next = field.Minimum.Value;
-            }
-            if (field.Maximum.HasValue && next > field.Maximum.Value) {
-                next = field.Maximum.Value;
-            }
-            field.Value = next;
+            field.Value = DecimalInput.Step(current, direction, field.Step, field.Minimum, field.Maximum);
             _states[field].SyncEditor();
             Changed(field);
         }

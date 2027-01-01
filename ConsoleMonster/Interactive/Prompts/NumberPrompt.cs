@@ -124,14 +124,7 @@ namespace ConsoleMonster.Interactive {
                 if (_prompt.Parse(Editor.Text, Labels, out current) != null && !decimal.TryParse(Editor.Text, NumberStyles.Number, _prompt.EffectiveCulture, out current)) {
                     current = _prompt.HasDefault ? _prompt.Default : _prompt.Minimum ?? 0;
                 }
-                decimal next = current + steps * _prompt.Step;
-                if (_prompt.Minimum.HasValue && next < _prompt.Minimum.Value) {
-                    next = _prompt.Minimum.Value;
-                }
-                if (_prompt.Maximum.HasValue && next > _prompt.Maximum.Value) {
-                    next = _prompt.Maximum.Value;
-                }
-                Editor.Text = _prompt.FormatInput(next);
+                Editor.Text = _prompt.FormatInput(DecimalInput.Step(current, steps, _prompt.Step, _prompt.Minimum, _prompt.Maximum));
                 Error = null;
             }
 

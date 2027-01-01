@@ -98,7 +98,9 @@ namespace ConsoleMonster.Graphics {
         private static bool IsEmpty(CellBuffer frame) {
             for (int y = 0; y < frame.Height; y++) {
                 for (int x = 0; x < frame.Width; x++) {
-                    if (!string.IsNullOrWhiteSpace(frame[x, y].Glyph)) { return false; }
+                    Style style = frame[x, y].Style;
+                    if (!string.IsNullOrWhiteSpace(frame[x, y].Glyph) || !style.BackgroundColor.IsDefault
+                        || (style.Decoration & (TextDecoration.Underline | TextDecoration.Strikethrough | TextDecoration.Reverse)) != 0) { return false; }
                 }
             }
             return true;

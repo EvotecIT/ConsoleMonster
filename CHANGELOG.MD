@@ -28,6 +28,15 @@
 - Markdown export of a tree ends at a node that contains itself, and includes the value columns.
 - Recordings, exports and players keep the row with the cursor when the window gets smaller, draw the lines of programs such as `dialog` and `mc` instead of letters, and repeat characters that a program asks to repeat.
 - Highlighted code that already has colour codes no longer shows their remains, such as `[32m`.
+- A menu closes completely while an action still runs or choices still load. A question that the action asks afterwards is cancelled instead of waiting forever.
+- `Read-ConsoleForm -Preset` applies the preset in a job where nobody can answer. Before, the result had the defaults. Values that the app applied beforehand count too, also for choices that load.
+- A number field for whole numbers refuses a default such as 1.5 there, and stepping a number stops at the largest possible value instead of failing.
+- `Compare-ConsoleObject` with several key properties keeps items apart when a key contains `|`. Such a key shows in quotes, as in `"a|b"|c`.
+- A test run no longer shows a finished test as running, and a run without a single executed test says `skipped` or `not run` instead of `passed`.
+- Dates before 1900 work in cultures whose calendar doesn't cover them, such as `ar-SA`.
+- Activity lists leave out a remaining time without end instead of failing, and draw thousands of activities much faster.
+- A stacked bar shows the right shares for extremely large values.
+- A GIF keeps an opening screen that has only coloured cells.
 - Lists without a full-screen grid, including the one for screen readers, follow the filter, sort order and hidden columns of the grid.
 - Grid values that load later move to their place in the sort order.
 - Line prompts end with an error when the input ends before a required multiline answer. Before, they asked forever.
@@ -36,6 +45,19 @@
 - A replay that is cancelled before it starts leaves an existing recording alone. `AutoRecordMaxBytes` counts bytes and covers all automatic recordings together when a session ends.
 - `Markup.Interpolate` aligns and formats values that contain brackets.
 - Very long lines with many colours, such as minified code, wrap much faster. Wide characters no longer spill over the edge of a clipped area or a shortened text.
+- `cmon explore` and `cmon view` write a code file with long lines unchanged into a pipe or file. Before, long lines were wrapped, so redirected JSON was damaged.
+- `Compare-ConsoleText` and `cmon diff` find the changed lines of large texts with many changes, instead of showing everything as removed and added. Very long lines no longer slow it down.
+- Text that already has colour codes no longer leaves their remains, such as `[31m`, in terminals with a simpler character set.
+- A subtotal covers its whole group when `MaxRows` cuts the group.
+- Titles and captions with several lines show all of them, joined by a space.
+- `New-ConsoleKeyValue` formats numbers and dates in the culture of the presentation, and shows a missing value as missing.
+- `Compare-ConsoleObject` warns when no object has a property that `-Key` or `-CompareProperty` names.
+- `New-ConsoleSummaryBar -NoElapsed` hides the time left too, and a bar that was just created no longer shows a made-up one.
+- `New-ConsoleFlow` takes numbers as steps.
+- `Export-ConsoleFrame` refuses extensions such as `.gif` and `.pdf`, which it can't write, unless `-Format` names the content.
+- A damaged JSON Lines file is reported with its line, and a CSV file with the row that doesn't match its header and a hint when it uses semicolons.
+- `Show-Console -View Json` points to `-View Code` for a file that isn't valid JSON.
+- `New-ConsoleChart` names the parameters as you type them when a chart doesn't support one, and says what a sparkline or histogram needs instead of a hashtable.
 
 ### 3.4.1 - 2026-12-30
 

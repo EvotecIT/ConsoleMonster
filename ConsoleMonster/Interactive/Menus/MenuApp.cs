@@ -125,7 +125,7 @@ namespace ConsoleMonster.Interactive {
             IsDone = true;
         }
 
-        private MenuContext Context(MenuItem? item, FormValues? values = null) => new MenuContext(this, _root, item, values, _token);
+        private MenuContext Context(MenuItem? item, FormValues? values = null, CancellationToken? token = null) => new MenuContext(this, _root, item, values, token ?? _token);
 
         // ---- navigation ------------------------------------------------------------------------------------------
 
@@ -346,8 +346,8 @@ namespace ConsoleMonster.Interactive {
                 _asyncPane.Running = true;
                 _asyncPane.Cancel = () => _asyncCancel?.Cancel();
             }
-            MenuContext context = Context(item);
             CancellationToken token = _asyncCancel.Token;
+            MenuContext context = Context(item, token: token);
             BeginOutput(item.Label);
             _asyncAction = Task.Run(() => item.ActionAsync!(context, token), token);
         }

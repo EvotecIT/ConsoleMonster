@@ -388,6 +388,28 @@ namespace ConsoleMonster.Tests.Interactive
             Assert.Equal("given", detail.Value);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Show_Unattended_DoesNotBringBackAnAnswerThatWasReset(bool fromPreset)
+        {
+            Form form = new Form("Hosts");
+            form.Text("Region", "Region");
+            TextField endpoint = form.Text("Endpoint", "Endpoint");
+            endpoint.Required = true;
+            endpoint.DependsOn.Add("Region");
+            Dictionary<string, object?> first = new Dictionary<string, object?> { ["Region"] = "eu", ["Endpoint"] = "eu-host" };
+            if (fromPreset) { form.Presets.Add(new FormPreset("Europe", first)); } else { form.Apply(first); }
+            form.Apply(new Dictionary<string, object?> { ["Region"] = "us" });
+
+            PromptUnavailableException error = Assert.Throws<PromptUnavailableException>(() => form.Show(new FormOptions
+            {
+                Preset = fromPreset ? "Europe" : null, Interactive = new InteractiveOptions { Mode = InteractionMode.None }
+            }));
+
+            Assert.Equal("Endpoint", error.Prompt);
+        }
+
         [Fact]
         public void Apply_UnknownNamesAndOptions_AreIgnored()
         {

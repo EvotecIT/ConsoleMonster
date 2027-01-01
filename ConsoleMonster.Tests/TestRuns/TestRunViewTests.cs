@@ -177,5 +177,30 @@ namespace ConsoleMonster.Tests.TestRuns {
             Assert.Equal(new[] { StatusKind.Fail, StatusKind.Fail, StatusKind.Warn }, new List<TestContainerState>(snapshot.Containers).ConvertAll(c => c.Status).ToArray());
             Assert.Equal(TimeSpan.FromMilliseconds(2100), snapshot.Elapsed);
         }
+
+        [Fact]
+        public void Snapshot_AfterATestEnds_NoLongerNamesItAsRunning() {
+            TestRun run = NewRun();
+            run.ContainerStarted(Sample, "Sample.Tests.ps1", Sample, 2);
+            run.TestStarted(Sample, new[] { "Math" }, "adds");
+            Assert.Equal("adds", run.Snapshot().CurrentName);
+            run.TestFinished(Test(Sample, "adds", StatusKind.Pass, 10));
+            Assert.Null(run.Snapshot().CurrentName);
+            Assert.Null(run.Snapshot().CurrentStarted);
+        }
+
+        [Theory]
+        [InlineData(StatusKind.Skip, "skipped")]
+        [InlineData(StatusKind.NotRun, "not run")]
+        public void View_ARunWithoutARunTest_DoesNotSayPassed(StatusKind outcome, string word) {
+            TestRun run = NewRun();
+            run.ContainerStarted(Sample, "Sample.Tests.ps1", Sample, 1);
+            run.TestFinished(Test(Sample, "adds", outcome, 0));
+            run.ContainerFinished(Sample);
+            run.Finished();
+            string header = TestTerminal.RenderText(new TestRunView(run), 100).Split('\n')[0];
+            Assert.Contains(word, header);
+            Assert.DoesNotContain("passed", header);
+        }
     }
 }

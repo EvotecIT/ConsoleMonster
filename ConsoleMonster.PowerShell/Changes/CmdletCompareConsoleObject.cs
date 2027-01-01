@@ -185,6 +185,8 @@ namespace ConsoleMonster.PowerShell {
                 ThrowTerminatingError(new ErrorRecord(new ArgumentException("Choose either PassThru or AsWidget."), "ComparisonOutputConflict", ErrorCategory.InvalidArgument, null));
             }
             DiffOptions diffOptions = PSChanges.Options(Key, CompareProperty, Ignore, Depth, IncludeUnchanged.IsPresent, CaseSensitive.IsPresent, Normalize);
+            WarnAboutUnknown(nameof(Key), Key, diffOptions);
+            WarnAboutUnknown(nameof(CompareProperty), CompareProperty, diffOptions);
             if (ParameterSetName == "Baseline") {
                 WriteBaseline(diffOptions);
                 return;
@@ -217,6 +219,18 @@ namespace ConsoleMonster.PowerShell {
                 WriteObject(ChangePreview.Ask(changes, options));
             }
         }
+        // A mistyped name would silently pair unrelated objects or compare nothing.
+        private void WarnAboutUnknown(string parameter, string[]? names, DiffOptions options) {
+            object?[] items = (ReferenceObject ?? Array.Empty<object>()).Concat(_difference).Where(item => item != null).ToArray();
+            if (items.Length == 0) { return; }
+            foreach (string name in names ?? Array.Empty<string>()) {
+                if (name.Length == 0 || WildcardPattern.ContainsWildcardCharacters(name.Split('.', '[')[0])) { continue; }
+                if (!items.Any(item => ObjectDiff.HasMember(PSObjectMemberSource.UnwrapPSObject(item!), name, options))) {
+                    WriteWarning("No object has the property '" + name + "' from -" + parameter + ".");
+                }
+            }
+        }
+
         private void WriteBaseline(DiffOptions options) {
             try {
                 if (MyInvocation.BoundParameters.ContainsKey(nameof(View)) && View != ChangeViewMode.Baseline) {

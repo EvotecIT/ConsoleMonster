@@ -9,7 +9,9 @@ using ConsoleMonster.Layout;
 using ConsoleMonster.Live;
 using System.Linq;
 using ConsoleMonster.Markdown;
+using ConsoleMonster.Rendering;
 using ConsoleMonster.Styling;
+using ConsoleMonster.Widgets;
 
 namespace ConsoleMonster.CLI.Reader {
     internal static class ViewCommand {
@@ -91,6 +93,17 @@ namespace ConsoleMonster.CLI.Reader {
             if (interactive) {
                 if (document.Browse(columns, token)) { return; }
                 if (WidgetPager.TryShow(widget, document.Title, null, token, columns, null, includeShort)) { return; }
+            }
+            // A copy in a file or another program keeps its lines. Wrapping would break a JSON string in two.
+            if (widget is CodeView code && !columns.HasValue && profile.IsOutputRedirected && profile.ColorDepth == ColorDepth.None) {
+                using (Glyphs.SymbolFallback.KeepCodePageText(profile)) {
+                    foreach (string line in TextSanitizer.Clean(code.Text, preserveLineBreaks: true).TrimEnd('\r', '\n').Split('\n')) {
+                        string text = Glyphs.SymbolFallback.Constrain(line.TrimEnd('\r'), profile.Glyphs);
+                        // A file must not give commands to the build agent that shows it.
+                        Console.Out.WriteLine(ContinuousIntegration.Provider == ContinuousIntegrationProvider.Azure ? ContinuousIntegration.AzureLiteral(text) : text);
+                    }
+                }
+                return;
             }
             Terminal.Write(widget, profile);
         }

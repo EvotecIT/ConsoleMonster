@@ -239,6 +239,13 @@ namespace ConsoleMonster.PowerShell {
             return false;
         }
 
+        // Numbers, dates and missing values stay values, so the list formats them like a table, in the culture of -Presentation.
+        internal static void AddValue(KeyValueList list, string key, object? value) {
+            object? raw = PSText.Unwrap(value);
+            if (raw == null || raw is IFormattable && !(raw is Enum)) { list.Value(key, raw); }
+            else { list.Add(key, Text.Markup.Escape(PSWidgets.ToText(value))); }
+        }
+
         private static bool TryAddPair(KeyValueList list, object item) {
             if (TryAddPairRecord(list, item)) { return true; }
             if (item is KeyValueItem pair) {
@@ -247,14 +254,14 @@ namespace ConsoleMonster.PowerShell {
             }
             if (item is IDictionary dictionary) {
                 foreach (DictionaryEntry entry in dictionary) {
-                    list.Add(PSWidgets.ToText(entry.Key), Text.Markup.Escape(PSWidgets.ToText(entry.Value)));
+                    AddValue(list, PSWidgets.ToText(entry.Key), entry.Value);
                 }
                 return true;
             }
             if (item is PSObject record) {
                 foreach (PSPropertyInfo property in record.Properties) {
                     if (property.IsGettable) {
-                        list.Add(property.Name, Text.Markup.Escape(PSWidgets.ToText(Property(record, record, property.Name))));
+                        AddValue(list, property.Name, Property(record, record, property.Name));
                     }
                 }
                 return true;

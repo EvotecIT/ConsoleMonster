@@ -84,6 +84,7 @@ namespace ConsoleMonster.PowerShell {
                 list.Add(KeyValueItem.ForValue(key, value, Presenters.CellPresenters.FromName(presenter!, Field(item, "Unit") as string), status));
             } else if (value is RichText rich) { list.Add(new KeyValueItem(key, rich.ToMarkup(), status)); }
             else if (LanguagePrimitives.IsTrue(Field(item, "Markup"))) { list.Add(new KeyValueItem(key, PSText.PlainText(value), status)); }
+            else if (value == null || value is IFormattable && !(value is Enum)) { list.Add(KeyValueItem.ForValue(key, value, Presenters.CellPresenters.ForLabel(key, value), status)); }
             else { list.Add(new KeyValueItem(key, Text.Markup.Escape(PSText.PlainText(value)), status)); }
             return true;
         }

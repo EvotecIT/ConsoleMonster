@@ -58,6 +58,13 @@ namespace ConsoleMonster.Tests.Output {
             }
         }
 
+        [Theory]
+        [InlineData(GlyphTier.Ascii)]
+        [InlineData(GlyphTier.Basic)]
+        public void ColorsInsideTheTextLeaveNothingBehind(GlyphTier tier) {
+            Assert.Equal("red x", SymbolFallback.Constrain("\u001b[31mred\u001b[0m x", tier));
+        }
+
         [Fact]
         public void AsciiTextDropsAnIsolatedSurrogate() {
             using (SymbolFallback.KeepCodePageText(Redirected(54936))) {

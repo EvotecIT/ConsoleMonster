@@ -12,8 +12,9 @@ namespace ConsoleMonster.PowerShell {
                 if (item is FlowNode node) { flow.Add(node); return true; }
                 if (item is FlowEdge edge) { flow.Add(edge); return true; }
                 if (item is FlowBranch branch) { flow.Branch = branch; return true; }
-                // 'Build', 'Test', 'Deploy' | New-ConsoleFlow: plain text is one step, and consecutive steps connect.
-                if (item is string step) { flow.Add(new FlowNode(step, step)); return true; }
+                // 'Build', 'Test', 'Deploy' | New-ConsoleFlow: plain text or a number is one step, and consecutive steps connect.
+                object? simple = PSText.Unwrap(item);
+                if (simple is string || simple is IFormattable) { string step = PSWidgets.ToText(simple); flow.Add(new FlowNode(step, step)); return true; }
                 object? Field(string name) {
                     if (item is IDictionary dictionary) {
                         foreach (DictionaryEntry entry in dictionary) if (string.Equals(PSWidgets.ToText(entry.Key), name, StringComparison.OrdinalIgnoreCase)) return PSText.Unwrap(entry.Value);

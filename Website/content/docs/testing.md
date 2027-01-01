@@ -80,7 +80,7 @@ In a test, assert on the screen instead of printing it. `Invoke-ConsoleHeadless`
 
 ```powershell
 It 'picks a server with the mouse' {
-    $result = Invoke-ConsoleHeadless -Width 56 -Height 10 -InputScript 'Down click:4,5' {
+    $result = Invoke-ConsoleHeadless -Width 56 -Height 10 -InputScript 'Down click:4,4' {
         Show-ConsoleApp -Content { New-ConsoleSelect -Key Server -Choices WEB01, SQL01, FS01 }
     }
     $result.Text | Should -Match '› FS01'

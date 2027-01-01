@@ -50,5 +50,11 @@ namespace ConsoleMonster.Localization {
 
         /// <summary>The header status of a finished run with results to investigate.</summary>
         public string TestsStatusInvestigate { get; set; } = "to investigate";
+
+        /// <summary>The header status of a finished run whose tests were all skipped.</summary>
+        public string TestsStatusSkipped { get; set; } = "skipped";
+
+        /// <summary>The header status of a finished run in which no test ran.</summary>
+        public string TestsStatusNotRun { get; set; } = "not run";
     }
 }

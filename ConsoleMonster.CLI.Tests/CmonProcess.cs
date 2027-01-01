@@ -10,7 +10,10 @@ namespace ConsoleMonster.CLI.Tests {
         internal static Task<(int Code, string Output, string Error)> Run(string input, params string[] arguments)
             => RunWithSettings("none", input, arguments);
 
-        internal static async Task<(int Code, string Output, string Error)> RunWithSettings(string settings, string input, params string[] arguments) {
+        internal static async Task<(int Code, string Output, string Error)> RunWithSettings(string settings, string input, params string[] arguments)
+            => await RunWith("CONSOLEMONSTER_SETTINGS", settings, input, arguments);
+
+        internal static async Task<(int Code, string Output, string Error)> RunWith(string variable, string value, string input, params string[] arguments) {
             string root = AppContext.BaseDirectory;
             var start = new ProcessStartInfo("dotnet") {
                 UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
@@ -25,7 +28,10 @@ namespace ConsoleMonster.CLI.Tests {
             start.Environment["CONSOLEMONSTER_GLYPHS"] = "ascii";
             start.Environment["CONSOLEMONSTER_CULTURE"] = "en-US";
             start.Environment["CONSOLEMONSTER_THEME"] = "dark";
-            start.Environment["CONSOLEMONSTER_SETTINGS"] = settings;
+            start.Environment["CONSOLEMONSTER_SETTINGS"] = "none";
+            // The build server of the tests must not decide how the output looks.
+            start.Environment.Remove("GITHUB_ACTIONS");
+            start.Environment[variable] = value;
             start.Environment.Remove("CONSOLEMONSTER_HEADLESS");
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             using Process process = Process.Start(start)!;
