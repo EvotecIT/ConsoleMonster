@@ -196,8 +196,8 @@ namespace ConsoleMonster.Tests.Live {
         public async Task FullQueue_WaitingReplayCanBeCancelled() {
             using (CancellationTokenSource cancellation = new CancellationTokenSource()) {
                 CancellationToken token = cancellation.Token;
-                // The first event holds the renderer until the cancellation, so the queue cannot empty before it.
-                FakeTarget target = new FakeTarget { Applying = e => token.WaitHandle.WaitOne(TimeSpan.FromSeconds(30)) };
+                // The first event holds the renderer until the replay stops its session, so the queue never gets room.
+                FakeTarget target = new FakeTarget { Applying = e => LiveSession.Current?.Cancellation.WaitHandle.WaitOne(TimeSpan.FromSeconds(30)) };
                 LiveSessionOptions options = LiveSessionTests.Options(new FakeOutput(false));
                 options.MaxQueuedEvents = 1;
                 System.Collections.Generic.IEnumerable<LiveEvent> Events() {

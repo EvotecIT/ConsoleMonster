@@ -319,8 +319,10 @@ namespace ConsoleMonster.Live {
         // A region shows other content. Its old live widgets stop receiving updates, unless the layout still draws them
         // elsewhere or they were registered on their own.
         private void SwapTargets(IWidget? previous, RegionWidget slot) {
-            List<ILiveTarget> live = LiveTargets(_root);
+            List<ILiveTarget> live;
+            // Joined widgets change the layout under the same gate.
             lock (_updateGate) {
+                live = LiveTargets(_root);
                 foreach (ILiveTarget additional in _additionalTargets.Values) {
                     if (additional is IWidget widget) { live.AddRange(LiveTargets(widget)); }
                     else { live.Add(additional); }
