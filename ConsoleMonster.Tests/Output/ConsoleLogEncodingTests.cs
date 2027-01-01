@@ -108,10 +108,10 @@ namespace ConsoleMonster.Tests.Output {
         [Fact]
         public void Append_KeepExistingEncodingOff_UsesTheConfiguredEncoding() {
             string path = Path.Combine(_folder, "forced.log");
-            File.WriteAllText(path, "a", new UnicodeEncoding(false, true));
+            File.WriteAllText(path, "a\n", new UnicodeEncoding(false, true));
             new ConsoleLogFile(path) { IncludeTime = false, KeepExistingEncoding = false }.Append(Record("b"));
             byte[] bytes = File.ReadAllBytes(path);
-            Assert.Equal((byte)'b', bytes[4]);
+            Assert.Equal((byte)'b', bytes[6]);
         }
 
         [Fact]
@@ -133,6 +133,22 @@ namespace ConsoleMonster.Tests.Output {
                 Assert.Equal("Time,Level,Category,Message", lines[0]);
                 Assert.Equal(Enumerable.Range(0, writers).Select(i => "2026-10-17 12:00:00,,,record " + i), lines.Skip(1).OrderBy(line => line, StringComparer.Ordinal));
             }
+        }
+
+        [Theory]
+        [InlineData("utf8")]
+        [InlineData("unicode")]
+        public void Append_LogWithoutAFinalLineBreak_StartsANewLine(string name) {
+            string path = Path.Combine(_folder, "open-" + name + ".log");
+            Encoding encoding = ConsoleLogFile.ResolveEncoding(name);
+            File.WriteAllText(path, "{\"a\":1}", encoding);
+            ConsoleLogFile log = new ConsoleLogFile(path) { IncludeTime = false };
+            Assert.True(log.Append(Record("second")));
+            Assert.True(log.Append(Record("third")));
+            Assert.Equal(new[] { "{\"a\":1}", "second", "third" }, File.ReadAllLines(path, encoding));
+            File.WriteAllText(path, "one\n", encoding);
+            Assert.True(log.Append(Record("two")));
+            Assert.Equal(new[] { "one", "two" }, File.ReadAllLines(path, encoding));
         }
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using PowerForge.Fluent;
@@ -144,7 +145,8 @@ namespace ConsoleMonster.Output {
                 bool isNew = stream.Length == 0;
                 string? mismatch = null;
                 Encoding encoding = Encoding;
-                if (!isNew && KeepExistingEncoding && stream.CanRead && EncodingOf(stream) is Encoding existing) {
+                Encoding? present = !isNew && stream.CanRead ? EncodingOf(stream) : null;
+                if (KeepExistingEncoding && present is Encoding existing) {
                     encoding = existing;
                     if (EncodingSpecified && existing.CodePage != Encoding.CodePage && !_mismatchReported) {
                         _mismatchReported = true;
@@ -153,11 +155,31 @@ namespace ConsoleMonster.Output {
                 }
                 byte[] preamble = isNew ? encoding.GetPreamble() : new byte[0];
                 byte[] bytes = encoding.GetBytes(FormatRecord(record, isNew));
+                // A file that another program ended without a line break would take the record onto its last line.
+                byte[] lineBreak = !isNew && stream.CanRead && !EndsWithLineBreak(stream, present ?? encoding) ? encoding.GetBytes(Environment.NewLine) : new byte[0];
                 stream.Seek(0, SeekOrigin.End);
+                stream.Write(lineBreak, 0, lineBreak.Length);
                 stream.Write(preamble, 0, preamble.Length);
                 stream.Write(bytes, 0, bytes.Length);
                 return mismatch;
             }
+        }
+
+        private static bool EndsWithLineBreak(Stream stream, Encoding encoding) {
+            // Nothing but a byte order mark is an empty last line too.
+            if (stream.Length <= encoding.GetPreamble().Length) { return true; }
+            byte[] feed = encoding.GetBytes("\n");
+            byte[] carriage = encoding.GetBytes("\r");
+            if (stream.Length < feed.Length) { return false; }
+            byte[] last = new byte[feed.Length];
+            stream.Seek(-last.Length, SeekOrigin.End);
+            int read = 0;
+            while (read < last.Length) {
+                int count = stream.Read(last, read, last.Length - read);
+                if (count == 0) { break; }
+                read += count;
+            }
+            return last.SequenceEqual(feed) || last.SequenceEqual(carriage);
         }
 
         private static FileStream OpenForAppend(string path) {

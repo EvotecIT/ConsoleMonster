@@ -45,7 +45,7 @@ namespace ConsoleMonster.Live {
         private static string? Encode(object? value) {
             CultureInfo culture = CultureInfo.InvariantCulture;
             switch (value) {
-                case null: return "n";
+                case null: case System.Reflection.Missing _: return "n";
                 case bool flag: return flag ? "b1" : "b0";
                 case int number: return "i" + number.ToString(culture);
                 case byte _: case sbyte _: case short _: case ushort _: case uint _: case long _:

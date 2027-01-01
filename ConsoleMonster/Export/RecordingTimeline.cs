@@ -9,9 +9,14 @@ namespace ConsoleMonster.Export {
     internal static class RecordingTimeline {
         private const long SettleMilliseconds = 350;
 
-        /// <summary>Keep exact instruction and trim boundaries in addition to the bounded regular samples.</summary>
-        internal static SortedSet<double> SampleTimes(RecordingRange range, double interval, int maxFrames, RecordingExportOptions options) {
+        /// <summary>
+        /// Keep exact instruction and trim boundaries in addition to the bounded regular samples. The last change is the time of
+        /// the last output before the end of the range, or null when there is none.
+        /// </summary>
+        internal static SortedSet<double> SampleTimes(RecordingRange range, double interval, int maxFrames, RecordingExportOptions options, double? lastChange) {
             SortedSet<double> times = new SortedSet<double> { range.From, range.Until };
+            // What arrives at a trimmed end is not part of the clip, so its last screen is the one before that.
+            if (HasExclusiveEnd(options) && lastChange > range.From) { times.Add(lastChange.Value); }
             for (int sample = 0; sample < maxFrames - 1 && range.From + sample * interval < range.Until; sample++) { times.Add(range.From + sample * interval); }
             foreach (RecordingMarker marker in options.Markers) {
                 double at = marker.Time.TotalMilliseconds;
@@ -33,6 +38,8 @@ namespace ConsoleMonster.Export {
             return new RecordingRange(from, until, fromSequence, untilSequence);
         }
 
+        private static bool HasExclusiveEnd(RecordingExportOptions options) => options.TrimEnd.HasValue || options.TrimEndChapter != null;
+
         internal static List<RecordedFrame> Apply(IReadOnlyList<RecordingSourceFrame> source, RecordingExportOptions options) {
             options.ToFrameOptions();
             List<RecordingMarker> markers = options.Markers.OrderBy(marker => marker.Time).ThenBy(marker => marker.SourceSequence ?? long.MaxValue).ToList();
@@ -42,7 +49,7 @@ namespace ConsoleMonster.Export {
             double from = range.From, until = range.Until;
             long? fromSequence = range.FromSequence, untilSequence = range.UntilSequence;
             foreach (string label in options.ChapterSpeeds.Keys) { FindChapter(label, markers); }
-            bool exclusiveEnd = options.TrimEnd.HasValue || options.TrimEndChapter != null;
+            bool exclusiveEnd = HasExclusiveEnd(options);
             List<RecordedFrame> result = new List<RecordedFrame>();
             List<RecordingMarker> chapters = new List<RecordingMarker>();
             options.PlaybackMarkers = chapters;

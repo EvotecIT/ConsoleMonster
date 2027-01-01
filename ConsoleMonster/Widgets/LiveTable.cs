@@ -124,6 +124,13 @@ namespace ConsoleMonster.Widgets {
             _dirty = true;
         }
 
+        // How a heading is written in the culture of the run. Groups are told apart by the title alone.
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _groupHeadings = new System.Collections.Concurrent.ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        internal void WriteGroupAs(string title, string? heading) {
+            if (heading != null && heading != title) { _groupHeadings[title] = heading; }
+        }
+
         /// <summary>Removes a row directly (not thread-safe; use a handle while a session runs).</summary>
         /// <param name="key">The row key.</param>
         /// <returns>Whether the row existed.</returns>
@@ -246,11 +253,14 @@ namespace ConsoleMonster.Widgets {
                 Comparer<object?> compare = SortDescending ? Comparer<object?>.Create((a, b) => Compare(b, a)) : Comparer<object?>.Create(Compare);
                 rows = rows.OrderBy(key => Plain(Cell(_rows[key], column)), compare);
             }
+            Dictionary<string, int>? position = null;
+            string[] headings = Array.Empty<string>();
             if (_rowGroups.Count > 0) {
                 List<string> titles = _order.Select(GroupOf).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 if (SortGroups) { titles = GroupTitles.Sort(titles, StringComparer.OrdinalIgnoreCase); }
-                Dictionary<string, int> position = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                position = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                 foreach (string title in titles) { position.Add(title, position.Count); }
+                headings = GroupTitles.Headings(titles, _groupHeadings);
                 rows = rows.OrderBy(key => position[GroupOf(key)]);
             }
             _keys = rows.ToArray();
@@ -261,7 +271,7 @@ namespace ConsoleMonster.Widgets {
             foreach (string key in _visibleKeys) {
                 if (_rowGroups.Count > 0 && !string.Equals(GroupOf(key), group, StringComparison.OrdinalIgnoreCase)) {
                     group = GroupOf(key);
-                    Table.Group(Markup.Escape(group));
+                    Table.Group(Markup.Escape(headings[position![group]]));
                 }
                 Table.Values(_rows[key]);
             }
@@ -281,10 +291,10 @@ namespace ConsoleMonster.Widgets {
 
         private static string SearchText(object? value, CultureInfo culture) => Presenters.PresenterValues.ToText(Plain(value), culture);
 
-        // The value behind a typed cell, or the text of a formatted one.
+        // The value behind a typed cell, or the text of a formatted one. A column that the row does not have is empty.
         private static object? Plain(object? value) {
             if (value is TableCell cell) { value = cell.HasValue ? cell.Value : Markup.Strip(cell.Markup); }
-            return value is RichText rich ? rich.PlainText : value;
+            return value is RichText rich ? rich.PlainText : value is System.Reflection.Missing ? null : value;
         }
 
         private static object? Cell(object?[] values, int column) => column >= 0 && column < values.Length ? values[column] : null;

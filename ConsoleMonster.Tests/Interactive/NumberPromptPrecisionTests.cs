@@ -57,5 +57,13 @@ namespace ConsoleMonster.Tests.Interactive {
             RecordingSurface surface = new RecordingSurface(80, 16, false);
             Assert.Equal(edge, PromptHarness.Guard(surface, () => new NumberPrompt("Bytes") { Default = edge }.Show(PromptHarness.Options(keys, surface))));
         }
+
+        [Fact]
+        public void NumberPrompt_FractionalDefaultForAWholeNumber_IsRefused() {
+            NumberPrompt prompt = new NumberPrompt("Count") { Default = 1.9m, Minimum = 1.5m, Integer = true };
+            Assert.ThrowsAny<PromptUnavailableException>(() => prompt.Show(new InteractiveOptions { Mode = InteractionMode.None }));
+            prompt.Default = 2m;
+            Assert.Equal(2m, prompt.Show(new InteractiveOptions { Mode = InteractionMode.None }));
+        }
     }
 }

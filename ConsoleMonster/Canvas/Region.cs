@@ -77,6 +77,16 @@ namespace ConsoleMonster.Canvas {
                 return x;
             }
             int limit = maxWidth < 0 ? Width : Math.Min(Width, x + maxWidth);
+            if (x < 0) {
+                // The buffer clips at its own edge only, and this region can start further right.
+                int column = x;
+                foreach (TextCell cell in DisplayWidth.Cells(SymbolFallback.Constrain(text, Buffer.GlyphTier))) {
+                    if (column + cell.Width > limit) { break; }
+                    Put(column, y, cell.Glyph, style, cell.Width);
+                    column += cell.Width;
+                }
+                return column;
+            }
             int end = Buffer.Write(Bounds.X + x, Bounds.Y + y, text, style, Bounds.X + limit);
             return end - Bounds.X;
         }

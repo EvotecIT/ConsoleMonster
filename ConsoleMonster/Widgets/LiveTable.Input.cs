@@ -21,6 +21,7 @@ namespace ConsoleMonster.Widgets {
             return this;
         }
 
+        // A key reads the same in every culture, as PowerShell converts a number given to -Key: 1.5, never 1,5.
         // Shared with Update-Console -Row, so an ordinary record fills the same columns before and after the session starts.
         internal ConsoleTableRow Project(object inputObject, string? keyProperty, ShapeOptions? shape) {
             if (inputObject == null) { throw new ArgumentNullException(nameof(inputObject)); }
@@ -33,7 +34,7 @@ namespace ConsoleMonster.Widgets {
                 ValueShaper.TryGetField(inputObject, ColumnKey(column), out object? value, shape);
                 values.Add(value);
             }
-            return new ConsoleTableRow { Key = ExactKey(key) ?? Convert.ToString(key, CultureInfo.CurrentCulture) ?? string.Empty, Values = values.ToArray() };
+            return new ConsoleTableRow { Key = ExactKey(key) ?? Convert.ToString(key, CultureInfo.InvariantCulture) ?? string.Empty, Values = values.ToArray() };
         }
 
         // The full text of a key whose ordinary text leaves out a part that tells two rows apart, such as the milliseconds
