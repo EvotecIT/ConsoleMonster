@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using ConsoleMonster.Canvas;
 using ConsoleMonster.Capabilities;
 using ConsoleMonster.Export;
 using ConsoleMonster.Layout;
@@ -196,6 +197,20 @@ namespace ConsoleMonster.Tests.Widgets {
                     labelled |= ends.Length == 2;
                 }
                 Assert.True(labelled);
+            }
+        }
+
+        [Fact]
+        public void ChartsWithASingleRow_ShowTheTopLabelWhole() {
+            LineChart line = new LineChart { Minimum = 10, Maximum = 200 }.Add("A", 10).Add("A", 200);
+            ScatterPlot scatter = new ScatterPlot { Minimum = 10, Maximum = 200 }.Add(0, 10).Add(1, 200);
+            Histogram histogram = new Histogram(new[] { 0.0, 1, 2 });
+            for (int i = 0; i < 200; i++) { histogram.Add(0.5); }
+            RenderContext context = Terminal.CreateContext(TerminalProfile.Fixed(30, 2, ColorDepth.None, GlyphTier.Ascii).WithCulture(CultureInfo.InvariantCulture));
+            foreach (IWidget chart in new IWidget[] { line, scatter, histogram }) {
+                CellBuffer buffer = new CellBuffer(30, 2);
+                chart.Render(new Region(buffer), context);
+                Assert.Equal("200", string.Concat(Enumerable.Range(0, 3).Select(x => buffer[x, 0].Glyph)));
             }
         }
 

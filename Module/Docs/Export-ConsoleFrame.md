@@ -172,7 +172,7 @@ Accept wildcard characters: False
 ```
 
 ### -Format
-The format: Png, Html, Svg, Markdown (semantic tables, records and trees), FencedText (a preformatted block) or Text (default: from the -Path extension, including .md/.markdown, else Html).
+The format: Png, Html, Svg, Markdown (semantic tables, records and trees), FencedText (a preformatted block) or Text (default: from the -Path extension, where .md and .markdown give Markdown and an unknown one gives Text; Html without -Path).
 
 ```yaml
 Type: String

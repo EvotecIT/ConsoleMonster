@@ -14382,7 +14382,7 @@
             {
               "Name": "Objects",
               "Position": -2147483648,
-              "Mandatory": true
+              "Mandatory": false
             }
           ],
           "MemberKind": "HostPolicy",
@@ -19647,7 +19647,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": -2147483648,
+              "Position": 0,
               "Mandatory": true
             }
           ],
@@ -19756,7 +19756,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": 0,
+              "Position": 1,
               "Mandatory": false
             }
           ],

@@ -2843,7 +2843,7 @@ Enable-ConsoleFormatting @formattingOptions; Write-Progress -Activity 'Backup' -
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Format</maml:name>
           <maml:description>
-            <maml:para>The format: Png, Html, Svg, Markdown (semantic tables, records and trees), FencedText (a preformatted block) or Text (default: from the -Path extension, including .md/.markdown, else Html).</maml:para>
+            <maml:para>The format: Png, Html, Svg, Markdown (semantic tables, records and trees), FencedText (a preformatted block) or Text (default: from the -Path extension, where .md and .markdown give Markdown and an unknown one gives Text; Html without -Path).</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <command:parameterValueGroup>
@@ -3134,7 +3134,7 @@ Enable-ConsoleFormatting @formattingOptions; Write-Progress -Activity 'Backup' -
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Format</maml:name>
         <maml:description>
-          <maml:para>The format: Png, Html, Svg, Markdown (semantic tables, records and trees), FencedText (a preformatted block) or Text (default: from the -Path extension, including .md/.markdown, else Html).</maml:para>
+          <maml:para>The format: Png, Html, Svg, Markdown (semantic tables, records and trees), FencedText (a preformatted block) or Text (default: from the -Path extension, where .md and .markdown give Markdown and an unknown one gives Text; Html without -Path).</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <command:parameterValueGroup>
@@ -29613,7 +29613,7 @@ Get-ConsoleDemo -Slug 'incident-workbench' | Select-Object -ExpandProperty Sourc
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>Title</maml:name>
           <maml:description>
-            <maml:para>The root label (markup allowed; rich text from New-ConsoleText keeps its colours). Without it the top-level nodes are the roots.</maml:para>
+            <maml:para>The root label (markup allowed; rich text from New-ConsoleText keeps its colours). Without it the top-level nodes are the roots. A hashtable, an object or a list in this place is shown as the tree, as with -InputObject.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
           <dev:type>
@@ -29685,12 +29685,12 @@ Get-ConsoleDemo -Slug 'incident-workbench' | Select-Object -ExpandProperty Sourc
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
           <maml:name>InputObject</maml:name>
           <maml:description>
             <maml:para>Hierarchical objects (pipeline input); each becomes a top-level node. Nodes from Label/Children records go in as they are.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PSObject</command:parameterValue>
           <dev:type>
             <maml:name>PSObject</maml:name>
             <maml:uri />
@@ -29772,7 +29772,7 @@ Get-ConsoleDemo -Slug 'incident-workbench' | Select-Object -ExpandProperty Sourc
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>Title</maml:name>
           <maml:description>
-            <maml:para>The root label (markup allowed; rich text from New-ConsoleText keeps its colours). Without it the top-level nodes are the roots.</maml:para>
+            <maml:para>The root label (markup allowed; rich text from New-ConsoleText keeps its colours). Without it the top-level nodes are the roots. A hashtable, an object or a list in this place is shown as the tree, as with -InputObject.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
           <dev:type>
@@ -29856,12 +29856,12 @@ Get-ConsoleDemo -Slug 'incident-workbench' | Select-Object -ExpandProperty Sourc
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>InputObject</maml:name>
         <maml:description>
           <maml:para>Hierarchical objects (pipeline input); each becomes a top-level node. Nodes from Label/Children records go in as they are.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">PSObject</command:parameterValue>
         <dev:type>
           <maml:name>PSObject</maml:name>
           <maml:uri />
@@ -29943,7 +29943,7 @@ Get-ConsoleDemo -Slug 'incident-workbench' | Select-Object -ExpandProperty Sourc
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
         <maml:name>Title</maml:name>
         <maml:description>
-          <maml:para>The root label (markup allowed; rich text from New-ConsoleText keeps its colours). Without it the top-level nodes are the roots.</maml:para>
+          <maml:para>The root label (markup allowed; rich text from New-ConsoleText keeps its colours). Without it the top-level nodes are the roots. A hashtable, an object or a list in this place is shown as the tree, as with -InputObject.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
         <dev:type>
@@ -40130,7 +40130,7 @@ Get-ConsoleDemo -Slug 'fleet' | Select-Object -ExpandProperty Source</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
           <maml:name>InputObject</maml:name>
           <maml:description>
             <maml:para>The object to browse, supplied directly or through the pipeline.</maml:para>
@@ -40190,7 +40190,7 @@ Get-ConsoleDemo -Slug 'fleet' | Select-Object -ExpandProperty Source</dev:code>
           </dev:type>
           <dev:defaultValue>$x</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
           <maml:name>SelectionOutput</maml:name>
           <maml:description>
             <maml:para>Value (default) or Path. The positional form supports -PassThru Path.</maml:para>
@@ -40257,7 +40257,7 @@ Get-ConsoleDemo -Slug 'fleet' | Select-Object -ExpandProperty Source</dev:code>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
         <maml:name>InputObject</maml:name>
         <maml:description>
           <maml:para>The object to browse, supplied directly or through the pipeline.</maml:para>
@@ -40317,7 +40317,7 @@ Get-ConsoleDemo -Slug 'fleet' | Select-Object -ExpandProperty Source</dev:code>
         </dev:type>
         <dev:defaultValue>$x</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
         <maml:name>SelectionOutput</maml:name>
         <maml:description>
           <maml:para>Value (default) or Path. The positional form supports -PassThru Path.</maml:para>
@@ -43387,7 +43387,7 @@ Stop-ConsoleRecording</dev:code>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>Path</maml:name>
           <maml:description>
-            <maml:para>A literal .json or restricted .psd1 theme file. Relative paths use the current PowerShell location.</maml:para>
+            <maml:para>A literal .json or restricted .psd1 theme file, or a theme name as in -Theme when no such file exists. Relative paths use the current PowerShell location.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -43438,7 +43438,7 @@ Stop-ConsoleRecording</dev:code>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
         <maml:name>Path</maml:name>
         <maml:description>
-          <maml:para>A literal .json or restricted .psd1 theme file. Relative paths use the current PowerShell location.</maml:para>
+          <maml:para>A literal .json or restricted .psd1 theme file, or a theme name as in -Theme when no such file exists. Relative paths use the current PowerShell location.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>

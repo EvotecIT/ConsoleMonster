@@ -16,7 +16,7 @@ New-ConsoleTree [[-Title] <Object>] [[-Content] <scriptblock>] [-WrapLabels] [-N
 
 ### Objects
 ```powershell
-New-ConsoleTree [[-Title] <Object>] -InputObject <psobject> [-ChildrenProperty <string>] [-Children <scriptblock>] [-LabelProperty <string>] [-StatusProperty <string>] [-DetailProperty <string>] [-Depth <int>] [-MaxItems <int>] [-MaxNodes <int>] [-WrapLabels] [-NoRoot] [-Presentation <PresentationOptions>] [<CommonParameters>]
+New-ConsoleTree [[-Title] <Object>] [-InputObject <psobject>] [-ChildrenProperty <string>] [-Children <scriptblock>] [-LabelProperty <string>] [-StatusProperty <string>] [-DetailProperty <string>] [-Depth <int>] [-MaxItems <int>] [-MaxNodes <int>] [-WrapLabels] [-NoRoot] [-Presentation <PresentationOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -176,7 +176,7 @@ Parameter Sets: Objects
 Aliases: None
 Possible values:
 
-Required: True
+Required: False
 Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
@@ -280,7 +280,7 @@ Accept wildcard characters: False
 ```
 
 ### -Title
-The root label (markup allowed; rich text from New-ConsoleText keeps its colours). Without it the top-level nodes are the roots.
+The root label (markup allowed; rich text from New-ConsoleText keeps its colours). Without it the top-level nodes are the roots. A hashtable, an object or a list in this place is shown as the tree, as with -InputObject.
 
 ```yaml
 Type: Object

@@ -87,7 +87,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-A literal .json or restricted .psd1 theme file. Relative paths use the current PowerShell location.
+A literal .json or restricted .psd1 theme file, or a theme name as in -Theme when no such file exists. Relative paths use the current PowerShell location.
 
 ```yaml
 Type: String

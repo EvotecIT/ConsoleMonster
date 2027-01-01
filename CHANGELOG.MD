@@ -113,10 +113,10 @@
 - Axis labels of line, scatter and histogram charts show more digits when two of them would read the same, such as `10000` and `10001` instead of `10k` twice. Labels that do not fit are left out. Before, a narrow chart could cut `10000` to `1000`.
 - `New-ConsoleRows`, `New-ConsoleColumns` and `New-ConsoleDashboard` refuse a negative `-Gap`, which wrote content over its neighbour.
 - `-Gradient` keeps the bold text, backgrounds and links of `-Markup`.
-- `Enable-ConsoleFormatting` works together with modules that bring their own default views, such as PSEventViewer. Both show their views, whichever module was imported first. Before, it warned about an existing `Out-Default` function and changed nothing, and with `-Force` the views of the other module were gone.
+- `Enable-ConsoleFormatting` works together with modules that bring their own default views, such as PSEventViewer. Both show their views, whichever module was imported first. Windows PowerShell holds one version of ConsoleMonster for all modules, so import ConsoleMonster first there when the other module brings an older one. Before, it warned about an existing `Out-Default` function and changed nothing, and with `-Force` the views of the other module were gone.
 - `-MaxRows`, the note about the rows left out, and the totals work the same in a table, in cards and in the record view of a few rows. Before, the record view showed every row and no totals, and cards left out a total of the first column.
 - Data bars follow a cell that is replaced in an existing table.
-- Tables with thousands of small groups are drawn much faster.
+- Tables with thousands of small groups take less time to draw.
 - `New-ConsoleTree` and `Show-ConsoleObject` take the object as the first argument, as in `New-ConsoleTree @{ a = @{ b = 1 } }`. A word in front is still the title of a tree.
 - Group headings write numbers and dates like the cells of the table. Seconds show only when two groups would read the same.
 - `Write-ConsoleAnnotation -Level Errored` and `[StatusKind]::Error` give an error instead of a notice.
