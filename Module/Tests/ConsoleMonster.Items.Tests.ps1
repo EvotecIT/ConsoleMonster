@@ -179,6 +179,21 @@ if ([regex]::Matches($text, 'leaf').Count -ne 2) { throw 'Shared content was rej
             $table.Keys | Should -Be @('2026-01-01T00:00:00.0020000', '2026-01-01T00:00:00.0030000')
         }
 
+        It 'removes a row by its date from a table that is not drawn yet' {
+            $at = ([datetime] '2026-01-01').AddMilliseconds(1)
+            $table = [pscustomobject] @{ At = $at; Count = 1 } | New-ConsoleTable -Live -WidgetId rows -KeyProperty At -Property Count
+            $types = $table.GetType().Assembly
+            $region = $types.GetType('ConsoleMonster.Widgets.RegionWidget')::new('region')
+            $session = $types.GetType('ConsoleMonster.Live.LiveSession')::new($region)
+            try {
+                Update-Console -Session $session -WidgetId region -Content $table
+                Update-Console -Session $session -WidgetId rows -RemoveRow -Key $at
+                $session.Start()
+                $session.Stop()
+            } finally { $session.Dispose() }
+            $table.Keys.Count | Should -Be 0
+        }
+
         It 'updates a <Widget> item by the date that it was created with' -ForEach @(
             @{ Widget = 'lane'; Create = { $input | New-ConsoleLanes -WidgetId items } }
             @{ Widget = 'status'; Create = { $input | New-ConsoleStatusList -WidgetId items } }

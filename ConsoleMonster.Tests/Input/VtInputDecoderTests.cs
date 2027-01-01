@@ -69,6 +69,14 @@ namespace ConsoleMonster.Tests.Input {
         }
 
         [Fact]
+        public void LineFeedAfterAReplyIsAnEnterOfItsOwn() {
+            VtInputDecoder decoder = new VtInputDecoder { IgnoreBackgroundReplies = true };
+            List<InputEvent> events = new List<InputEvent>();
+            decoder.Feed("\r\u001b]11;rgb:ffff/ffff/ffff\u0007\n", events);
+            Assert.Equal(2, events.FindAll(item => item.Is(ConsoleKey.Enter)).Count);
+        }
+
+        [Fact]
         public void OverlongBackgroundReplyCannotKeepBufferingInput() {
             VtInputDecoder decoder = new VtInputDecoder { IgnoreBackgroundReplies = true };
             List<InputEvent> events = new List<InputEvent>();

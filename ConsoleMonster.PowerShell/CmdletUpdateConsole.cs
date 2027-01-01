@@ -328,7 +328,7 @@ namespace ConsoleMonster.PowerShell {
                 if (session == null) { throw new InvalidOperationException("No console dashboard is running. Use Invoke-ConsoleDashboard first."); }
                 var update = new WidgetUpdate();
                 ApplyParameters(update);
-                if (Key != null && !(session.TryGetTarget(WidgetId, out ILiveTarget? target) && target is Widgets.LiveTable)) { update.Key = Binding.KeyTransformationAttribute.OrdinaryText(Key); }
+                if (Key != null && !(session.TryGetUpdateTarget(WidgetId, out ILiveTarget? target) && target is Widgets.LiveTable)) { update.Key = Binding.KeyTransformationAttribute.OrdinaryText(Key); }
                 if (MyInvocation.BoundParameters.ContainsKey(nameof(Cut))) { update.Cut = Cut.IsPresent; }
                 if (MyInvocation.BoundParameters.ContainsKey(nameof(Label))) { update.Label = PSText.EventText(Label, out _); }
                 if (MyInvocation.BoundParameters.ContainsKey(nameof(Detail))) { update.Detail = PSText.EventText(Detail, out _); }
@@ -379,7 +379,7 @@ namespace ConsoleMonster.PowerShell {
             object? values = value is IDictionary map ? map["Values"] : record.Properties["Values"]?.Value;
             if (key == null || values == null) {
                 // Not a live table (or an unknown id): an empty row lets the shared validator name the real problem.
-                if (value == null || !session.TryGetTarget(widgetId, out ILiveTarget? target) || !(target is Widgets.LiveTable table)) { return new ConsoleTableRow(); }
+                if (value == null || !session.TryGetUpdateTarget(widgetId, out ILiveTarget? target) || !(target is Widgets.LiveTable table)) { return new ConsoleTableRow(); }
                 return Binding.TableBindings.Project(table, source);
             }
             var cells = new List<object?>();

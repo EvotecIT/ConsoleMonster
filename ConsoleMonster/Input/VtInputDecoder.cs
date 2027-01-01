@@ -61,6 +61,7 @@ namespace ConsoleMonster.Input {
                     continue;
                 }
                 if (c == Escape) {
+                    AfterReturn = false;
                     if (i + 1 >= combined.Length) {
                         _pending.Append(c);
                         break;

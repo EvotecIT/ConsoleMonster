@@ -30,7 +30,8 @@ namespace ConsoleMonster.Live {
             }
         }
 
-        private bool TryGetUpdateTarget(string widgetId, out ILiveTarget? target) {
+        /// <summary>Finds a target like an update does, which includes widgets that are queued but not drawn yet.</summary>
+        internal bool TryGetUpdateTarget(string widgetId, out ILiveTarget? target) {
             lock (_updateGate) { return _updateTargets.TryGetValue(widgetId, out target); }
         }
 
