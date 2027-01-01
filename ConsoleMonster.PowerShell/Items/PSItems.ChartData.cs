@@ -57,8 +57,12 @@ namespace ConsoleMonster.PowerShell {
             string label = Chart.UniqueLabel(item.Label, labels);
             if (label == item.Label) { options.Items.Add(item); return; }
             // A stacked segment takes its colour from a status word, which the numbered label no longer is.
-            ThemeToken? role = item.Role ?? (options.Type == ChartType.Stacked && StatusKinds.TryParse(item.Label, out StatusKind status) ? status.ToToken() : (ThemeToken?)null);
-            options.Items.Add(new ChartItem(label, item.Value, role, label) { MissingText = item.MissingText, Status = item.Status });
+            ThemeToken? role = item.Role;
+            if (options.Type == ChartType.Stacked && (role == null || role == ThemeToken.Muted || role == ThemeToken.Text || role == ThemeToken.Subtle)
+                && StatusKinds.TryParse(item.Label, out StatusKind status)) { role = status.ToToken(); }
+            options.Items.Add(new ChartItem(label, item.Value, role, label) {
+                LabelText = item.LabelText?.Append(label.Substring(item.Label.Length)), MissingText = item.MissingText, Status = item.Status
+            });
         }
 
         private static ChartSeries Series(string key, object? values, ThemeToken? role = null) {

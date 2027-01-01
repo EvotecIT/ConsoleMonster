@@ -47,6 +47,7 @@ namespace ConsoleMonster.Live {
                 case DateTime date: return "t" + date.ToString("o", culture);
                 case DateTimeOffset date: return "o" + date.ToString("o", culture);
                 case TimeSpan span: return "s" + span.Ticks.ToString(culture);
+                case Widgets.TableCell cell when cell.HasValue: return Encode(cell.Value);
                 default: return null;
             }
         }

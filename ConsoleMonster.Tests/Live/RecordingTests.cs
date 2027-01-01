@@ -129,12 +129,13 @@ namespace ConsoleMonster.Tests.Live {
             using (LiveSession session = new LiveSession(table, options)) {
                 session.Start();
                 table.Handle(session).AddRow("typed", values);
+                table.Handle(session).AddRow("cell", TableCell.FromValue(10));
                 session.Stop();
             }
-            LiveEvent row = Assert.Single(LiveRecordingReader.Read(new StringReader(recording.ToString())));
-            object?[] replayed = Assert.IsType<object?[]>(row.Payload);
+            List<LiveEvent> rows = LiveRecordingReader.Read(new StringReader(recording.ToString())).ToList();
             values[values.Length - 1] = "a b"; // The text form has one tab between cells.
-            Assert.Equal(values, replayed);
+            Assert.Equal(values, Assert.IsType<object?[]>(rows[0].Payload));
+            Assert.Equal(new object?[] { 10 }, Assert.IsType<object?[]>(rows[1].Payload));
         }
 
         [Fact]

@@ -61,7 +61,11 @@ namespace ConsoleMonster.Input {
         /// </summary>
         internal InputEvent? Read(TimeSpan timeout, CancellationToken cancellationToken) {
             if (_disposed) { throw new ObjectDisposedException(nameof(UnixKeyInput)); }
-            if (!_active) { Activate(); }
+            if (!_active) {
+                // Until now the terminal itself turned Enter into a line feed, so one that waits is a key of its own.
+                _decoder.AfterReturn = false;
+                Activate();
+            }
             Stopwatch wait = Stopwatch.StartNew();
             do {
                 cancellationToken.ThrowIfCancellationRequested();

@@ -79,11 +79,24 @@ namespace ConsoleMonster.PowerShell.Binding {
         }
     }
 
-    /// <summary>Gives a key argument, such as a date with milliseconds, the same text as the key of its row.</summary>
+    /// <summary>
+    /// Gives a key argument, such as a date with milliseconds, the same text as the key of its row in a live table.
+    /// Other widgets use the ordinary text, which is remembered with it, because the widget isn't known here.
+    /// </summary>
     [AttributeUsage(AttributeTargets.Property)]
     internal sealed class KeyTransformationAttribute : ArgumentTransformationAttribute {
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<string, string> OrdinaryTexts = new System.Runtime.CompilerServices.ConditionalWeakTable<string, string>();
+
         /// <inheritdoc />
-        public override object? Transform(EngineIntrinsics engineIntrinsics, object? inputData) => LiveTable.ExactKey(PSText.Unwrap(inputData)) ?? inputData;
+        public override object? Transform(EngineIntrinsics engineIntrinsics, object? inputData) {
+            string? exact = LiveTable.ExactKey(PSText.Unwrap(inputData));
+            if (exact == null) { return inputData; }
+            OrdinaryTexts.Add(exact, LanguagePrimitives.ConvertTo<string>(inputData));
+            return exact;
+        }
+
+        /// <summary>The text that PowerShell itself would have made of the argument.</summary>
+        internal static string? OrdinaryText(string? key) => key != null && OrdinaryTexts.TryGetValue(key, out string? ordinary) ? ordinary : key;
     }
 
     /// <summary>Completes log level words.</summary>

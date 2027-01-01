@@ -179,6 +179,19 @@ if ([regex]::Matches($text, 'leaf').Count -ne 2) { throw 'Shared content was rej
             $table.Keys | Should -Be @('2026-01-01T00:00:00.0020000', '2026-01-01T00:00:00.0030000')
         }
 
+        It 'updates a <Widget> item by the date that it was created with' -ForEach @(
+            @{ Widget = 'lane'; Create = { $input | New-ConsoleLanes -WidgetId items } }
+            @{ Widget = 'status'; Create = { $input | New-ConsoleStatusList -WidgetId items } }
+        ) {
+            $at = ([datetime] '2026-01-01').AddMilliseconds(1)
+            $list = [pscustomobject] @{ Key = $at; Label = 'job' } | & $Create
+            Invoke-ConsoleDashboard (New-ConsoleDashboard -Title 'Items' -Content { $list }) {
+                Update-Console -WidgetId items -Key ([datetime] '2026-01-01').AddMilliseconds(1) -Status Pass
+            } | Out-Null
+            @($list.Items).Count | Should -Be 1
+            @($list.Items)[0].Status | Should -Be 'Pass'
+        }
+
         It 'adds ordinary live rows with the original calculated bindings and formatting' {
             $script:liveUpdateReads = 0
             $table = [pscustomobject] @{ Server = 'web01'; Cpu = 3 } | New-ConsoleTable -Live -WidgetId rows -KeyProperty Server -Property @(

@@ -132,7 +132,7 @@ namespace ConsoleMonster.PowerShell {
                         return true;
                     }
                     // A record with ParentKey is an item of that phase, shown when the phase fans out.
-                    string? parent = IsRecord(item) && Field(item, "ParentKey") is object owner ? PSWidgets.KeyText(owner) : null;
+                    string? parent = IsRecord(item) && Field(item, "ParentKey") is object owner ? PSWidgets.ToText(owner) : null;
                     if (StatusItemFrom(item, ref problem, parent != null ? "ParentKey" : null) is StatusItem phase) {
                         if (parent == null) {
                             phases.Set(phase.Key, phase.Status, phase.Label, phase.Detail);
@@ -307,7 +307,7 @@ namespace ConsoleMonster.PowerShell {
                     return null;
                 }
                 object? detail = Field(item, "Detail");
-                string key = PSWidgets.KeyText(Field(item, "Key") ?? label);
+                string key = PSWidgets.ToText(Field(item, "Key") ?? label);
                 return new StatusItem(key, RecordLabel(Field(item, "Label") ?? label), status, detail == null ? null : PSWidgets.ToText(detail));
             }
             return null;
