@@ -22,6 +22,9 @@ internal sealed class DisplayRunspaceState {
     private readonly HashSet<string> _diagnostics = new HashSet<string>(StringComparer.Ordinal);
     private DefaultDisplayMode? _allMode;
     private ScriptBlock? _installed;
+    // The broker of another copy that this one replaced, and that copy.
+    private ScriptBlock? _replaced;
+    private DisplayCopy? _replacedOwner;
     private ScriptBlock? _modeFunction;
 
     internal DisplayRunspaceState(Runspace owner) {
@@ -30,7 +33,7 @@ internal sealed class DisplayRunspaceState {
     }
     private void OwnerStateChanged(object? sender, RunspaceStateEventArgs args) {
         if (args.RunspaceStateInfo.State != RunspaceState.Closed && args.RunspaceStateInfo.State != RunspaceState.Broken) { return; }
-        _views.Clear(); _generic.Clear(); _leases.Clear(); _builders.Clear(); _installed = null;
+        _views.Clear(); _generic.Clear(); _leases.Clear(); _builders.Clear(); _installed = null; _replaced = null; _replacedOwner = null;
         _owner.StateChanged -= OwnerStateChanged;
     }
     internal bool IsInstalled {
@@ -63,13 +66,33 @@ internal sealed class DisplayRunspaceState {
                 ps.AddCommand("Microsoft.PowerShell.Utility\\Write-Verbose").AddParameter("Message", "ConsoleMonster default views for '" + lease.ModuleName + "' require a newer display feature level. Update ConsoleMonster and start a new session; native views remain available.").Invoke();
             }
         }
-        if (!lease.IsCompatible || Environment.GetEnvironmentVariable("CONSOLEMONSTER_DEFAULT_VIEWS") == "0" || _installed != null) { return; }
+        if (!lease.IsCompatible) { return; }
+        Install(null);
+    }
+    /// <summary>
+    /// Replaces the broker of another copy of this assembly, which knows only the views of the module that brought it. That
+    /// module's views still show through <see cref="SharedDisplaySink"/>, and its broker returns when this one is removed.
+    /// </summary>
+    internal void TakeOver() {
+        if (_installed != null || !(OutDefault() is FunctionInfo current) || !(DisplayCopy.OwnerOf(current) is DisplayCopy owner)) { return; }
+        ScriptBlock replaced = current.ScriptBlock;
+        Install(replaced);
+        if (_installed != null) { _replaced = replaced; _replacedOwner = owner; }
+    }
+    private static CommandInfo? OutDefault() {
+        using (System.Management.Automation.PowerShell ps = System.Management.Automation.PowerShell.Create(RunspaceMode.CurrentRunspace)) {
+            var output = ps.AddScript("$ExecutionContext.InvokeCommand.GetCommand('Out-Default', [System.Management.Automation.CommandTypes]::All)", true).Invoke();
+            return output.Count == 1 ? output[0]?.BaseObject as CommandInfo : null;
+        }
+    }
+    private void Install(ScriptBlock? replaced) {
+        if (Environment.GetEnvironmentVariable("CONSOLEMONSTER_DEFAULT_VIEWS") == "0" || _installed != null) { return; }
         using (Stream resource = typeof(DefaultDisplay).Assembly.GetManifestResourceStream("ConsoleMonster.PowerShell.Display.OutDefault.ps1")
             ?? throw new InvalidOperationException("The native broker resource is missing."))
         using (StreamReader reader = new StreamReader(resource))
         using (System.Management.Automation.PowerShell ps = System.Management.Automation.PowerShell.Create(RunspaceMode.CurrentRunspace)) {
-            var result = ps.AddScript("param($body, $cmDisplayType) $c = $ExecutionContext.InvokeCommand.GetCommand('Out-Default', [System.Management.Automation.CommandTypes]::All); if ($c -is [System.Management.Automation.CmdletInfo] -and $c.ModuleName -eq 'Microsoft.PowerShell.Core') { $body = (Microsoft.PowerShell.Core\\New-Module -ScriptBlock {param($cmDisplayType)} -ArgumentList $cmDisplayType).NewBoundScriptBlock([scriptblock]::Create($body)); Microsoft.PowerShell.Management\\Set-Item -LiteralPath function:global:Out-Default -Value $body; ($ExecutionContext.InvokeCommand.GetCommand('Out-Default', [System.Management.Automation.CommandTypes]::Function)).ScriptBlock }", true)
-                .AddArgument(reader.ReadToEnd()).AddArgument(typeof(DefaultDisplay)).Invoke();
+            var result = ps.AddScript("param($body, $cmDisplayType, $replaced) $c = $ExecutionContext.InvokeCommand.GetCommand('Out-Default', [System.Management.Automation.CommandTypes]::All); if (($c -is [System.Management.Automation.CmdletInfo] -and $c.ModuleName -eq 'Microsoft.PowerShell.Core') -or ($null -ne $replaced -and $c -is [System.Management.Automation.FunctionInfo] -and [object]::ReferenceEquals($c.ScriptBlock, $replaced))) { $body = (Microsoft.PowerShell.Core\\New-Module -ScriptBlock {param($cmDisplayType)} -ArgumentList $cmDisplayType).NewBoundScriptBlock([scriptblock]::Create($body)); Microsoft.PowerShell.Management\\Set-Item -LiteralPath function:global:Out-Default -Value $body; ($ExecutionContext.InvokeCommand.GetCommand('Out-Default', [System.Management.Automation.CommandTypes]::Function)).ScriptBlock }", true)
+                .AddArgument(reader.ReadToEnd()).AddArgument(typeof(DefaultDisplay)).AddArgument(replaced).Invoke();
             if (!ps.HadErrors && result.Count == 1) { _installed = result[0].BaseObject as ScriptBlock; }
         }
     }
@@ -87,6 +110,18 @@ internal sealed class DisplayRunspaceState {
         if (_leases.Any(item => item.IsCompatible) || _installed == null) { return; }
         RemoveOwnedFunction("Out-Default", _installed);
         _installed = null;
+        GiveBack();
+    }
+    // The other copy is the owner again only when its module is still loaded and the function keeps its identity.
+    private void GiveBack() {
+        ScriptBlock? replaced = _replaced;
+        DisplayCopy? owner = _replacedOwner;
+        _replaced = null; _replacedOwner = null;
+        if (replaced == null || owner == null || !(OutDefault() is CmdletInfo)) { return; }
+        using (System.Management.Automation.PowerShell ps = System.Management.Automation.PowerShell.Create(RunspaceMode.CurrentRunspace)) {
+            ps.AddScript("param($body) Microsoft.PowerShell.Management\\Set-Item -LiteralPath function:global:Out-Default -Value $body", true).AddArgument(replaced).Invoke();
+        }
+        if (OutDefault() is FunctionInfo restored && !owner.Owns(restored)) { RemoveOwnedFunction("Out-Default", restored.ScriptBlock); }
     }
     private static void RemoveOwnedFunction(string name, ScriptBlock owned) {
         // Content binding understands global scopes; Get-Item does not. Invoke in the defining
@@ -205,7 +240,11 @@ internal sealed class DisplayRunspaceState {
     }
     internal IDefaultDisplayNativeSink CreateNativeSink(PSCmdlet owner, bool topLevel, bool transcript) {
         ModuleLease? joined = _leases.LastOrDefault(lease => lease.IsCompatible && Mode(lease) != DefaultDisplayMode.Off && lease.NativeSinkFactory != null);
-        return joined?.NativeSinkFactory?.Invoke(owner, topLevel, transcript) ?? new NativeDefaultDisplaySink(owner, transcript);
+        IDefaultDisplayNativeSink Create() => joined?.NativeSinkFactory?.Invoke(owner, topLevel, transcript) ?? new NativeDefaultDisplaySink(owner, transcript);
+        if (DisplayCopy.Others.Count == 0) { return Create(); }
+        // A view that the user registered wins over a module's own, as with the views of this copy.
+        return new SharedDisplaySink(owner, topLevel, transcript, Create, value =>
+            joined?.NativeOverride?.Invoke(value) == true ? null : DisplayCopy.Others.FirstOrDefault(copy => copy.HasView(value)));
     }
     internal IDefaultDisplayNativeSink? ObserveOutput(PSCmdlet owner, bool topLevel) {
         IDefaultDisplayNativeSink? observer = _leases.LastOrDefault(lease => lease.OutputObserver != null)?.OutputObserver!.Invoke(owner, topLevel);

@@ -47,6 +47,15 @@ internal static class EmbeddedDisplayIntegration {
             ConsoleFormatting.Features &= ~ConsoleFormattingFeature.LastOutput;
         }
     }
+    /// <summary>Whether Out-Default came with a module that carries its own copy of the display. Joining takes it over.</summary>
+    internal static bool IsModuleBroker(PSCmdlet source) {
+        CommandInfo? command = source.InvokeCommand.GetCommand("Out-Default", CommandTypes.Function);
+        try { return command != null && IsShared(command); }
+        // An older display that another module loaded first is then the only copy.
+        catch (Exception error) when (error is MemberAccessException || error is TypeLoadException) { return false; }
+    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static bool IsShared(CommandInfo command) => DefaultDisplay.IsSharedBroker(command);
     private static ModuleLease Register() {
         ModuleLease lease = DefaultDisplay.RegisterModule("ConsoleMonster", typeof(EmbeddedDisplayIntegration).Assembly.GetName().Version ?? new Version(1, 0),
             Array.Empty<string>(), source: DefaultDisplaySource.CommandModule);
