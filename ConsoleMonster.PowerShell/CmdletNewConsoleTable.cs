@@ -53,8 +53,9 @@ namespace ConsoleMonster.PowerShell {
         [Parameter(Mandatory = true, ParameterSetName = "Bind")]
         public ScriptBlock? Bind { get; set; }
 
-        /// <summary><para type="description">Property names, patterns or column hashtables to show, in order. Besides Name and Expression, a column hashtable takes Header, Alignment (Align), Width, MinWidth, MaxWidth, Priority, Key, Flexible, Weight, Overflow, MaxLines, Presenter, Unit, Aggregate, Highlight and FormatString (Format). FailAbove, WarnAbove, PassAbove, FailBelow, WarnBelow and PassBelow colour a number by threshold, and Role takes rules such as @{ Equals = 'Stopped'; Role = 'Fail' }. To decide the colour in a script, return markup from Expression and set Markup = $true.</para></summary>
+        /// <summary><para type="description">Property names, patterns or column hashtables to show, in order. Patterns such as Disk* expand when there are input objects; a live table that starts empty needs the exact names. Besides Name and Expression, a column hashtable takes Header, Alignment (Align), Width, MinWidth, MaxWidth, Priority, Key, Flexible, Weight, Overflow, MaxLines, Presenter, Unit, Aggregate, Highlight and FormatString (Format). FailAbove, WarnAbove, PassAbove, FailBelow, WarnBelow and PassBelow colour a number by threshold, and Role takes rules such as @{ Equals = 'Stopped'; Role = 'Fail' }. To decide the colour in a script, return markup from Expression and set Markup = $true.</para></summary>
         [Parameter]
+        [SupportsWildcards]
         public object[]? Property { get; set; }
 
         /// <summary><para type="description">Groups rows by a property or script block. In a live table, rows added later join their group, and a changed row moves when it brings another value.</para></summary>

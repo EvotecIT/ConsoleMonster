@@ -130,7 +130,9 @@ namespace ConsoleMonster.PowerShell {
         [Parameter, ValidateRange(1, int.MaxValue)] public int? Capacity { get; set; }
 
         /// <inheritdoc />
-        protected override void BeginProcessing() => PositionalData.Check(this, InputObject, Content != null, false);
+        protected override void BeginProcessing() =>
+            // A word is an empty series of a line or scatter chart that takes its samples later.
+            PositionalData.Check(this, InputObject, Content != null || Series != null, Type == ChartType.Line || Type == ChartType.Scatter);
 
         /// <inheritdoc />
         protected override void ProcessRecord() {

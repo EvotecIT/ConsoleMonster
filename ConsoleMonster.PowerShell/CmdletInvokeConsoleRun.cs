@@ -167,6 +167,8 @@ namespace ConsoleMonster.PowerShell {
         /// <inheritdoc />
         protected override void EndProcessing() {
             bool once = RunsOnce;
+            // A single run has no item to give a param() block, which keeps its defaults.
+            bool named = !once && PSUsing.HasParameters(ScriptBlock);
             if (once) { _items.Add(null!); }
             if (_items.Count == 0) {
                 return;
@@ -178,7 +180,7 @@ namespace ConsoleMonster.PowerShell {
             bool live = ContinuousIntegration.Provider == ContinuousIntegrationProvider.None && !NoLive.IsPresent && !HostOutput.UseHost(this, profile) && profile.Mode == Capabilities.OutputMode.Interactive;
             // Built before the view starts, so an unsupported $using: fails without drawing a run first.
             Hashtable usings = new Hashtable(StringComparer.OrdinalIgnoreCase);
-            string? parallelScript = Parallel.IsPresent ? ParallelScript(usings) : null;
+            string? parallelScript = Parallel.IsPresent ? ParallelScript(usings, named) : null;
             // While the view is live every output (objects that may print further down the pipeline, errors, warnings)
             // waits until it ends, so nothing prints inside the view.
             bool hold = live;
@@ -197,7 +199,7 @@ namespace ConsoleMonster.PowerShell {
                 if (parallelScript != null) {
                     RunParallel(monitor, labels, writer, parallelScript, usings);
                 } else {
-                    RunSequential(monitor, labels, writer, live);
+                    RunSequential(monitor, labels, writer, live, named);
                 }
             }
             writer.Flush(true);
@@ -220,16 +222,23 @@ namespace ConsoleMonster.PowerShell {
         // A single run without an item is named by -Label, or by the first line of its script.
         private string OnceLabel() {
             object? name = PSText.Unwrap(Label);
+            try {
+                if (name is ScriptBlock script) { name = LabelText(script, null); }
+            } catch (Exception ex) when (!(ex is PipelineStoppedException)) {
+                name = null;
+            }
             return name is string text && text.Length > 0 ? text : ScriptBlock.ToString().Trim().Split('\r', '\n')[0].Trim();
+        }
+
+        private static string LabelText(ScriptBlock script, PSObject? item) {
+            Collection<PSObject> result = script.InvokeWithContext(null, new List<PSVariable> { new PSVariable("_", item) });
+            return result.Count > 0 ? PSWidgets.ToText(result[0]) : string.Empty;
         }
 
         private string LabelOf(PSObject item) {
             object? name = Label is PSObject wrapped ? wrapped.BaseObject : Label;
             try {
-                if (name is ScriptBlock script) {
-                    Collection<PSObject> result = script.InvokeWithContext(null, new List<PSVariable> { new PSVariable("_", item) });
-                    return result.Count > 0 ? PSWidgets.ToText(result[0]) : string.Empty;
-                }
+                if (name is ScriptBlock script) { return LabelText(script, item); }
                 if (name is string property && property.Length > 0) {
                     return PSWidgets.ToText(item.Properties[property]?.Value);
                 }
@@ -241,7 +250,7 @@ namespace ConsoleMonster.PowerShell {
 
         // One at a time on the pipeline thread, dot-sourced in the caller's scope as ForEach-Object does (variables set in
         // the body stay); every stream is collected so nothing writes over the view, and progress is quiet while it is live.
-        private void RunSequential(RunMonitor monitor, List<string> labels, Writer writer, bool quiet) {
+        private void RunSequential(RunMonitor monitor, List<string> labels, Writer writer, bool quiet, bool named) {
             ScriptBlock sequential = ScriptBlock.Create(SequentialScript);
             for (int i = 0; i < _items.Count; i++) {
                 if (_stopping) {
@@ -257,7 +266,7 @@ namespace ConsoleMonster.PowerShell {
                     merged = new Collection<PSObject>();
                     failure = null;
                     try {
-                        SessionState.InvokeCommand.InvokeScript(false, sequential, null, ScriptBlock, _items[i], quiet, merged, PSUsing.HasParameters(ScriptBlock));
+                        SessionState.InvokeCommand.InvokeScript(false, sequential, null, ScriptBlock, _items[i], quiet, merged, named);
                     } catch (Exception ex) when (!(ex is PipelineStoppedException) && !_stopping) {
                         failure = ex;
                     }
@@ -405,14 +414,14 @@ namespace ConsoleMonster.PowerShell {
         }
 
         // The script for a runspace: $using:name read from the passed table, the body run with $_ as the item, every stream merged.
-        private string ParallelScript(Hashtable usings) {
+        private string ParallelScript(Hashtable usings, bool named) {
             CallerVariables.Warn(this, ScriptBlock);
             string block = PSUsing.Rewrite(ScriptBlock, SessionState, usings);
             if (!block.StartsWith("{", StringComparison.Ordinal)) {
                 block = "{" + block + "}";
             }
             // A body with its own param() gets the item as its first argument; $_ stays the item in both cases.
-            if (PSUsing.HasParameters(ScriptBlock)) { block = "{ . " + block + " $_ }"; }
+            if (named) { block = "{ . " + block + " $_ }"; }
             // Keep the rewritten body in the wrapper's AST so its scope and parameter binding stay unchanged.
             return PSScriptResources.Read("ConsoleRunParallel.ps1").Replace("__CONSOLE_RUN_BODY__", block);
         }

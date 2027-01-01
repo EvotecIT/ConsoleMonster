@@ -80,11 +80,14 @@ Write-ConsoleAnnotation 'plain'
 Write-ConsoleAnnotation 'good' -Level Success
 Write-ConsoleAnnotation 'told' -Level Info
 Write-ConsoleAnnotation 'bad' -Status Failed
+$level = (Get-Command Write-ConsoleAnnotation).Parameters.Level.ParameterType
+Write-ConsoleAnnotation 'typed' -Level ($level::Error)
 '@) -join "`n"
         $text | Should -Match '::notice::plain'
         $text | Should -Match '::notice::good'
         $text | Should -Match '::notice::told'
         $text | Should -Match '::error::bad'
+        $text | Should -Match '::error::typed'
     }
 
     It 'resolves annotation locations in the runspace and prints a single relative terminal label' {

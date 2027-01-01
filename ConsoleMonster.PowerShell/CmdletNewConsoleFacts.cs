@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Management.Automation;
 using ConsoleMonster.Widgets;
 
@@ -53,7 +55,16 @@ namespace ConsoleMonster.PowerShell {
 
         private static bool IsFact(object item) =>
             PSText.Unwrap(item) is ViewFact || Binding.PSShaping.IsValueLike(item, Binding.PSShaping.Options())
-            || PSItems.Field(item, "Value") != null || PSItems.Field(item, "Label") != null || PSItems.Field(item, "Caption") != null;
+            || PSItems.Field(item, "Value") != null || PSItems.Field(item, "Label") != null || PSItems.Field(item, "Caption") != null
+            || IsEmptyFact(item);
+
+        // A record made of fact fields only, whose Value, Label and Caption are all empty, shows nothing.
+        private static bool IsEmptyFact(object item) {
+            IEnumerable<string> names = item is System.Collections.IDictionary map ? map.Keys.Cast<object>().Select(PSWidgets.ToText) : PSObject.AsPSObject(item).Properties.Select(property => property.Name);
+            return names.All(name => FactFields.Contains(name, StringComparer.OrdinalIgnoreCase));
+        }
+
+        private static readonly string[] FactFields = { "Value", "Label", "Role", "Caption", "Presenter", "Unit", "NewLine" };
 
         // An ordinary object gives one fact per column a table shows for it: "3 Servers" for a count, "Name web01" otherwise.
         private void AddFields(ViewFacts facts, PSObject item) {

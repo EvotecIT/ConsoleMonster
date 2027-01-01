@@ -129,6 +129,17 @@ $parallel = 1, 2 | Invoke-ConsoleRun -Parallel { param($number) "$number/$_" }
         $text | Should -Match 'EMPTY=0'
     }
 
+    It 'keeps the parameter defaults and evaluates a label block of a run without input' {
+        $text = Invoke-RunChild @'
+$label = 'Nightly'
+"SEQUENTIAL=$(Invoke-ConsoleRun -Label { "$label backup" } { param($name = 'default') $name })"
+"PARALLEL=$(Invoke-ConsoleRun -Parallel { param($name = 'default') $name })"
+'@
+        $text | Should -Match 'Nightly backup'
+        $text | Should -Match 'SEQUENTIAL=default'
+        $text | Should -Match 'PARALLEL=default'
+    }
+
     It 'prints nothing for no input, warns about -TimeoutSeconds without -Parallel and reads $using: member and index expressions' {
         $text = Invoke-RunChild @'
 $none = @() | Invoke-ConsoleRun -Title 'NOTHING' { $_ }

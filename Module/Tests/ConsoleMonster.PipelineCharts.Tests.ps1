@@ -44,6 +44,13 @@ Describe 'ConsoleMonster pipeline charts' {
         } finally { $thread.CurrentCulture = $previousCulture }
     }
 
+    It 'takes one empty sample as missing, not as zero' {
+        { New-ConsoleChart -Type Sparkline -Values '' } | Should -Throw '*1*'
+        $chart = New-ConsoleChart -Type Histogram -Edges 0, 1, 2 -Values '' -WarningVariable warnings -WarningAction SilentlyContinue
+        $warnings[0] | Should -Match '1 row without chartable values skipped'
+        $chart.Counts | Should -Be @(0, 0)
+    }
+
     It 'reports malformed missing and nonfinite property values without fabricating zeros' {
         $warnings = @()
         $items = @(

@@ -543,9 +543,11 @@
               "text": "A fast replay waits while the update queue is full. Before, it left out events without a word."
             },
             {
-              "lead": "Several writers of one log file no longer damage it when they start it at the same time, and records from one process no longer get lost when they arrive together.",
-              "more": [],
-              "text": "Several writers of one log file no longer damage it when they start it at the same time, and records from one process no longer get lost when they arrive together."
+              "lead": "Records that one process writes to a log file at the same time no longer get lost.",
+              "more": [
+                "On Windows, several processes can also start and write the same log file together without damaging it."
+              ],
+              "text": "Records that one process writes to a log file at the same time no longer get lost. On Windows, several processes can also start and write the same log file together without damaging it."
             },
             {
               "lead": "Recordings of a live table keep rows given as a list or any other collection.",

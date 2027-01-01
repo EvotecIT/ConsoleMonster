@@ -23,9 +23,18 @@ Describe 'One grammar for every widget' {
             ([pscustomobject]@{ Name = 'web01'; Cpu = 3 } | New-ConsoleFacts | Get-WidgetText) | Should -Match 'Name web01.*3 Cpu'
             (New-ConsoleFacts ([ordered]@{ Servers = 3; Failed = 1 }) | Get-WidgetText) | Should -Match '3 Servers.*1 Failed'
         }
+
+        It 'leaves out a fact without a value, label or caption' {
+            (New-ConsoleFacts -Content { @{ Value = $null; Role = 'Warn' }; [pscustomobject]@{ Value = $null; Label = $null }; @{ Value = 2; Label = 'left' } }).Facts.Count | Should -Be 1
+        }
     }
 
     Context 'Positional data' {
+        It 'takes a word as an empty series of a <_> chart, unless series are given too' -TestCases 'Line', 'Scatter' {
+            (New-ConsoleChart -Type $_ -InputObject 'cpu').Series[0].Key | Should -Be 'cpu'
+            { New-ConsoleChart 'cpu' -Type $_ -Series 'load' } | Should -Throw "*-WidgetId 'cpu'*"
+        }
+
         It 'draws the data given to <Name> as its first argument' -TestCases @(
             @{ Name = 'New-ConsoleChart'; Build = { New-ConsoleChart 3, 5 }; Expected = '(?s)1 .* 3.*2 .* 5' }
             @{ Name = 'New-ConsoleKeyValue'; Build = { New-ConsoleKeyValue @{ Port = 443 } }; Expected = 'Port\s+443' }

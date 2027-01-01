@@ -10,13 +10,13 @@ namespace ConsoleMonster.PowerShell {
         /// <inheritdoc />
         public override object? Transform(EngineIntrinsics engineIntrinsics, object? inputData) {
             object? raw = PSText.Unwrap(inputData);
-            if (!(raw is IEnumerable samples) || raw is string) { return inputData; }
+            if (raw == null) { return inputData; }
+            if (!(raw is IEnumerable samples) || raw is string) { return IsMissing(raw) ? double.NaN : inputData; }
             var values = new List<object?>();
-            foreach (object? sample in samples) {
-                object? value = PSText.Unwrap(sample);
-                values.Add(value == null || value is DBNull || value is string text && string.IsNullOrWhiteSpace(text) ? double.NaN : sample);
-            }
+            foreach (object? sample in samples) { values.Add(IsMissing(PSText.Unwrap(sample)) ? double.NaN : sample); }
             return values.ToArray();
         }
+
+        private static bool IsMissing(object? value) => value == null || value is DBNull || value is string text && string.IsNullOrWhiteSpace(text);
     }
 }
