@@ -185,8 +185,8 @@ namespace ConsoleMonster.PowerShell {
                 ThrowTerminatingError(new ErrorRecord(new ArgumentException("Choose either PassThru or AsWidget."), "ComparisonOutputConflict", ErrorCategory.InvalidArgument, null));
             }
             DiffOptions diffOptions = PSChanges.Options(Key, CompareProperty, Ignore, Depth, IncludeUnchanged.IsPresent, CaseSensitive.IsPresent, Normalize);
-            WarnAboutUnknown(nameof(Key), Key);
-            WarnAboutUnknown(nameof(CompareProperty), CompareProperty);
+            WarnAboutUnknown(nameof(Key), Key, diffOptions);
+            WarnAboutUnknown(nameof(CompareProperty), CompareProperty, diffOptions);
             if (ParameterSetName == "Baseline") {
                 WriteBaseline(diffOptions);
                 return;
@@ -220,16 +220,13 @@ namespace ConsoleMonster.PowerShell {
             }
         }
         // A mistyped name would silently pair unrelated objects or compare nothing.
-        private void WarnAboutUnknown(string parameter, string[]? names) {
+        private void WarnAboutUnknown(string parameter, string[]? names, DiffOptions options) {
             object?[] items = (ReferenceObject ?? Array.Empty<object>()).Concat(_difference).Where(item => item != null).ToArray();
             if (items.Length == 0) { return; }
             foreach (string name in names ?? Array.Empty<string>()) {
-                string member = name.Split('.', '[')[0];
-                if (member.Length == 0 || WildcardPattern.ContainsWildcardCharacters(member)) { continue; }
-                if (!items.Any(item => PSText.Unwrap(item) is IDictionary dictionary
-                    ? dictionary.Keys.Cast<object>().Any(key => string.Equals(PSWidgets.ToText(key), member, StringComparison.OrdinalIgnoreCase))
-                    : PSObject.AsPSObject(item).Properties[member] != null)) {
-                    WriteWarning("No object has the property '" + member + "' from -" + parameter + ".");
+                if (name.Length == 0 || WildcardPattern.ContainsWildcardCharacters(name.Split('.', '[')[0])) { continue; }
+                if (!items.Any(item => ObjectDiff.HasMember(PSObjectMemberSource.UnwrapPSObject(item!), name, options))) {
+                    WriteWarning("No object has the property '" + name + "' from -" + parameter + ".");
                 }
             }
         }

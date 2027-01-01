@@ -96,7 +96,11 @@ namespace ConsoleMonster.CLI.Reader {
             }
             // A copy in a file or another program keeps its lines. Wrapping would break a JSON string in two.
             if (widget is CodeView code && !columns.HasValue && profile.IsOutputRedirected && profile.ColorDepth == ColorDepth.None) {
-                Console.Out.WriteLine(TextSanitizer.Clean(code.Text, preserveLineBreaks: true).TrimEnd('\r', '\n'));
+                using (Glyphs.SymbolFallback.KeepCodePageText(profile)) {
+                    foreach (string line in TextSanitizer.Clean(code.Text, preserveLineBreaks: true).TrimEnd('\r', '\n').Split('\n')) {
+                        Console.Out.WriteLine(Glyphs.SymbolFallback.Constrain(line.TrimEnd('\r'), profile.Glyphs));
+                    }
+                }
                 return;
             }
             Terminal.Write(widget, profile);

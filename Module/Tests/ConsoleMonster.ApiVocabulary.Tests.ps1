@@ -99,8 +99,8 @@ Describe 'ConsoleMonster public API vocabulary' {
         $stacked.MaxLegendColumns | Should -Be 2
         (New-ConsoleChart -Type Line -Capacity 7).Capacity | Should -Be 7
         (New-ConsoleChart -Type Sparkline -Capacity 9).Capacity | Should -Be 9
-        { New-ConsoleChart -Type Line -NoValues } | Should -Throw '*does not support ShowValues*'
-        { New-ConsoleChart -Type Bar -NoLegend } | Should -Throw '*does not support ShowLegend*'
+        { New-ConsoleChart -Type Line -NoValues } | Should -Throw '*does not support NoValues*'
+        { New-ConsoleChart -Type Bar -NoLegend } | Should -Throw '*does not support NoLegend*'
         { New-ConsoleChart -Type Bar -Capacity 7 } | Should -Throw '*does not support Capacity*'
     }
 

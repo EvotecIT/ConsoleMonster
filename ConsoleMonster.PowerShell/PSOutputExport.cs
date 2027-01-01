@@ -18,7 +18,7 @@ namespace ConsoleMonster.PowerShell {
 
         // Text under one of these names would look like a damaged file.
         private static readonly string[] BinaryExtensions = {
-            ".gif", ".pdf", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff", ".ico", ".mp4", ".webm", ".docx", ".xlsx", ".pptx", ".zip"
+            ".gif", ".apng", ".pdf", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff", ".ico", ".mp4", ".webm", ".docx", ".xlsx", ".pptx", ".zip"
         };
 
         internal static string FormatFor(string? format, string? path = null) {

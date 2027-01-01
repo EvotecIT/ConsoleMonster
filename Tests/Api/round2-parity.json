@@ -35016,6 +35016,15 @@
       "Reason": "Dashboard.DrawHeader copies Dashboard.ShowElapsed into HeaderBar.ShowElapsed; NoElapsed is the existing inverted switch for this clock."
     },
     {
+      "CSharpType": "ConsoleMonster.Widgets.SummaryBar",
+      "Member": "ShowRemaining",
+      "CSharpTypeName": "System.Boolean",
+      "MemberId": "ConsoleMonster.Widgets.SummaryBar.ShowRemaining",
+      "Command": "New-ConsoleSummaryBar",
+      "Parameter": "NoElapsed",
+      "Reason": "NoElapsed switches off both times of the bar: ShowElapsed for a finished run and ShowRemaining for one in progress."
+    },
+    {
       "CSharpType": "ConsoleMonster.Widgets.LogRegion",
       "Member": "Filter",
       "MemberId": "ConsoleMonster.Widgets.LogRegion.Filter",

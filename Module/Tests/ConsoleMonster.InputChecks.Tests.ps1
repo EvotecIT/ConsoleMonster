@@ -20,6 +20,8 @@ Describe 'Input that is shown as it is or refused with a reason' {
         "$warnings" | Should -Match "'Nmae'.*-$Parameter"
         $null = Compare-ConsoleObject $before $after -Key Name -CompareProperty Value -PassThru -WarningVariable quiet -WarningAction SilentlyContinue
         $quiet | Should -BeNullOrEmpty
+        $null = Compare-ConsoleObject @{ 'A.B' = 'x'; Value = 1 } @{ 'A.B' = 'x'; Value = 2 } -Key 'A.B' -PassThru -WarningVariable quiet -WarningAction SilentlyContinue
+        $quiet | Should -BeNullOrEmpty
     }
     It 'hides the time left of a summary bar with -NoElapsed' {
         New-ConsoleSummaryBar -Value 9 -Total 12 -ElapsedSeconds 90 | Export-ConsoleFrame -Format Text -Width 60 | Should -Match 'left'
@@ -29,7 +31,7 @@ Describe 'Input that is shown as it is or refused with a reason' {
         $text = 41, 42 | New-ConsoleFlow | Export-ConsoleFrame -Format Text -Width 40
         $text | Should -Match '41.*42'
     }
-    It 'refuses to write a frame as <Extension> unless the content is named' -ForEach @(@{ Extension = '.gif' }, @{ Extension = '.pdf' }) {
+    It 'refuses to write a frame as <Extension> unless the content is named' -ForEach @(@{ Extension = '.pdf' }) {
         $path = Join-Path $TestDrive "frame$Extension"
         { New-ConsoleTable -InputObject ([pscustomobject] @{ A = 1 }) | Export-ConsoleFrame -Path $path -ErrorAction Stop } | Should -Throw "*$Extension*"
         $path | Should -Not -Exist

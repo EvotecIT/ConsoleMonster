@@ -18,9 +18,8 @@
         [Convert]::ToBase64String(([IO.File]::ReadAllBytes($png))[0..7]) | Should -Be 'iVBORw0KGgo='
         foreach ($extension in 'gif', 'apng') {
             $path = Join-Path $TestDrive ('frame.' + $extension)
-            'Talk demo' | Export-ConsoleFrame -Path $path
-            [IO.File]::ReadAllText($path) | Should -Match 'Talk demo'
-            [Convert]::ToBase64String(([IO.File]::ReadAllBytes($path))[0..7]) | Should -Not -Be 'iVBORw0KGgo='
+            { 'Talk demo' | Export-ConsoleFrame -Path $path } | Should -Throw "*can't write .$extension files*"
+            $path | Should -Not -Exist
         }
     }
 

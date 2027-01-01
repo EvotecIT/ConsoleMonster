@@ -172,8 +172,15 @@ namespace ConsoleMonster.Interactive {
             // Values the app applied before showing win over both (for options that load, the answer offered once they
             // have loaded): those kept for options, then every batch again in order.
             Keep(pending, form.TakePending());
-            foreach (KeyValuePair<Dictionary<string, object?>, bool> batch in form.TakeDetached()) {
+            List<KeyValuePair<Dictionary<string, object?>, bool>> batches = form.TakeDetached();
+            Dictionary<Field, object?> before = form.SnapshotValues();
+            foreach (KeyValuePair<Dictionary<string, object?>, bool> batch in batches) {
                 Keep(pending, form.Assign(batch.Key, batch.Value));
+            }
+            // A preset can hold an answer that belongs to another value than the one the app gave.
+            foreach (Field dependent in form.StaleDependents(before)) {
+                bool loads = dependent is ChoiceField choice && choice.LoadChoices != null;
+                if (!loads && !batches.Exists(batch => Form.TryGet(batch.Key, dependent.Key, out _))) { dependent.Value = Form.Reset(dependent); }
             }
             return preset;
         }

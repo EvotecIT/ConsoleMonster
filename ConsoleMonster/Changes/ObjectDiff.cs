@@ -399,6 +399,12 @@ namespace ConsoleMonster.Changes {
         private static string KeyPart(string part) =>
             part.IndexOf('|') >= 0 || part.StartsWith("\"", StringComparison.Ordinal) ? "\"" + part.Replace("\"", "\"\"") + "\"" : part;
 
+        /// <summary>Whether a comparison finds this member, by its complete name or as the start of a path.</summary>
+        internal static bool HasMember(object? item, string name, DiffOptions options) {
+            Dictionary<string, object?> members = Members(item, options);
+            return members.ContainsKey(name) || members.ContainsKey(name.Split('.', '[')[0]);
+        }
+
         private static string KeyOf(object item, DiffOptions options, int index) {
             if (options.KeySelector != null) {
                 return Text(options.KeySelector(item));
