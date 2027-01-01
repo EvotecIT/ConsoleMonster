@@ -21,13 +21,8 @@ namespace ConsoleMonster.PowerShell {
     /// <example><para>Browse a nested configuration</para><code>$config = [pscustomobject]@{ Name = 'example'; Settings = @{ Port = 443 } }; $config | Show-ConsoleObject</code></example>
     /// <example><para>Return a selected member value</para><code>$config = [pscustomobject]@{ Name = 'example'; Settings = @{ Port = 443 } }; $config | Show-ConsoleObject -PassThru</code></example>
     /// <example><para>Return its PowerShell path</para><code>
-    /// $config = [pscustomobject]@{ Name = 'example'; Settings = @{ Port = 443 } };
-    /// $objectOptions = @{
-    ///     PassThru = $true
-    ///     RootPath = '$config'
-    ///     SelectionOutput = 'Path'
-    /// }
-    /// $config | Show-ConsoleObject @objectOptions</code></example>
+    /// $config = [pscustomobject]@{ Name = 'example'; Settings = @{ Port = 443 } }
+    /// $config | Show-ConsoleObject -PassThru -RootPath '$config' -SelectionOutput 'Path'</code></example>
     [Cmdlet(VerbsCommon.Show, "ConsoleObject", HelpUri = "https://consolemonster.dev/powershell/commands/show-consoleobject/")]
     [OutputType(typeof(object), typeof(string))]
     public sealed class CmdletShowConsoleObject : PSCmdlet {

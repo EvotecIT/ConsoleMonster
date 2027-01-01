@@ -11,114 +11,44 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Process three sample servers in parallel. Each string from the pipeline becomes the worker's first argument, $Server. The report uses the same value as the lane key. Update-Console assigns five planned checks to the lane, posts five passing results, and completes the lane. Worker messages appear in the log.</para>
     /// <code>
-    /// $dashboardOptions2 = @{
-    ///     Title = 'Checks'
-    ///     Content = {
-    ///         $panelOptions2 = @{
-    ///             Title = 'Servers'
-    ///             Content = { New-ConsoleLanes -WidgetId servers }
-    ///         }
-    ///         New-ConsolePanel @panelOptions2
-    ///         $panelOptions = @{
-    ///             Fill = $true
-    ///             Title = 'Log'
-    ///             Content = { New-ConsoleLogRegion }
-    ///         }
-    ///         New-ConsolePanel @panelOptions
-    ///     }
+    /// $dashboard = New-ConsoleDashboard -Title 'Checks' -Content {
+    ///     New-ConsolePanel -Title 'Servers' -Content { New-ConsoleLanes -WidgetId servers }
+    ///     New-ConsolePanel -Fill -Title 'Log' -Content { New-ConsoleLogRegion }
     /// }
-    /// $dashboard = New-ConsoleDashboard @dashboardOptions2
-    /// $dashboardOptions = @{
-    ///     Parallel = $true
-    ///     Dashboard = $dashboard
-    ///     ThrottleLimit = 3
-    ///     ScriptBlock = {
-    ///         param($Server)
-    ///         $updateConsoleOptions3 = @{
-    ///             WidgetId = 'servers'
-    ///             Key = $Server
-    ///             Status = 'Running'
-    ///             Total = 5
-    ///         }
-    ///         Update-Console @updateConsoleOptions3
-    ///         1..5 | ForEach-Object {
-    ///             $updateConsoleOptions2 = @{
-    ///                 WidgetId = 'servers'
-    ///                 Key = $Server
-    ///                 Result = 'Pass'
-    ///             }
-    ///             Update-Console @updateConsoleOptions2
-    ///         }
-    ///         Write-Host "$Server checked"
-    ///         $updateConsoleOptions = @{
-    ///             Complete = $true
-    ///             WidgetId = 'servers'
-    ///             Key = $Server
-    ///         }
-    ///         Update-Console @updateConsoleOptions
+    /// 'SRV1', 'SRV2', 'SRV3' | Invoke-ConsoleDashboard -Parallel -Dashboard $dashboard -ThrottleLimit 3 -ScriptBlock {
+    ///     param($Server)
+    ///     Update-Console -WidgetId 'servers' -Key $Server -Status 'Running' -Total 5
+    ///     1..5 | ForEach-Object {
+    ///         Update-Console -WidgetId 'servers' -Key $Server -Result 'Pass'
     ///     }
-    /// }
-    /// 'SRV1', 'SRV2', 'SRV3' | Invoke-ConsoleDashboard @dashboardOptions</code>
+    ///     Write-Host "$Server checked"
+    ///     Update-Console -Complete -WidgetId 'servers' -Key $Server
+    /// }</code>
     /// </example>
     /// <example>
     /// <para>Append two CPU samples. The dashboard script runs in a separate runspace. $using:frames copies the caller's data into that script, and ImportFunction names one function to bring into the runspace as a one-element array. Show-Frame then addresses the cpu chart by WidgetId and adds one sample per call.</para>
     /// <code>
     /// $frames = @([pscustomobject]@{ Cpu = 20 }, [pscustomobject]@{ Cpu = 45 })
-    /// $dashboardOptions3 = @{
-    ///     Title = 'CPU samples'
-    ///     Content = {
-    ///         $chartOptions = @{
-    ///             WidgetId = 'cpu'
-    ///             Type = 'Sparkline'
-    ///         }
-    ///         New-ConsoleChart @chartOptions
-    ///     }
+    /// $dashboard = New-ConsoleDashboard -Title 'CPU samples' -Content {
+    ///     New-ConsoleChart -WidgetId 'cpu' -Type 'Sparkline'
     /// }
-    /// $dashboard = New-ConsoleDashboard @dashboardOptions3
     /// function Show-Frame($Frame) {
-    ///     $updateConsoleOptions = @{
-    ///         Append = $true
-    ///         WidgetId = 'cpu'
-    ///         Value = $Frame.Cpu
-    ///     }
-    ///     Update-Console @updateConsoleOptions
+    ///     Update-Console -Append -WidgetId 'cpu' -Value $Frame.Cpu
     /// }
-    /// $dashboardOptions2 = @{
-    ///     Dashboard = $dashboard
-    ///     ImportFunction = @('Show-Frame')
-    ///     ScriptBlock = {
-    ///         foreach ($frame in $using:frames) { Show-Frame $frame;
-    ///             $dashboardOptions = @{
-    ///                 Seconds = 0.5
-    ///             }
-    ///             Wait-ConsoleDashboard @dashboardOptions
-    ///         }
+    /// Invoke-ConsoleDashboard -Dashboard $dashboard -ImportFunction 'Show-Frame' -ScriptBlock {
+    ///     foreach ($frame in $using:frames) { Show-Frame $frame
+    ///         Wait-ConsoleDashboard -Seconds 0.5
     ///     }
-    /// }
-    /// Invoke-ConsoleDashboard @dashboardOptions2</code>
+    /// }</code>
     /// </example>
     /// <example>
     /// <para>Pass a label into a sequential dashboard script. ArgumentList is an array of positional arguments. Here the one entry binds to the script's first parameter, $Phase. A parallel dashboard reserves that first argument for the pipeline item, so the entries in ArgumentList start at the second parameter in that mode.</para>
     /// <code>
-    /// $dashboardOptions = @{
-    ///     Title = 'Build'
-    ///     Content = { New-ConsoleProgress -WidgetId 'build' -Total 1 }
-    /// }
-    /// $dashboard = New-ConsoleDashboard @dashboardOptions
-    /// $invokeOptions = @{
-    ///     Dashboard = $dashboard
-    ///     ArgumentList = @('Compile')
-    ///     ScriptBlock = {
-    ///         param($Phase)
-    ///         $update = @{
-    ///             WidgetId = 'build'
-    ///             Value = 1
-    ///             Label = $Phase
-    ///         }
-    ///         Update-Console @update
-    ///     }
-    /// }
-    /// Invoke-ConsoleDashboard @invokeOptions</code>
+    /// $dashboard = New-ConsoleDashboard -Title 'Build' -Content { New-ConsoleProgress -WidgetId 'build' -Total 1 }
+    /// Invoke-ConsoleDashboard -Dashboard $dashboard -ArgumentList 'Compile' -ScriptBlock {
+    ///     param($Phase)
+    ///     Update-Console -WidgetId 'build' -Value 1 -Label $Phase
+    /// }</code>
     /// </example>
     /// <example>
     /// <para>Read any of these gallery scripts to see Invoke-ConsoleDashboard in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>
@@ -142,7 +72,7 @@ namespace ConsoleMonster.PowerShell {
         [Parameter(Position = 0, Mandatory = true)]
         public IWidget Dashboard { get; set; } = null!;
 
-        /// <summary><para type="description">The work to run while the dashboard is live.</para></summary>
+        /// <summary><para type="description">The work to run while the dashboard is live. It runs in its own runspace, where the variables of the caller do not exist: write $using:name to use one, or pass it with -ArgumentList.</para></summary>
         [Parameter(Position = 1, Mandatory = true)]
         public ScriptBlock ScriptBlock { get; set; } = null!;
 
@@ -150,7 +80,7 @@ namespace ConsoleMonster.PowerShell {
         [Parameter]
         public object[]? ArgumentList { get; set; }
 
-        /// <summary><para type="description">Items processed with -Parallel; each item is the script's first argument. Without -Parallel the script runs once and a warning says the items were ignored.</para></summary>
+        /// <summary><para type="description">Items processed with -Parallel; each item is $_ and the script's first argument. Without -Parallel the script runs once and a warning says the items were ignored.</para></summary>
         [Parameter(ValueFromPipeline = true)]
         public object? InputObject { get; set; }
 
@@ -270,6 +200,7 @@ namespace ConsoleMonster.PowerShell {
                 options.Output = Terminal.CreateOutput(hostProfile, _hostQueue);
             }
             var usings = new System.Collections.Hashtable(StringComparer.OrdinalIgnoreCase);
+            CallerVariables.Warn(this, ScriptBlock);
             _script = Unbrace(PSUsing.Rewrite(ScriptBlock, SessionState, usings));
             var functions = new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (string name in ImportFunction ?? Array.Empty<string>()) {

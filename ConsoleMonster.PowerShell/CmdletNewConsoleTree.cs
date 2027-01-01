@@ -11,29 +11,21 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>A mail domain with records and their state</para>
     ///   <code>
-    /// $treeOptions = @{
-    ///     Title = '[bold]evotec.xyz[/]'
-    ///     Content = {
-    ///         [pscustomobject]@{ Label = 'MX'; Status = 'Pass'; Detail = '2 records'; Children = @(&amp; {
-    ///                     [pscustomobject]@{ Label = 'evotec-xyz.mail.protection.outlook.com'; Detail = 'priority 0' }
-    ///                 }) }
-    ///         [pscustomobject]@{ Label = 'SPF'; Status = 'Warn'; Detail = '9 of 10 DNS lookups'; Children = @(&amp; {
-    ///                     'include:spf.protection.outlook.com'
-    ///                     'include:_spf.salesforce.com'
-    ///                 }) }
-    ///         [pscustomobject]@{ Label = 'DMARC'; Status = 'Fail'; Detail = 'p=none' }
-    ///     }
-    /// }
-    /// New-ConsoleTree @treeOptions | Show-Console</code>
+    /// New-ConsoleTree -Title '[bold]evotec.xyz[/]' -Content {
+    ///     [pscustomobject]@{ Label = 'MX'; Status = 'Pass'; Detail = '2 records'; Children = @(&amp; {
+    ///                 [pscustomobject]@{ Label = 'evotec-xyz.mail.protection.outlook.com'; Detail = 'priority 0' }
+    ///             }) }
+    ///     [pscustomobject]@{ Label = 'SPF'; Status = 'Warn'; Detail = '9 of 10 DNS lookups'; Children = @(&amp; {
+    ///                 'include:spf.protection.outlook.com'
+    ///                 'include:_spf.salesforce.com'
+    ///             }) }
+    ///     [pscustomobject]@{ Label = 'DMARC'; Status = 'Fail'; Detail = 'p=none' }
+    /// } | Show-Console</code>
     /// </example>
     /// <example>
     ///   <para>Folders and files from the pipeline, three levels deep</para>
     ///   <code>
-    /// $treeOptions = @{
-    ///     Children = { if ($_.PSIsContainer) { Get-ChildItem $_.FullName } }
-    ///     Depth = 3
-    /// }
-    /// Get-Item . | New-ConsoleTree @treeOptions | Show-Console</code>
+    /// Get-Item . | New-ConsoleTree -Children { if ($_.PSIsContainer) { Get-ChildItem $_.FullName } } -Depth 3 | Show-Console</code>
     /// </example>
     /// <example>
     ///   <para>Hierarchical objects with a status per node</para>
@@ -151,7 +143,7 @@ namespace ConsoleMonster.PowerShell {
             }
             Tree tree = ConsoleHostViews.Tree(_objects, new ConsoleTreeOptions {
                 Title = Title, ChildrenProperty = ChildrenProperty, Children = Children, LabelProperty = LabelProperty,
-                StatusProperty = StatusProperty, DetailProperty = DetailProperty, Depth = Depth, MaxItems = MaxItems, MaxNodes = MaxNodes
+                StatusProperty = StatusProperty, DetailProperty = DetailProperty, Depth = Depth, MaxItems = MaxItems, MaxNodes = MaxNodes, NestFiles = true
             });
             Emit(tree);
         }

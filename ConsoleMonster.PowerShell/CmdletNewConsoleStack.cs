@@ -9,37 +9,18 @@ namespace ConsoleMonster.PowerShell {
     ///   <para>A chart with a status badge in its top-right corner</para>
     ///   <code>
     /// New-ConsoleStack -Content {
-    ///     $chartOptions = @{
-    ///         WidgetId = 'latency'
-    ///         Type = 'Line'
-    ///     }
-    ///     New-ConsoleChart @chartOptions
-    ///     $regionOptions = @{
-    ///         Horizontal = 'Right'
-    ///         Content = { New-ConsoleText -Markup '[pass]LIVE[/]' }
-    ///     }
-    ///     New-ConsoleRegion @regionOptions
+    ///     New-ConsoleChart -WidgetId 'latency' -Type 'Line'
+    ///     New-ConsoleRegion -Horizontal 'Right' -Content { New-ConsoleText -Markup '[pass]LIVE[/]' }
     /// }</code>
     /// </example>
     /// <example>
     /// <para>Compose an inventory stack</para>
     /// <code>
-    /// $stackOptions = @{
-    ///     Height = 6
-    ///     Content = {
-    ///         $panelOptions = @{
-    ///             Title = 'Inventory'
-    ///             Content = {
-    ///                 $textOptions = @{
-    ///                     Text = @('web01: Online')
-    ///                 }
-    ///                 New-ConsoleText @textOptions
-    ///             }
-    ///         }
-    ///         New-ConsolePanel @panelOptions
+    /// New-ConsoleStack -Height 6 -Content {
+    ///     New-ConsolePanel -Title 'Inventory' -Content {
+    ///         New-ConsoleText -Text 'web01: Online'
     ///     }
-    /// }
-    /// New-ConsoleStack @stackOptions | Show-Console</code>
+    /// } | Show-Console</code>
     /// </example>
     [Cmdlet(VerbsCommon.New, "ConsoleStack", HelpUri = "https://consolemonster.dev/powershell/commands/new-consolestack/")]
     [OutputType(typeof(IWidget))]

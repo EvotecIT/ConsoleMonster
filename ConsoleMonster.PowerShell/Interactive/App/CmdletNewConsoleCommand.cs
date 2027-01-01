@@ -20,37 +20,17 @@ namespace ConsoleMonster.PowerShell {
     ///     }
     /// }
     /// $inspect = New-ConsoleCommand @commandOptions
-    /// $gridOptions = @{
-    ///     Command = $inspect
-    /// }
-    /// Get-Process | Select-Object -First 8 | Show-ConsoleGrid @gridOptions</code>
+    /// Get-Process | Select-Object -First 8 | Show-ConsoleGrid -Command $inspect</code>
     /// </example>
     /// <example>
     /// <para>Compose an inventory command</para>
     /// <code>
-    /// $commandOptions = @{
-    ///     Key = 'refresh'
-    ///     Label = 'Refresh inventory'
-    ///     Shortcut = 'F5'
-    ///     ScriptBlock = {
-    ///         $logEntryOptions = @{
-    ///             Message = 'Inventory refreshed'
-    ///             Level = 'Info'
-    ///         }
-    ///         Write-ConsoleLogEntry @logEntryOptions
-    ///     }
+    /// $refresh = New-ConsoleCommand -Key 'refresh' -Label 'Refresh inventory' -Shortcut 'F5' -ScriptBlock {
+    ///     Write-ConsoleLogEntry -Message 'Inventory refreshed' -Level 'Info'
     /// }
-    /// $refresh = New-ConsoleCommand @commandOptions
-    /// $appOptions = @{
-    ///     Command = $refresh
-    ///     Content = {
-    ///         $textOptions = @{
-    ///             Text = @('Press F5 to refresh')
-    ///         }
-    ///         New-ConsoleText @textOptions
-    ///     }
-    /// }
-    /// Show-ConsoleApp @appOptions</code>
+    /// Show-ConsoleApp -Command $refresh -Content {
+    ///     New-ConsoleText -Text 'Press F5 to refresh'
+    /// }</code>
     /// </example>
     /// <example>
     /// <para>Read the gallery script to see New-ConsoleCommand in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>

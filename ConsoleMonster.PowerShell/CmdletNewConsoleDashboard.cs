@@ -9,44 +9,19 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>A dashboard with lanes and a log that fills the rest of the screen</para>
     ///   <code>
-    /// $dashboardOptions = @{
-    ///     Title = 'Deploy'
-    ///     Content = {
-    ///         $panelOptions2 = @{
-    ///             Title = 'Servers'
-    ///             Content = { New-ConsoleLanes -WidgetId servers }
-    ///         }
-    ///         New-ConsolePanel @panelOptions2;
-    ///         $panelOptions = @{
-    ///             Fill = $true
-    ///             Title = 'Log'
-    ///             Content = { New-ConsoleLogRegion }
-    ///         }
-    ///         New-ConsolePanel @panelOptions
-    ///     }
-    /// }
-    /// $d = New-ConsoleDashboard @dashboardOptions</code>
+    /// $d = New-ConsoleDashboard -Title 'Deploy' -Content {
+    ///     New-ConsolePanel -Title 'Servers' -Content { New-ConsoleLanes -WidgetId servers }
+    ///     New-ConsolePanel -Fill -Title 'Log' -Content { New-ConsoleLogRegion }
+    /// }</code>
     /// </example>
     /// <example>
     /// <para>Compose an inventory dashboard</para>
     /// <code>
-    /// $dashboardOptions = @{
-    ///     Title = 'Inventory'
-    ///     Content = {
-    ///         $panelOptions = @{
-    ///             Title = 'Result'
-    ///             Content = {
-    ///                 $textOptions = @{
-    ///                     Text = @('2 servers online')
-    ///                     Role = 'Pass'
-    ///                 }
-    ///                 New-ConsoleText @textOptions
-    ///             }
-    ///         }
-    ///         New-ConsolePanel @panelOptions
+    /// New-ConsoleDashboard -Title 'Inventory' -Content {
+    ///     New-ConsolePanel -Title 'Result' -Content {
+    ///         New-ConsoleText -Text '2 servers online' -Role 'Pass'
     ///     }
-    /// }
-    /// New-ConsoleDashboard @dashboardOptions | Show-Console</code>
+    /// } | Show-Console</code>
     /// </example>
     /// <example>
     /// <para>Read any of these gallery scripts to see New-ConsoleDashboard in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>
@@ -64,7 +39,7 @@ namespace ConsoleMonster.PowerShell {
         public override object? Content { get; set; }
 
         /// <summary><para type="description">The title shown in the header bar (markup allowed).</para></summary>
-        [Parameter(Mandatory = true)]
+        [Parameter(Mandatory = true, Position = 0)]
         public object Title { get; set; } = string.Empty;
 
         /// <summary><para type="description">A subtitle shown after the title.</para></summary>
@@ -80,7 +55,7 @@ namespace ConsoleMonster.PowerShell {
         public object[]? FooterHints { get; set; }
 
         /// <summary><para type="description">Live name of the dashboard (for Update-Console title, detail and status updates).</para></summary>
-        [Parameter(Position = 0)]
+        [Parameter]
         [PSDefaultValue(Help = "dashboard")]
         public string WidgetId { get; set; } = "dashboard";
 

@@ -24,13 +24,7 @@ namespace ConsoleMonster.PowerShell.Pester {
     ///     Run = @{ Path = './Tests'; PassThru = $true }
     ///     Filter = @{ Tag = 'Unit' }
     /// }
-    /// $pesterOptions = @{
-    ///     FullScreen = $true
-    ///     WhatIf = $true
-    ///     Configuration = $configuration
-    ///     ExportHtml = './pester.html'
-    /// }
-    /// Invoke-ConsolePester @pesterOptions</code>
+    /// Invoke-ConsolePester -FullScreen -WhatIf -Configuration $configuration -ExportHtml './pester.html'</code>
     /// </example>
     [Cmdlet(VerbsLifecycle.Invoke, "ConsolePester", DefaultParameterSetName = "Simple", SupportsShouldProcess = true, HelpUri = "https://consolemonster.dev/powershell/commands/invoke-consolepester/")]
     [OutputType(typeof(PSObject))]

@@ -16,21 +16,12 @@ namespace ConsoleMonster.PowerShell {
     /// <para>Preview presenting and recording a demo script</para>
     /// <code>
     /// # WhatIf previews the operation without executing the script or writing the recording.
-    /// $presentationOptions = @{
-    ///     WhatIf = $true
-    ///     ScriptPath = './demo.ps1'
-    ///     Path = './talk.cast'
-    /// }
-    /// Show-ConsolePresentation @presentationOptions</code>
+    /// Show-ConsolePresentation -WhatIf -ScriptPath './demo.ps1' -Path './talk.cast'</code>
     /// </example>
     /// <example>
     /// <para>Preview presenting an inventory demonstration</para>
     /// <code>
-    /// $presentationOptions = @{
-    ///     WhatIf = $true
-    ///     ScriptPath = './inventory-demo.ps1'
-    /// }
-    /// Show-ConsolePresentation @presentationOptions</code>
+    /// Show-ConsolePresentation -WhatIf -ScriptPath './inventory-demo.ps1'</code>
     /// </example>
     [Cmdlet(VerbsCommon.Show, "ConsolePresentation", SupportsShouldProcess = true, HelpUri = "https://consolemonster.dev/powershell/commands/show-consolepresentation/")]
     [OutputType(typeof(FileInfo))]

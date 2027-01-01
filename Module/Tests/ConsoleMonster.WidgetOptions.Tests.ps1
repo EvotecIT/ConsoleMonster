@@ -45,7 +45,7 @@
     It 'leaves missing samples out of a histogram and says so' {
         $chart = New-ConsoleChart -Type Histogram -Edges 0, 2, 4 -Values 1, $null, 3 -WarningAction SilentlyContinue -WarningVariable warnings
         @($chart.Counts) | Should -Be @(1, 1)
-        $warnings[0] | Should -Match '1 rows without chartable values skipped'
+        $warnings[0] | Should -Match '1 row without chartable values skipped'
     }
 
     It 'takes samples of any number type' {

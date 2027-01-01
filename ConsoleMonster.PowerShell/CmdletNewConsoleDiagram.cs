@@ -8,29 +8,16 @@ namespace ConsoleMonster.PowerShell {
     /// <summary>Builds a diagram from a script block or connection rows.</summary>
     /// <remarks><para>Emit New-ConsoleDiagramNode, Link, Group and UseCase objects in Content. A node's label is its id unless Id is given. Pipeline rows use From, To, Label, Status and Group; selectors accept property names or script blocks using $_. Connections create undeclared endpoints. Graphics is optional for C#; the module includes it and registers its renderer.</para></remarks>
     /// <example><para>A home network.</para><code>
-    /// $diagramOptions = @{
-    ///     Title = 'Home'
-    ///     Content = {
-    ///         $diagramNodeOptions2 = @{
-    ///             Label = 'Laptop'
-    ///             To = @('Router')
-    ///         }
-    ///         New-ConsoleDiagramNode @diagramNodeOptions2;
-    ///         $diagramNodeOptions = @{
-    ///             Label = 'Router'
-    ///             Kind = 'Gateway'
-    ///         }
-    ///         New-ConsoleDiagramNode @diagramNodeOptions
-    ///     }
-    /// }
-    /// New-ConsoleDiagram @diagramOptions | Show-Console</code></example>
+    /// New-ConsoleDiagram -Title 'Home' -Content {
+    ///     New-ConsoleDiagramNode -Label 'Laptop' -To 'Router'
+    ///     New-ConsoleDiagramNode -Label 'Router' -Kind 'Gateway'
+    /// } | Show-Console</code></example>
     /// <example><para>Connection rows.</para><code>
-    /// $diagramOptions = @{
-    ///     Title = 'Replication'
-    ///     From = 'Source'
-    ///     To = 'Destination'
-    /// }
-    /// $rows | New-ConsoleDiagram @diagramOptions</code></example>
+    /// $rows = @(
+    ///     [pscustomobject]@{ Source = 'DC01'; Destination = 'DC02'; Status = 'Pass' }
+    ///     [pscustomobject]@{ Source = 'DC02'; Destination = 'DC03'; Status = 'Warn' }
+    /// )
+    /// $rows | New-ConsoleDiagram -Title 'Replication' -From 'Source' -To 'Destination' | Show-Console</code></example>
     [Cmdlet(VerbsCommon.New, "ConsoleDiagram", DefaultParameterSetName = "Rows", HelpUri = "https://consolemonster.dev/powershell/commands/new-consolediagram/")]
     [OutputType(typeof(Diagram))]
     public sealed class CmdletNewConsoleDiagram : DiagramContentCmdlet {
@@ -59,9 +46,9 @@ namespace ConsoleMonster.PowerShell {
         /// <summary><para type="description">Destination property name or script block; defaults to To.</para></summary>
         [Parameter(ParameterSetName = "Rows")] public object? To { get; set; }
         /// <summary><para type="description">Connection label property name or script block; defaults to Label.</para></summary>
-        [Parameter(ParameterSetName = "Rows")] public object? Label { get; set; }
+        [Parameter(ParameterSetName = "Rows")] [Alias("LabelProperty")] public object? Label { get; set; }
         /// <summary><para type="description">Health property name or script block; defaults to Status.</para></summary>
-        [Parameter(ParameterSetName = "Rows")] public object? Status { get; set; }
+        [Parameter(ParameterSetName = "Rows")] [Alias("StatusProperty")] public object? Status { get; set; }
         /// <summary><para type="description">Source group property name or script block; defaults to Group.</para></summary>
         [Parameter(ParameterSetName = "Rows")] public object? Group { get; set; }
         /// <summary><para type="description">Hides the full-text attention list.</para></summary>

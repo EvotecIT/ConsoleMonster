@@ -9,29 +9,13 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>A port number</para>
     ///   <code>
-    /// $numberOptions = @{
-    ///     Integer = $true
-    ///     Title = 'Port'
-    ///     Minimum = 1
-    ///     Maximum = 65535
-    ///     Default = 443
-    /// }
-    /// $port = Read-ConsoleNumber @numberOptions</code>
+    /// $port = Read-ConsoleNumber -Integer -Title 'Port' -Minimum 1 -Maximum 65535 -Default 443</code>
     /// </example>
     /// <example>
     /// <para>Choose a bounded batch size</para>
     /// <code>
-    /// $numberOptions = @{
-    ///     Title = 'Servers per batch'
-    ///     Default = 5
-    ///     Minimum = 1
-    ///     Maximum = 20
-    /// }
-    /// $count = Read-ConsoleNumber @numberOptions
-    /// $textOptions = @{
-    ///     Text = @("Batch size: $count")
-    /// }
-    /// Write-ConsoleText @textOptions</code>
+    /// $count = Read-ConsoleNumber -Title 'Servers per batch' -Default 5 -Minimum 1 -Maximum 20
+    /// Write-ConsoleText -Text @("Batch size: $count")</code>
     /// </example>
     /// <example>
     /// <para>Read the gallery script to see Read-ConsoleNumber in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>

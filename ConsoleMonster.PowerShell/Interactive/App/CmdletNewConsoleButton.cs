@@ -5,26 +5,14 @@ namespace ConsoleMonster.PowerShell {
     /// <summary>Creates a named action button for Show-ConsoleApp.</summary>
     /// <remarks><para>Emits a stable core Button widget. Place inputs in the outer layout, outside dependent bindings. The final state contains the input's committed value.</para></remarks>
     /// <example><para>Create an application input.</para><code>
-    /// $buttonOptions = @{
-    ///     Key = 'Apply'
-    ///     OnClick = { $State.Applied = $true }
-    /// }
-    /// New-ConsoleButton @buttonOptions</code></example>
+    /// New-ConsoleButton -Key 'Apply' -OnClick { $State.Applied = $true }</code></example>
     /// <example>
     /// <para>Compose an inventory button</para>
     /// <code>
     /// Show-ConsoleApp -Content {
-    ///     $buttonOptions = @{
-    ///         Key = 'inspect'
-    ///         Label = 'Inspect inventory'
-    ///         OnClick = {
-    ///             $logEntryOptions = @{
-    ///                 Message = 'Inspection requested'
-    ///             }
-    ///             Write-ConsoleLogEntry @logEntryOptions
-    ///         }
+    ///     New-ConsoleButton -Key 'inspect' -Label 'Inspect inventory' -OnClick {
+    ///         Write-ConsoleLogEntry -Message 'Inspection requested'
     ///     }
-    ///     New-ConsoleButton @buttonOptions
     /// }</code>
     /// </example>
     /// <example>

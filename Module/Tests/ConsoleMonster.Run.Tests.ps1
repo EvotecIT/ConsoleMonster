@@ -109,6 +109,26 @@ $progressBefore = $ProgressPreference
         $text | Should -Match 'LEAKED=0 PROGRESS=True'
     }
 
+    It 'passes the item to a param() block and as $_, in both modes' {
+        $text = Invoke-RunChild @'
+$total = 0
+$plain = 1, 2 | Invoke-ConsoleRun { param([int] $number) $total += $number; "$number/$_" }
+$parallel = 1, 2 | Invoke-ConsoleRun -Parallel { param($number) "$number/$_" }
+"PLAIN=$($plain -join ',') TOTAL=$total PARALLEL=$($parallel -join ',')"
+'@
+        $text | Should -Match 'PLAIN=1/1,2/2 TOTAL=3 PARALLEL=1/1,2/2'
+    }
+
+    It 'runs once without input, and not for an empty pipeline' {
+        $text = Invoke-RunChild @'
+"ONCE=$(@(Invoke-ConsoleRun -Label 'Backup' { 'ran' }) -join ',')"
+"EMPTY=$(@(@() | Invoke-ConsoleRun { 'ran' }).Count)"
+'@
+        $text | Should -Match 'Backup'
+        $text | Should -Match 'ONCE=ran'
+        $text | Should -Match 'EMPTY=0'
+    }
+
     It 'prints nothing for no input, warns about -TimeoutSeconds without -Parallel and reads $using: member and index expressions' {
         $text = Invoke-RunChild @'
 $none = @() | Invoke-ConsoleRun -Title 'NOTHING' { $_ }

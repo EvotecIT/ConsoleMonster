@@ -9,22 +9,12 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Compare configuration strings with one line of context.</para>
     /// <code>
-    /// $textOptions = @{
-    ///     ReferenceText = 'port=80'
-    ///     DifferenceText = 'port=443'
-    ///     Context = 1
-    /// }
-    /// Compare-ConsoleText @textOptions</code>
+    /// Compare-ConsoleText -ReferenceText 'port=80' -DifferenceText 'port=443' -Context 1</code>
     /// </example>
     /// <example>
     /// <para>Compare strings while ignoring whitespace within lines.</para>
     /// <code>
-    /// $textOptions = @{
-    ///     IgnoreWhitespace = $true
-    ///     ReferenceText = 'port = 80'
-    ///     DifferenceText = 'port=80'
-    /// }
-    /// Compare-ConsoleText @textOptions</code>
+    /// Compare-ConsoleText -IgnoreWhitespace -ReferenceText 'port = 80' -DifferenceText 'port=80'</code>
     /// </example>
     /// <example>
     /// <para>Return a unified diff with custom side names for storage or further processing.</para>

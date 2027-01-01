@@ -11,11 +11,7 @@ namespace ConsoleMonster.PowerShell {
     ///   <para>Forty items part-way through a run</para>
     ///   <code>
     /// $states = @('Pass') * 28 + @('Fail') * 2 + @('Warn') + @('Running') * 4
-    /// $cellMapOptions = @{
-    ///     InputObject = $states
-    ///     Count = 40
-    /// }
-    /// New-ConsoleCellMap @cellMapOptions | Show-Console</code>
+    /// New-ConsoleCellMap -InputObject $states -Count 40 | Show-Console</code>
     /// </example>
     /// <example>
     ///   <para>States from objects</para>
@@ -46,7 +42,7 @@ namespace ConsoleMonster.PowerShell {
         private readonly List<object> _states = new List<object>();
 
         /// <summary><para type="description">The item states, in order: Pass, Fail, Warn, Skip, Info, Running or Pending (pipeline input works too).</para></summary>
-        [Parameter(Position = 1, ValueFromPipeline = true)]
+        [Parameter(Position = 0, ValueFromPipeline = true)]
         public object[]? InputObject { get; set; }
 
         /// <summary><para type="description">The total number of items; cells beyond the given states are pending.</para></summary>
@@ -79,7 +75,7 @@ namespace ConsoleMonster.PowerShell {
         public int LegendLines { get; set; } = 1;
 
         /// <summary><para type="description">The live name (default cells).</para></summary>
-        [Parameter(Position = 0)]
+        [Parameter]
         [PSDefaultValue(Help = "cells")]
         public string WidgetId { get; set; } = "cells";
 
@@ -95,6 +91,9 @@ namespace ConsoleMonster.PowerShell {
         /// <summary><para type="description">Draws each cell as a block in its state's colour, for a dense strip of many items (use with -Gap 0). Without colour, or on the ASCII tier, the cells keep their symbols.</para></summary>
         [Parameter] [PSDefaultValue(Help = "$false")]
         public SwitchParameter Blocks { get; set; }
+
+        /// <inheritdoc />
+        protected override void BeginProcessing() => PositionalData.Check(this, InputObject, false, Binding.StatusArguments.TryParse(InputObject?.Length == 1 ? InputObject[0] : null, out _));
 
         /// <inheritdoc />
         protected override void ProcessRecord() {

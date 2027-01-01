@@ -11,7 +11,7 @@ namespace ConsoleMonster.PowerShell {
         /// <inheritdoc />
         protected sealed override void ProcessRecord() {
             if (PipelineInput != null) {
-                Reject(this, PipelineInput);
+                Reject(this, PipelineInput, PipelineAdvice);
                 return;
             }
             ProcessWithoutPipelineInput();
@@ -20,9 +20,14 @@ namespace ConsoleMonster.PowerShell {
         /// <summary>Performs the command's normal per-record operation.</summary>
         protected virtual void ProcessWithoutPipelineInput() { }
 
-        internal static void Reject(PSCmdlet cmdlet, PSObject item) {
+        /// <summary>What to do with piped objects instead.</summary>
+        internal virtual string PipelineAdvice => DisplayAdvice;
+
+        private const string DisplayAdvice = "To display them, pipe them to Show-ConsoleTable.";
+
+        internal static void Reject(PSCmdlet cmdlet, PSObject item, string advice = DisplayAdvice) {
             string name = cmdlet.MyInvocation.MyCommand.Name;
-            cmdlet.ThrowTerminatingError(new ErrorRecord(new ArgumentException(name + " does not accept pipeline objects. To display them, pipe them to Show-ConsoleTable."), "UnexpectedPipelineInput", ErrorCategory.InvalidArgument, item));
+            cmdlet.ThrowTerminatingError(new ErrorRecord(new ArgumentException(name + " does not accept pipeline objects. " + advice), "UnexpectedPipelineInput", ErrorCategory.InvalidArgument, item));
         }
     }
 }

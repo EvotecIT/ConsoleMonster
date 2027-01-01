@@ -13,15 +13,8 @@ namespace ConsoleMonster.PowerShell {
     /// <para>Compose an inventory rule</para>
     /// <code>
     /// New-ConsoleRows -Content {
-    ///     $ruleOptions = @{
-    ///         Title = 'Inventory'
-    ///     }
-    ///     New-ConsoleRule @ruleOptions
-    ///     $textOptions = @{
-    ///         Text = @('2 servers checked')
-    ///         Role = 'Pass'
-    ///     }
-    ///     New-ConsoleText @textOptions
+    ///     New-ConsoleRule -Title 'Inventory'
+    ///     New-ConsoleText -Text '2 servers checked' -Role 'Pass'
     /// } | Show-Console</code>
     /// </example>
     /// <example>

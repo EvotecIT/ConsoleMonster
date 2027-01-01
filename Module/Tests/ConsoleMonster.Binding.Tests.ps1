@@ -116,6 +116,43 @@ $table = [pscustomobject] @{ Score = 95 } | New-ConsoleTable -Property @(@{ Name
         $result.Text | Should -Match '95 %'
     }
 
+    It 'takes the short column keys of Format-Table' {
+        $result = Invoke-BindingChild @'
+$table = [pscustomobject]@{ Used = 0.5 } | New-ConsoleTable -Property @{ N = 'Share'; E = 'Used'; F = '0.00'; A = 'Center'; W = 9 }, @{ Name = 'Used'; Format = '0.0'; Align = 'Left' }
+'BINDING:' + (@{ Align = ($table.Columns.Alignment -join ','); Width = $table.Columns[0].Width; Text = (($table | Export-ConsoleFrame -Format Text) -join ' ') } | ConvertTo-Json -Compress)
+'@
+        $result.Align | Should -Be 'Center,Left'
+        $result.Width | Should -Be 9
+        $result.Text | Should -Match '0.50.*0.5 '
+    }
+
+    It 'colours a formatted number by its threshold' {
+        $result = Invoke-BindingChild @'
+$table = [pscustomobject]@{ Used = 0.95 }, [pscustomobject]@{ Used = 0.85 }, [pscustomobject]@{ Used = 0.5 } |
+    New-ConsoleTable -Property @{ Name = 'Used'; Format = '0.00'; WarnAbove = 0.8; FailAbove = 0.9 }
+'BINDING:' + (@{ Html = (($table | Export-ConsoleFrame -Format Html -Theme Dark) -join '') } | ConvertTo-Json -Compress)
+'@
+        $classes = foreach ($number in '0[.,]95', '0[.,]85') { [regex]::Match($result.Html, 'class="(\w+)">[^<\w]*' + $number).Groups[1].Value }
+        @($classes | Where-Object { $_ } | Select-Object -Unique).Count | Should -Be 2
+        $result.Html | Should -Not -Match 'class="\w+">0[.,]50'
+    }
+
+    It 'reads the argument of a table command as its columns when the objects are piped' {
+        $result = Invoke-BindingChild @'
+$rows = [pscustomobject]@{ Name = 'a'; Id = 1; Note = 'x' }, $null, [pscustomobject]@{ Name = 'b'; Id = 2; Note = 'y' }
+$table = $rows | New-ConsoleTable Name, @{ Name = 'Id'; Header = 'Number' }
+$shown = $rows | Show-ConsoleTable Name, Id -PassThru
+$direct = New-ConsoleTable $rows[0, 2]
+$both = try { $rows | Show-ConsoleTable $rows[0] } catch { $_.Exception.Message }
+'BINDING:' + (@{ Headers = ($table.Columns.Header -join ','); Rows = $table.Rows.Count; Shown = (($shown | Where-Object { $_.Name }).Name -join ','); Direct = $direct.Columns.Count; Both = "$both" } | ConvertTo-Json -Compress)
+'@
+        $result.Headers | Should -Be 'Name,Number'
+        $result.Rows | Should -Be 2
+        $result.Shown | Should -Be 'a,b'
+        $result.Direct | Should -Be 3
+        $result.Both | Should -Match 'both as an argument and from the pipeline.*-Property'
+    }
+
     It 'rejects unknown calculated option keys with valid key names' {
         $result = Invoke-BindingChild @'
 $items = [System.Collections.Generic.List[System.Management.Automation.PSObject]]::new()

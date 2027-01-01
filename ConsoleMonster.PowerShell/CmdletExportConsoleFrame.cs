@@ -25,10 +25,7 @@ namespace ConsoleMonster.PowerShell {
     ///     Title = 'Nightly run'
     ///     ChromeStyle = 'MacOS'
     /// }
-    /// $textOptions = @{
-    ///     Text = @('Nightly run')
-    /// }
-    /// New-ConsoleText @textOptions | Export-ConsoleFrame @frameOptions</code>
+    /// New-ConsoleText -Text 'Nightly run' | Export-ConsoleFrame @frameOptions</code>
     /// </example>
     [Cmdlet(VerbsData.Export, "ConsoleFrame", HelpUri = "https://consolemonster.dev/powershell/commands/export-consoleframe/")]
     [OutputType(typeof(string), typeof(byte[]), typeof(FileInfo))]

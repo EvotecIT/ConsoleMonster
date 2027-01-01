@@ -15,12 +15,8 @@ namespace ConsoleMonster.PowerShell {
     /// $servers = @(
     ///     [pscustomobject]@{ Name = 'web01'; State = 'Pass' }
     /// )
-    /// $tableOptions = @{
-    ///     Property = @('Name', 'State')
-    ///     Title = 'Inventory'
-    /// }
-    /// $servers | New-ConsoleTable @tableOptions | Add-ConsoleJobSummary
-    /// </code>
+    /// $servers | New-ConsoleTable -Property Name, State -Title 'Inventory' | Add-ConsoleJobSummary
+    ///</code>
     /// </example>
     [Cmdlet(VerbsCommon.Add, "ConsoleJobSummary", HelpUri = "https://consolemonster.dev/powershell/commands/add-consolejobsummary/")]
     [OutputType(typeof(string))]

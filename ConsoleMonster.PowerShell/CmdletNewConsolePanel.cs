@@ -10,27 +10,14 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>A panel holding a lanes widget, taking two shares of a row</para>
     ///   <code>
-    /// $panelOptions = @{
-    ///     Title = 'Targets'
-    ///     Weight = 2
-    ///     Content = { New-ConsoleLanes -WidgetId targets }
-    /// }
-    /// New-ConsolePanel @panelOptions</code>
+    /// New-ConsolePanel -Title 'Targets' -Weight 2 -Content { New-ConsoleLanes -WidgetId targets }</code>
     /// </example>
     /// <example>
     /// <para>Frame an inventory record with a heading</para>
     /// <code>
-    /// $panelOptions = @{
-    ///     Title = 'Inventory result'
-    ///     Content = {
-    ///         $showConsoleOptions = @{
-    ///             AsWidget = $true
-    ///             View = 'List'
-    ///         }
-    ///         [pscustomobject]@{ Name = 'web01'; State = 'Online' } | Show-Console @showConsoleOptions
-    ///     }
-    /// }
-    /// New-ConsolePanel @panelOptions | Show-Console</code>
+    /// New-ConsolePanel -Title 'Inventory result' -Content {
+    ///     [pscustomobject]@{ Name = 'web01'; State = 'Online' } | Show-Console -AsWidget -View 'List'
+    /// } | Show-Console</code>
     /// </example>
     /// <example>
     /// <para>Read any of these gallery scripts to see New-ConsolePanel in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>

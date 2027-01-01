@@ -15,23 +15,14 @@ namespace ConsoleMonster.PowerShell {
     /// }
     /// $sections = New-ConsoleOutline @outlineOptions
     /// Show-ConsoleApp -Content {
-    ///     $breadcrumbOptions = @{
-    ///         Key = 'Where'
-    ///         Ancestors = @('Settings')
-    ///         Outline = $sections
-    ///     }
-    ///     New-ConsoleBreadcrumb @breadcrumbOptions
+    ///     New-ConsoleBreadcrumb -Key 'Where' -Ancestors 'Settings' -Outline $sections
     ///     $sections
     /// }</code>
     /// </example>
     /// <example>
     /// <para>Compose an inventory breadcrumb</para>
     /// <code>
-    /// $breadcrumbOptions = @{
-    ///     Key = 'location'
-    ///     Segments = @('Inventory', 'Servers', 'web01')
-    /// }
-    /// New-ConsoleBreadcrumb @breadcrumbOptions | Show-Console</code>
+    /// New-ConsoleBreadcrumb -Key 'location' -Segments 'Inventory', 'Servers', 'web01' | Show-Console</code>
     /// </example>
     /// <example>
     /// <para>Read the gallery script to see New-ConsoleBreadcrumb in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>

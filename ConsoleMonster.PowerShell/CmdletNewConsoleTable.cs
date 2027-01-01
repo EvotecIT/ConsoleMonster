@@ -10,15 +10,10 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Build a table widget from two server records and display it. Property orders the columns. StatusProperty maps the values in Status to markers. A dashboard or layout can consume the same widget in its Content block.</para>
     /// <code>
-    /// $tableOptions = @{
-    ///     Property = @('Name', 'Status', 'Region')
-    ///     StatusProperty = 'Status'
-    ///     Title = 'Servers'
-    /// }
     /// @(
     ///     [pscustomobject]@{ Name = 'web01'; Status = 'Pass'; Region = 'East' }
     ///     [pscustomobject]@{ Name = 'web02'; Status = 'Warn'; Region = 'West' }
-    /// ) | New-ConsoleTable @tableOptions | Show-Console</code>
+    /// ) | New-ConsoleTable -Property Name, Status, Region -StatusProperty 'Status' -Title 'Servers' | Show-Console</code>
     /// </example>
     /// <example>
     /// <para>Filter rows as the app's Query field changes. New-ConsoleTextInput writes to the state key named Query. The Bind script block reads that key from the current $State hashtable and emits matching records, which the table turns into rows. Start with an empty query to see both rows, then type web02.</para>
@@ -45,7 +40,8 @@ namespace ConsoleMonster.PowerShell {
     /// </example>
     [Cmdlet(VerbsCommon.New, "ConsoleTable", DefaultParameterSetName = "Objects", HelpUri = "https://consolemonster.dev/powershell/commands/new-consoletable/")]
     [OutputType(typeof(Table), typeof(AppBinding))]
-    public partial class CmdletNewConsoleTable : TableConfigurationCmdlet {
+    public partial class CmdletNewConsoleTable : TableConfigurationCmdlet, IDynamicParameters {
+        private RuntimeDefinedParameterDictionary? _piped;
         private readonly List<PSObject> _items = new List<PSObject>();
 
         /// <summary><para type="description">The objects to show, one row each.</para></summary>
@@ -57,7 +53,7 @@ namespace ConsoleMonster.PowerShell {
         [Parameter(Mandatory = true, ParameterSetName = "Bind")]
         public ScriptBlock? Bind { get; set; }
 
-        /// <summary><para type="description">Properties to show, in order.</para></summary>
+        /// <summary><para type="description">Property names, patterns or column hashtables to show, in order. Besides Name and Expression, a column hashtable takes Header, Alignment (Align), Width, MinWidth, MaxWidth, Priority, Key, Flexible, Weight, Overflow, MaxLines, Presenter, Unit, Aggregate, Highlight and FormatString (Format). FailAbove, WarnAbove, PassAbove, FailBelow, WarnBelow and PassBelow colour a number by threshold, and Role takes rules such as @{ Equals = 'Stopped'; Role = 'Fail' }. To decide the colour in a script, return markup from Expression and set Markup = $true.</para></summary>
         [Parameter]
         public object[]? Property { get; set; }
 
@@ -130,8 +126,19 @@ namespace ConsoleMonster.PowerShell {
         public SwitchParameter Descending { get; set; }
 
         /// <inheritdoc />
+        public object? GetDynamicParameters() => _piped = PositionalData.PipedParameter(InputObject);
+
+        /// <inheritdoc />
+        protected override void BeginProcessing() {
+            // With piped objects, the positional argument names the columns, as in Format-Table.
+            if (PositionalData.Columns(this, InputObject, Property != null) is object[] columns) { Property = columns; InputObject = null; }
+            base.BeginProcessing();
+        }
+
+        /// <inheritdoc />
         protected override void ProcessRecord() {
-            if (InputObject != null) {
+            if (PositionalData.Piped(_piped) is PSObject piped) { _items.Add(piped); }
+            else if (InputObject != null) {
                 _items.AddRange(InputObject);
             }
         }

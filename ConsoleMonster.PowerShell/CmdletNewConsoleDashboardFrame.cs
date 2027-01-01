@@ -30,14 +30,9 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Compose an inventory dashboard frame</para>
     /// <code>
-    /// $dashboardFrameOptions = @{
-    ///     Title = 'Fleet checks'
-    ///     Fact = @('12 servers inspected')
-    ///     Meter = @(@{
-    ///             Kind = 'Count'; Label = 'Passed'; Value = 12; State = 'Healthy'
-    ///         })
-    /// }
-    /// New-ConsoleDashboardFrame @dashboardFrameOptions | Show-Console</code>
+    /// New-ConsoleDashboardFrame -Title 'Fleet checks' -Fact '12 servers inspected' -Meter @(@{
+    ///         Kind = 'Count'; Label = 'Passed'; Value = 12; State = 'Healthy'
+    ///     }) | Show-Console</code>
     /// </example>
     /// <example>
     /// <para>Read the gallery script to see New-ConsoleDashboardFrame in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>

@@ -70,6 +70,10 @@ $result = Use-ConsoleProgress {
         $text | Should -Match 'RESTORED:outer-session'
     }
 
+    It 'Use-ConsoleProgress says where the loop goes when items are piped to it' {
+        { 1..3 | Use-ConsoleProgress { $_ } } | Should -Throw '*Use-ConsoleProgress { foreach*Invoke-ConsoleRun*'
+    }
+
     It 'Use-ConsoleProgress exposes its own session for recorded waits and restores the caller scope' {
         $target = ([ConsoleMonster.Terminal].Assembly.GetType('ConsoleMonster.Testing.TestTerminal'))::Target(40, 12)
         $target.SkipDelays = $true

@@ -52,6 +52,20 @@ namespace ConsoleMonster.PowerShell.Binding {
         }
     }
 
+    /// <summary>
+    /// Accepts the words used for a status or a log level as an annotation level: Info, Information, Success and Pass are notices, which
+    /// is the only level CI services have below a warning.
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field)]
+    internal sealed class AnnotationLevelTransformationAttribute : ArgumentTransformationAttribute {
+        /// <inheritdoc />
+        public override object? Transform(EngineIntrinsics engineIntrinsics, object? inputData) {
+            object? value = inputData is PSObject wrapped ? wrapped.BaseObject : inputData;
+            if (Enum.TryParse(value as string, true, out AnnotationLevel _) || !StatusArguments.TryParse(value, out StatusKind status)) { return value; }
+            return status == StatusKind.Fail ? AnnotationLevel.Error : status == StatusKind.Warn ? AnnotationLevel.Warning : AnnotationLevel.Notice;
+        }
+    }
+
     /// <summary>Completes status words for a <see cref="StatusKind"/> parameter.</summary>
     internal sealed class StatusKindCompleter : IArgumentCompleter {
         /// <inheritdoc />

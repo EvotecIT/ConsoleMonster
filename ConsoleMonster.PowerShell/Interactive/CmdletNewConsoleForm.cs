@@ -18,14 +18,7 @@ namespace ConsoleMonster.PowerShell {
     ///     Command = 'New-SharePlan'
     ///     PageDescriptions = @{ Basics = 'Name and location of the share.'; Access = 'How people can use the share.' }
     ///     Content = {
-    ///         $fieldOptions3 = @{
-    ///             Required = $true
-    ///             Key = 'Name'
-    ///             Label = 'Share name'
-    ///             Page = 'Basics'
-    ///             ParameterName = 'Name'
-    ///         }
-    ///         New-ConsoleField @fieldOptions3
+    ///         New-ConsoleField -Required -Key 'Name' -Label 'Share name' -Page 'Basics' -ParameterName 'Name'
     ///         $fieldOptions2 = @{
     ///             MustExist = $true
     ///             Key = 'Path'
@@ -36,14 +29,7 @@ namespace ConsoleMonster.PowerShell {
     ///             ParameterName = 'Path'
     ///         }
     ///         New-ConsoleField @fieldOptions2
-    ///         $fieldOptions = @{
-    ///             Key = 'ReadOnly'
-    ///             Label = 'Read only'
-    ///             Kind = 'Toggle'
-    ///             Page = 'Access'
-    ///             ParameterName = 'ReadOnly'
-    ///         }
-    ///         New-ConsoleField @fieldOptions
+    ///         New-ConsoleField -Key 'ReadOnly' -Label 'Read only' -Kind 'Toggle' -Page 'Access' -ParameterName 'ReadOnly'
     ///     }
     /// }
     /// $form = New-ConsoleForm @formOptions</code>
@@ -55,28 +41,11 @@ namespace ConsoleMonster.PowerShell {
     ///     param([string]$Name, [string]$Path, [switch]$ReadOnly)
     ///     [pscustomobject]@{ Name = $Name; Path = $Path; ReadOnly = [bool]$ReadOnly }
     /// }
-    /// $formOptions = @{
-    ///     Title = 'Share plan'
-    ///     Command = 'New-SharePlan'
-    ///     Content = {
-    ///         $fieldOptions2 = @{
-    ///             Required = $true
-    ///             Key = 'Name'
-    ///             Label = 'Share name'
-    ///             ParameterName = 'Name'
-    ///         }
-    ///         New-ConsoleField @fieldOptions2
-    ///         $fieldOptions = @{
-    ///             Key = 'ReadOnly'
-    ///             Label = 'Read only'
-    ///             Kind = 'Toggle'
-    ///             ParameterName = 'ReadOnly'
-    ///         }
-    ///         New-ConsoleField @fieldOptions
-    ///         [pscustomobject]@{ Name = 'Archive'; Values = @{ Name = 'Archive'; ReadOnly = $true }; Description = 'A read-only archive share.' }
-    ///     }
-    /// }
-    /// $form = New-ConsoleForm @formOptions</code>
+    /// $form = New-ConsoleForm -Title 'Share plan' -Command 'New-SharePlan' -Content {
+    ///     New-ConsoleField -Required -Key 'Name' -Label 'Share name' -ParameterName 'Name'
+    ///     New-ConsoleField -Key 'ReadOnly' -Label 'Read only' -Kind 'Toggle' -ParameterName 'ReadOnly'
+    ///     [pscustomobject]@{ Name = 'Archive'; Values = @{ Name = 'Archive'; ReadOnly = $true }; Description = 'A read-only archive share.' }
+    /// }</code>
     /// </example>
     /// <example>
     /// <para>Read any of these gallery scripts to see New-ConsoleForm in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>

@@ -10,44 +10,18 @@ namespace ConsoleMonster.PowerShell {
     /// <para>Return a structured summary of a completed run</para>
     /// <code>
     /// $checks = @([pscustomobject]@{ Name = 'DNS'; Server = 'web01' })
-    /// $runOptions2 = @{
-    ///     NoLive = $true
-    ///     InputObject = $checks
-    ///     Label = 'Name'
-    /// }
-    /// $run = Start-ConsoleRun @runOptions2
-    /// $updateConsoleOptions = @{
-    ///     Run = $run
-    ///     Index = @(0)
-    ///     Status = 'Fail'
-    ///     Detail = 'Sample failure'
-    /// }
-    /// Update-Console @updateConsoleOptions
-    /// $runOptions = @{
-    ///     PassThru = $true
-    ///     Run = $run
-    /// }
-    /// $summary = Complete-ConsoleRun @runOptions
+    /// $run = Start-ConsoleRun -NoLive -InputObject $checks -Label 'Name'
+    /// Update-Console -Run $run -Index @(0) -Status 'Fail' -Detail 'Sample failure'
+    /// $summary = Complete-ConsoleRun -PassThru -Run $run
     /// $summary.Items | Where-Object Status -eq Fail</code>
     /// </example>
     /// <example>
     /// <para>Finish a run even when inspection fails</para>
     /// <code>
     /// $servers = @([pscustomobject]@{ Name = 'web01' })
-    /// $runOptions = @{
-    ///     InputObject = $servers
-    ///     Label = 'Name'
-    ///     Title = 'Inspect inventory'
-    /// }
-    /// $run = Start-ConsoleRun @runOptions
+    /// $run = Start-ConsoleRun -InputObject $servers -Label 'Name' -Title 'Inspect inventory'
     /// try {
-    ///     $updateConsoleOptions = @{
-    ///         Run = $run
-    ///         Index = @(0)
-    ///         Status = 'Pass'
-    ///         Detail = 'Inventory read'
-    ///     }
-    ///     Update-Console @updateConsoleOptions
+    ///     Update-Console -Run $run -Index @(0) -Status 'Pass' -Detail 'Inventory read'
     /// }
     /// finally { Complete-ConsoleRun -Run $run }</code>
     /// </example>

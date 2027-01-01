@@ -23,5 +23,7 @@ namespace ConsoleMonster.PowerShell {
         public int MaxItems { get; set; } = 100;
         /// <summary>Maximum total hierarchy nodes.</summary>
         public int MaxNodes { get; set; } = 1000;
+        // A listing of files and folders is nested by path.
+        internal bool NestFiles { get; set; }
     }
 }

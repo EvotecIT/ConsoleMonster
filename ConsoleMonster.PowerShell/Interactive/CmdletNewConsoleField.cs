@@ -10,97 +10,58 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Load dependent choices from the selected site</para>
     /// <code>
-    /// $formOptions2 = @{
-    ///     Title = 'Server selection'
-    ///     Content = {
-    ///         $fieldOptions2 = @{
-    ///             Key = 'Site'
-    ///             Label = 'Site'
-    ///             Kind = 'Select'
-    ///             Choices = @('Warsaw', 'Berlin')
-    ///             Default = 'Warsaw'
+    /// $form = New-ConsoleForm -Title 'Server selection' -Content {
+    ///     New-ConsoleField -Key 'Site' -Label 'Site' -Kind 'Select' -Choices 'Warsaw', 'Berlin' -Default 'Warsaw'
+    ///     $fieldOptions = @{
+    ///         Key = 'Server'
+    ///         Label = 'Server'
+    ///         Kind = 'Select'
+    ///         DependsOn = @('Site')
+    ///         LoadChoices = {
+    ///             param($Values)
+    ///             [pscustomobject]@{ Name = "$($Values.Site)-web01" }
+    ///             [pscustomobject]@{ Name = "$($Values.Site)-web02" }
     ///         }
-    ///         New-ConsoleField @fieldOptions2
-    ///         $fieldOptions = @{
-    ///             Key = 'Server'
-    ///             Label = 'Server'
-    ///             Kind = 'Select'
-    ///             DependsOn = @('Site')
-    ///             LoadChoices = {
-    ///                 param($Values)
-    ///                 [pscustomobject]@{ Name = "$($Values.Site)-web01" }
-    ///                 [pscustomobject]@{ Name = "$($Values.Site)-web02" }
-    ///             }
-    ///             Display = 'Name'
-    ///             ParameterName = 'Server'
-    ///         }
-    ///         New-ConsoleField @fieldOptions
+    ///         Display = 'Name'
+    ///         ParameterName = 'Server'
     ///     }
+    ///     New-ConsoleField @fieldOptions
     /// }
-    /// $form = New-ConsoleForm @formOptions2
-    /// $formOptions = @{
-    ///     Form = $form
-    /// }
-    /// Read-ConsoleForm @formOptions</code>
+    /// Read-ConsoleForm -Form $form</code>
     /// </example>
     /// <example>
     /// <para>Show a field only when a toggle is enabled</para>
     /// <code>
-    /// $formOptions2 = @{
-    ///     Title = 'Notifications'
-    ///     Content = {
-    ///         $fieldOptions2 = @{
-    ///             Key = 'Notify'
-    ///             Label = 'Send an email'
-    ///             Kind = 'Toggle'
-    ///         }
-    ///         New-ConsoleField @fieldOptions2
-    ///         $fieldOptions = @{
-    ///             Key = 'Email'
-    ///             Label = 'Email'
-    ///             VisibleWhen = { $Values.Notify }
-    ///             Validator = { $_ -match '@' }
-    ///         }
-    ///         New-ConsoleField @fieldOptions
-    ///     }
+    /// $form = New-ConsoleForm -Title 'Notifications' -Content {
+    ///     New-ConsoleField -Key 'Notify' -Label 'Send an email' -Kind 'Toggle'
+    ///     New-ConsoleField -Key 'Email' -Label 'Email' -VisibleWhen { $Values.Notify } -Validator { $_ -match '@' }
     /// }
-    /// $form = New-ConsoleForm @formOptions2
-    /// $formOptions = @{
-    ///     Form = $form
-    /// }
-    /// Read-ConsoleForm @formOptions</code>
+    /// Read-ConsoleForm -Form $form</code>
     /// </example>
     /// <example>
     /// <para>Group loaded choices, disable unavailable ones and select defaults by property</para>
     /// <code>
-    /// $formOptions2 = @{
-    ///     Title = 'Servers'
-    ///     Content = {
-    ///         $fieldOptions = @{
-    ///             Multiple = $true
-    ///             Key = 'Servers'
-    ///             Label = 'Servers'
-    ///             Kind = 'Select'
-    ///             ParameterName = 'ComputerName'
-    ///             LoadChoices = {
-    ///                 [pscustomobject]@{ Name = 'web01'; Site = 'East'; Role = 'Web'; Offline = ''; Online = $true }
-    ///                 [pscustomobject]@{ Name = 'web02'; Site = 'West'; Role = 'Web'; Offline = 'Maintenance'; Online = $false }
-    ///             }
-    ///             Display = 'Name'
-    ///             CommandValue = 'Name'
-    ///             GroupBy = 'Site'
-    ///             Badge = 'Role'
-    ///             DisabledReason = 'Offline'
-    ///             Default = @{ Property = 'Online' }
+    /// $form = New-ConsoleForm -Title 'Servers' -Content {
+    ///     $fieldOptions = @{
+    ///         Multiple = $true
+    ///         Key = 'Servers'
+    ///         Label = 'Servers'
+    ///         Kind = 'Select'
+    ///         ParameterName = 'ComputerName'
+    ///         LoadChoices = {
+    ///             [pscustomobject]@{ Name = 'web01'; Site = 'East'; Role = 'Web'; Offline = ''; Online = $true }
+    ///             [pscustomobject]@{ Name = 'web02'; Site = 'West'; Role = 'Web'; Offline = 'Maintenance'; Online = $false }
     ///         }
-    ///         New-ConsoleField @fieldOptions
+    ///         Display = 'Name'
+    ///         CommandValue = 'Name'
+    ///         GroupBy = 'Site'
+    ///         Badge = 'Role'
+    ///         DisabledReason = 'Offline'
+    ///         Default = @{ Property = 'Online' }
     ///     }
+    ///     New-ConsoleField @fieldOptions
     /// }
-    /// $form = New-ConsoleForm @formOptions2
-    /// $formOptions = @{
-    ///     Form = $form
-    /// }
-    /// Read-ConsoleForm @formOptions</code>
+    /// Read-ConsoleForm -Form $form</code>
     /// </example>
     /// <example>
     /// <para>Return choice identifiers and show a duration badge</para>

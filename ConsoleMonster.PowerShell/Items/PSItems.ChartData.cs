@@ -38,9 +38,14 @@ namespace ConsoleMonster.PowerShell {
                     else if (raw is IDictionary dictionary && !HasField(dictionary, "Label")) {
                         foreach (DictionaryEntry entry in dictionary) { AddChartItem(options, new ChartItem(PSWidgets.ToText(entry.Key), ChartNumber(entry.Value)), labels); }
                     } else {
+                        // Plain numbers are bars labelled by their place in the input.
+                        if (options.Type == ChartType.Bar && !(raw is string) && Chart.TryNumber(raw, out double number)) {
+                            AddChartItem(options, new ChartItem((options.Items.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), number), labels);
+                            continue;
+                        }
                         string? problem = null;
                         ChartItem? parsed = BarItemFrom(record, ref problem);
-                        if (parsed == null) { throw new PSArgumentException(problem ?? "A bar needs Label and a finite numeric Value."); }
+                        if (parsed == null) { throw new PSArgumentException(problem ?? "A bar needs Label and a finite numeric Value. For other objects, name the number with -Property."); }
                         AddChartItem(options, parsed, labels);
                     }
                 }

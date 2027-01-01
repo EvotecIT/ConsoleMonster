@@ -18,10 +18,7 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>Use the terminal grid where Out-GridView is unavailable; working native commands stay unchanged</para>
     ///   <code>
-    /// $formattingOptions = @{
-    ///     Include = @('GridView')
-    /// }
-    /// Enable-ConsoleFormatting @formattingOptions; Get-Process | Out-GridView -Title 'Choose processes' -OutputMode Single</code>
+    /// Enable-ConsoleFormatting -Include 'GridView'; Get-Process | Out-GridView -Title 'Choose processes' -OutputMode Single</code>
     /// </example>
     /// <example>
     ///   <para>Turn it on for the session</para>
@@ -30,56 +27,34 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>Add a minimal themed shell prompt to the default formatting</para>
     ///   <code>
-    /// Set-ConsoleTheme -Theme Dark;
-    /// $formattingOptions = @{
-    ///     Include = @('Prompt')
-    /// }
-    /// Enable-ConsoleFormatting @formattingOptions</code>
+    /// Set-ConsoleTheme -Theme Dark
+    /// Enable-ConsoleFormatting -Include 'Prompt'</code>
     /// </example>
     /// <example>
     ///   <para>The lines to keep it on in every session with a colour-blind-safe theme (printed, never written to the profile)</para>
     ///   <code>
-    /// $themeOptions = @{
-    ///     Theme = 'ColorBlindSafe'
-    /// }
-    /// Set-ConsoleTheme @themeOptions; Enable-ConsoleFormatting -ProfileSnippet</code>
+    /// Set-ConsoleTheme -Theme 'ColorBlindSafe'; Enable-ConsoleFormatting -ProfileSnippet</code>
     /// </example>
     /// <example>
     ///   <para>Keep these features for every session: afterwards the profile needs only Enable-ConsoleFormatting</para>
     ///   <code>
-    /// $formattingOptions = @{
-    ///     Save = $true
-    ///     Include = @('Help', 'Progress')
-    /// }
-    /// Enable-ConsoleFormatting @formattingOptions</code>
+    /// Enable-ConsoleFormatting -Save -Include 'Help', 'Progress'</code>
     /// </example>
     /// <example>
     ///   <para>Exclude native format command styling from the default set</para>
     ///   <code>
-    /// $formattingOptions = @{
-    ///     Exclude = @('FormatCommands')
-    /// }
-    /// Enable-ConsoleFormatting @formattingOptions</code>
+    /// Enable-ConsoleFormatting -Exclude 'FormatCommands'</code>
     /// </example>
     /// <example>
     ///   <para>Use the active theme for native stream messages, keeping PowerShell's prefixes and stream behaviour</para>
     ///   <code>
-    /// $themeOptions = @{
-    ///     Theme = 'Light'
-    /// }
-    /// Set-ConsoleTheme @themeOptions;
-    /// $formattingOptions = @{
-    ///     Include = @('Streams')
-    /// }
-    /// Enable-ConsoleFormatting @formattingOptions; Write-Warning 'Disk space is low'; Write-Verbose 'Checking backup' -Verbose</code>
+    /// Set-ConsoleTheme -Theme 'Light'
+    /// Enable-ConsoleFormatting -Include 'Streams'; Write-Warning 'Disk space is low'; Write-Verbose 'Checking backup' -Verbose</code>
     /// </example>
     /// <example>
     ///   <para>Theme the already loaded editor and native progress without replacing commands</para>
     ///   <code>
-    /// $themeOptions = @{
-    ///     Theme = 'Dark'
-    /// }
-    /// Set-ConsoleTheme @themeOptions;
+    /// Set-ConsoleTheme -Theme 'Dark'
     /// $formattingOptions = @{
     ///     Include = @('ReadLine', 'Streams')
     /// }
@@ -229,10 +204,7 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>Keep the views, go back to PowerShell's progress</para>
     ///   <code>
-    /// $formattingOptions = @{
-    ///     Feature = @('Progress')
-    /// }
-    /// Disable-ConsoleFormatting @formattingOptions</code>
+    /// Disable-ConsoleFormatting -Feature 'Progress'</code>
     /// </example>
     [Cmdlet(VerbsLifecycle.Disable, "ConsoleFormatting", SupportsShouldProcess = true, HelpUri = "https://consolemonster.dev/powershell/commands/disable-consoleformatting/")]
     public sealed class CmdletDisableConsoleFormatting : NoPipelineInputCmdlet {
@@ -265,12 +237,7 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Register a table for typed inventory records</para>
     /// <code>
-    /// $viewOptions = @{
-    ///     TypeName = @('Inventory.Server')
-    ///     View = 'Table'
-    ///     Property = @('Name', 'State')
-    /// }
-    /// Register-ConsoleView @viewOptions
+    /// Register-ConsoleView -TypeName 'Inventory.Server' -View 'Table' -Property Name, State
     /// $server = [pscustomobject]@{ Name = 'web01'; State = 'Online' }
     /// $server.PSObject.TypeNames.Insert(0, 'Inventory.Server')
     /// $server | Show-Console</code>

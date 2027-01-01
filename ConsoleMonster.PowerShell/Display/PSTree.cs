@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Management.Automation;
+using ConsoleMonster.PowerShell.Display;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Text;
 using ConsoleMonster.Widgets;
@@ -26,6 +27,7 @@ namespace ConsoleMonster.PowerShell {
                 return tree;
             }
             Values.ShapeOptions shape = Binding.PSShaping.Options();
+            Dictionary<object, List<object>>? contents = options.NestFiles && options.ChildrenProperty == null && options.Children == null ? NestFiles(ref objects) : null;
             TreeHierarchy.Add(tree.Root, objects, Node, ChildrenOf, new TreeHierarchyOptions {
                 Depth = System.Math.Max(0, options.Depth),
                 MaxItems = options.MaxItems,
@@ -70,7 +72,7 @@ namespace ConsoleMonster.PowerShell {
                 } else if (options.ChildrenProperty != null) {
                     children = Read(PSObject.AsPSObject(item), options.ChildrenProperty, raw: true);
                 } else {
-                    return null;
+                    return contents != null && contents.TryGetValue(item, out List<object>? inside) ? inside : null;
                 }
                 List<object> list = new List<object>();
                 Collect(list, children);
@@ -78,6 +80,28 @@ namespace ConsoleMonster.PowerShell {
             }
         }
 
+
+        // Files and folders listed together (Get-ChildItem -Recurse) go under their own folder when it is in the list too.
+        private static Dictionary<object, List<object>>? NestFiles(ref IReadOnlyList<object> objects) {
+            StringComparer comparer = System.IO.Path.DirectorySeparatorChar == '\\' ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+            var folders = new Dictionary<string, object>(comparer);
+            foreach (object item in objects) {
+                if (!(PSText.Unwrap(item) is System.IO.FileSystemInfo file)) { return null; }
+                if (file is System.IO.DirectoryInfo) { folders[FolderPath(file.FullName)] = item; }
+            }
+            var top = new List<object>();
+            var contents = new Dictionary<object, List<object>>(DisplayData.ReferenceComparer.Instance);
+            foreach (object item in objects) {
+                string? parent = System.IO.Path.GetDirectoryName(FolderPath(((System.IO.FileSystemInfo)PSText.Unwrap(item)!).FullName));
+                if (parent == null || !folders.TryGetValue(FolderPath(parent), out object? folder)) { top.Add(item); continue; }
+                if (!contents.TryGetValue(folder, out List<object>? inside)) { contents[folder] = inside = new List<object>(); }
+                inside.Add(item);
+            }
+            objects = top;
+            return contents;
+        }
+
+        private static string FolderPath(string path) => path.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar);
 
         // Children keep their PowerShell wrapper: the properties of a [pscustomobject] live on it, not on its base object.
         internal static void Collect(List<object> list, object? value, List<object>? path = null) {

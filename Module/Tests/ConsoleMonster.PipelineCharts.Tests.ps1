@@ -69,7 +69,7 @@ Describe 'ConsoleMonster pipeline charts' {
         $chart = $item | New-ConsoleChart -Property CPU -WarningAction SilentlyContinue -WarningVariable warnings
         $chart.Items.Count | Should -Be 0
         $warnings.Count | Should -Be 1
-        $warnings[0] | Should -Match '1 rows without chartable values skipped'
+        $warnings[0] | Should -Match '1 row without chartable values skipped'
         $null = $chart.Add('later', 4)
         $chart.Items.Count | Should -Be 1
         $chart.Items[0].Value | Should -Be 4
@@ -83,7 +83,7 @@ Describe 'ConsoleMonster pipeline charts' {
         @($chart.Items.Value) | Should -Be @(1, 2)
         @($chart.Items.Label) | Should -Be @('first', 'second')
         $warnings.Count | Should -Be 1
-        $warnings[0] | Should -Match '1 rows without chartable values skipped'
+        $warnings[0] | Should -Match '1 row without chartable values skipped'
     }
 
     It 'creates empty mutable charts with no input and warns for an explicit null' {

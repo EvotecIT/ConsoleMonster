@@ -9,30 +9,15 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Embed an empty listing in an application</para>
     /// <code>
-    /// $appOptions = @{
-    ///     Mode = 'Snapshot'
-    ///     Content = {
-    ///         $dataGridOptions = @{
-    ///             Key = 'Inventory'
-    ///             Grid = 'Inventory'
-    ///             Height = 18
-    ///         }
-    ///         New-ConsoleDataGrid @dataGridOptions
-    ///     }
-    /// }
-    /// Show-ConsoleApp @appOptions</code>
+    /// Show-ConsoleApp -Mode 'Snapshot' -Content {
+    ///     New-ConsoleDataGrid -Key 'Inventory' -Grid 'Inventory' -Height 18
+    /// }</code>
     /// </example>
     /// <example>
     /// <para>List processes with three columns</para>
     /// <code>
     /// Show-ConsoleApp -Content {
-    ///     $dataGridOptions = @{
-    ///         Key = 'Processes'
-    ///         InputObject = @((Get-Process))
-    ///         Property = @('Name', 'Id', 'CPU')
-    ///         Height = 12
-    ///     }
-    ///     New-ConsoleDataGrid @dataGridOptions
+    ///     New-ConsoleDataGrid -Key 'Processes' -InputObject @((Get-Process)) -Property Name, Id, CPU -Height 12
     /// }</code>
     /// </example>
     /// <example>

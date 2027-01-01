@@ -56,7 +56,7 @@ Display commands return no success output by default. `Show-Console -AsWidget` r
 
 | Idea | Name and meaning |
 | --- | --- |
-| Live widget address | `WidgetId`, position 0 on live updates, setters, adders and addressed builders. |
+| Live widget address | `WidgetId`, position 0 on `Update-Console`, log regions, regions and activity lists. Widgets that take data take it first (`New-ConsoleKeyValue $settings`, `New-ConsoleDashboard 'Build' { ... }`) and need `-WidgetId` by name. |
 | Stored identity | `Key`: field answer, application state, chart series or keyed item. |
 | Visible item text | `Label`; defaults to the key where appropriate. |
 | View heading | `Title`; `Subtitle` qualifies it below the heading. |

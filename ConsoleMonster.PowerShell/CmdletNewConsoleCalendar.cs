@@ -16,11 +16,7 @@ namespace ConsoleMonster.PowerShell {
     ///     [pscustomobject]@{ Date = [datetime]'2026-10-01'; Status = 'Pass'; Label = 'Backup verified' }
     ///     [pscustomobject]@{ Date = [datetime]'2026-10-02'; Status = 'Warn'; Label = 'Backup delayed' }
     /// )
-    /// $calendarOptions = @{
-    ///     Year = 2026
-    ///     Month = 10
-    /// }
-    /// $backups | New-ConsoleCalendar @calendarOptions | Show-Console</code>
+    /// $backups | New-ConsoleCalendar -Year 2026 -Month 10 | Show-Console</code>
     /// </example>
     /// <example>
     /// <para>Show this month</para>
@@ -29,12 +25,7 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Build a year view with Monday-first weeks</para>
     /// <code>
-    /// $calendarOptions = @{
-    ///     Year = 2026
-    ///     View = 'Year'
-    ///     FirstDayOfWeek = 'Monday'
-    /// }
-    /// New-ConsoleCalendar @calendarOptions</code>
+    /// New-ConsoleCalendar -Year 2026 -View 'Year' -FirstDayOfWeek 'Monday'</code>
     /// </example>
     /// <example>
     /// <para>Read any of these gallery scripts to see New-ConsoleCalendar in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>

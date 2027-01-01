@@ -88,7 +88,7 @@ namespace ConsoleMonster.PowerShell {
             }
             System.Management.Automation.PowerShell shell = System.Management.Automation.PowerShell.Create();
             shell.RunspacePool = _pool;
-            _location.AddScript(shell, script).AddArgument(item);
+            _location.AddScript(shell, script, perItem: true).AddArgument(item);
             AddArguments(shell, arguments);
             Invocation invocation = new Invocation(shell, new PowerShellStreamCapture(shell, _session, isolateProgress: true, releaseDelivered: true));
             invocation.Async = shell.BeginInvoke<PSObject, PSObject>(null, invocation.Results);

@@ -5,10 +5,28 @@
 - A default that the prompt itself would refuse, such as port 443 with `-Maximum 100` or an empty required text, is an error in a job where nobody can answer. The message names the problem. Before, the script went on with that value.
 - `Compare-ConsoleObject` compares nested objects below `-Depth` by their values. Equal ones are no longer reported as changed, and a difference is one change under the name of the nested object. Values it cannot compare are listed as not compared.
 - `New-ConsoleChart` refuses a missing sample in a line, scatter or sparkline chart and says how many are missing. Before, `-Values 1,$null,3` drew a zero and a line closed the gap. A histogram leaves missing samples out with a warning.
-- Plain text output of `Export-ConsoleFrame` and `ToText` draws charts the way a terminal without colours does, so each line has its own character and matches the legend.
+- Plain text output of `Export-ConsoleFrame` and `ToText` draws a chart with several lines the way a terminal without colours does, so each line has its own character and matches the legend. A chart with one line keeps its fine drawing, now also in terminals without colours.
+- The first argument of `New-ConsoleChart`, `New-ConsoleKeyValue`, `New-ConsoleStatusList`, `New-ConsoleLanes`, `New-ConsoleCellMap`, `New-ConsoleSummaryBar`, `New-ConsoleProgress` and `New-ConsoleDashboard` is the data, label or title, as in `New-ConsoleKeyValue @{ Port = 443 }` or `New-ConsoleDashboard 'Nightly' { ... }`. Before, it was the live name and the output was empty. Scripts that gave the name there need `-WidgetId`; `New-ConsoleProgress build -Label 'Packages'` still works.
+- Status columns with word markers, such as `[SKIP]` in plain ASCII output, keep the value: `[SKIP] Stopped` or `[BUSY] Running`. Only a word that the marker repeats is left out.
+- `Invoke-ConsoleRun { ... }` without any input runs the script block once. An empty pipeline still runs nothing.
 - `-Height` of a panel or another widget inside `New-ConsoleColumns` is its height. Before, it became the width. In C#, `Fixed` still sets the width there.
 
 #### Fixes
+- `Get-Process | Show-ConsoleTable Name, Id` shows those columns, as `Format-Table` does, and `New-ConsoleTable` too. Column hashtables also take `A`/`Align`, `F`/`Format` and `W`.
+- `WarnAbove`, `FailAbove` and the other thresholds of a column colour numbers that `FormatString` formats too.
+- A misspelled property name gives a warning with the closest name instead of a column of `-`.
+- `Invoke-ConsoleRun` and `Invoke-ConsoleDashboard -Parallel` give each item both as `$_` and to a `param($item)` block.
+- `Invoke-ConsoleDashboard` and `Invoke-ConsoleRun -Parallel` warn about variables of your script that are empty in there, and name the `$using:` form to write.
+- `Get-ChildItem -Recurse | New-ConsoleTree` shows files under their folders, and `-Depth` limits the levels.
+- `New-ConsoleFacts` shows the properties of ordinary objects and hashtables instead of nothing.
+- `3, 5, 2 | New-ConsoleChart` draws a bar for each number.
+- `Write-ConsoleAnnotation` takes the message first, writes a notice without `-Level`, and accepts `Info` and `Success`.
+- More parameters have the name you may know from another command: `-ForegroundColor` for `-Color`, `-Prompt` for `-Title` of the `Read-Console*` prompts, `-Kind` for the chart `-Type`, `-Status` for the `-Level` of annotations and log entries, and `-LabelProperty` and `-StatusProperty` for diagrams.
+- Markup errors name the unknown word and its position, and show how to write literal brackets: `[[0]]`.
+- Items piped to `Use-ConsoleProgress` give an error that shows where the loop goes.
+- Widgets that fill the width no longer wrap by one character when PowerShell output goes to a file or pipe.
+- One warning shows as `1 warning` everywhere.
+- The help lists every key of a column hashtable, such as `WarnAbove`, and its examples are shorter and run as pasted.
 - In CI, `cmon` and C# programs no longer write colour codes into a file, so `cmon explore settings.json > copy.json` stays valid JSON. CI logs keep their colours.
 - Theme names work in every spelling everywhere: `HighContrast`, `high-contrast` or `colorblind`, in `Set-ConsoleTheme`, `Test-ConsoleTheme`, `cmon view --theme`, `cmon theme`, the settings and `CONSOLEMONSTER_THEME`. `cmon view --theme` also takes the catalogue schemes.
 - `Export-ConsoleRecording` applies the trims to text, Markdown, asciicast and the final frame too, so output after the cut no longer ends up in those files. A clip that ends inside a full-screen program shows that program's last screen as text. In C#, `SessionRecording.Trim` gives the selected part.

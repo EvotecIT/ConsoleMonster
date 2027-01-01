@@ -13,18 +13,9 @@ namespace ConsoleMonster.PowerShell {
     ///     [pscustomobject]@{ Name = 'web01'; Cpu = 42 }
     ///     [pscustomobject]@{ Name = 'web02'; Cpu = 27 }
     /// )
-    /// $chartOptions = @{
-    ///     Property = @('Cpu')
-    ///     Label = 'Name'
-    ///     Unit = '%'
-    /// }
-    /// $servers | New-ConsoleChart @chartOptions | Show-Console</code></example>
+    /// $servers | New-ConsoleChart -Property Cpu -Label 'Name' -Unit '%' | Show-Console</code></example>
     /// <example><para>Show resolver latency</para><code>
-    /// $chartOptions = @{
-    ///     Type = 'Bar'
-    ///     Unit = ' ms'
-    /// }
-    /// [pscustomobject] @{ Label = 'Cloudflare'; Value = 12 } | New-ConsoleChart @chartOptions | Show-Console</code></example>
+    /// [pscustomobject] @{ Label = 'Cloudflare'; Value = 12 } | New-ConsoleChart -Type 'Bar' -Unit ' ms' | Show-Console</code></example>
     /// <example>
     /// <para>Read any of these gallery scripts to see New-ConsoleChart in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>
     /// <code>
@@ -43,9 +34,10 @@ namespace ConsoleMonster.PowerShell {
         /// <summary><para type="description">The numeric chart kind: Bar, Stacked, Line, Scatter, Histogram or Sparkline.</para></summary>
         [Parameter]
         [PSDefaultValue(Help = "Bar")]
+        [Alias("Kind")]
         public ChartType Type { get; set; } = ChartType.Bar;
         /// <summary><para type="description">The live identifier; omitted uses the selected kind default.</para></summary>
-        [Parameter(Position = 0)]
+        [Parameter]
         public string? WidgetId { get; set; }
         /// <summary><para type="description">The unit on numeric labels.</para></summary>
         [Parameter]
@@ -107,7 +99,7 @@ namespace ConsoleMonster.PowerShell {
         [Parameter]
         public Layout.ColumnFormat? LabelColumn { get; set; }
         /// <summary><para type="description">Records, numeric samples or a dictionary of labels to values/series.</para></summary>
-        [Parameter(ValueFromPipeline = true, Position = 1)] public PSObject? InputObject { get; set; }
+        [Parameter(ValueFromPipeline = true, Position = 0)] public PSObject? InputObject { get; set; }
         /// <summary><para type="description">A script block emitting the same records accepted by InputObject.</para></summary>
         [Parameter] public ScriptBlock? Content { get; set; }
         /// <summary><para type="description">Initial Line/Scatter series names, or records with Key, Label, Role and Values.</para></summary>
@@ -136,6 +128,9 @@ namespace ConsoleMonster.PowerShell {
         public int MaxLegendColumns { get; set; }
         /// <summary><para type="description">Retained Line, Scatter or Sparkline samples; omitted uses the selected kind default.</para></summary>
         [Parameter, ValidateRange(1, int.MaxValue)] public int? Capacity { get; set; }
+
+        /// <inheritdoc />
+        protected override void BeginProcessing() => PositionalData.Check(this, InputObject, Content != null, false);
 
         /// <inheritdoc />
         protected override void ProcessRecord() {
@@ -173,7 +168,7 @@ namespace ConsoleMonster.PowerShell {
                 PSItems.ChartData(options, _items);
             }
             if (skipped > 0 && Type == ChartType.Sparkline) { throw PSItems.Gap("A " + Type + " chart", skipped); }
-            if (skipped > 0) { WriteWarning(skipped.ToString(System.Globalization.CultureInfo.InvariantCulture) + " rows without chartable values skipped."); }
+            if (skipped > 0) { WriteWarning(skipped.ToString(System.Globalization.CultureInfo.InvariantCulture) + (skipped == 1 ? " row" : " rows") + " without chartable values skipped."); }
             IWidget chart;
             try { chart = Chart.Create(options); }
             catch (ArgumentException error) when (error.Message.Contains(" does not support ")) {

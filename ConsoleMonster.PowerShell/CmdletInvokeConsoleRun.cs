@@ -26,13 +26,7 @@ namespace ConsoleMonster.PowerShell {
     ///     [pscustomobject]@{ Name = 'web01' }
     ///     [pscustomobject]@{ Name = 'web02' }
     /// )
-    /// $runOptions = @{
-    ///     Parallel = $true
-    ///     ThrottleLimit = 8
-    ///     Label = 'Name'
-    ///     ScriptBlock = { $_.Name.ToUpperInvariant() }
-    /// }
-    /// $servers | Invoke-ConsoleRun @runOptions</code>
+    /// $servers | Invoke-ConsoleRun -Parallel -ThrottleLimit 8 -Label 'Name' -ScriptBlock { $_.Name.ToUpperInvariant() }</code>
     /// </example>
     /// <example>
     /// <para>Separate successful results from error records, as in patch-progress. SilentlyContinue suppresses the error display from the cmdlet's error stream, while ErrorVariable retains the error record. A live dashboard can still show the worker error in its log. The other preview checks return ordinary PowerShell objects. The sample makes no changes to any host.</para>
@@ -60,10 +54,7 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>Read up to five filenames sequentially. Each invocation sees the current FileInfo as $_ and emits its Name. Without Parallel, the script runs in the caller's scope.</para>
     ///   <code>
-    /// $runOptions = @{
-    ///     ScriptBlock = { $_.Name }
-    /// }
-    /// Get-ChildItem -File | Select-Object -First 5 | Invoke-ConsoleRun @runOptions</code>
+    /// Get-ChildItem -File | Select-Object -First 5 | Invoke-ConsoleRun -ScriptBlock { $_.Name }</code>
     /// </example>
     /// <example>
     ///   <para>Simulate a forty-host patch wave like the parallel-patch gallery demo. Up to eight items run at once with a ten-second limit per item in this example. Label maps each number to a display name. The synthetic failures on items 13, 26 and 39 produce error records and mark those items as failed.</para>
@@ -104,11 +95,11 @@ namespace ConsoleMonster.PowerShell {
         private volatile bool _stopping;
         private readonly List<System.Management.Automation.PowerShell> _inFlight = new List<System.Management.Automation.PowerShell>();
 
-        /// <summary><para type="description">The items (pipeline input).</para></summary>
+        /// <summary><para type="description">The items (pipeline input). Without any input the script block runs once.</para></summary>
         [Parameter(ValueFromPipeline = true)]
         public PSObject? InputObject { get; set; }
 
-        /// <summary><para type="description">The script block run for each item ($_ is the item).</para></summary>
+        /// <summary><para type="description">The script block run for each item. The item is $_, and the first argument of a param() block.</para></summary>
         [Parameter(Mandatory = true, Position = 0)]
         public ScriptBlock ScriptBlock { get; set; } = null!;
 
@@ -170,8 +161,13 @@ namespace ConsoleMonster.PowerShell {
             }
         }
 
+        // Without input at all the block runs once; an empty pipeline has nothing to run for.
+        private bool RunsOnce => _items.Count == 0 && !MyInvocation.ExpectingInput && !MyInvocation.BoundParameters.ContainsKey(nameof(InputObject));
+
         /// <inheritdoc />
         protected override void EndProcessing() {
+            bool once = RunsOnce;
+            if (once) { _items.Add(null!); }
             if (_items.Count == 0) {
                 return;
             }
@@ -195,7 +191,7 @@ namespace ConsoleMonster.PowerShell {
                 Session = new LiveSessionOptions { ReducedMotion = MyInvocation.BoundParameters.ContainsKey(nameof(ReducedMotion)) ? (bool?)ReducedMotion.IsPresent : null, Mode = LiveMode.Inline, PrintFinalState = true, HandleCancelKey = false },
                 Print = line => HostOutput.WriteHostLine(this, line)
             };
-            List<string> labels = _items.Select(LabelOf).ToList();
+            List<string> labels = once ? new List<string> { OnceLabel() } : _items.Select(LabelOf).ToList();
             Writer writer = new Writer(Unordered.IsPresent, hold);
             using (RunMonitor monitor = new RunMonitor(_items.Count, options)) {
                 if (parallelScript != null) {
@@ -219,6 +215,12 @@ namespace ConsoleMonster.PowerShell {
                 }
             }
             base.StopProcessing();
+        }
+
+        // A single run without an item is named by -Label, or by the first line of its script.
+        private string OnceLabel() {
+            object? name = PSText.Unwrap(Label);
+            return name is string text && text.Length > 0 ? text : ScriptBlock.ToString().Trim().Split('\r', '\n')[0].Trim();
         }
 
         private string LabelOf(PSObject item) {
@@ -255,7 +257,7 @@ namespace ConsoleMonster.PowerShell {
                     merged = new Collection<PSObject>();
                     failure = null;
                     try {
-                        SessionState.InvokeCommand.InvokeScript(false, sequential, null, ScriptBlock, _items[i], quiet, merged);
+                        SessionState.InvokeCommand.InvokeScript(false, sequential, null, ScriptBlock, _items[i], quiet, merged, PSUsing.HasParameters(ScriptBlock));
                     } catch (Exception ex) when (!(ex is PipelineStoppedException) && !_stopping) {
                         failure = ex;
                     }
@@ -404,10 +406,13 @@ namespace ConsoleMonster.PowerShell {
 
         // The script for a runspace: $using:name read from the passed table, the body run with $_ as the item, every stream merged.
         private string ParallelScript(Hashtable usings) {
+            CallerVariables.Warn(this, ScriptBlock);
             string block = PSUsing.Rewrite(ScriptBlock, SessionState, usings);
             if (!block.StartsWith("{", StringComparison.Ordinal)) {
                 block = "{" + block + "}";
             }
+            // A body with its own param() gets the item as its first argument; $_ stays the item in both cases.
+            if (PSUsing.HasParameters(ScriptBlock)) { block = "{ . " + block + " $_ }"; }
             // Keep the rewritten body in the wrapper's AST so its scope and parameter binding stay unchanged.
             return PSScriptResources.Read("ConsoleRunParallel.ps1").Replace("__CONSOLE_RUN_BODY__", block);
         }

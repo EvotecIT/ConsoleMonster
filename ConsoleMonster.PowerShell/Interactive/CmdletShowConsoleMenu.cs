@@ -23,43 +23,24 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Run a menu as an application</para>
     /// <code>
-    /// $menuOptions2 = @{
-    ///     Title = 'Server toolbox'
-    ///     Content = {
-    ///         $menuItemOptions = @{
-    ///             Label = 'Current time'
-    ///             Action = { $MenuContext.Toast((Get-Date).ToString('u')) }
-    ///         }
-    ///         New-ConsoleMenuItem @menuItemOptions
-    ///         New-ConsoleMenuItem -Exit
-    ///     }
+    /// $menu = New-ConsoleMenu -Title 'Server toolbox' -Content {
+    ///     New-ConsoleMenuItem -Label 'Current time' -Action { $MenuContext.Toast((Get-Date).ToString('u')) }
+    ///     New-ConsoleMenuItem -Exit
     /// }
-    /// $menu = New-ConsoleMenu @menuOptions2
-    /// $menuOptions = @{
-    ///     Menu = $menu
-    ///     Layout = 'Shell'
-    /// }
-    /// Show-ConsoleMenu @menuOptions</code>
+    /// Show-ConsoleMenu -Menu $menu -Layout 'Shell'</code>
     /// </example>
     /// <example>
     /// <para>Choose an inventory action from a menu</para>
     /// <code>
-    /// $menuOptions2 = @{
-    ///     Title = 'Inventory'
-    ///     Content = {
-    ///         $menuItemOptions = @{
-    ///             Label = 'List servers'
-    ///             Action = { [pscustomobject]@{ Name = 'web01'; State = 'Online' } | Show-ConsoleTable }
-    ///         }
-    ///         New-ConsoleMenuItem @menuItemOptions
-    ///         New-ConsoleMenuItem -Exit
+    /// $menu = New-ConsoleMenu -Title 'Inventory' -Content {
+    ///     $menuItemOptions = @{
+    ///         Label = 'List servers'
+    ///         Action = { [pscustomobject]@{ Name = 'web01'; State = 'Online' } | Show-ConsoleTable }
     ///     }
+    ///     New-ConsoleMenuItem @menuItemOptions
+    ///     New-ConsoleMenuItem -Exit
     /// }
-    /// $menu = New-ConsoleMenu @menuOptions2
-    /// $menuOptions = @{
-    ///     Menu = $menu
-    /// }
-    /// Show-ConsoleMenu @menuOptions</code>
+    /// Show-ConsoleMenu -Menu $menu</code>
     /// </example>
     /// <example>
     /// <para>Read any of these gallery scripts to see Show-ConsoleMenu in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>

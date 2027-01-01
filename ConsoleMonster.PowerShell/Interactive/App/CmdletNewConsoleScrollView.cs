@@ -9,34 +9,20 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Build a scrollable detail pane</para>
     /// <code>
-    /// $scrollViewOptions = @{
-    ///     Content = {
-    ///         1..20 | ForEach-Object {
-    ///             $textOptions = @{
-    ///                 Text = @("Detail line $_")
-    ///             }
-    ///             New-ConsoleText @textOptions
-    ///         }
+    /// New-ConsoleScrollView -Height 12 -Content {
+    ///     1..20 | ForEach-Object {
+    ///         New-ConsoleText -Text @("Detail line $_")
     ///     }
-    ///     Height = 12
-    /// }
-    /// New-ConsoleScrollView @scrollViewOptions</code>
+    /// }</code>
     /// </example>
     /// <example>
     /// <para>Compose an inventory scroll view</para>
     /// <code>
-    /// $scrollViewOptions = @{
-    ///     Height = 4
-    ///     Content = {
-    ///         foreach ($server in 'web01', 'web02', 'db01', 'db02', 'dc01') {
-    ///             $textOptions = @{
-    ///                 Text = $server
-    ///             }
-    ///             New-ConsoleText @textOptions
-    ///         }
+    /// New-ConsoleScrollView -Height 4 -Content {
+    ///     foreach ($server in 'web01', 'web02', 'db01', 'db02', 'dc01') {
+    ///         New-ConsoleText -Text $server
     ///     }
-    /// }
-    /// New-ConsoleScrollView @scrollViewOptions | Show-Console</code>
+    /// } | Show-Console</code>
     /// </example>
     [Cmdlet(VerbsCommon.New, "ConsoleScrollView", HelpUri = "https://consolemonster.dev/powershell/commands/new-consolescrollview/")]
     [OutputType(typeof(IWidget))]

@@ -13,11 +13,7 @@ namespace ConsoleMonster.PowerShell {
     ///         Key = 'Panes'
     ///         Ratio = 0.35
     ///         First = {
-    ///             $selectOptions = @{
-    ///                 Key = 'Server'
-    ///                 Choices = @('web-01', 'web-02', 'db-01')
-    ///             }
-    ///             New-ConsoleSelect @selectOptions
+    ///             New-ConsoleSelect -Key 'Server' -Choices 'web-01', 'web-02', 'db-01'
     ///         }
     ///         Second = {
     ///             New-ConsoleBinding -Content { param($State) "Details for $($State.Server)" }
@@ -31,17 +27,10 @@ namespace ConsoleMonster.PowerShell {
     /// $splitterOptions = @{
     ///     Key = 'inventory'
     ///     First = {
-    ///         $textOptions2 = @{
-    ///             Text = @('web01')
-    ///         }
-    ///         New-ConsoleText @textOptions2
+    ///         New-ConsoleText -Text 'web01'
     ///     }
     ///     Second = {
-    ///         $textOptions = @{
-    ///             Text = @('State: Online')
-    ///             Role = 'Pass'
-    ///         }
-    ///         New-ConsoleText @textOptions
+    ///         New-ConsoleText -Text 'State: Online' -Role 'Pass'
     ///     }
     /// }
     /// New-ConsoleSplitter @splitterOptions | Show-Console</code>

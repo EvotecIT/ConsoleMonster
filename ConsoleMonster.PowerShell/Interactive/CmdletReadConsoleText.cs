@@ -20,11 +20,7 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>A scriptblock validator ($_ is the answer; return $true, $false or an error message)</para>
     ///   <code>
-    /// $textOptions = @{
-    ///     Title = 'Email'
-    ///     Validator = { if ($_ -notmatch '@') { 'Enter an email address' } }
-    /// }
-    /// Read-ConsoleText @textOptions</code>
+    /// Read-ConsoleText -Title 'Email' -Validator { if ($_ -notmatch '@') { 'Enter an email address' } }</code>
     /// </example>
     /// <example>
     /// <para>Read the gallery script to see Read-ConsoleText in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>

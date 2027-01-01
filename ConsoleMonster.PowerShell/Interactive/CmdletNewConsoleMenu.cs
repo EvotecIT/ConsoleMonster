@@ -8,118 +8,39 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Build a small script menu</para>
     /// <code>
-    /// $formOptions = @{
-    ///     Title = 'Settings'
-    ///     Content = {
-    ///         $fieldOptions2 = @{
-    ///             Key = 'Target'
-    ///             Label = 'Target'
-    ///             Default = 'Weekly'
+    /// $settings = New-ConsoleForm -Title 'Settings' -Content {
+    ///     New-ConsoleField -Key 'Target' -Label 'Target' -Default 'Weekly'
+    ///     New-ConsoleField -Key 'Compress' -Label 'Compress' -Kind 'Toggle' -Default $true
+    /// }
+    /// $menu = New-ConsoleMenu -Title 'Backup helper' -Content {
+    ///     New-ConsoleMenuItem -Label 'Preview backup' -Hotkey 'b' -Action {
+    ///         $dashboard = New-ConsoleDashboard -Title 'Backup preview' -Content {
+    ///             New-ConsoleStatusList -WidgetId 'steps' -Content { 'Inspect plan' }
     ///         }
-    ///         New-ConsoleField @fieldOptions2
-    ///         $fieldOptions = @{
-    ///             Key = 'Compress'
-    ///             Label = 'Compress'
-    ///             Kind = 'Toggle'
-    ///             Default = $true
-    ///         }
-    ///         New-ConsoleField @fieldOptions
+    ///         $null = $MenuContext.Run($dashboard, {
+    ///                 Update-Console -WidgetId 'steps' -Key 'Inspect plan' -Status 'Pass'
+    ///                 @{ Title = 'Backup preview'; Status = 'Pass'; Summary = 'No files were copied.' }
+    ///             })
     ///     }
+    ///     New-ConsoleMenuItem -Label 'Settings' -Hotkey 's' -Form $settings
+    ///     New-ConsoleMenuItem -Exit
     /// }
-    /// $settings = New-ConsoleForm @formOptions
-    /// $menuOptions2 = @{
-    ///     Title = 'Backup helper'
-    ///     Content = {
-    ///         $menuItemOptions2 = @{
-    ///             Label = 'Preview backup'
-    ///             Hotkey = 'b'
-    ///             Action = {
-    ///                 $dashboardOptions = @{
-    ///                     Title = 'Backup preview'
-    ///                     Content = {
-    ///                         $statusListOptions = @{
-    ///                             WidgetId = 'steps'
-    ///                             Content = { 'Inspect plan' }
-    ///                         }
-    ///                         New-ConsoleStatusList @statusListOptions
-    ///                     }
-    ///                 }
-    ///                 $dashboard = New-ConsoleDashboard @dashboardOptions
-    ///                 $null = $MenuContext.Run($dashboard, {
-    ///                         $updateConsoleOptions = @{
-    ///                             WidgetId = 'steps'
-    ///                             Key = 'Inspect plan'
-    ///                             Status = 'Pass'
-    ///                         }
-    ///                         Update-Console @updateConsoleOptions
-    ///                         @{ Title = 'Backup preview'; Status = 'Pass'; Summary = 'No files were copied.' }
-    ///                     })
-    ///             }
-    ///         }
-    ///         New-ConsoleMenuItem @menuItemOptions2
-    ///         $menuItemOptions = @{
-    ///             Label = 'Settings'
-    ///             Hotkey = 's'
-    ///             Form = $settings
-    ///         }
-    ///         New-ConsoleMenuItem @menuItemOptions
-    ///         New-ConsoleMenuItem -Exit
-    ///     }
-    /// }
-    /// $menu = New-ConsoleMenu @menuOptions2
-    /// $menuOptions = @{
-    ///     Menu = $menu
-    ///     Layout = 'Classic'
-    /// }
-    /// Show-ConsoleMenu @menuOptions</code>
+    /// Show-ConsoleMenu -Menu $menu -Layout 'Classic'</code>
     /// </example>
     /// <example>
     /// <para>Offer a preset for a menu form</para>
     /// <code>
-    /// $formOptions = @{
-    ///     Title = 'Settings'
-    ///     Content = {
-    ///         $fieldOptions2 = @{
-    ///             Key = 'Target'
-    ///             Label = 'Target'
-    ///             Default = 'Weekly'
-    ///         }
-    ///         New-ConsoleField @fieldOptions2
-    ///         $fieldOptions = @{
-    ///             Key = 'Compress'
-    ///             Label = 'Compress'
-    ///             Kind = 'Toggle'
-    ///             Default = $true
-    ///         }
-    ///         New-ConsoleField @fieldOptions
-    ///     }
+    /// $settings = New-ConsoleForm -Title 'Settings' -Content {
+    ///     New-ConsoleField -Key 'Target' -Label 'Target' -Default 'Weekly'
+    ///     New-ConsoleField -Key 'Compress' -Label 'Compress' -Kind 'Toggle' -Default $true
     /// }
-    /// $settings = New-ConsoleForm @formOptions
-    /// $menuOptions2 = @{
-    ///     Title = 'Backup helper'
-    ///     Content = {
-    ///         [pscustomobject]@{ Name = 'Weekly'; Form = $settings; Values = @{ Target = 'Weekly'; Compress = $true }; Description = 'The Sunday backup.' }
-    ///         $menuItemOptions2 = @{
-    ///             Presets = $true
-    ///             Label = 'Presets'
-    ///             Hotkey = 'p'
-    ///         }
-    ///         New-ConsoleMenuItem @menuItemOptions2
-    ///         $menuItemOptions = @{
-    ///             Label = 'Settings'
-    ///             Hotkey = 's'
-    ///             Form = $settings
-    ///         }
-    ///         New-ConsoleMenuItem @menuItemOptions
-    ///         New-ConsoleMenuItem -Exit
-    ///     }
+    /// $menu = New-ConsoleMenu -Title 'Backup helper' -Content {
+    ///     [pscustomobject]@{ Name = 'Weekly'; Form = $settings; Values = @{ Target = 'Weekly'; Compress = $true }; Description = 'The Sunday backup.' }
+    ///     New-ConsoleMenuItem -Presets -Label 'Presets' -Hotkey 'p'
+    ///     New-ConsoleMenuItem -Label 'Settings' -Hotkey 's' -Form $settings
+    ///     New-ConsoleMenuItem -Exit
     /// }
-    /// $menu = New-ConsoleMenu @menuOptions2
-    /// $menuOptions = @{
-    ///     Menu = $menu
-    ///     Layout = 'Shell'
-    /// }
-    /// Show-ConsoleMenu @menuOptions</code>
+    /// Show-ConsoleMenu -Menu $menu -Layout 'Shell'</code>
     /// </example>
     /// <example>
     /// <para>Read any of these gallery scripts to see New-ConsoleMenu in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>

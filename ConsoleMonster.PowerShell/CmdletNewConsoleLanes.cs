@@ -26,8 +26,8 @@ namespace ConsoleMonster.PowerShell {
     [Cmdlet(VerbsCommon.New, "ConsoleLanes", HelpUri = "https://consolemonster.dev/powershell/commands/new-consolelanes/")]
     [OutputType(typeof(Lanes))]
     public sealed class CmdletNewConsoleLanes : PSCmdlet {
-        /// <summary><para type="description">The live name (default lanes). A script block here is taken as -Content.</para></summary>
-        [Parameter(Position = 0)]
+        /// <summary><para type="description">The live name (default lanes).</para></summary>
+        [Parameter]
         [PSDefaultValue(Help = "lanes")]
         public string WidgetId { get; set; } = "lanes";
 
@@ -35,9 +35,9 @@ namespace ConsoleMonster.PowerShell {
         [Parameter(Position = 1)]
         public ScriptBlock? Content { get; set; }
 
-        /// <summary><para type="description">Lanes from the pipeline: Key/Label records objects or names.</para></summary>
-        [Parameter(ValueFromPipeline = true)]
-        public PSObject? InputObject { get; set; }
+        /// <summary><para type="description">The lanes: Key/Label records, objects or names (pipeline input works too). A script block here is taken as -Content.</para></summary>
+        [Parameter(Position = 0, ValueFromPipeline = true)]
+        public object? InputObject { get; set; }
 
         private readonly System.Collections.Generic.List<object> _piped = new System.Collections.Generic.List<object>();
 
@@ -95,8 +95,14 @@ namespace ConsoleMonster.PowerShell {
         public double RateWindowSeconds { get; set; } = 10;
 
         /// <inheritdoc />
+        protected override void BeginProcessing() => PositionalData.Check(this, InputObject, Content != null, true);
+
+        /// <inheritdoc />
         protected override void ProcessRecord() {
-            if (InputObject != null) {
+            if (PSText.Unwrap(InputObject) is ScriptBlock script) {
+                if (Content != null) { throw new PSArgumentException("Give the builder script through Content only once."); }
+                Content = script;
+            } else if (InputObject != null) {
                 _piped.AddRange(PSItems.Items(InputObject));
             }
         }

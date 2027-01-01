@@ -9,44 +9,19 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>Run a wizard and use the answers</para>
     ///   <code>
-    /// $formOptions2 = @{
-    ///     Title = 'Example'
-    ///     Content = {
-    ///         $fieldOptions = @{
-    ///             Key = 'Name'
-    ///             Label = 'Name'
-    ///             Default = 'example'
-    ///         }
-    ///         New-ConsoleField @fieldOptions
-    ///     }
+    /// $form = New-ConsoleForm -Title 'Example' -Content {
+    ///     New-ConsoleField -Key 'Name' -Label 'Name' -Default 'example'
     /// }
-    /// $form = New-ConsoleForm @formOptions2
-    /// $formOptions = @{
-    ///     Form = $form
-    /// }
-    /// $answers = Read-ConsoleForm @formOptions
+    /// $answers = Read-ConsoleForm -Form $form
     /// if ($answers) { Write-Host "Selected $($answers.Name)" }</code>
     /// </example>
     /// <example>
     /// <para>Collect a server name and display the submitted values</para>
     /// <code>
-    /// $formOptions2 = @{
-    ///     Title = 'Inspect inventory'
-    ///     Content = {
-    ///         $fieldOptions = @{
-    ///             Required = $true
-    ///             Key = 'Server'
-    ///             Label = 'Server name'
-    ///             Default = 'web01'
-    ///         }
-    ///         New-ConsoleField @fieldOptions
-    ///     }
+    /// $form = New-ConsoleForm -Title 'Inspect inventory' -Content {
+    ///     New-ConsoleField -Required -Key 'Server' -Label 'Server name' -Default 'web01'
     /// }
-    /// $form = New-ConsoleForm @formOptions2
-    /// $formOptions = @{
-    ///     Form = $form
-    /// }
-    /// Read-ConsoleForm @formOptions | Show-ConsoleTable</code>
+    /// Read-ConsoleForm -Form $form | Show-ConsoleTable</code>
     /// </example>
     /// <example>
     /// <para>Read the gallery script to see Read-ConsoleForm in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>

@@ -82,7 +82,7 @@ Invoke-ConsoleDashboard $dashboard { Update-Console jobs -Filter '' }
 $frames = @(1, 2, 3)
 $map = @{ web01 = 'up' }
 function Get-Double($n) { $n * 2 }
-$d = New-ConsoleDashboard -Title 'Frames' -Content { New-ConsoleProgress p -Total 3 }
+$d = New-ConsoleDashboard -Title 'Frames' -Content { New-ConsoleProgress -WidgetId p -Total 3 }
 $seq = Invoke-ConsoleDashboard $d -ImportFunction Get-Double { foreach ($f in $using:frames) { Update-Console p -Value $f; Get-Double $f } }
 "SEQ=$($seq -join ',')"
 $par = 'a', 'b' | Invoke-ConsoleDashboard $d -Parallel -ImportFunction Get-Double { param($Item) "$Item$(Get-Double $using:frames.Count)$($using:map['web01'])" }
@@ -96,12 +96,12 @@ try { Invoke-ConsoleDashboard $d -ImportFunction Missing-Thing { } } catch { "MI
 
     It 'stops a dashboard with two widgets of one default id where it is built' {
         { New-ConsoleDashboard -Title 'Report' -Content { New-ConsoleChart -Type Bar; New-ConsoleChart -Type Bar } } | Should -Throw "*WidgetId 'bars'*-WidgetId*"
-        { New-ConsoleDashboard -Title 'Report' -Content { New-ConsoleChart -Type Bar; New-ConsoleChart bars-2 -Type Bar } } | Should -Not -Throw
+        { New-ConsoleDashboard -Title 'Report' -Content { New-ConsoleChart -Type Bar; New-ConsoleChart -WidgetId bars-2 -Type Bar } } | Should -Not -Throw
     }
 
     It 'upserts ordinary records into a live table through its KeyProperty and columns' {
         $text = Invoke-ContentChild -Script @'
-$d = New-ConsoleDashboard -Title 'Health' -Content { New-ConsoleProgress build -Total 2; New-ConsoleTable results -Live -KeyProperty Server -Property Server, State, Ms }
+$d = New-ConsoleDashboard -Title 'Health' -Content { New-ConsoleProgress -WidgetId build -Total 2; New-ConsoleTable results -Live -KeyProperty Server -Property Server, State, Ms }
 Invoke-ConsoleDashboard $d {
     Update-Console results -Row ([pscustomobject] @{ Server = 'web01'; State = 'Pass'; Ms = 12 })
     Update-Console results -Row ([pscustomobject] @{ Server = 'web01'; State = 'Fail'; Ms = 99 })

@@ -340,14 +340,14 @@ $p = Get-Process -Id $PID
     It 'marks status fields in Show-Console -View List records too' {
         $text = Invoke-FormatChild -Script "[pscustomobject] @{ Name = 'a'; Status = 'Failed'; Health = 'Healthy' } | Show-Console -View List -Width 60"
         $text | Should -Match '(?m)Status\s+\[FAIL\]\s*$'
-        $text | Should -Match '(?m)Health\s+\[OK\]\s*$'
+        $text | Should -Match '(?m)Health\s+\[OK\] Healthy\s*$'
     }
 
     It 'marks status columns with PowerShell''s own words in Show-ConsoleTable' {
         $text = Invoke-FormatChild -Script "@([pscustomobject] @{ Name = 'a'; Status = 'Success' }, [pscustomobject] @{ Name = 'b'; Status = 'Warning' }, [pscustomobject] @{ Name = 'c'; Status = 'Error' }) | Show-ConsoleTable -Width 60"
-        $text | Should -Match '\| a\s+\| \[OK\]\s+\|'
+        $text | Should -Match '\| a\s+\| \[OK\] Success\s+\|'
         $text | Should -Match '\| b\s+\| \[WARN\]\s+\|'
-        $text | Should -Match '\| c\s+\| \[FAIL\]\s+\|'
+        $text | Should -Match '\| c\s+\| \[FAIL\] Error\s+\|'
     }
 
     It 'uses a table or record command explicitly and puts object content in a panel' {

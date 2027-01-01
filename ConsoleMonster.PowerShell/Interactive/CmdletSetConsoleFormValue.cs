@@ -8,65 +8,23 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Apply a preset before showing a form</para>
     /// <code>
-    /// $formOptions2 = @{
-    ///     Title = 'Connection'
-    ///     Content = {
-    ///         $fieldOptions2 = @{
-    ///             Key = 'Domain'
-    ///             Label = 'Domain'
-    ///         }
-    ///         New-ConsoleField @fieldOptions2
-    ///         $fieldOptions = @{
-    ///             Integer = $true
-    ///             Key = 'Parallel'
-    ///             Label = 'Parallel workers'
-    ///             Kind = 'Number'
-    ///             Minimum = 1
-    ///         }
-    ///         New-ConsoleField @fieldOptions
-    ///     }
+    /// $form = New-ConsoleForm -Title 'Connection' -Content {
+    ///     New-ConsoleField -Key 'Domain' -Label 'Domain'
+    ///     New-ConsoleField -Integer -Key 'Parallel' -Label 'Parallel workers' -Kind 'Number' -Minimum 1
     /// }
-    /// $form = New-ConsoleForm @formOptions2
-    /// $formValueOptions = @{
-    ///     Form = $form
-    ///     Values = @{ Domain = 'lab.example.test'; Parallel = 2 }
-    /// }
-    /// Set-ConsoleFormValue @formValueOptions
-    /// $formOptions = @{
-    ///     Form = $form
-    /// }
-    /// Read-ConsoleForm @formOptions</code>
+    /// Set-ConsoleFormValue -Form $form -Values @{ Domain = 'lab.example.test'; Parallel = 2 }
+    /// Read-ConsoleForm -Form $form</code>
     /// </example>
     /// <example>
     /// <para>Start a form from the answers of its last run</para>
     /// <code>
-    /// $formOptions3 = @{
-    ///     Title = 'Connection'
-    ///     Content = {
-    ///         $fieldOptions = @{
-    ///             Key = 'Domain'
-    ///             Label = 'Domain'
-    ///             Default = 'lab.example.test'
-    ///         }
-    ///         New-ConsoleField @fieldOptions
-    ///     }
+    /// $form = New-ConsoleForm -Title 'Connection' -Content {
+    ///     New-ConsoleField -Key 'Domain' -Label 'Domain' -Default 'lab.example.test'
     /// }
-    /// $form = New-ConsoleForm @formOptions3
-    /// $formOptions2 = @{
-    ///     PassThru = $true
-    ///     Form = $form
-    /// }
-    /// $last = Read-ConsoleForm @formOptions2
+    /// $last = Read-ConsoleForm -PassThru -Form $form
     /// if ($last) {
-    ///     $formValueOptions = @{
-    ///         Form = $form
-    ///         Values = $last
-    ///     }
-    ///     Set-ConsoleFormValue @formValueOptions
-    ///     $formOptions = @{
-    ///         Form = $form
-    ///     }
-    ///     Read-ConsoleForm @formOptions
+    ///     Set-ConsoleFormValue -Form $form -Values $last
+    ///     Read-ConsoleForm -Form $form
     /// }</code>
     /// </example>
     [Cmdlet(VerbsCommon.Set, "ConsoleFormValue", HelpUri = "https://consolemonster.dev/powershell/commands/set-consoleformvalue/")]

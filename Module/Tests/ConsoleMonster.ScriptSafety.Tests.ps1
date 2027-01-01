@@ -12,7 +12,7 @@
         @{ Name = 'a prompt nobody can answer'; Id = 'PromptNeedsValue'; Line = "Read-ConsoleText 'Database to drop'" }
         @{ Name = 'a default that is not a choice'; Id = 'ConsoleMonsterDefaultNotAChoice'; Line = "Read-ConsoleSelect 'Environment' -Choices dev, prod -Default prd" }
         @{ Name = 'a form field default that is not a choice'; Id = 'ConsoleMonsterDefaultNotAChoice'; Line = "New-ConsoleField Environment -Kind Select -Choices dev, prod -Default prd" }
-        @{ Name = 'a failed dashboard script'; Id = 'ConsoleMonsterDashboardScriptFailed'; Line = "Invoke-ConsoleDashboard (New-ConsoleDashboard -Title Build -Content { New-ConsoleProgress build -Total 1 }) { 'partial'; throw 'boom' } | ForEach-Object { `"GOT=`$_`" }" }
+        @{ Name = 'a failed dashboard script'; Id = 'ConsoleMonsterDashboardScriptFailed'; Line = "Invoke-ConsoleDashboard (New-ConsoleDashboard -Title Build -Content { New-ConsoleProgress -WidgetId build -Total 1 }) { 'partial'; throw 'boom' } | ForEach-Object { `"GOT=`$_`" }" }
     ) {
         param($Name, $Id, $Cancelled, $Line)
         $start = $script:Import
@@ -30,11 +30,36 @@
 
     It 'reports every failed item of a parallel dashboard and keeps the other results' {
         $text = (Invoke-TestChild -Runtime $script:Runtime -Script ($script:Import + @'
-$dashboard = New-ConsoleDashboard -Title Build -Content { New-ConsoleProgress build -Total 3 }
+$dashboard = New-ConsoleDashboard -Title Build -Content { New-ConsoleProgress -WidgetId build -Total 3 }
 $done = 1, 2, 3 | Invoke-ConsoleDashboard $dashboard -Parallel { param($n) "r$n"; if ($n -ne 2) { throw "bad $n" } } -ErrorVariable failures -ErrorAction SilentlyContinue
 "DONE=$(($done | Sort-Object) -join ',') FAILED=$(($failures | ForEach-Object { $_.Exception.Message } | Sort-Object -Unique) -join ',')"
 '@)) -join "`n"
         $text | Should -Match 'DONE=r1,r2,r3 FAILED=bad 1,bad 3'
+    }
+
+    It 'gives each parallel dashboard item as the first argument and as $_' {
+        $text = (Invoke-TestChild -Runtime $script:Runtime -Script ($script:Import + @'
+$done = 1, 2 | Invoke-ConsoleDashboard (New-ConsoleText 'Build') -Parallel { param($n, $unit) "$n/$_/$unit" } -ArgumentList 'ms'
+"DONE=$(($done | Sort-Object) -join ',')"
+'@)) -join "`n"
+        $text | Should -Match 'DONE=1/1/ms,2/2/ms'
+    }
+
+    It 'names the caller''s variables that a dashboard script would find empty, and nothing else' {
+        $text = (Invoke-TestChild -Runtime $script:Runtime -Script ($script:Import + @'
+$servers = 'web01'; $rows = 1; $options = @{ Text = 'x' }; $known = 1; $item = 2; $failed = 3; $value = 4
+Invoke-ConsoleDashboard (New-ConsoleText 'Build') { "$servers $($rows.Count)"; New-ConsoleText @options } -WarningVariable missing -WarningAction SilentlyContinue | Out-Null
+Invoke-ConsoleDashboard (New-ConsoleText 'Build') {
+    param($value)
+    $known = $using:known
+    foreach ($item in 1, 2) { "$item $known $value $undefined $PID $HOME $($ConsoleSession.GetType().Name)" }
+    Get-Item . -ErrorVariable failed; $failed
+} -WarningVariable quiet -WarningAction SilentlyContinue | Out-Null
+"MISSING=$missing"
+"QUIET=$($quiet.Count)"
+'@)) -join "`n"
+        $text | Should -Match 'MISSING=.*\$servers, \$rows, \$options are empty.*\$using:servers, \$using:rows, \$using:options'
+        $text | Should -Match 'QUIET=0'
     }
 
     It 'rejects a form field default that is not a choice, and accepts one that is' {
@@ -82,5 +107,15 @@ Describe 'Property wildcards' {
         $text = New-ConsoleTable -InputObject $script:Item -Property 'Zz*' -WarningVariable warnings -WarningAction SilentlyContinue | Export-ConsoleFrame -Format Text
         "$warnings" | Should -Be "No property matches 'Zz*'."
         "$text".Trim() | Should -BeNullOrEmpty
+    }
+
+    It 'names a property that no object has and the closest one, and stays quiet when some rows have it' {
+        $rows = [pscustomobject]@{ Name = 'a' }, [pscustomobject]@{ Name = 'b'; Note = 'late' }
+        $null = $rows | New-ConsoleTable -Property 'Nmae' -WarningVariable typo -WarningAction SilentlyContinue
+        "$typo" | Should -Be "No object has a property named 'Nmae'. Did you mean 'Name'?"
+        $null = @{ Name = 'a' } | New-ConsoleTable -Property 'Nmae' -WarningVariable typo -WarningAction SilentlyContinue
+        "$typo" | Should -Match "'Name'"
+        $null = $rows | New-ConsoleTable -Property 'name', 'Note' -WarningVariable quiet -WarningAction SilentlyContinue
+        $quiet | Should -BeNullOrEmpty
     }
 }

@@ -18,6 +18,38 @@ Describe 'One grammar for every widget' {
             $facts.Facts[1].Role | Should -Be 'Warn'
             ($facts | Get-WidgetText) | Should -Match '3 passed.*1 warning.*5 checks'
         }
+
+        It 'gives one fact for each column of an ordinary object or hashtable' {
+            ([pscustomobject]@{ Name = 'web01'; Cpu = 3 } | New-ConsoleFacts | Get-WidgetText) | Should -Match 'Name web01.*3 Cpu'
+            (New-ConsoleFacts ([ordered]@{ Servers = 3; Failed = 1 }) | Get-WidgetText) | Should -Match '3 Servers.*1 Failed'
+        }
+    }
+
+    Context 'Positional data' {
+        It 'draws the data given to <Name> as its first argument' -TestCases @(
+            @{ Name = 'New-ConsoleChart'; Build = { New-ConsoleChart 3, 5 }; Expected = '(?s)1 .* 3.*2 .* 5' }
+            @{ Name = 'New-ConsoleKeyValue'; Build = { New-ConsoleKeyValue @{ Port = 443 } }; Expected = 'Port\s+443' }
+            @{ Name = 'New-ConsoleProgress'; Build = { New-ConsoleProgress 'Packages' }; Expected = 'Packages' }
+            @{ Name = 'New-ConsoleSummaryBar'; Build = { New-ConsoleSummaryBar 3 10 }; Expected = '3/10' }
+            @{ Name = 'New-ConsoleStatusList'; Build = { New-ConsoleStatusList @{ Build = 'Pass' } }; Expected = 'Build' }
+            @{ Name = 'New-ConsoleLanes'; Build = { New-ConsoleLanes web01, web02 }; Expected = '(?s)web01.*web02' }
+            @{ Name = 'New-ConsoleLanes with a script block'; Build = { New-ConsoleLanes { 'web01' } }; Expected = 'web01' }
+            @{ Name = 'New-ConsoleCellMap'; Build = { New-ConsoleCellMap Pass, Fail }; Expected = '1 passed.*1 failed' }
+            @{ Name = 'New-ConsoleDashboard'; Build = { New-ConsoleDashboard 'Nightly' { New-ConsoleText 'body' } }; Expected = '(?s)Nightly.*body' }
+        ) {
+            param($Name, $Build, $Expected)
+            (& $Build | Get-WidgetText) | Should -Match $Expected
+        }
+
+        It 'names -WidgetId when <Name> gets a live name there' -TestCases @(
+            @{ Name = 'New-ConsoleChart'; Build = { New-ConsoleChart web } }
+            @{ Name = 'New-ConsoleKeyValue'; Build = { @{ a = 1 } | New-ConsoleKeyValue web } }
+            @{ Name = 'New-ConsoleStatusList'; Build = { New-ConsoleStatusList web { 'Compile' } } }
+            @{ Name = 'New-ConsoleCellMap'; Build = { New-ConsoleCellMap web -Count 5 } }
+        ) {
+            param($Name, $Build)
+            $Build | Should -Throw "*-WidgetId 'web'*"
+        }
     }
 
     Context 'New-ConsoleTree' {
@@ -32,6 +64,17 @@ Describe 'One grammar for every widget' {
             $text | Should -Match 'MX\s+2 records'
             $text | Should -Match 'mail\.protection\.outlook\.com\s+priority 0'
             $text | Should -Match 'DMARC\s+p=none'
+        }
+
+        It 'nests a recursive file listing under its folders, down to -Depth' {
+            $deep = Join-Path $TestDrive 'site/css/print'
+            $null = New-Item -ItemType Directory -Path $deep
+            Set-Content -Path (Join-Path $deep 'page.css') -Value ''
+            $listing = Get-ChildItem (Join-Path $TestDrive 'site') -Recurse
+            $tree = $listing | New-ConsoleTree
+            $tree.Root.Children.Count | Should -Be 1
+            $tree.Root.Children[0].Children[0].Children[0].Label | Should -Be 'page.css'
+            ($listing | New-ConsoleTree -Depth 1 | Get-WidgetText) | Should -Not -Match 'page'
         }
 
         It 'keeps a single nested custom-object child in a node record' {
@@ -388,7 +431,7 @@ if ([regex]::Matches($text, 'leaf').Count -ne 2) { throw 'Shared content was rej
             $table.Table.Columns[0].Alignment | Should -Not -Be 'Right'
             $table.Table.Columns[1].Alignment | Should -Be 'Right'
             $table.Table.Columns[2].Flexible | Should -BeTrue
-            { New-ConsoleTable -WidgetId bad -ErrorAction Stop -Live -Property @{ Name = 'Took'; Align = 'Right' } } | Should -Throw '*Align*'
+            { New-ConsoleTable -WidgetId bad -ErrorAction Stop -Live -Property @{ Name = 'Took'; Aling = 'Right' } } | Should -Throw '*Aling*'
             $list = New-ConsoleActivityList -MaxVisible 3 -ShowIds -NoElapsed
             $list.WidgetId | Should -Be '$progress'
             $list.MaxVisible | Should -Be 3

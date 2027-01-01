@@ -5,21 +5,12 @@ namespace ConsoleMonster.PowerShell {
     /// <summary>Creates a named Boolean toggle for Show-ConsoleApp.</summary>
     /// <remarks><para>Emits a stable core Toggle widget. Place inputs in the outer layout, outside dependent bindings. The final state contains the input's committed value.</para></remarks>
     /// <example><para>Create an application input.</para><code>
-    /// $toggleOptions = @{
-    ///     Key = 'Enabled'
-    ///     Label = 'Enable checks'
-    ///     Value = $true
-    /// }
-    /// New-ConsoleToggle @toggleOptions</code></example>
+    /// New-ConsoleToggle -Key 'Enabled' -Label 'Enable checks' -Value $true</code></example>
     /// <example>
     /// <para>Compose an inventory toggle</para>
     /// <code>
     /// Show-ConsoleApp -Content {
-    ///     $toggleOptions = @{
-    ///         Key = 'includeOffline'
-    ///         Label = 'Include offline servers'
-    ///     }
-    ///     New-ConsoleToggle @toggleOptions
+    ///     New-ConsoleToggle -Key 'includeOffline' -Label 'Include offline servers'
     /// }</code>
     /// </example>
     /// <example>

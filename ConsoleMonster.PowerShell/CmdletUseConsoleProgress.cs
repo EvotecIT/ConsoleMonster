@@ -12,15 +12,12 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>An existing loop, unchanged</para>
     ///   <code>
-    /// $progressOptions = @{
-    ///     ScriptBlock = {
-    ///         foreach ($i in 1..50) {
-    ///             Write-Progress -Activity 'Copying' -Status "File $i of 50" -PercentComplete ($i * 2)
-    ///             Start-Sleep -Milliseconds 50
-    ///         }
+    /// Use-ConsoleProgress -ScriptBlock {
+    ///     foreach ($i in 1..50) {
+    ///         Write-Progress -Activity 'Copying' -Status "File $i of 50" -PercentComplete ($i * 2)
+    ///         Start-Sleep -Milliseconds 50
     ///     }
-    /// }
-    /// Use-ConsoleProgress @progressOptions</code>
+    /// }</code>
     /// </example>
     /// <example>
     /// <para>Return server results and suppress the final progress area</para>
@@ -36,6 +33,8 @@ namespace ConsoleMonster.PowerShell {
     [Cmdlet(VerbsOther.Use, "ConsoleProgress", HelpUri = "https://consolemonster.dev/powershell/commands/use-consoleprogress/")]
     [OutputType(typeof(object))]
     public sealed class CmdletUseConsoleProgress : NoPipelineInputCmdlet {
+        internal override string PipelineAdvice => "Put the loop that calls Write-Progress inside the script block: Use-ConsoleProgress { foreach ($item in $items) { ... } }. To run a script block for each item with progress, pipe the items to Invoke-ConsoleRun.";
+
         private static readonly string ProgressProxy = PSScriptResources.Read("ProgressProxy.ps1");
 
         internal static readonly string HostProxy = PSScriptResources.Read("HostProxy.ps1");

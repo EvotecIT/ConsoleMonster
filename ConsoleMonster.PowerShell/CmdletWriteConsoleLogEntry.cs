@@ -7,50 +7,21 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>Log a warning</para>
     ///   <code>
-    /// $dashboardOptions2 = @{
-    ///     Title = 'Connectivity'
-    ///     Content = { New-ConsoleLogRegion }
-    /// }
-    /// $dashboard = New-ConsoleDashboard @dashboardOptions2
-    /// $dashboardOptions = @{
-    ///     Dashboard = $dashboard
-    ///     ScriptBlock = {
-    ///         $logEntryOptions = @{
-    ///             Message = 'DC03 responded slowly'
-    ///             Level = 'warn'
-    ///         }
-    ///         Write-ConsoleLogEntry @logEntryOptions
-    ///     }
-    /// }
-    /// Invoke-ConsoleDashboard @dashboardOptions</code>
+    /// $dashboard = New-ConsoleDashboard -Title 'Connectivity' -Content { New-ConsoleLogRegion }
+    /// Invoke-ConsoleDashboard -Dashboard $dashboard -ScriptBlock {
+    ///     Write-ConsoleLogEntry -Message 'DC03 responded slowly' -Level 'warn'
+    /// }</code>
     /// </example>
     /// <example>
     ///   <para>Tag lines with the server they came from</para>
     ///   <code>
-    /// $dashboardOptions2 = @{
-    ///     Title = 'Patching'
-    ///     Content = { New-ConsoleLogRegion -NoElapsed }
-    /// }
-    /// $dashboard = New-ConsoleDashboard @dashboardOptions2
-    /// $dashboardOptions = @{
-    ///     Dashboard = $dashboard
-    ///     ScriptBlock = {
-    ///         foreach ($server in 'DC01', 'DC02', 'FS01') {
-    ///             $logEntryOptions2 = @{
-    ///                 Message = 'Installing KB5044284'
-    ///                 Tag = $server
-    ///             }
-    ///             Write-ConsoleLogEntry @logEntryOptions2
-    ///         }
-    ///         $logEntryOptions = @{
-    ///             Message = 'Reboot pending'
-    ///             Level = 'warn'
-    ///             Tag = 'FS01'
-    ///         }
-    ///         Write-ConsoleLogEntry @logEntryOptions
+    /// $dashboard = New-ConsoleDashboard -Title 'Patching' -Content { New-ConsoleLogRegion -NoElapsed }
+    /// Invoke-ConsoleDashboard -Dashboard $dashboard -ScriptBlock {
+    ///     foreach ($server in 'DC01', 'DC02', 'FS01') {
+    ///         Write-ConsoleLogEntry -Message 'Installing KB5044284' -Tag $server
     ///     }
-    /// }
-    /// Invoke-ConsoleDashboard @dashboardOptions</code>
+    ///     Write-ConsoleLogEntry -Message 'Reboot pending' -Level 'warn' -Tag 'FS01'
+    /// }</code>
     /// </example>
     /// <example>
     /// <para>Read the gallery script to see Write-ConsoleLogEntry in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>
@@ -68,6 +39,7 @@ namespace ConsoleMonster.PowerShell {
         [Binding.LogLevelTransformation]
         [ArgumentCompleter(typeof(Binding.LogLevelCompleter))]
         [PSDefaultValue(Help = "info")]
+        [Alias("Status")]
         public string Level { get; set; } = "info";
 
         /// <summary><para type="description">The log name; defaults to the dashboard's log region. In a running app, the key of a log viewport.</para></summary>

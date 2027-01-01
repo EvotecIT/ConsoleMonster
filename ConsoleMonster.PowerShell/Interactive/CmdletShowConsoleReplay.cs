@@ -24,45 +24,19 @@ namespace ConsoleMonster.PowerShell {
     /// <para>Play an existing matching dashboard recording</para>
     /// <code>
     /// # Requires build.jsonl recorded with this dashboard definition.
-    /// $dashboardOptions = @{
-    ///     Title = 'Build'
-    ///     Content = {
-    ///         $statusListOptions = @{
-    ///             WidgetId = 'steps'
-    ///             Content = { 'Compile' }
-    ///         }
-    ///         New-ConsoleStatusList @statusListOptions
-    ///     }
+    /// $dashboard = New-ConsoleDashboard -Title 'Build' -Content {
+    ///     New-ConsoleStatusList -WidgetId 'steps' -Content { 'Compile' }
     /// }
-    /// $dashboard = New-ConsoleDashboard @dashboardOptions
-    /// $replayOptions = @{
-    ///     Dashboard = $dashboard
-    ///     RecordingPath = './build.jsonl'
-    /// }
-    /// Show-ConsoleReplay @replayOptions</code>
+    /// Show-ConsoleReplay -Dashboard $dashboard -RecordingPath './build.jsonl'</code>
     /// </example>
     /// <example>
     /// <para>Open an existing recording inline and paused. Press Right to step one frame, Space to play or pause, and q to close the player.</para>
     /// <code>
     /// # Requires build.jsonl recorded with this dashboard definition.
-    /// $dashboardOptions = @{
-    ///     Title = 'Build'
-    ///     Content = {
-    ///         $statusListOptions = @{
-    ///             WidgetId = 'steps'
-    ///             Content = { 'Compile' }
-    ///         }
-    ///         New-ConsoleStatusList @statusListOptions
-    ///     }
+    /// $dashboard = New-ConsoleDashboard -Title 'Build' -Content {
+    ///     New-ConsoleStatusList -WidgetId 'steps' -Content { 'Compile' }
     /// }
-    /// $dashboard = New-ConsoleDashboard @dashboardOptions
-    /// $replayOptions = @{
-    ///     Inline = $true
-    ///     AutoPlay = $false
-    ///     Dashboard = $dashboard
-    ///     RecordingPath = './build.jsonl'
-    /// }
-    /// Show-ConsoleReplay @replayOptions</code>
+    /// Show-ConsoleReplay -Inline -AutoPlay:$false -Dashboard $dashboard -RecordingPath './build.jsonl'</code>
     /// </example>
     [Cmdlet(VerbsCommon.Show, "ConsoleReplay", HelpUri = "https://consolemonster.dev/powershell/commands/show-consolereplay/")]
     public sealed partial class CmdletShowConsoleReplay : NoPipelineInputCmdlet {

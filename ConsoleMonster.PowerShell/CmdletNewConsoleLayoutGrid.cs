@@ -8,50 +8,23 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>Three charts in a row</para>
     ///   <code>
-    /// $layoutGridOptions = @{
-    ///     Columns = 3
-    ///     Content = {
-    ///         $chartOptions3 = @{
-    ///             WidgetId = 'a'
-    ///             Type = 'Sparkline'
-    ///         }
-    ///         New-ConsoleChart @chartOptions3;
-    ///         $chartOptions2 = @{
-    ///             WidgetId = 'b'
-    ///             Type = 'Sparkline'
-    ///         }
-    ///         New-ConsoleChart @chartOptions2;
-    ///         $chartOptions = @{
-    ///             WidgetId = 'c'
-    ///             Type = 'Sparkline'
-    ///         }
-    ///         New-ConsoleChart @chartOptions
-    ///     }
-    /// }
-    /// New-ConsoleLayoutGrid @layoutGridOptions</code>
+    /// New-ConsoleLayoutGrid -Columns 3 -Content {
+    ///     New-ConsoleChart -WidgetId 'a' -Type 'Sparkline'
+    ///     New-ConsoleChart -WidgetId 'b' -Type 'Sparkline'
+    ///     New-ConsoleChart -WidgetId 'c' -Type 'Sparkline'
+    /// }</code>
     /// </example>
     /// <example>
     /// <para>Arrange an inventory count beside its status</para>
     /// <code>
-    /// $layoutGridOptions = @{
-    ///     Columns = 2
-    ///     Content = {
-    ///         New-ConsolePanel -Title 'Inventory' -Content {
-    ///             $textOptions2 = @{
-    ///                 Text = @('2 servers')
-    ///             }
-    ///             New-ConsoleText @textOptions2
-    ///         }
-    ///         New-ConsolePanel -Title 'Status' -Content {
-    ///             $textOptions = @{
-    ///                 Text = @('Online')
-    ///                 Role = 'Pass'
-    ///             }
-    ///             New-ConsoleText @textOptions
-    ///         }
+    /// New-ConsoleLayoutGrid -Columns 2 -Content {
+    ///     New-ConsolePanel -Title 'Inventory' -Content {
+    ///         New-ConsoleText -Text '2 servers'
     ///     }
-    /// }
-    /// New-ConsoleLayoutGrid @layoutGridOptions | Show-Console</code>
+    ///     New-ConsolePanel -Title 'Status' -Content {
+    ///         New-ConsoleText -Text 'Online' -Role 'Pass'
+    ///     }
+    /// } | Show-Console</code>
     /// </example>
     [Cmdlet(VerbsCommon.New, "ConsoleLayoutGrid", HelpUri = "https://consolemonster.dev/powershell/commands/new-consolelayoutgrid/")]
     [OutputType(typeof(IWidget))]

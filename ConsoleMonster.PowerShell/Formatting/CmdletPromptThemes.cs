@@ -8,12 +8,7 @@ namespace ConsoleMonster.PowerShell {
     /// <remarks><para>Writes JSON that Set-ConsolePrompt -Path and Show-ConsolePrompt -Path read. Without Preset, the file holds the effective configuration of this session. The parent directory must already exist; an existing file is replaced after ShouldProcess approval.</para></remarks>
     /// <example><para>Preview exporting the current prompt</para><code>Export-ConsolePrompt -Path ./team.prompt.json -WhatIf</code></example>
     /// <example><para>Preview exporting a preset as a starting point</para><code>
-    /// $promptOptions = @{
-    ///     Preset = 'Developer'
-    ///     Path = './developer.prompt.json'
-    ///     WhatIf = $true
-    /// }
-    /// Export-ConsolePrompt @promptOptions</code></example>
+    /// Export-ConsolePrompt -Preset 'Developer' -Path './developer.prompt.json' -WhatIf</code></example>
     [Cmdlet(VerbsData.Export, "ConsolePrompt", SupportsShouldProcess = true, HelpUri = "https://consolemonster.dev/powershell/commands/export-consoleprompt/")]
     [OutputType(typeof(FileInfo))]
     public sealed class CmdletExportConsolePrompt : NoPipelineInputCmdlet {

@@ -8,20 +8,9 @@ namespace ConsoleMonster.PowerShell {
     /// <summary>Creates a progress bar or an indeterminate activity indicator.</summary>
     /// <remarks><para>The default bar represents a known total. Indeterminate creates a spinner. Update either through Update-Console. Structural parameter sets reject bar-only options on a spinner and spinner-only options on a bar; the shared C# Progress factory validates the same contract.</para></remarks>
     /// <example><para>Show completed work</para><code>
-    /// $progressOptions = @{
-    ///     Label = 'Upload'
-    ///     Value = 64
-    ///     Total = 100
-    /// }
-    /// New-ConsoleProgress @progressOptions | Show-Console</code></example>
+    /// New-ConsoleProgress -Label 'Upload' -Value 64 -Total 100 | Show-Console</code></example>
     /// <example><para>Show work with no known total</para><code>
-    /// $progressOptions = @{
-    ///     Indeterminate = $true
-    ///     WidgetId = 'resolve'
-    ///     Label = 'Resolving DNS'
-    ///     Detail = 'zone 4'
-    /// }
-    /// New-ConsoleProgress @progressOptions | Show-Console</code></example>
+    /// New-ConsoleProgress -Indeterminate -WidgetId 'resolve' -Label 'Resolving DNS' -Detail 'zone 4' | Show-Console</code></example>
     /// <example>
     /// <para>Read any of these gallery scripts to see New-ConsoleProgress in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>
     /// <code>
@@ -34,10 +23,10 @@ namespace ConsoleMonster.PowerShell {
     [PowerForge.Fluent.FluentCmdlet(typeof(global::ConsoleMonster.Widgets.ProgressOptions), Include = new[] { "WidgetId", "Status", "Value", "Total", "Shape", "CountColumn", "LabelWidth" })]
     public sealed partial class CmdletNewConsoleProgress : NoPipelineInputCmdlet {
         /// <summary><para type="description">The live identifier; default progress, or spinner with Indeterminate.</para></summary>
-        [Parameter(Position = 0)]
+        [Parameter(Position = 1)]
         public string? WidgetId { get; set; }
         /// <summary><para type="description">The activity label, including markup.</para></summary>
-        [Parameter(Position = 1)]
+        [Parameter(Position = 0)]
         public object Label { get; set; } = string.Empty;
         /// <summary><para type="description">The initial state; default Running.</para></summary>
         [Parameter]

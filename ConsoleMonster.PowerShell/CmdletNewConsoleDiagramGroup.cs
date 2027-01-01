@@ -6,38 +6,17 @@ namespace ConsoleMonster.PowerShell {
     /// <summary>Groups components and nested diagram groups.</summary>
     /// <remarks><para>Content emits New-ConsoleDiagramNode and New-ConsoleDiagramGroup objects. The grouped tree keeps all children at narrow widths. Boundary controls the topology outline.</para></remarks>
     /// <example><para>Office components.</para><code>
-    /// $diagramGroupOptions = @{
-    ///     Label = 'Office LAN'
-    ///     Content = {
-    ///         $diagramNodeOptions = @{
-    ///             Label = '12 PCs'
-    ///             Kind = 'Workstation'
-    ///             To = @('Firewall')
-    ///         }
-    ///         New-ConsoleDiagramNode @diagramNodeOptions
-    ///     }
-    /// }
-    /// New-ConsoleDiagramGroup @diagramGroupOptions</code></example>
+    /// New-ConsoleDiagramGroup -Label 'Office LAN' -Content {
+    ///     New-ConsoleDiagramNode -Label '12 PCs' -Kind 'Workstation' -To 'Firewall'
+    /// }</code></example>
     /// <example>
     /// <para>Compose an inventory diagram group</para>
     /// <code>
-    /// $diagramOptions = @{
-    ///     Title = 'Production services'
-    ///     Content = {
-    ///         $diagramGroupOptions = @{
-    ///             Label = 'Production'
-    ///             Content = {
-    ///                 $diagramNodeOptions = @{
-    ///                     Id = 'api'
-    ///                     Label = 'Orders API'
-    ///                 }
-    ///                 New-ConsoleDiagramNode @diagramNodeOptions
-    ///             }
-    ///         }
-    ///         New-ConsoleDiagramGroup @diagramGroupOptions
+    /// New-ConsoleDiagram -Title 'Production services' -Content {
+    ///     New-ConsoleDiagramGroup -Label 'Production' -Content {
+    ///         New-ConsoleDiagramNode -Id 'api' -Label 'Orders API'
     ///     }
-    /// }
-    /// New-ConsoleDiagram @diagramOptions | Show-Console</code>
+    /// } | Show-Console</code>
     /// </example>
     [Cmdlet(VerbsCommon.New, "ConsoleDiagramGroup", HelpUri = "https://consolemonster.dev/powershell/commands/new-consolediagramgroup/")][OutputType(typeof(DiagramGroup))]
     public sealed class CmdletNewConsoleDiagramGroup : PSCmdlet {
