@@ -325,6 +325,74 @@
               "lead": "<code>New-ConsoleChart</code> names the parameters as you type them when a chart doesn&#39;t support one, and says what a sparkline or histogram needs instead of a hashtable.",
               "more": [],
               "text": "New-ConsoleChart names the parameters as you type them when a chart doesn't support one, and says what a sparkline or histogram needs instead of a hashtable."
+            },
+            {
+              "lead": "Live tables keep rows whose date keys differ only in milliseconds.",
+              "more": [
+                "Before, they became one row. <code>Update-Console -RemoveRow -Key</code> takes such a date too."
+              ],
+              "text": "Live tables keep rows whose date keys differ only in milliseconds. Before, they became one row. Update-Console -RemoveRow -Key takes such a date too."
+            },
+            {
+              "lead": "Totals and averages of very small numbers, such as <code>1e-10</code>, are no longer shown as <code>0</code>.",
+              "more": [],
+              "text": "Totals and averages of very small numbers, such as 1e-10, are no longer shown as 0."
+            },
+            {
+              "lead": "Live tables sort typed cells by their value, and redirected output includes that value instead of leaving it blank.",
+              "more": [],
+              "text": "Live tables sort typed cells by their value, and redirected output includes that value instead of leaving it blank."
+            },
+            {
+              "lead": "Redirected output of a live table or log with a filter contains only what the filter shows.",
+              "more": [],
+              "text": "Redirected output of a live table or log with a filter contains only what the filter shows."
+            },
+            {
+              "lead": "Very narrow progress bars and stacked bars leave out a percentage, count or total that does not fit.",
+              "more": [
+                "Before, <code>87%</code> could show as <code>7%</code>."
+              ],
+              "text": "Very narrow progress bars and stacked bars leave out a percentage, count or total that does not fit. Before, 87% could show as 7%."
+            },
+            {
+              "lead": "<code>New-ConsoleChart -Type Stacked</code> keeps records with the same label, as <code>A</code> and <code>A (2)</code>.",
+              "more": [],
+              "text": "New-ConsoleChart -Type Stacked keeps records with the same label, as A and A (2)."
+            },
+            {
+              "lead": "Line, scatter and inline trend charts place points correctly when the values span more than about <code>1.8e308</code>.",
+              "more": [],
+              "text": "Line, scatter and inline trend charts place points correctly when the values span more than about 1.8e308."
+            },
+            {
+              "lead": "Sparklines with negative values show their trend.",
+              "more": [
+                "Heights start at the lowest shown value."
+              ],
+              "text": "Sparklines with negative values show their trend. Heights start at the lowest shown value."
+            },
+            {
+              "lead": "Pasting into a one-line prompt keeps the spaces at the end of the text.",
+              "more": [
+                "Only the line break is dropped."
+              ],
+              "text": "Pasting into a one-line prompt keeps the spaces at the end of the text. Only the line break is dropped."
+            },
+            {
+              "lead": "On Linux and macOS, a pasted line ending that arrives in two parts counts as one Enter.",
+              "more": [],
+              "text": "On Linux and macOS, a pasted line ending that arrives in two parts counts as one Enter."
+            },
+            {
+              "lead": "CI annotations and group titles no longer contain colour codes.",
+              "more": [],
+              "text": "CI annotations and group titles no longer contain colour codes."
+            },
+            {
+              "lead": "Bar and stacked charts with thousands of records are built much faster.",
+              "more": [],
+              "text": "Bar and stacked charts with thousands of records are built much faster."
             }
           ]
         }
