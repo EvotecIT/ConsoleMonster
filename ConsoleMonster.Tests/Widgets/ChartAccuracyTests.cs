@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Capabilities;
 using ConsoleMonster.Export;
@@ -216,14 +217,20 @@ namespace ConsoleMonster.Tests.Widgets {
 
         [Fact]
         public void ScatterAxis_NumberLabelsThatDoNotFit_AreLeftOut() {
-            ScatterPlot scatter = new ScatterPlot().Add(123456, 1).Add(123457, 2);
+            ScatterPlot scatter = new ScatterPlot { Minimum = 123456788 }.Add(1, 123456788).Add(2, 123456789);
+            Assert.Contains(Render(scatter, 40), row => row.Contains("123456789"));
             for (int width = 1; width <= 40; width++) {
-                foreach (string row in Render(scatter, width)) {
-                    foreach (string word in Words(row).Where(word => word.Length > 1 && word.All(char.IsDigit) && word.StartsWith("12", StringComparison.Ordinal))) {
-                        Assert.Contains(word, new[] { "123456", "123457" });
-                    }
+                foreach (Match number in Regex.Matches(string.Join("\n", Render(scatter, width)), @"\d+")) {
+                    Assert.Contains(number.Value, new[] { "123456788", "123456789" });
                 }
             }
+        }
+
+        [Fact]
+        public void Totals_OfDecimalsBesideAFraction_KeepWhatTheDecimalSumLoses() {
+            Table table = new Table { ShowTotals = true }.Column(new TableColumn("K")).Column(new TableColumn("N") { Aggregate = ColumnAggregate.Sum });
+            foreach (object value in new object[] { 1e28m, 0.25m, -1e28m, 0.5 }) { table.Values("x", value); }
+            Assert.Contains(" 0.75 ", Render(table, 120).Last(row => row.Contains("Total")));
         }
 
         [Fact]
@@ -231,7 +238,7 @@ namespace ConsoleMonster.Tests.Widgets {
             Table table = new Table { ShowTotals = true }.Column(new TableColumn("K")).Column(new TableColumn("N") { Aggregate = ColumnAggregate.Sum });
             foreach (object value in new object[] { 9007199254740993L, 0.5, -9007199254740992L }) { table.Values("x", value); }
             Assert.Contains(" 1.5 ", Render(table, 80).Last(row => row.Contains("Total")));
-            Assert.NotEqual("0", Total(ColumnAggregate.Sum, 80, 1000000, 1e-10, -1000000));
+            Assert.Equal(1e-10, double.Parse(Total(ColumnAggregate.Sum, 80, 1000000, 1e-10, -1000000), CultureInfo.InvariantCulture), 12);
             Assert.Equal("0.3", Total(ColumnAggregate.Sum, 80, 0.1, 0.2));
             Assert.Equal("0.0", Total(ColumnAggregate.Sum, 80, 0.1, 0.2, -0.3));
         }

@@ -278,9 +278,13 @@ namespace ConsoleMonster.Widgets {
             return new StyledLine(spans);
         }
 
-        private static decimal? TryAdd(decimal sum, decimal value) {
+        private static decimal? TryAdd(decimal sum, decimal value, List<double> lost) {
             try {
-                return sum + value;
+                decimal next = sum + value;
+                // Past 28 digits the smaller number loses its end, which still counts beside fractions.
+                decimal low = Math.Abs(sum) >= Math.Abs(value) ? value - (next - sum) : sum - (next - value);
+                if (low != 0) { lost.Add((double)low); }
+                return next;
             } catch (OverflowException) {
                 return null;
             }
@@ -330,6 +334,7 @@ namespace ConsoleMonster.Widgets {
             decimal exactMax = decimal.MinValue;
             List<double> doubles = new List<double>();
             List<double> fractions = new List<double>();
+            List<double> lost = new List<double>();
             double magnitude = 0;
             // How far the fractions can be from the numbers that were meant: a double holds 0.1 only nearly.
             double noise = 0;
@@ -354,7 +359,7 @@ namespace ConsoleMonster.Widgets {
                 if (PresenterValues.TryGetExact(value, out decimal exact)) {
                     exactMin = Math.Min(exactMin, exact);
                     exactMax = Math.Max(exactMax, exact);
-                    if (exactSum.HasValue) { exactSum = TryAdd(exactSum.Value, exact); }
+                    if (exactSum.HasValue) { exactSum = TryAdd(exactSum.Value, exact, lost); }
                 } else {
                     fractions.Add(number);
                     noise += Math.Abs(number) * 1.2e-16;
@@ -390,6 +395,7 @@ namespace ConsoleMonster.Widgets {
             if (exactSum.HasValue) {
                 doubles = fractions;
                 doubles.AddRange(Parts(exactSum.Value));
+                doubles.AddRange(lost);
             }
             double result;
             // Values near the largest double are added at a smaller scale; a power of two loses no digits.
