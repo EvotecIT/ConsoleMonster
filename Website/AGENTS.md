@@ -16,8 +16,8 @@ pwsh Website/build.ps1 -Serve            # dev pipeline + local server on :8080
 pwsh Website/build.ps1 -CI               # CI-mode pipeline (engine lock, verify, SEO doctor, audit, optimize)
 ```
 
-`build.ps1` locates PowerForge.Web.Cli from `-PowerForgeRoot`, `POWERFORGE_ROOT`, a sibling `PSPublishModule` checkout or
-the global `powerforge-web` tool. The engine is pinned in `.powerforge/engine-lock.json`; CI builds that ref.
+`build.ps1` builds PowerForge.Web.Cli from the `PSPublishModule` checkout in `-PowerForgeRoot`, `POWERFORGE_ROOT` or
+`EVOTEC_GITHUB_ROOT`, or next to this repository. The engine is pinned in `.powerforge/engine-lock.json`; CI builds that ref.
 A local CLI older than the lock can fail the API steps:
 build the pinned ref from a `git archive` of PSPublishModule instead.
 
