@@ -14,7 +14,7 @@
 #### Fixes
 - `Get-Process | Show-ConsoleTable Name, Id` shows those columns, as `Format-Table` does, and `New-ConsoleTable` too. Column hashtables also take `A`/`Align`, `F`/`Format` and `W`.
 - `WarnAbove`, `FailAbove` and the other thresholds of a column colour numbers that `FormatString` formats too.
-- A misspelled property name gives a warning with the closest name instead of a column of `-`.
+- A misspelled property name gives a warning with the closest name instead of a column of `-`. `-GroupBy` does too.
 - `Invoke-ConsoleRun` and `Invoke-ConsoleDashboard -Parallel` give each item both as `$_` and to a `param($item)` block.
 - `Invoke-ConsoleDashboard` and `Invoke-ConsoleRun -Parallel` warn about variables of your script that are empty in there, and name the `$using:` form to write.
 - `Get-ChildItem -Recurse | New-ConsoleTree` shows files under their folders, and `-Depth` limits the levels.
@@ -104,15 +104,30 @@
 - Holding a key on Windows while the program is busy counts every repeat, not only the first 32.
 - After a terminal reset, recordings and players show the cursor again and no longer carry on a link or the mouse mode from before.
 - A stacked bar with more segments than cells gives the cells to the largest shares. Before, a share of 99.8% could disappear. A legend that is too narrow leaves out percentages or counts instead of cutting them, and a cut line chart legend ends with an ellipsis.
-- Table totals and averages keep small numbers next to very large ones, and an average of very large numbers no longer becomes a dash.
+- Table totals and averages keep small numbers next to very large ones, also when whole numbers and fractions are mixed, and an average of very large numbers no longer becomes a dash.
 - Live tables sort every mix of number types by value, such as 2 before `[uint16]10`.
 - `New-ConsoleChart` keeps the `Status` and `MissingText` of `ChartItem` objects.
 - `New-ConsoleTable -Live -ShowTotals` shows totals in a table that starts without rows.
 - A labelled sparkline with more values than columns keeps a short spike.
 - `-Maximum` of a line or scatter chart holds when it is below all values, and a chart without values yet keeps its fixed limits.
-- Axis labels of line, scatter and histogram charts show more digits when two of them would read the same, such as `10000` and `10001` instead of `10k` twice.
+- Axis labels of line, scatter and histogram charts show more digits when two of them would read the same, such as `10000` and `10001` instead of `10k` twice. Labels that do not fit are left out. Before, a narrow chart could cut `10000` to `1000`.
 - `New-ConsoleRows`, `New-ConsoleColumns` and `New-ConsoleDashboard` refuse a negative `-Gap`, which wrote content over its neighbour.
 - `-Gradient` keeps the bold text, backgrounds and links of `-Markup`.
+- `Enable-ConsoleFormatting` works together with modules that bring their own default views, such as PSEventViewer. Both show their views, whichever module was imported first. Before, it warned about an existing `Out-Default` function and changed nothing, and with `-Force` the views of the other module were gone.
+- `-MaxRows`, the note about the rows left out, and the totals work the same in a table, in cards and in the record view of a few rows. Before, the record view showed every row and no totals, and cards left out a total of the first column.
+- Data bars follow a cell that is replaced in an existing table.
+- Tables with thousands of small groups are drawn much faster.
+- `New-ConsoleTree` and `Show-ConsoleObject` take the object as the first argument, as in `New-ConsoleTree @{ a = @{ b = 1 } }`. A word in front is still the title of a tree.
+- Group headings write numbers and dates like the cells of the table. Seconds show only when two groups would read the same.
+- `Write-ConsoleAnnotation -Level Errored` and `[StatusKind]::Error` give an error instead of a notice.
+- A typed cell, such as `[TableCell]::FromValue(1024)`, uses the presenter of its column in a list too.
+- `Invoke-ConsoleRun -Parallel -TimeoutSeconds` counts an item as timed out when it ends shortly after its limit. Before, it could pass.
+- `Read-ConsoleNumber -Integer` refuses a default such as 1.9 in a job where nobody can answer, also together with a fractional minimum. Before, it returned 1.
+- `Update-Console -Row` without a value for a column leaves the cell empty. Before, redirected output and recordings showed `System.Reflection.Missing`.
+- Live tables use the same row keys for numbers such as 1.5 in every culture, so `-RemoveRow -Key 1.5` finds the row.
+- A log file whose last line has no line break gets one before the next record.
+- A clip that is trimmed shortly after a change ends with the changed screen, also with few frames, and still repeats a character that the screen no longer shows.
+- In C#, text that starts left of a `Region` no longer overwrites the cells next to it.
 
 ### 3.4.1 - 2026-12-30
 
