@@ -21,46 +21,23 @@ Sets Theme, Color, Glyphs, Border, Density, StatusMarkers, Motion, Mouse, Access
 
 ### EXAMPLE 1
 ```powershell
-$settingOptions = @{
-    Save = $true
-    Name = 'Theme'
-    Value = 'ColorBlindSafe'
-}
-Set-ConsoleSetting @settingOptions
+Set-ConsoleSetting -Save -Name 'Theme' -Value 'ColorBlindSafe'
 ```
 
 Use the colour-blind-safe theme from now on
 
 ### EXAMPLE 2
 ```powershell
-$settingOptions2 = @{
-    Name = 'Motion'
-    Value = 'Reduced'
-}
-Set-ConsoleSetting @settingOptions2;
-$settingOptions = @{
-    Name = 'Mouse'
-    Value = 'Off'
-}
-Set-ConsoleSetting @settingOptions
+Set-ConsoleSetting -Name 'Motion' -Value 'Reduced'
+Set-ConsoleSetting -Name 'Mouse' -Value 'Off'
 ```
 
 Keep animations still and leave the mouse to the terminal, for this session only
 
 ### EXAMPLE 3
 ```powershell
-$settingOptions2 = @{
-    Save = $true
-    Name = 'Border'
-    Value = 'Single'
-}
-Set-ConsoleSetting @settingOptions2;
-$settingOptions = @{
-    Save = $true
-    Name = 'StatusMarkers'
-    Value = 'Words'
-}
-Set-ConsoleSetting @settingOptions
+Set-ConsoleSetting -Save -Name 'Border' -Value 'Single'
+Set-ConsoleSetting -Save -Name 'StatusMarkers' -Value 'Words'
 ```
 
 Square frames and status words instead of symbols, from now on
@@ -68,12 +45,7 @@ Square frames and status words instead of symbols, from now on
 ### EXAMPLE 4
 ```powershell
 # Requires an existing team-theme.json file, for example from Export-ConsoleTheme.
-$settingOptions = @{
-    Save = $true
-    Name = 'Theme'
-    Value = './team-theme.json'
-}
-Set-ConsoleSetting @settingOptions
+Set-ConsoleSetting -Save -Name 'Theme' -Value './team-theme.json'
 ```
 
 Use a team theme file in every session

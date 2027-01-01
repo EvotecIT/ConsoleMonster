@@ -8,40 +8,25 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>A short log printed once</para>
     ///   <code>
-    /// $logRegionOptions = @{
-    ///     Height = 5
-    ///     Content = {
-    ///         [pscustomobject]@{ Message = 'Discovered 4 domain controllers in 2 domains'; Level = 'Info'; AtSeconds = 2 }
-    ///         [pscustomobject]@{ Message = 'DC02: USN rollback check failed (event 2095)'; Level = 'Error'; AtSeconds = 44; Tag = 'DC02' }
-    ///         [pscustomobject]@{ Message = 'Using cached schema snapshot'; Level = 'Verbose'; AtSeconds = 53 }
-    ///     }
-    /// }
-    /// New-ConsoleLogRegion @logRegionOptions | Show-Console</code>
+    /// New-ConsoleLogRegion -Height 5 -Content {
+    ///     [pscustomobject]@{ Message = 'Discovered 4 domain controllers in 2 domains'; Level = 'Info'; AtSeconds = 2 }
+    ///     [pscustomobject]@{ Message = 'DC02: USN rollback check failed (event 2095)'; Level = 'Error'; AtSeconds = 44; Tag = 'DC02' }
+    ///     [pscustomobject]@{ Message = 'Using cached schema snapshot'; Level = 'Verbose'; AtSeconds = 53 }
+    /// } | Show-Console</code>
     /// </example>
     /// <example>
     ///   <para>A log that fills the rest of a dashboard</para>
     ///   <code>
-    /// $panelOptions = @{
-    ///     Fill = $true
-    ///     Title = 'Log'
-    ///     Content = { New-ConsoleLogRegion }
-    /// }
-    /// New-ConsolePanel @panelOptions</code>
+    /// New-ConsolePanel -Fill -Title 'Log' -Content { New-ConsoleLogRegion }</code>
     /// </example>
     /// <example>
     ///   <para>Only warnings and errors from one job</para>
     ///   <code>
-    /// $logRegionOptions = @{
-    ///     NoElapsed = $true
-    ///     Tag = 'sql-index'
-    ///     Level = 'Warn'
-    ///     Content = {
-    ///         @{ Message = 'Rebuilding IX_Users_Name'; Tag = 'sql-index' }
-    ///         @{ Message = 'Fragmentation 41% on IX_Orders_Date'; Level = 'Warn'; Tag = 'sql-index' }
-    ///         @{ Message = 'Backup share is read-only'; Level = 'Error'; Tag = 'backup' }
-    ///     }
-    /// }
-    /// New-ConsoleLogRegion @logRegionOptions | Show-Console</code>
+    /// New-ConsoleLogRegion -NoElapsed -Tag 'sql-index' -Level 'Warn' -Content {
+    ///     @{ Message = 'Rebuilding IX_Users_Name'; Tag = 'sql-index' }
+    ///     @{ Message = 'Fragmentation 41% on IX_Orders_Date'; Level = 'Warn'; Tag = 'sql-index' }
+    ///     @{ Message = 'Backup share is read-only'; Level = 'Error'; Tag = 'backup' }
+    /// } | Show-Console</code>
     /// </example>
     /// <example>
     /// <para>Read any of these gallery scripts to see New-ConsoleLogRegion in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>

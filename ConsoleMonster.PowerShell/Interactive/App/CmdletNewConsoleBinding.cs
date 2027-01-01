@@ -10,16 +10,9 @@ namespace ConsoleMonster.PowerShell {
     /// <para>Compose an inventory binding</para>
     /// <code>
     /// Show-ConsoleApp -Content {
-    ///     $bindingOptions = @{
-    ///         WidgetId = 'selection'
-    ///         Content = {
-    ///             $textOptions = @{
-    ///                 Text = @('Choose a server to inspect')
-    ///             }
-    ///             New-ConsoleText @textOptions
-    ///         }
+    ///     New-ConsoleBinding -WidgetId 'selection' -Content {
+    ///         New-ConsoleText -Text 'Choose a server to inspect'
     ///     }
-    ///     New-ConsoleBinding @bindingOptions
     /// }</code>
     /// </example>
     /// <example>

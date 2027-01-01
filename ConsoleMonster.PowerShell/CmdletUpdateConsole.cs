@@ -17,85 +17,39 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Advance a progress widget and change its label. The WidgetId in the update matches the WidgetId on New-ConsoleProgress. Value sets the absolute progress to 5 out of the 20 steps already configured on the widget. The dashboard runner supplies the session.</para>
     /// <code>
-    /// $dashboardOptions = @{
-    ///     Title = 'Build'
-    ///     Content = {
-    ///         New-ConsoleProgress -WidgetId 'build' -Total 20
-    ///     }
+    /// $dashboard = New-ConsoleDashboard -Title 'Build' -Content {
+    ///     New-ConsoleProgress -WidgetId 'build' -Total 20
     /// }
-    /// $dashboard = New-ConsoleDashboard @dashboardOptions
-    /// $invokeOptions = @{
-    ///     Dashboard = $dashboard
-    ///     ScriptBlock = {
-    ///         $update = @{
-    ///             WidgetId = 'build'
-    ///             Value = 5
-    ///             Label = 'Compile'
-    ///         }
-    ///         Update-Console @update
-    ///     }
-    /// }
-    /// Invoke-ConsoleDashboard @invokeOptions</code>
+    /// Invoke-ConsoleDashboard -Dashboard $dashboard -ScriptBlock {
+    ///     Update-Console -WidgetId 'build' -Value 5 -Label 'Compile'
+    /// }</code>
     /// </example>
     /// <example>
     /// <para>Add a live table row, then replace it. Property declares the display columns in order. KeyProperty selects Server as the stable row identity. The two Row records both have Server set to web01, so the second update changes that row to Pass with 12 milliseconds.</para>
     /// <code>
-    /// $dashboardOptions = @{
-    ///     Title = 'Results'
-    ///     Content = {
-    ///         $tableOptions = @{
-    ///             WidgetId = 'results'
-    ///             Live = $true
-    ///             Property = @('Server', 'State', 'Ms')
-    ///             KeyProperty = 'Server'
-    ///         }
-    ///         New-ConsoleTable @tableOptions
-    ///     }
+    /// $dashboard = New-ConsoleDashboard -Title 'Results' -Content {
+    ///     New-ConsoleTable -WidgetId 'results' -Live -Property Server, State, Ms -KeyProperty 'Server'
     /// }
-    /// $dashboard = New-ConsoleDashboard @dashboardOptions
-    /// $invokeOptions = @{
-    ///     Dashboard = $dashboard
-    ///     ScriptBlock = {
-    ///         $update = @{
-    ///             WidgetId = 'results'
-    ///             Row = [pscustomobject]@{ Server = 'web01'; State = 'Running'; Ms = 0 }
-    ///         }
-    ///         Update-Console @update
+    /// Invoke-ConsoleDashboard -Dashboard $dashboard -ScriptBlock {
+    ///     $update = @{
+    ///         WidgetId = 'results'
+    ///         Row = [pscustomobject]@{ Server = 'web01'; State = 'Running'; Ms = 0 }
+    ///     }
+    ///     Update-Console @update
     ///
-    ///         $update.Row = [pscustomobject]@{ Server = 'web01'; State = 'Pass'; Ms = 12 }
-    ///         Update-Console @update
-    ///     }
-    /// }
-    /// Invoke-ConsoleDashboard @invokeOptions</code>
+    ///     $update.Row = [pscustomobject]@{ Server = 'web01'; State = 'Pass'; Ms = 12 }
+    ///     Update-Console @update
+    /// }</code>
     /// </example>
     /// <example>
     /// <para>Set two cells in a dashboard to Pass. This example uses the grid arrangement of a cell map, as in the parallel-patch gallery demo. A four-cell map with two columns places zero-based positions 0 and 1 in the first row. The update applies the same status to both cells and leaves the second row unchanged.</para>
     /// <code>
-    /// $dashboardOptions = @{
-    ///     Title = 'Checks'
-    ///     Content = {
-    ///         $mapOptions = @{
-    ///             WidgetId = 'checks'
-    ///             Count = 4
-    ///             Columns = 2
-    ///             RowLabels = @('web01', 'web02')
-    ///         }
-    ///         New-ConsoleCellMap @mapOptions
-    ///     }
+    /// $dashboard = New-ConsoleDashboard -Title 'Checks' -Content {
+    ///     New-ConsoleCellMap -WidgetId 'checks' -Count 4 -Columns 2 -RowLabels 'web01', 'web02'
     /// }
-    /// $dashboard = New-ConsoleDashboard @dashboardOptions
-    /// $invokeOptions = @{
-    ///     Dashboard = $dashboard
-    ///     ScriptBlock = {
-    ///         $update = @{
-    ///             WidgetId = 'checks'
-    ///             Index = @(0, 1)
-    ///             Status = 'Pass'
-    ///         }
-    ///         Update-Console @update
-    ///     }
-    /// }
-    /// Invoke-ConsoleDashboard @invokeOptions</code>
+    /// Invoke-ConsoleDashboard -Dashboard $dashboard -ScriptBlock {
+    ///     Update-Console -WidgetId 'checks' -Index 0, 1 -Status 'Pass'
+    /// }</code>
     /// </example>
     /// <example>
     /// <para>Finish one caller-managed run item. Start-ConsoleRun receives an array containing one input record. The Run parameter set of Update-Console requires a one-element integer array for Index. Its value, 0, addresses the first input record, Report. The example records the result of a simulated upload and then completes the run.</para>
@@ -103,19 +57,8 @@ namespace ConsoleMonster.PowerShell {
     /// $items = @(
     ///     [pscustomobject]@{ Name = 'Report' }
     /// )
-    /// $runOptions = @{
-    ///     InputObject = $items
-    ///     Label = 'Name'
-    ///     NoLive = $true
-    /// }
-    /// $run = Start-ConsoleRun @runOptions
-    /// $update = @{
-    ///     Run = $run
-    ///     Index = @(0)
-    ///     Status = 'Pass'
-    ///     Detail = 'Uploaded'
-    /// }
-    /// Update-Console @update
+    /// $run = Start-ConsoleRun -InputObject $items -Label 'Name' -NoLive
+    /// Update-Console -Run $run -Index @(0) -Status 'Pass' -Detail 'Uploaded'
     /// Complete-ConsoleRun -Run $run</code>
     /// </example>
     [Cmdlet(VerbsData.Update, "Console", DefaultParameterSetName = "Fields", HelpUri = "https://consolemonster.dev/powershell/commands/update-console/")]

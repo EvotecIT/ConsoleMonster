@@ -19,57 +19,25 @@ namespace ConsoleMonster.PowerShell {
     /// </remarks>
     /// <example><para>Show a few running processes</para><code>Get-Process | Select-Object -First 5 | Show-Console</code></example>
     /// <example><para>Read selected fields as a list</para><code>
-    /// $showConsoleOptions = @{
-    ///     View = 'List'
-    ///     Property = @('ProcessName', 'Id', 'WorkingSet64')
-    /// }
-    /// Get-Process | Select-Object -First 3 | Show-Console @showConsoleOptions</code></example>
+    /// Get-Process | Select-Object -First 3 | Show-Console -View 'List' -Property ProcessName, Id, WorkingSet64</code></example>
     /// <example><para>Inspect a file object's members with a bounded tree</para><code>
-    /// $showConsoleOptions = @{
-    ///     View = 'Tree'
-    ///     Depth = 1
-    ///     Property = @('Name', 'FullName', 'LastWriteTime')
-    /// }
-    /// Get-Item . | Show-Console @showConsoleOptions</code></example>
+    /// Get-Item . | Show-Console -View 'Tree' -Depth 1 -Property Name, FullName, LastWriteTime</code></example>
     /// <example><para>Show a PowerShell snippet with line numbers</para><code>
-    /// $showConsoleOptions = @{
-    ///     LineNumbers = $true
-    ///     View = 'Code'
-    ///     Language = 'PowerShell'
-    ///     Content = {
-    ///         'Get-Process | Select-Object -First 5'
-    ///     }
-    /// }
-    /// Show-Console @showConsoleOptions</code></example>
+    /// Show-Console -LineNumbers -View 'Code' -Language 'PowerShell' -Content {
+    ///     'Get-Process | Select-Object -First 5'
+    /// }</code></example>
     /// <example><para>Compose a panel with native PowerShell script blocks</para><code>
     /// Show-Console -Content {
-    ///     $panelOptions = @{
-    ///         Title = 'Build summary'
-    ///         Content = {
-    ///             $rowsOptions = @{
-    ///                 Gap = 1
-    ///                 Content = {
-    ///                     $textOptions = @{
-    ///                         Text = @('All checks passed')
-    ///                         Role = 'Pass'
-    ///                     }
-    ///                     New-ConsoleText @textOptions
-    ///                     New-ConsoleRule -Title 'Ready to review'
-    ///                 }
-    ///             }
-    ///             New-ConsoleRows @rowsOptions
+    ///     New-ConsolePanel -Title 'Build summary' -Content {
+    ///         New-ConsoleRows -Gap 1 -Content {
+    ///             New-ConsoleText -Text 'All checks passed' -Role 'Pass'
+    ///             New-ConsoleRule -Title 'Ready to review'
     ///         }
     ///     }
-    ///     New-ConsolePanel @panelOptions
     /// }</code></example>
     /// <example><para>Return a plain-text document for another pipeline command</para><code>
-    /// $showConsoleOptions = @{
-    ///     AsWidget = $true
-    ///     View = 'List'
-    ///     Property = @('ProcessName', 'Id')
-    /// }
     /// Get-Process | Select-Object -First 3 |
-    ///     Show-Console @showConsoleOptions |
+    ///     Show-Console -AsWidget -View 'List' -Property ProcessName, Id |
     ///     Export-ConsoleFrame -Format Text</code></example>
     /// <example>
     /// <para>Open a Markdown document with two headings. If it exceeds the terminal height, press Ctrl+K to jump to Results, then press q to return to PowerShell. Use NoPager to print the same document directly.</para>

@@ -5,22 +5,12 @@ namespace ConsoleMonster.PowerShell {
     /// <summary>Creates a named single-line text input for Show-ConsoleApp.</summary>
     /// <remarks><para>Emits a stable core TextInput widget. Place inputs in the outer layout, outside dependent bindings. The final state contains the input's committed value.</para></remarks>
     /// <example><para>Create an application input.</para><code>
-    /// $textInputOptions = @{
-    ///     Key = 'Query'
-    ///     Placeholder = 'Filter'
-    ///     OnChange = { $State.Edits = 1 + $State.Edits }
-    /// }
-    /// New-ConsoleTextInput @textInputOptions</code></example>
+    /// New-ConsoleTextInput -Key 'Query' -Placeholder 'Filter' -OnChange { $State.Edits = 1 + $State.Edits }</code></example>
     /// <example>
     /// <para>Compose an inventory text input</para>
     /// <code>
     /// Show-ConsoleApp -Content {
-    ///     $textInputOptions = @{
-    ///         Key = 'filter'
-    ///         Placeholder = 'Server name'
-    ///         Value = 'web'
-    ///     }
-    ///     New-ConsoleTextInput @textInputOptions
+    ///     New-ConsoleTextInput -Key 'filter' -Placeholder 'Server name' -Value 'web'
     /// }</code>
     /// </example>
     /// <example>

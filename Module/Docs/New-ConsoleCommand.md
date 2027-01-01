@@ -32,39 +32,19 @@ $commandOptions = @{
     }
 }
 $inspect = New-ConsoleCommand @commandOptions
-$gridOptions = @{
-    Command = $inspect
-}
-Get-Process | Select-Object -First 8 | Show-ConsoleGrid @gridOptions
+Get-Process | Select-Object -First 8 | Show-ConsoleGrid -Command $inspect
 ```
 
 Confirm before inspecting a selected object
 
 ### EXAMPLE 2
 ```powershell
-$commandOptions = @{
-    Key = 'refresh'
-    Label = 'Refresh inventory'
-    Shortcut = 'F5'
-    ScriptBlock = {
-        $logEntryOptions = @{
-            Message = 'Inventory refreshed'
-            Level = 'Info'
-        }
-        Write-ConsoleLogEntry @logEntryOptions
-    }
+$refresh = New-ConsoleCommand -Key 'refresh' -Label 'Refresh inventory' -Shortcut 'F5' -ScriptBlock {
+    Write-ConsoleLogEntry -Message 'Inventory refreshed' -Level 'Info'
 }
-$refresh = New-ConsoleCommand @commandOptions
-$appOptions = @{
-    Command = $refresh
-    Content = {
-        $textOptions = @{
-            Text = @('Press F5 to refresh')
-        }
-        New-ConsoleText @textOptions
-    }
+Show-ConsoleApp -Command $refresh -Content {
+    New-ConsoleText -Text 'Press F5 to refresh'
 }
-Show-ConsoleApp @appOptions
 ```
 
 Compose an inventory command

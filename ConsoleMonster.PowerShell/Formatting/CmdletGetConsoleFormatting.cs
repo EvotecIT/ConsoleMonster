@@ -7,10 +7,7 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Inspect the current session's formatting</para>
     /// <code>
-    /// $formattingOptions = @{
-    ///     Include = @('Help')
-    /// }
-    /// Enable-ConsoleFormatting @formattingOptions; Get-ConsoleFormatting</code>
+    /// Enable-ConsoleFormatting -Include 'Help'; Get-ConsoleFormatting</code>
     /// </example>
     /// <example>
     /// <para>Inspect which formatting features are enabled</para>

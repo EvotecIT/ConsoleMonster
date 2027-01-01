@@ -33,12 +33,7 @@ $outlineOptions = @{
 }
 $sections = New-ConsoleOutline @outlineOptions
 Show-ConsoleApp -Content {
-    $breadcrumbOptions = @{
-        Key = 'Where'
-        Ancestors = @('Settings')
-        Outline = $sections
-    }
-    New-ConsoleBreadcrumb @breadcrumbOptions
+    New-ConsoleBreadcrumb -Key 'Where' -Ancestors 'Settings' -Outline $sections
     $sections
 }
 ```
@@ -47,11 +42,7 @@ Show where the reader is in an outline.
 
 ### EXAMPLE 2
 ```powershell
-$breadcrumbOptions = @{
-    Key = 'location'
-    Segments = @('Inventory', 'Servers', 'web01')
-}
-New-ConsoleBreadcrumb @breadcrumbOptions | Show-Console
+New-ConsoleBreadcrumb -Key 'location' -Segments 'Inventory', 'Servers', 'web01' | Show-Console
 ```
 
 Compose an inventory breadcrumb

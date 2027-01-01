@@ -26,21 +26,14 @@ Names the registered types directly or reads their names from a validated data-o
 
 ### EXAMPLE 1
 ```powershell
-$viewOptions = @{
-    TypeName = @('Contoso.Server')
-}
-Unregister-ConsoleView @viewOptions
+Unregister-ConsoleView -TypeName 'Contoso.Server'
 ```
 
 Remove a custom result view.
 
 ### EXAMPLE 2
 ```powershell
-$viewOptions = @{
-    WhatIf = $true
-    TypeName = @('Inventory.Server')
-}
-Unregister-ConsoleView @viewOptions
+Unregister-ConsoleView -WhatIf -TypeName 'Inventory.Server'
 Get-ConsoleFormatting
 ```
 

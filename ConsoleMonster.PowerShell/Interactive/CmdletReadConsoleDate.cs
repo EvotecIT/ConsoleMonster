@@ -8,24 +8,12 @@ namespace ConsoleMonster.PowerShell {
     /// <summary>Asks for one civil date or inclusive date range.</summary>
     /// <remarks><para>Returns one DateTime at midnight with unspecified kind, or one DateRange with -Range. Escape follows the normal prompt cancellation policy. Line and accessible modes accept yyyy-MM-dd and culture-aware dates; non-interactive mode requires a valid explicit default.</para></remarks>
     /// <example><para>Read an inclusive maintenance window.</para><code>
-    /// $dateOptions = @{
-    ///     Range = $true
-    ///     Title = 'Window'
-    ///     Default = ([datetime]'2026-10-08')
-    /// }
-    /// Read-ConsoleDate @dateOptions</code></example>
+    /// Read-ConsoleDate -Range -Title 'Window' -Default ([datetime]'2026-10-08')</code></example>
     /// <example>
     /// <para>Choose a maintenance date</para>
     /// <code>
-    /// $dateOptions = @{
-    ///     Title = 'Next maintenance date'
-    ///     Default = '2030-06-15'
-    /// }
-    /// $date = Read-ConsoleDate @dateOptions
-    /// $textOptions = @{
-    ///     Text = @("Maintenance: $date")
-    /// }
-    /// Write-ConsoleText @textOptions</code>
+    /// $date = Read-ConsoleDate -Title 'Next maintenance date' -Default '2030-06-15'
+    /// Write-ConsoleText -Text @("Maintenance: $date")</code>
     /// </example>
     [Cmdlet(VerbsCommunications.Read, "ConsoleDate", HelpUri = "https://consolemonster.dev/powershell/commands/read-consoledate/")]
     [OutputType(typeof(DateTime), typeof(DateRange))]

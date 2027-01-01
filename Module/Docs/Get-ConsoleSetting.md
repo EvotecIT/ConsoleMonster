@@ -28,10 +28,7 @@ Every setting and its source
 
 ### EXAMPLE 2
 ```powershell
-$settingOptions = @{
-    Name = @('Theme')
-}
-Get-ConsoleSetting @settingOptions
+Get-ConsoleSetting -Name 'Theme'
 ```
 
 One setting

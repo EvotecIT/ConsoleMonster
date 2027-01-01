@@ -28,10 +28,7 @@ Browse the gallery.
 
 ### EXAMPLE 2
 ```powershell
-$demoOptions = @{
-    Slug = 'welcome-*'
-}
-Get-ConsoleDemo @demoOptions
+Get-ConsoleDemo -Slug 'welcome-*'
 ```
 
 List the welcome demos.

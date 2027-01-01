@@ -18,18 +18,9 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Compose an inventory diagram node</para>
     /// <code>
-    /// $diagramOptions = @{
-    ///     Title = 'Request path'
-    ///     Content = {
-    ///         $diagramNodeOptions = @{
-    ///             Id = 'api'
-    ///             Label = 'Orders API'
-    ///             Kind = 'Service'
-    ///         }
-    ///         New-ConsoleDiagramNode @diagramNodeOptions
-    ///     }
-    /// }
-    /// New-ConsoleDiagram @diagramOptions | Show-Console</code>
+    /// New-ConsoleDiagram -Title 'Request path' -Content {
+    ///     New-ConsoleDiagramNode -Id 'api' -Label 'Orders API' -Kind 'Service'
+    /// } | Show-Console</code>
     /// </example>
     [Cmdlet(VerbsCommon.New, "ConsoleDiagramNode", HelpUri = "https://consolemonster.dev/powershell/commands/new-consolediagramnode/")][OutputType(typeof(DiagramNode))]
     public sealed class CmdletNewConsoleDiagramNode : PSCmdlet {

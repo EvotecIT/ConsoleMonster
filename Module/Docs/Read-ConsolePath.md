@@ -21,30 +21,15 @@ Matching entries of the typed folder are listed under the box (folders first); T
 
 ### EXAMPLE 1
 ```powershell
-$pathOptions = @{
-    MustExist = $true
-    Title = 'Import file'
-    Kind = 'File'
-    Extension = @('.csv')
-}
-$file = Read-ConsolePath @pathOptions
+$file = Read-ConsolePath -MustExist -Title 'Import file' -Kind 'File' -Extension '.csv'
 ```
 
 An existing CSV file
 
 ### EXAMPLE 2
 ```powershell
-$pathOptions = @{
-    MustExist = $true
-    Title = 'Inventory folder'
-    Default = '.'
-    Kind = 'Folder'
-}
-$path = Read-ConsolePath @pathOptions
-$textOptions = @{
-    Text = @("Inventory folder: $path")
-}
-Write-ConsoleText @textOptions
+$path = Read-ConsolePath -MustExist -Title 'Inventory folder' -Default '.' -Kind 'Folder'
+Write-ConsoleText -Text @("Inventory folder: $path")
 ```
 
 Select an existing inventory directory
@@ -224,7 +209,7 @@ The prompt displayed above the input control.
 ```yaml
 Type: String
 Parameter Sets: __AllParameterSets
-Aliases: None
+Aliases: Prompt
 Possible values:
 
 Required: False

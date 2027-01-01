@@ -73,6 +73,29 @@ namespace ConsoleMonster.Widgets {
             return Rounded(scaled, Math.Abs(scaled) < 10 ? 1 : 0) + Units[unit];
         }
 
+        // Compact labels for the values of one axis, or longer ones when two different values would read the same: 10000,
+        // 10001 and 10002 instead of 10k three times.
+        internal static string[] Ticks(params double[] values) {
+            string[] labels = Array.ConvertAll(values, Compact);
+            double[] sorted = (double[])values.Clone();
+            Array.Sort(sorted);
+            double gap = double.MaxValue;
+            bool same = false;
+            for (int i = 1; i < sorted.Length; i++) {
+                if (sorted[i] == sorted[i - 1]) { continue; }
+                gap = Math.Min(gap, sorted[i] - sorted[i - 1]);
+                same |= Compact(sorted[i]) == Compact(sorted[i - 1]);
+            }
+            if (!same) { return labels; }
+            // The fewest decimals that place every value within a twentieth of the smallest step.
+            for (int decimals = 0; decimals <= 12 && Math.Max(Math.Abs(sorted[0]), Math.Abs(sorted[sorted.Length - 1])) < 1e15; decimals++) {
+                if (Array.TrueForAll(values, value => Math.Abs(Math.Round(value, decimals) - value) <= gap / 20)) {
+                    return Array.ConvertAll(values, value => Math.Round(value, decimals).ToString("0.############", CultureInfo.InvariantCulture));
+                }
+            }
+            return Array.ConvertAll(values, value => value.ToString("R", CultureInfo.InvariantCulture));
+        }
+
         private const string Units = "kMGT";
 
         private static string Rounded(double value, int decimals) =>

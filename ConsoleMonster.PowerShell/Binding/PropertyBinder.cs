@@ -48,6 +48,11 @@ namespace ConsoleMonster.PowerShell.Binding {
             "FormatString",
         };
 
+        // The other spellings that Format-Table takes.
+        private static readonly Dictionary<string, string> ShortKeys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
+            ["A"] = "Alignment", ["Align"] = "Alignment", ["F"] = "FormatString", ["Format"] = "FormatString", ["W"] = "Width"
+        };
+
         /// <summary>Binds property expressions and column configuration to a dataset.</summary>
         public static IReadOnlyList<BoundColumn> Bind(
             IReadOnlyList<PSObject> items,
@@ -247,6 +252,7 @@ namespace ConsoleMonster.PowerShell.Binding {
             foreach (DictionaryEntry entry in source) {
                 string key =
                     Convert.ToString(entry.Key, CultureInfo.InvariantCulture) ?? string.Empty;
+                if (ShortKeys.TryGetValue(key, out string? full)) { key = full; }
                 if (
                     !ValidKeys.Any(valid =>
                         string.Equals(valid, key, StringComparison.OrdinalIgnoreCase)
@@ -332,16 +338,18 @@ namespace ConsoleMonster.PowerShell.Binding {
                     foreach (object? rule in roles) {
                         if (!(rule is IDictionary map))
                             throw new ArgumentException(
-                                "Role must be a hashtable or an array of hashtables."
+                                RoleHelp
                             );
                         AddRole(column, map);
                     }
                 else
                     throw new ArgumentException(
-                        "Role must be a hashtable or an array of hashtables."
+                        RoleHelp
                     );
             }
         }
+
+        private const string RoleHelp = "Role must be a hashtable such as @{ Above = 80; Role = 'Warn' }, or an array of them. To decide the colour in a script, return markup from Expression and set Markup = $true.";
 
         private static void AddRole(TableColumn column, IDictionary rule) {
             object? roleValue = Option(rule, "Role");
@@ -432,8 +440,53 @@ namespace ConsoleMonster.PowerShell.Binding {
             foreach (string pattern in property.OfType<string>()) {
                 if (WildcardPattern.ContainsWildcardCharacters(pattern) && !MatchNames(items, pattern, shape).Any()) {
                     cmdlet.WriteWarning("No property matches '" + pattern + "'.");
+                } else if (!WildcardPattern.ContainsWildcardCharacters(pattern) && pattern.Length > 0 && !items.Any(item => HasProperty(item, pattern, shape))) {
+                    string? closest = Closest(pattern, items[0], shape);
+                    cmdlet.WriteWarning("No object has a property named '" + pattern + "'." + (closest == null ? string.Empty : " Did you mean '" + closest + "'?"));
                 }
             }
+        }
+
+        /// <summary>Warns about a group property that no object has, unless the same name among the columns warns already.</summary>
+        internal static void WarnUnmatchedGroup(IReadOnlyList<PSObject> items, object[]? property, object? groupBy, Values.ShapeOptions shape, PSCmdlet? cmdlet) {
+            if (PSText.Unwrap(groupBy) is string name && (property == null || !property.Contains(name))) { WarnUnmatched(items, new object[] { name }, shape, cmdlet); }
+        }
+
+        // The names that Evaluate reads, without calling a getter.
+        private static bool HasProperty(PSObject item, string name, Values.ShapeOptions shape) {
+            if (item == null) { return false; }
+            object? prepared = Values.ValueShaper.Prepare(item, shape);
+            if (string.Equals(name, "Value", StringComparison.OrdinalIgnoreCase) && PSShaping.IsValueLike(item, shape)) { return true; }
+            if (!(prepared is IDictionary) && (item.Properties[name] != null || prepared != null && !(prepared is PSObject) && PSObject.AsPSObject(prepared).Properties[name] != null)) { return true; }
+            return prepared != null && !(prepared is PSObject) && Values.ValueShaper.TryGetField(prepared, name, out _, shape);
+        }
+
+        // The property name within two edits (one for a short name), or null.
+        private static string? Closest(string name, PSObject item, Values.ShapeOptions shape) {
+            object? prepared = Values.ValueShaper.Prepare(item, shape);
+            IEnumerable<string> candidates = prepared != null && !(prepared is PSObject) && Values.ValueShaper.IsStructural(prepared)
+                ? Values.ValueShaper.Fields(prepared, shape).Select(field => field.Name) : item.Properties.Select(member => member.Name);
+            string? best = null;
+            int least = Math.Max(1, Math.Min(2, name.Length / 3)) + 1;
+            foreach (string candidate in candidates) {
+                int distance = Distance(name.ToLowerInvariant(), candidate.ToLowerInvariant());
+                if (distance < least) { best = candidate; least = distance; }
+            }
+            return best;
+        }
+
+        // Edits between two names, where swapping two neighbouring letters ("Nmae") counts as one.
+        private static int Distance(string a, string b) {
+            int[,] d = new int[a.Length + 1, b.Length + 1];
+            for (int i = 0; i <= a.Length; i++) { d[i, 0] = i; }
+            for (int j = 0; j <= b.Length; j++) { d[0, j] = j; }
+            for (int i = 1; i <= a.Length; i++) {
+                for (int j = 1; j <= b.Length; j++) {
+                    d[i, j] = Math.Min(Math.Min(d[i, j - 1], d[i - 1, j]) + 1, d[i - 1, j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+                    if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) { d[i, j] = Math.Min(d[i, j], d[i - 2, j - 2] + 1); }
+                }
+            }
+            return d[a.Length, b.Length];
         }
 
         // The names a -Property entry stands for, with PowerShell's own wildcards (*, ?, [a-z]). A property whose name is the

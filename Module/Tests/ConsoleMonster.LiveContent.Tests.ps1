@@ -96,7 +96,7 @@ try { Invoke-ConsoleDashboard $d -ImportFunction Missing-Thing { } } catch { "MI
 
     It 'stops a dashboard with two widgets of one default id where it is built' {
         { New-ConsoleDashboard -Title 'Report' -Content { New-ConsoleChart -Type Bar; New-ConsoleChart -Type Bar } } | Should -Throw "*WidgetId 'bars'*-WidgetId*"
-        { New-ConsoleDashboard -Title 'Report' -Content { New-ConsoleChart -Type Bar; New-ConsoleChart bars-2 -Type Bar } } | Should -Not -Throw
+        { New-ConsoleDashboard -Title 'Report' -Content { New-ConsoleChart -Type Bar; New-ConsoleChart -WidgetId bars-2 -Type Bar } } | Should -Not -Throw
     }
 
     It 'upserts ordinary records into a live table through its KeyProperty and columns' {

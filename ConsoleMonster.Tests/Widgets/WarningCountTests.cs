@@ -4,6 +4,7 @@ using ConsoleMonster.Capabilities;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Localization;
 using ConsoleMonster.Layout;
+using ConsoleMonster.Live;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Widgets;
 using Xunit;
@@ -17,6 +18,21 @@ namespace ConsoleMonster.Tests.Widgets {
         public void CountLabel_Warnings_SelectsSingularOnlyForOne(int count, string expected) {
             RenderContext context = new RenderContext(TerminalProfile.Fixed(120, 20), Theme.Dark);
             Assert.Equal(expected, CellMap.CountLabel(StatusKind.Warn, count, context));
+        }
+
+        [Fact]
+        public void Lanes_Summary_SelectsSingularForOneWarning() {
+            // The sentence of a finished lane in linear output.
+            static string? Line(int warned) {
+                Lanes lanes = new Lanes();
+                lanes.Apply(new LiveEvent("lanes", "add", "dc01", "DC01", total: 2));
+                for (int i = 0; i < warned; i++) { lanes.Apply(new LiveEvent("lanes", "advance", "dc01", status: "warn", value: 1)); }
+                LiveEvent complete = new LiveEvent("lanes", "complete", "dc01");
+                lanes.Apply(complete);
+                return lanes.Describe(complete);
+            }
+            Assert.Contains("0 passed, 0 failed, 1 warning in", Line(1));
+            Assert.Contains("0 passed, 0 failed, 2 warnings in", Line(2));
         }
 
         [Theory]

@@ -11,29 +11,21 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>A mail domain with records and their state</para>
     ///   <code>
-    /// $treeOptions = @{
-    ///     Title = '[bold]evotec.xyz[/]'
-    ///     Content = {
-    ///         [pscustomobject]@{ Label = 'MX'; Status = 'Pass'; Detail = '2 records'; Children = @(&amp; {
-    ///                     [pscustomobject]@{ Label = 'evotec-xyz.mail.protection.outlook.com'; Detail = 'priority 0' }
-    ///                 }) }
-    ///         [pscustomobject]@{ Label = 'SPF'; Status = 'Warn'; Detail = '9 of 10 DNS lookups'; Children = @(&amp; {
-    ///                     'include:spf.protection.outlook.com'
-    ///                     'include:_spf.salesforce.com'
-    ///                 }) }
-    ///         [pscustomobject]@{ Label = 'DMARC'; Status = 'Fail'; Detail = 'p=none' }
-    ///     }
-    /// }
-    /// New-ConsoleTree @treeOptions | Show-Console</code>
+    /// New-ConsoleTree -Title '[bold]evotec.xyz[/]' -Content {
+    ///     [pscustomobject]@{ Label = 'MX'; Status = 'Pass'; Detail = '2 records'; Children = @(&amp; {
+    ///                 [pscustomobject]@{ Label = 'evotec-xyz.mail.protection.outlook.com'; Detail = 'priority 0' }
+    ///             }) }
+    ///     [pscustomobject]@{ Label = 'SPF'; Status = 'Warn'; Detail = '9 of 10 DNS lookups'; Children = @(&amp; {
+    ///                 'include:spf.protection.outlook.com'
+    ///                 'include:_spf.salesforce.com'
+    ///             }) }
+    ///     [pscustomobject]@{ Label = 'DMARC'; Status = 'Fail'; Detail = 'p=none' }
+    /// } | Show-Console</code>
     /// </example>
     /// <example>
     ///   <para>Folders and files from the pipeline, three levels deep</para>
     ///   <code>
-    /// $treeOptions = @{
-    ///     Children = { if ($_.PSIsContainer) { Get-ChildItem $_.FullName } }
-    ///     Depth = 3
-    /// }
-    /// Get-Item . | New-ConsoleTree @treeOptions | Show-Console</code>
+    /// Get-Item . | New-ConsoleTree -Children { if ($_.PSIsContainer) { Get-ChildItem $_.FullName } } -Depth 3 | Show-Console</code>
     /// </example>
     /// <example>
     ///   <para>Hierarchical objects with a status per node</para>
@@ -73,8 +65,9 @@ namespace ConsoleMonster.PowerShell {
         private const string NodesSet = "Nodes";
         private const string ObjectsSet = "Objects";
         private readonly List<object> _objects = new List<object>();
+        private bool _data;
 
-        /// <summary><para type="description">The root label (markup allowed; rich text from New-ConsoleText keeps its colours). Without it the top-level nodes are the roots.</para></summary>
+        /// <summary><para type="description">The root label (markup allowed; rich text from New-ConsoleText keeps its colours). Without it the top-level nodes are the roots. A hashtable, an object or a list in this place is shown as the tree, as with -InputObject.</para></summary>
         [Parameter(ParameterSetName = NodesSet, Position = 0)]
         [Parameter(ParameterSetName = ObjectsSet, Position = 0)]
         public object? Title { get; set; }
@@ -84,7 +77,7 @@ namespace ConsoleMonster.PowerShell {
         public ScriptBlock? Content { get; set; }
 
         /// <summary><para type="description">Hierarchical objects (pipeline input); each becomes a top-level node. Nodes from Label/Children records go in as they are.</para></summary>
-        [Parameter(ParameterSetName = ObjectsSet, Mandatory = true, ValueFromPipeline = true)]
+        [Parameter(ParameterSetName = ObjectsSet, ValueFromPipeline = true)]
         public PSObject? InputObject { get; set; }
 
         /// <summary><para type="description">The property that holds an object's children (for example Members or Children).</para></summary>
@@ -132,7 +125,21 @@ namespace ConsoleMonster.PowerShell {
         [Parameter] public Presenters.PresentationOptions? Presentation { get; set; }
 
         /// <inheritdoc />
+        protected override void BeginProcessing() {
+            object? first = PSText.Unwrap(Title);
+            if (first == null || first is string || first is Text.RichText || Values.ValueShaper.IsScalar(first)) { return; }
+            if (MyInvocation.ExpectingInput || Content != null || InputObject != null) {
+                ThrowTerminatingError(new ErrorRecord(new PSArgumentException("New-ConsoleTree got its data twice. Give it once, and the root label as text in -Title."),
+                    "ConsoleMonsterPositionalData", ErrorCategory.InvalidArgument, Title));
+            }
+            PSTree.Collect(_objects, Title);
+            Title = null;
+            _data = true;
+        }
+
+        /// <inheritdoc />
         protected override void ProcessRecord() {
+            if (_data) { return; }
             if (ParameterSetName == ObjectsSet) {
                 if (InputObject != null) {
                     PSTree.Collect(_objects, InputObject);
@@ -146,12 +153,12 @@ namespace ConsoleMonster.PowerShell {
 
         /// <inheritdoc />
         protected override void EndProcessing() {
-            if (ParameterSetName != ObjectsSet) {
+            if (ParameterSetName != ObjectsSet && !_data) {
                 return;
             }
             Tree tree = ConsoleHostViews.Tree(_objects, new ConsoleTreeOptions {
                 Title = Title, ChildrenProperty = ChildrenProperty, Children = Children, LabelProperty = LabelProperty,
-                StatusProperty = StatusProperty, DetailProperty = DetailProperty, Depth = Depth, MaxItems = MaxItems, MaxNodes = MaxNodes
+                StatusProperty = StatusProperty, DetailProperty = DetailProperty, Depth = Depth, MaxItems = MaxItems, MaxNodes = MaxNodes, NestFiles = true
             });
             Emit(tree);
         }

@@ -14,12 +14,7 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Watch a bounded process sample</para>
     /// <code>
-    /// $watchConsoleOptions = @{
-    ///     ScriptBlock = { Get-Process | Select-Object -First 5 Name, Id, CPU }
-    ///     Count = 3
-    ///     PollIntervalSeconds = 1
-    /// }
-    /// Watch-Console @watchConsoleOptions</code>
+    /// Watch-Console -ScriptBlock { Get-Process | Select-Object -First 5 Name, Id, CPU } -Count 3 -PollIntervalSeconds 1</code>
     /// </example>
     /// <example>
     /// <para>Capture repeated process snapshots as text</para>

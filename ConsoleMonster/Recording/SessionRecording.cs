@@ -354,7 +354,9 @@ namespace ConsoleMonster.Sessions {
                 }
             };
             while (eventIndex < _events.Count && _events[eventIndex].At < from) { ApplyEvent(_events[eventIndex++]); }
-            foreach (double milliseconds in RecordingTimeline.SampleTimes(range, interval * 1000, regularBudget, options)) {
+            double? lastChange = null;
+            foreach (CastEvent item in _events) { if (item.At < until && Marker(item) == null) { lastChange = item.At.TotalMilliseconds; } }
+            foreach (double milliseconds in RecordingTimeline.SampleTimes(range, interval * 1000, regularBudget, options, lastChange)) {
                 TimeSpan at = RecordingTimeline.FromMilliseconds(milliseconds);
                 while (eventIndex < _events.Count && _events[eventIndex].At <= at) { ApplyEvent(_events[eventIndex++]); }
                 if (!screen.SynchronizedOutput) { AddFrame(samples, Pad(screen.Snapshot(), options.Width, options.Height), at, ++sequence); }

@@ -101,5 +101,17 @@ namespace ConsoleMonster.Tests.Widgets {
             Assert.Equal(new[] { "b", "c", "a" }, table.Keys);
             Assert.Equal("a  42", table.Describe(new LiveEvent("table", "add", "a")));
         }
+
+        [Fact]
+        public void FractionalKey_IsTheSameInEveryCulture() {
+            System.Globalization.CultureInfo before = System.Globalization.CultureInfo.CurrentCulture;
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("pl-PL");
+            try {
+                var table = new LiveTable(new Table().Column("Id").Column("Name")) { KeyProperty = "Id" };
+                table.Add(new Dictionary<string, object?> { ["Id"] = 1.5, ["Name"] = "first" });
+                Assert.Equal(new[] { "1.5" }, table.Keys);
+                Assert.True(table.Remove("1.5"));
+            } finally { System.Globalization.CultureInfo.CurrentCulture = before; }
+        }
     }
 }

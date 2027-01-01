@@ -199,6 +199,8 @@ namespace ConsoleMonster.PowerShell {
                 items = ExpandRows(items, options.Cmdlet);
                 resolved = ColumnResolver.Resolve(items, options.Cmdlet, shape, out view, out omitted);
             }
+            // A registered row view can add the property, as for the matches of Select-String.
+            PropertyBinder.WarnUnmatchedGroup(items, property, groupBy, shape, options.Cmdlet);
             // Repeated module names belong in the group heading. Decide this before removing the matching column.
             if (property == null && groupBy == null && view?.GroupRepeatedOnly == true && view.GroupBy != null
                 && items.Count >= view.GroupMinimumRows && GroupBinder.Group(items, view.GroupBy, false, shape).Any(group => group.Value.Count > 1)) {
@@ -385,6 +387,7 @@ namespace ConsoleMonster.PowerShell {
             }
             List<IReadOnlyList<PSObject>> runs = property != null && property.Length > 0 ? new List<IReadOnlyList<PSObject>> { expanded } : Runs(expanded, shape);
             PropertyBinder.WarnUnmatched(expanded, property, shape, cmdlet);
+            PropertyBinder.WarnUnmatchedGroup(expanded, property, groupBy, shape, cmdlet);
             foreach (IReadOnlyList<PSObject> run in runs) {
                 object[]? specs = property;
                 int omitted = 0;
@@ -629,8 +632,9 @@ namespace ConsoleMonster.PowerShell {
                 if (!PresenterValues.IsEmpty(value is PSObject wrapped ? wrapped.BaseObject : value)) {
                     visible++;
                 }
-                if (masked[c]) {
-                    view.FieldAt(fieldLevel, label, (TableCell)value!);
+                if (value is TableCell own) {
+                    // A masked secret, text formatted with a role, or a value with the column's presenter.
+                    view.FieldAt(fieldLevel, label, own, column.Presenter);
                     continue;
                 }
                 if (value is FieldError error) {

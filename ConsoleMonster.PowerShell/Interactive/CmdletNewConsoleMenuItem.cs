@@ -16,52 +16,34 @@ namespace ConsoleMonster.PowerShell {
     ///     [pscustomobject]@{ Name = 'Backup'; Category = 'Files'; Description = 'Preview a backup'; Enabled = $true }
     ///     [pscustomobject]@{ Name = 'Verify'; Category = 'Files'; Description = 'Verify a backup'; Enabled = $false }
     /// )
-    /// $menuOptions2 = @{
-    ///     Title = 'Tasks'
-    ///     Content = {
-    ///         $menuItemOptions = @{
-    ///             Label = 'Tasks'
-    ///             Hotkey = 'k'
-    ///             MultiSelect = $tasks
-    ///             Display = 'Name'
-    ///             GroupBy = 'Category'
-    ///             Preview = { $_.Description }
-    ///             Selected = { $_.Enabled }
-    ///         }
-    ///         New-ConsoleMenuItem @menuItemOptions
-    ///         New-ConsoleMenuItem -Exit
+    /// $menu = New-ConsoleMenu -Title 'Tasks' -Content {
+    ///     $menuItemOptions = @{
+    ///         Label = 'Tasks'
+    ///         Hotkey = 'k'
+    ///         MultiSelect = $tasks
+    ///         Display = 'Name'
+    ///         GroupBy = 'Category'
+    ///         Preview = { $_.Description }
+    ///         Selected = { $_.Enabled }
     ///     }
+    ///     New-ConsoleMenuItem @menuItemOptions
+    ///     New-ConsoleMenuItem -Exit
     /// }
-    /// $menu = New-ConsoleMenu @menuOptions2
-    /// $menuOptions = @{
-    ///     Menu = $menu
-    /// }
-    /// Show-ConsoleMenu @menuOptions</code>
+    /// Show-ConsoleMenu -Menu $menu</code>
     /// </example>
     /// <example>
     /// <para>Confirm an action and return a result record</para>
     /// <code>
-    /// $menuOptions2 = @{
-    ///     Title = 'Inventory'
-    ///     Content = {
-    ///         $menuItemOptions = @{
-    ///             Label = 'Preview refresh'
-    ///             Action = {
-    ///                 if ($MenuContext.Confirm('Preview an inventory refresh?')) {
-    ///                     $MenuContext.Toast('Preview ready')
-    ///                     $MenuContext.ShowResult(@{ Title = 'Refresh preview'; Status = 'Pass'; Summary = 'No inventory changes were made.' })
-    ///                 }
-    ///             }
+    /// $menu = New-ConsoleMenu -Title 'Inventory' -Content {
+    ///     New-ConsoleMenuItem -Label 'Preview refresh' -Action {
+    ///         if ($MenuContext.Confirm('Preview an inventory refresh?')) {
+    ///             $MenuContext.Toast('Preview ready')
+    ///             $MenuContext.ShowResult(@{ Title = 'Refresh preview'; Status = 'Pass'; Summary = 'No inventory changes were made.' })
     ///         }
-    ///         New-ConsoleMenuItem @menuItemOptions
-    ///         New-ConsoleMenuItem -Exit
     ///     }
+    ///     New-ConsoleMenuItem -Exit
     /// }
-    /// $menu = New-ConsoleMenu @menuOptions2
-    /// $menuOptions = @{
-    ///     Menu = $menu
-    /// }
-    /// Show-ConsoleMenu @menuOptions</code>
+    /// Show-ConsoleMenu -Menu $menu</code>
     /// </example>
     /// <example>
     /// <para>Read any of these gallery scripts to see New-ConsoleMenuItem in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>

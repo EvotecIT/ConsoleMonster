@@ -122,6 +122,23 @@ $t = Get-Content (Join-Path $folder 'transcript.txt') -Raw
         Get-Result $out 'TRANSCRIPTESC' | Should -Be 'False'
     }
 
+    It 'keeps a full-width widget on its own lines when the formatted output is redirected<With>' -TestCases @(
+        @{ With = ''; Before = '' }
+        @{ With = ' and COLUMNS is the host width'; Before = '$env:COLUMNS = $Host.UI.RawUI.WindowSize.Width' }
+    ) {
+        $lines = Invoke-OutputChild ($Before + @'
+
+"START"
+New-ConsoleRule
+"END"
+'@)
+        $start = [Array]::IndexOf([string[]] $lines, 'START')
+        $end = [Array]::IndexOf([string[]] $lines, 'END')
+        $start | Should -BeGreaterOrEqual 0
+        $end | Should -BeGreaterThan ($start + 1)
+        @($lines[($start + 1)..($end - 1)] | Where-Object { $_.Trim() }).Count | Should -Be 1
+    }
+
     It 'sizes redirected output by COLUMNS and reports that width' {
         $out = Invoke-OutputChild @'
 $env:COLUMNS = '60'

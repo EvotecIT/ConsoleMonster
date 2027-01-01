@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using ConsoleMonster.Canvas;
 using ConsoleMonster.Capabilities;
 using ConsoleMonster.Glyphs;
@@ -113,6 +114,14 @@ namespace ConsoleMonster.Widgets {
             return this;
         }
 
+        // Adds an item made elsewhere with everything it carries.
+        internal void AddItem(ChartItem item) {
+            Add(item.Label, item.Value, item.Role, item.Key);
+            ChartItem added = _byKey[item.Key];
+            if (item.LabelText != null) { added.LabelText = item.LabelText; }
+            if (item.Status.HasValue) { added.Status = item.Status; }
+        }
+
         /// <inheritdoc />
         public override void Apply(LiveEvent liveEvent) {
             if (liveEvent.Key == null) {
@@ -224,30 +233,25 @@ namespace ConsoleMonster.Widgets {
             if (total <= 0) {
                 return widths;
             }
+            int positive = _segments.Count(segment => NumberFormat.PositiveOrZero(segment.Value) > 0);
             double[] remainders = new double[_segments.Count];
             int used = 0;
             for (int i = 0; i < _segments.Count; i++) {
                 double exact = NumberFormat.PositiveOrZero(_segments[i].Value) / scale / total * width;
                 widths[i] = (int)Math.Floor(exact);
-                if (widths[i] == 0 && NumberFormat.PositiveOrZero(_segments[i].Value) > 0) {
+                remainders[i] = exact - widths[i];
+                // Every segment stays visible while there is a cell for each; in a narrower bar the largest shares take the cells.
+                if (widths[i] == 0 && positive <= width && NumberFormat.PositiveOrZero(_segments[i].Value) > 0) {
                     widths[i] = 1;
                 }
-                remainders[i] = exact - Math.Floor(exact);
                 used += widths[i];
             }
-            while (used < width) {
-                int best = -1;
-                for (int i = 0; i < remainders.Length; i++) {
-                    if (NumberFormat.PositiveOrZero(_segments[i].Value) > 0 && (best < 0 || remainders[i] > remainders[best])) {
-                        best = i;
-                    }
+            if (used < width) {
+                // OrderBy is stable, so the earlier of two equal segments gets the cell.
+                foreach (int i in Enumerable.Range(0, widths.Length).Where(i => _segments[i].Value > 0 && remainders[i] > 0).OrderByDescending(i => remainders[i]).Take(width - used)) {
+                    widths[i]++;
                 }
-                if (best < 0) {
-                    break;
-                }
-                widths[best]++;
-                remainders[best] = -1;
-                used++;
+                return widths;
             }
             while (used > width) {
                 int widest = 0;
@@ -312,7 +316,11 @@ namespace ConsoleMonster.Widgets {
             }
             countWidth = _countColumn.Resolve(countWidth, 0, DisplayWidth.Measure(NumberFormat.Compact(total)));
             int percentWidth = total > 0 ? _percentColumn.Resolve(DisplayWidth.Measure(NumberFormat.Percent(1))) : 0;
-            int fixedWidth = (markerWidth > 0 ? markerWidth + 1 : 0) + 1 + countWidth + (percentWidth > 0 ? 1 + percentWidth : 0);
+            int markerCells = markerWidth > 0 ? markerWidth + 1 : 0;
+            // A cut number reads as another number, so a narrow legend leaves out the percentages, then the counts.
+            if (markerCells + 1 + 1 + countWidth + 1 + percentWidth > width) { percentWidth = 0; }
+            bool showCount = markerCells + 1 + 1 + countWidth <= width;
+            int fixedWidth = markerCells + (showCount ? 1 + countWidth : 0) + (percentWidth > 0 ? 1 + percentWidth : 0);
             int[] entryWidths = new int[_segments.Count];
             for (int i = 0; i < entryWidths.Length; i++) entryWidths[i] = labelWidths[i] + fixedWidth;
             int[] columnWidths = Legend.FitColumns(entryWidths, width, MaxLegendColumns);
@@ -341,7 +349,7 @@ namespace ConsoleMonster.Widgets {
                 current.Add(new TextSpan((markerWidth > 0 ? " " : string.Empty) + new string(' ', before), textStyle));
                 current.AddRange(label);
                 current.Add(new TextSpan(new string(' ', padding - before), textStyle));
-                current.Add(new TextSpan(" " + StatColumn.Pad(Count(segment.Value, context), countWidth, CountColumn.Alignment), context.Style(ThemeToken.Text)));
+                if (showCount) current.Add(new TextSpan(" " + StatColumn.Pad(Count(segment.Value, context), countWidth, CountColumn.Alignment), context.Style(ThemeToken.Text)));
                 if (percentWidth > 0) {
                     string percent = NumberFormat.IsFinite(segment.Value) ? NumberFormat.Share(percents[i], segment.Value > 0, segment.Value < total) : NumberFormat.Missing(context.Glyphs.Tier);
                     current.Add(new TextSpan(" " + StatColumn.Pad(percent, percentWidth, PercentColumn.Alignment), context.Style(ThemeToken.Muted)));

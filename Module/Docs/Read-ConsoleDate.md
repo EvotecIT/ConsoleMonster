@@ -21,27 +21,15 @@ Returns one DateTime at midnight with unspecified kind, or one DateRange with -R
 
 ### EXAMPLE 1
 ```powershell
-$dateOptions = @{
-    Range = $true
-    Title = 'Window'
-    Default = ([datetime]'2026-10-08')
-}
-Read-ConsoleDate @dateOptions
+Read-ConsoleDate -Range -Title 'Window' -Default ([datetime]'2026-10-08')
 ```
 
 Read an inclusive maintenance window.
 
 ### EXAMPLE 2
 ```powershell
-$dateOptions = @{
-    Title = 'Next maintenance date'
-    Default = '2030-06-15'
-}
-$date = Read-ConsoleDate @dateOptions
-$textOptions = @{
-    Text = @("Maintenance: $date")
-}
-Write-ConsoleText @textOptions
+$date = Read-ConsoleDate -Title 'Next maintenance date' -Default '2030-06-15'
+Write-ConsoleText -Text @("Maintenance: $date")
 ```
 
 Choose a maintenance date
@@ -166,7 +154,7 @@ The prompt displayed above the input control.
 ```yaml
 Type: String
 Parameter Sets: __AllParameterSets
-Aliases: None
+Aliases: Prompt
 Possible values:
 
 Required: False

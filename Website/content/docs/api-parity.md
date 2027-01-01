@@ -95,14 +95,14 @@ Operation options use a typed configure callback, for example `ConsoleRun.ForEac
 <thead><tr><th>Primary fluent input</th><th>PowerShell input</th><th>Reason</th></tr></thead>
 <tbody>
 <tr><td><code>Ui.ActivityList(widgetId)</code></td><td><code>New-ConsoleActivityList -WidgetId</code></td><td>The primary live identity is positional in both surfaces; it is fixed before session registration.</td></tr>
-<tr><td><code>Ui.CellMap(widgetId)</code></td><td><code>New-ConsoleCellMap -WidgetId</code></td><td>The primary live identity is positional in both surfaces; it is fixed before session registration.</td></tr>
-<tr><td><code>Ui.KeyValue(widgetId)</code></td><td><code>New-ConsoleKeyValue -WidgetId</code></td><td>The primary live identity is positional in both surfaces; it is fixed before session registration.</td></tr>
-<tr><td><code>Ui.Lanes(widgetId)</code></td><td><code>New-ConsoleLanes -WidgetId</code></td><td>The primary live identity is positional in both surfaces; it is fixed before session registration.</td></tr>
+<tr><td><code>Ui.CellMap(widgetId)</code></td><td><code>New-ConsoleCellMap -WidgetId</code></td><td>The live identity is the first argument in C#. PowerShell takes the data there and the identity by name.</td></tr>
+<tr><td><code>Ui.KeyValue(widgetId)</code></td><td><code>New-ConsoleKeyValue -WidgetId</code></td><td>The live identity is the first argument in C#. PowerShell takes the data there and the identity by name.</td></tr>
+<tr><td><code>Ui.Lanes(widgetId)</code></td><td><code>New-ConsoleLanes -WidgetId</code></td><td>The live identity is the first argument in C#. PowerShell takes the data there and the identity by name.</td></tr>
 <tr><td><code>Ui.LogRegion(widgetId)</code></td><td><code>New-ConsoleLogRegion -WidgetId</code></td><td>The primary live identity is positional in both surfaces; it is fixed before session registration.</td></tr>
-<tr><td><code>Ui.SummaryBar(widgetId)</code></td><td><code>New-ConsoleSummaryBar -WidgetId</code></td><td>The primary live identity is positional in both surfaces; it is fixed before session registration.</td></tr>
+<tr><td><code>Ui.SummaryBar(widgetId)</code></td><td><code>New-ConsoleSummaryBar -WidgetId</code></td><td>The live identity is the first argument in C#. PowerShell takes the data there and the identity by name.</td></tr>
 <tr><td><code>Ui.Region(widgetId)</code></td><td><code>New-ConsoleRegion -WidgetId</code></td><td>The primary live identity is positional in both surfaces; it is fixed before session registration.</td></tr>
-<tr><td><code>Ui.Dashboard(widgetId)</code></td><td><code>New-ConsoleDashboard -WidgetId</code></td><td>The primary live identity is positional in both surfaces; it is fixed before session registration.</td></tr>
-<tr><td><code>Ui.StatusList(widgetId)</code></td><td><code>New-ConsoleStatusList -WidgetId</code></td><td>The primary live identity is positional in both surfaces; it is fixed before session registration.</td></tr>
+<tr><td><code>Ui.Dashboard(widgetId)</code></td><td><code>New-ConsoleDashboard -WidgetId</code></td><td>The live identity is the first argument in C#. PowerShell takes the data there and the identity by name.</td></tr>
+<tr><td><code>Ui.StatusList(widgetId)</code></td><td><code>New-ConsoleStatusList -WidgetId</code></td><td>The live identity is the first argument in C#. PowerShell takes the data there and the identity by name.</td></tr>
 <tr><td><code>Ui.Flow(widgetId)</code></td><td><code>New-ConsoleFlow -WidgetId</code></td><td>The primary live identity is positional in both surfaces; it is fixed before session registration.</td></tr>
 <tr><td><code>Ui.Table(items)</code></td><td><code>New-ConsoleTable -InputObject</code></td><td>A single typed row sequence is the primary table input.</td></tr>
 <tr><td><code>Ui.Text(text)</code></td><td><code>New-ConsoleText -Text</code></td><td>Literal text is the primary input; brackets stay literal.</td></tr>
@@ -112,10 +112,10 @@ Operation options use a typed configure callback, for example `ConsoleRun.ForEac
 <tr><td><code>Ui.Diagram(title)</code></td><td><code>New-ConsoleDiagram -Title</code></td><td>The diagram title is a named PowerShell option and an optional Ui.Diagram argument.</td></tr>
 <tr><td><code>Ui.DashboardFrame(title)</code></td><td><code>New-ConsoleDashboardFrame -Title</code></td><td>The title is the one required input, positional in both surfaces.</td></tr>
 <tr><td><code>Ui.LogViewport(key)</code></td><td><code>New-ConsoleLogRegion -WidgetId</code></td><td>The app log's key is the region's widget id, positional in both surfaces.</td></tr>
-<tr><td><code>Ui.BarChart(widgetId)</code></td><td><code>New-ConsoleChart -WidgetId</code></td><td>The live widget identity is fixed at construction; remaining settings use the typed chain.</td></tr>
-<tr><td><code>Ui.LineChart(widgetId)</code></td><td><code>New-ConsoleChart -WidgetId</code></td><td>The live widget identity is fixed at construction; remaining settings use the typed chain.</td></tr>
-<tr><td><code>Ui.Sparkline(widgetId)</code></td><td><code>New-ConsoleChart -WidgetId</code></td><td>The live widget identity is fixed at construction; remaining settings use the typed chain.</td></tr>
-<tr><td><code>Ui.StackedBar(widgetId)</code></td><td><code>New-ConsoleChart -WidgetId</code></td><td>The live widget identity is fixed at construction; remaining settings use the typed chain.</td></tr>
+<tr><td><code>Ui.BarChart(widgetId)</code></td><td><code>New-ConsoleChart -WidgetId</code></td><td>The live identity is the first argument in C#. PowerShell takes the data there and the identity by name.</td></tr>
+<tr><td><code>Ui.LineChart(widgetId)</code></td><td><code>New-ConsoleChart -WidgetId</code></td><td>The live identity is the first argument in C#. PowerShell takes the data there and the identity by name.</td></tr>
+<tr><td><code>Ui.Sparkline(widgetId)</code></td><td><code>New-ConsoleChart -WidgetId</code></td><td>The live identity is the first argument in C#. PowerShell takes the data there and the identity by name.</td></tr>
+<tr><td><code>Ui.StackedBar(widgetId)</code></td><td><code>New-ConsoleChart -WidgetId</code></td><td>The live identity is the first argument in C#. PowerShell takes the data there and the identity by name.</td></tr>
 <tr><td><code>Ui.ProgressBar(widgetId)</code></td><td><code>New-ConsoleProgress -WidgetId</code></td><td>The live widget identity is fixed at construction; remaining settings use the typed chain.</td></tr>
 <tr><td><code>Ui.Spinner(widgetId)</code></td><td><code>New-ConsoleProgress -WidgetId</code></td><td>The live widget identity is fixed at construction; remaining settings use the typed chain.</td></tr>
 <tr><td><code>Ui.Code(text)</code></td><td><code>Show-Console -InputObject</code></td><td>Source text is the primary value in both code view entry points.</td></tr>

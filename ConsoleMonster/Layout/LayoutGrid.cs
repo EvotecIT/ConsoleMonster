@@ -30,7 +30,7 @@ namespace ConsoleMonster.Layout {
         public int Columns { get => _columns; set => _columns = Math.Max(1, value); }
 
         /// <summary>Blank columns between cells (default 1).</summary>
-        public int ColumnGap { get => _columnGap ?? 1; set => _columnGap = value; }
+        public int ColumnGap { get => _columnGap ?? 1; set => _columnGap = value >= 0 ? value : throw new ArgumentOutOfRangeException(nameof(value)); }
         private int? _columnGap;
 
         private int EffectiveGap(int width, int maxHeight, RenderContext context) {
@@ -49,7 +49,8 @@ namespace ConsoleMonster.Layout {
         }
 
         /// <summary>Blank rows between grid rows (default 0).</summary>
-        public int RowGap { get; set; }
+        public int RowGap { get => _rowGap; set => _rowGap = value >= 0 ? value : throw new ArgumentOutOfRangeException(nameof(value)); }
+        private int _rowGap;
 
         /// <summary>The narrowest column before the grid reduces its column count (default 24).</summary>
         public int MinColumnWidth { get; set; } = 24;

@@ -32,11 +32,7 @@ Turn a build result into job-summary Markdown. The pipeline supplies one ordinar
 $servers = @(
     [pscustomobject]@{ Name = 'web01'; State = 'Pass' }
 )
-$tableOptions = @{
-    Property = @('Name', 'State')
-    Title = 'Inventory'
-}
-$servers | New-ConsoleTable @tableOptions | Add-ConsoleJobSummary
+$servers | New-ConsoleTable -Property Name, State -Title 'Inventory' | Add-ConsoleJobSummary
 ```
 
 Choose the inventory columns and title before handing the table widget to the summary command. The Markdown exporter uses that table structure. GitHub Actions appends the Markdown to the step-summary file. Azure Pipelines uploads a summary from a file in the job workspace.

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using ConsoleMonster.Canvas;
 using ConsoleMonster.Presenters;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Text;
@@ -13,9 +14,11 @@ namespace ConsoleMonster.Widgets {
 
         // Per column: the largest number (data bars scale to it) and the decimals its numbers share (the most any value
         // needs, at most two), so a column of 7 / 11.7 / 344.4 reads 7,0 / 11,7 / 344,4 with the separators in line.
-        // Rows are only appended or all cleared, so rows measured by an earlier render are not read again.
+        // Rows measured by an earlier render are only compared with the cells they had then: a cell never changes, but a
+        // caller can put another one into an array of Rows.
         private double?[] _maxima = Array.Empty<double?>();
         private int?[] _decimals = Array.Empty<int?>();
+        private readonly List<TableCell?> _measuredCells = new List<TableCell?>();
         private int _measuredRows;
 
         private double?[] ColumnMaxima(out int?[] columnDecimals) {
@@ -24,17 +27,19 @@ namespace ConsoleMonster.Widgets {
         }
 
         private double?[] MeasureColumns(out int?[] columnDecimals) {
-            if (_maxima.Length != _columns.Count) {
+            if (_maxima.Length != _columns.Count || !MeasuredCellsAreCurrent()) {
                 _maxima = new double?[_columns.Count];
                 _decimals = new int?[_columns.Count];
+                _measuredCells.Clear();
                 _measuredRows = 0;
             }
             double?[] maxima = _maxima;
             int?[] decimals = columnDecimals = _decimals;
             for (; _measuredRows < _rows.Count; _measuredRows++) {
                 TableCell[] row = _rows[_measuredRows];
-                for (int c = 0; c < _columns.Count && c < row.Length; c++) {
-                    if (row[c].HasValue && PresenterValues.TryGetNumber(row[c].Value, out double number)) {
+                for (int c = 0; c < _columns.Count; c++) {
+                    _measuredCells.Add(c < row.Length ? row[c] : null);
+                    if (c < row.Length && row[c].HasValue && PresenterValues.TryGetNumber(row[c].Value, out double number)) {
                         maxima[c] = maxima[c].HasValue ? Math.Max(maxima[c]!.Value, number) : number;
                         if (!(row[c].Value is TimeSpan)) {
                             int needed = PresenterContext.DecimalsNeeded(row[c].Value);
@@ -44,6 +49,17 @@ namespace ConsoleMonster.Widgets {
                 }
             }
             return maxima;
+        }
+
+        private bool MeasuredCellsAreCurrent() {
+            int columns = _columns.Count;
+            for (int r = 0, at = 0; r < _measuredRows; r++) {
+                TableCell[] row = _rows[r];
+                for (int c = 0; c < columns; c++, at++) {
+                    if (!ReferenceEquals(_measuredCells[at], c < row.Length ? row[c] : null)) { return false; }
+                }
+            }
+            return true;
         }
 
         private PresenterContext[] ColumnContexts(PresenterContext presenter) {
@@ -114,10 +130,27 @@ namespace ConsoleMonster.Widgets {
                     rows.Add(new TableLayoutRow(TableRowKind.Data) { Cells = cells, Source = r });
                 }
             }
-            // The subtotal covers the whole group, as the total covers the whole table, also when MaxRows ends inside it.
-            for (int r = shown; ShowSubtotals && r < _rows.Count && _rowGroups[r] == group; r++) { groupRows.Add(r); }
+            AddRestOfGroup(groupRows, shown, group);
             AddSubtotal(rows, groupRows, contexts);
             return rows;
+        }
+
+        // "Showing 5 of 1,214 · 2 of 612 groups", or null when every record shows.
+        private string? ShowingText(RenderContext context) {
+            int shown = DisplayedRowCount;
+            int all = TotalRowCount ?? _rows.Count;
+            if (shown >= all) { return null; }
+            CultureInfo culture = Presentation.Culture ?? context.Culture;
+            string text = Localization.WidgetLabels.Format(context.Labels.Showing, shown.ToString("N0", culture), all.ToString("N0", culture));
+            int groups = GroupsWithRows(_rowGroups.Count);
+            if (groups > 0) {
+                int visibleGroups = GroupsWithRows(shown);
+                string separator = context.Glyphs.Tier == Capabilities.GlyphTier.Ascii ? " - " : " · ";
+                text += separator + (visibleGroups < groups
+                    ? Localization.WidgetLabels.Format(context.Labels.GroupsShowing, visibleGroups.ToString("N0", culture), groups.ToString("N0", culture))
+                    : Localization.WidgetLabels.Format(groups == 1 ? context.Labels.OneGroup : context.Labels.ManyGroups, groups.ToString("N0", culture)));
+            }
+            return text;
         }
 
         // How many groups have at least one of the first rowCount rows.
@@ -140,19 +173,9 @@ namespace ConsoleMonster.Widgets {
             return visible;
         }
 
-        private int GroupRowCount(int group) {
-            int count = 0;
-            for (int r = 0; r < _rowGroups.Count; r++) {
-                if (_rowGroups[r] == group) {
-                    count++;
-                }
-            }
-            return count;
-        }
-
         // A group heading: the key in bold and its row count, "1Password · 5", or "1Password · 2 of 3" when -Top cut it.
         internal StyledLine GroupLabel(int group, PresenterContext presenter, int shown) {
-            int total = GroupRowCount(group);
+            int total = _groupSizes[group];
             List<TextSpan> spans = new List<TextSpan>();
             foreach (TextSpan span in presenter.Render.Markup(_groups[group]).Lines[0].WithBaseStyle(presenter.Render.Style(Border == TableBorder.Rule ? ThemeToken.Strong : GroupHeadersAsRows ? ThemeToken.Accent : ThemeToken.Header).With(TextDecoration.Bold))) {
                 spans.Add(span);
@@ -168,6 +191,11 @@ namespace ConsoleMonster.Widgets {
 
         private TableLayoutRow GroupRow(int group, PresenterContext presenter, int shown) =>
             new TableLayoutRow(TableRowKind.Group) { Spanning = GroupLabel(group, presenter, shown) };
+
+        // The subtotal covers the whole group, as the total covers the whole table, also when MaxRows ends inside it.
+        private void AddRestOfGroup(List<int> groupRows, int shown, int group) {
+            for (int r = shown; ShowSubtotals && r < _rows.Count && _rowGroups[r] == group; r++) { groupRows.Add(r); }
+        }
 
         private void AddSubtotal(List<TableLayoutRow> rows, List<int> groupRows, PresenterContext[] contexts) {
             if (!ShowSubtotals || groupRows.Count == 0 || _groups.Count == 0 || !HasAggregates) {
@@ -204,7 +232,7 @@ namespace ConsoleMonster.Widgets {
 
         private CellContent[] SummaryCells(List<int> rows, string label, PresenterContext[] contexts, Style tone, bool bold) {
             CellContent[] cells = new CellContent[_columns.Count];
-            int labelColumn = EffectiveAggregate(_columns[KeyColumn]) == ColumnAggregate.None ? KeyColumn : FirstPlainColumn();
+            int labelColumn = SummaryLabelColumn;
             for (int c = 0; c < _columns.Count; c++) {
                 TableColumn column = _columns[c];
                 CellContent content;
@@ -229,6 +257,9 @@ namespace ConsoleMonster.Widgets {
             return cells;
         }
 
+        // Where a summary row has its label: the key column, or the first one without an aggregate when the key has its own.
+        private int SummaryLabelColumn => EffectiveAggregate(_columns[KeyColumn]) == ColumnAggregate.None ? KeyColumn : FirstPlainColumn();
+
         private int FirstPlainColumn() {
             for (int c = 0; c < _columns.Count; c++) {
                 if (EffectiveAggregate(_columns[c]) == ColumnAggregate.None) {
@@ -247,24 +278,66 @@ namespace ConsoleMonster.Widgets {
             return new StyledLine(spans);
         }
 
-        private static decimal? TryAdd(decimal sum, decimal value) {
+        private static decimal? TryAdd(decimal sum, decimal value, List<double> lost) {
             try {
-                return sum + value;
+                decimal next = sum + value;
+                // Past 28 digits the smaller number loses its end, which still counts beside fractions.
+                decimal low = Math.Abs(sum) >= Math.Abs(value) ? value - (next - sum) : sum - (next - value);
+                if (low != 0) { lost.Add((double)low); }
+                return next;
             } catch (OverflowException) {
                 return null;
             }
         }
 
+        // Adds doubles without losing a digit on the way: the parts never overlap, so together they are the exact sum
+        // (Shewchuk), whatever the order and size of the numbers.
+        private static double Sum(IEnumerable<double> values, double factor) {
+            List<double> parts = new List<double>();
+            foreach (double value in values) {
+                double next = value * factor;
+                int kept = 0;
+                for (int i = 0; i < parts.Count; i++) {
+                    double part = parts[i];
+                    double high = next + part;
+                    double low = Math.Abs(next) >= Math.Abs(part) ? part - (high - next) : next - (high - part);
+                    if (low != 0) { parts[kept++] = low; }
+                    next = high;
+                }
+                parts.RemoveRange(kept, parts.Count - kept);
+                parts.Add(next);
+            }
+            double sum = 0;
+            foreach (double part in parts) { sum += part; }
+            return sum;
+        }
+
+        // A decimal as doubles that keep every digit of its whole part; a single double holds about 16 of up to 29 digits.
+        private static double[] Parts(decimal number) {
+            const decimal half = 281474976710656; // 2^48
+            decimal whole = decimal.Truncate(number);
+            decimal high = decimal.Truncate(whole / half);
+            return new[] { (double)high * (double)half, (double)(whole - high * half), (double)(number - whole) };
+        }
+
+        private static object WholeOrExact(decimal exact) =>
+            decimal.Truncate(exact) == exact && Math.Abs(exact) <= long.MaxValue ? (object)(long)exact : exact;
+
         private object? AggregateOf(TableColumn column, int c, List<int> rows) {
             int count = 0;
             int numbers = 0;
             bool allSpans = true;
-            // Integers and decimals add up exactly; a fraction held as a double, or a sum past decimal, falls back to doubles.
+            // Integers and decimals add up exactly. Fractions held as a double join them at the end, and a sum past decimal
+            // is added as doubles.
             decimal? exactSum = 0;
             decimal exactMin = decimal.MaxValue;
             decimal exactMax = decimal.MinValue;
-            double sum = 0;
+            List<double> doubles = new List<double>();
+            List<double> fractions = new List<double>();
+            List<double> lost = new List<double>();
             double magnitude = 0;
+            // How far the fractions can be from the numbers that were meant: a double holds 0.1 only nearly.
+            double noise = 0;
             double min = double.MaxValue;
             double max = double.MinValue;
             foreach (int r in rows) {
@@ -279,16 +352,17 @@ namespace ConsoleMonster.Widgets {
                 }
                 allSpans &= value is TimeSpan;
                 numbers++;
-                sum += number;
+                doubles.Add(number);
                 magnitude += Math.Abs(number);
                 min = Math.Min(min, number);
                 max = Math.Max(max, number);
-                if (exactSum.HasValue && PresenterValues.TryGetExact(value, out decimal exact)) {
+                if (PresenterValues.TryGetExact(value, out decimal exact)) {
                     exactMin = Math.Min(exactMin, exact);
                     exactMax = Math.Max(exactMax, exact);
-                    exactSum = TryAdd(exactSum.Value, exact);
+                    if (exactSum.HasValue) { exactSum = TryAdd(exactSum.Value, exact, lost); }
                 } else {
-                    exactSum = null;
+                    fractions.Add(number);
+                    noise += Math.Abs(number) * 1.2e-16;
                 }
             }
             ColumnAggregate aggregate = EffectiveAggregate(column);
@@ -298,7 +372,7 @@ namespace ConsoleMonster.Widgets {
             if (numbers == 0) {
                 return null;
             }
-            if (exactSum.HasValue) {
+            if (exactSum.HasValue && fractions.Count == 0) {
                 decimal exact;
                 switch (aggregate) {
                     case ColumnAggregate.Average:
@@ -316,28 +390,37 @@ namespace ConsoleMonster.Widgets {
                         exact = exactSum.Value;
                         break;
                 }
-                return decimal.Truncate(exact) == exact && Math.Abs(exact) <= long.MaxValue ? (object)(long)exact : exact;
+                return WholeOrExact(exact);
+            }
+            if (exactSum.HasValue) {
+                doubles = fractions;
+                doubles.AddRange(Parts(exactSum.Value));
+                doubles.AddRange(lost);
             }
             double result;
-            // What adding these numbers can be off by; a lowest or highest value is exactly one of them.
-            double noise = Math.Min(1e-9, magnitude * (numbers + 1) * 2.3e-16);
+            // Values near the largest double are added at a smaller scale; a power of two loses no digits.
+            double factor = double.IsInfinity(magnitude) ? Math.Pow(2, -Math.Ceiling(Math.Log(numbers, 2)) - 1) : 1;
             switch (aggregate) {
                 case ColumnAggregate.Average:
-                    result = sum / numbers;
-                    noise /= numbers;
+                    result = Sum(doubles, factor) / numbers / factor;
+                    noise = noise / numbers + Math.Abs(result) * 2.3e-16;
                     break;
                 case ColumnAggregate.Min:
+                    if ((double)exactMin == min) { return WholeOrExact(exactMin); }
                     result = min;
                     noise = 0;
                     break;
                 case ColumnAggregate.Max:
+                    if ((double)exactMax == max) { return WholeOrExact(exactMax); }
                     result = max;
                     noise = 0;
                     break;
                 default:
-                    result = sum;
+                    result = Sum(doubles, factor) / factor;
+                    noise += Math.Abs(result) * 2.3e-16;
                     break;
             }
+            noise = Math.Min(1e-9, noise);
             if (allSpans) {
                 // A total beyond the TimeSpan range (a column holding TimeSpan.MaxValue) shows as unbounded, never throws.
                 bool representable = !double.IsNaN(result) && Math.Abs(result) < TimeSpan.MaxValue.TotalSeconds;

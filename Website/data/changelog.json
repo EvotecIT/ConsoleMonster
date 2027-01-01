@@ -30,12 +30,133 @@
                 "Equal ones are no longer reported as changed, and a difference is one change under the name of the nested object. Values it cannot compare are listed as not compared."
               ],
               "text": "Compare-ConsoleObject compares nested objects below -Depth by their values. Equal ones are no longer reported as changed, and a difference is one change under the name of the nested object. Values it cannot compare are listed as not compared."
+            },
+            {
+              "lead": "<code>New-ConsoleChart</code> refuses a missing sample in a line, scatter or sparkline chart and says how many are missing.",
+              "more": [
+                "Before, <code>-Values 1,$null,3</code> drew a zero and a line closed the gap. A histogram leaves missing samples out with a warning."
+              ],
+              "text": "New-ConsoleChart refuses a missing sample in a line, scatter or sparkline chart and says how many are missing. Before, -Values 1,$null,3 drew a zero and a line closed the gap. A histogram leaves missing samples out with a warning."
+            },
+            {
+              "lead": "Plain text output of <code>Export-ConsoleFrame</code> and <code>ToText</code> draws a chart with several lines the way a terminal without colours does, so each line has its own character and matches the legend.",
+              "more": [
+                "A chart with one line keeps its fine drawing, now also in terminals without colours."
+              ],
+              "text": "Plain text output of Export-ConsoleFrame and ToText draws a chart with several lines the way a terminal without colours does, so each line has its own character and matches the legend. A chart with one line keeps its fine drawing, now also in terminals without colours."
+            },
+            {
+              "lead": "The first argument of <code>New-ConsoleChart</code>, <code>New-ConsoleKeyValue</code>, <code>New-ConsoleStatusList</code>, <code>New-ConsoleLanes</code>, <code>New-ConsoleCellMap</code>, <code>New-ConsoleSummaryBar</code> and <code>New-ConsoleDashboard</code> is the data, label or title, as in <code>New-ConsoleKeyValue @{ Port = 443 }</code> or <code>New-ConsoleDashboard &#39;Nightly&#39; { ... }</code>.",
+              "more": [
+                "Before, it was the live name and the output was empty. Scripts that gave the name there need <code>-WidgetId</code>. <code>New-ConsoleProgress &#39;Packages&#39;</code> still takes the live name first and now shows it as the label when there is no <code>-Label</code>."
+              ],
+              "text": "The first argument of New-ConsoleChart, New-ConsoleKeyValue, New-ConsoleStatusList, New-ConsoleLanes, New-ConsoleCellMap, New-ConsoleSummaryBar and New-ConsoleDashboard is the data, label or title, as in New-ConsoleKeyValue @{ Port = 443 } or New-ConsoleDashboard 'Nightly' { ... }. Before, it was the live name and the output was empty. Scripts that gave the name there need -WidgetId. New-ConsoleProgress 'Packages' still takes the live name first and now shows it as the label when there is no -Label."
+            },
+            {
+              "lead": "Status columns with word markers, such as <code>[SKIP]</code> in plain ASCII output, keep the value: <code>[SKIP] Stopped</code> or <code>[BUSY] Running</code>.",
+              "more": [
+                "Only a word that the marker repeats is left out."
+              ],
+              "text": "Status columns with word markers, such as [SKIP] in plain ASCII output, keep the value: [SKIP] Stopped or [BUSY] Running. Only a word that the marker repeats is left out."
+            },
+            {
+              "lead": "<code>Invoke-ConsoleRun { ... }</code> without any input runs the script block once.",
+              "more": [
+                "An empty pipeline still runs nothing."
+              ],
+              "text": "Invoke-ConsoleRun { ... } without any input runs the script block once. An empty pipeline still runs nothing."
+            },
+            {
+              "lead": "<code>-Height</code> of a panel or another widget inside <code>New-ConsoleColumns</code> is its height.",
+              "more": [
+                "Before, it became the width. In C#, <code>Fixed</code> still sets the width there."
+              ],
+              "text": "-Height of a panel or another widget inside New-ConsoleColumns is its height. Before, it became the width. In C#, Fixed still sets the width there."
             }
           ]
         },
         {
           "title": "Fixes",
           "items": [
+            {
+              "lead": "<code>Get-Process | Show-ConsoleTable Name, Id</code> shows those columns, as <code>Format-Table</code> does, and <code>New-ConsoleTable</code> too.",
+              "more": [
+                "Column hashtables also take <code>A</code>/<code>Align</code>, <code>F</code>/<code>Format</code> and <code>W</code>."
+              ],
+              "text": "Get-Process | Show-ConsoleTable Name, Id shows those columns, as Format-Table does, and New-ConsoleTable too. Column hashtables also take A/Align, F/Format and W."
+            },
+            {
+              "lead": "<code>WarnAbove</code>, <code>FailAbove</code> and the other thresholds of a column colour numbers that <code>FormatString</code> formats too.",
+              "more": [],
+              "text": "WarnAbove, FailAbove and the other thresholds of a column colour numbers that FormatString formats too."
+            },
+            {
+              "lead": "A misspelled property name gives a warning with the closest name instead of a column of <code>-</code>.",
+              "more": [
+                "<code>-GroupBy</code> does too."
+              ],
+              "text": "A misspelled property name gives a warning with the closest name instead of a column of -. -GroupBy does too."
+            },
+            {
+              "lead": "<code>Invoke-ConsoleRun</code> and <code>Invoke-ConsoleDashboard -Parallel</code> give each item both as <code>$_</code> and to a <code>param($item)</code> block.",
+              "more": [],
+              "text": "Invoke-ConsoleRun and Invoke-ConsoleDashboard -Parallel give each item both as $_ and to a param($item) block."
+            },
+            {
+              "lead": "<code>Invoke-ConsoleDashboard</code> and <code>Invoke-ConsoleRun -Parallel</code> warn about variables of your script that are empty in there, and name the <code>$using:</code> form to write.",
+              "more": [],
+              "text": "Invoke-ConsoleDashboard and Invoke-ConsoleRun -Parallel warn about variables of your script that are empty in there, and name the $using: form to write."
+            },
+            {
+              "lead": "<code>Get-ChildItem -Recurse | New-ConsoleTree</code> shows files under their folders, and <code>-Depth</code> limits the levels.",
+              "more": [],
+              "text": "Get-ChildItem -Recurse | New-ConsoleTree shows files under their folders, and -Depth limits the levels."
+            },
+            {
+              "lead": "<code>New-ConsoleFacts</code> shows the properties of ordinary objects and hashtables instead of nothing.",
+              "more": [],
+              "text": "New-ConsoleFacts shows the properties of ordinary objects and hashtables instead of nothing."
+            },
+            {
+              "lead": "<code>3, 5, 2 | New-ConsoleChart</code> draws a bar for each number.",
+              "more": [],
+              "text": "3, 5, 2 | New-ConsoleChart draws a bar for each number."
+            },
+            {
+              "lead": "<code>Write-ConsoleAnnotation</code> takes the message first, writes a notice without <code>-Level</code>, and accepts <code>Info</code> and <code>Success</code>.",
+              "more": [],
+              "text": "Write-ConsoleAnnotation takes the message first, writes a notice without -Level, and accepts Info and Success."
+            },
+            {
+              "lead": "More parameters have the name you may know from another command: <code>-ForegroundColor</code> for <code>-Color</code>, <code>-Prompt</code> for <code>-Title</code> of the <code>Read-Console*</code> prompts, <code>-Kind</code> for the chart <code>-Type</code>, <code>-Status</code> for the <code>-Level</code> of annotations and log entries, and <code>-LabelProperty</code> and <code>-StatusProperty</code> for diagrams.",
+              "more": [],
+              "text": "More parameters have the name you may know from another command: -ForegroundColor for -Color, -Prompt for -Title of the Read-Console* prompts, -Kind for the chart -Type, -Status for the -Level of annotations and log entries, and -LabelProperty and -StatusProperty for diagrams."
+            },
+            {
+              "lead": "Markup errors name the unknown word and its position, and show how to write literal brackets: <code>[[0]]</code>.",
+              "more": [],
+              "text": "Markup errors name the unknown word and its position, and show how to write literal brackets: [[0]]."
+            },
+            {
+              "lead": "Items piped to <code>Use-ConsoleProgress</code> give an error that shows where the loop goes.",
+              "more": [],
+              "text": "Items piped to Use-ConsoleProgress give an error that shows where the loop goes."
+            },
+            {
+              "lead": "Widgets that fill the width no longer wrap by one character when PowerShell output goes to a file or pipe.",
+              "more": [],
+              "text": "Widgets that fill the width no longer wrap by one character when PowerShell output goes to a file or pipe."
+            },
+            {
+              "lead": "One warning shows as <code>1 warning</code> everywhere.",
+              "more": [],
+              "text": "One warning shows as 1 warning everywhere."
+            },
+            {
+              "lead": "The help lists every key of a column hashtable, such as <code>WarnAbove</code>, and its examples are shorter and run as pasted.",
+              "more": [],
+              "text": "The help lists every key of a column hashtable, such as WarnAbove, and its examples are shorter and run as pasted."
+            },
             {
               "lead": "In CI, <code>cmon</code> and C# programs no longer write colour codes into a file, so <code>cmon explore settings.json &gt; copy.json</code> stays valid JSON.",
               "more": [
@@ -393,6 +514,225 @@
               "lead": "Bar and stacked charts with thousands of records are built much faster.",
               "more": [],
               "text": "Bar and stacked charts with thousands of records are built much faster."
+            },
+            {
+              "lead": "A live session that fails to start, for example because another one is running, leaves earlier recordings alone.",
+              "more": [
+                "Before, it emptied or deleted them."
+              ],
+              "text": "A live session that fails to start, for example because another one is running, leaves earlier recordings alone. Before, it emptied or deleted them."
+            },
+            {
+              "lead": "Recordings that skip delays keep the console lines written during a full-screen session.",
+              "more": [],
+              "text": "Recordings that skip delays keep the console lines written during a full-screen session."
+            },
+            {
+              "lead": "Recordings of a region inside another region include the last change.",
+              "more": [],
+              "text": "Recordings of a region inside another region include the last change."
+            },
+            {
+              "lead": "A live widget that is shown in two regions, or moved from one to another, keeps receiving updates when one of them is cleared.",
+              "more": [],
+              "text": "A live widget that is shown in two regions, or moved from one to another, keeps receiving updates when one of them is cleared."
+            },
+            {
+              "lead": "A fast replay waits while the update queue is full.",
+              "more": [
+                "Before, it left out events without a word."
+              ],
+              "text": "A fast replay waits while the update queue is full. Before, it left out events without a word."
+            },
+            {
+              "lead": "Records that one process writes to a log file at the same time no longer get lost.",
+              "more": [
+                "On Windows, several processes can also start and write the same log file together without damaging it."
+              ],
+              "text": "Records that one process writes to a log file at the same time no longer get lost. On Windows, several processes can also start and write the same log file together without damaging it."
+            },
+            {
+              "lead": "Recordings of a live table keep rows given as a list or any other collection.",
+              "more": [],
+              "text": "Recordings of a live table keep rows given as a list or any other collection."
+            },
+            {
+              "lead": "Typing in a multi-line text box stays fast in long texts.",
+              "more": [
+                "Before, a few thousand characters made each key slow."
+              ],
+              "text": "Typing in a multi-line text box stays fast in long texts. Before, a few thousand characters made each key slow."
+            },
+            {
+              "lead": "<code>MaxLength</code> of a multi-line text box no longer cuts an emoji in half.",
+              "more": [],
+              "text": "MaxLength of a multi-line text box no longer cuts an emoji in half."
+            },
+            {
+              "lead": "Shift+F3, and F3 with Ctrl or Alt, work in terminals that send them as <code>ESC[1;2R</code>.",
+              "more": [],
+              "text": "Shift+F3, and F3 with Ctrl or Alt, work in terminals that send them as ESC[1;2R."
+            },
+            {
+              "lead": "Holding a key on Windows while the program is busy counts every repeat, not only the first 32.",
+              "more": [],
+              "text": "Holding a key on Windows while the program is busy counts every repeat, not only the first 32."
+            },
+            {
+              "lead": "After a terminal reset, recordings and players show the cursor again and no longer carry on a link or the mouse mode from before.",
+              "more": [],
+              "text": "After a terminal reset, recordings and players show the cursor again and no longer carry on a link or the mouse mode from before."
+            },
+            {
+              "lead": "A stacked bar with more segments than cells gives the cells to the largest shares.",
+              "more": [
+                "Before, a share of 99.8% could disappear. A legend that is too narrow leaves out percentages or counts instead of cutting them, and a cut line chart legend ends with an ellipsis."
+              ],
+              "text": "A stacked bar with more segments than cells gives the cells to the largest shares. Before, a share of 99.8% could disappear. A legend that is too narrow leaves out percentages or counts instead of cutting them, and a cut line chart legend ends with an ellipsis."
+            },
+            {
+              "lead": "Table totals and averages keep small numbers next to very large ones, also when whole numbers and fractions are mixed, and an average of very large numbers no longer becomes a dash.",
+              "more": [],
+              "text": "Table totals and averages keep small numbers next to very large ones, also when whole numbers and fractions are mixed, and an average of very large numbers no longer becomes a dash."
+            },
+            {
+              "lead": "Live tables sort every mix of number types by value, such as 2 before <code>[uint16]10</code>.",
+              "more": [],
+              "text": "Live tables sort every mix of number types by value, such as 2 before [uint16]10."
+            },
+            {
+              "lead": "<code>New-ConsoleChart</code> keeps the <code>Status</code> and <code>MissingText</code> of <code>ChartItem</code> objects.",
+              "more": [],
+              "text": "New-ConsoleChart keeps the Status and MissingText of ChartItem objects."
+            },
+            {
+              "lead": "<code>New-ConsoleTable -Live -ShowTotals</code> shows totals in a table that starts without rows.",
+              "more": [],
+              "text": "New-ConsoleTable -Live -ShowTotals shows totals in a table that starts without rows."
+            },
+            {
+              "lead": "A labelled sparkline with more values than columns keeps a short spike.",
+              "more": [],
+              "text": "A labelled sparkline with more values than columns keeps a short spike."
+            },
+            {
+              "lead": "<code>-Maximum</code> of a line or scatter chart holds when it is below all values, and a chart without values yet keeps its fixed limits.",
+              "more": [],
+              "text": "-Maximum of a line or scatter chart holds when it is below all values, and a chart without values yet keeps its fixed limits."
+            },
+            {
+              "lead": "Axis labels of line, scatter and histogram charts show more digits when two of them would read the same, such as <code>10000</code> and <code>10001</code> instead of <code>10k</code> twice.",
+              "more": [
+                "Labels that do not fit are left out. Before, a narrow chart could cut <code>10000</code> to <code>1000</code>."
+              ],
+              "text": "Axis labels of line, scatter and histogram charts show more digits when two of them would read the same, such as 10000 and 10001 instead of 10k twice. Labels that do not fit are left out. Before, a narrow chart could cut 10000 to 1000."
+            },
+            {
+              "lead": "<code>New-ConsoleRows</code>, <code>New-ConsoleColumns</code> and <code>New-ConsoleDashboard</code> refuse a negative <code>-Gap</code>, which wrote content over its neighbour.",
+              "more": [],
+              "text": "New-ConsoleRows, New-ConsoleColumns and New-ConsoleDashboard refuse a negative -Gap, which wrote content over its neighbour."
+            },
+            {
+              "lead": "<code>-Gradient</code> keeps the bold text, backgrounds and links of <code>-Markup</code>.",
+              "more": [],
+              "text": "-Gradient keeps the bold text, backgrounds and links of -Markup."
+            },
+            {
+              "lead": "<code>Enable-ConsoleFormatting</code> works together with modules that bring their own default views, such as PSEventViewer.",
+              "more": [
+                "Both show their views, whichever module was imported first. Windows PowerShell holds one version of ConsoleMonster for all modules, so import ConsoleMonster first there when the other module brings an older one.",
+                "Before, it warned about an existing <code>Out-Default</code> function and changed nothing, and with <code>-Force</code> the views of the other module were gone."
+              ],
+              "text": "Enable-ConsoleFormatting works together with modules that bring their own default views, such as PSEventViewer. Both show their views, whichever module was imported first. Windows PowerShell holds one version of ConsoleMonster for all modules, so import ConsoleMonster first there when the other module brings an older one. Before, it warned about an existing Out-Default function and changed nothing, and with -Force the views of the other module were gone."
+            },
+            {
+              "lead": "<code>Set-ConsoleDefaultDisplay -Mode Off</code> without <code>-Module</code> turns off the default views of every module.",
+              "more": [
+                "Before, it changed nothing."
+              ],
+              "text": "Set-ConsoleDefaultDisplay -Mode Off without -Module turns off the default views of every module. Before, it changed nothing."
+            },
+            {
+              "lead": "<code>-MaxRows</code>, the note about the rows left out, and the totals work the same in a table, in cards and in the record view of a few rows.",
+              "more": [
+                "Before, the record view showed every row and no totals, and cards left out a total of the first column."
+              ],
+              "text": "-MaxRows, the note about the rows left out, and the totals work the same in a table, in cards and in the record view of a few rows. Before, the record view showed every row and no totals, and cards left out a total of the first column."
+            },
+            {
+              "lead": "Data bars follow a cell that is replaced in an existing table.",
+              "more": [],
+              "text": "Data bars follow a cell that is replaced in an existing table."
+            },
+            {
+              "lead": "Tables with thousands of small groups take less time to draw.",
+              "more": [],
+              "text": "Tables with thousands of small groups take less time to draw."
+            },
+            {
+              "lead": "<code>New-ConsoleTree</code> and <code>Show-ConsoleObject</code> take the object as the first argument, as in <code>New-ConsoleTree @{ a = @{ b = 1 } }</code>.",
+              "more": [
+                "A word in front is still the title of a tree."
+              ],
+              "text": "New-ConsoleTree and Show-ConsoleObject take the object as the first argument, as in New-ConsoleTree @{ a = @{ b = 1 } }. A word in front is still the title of a tree."
+            },
+            {
+              "lead": "Group headings write numbers and dates like the cells of the table.",
+              "more": [
+                "Seconds show only when two groups would read the same."
+              ],
+              "text": "Group headings write numbers and dates like the cells of the table. Seconds show only when two groups would read the same."
+            },
+            {
+              "lead": "<code>Write-ConsoleAnnotation -Level Errored</code> and <code>[StatusKind]::Error</code> give an error instead of a notice.",
+              "more": [],
+              "text": "Write-ConsoleAnnotation -Level Errored and [StatusKind]::Error give an error instead of a notice."
+            },
+            {
+              "lead": "A typed cell, such as <code>[TableCell]::FromValue(1024)</code>, uses the presenter of its column in a list too.",
+              "more": [],
+              "text": "A typed cell, such as [TableCell]::FromValue(1024), uses the presenter of its column in a list too."
+            },
+            {
+              "lead": "<code>Invoke-ConsoleRun -Parallel -TimeoutSeconds</code> counts an item as timed out when it ends shortly after its limit.",
+              "more": [
+                "Before, it could pass."
+              ],
+              "text": "Invoke-ConsoleRun -Parallel -TimeoutSeconds counts an item as timed out when it ends shortly after its limit. Before, it could pass."
+            },
+            {
+              "lead": "<code>Read-ConsoleNumber -Integer</code> refuses a default such as 1.9 in a job where nobody can answer, also together with a fractional minimum.",
+              "more": [
+                "Before, it returned 1."
+              ],
+              "text": "Read-ConsoleNumber -Integer refuses a default such as 1.9 in a job where nobody can answer, also together with a fractional minimum. Before, it returned 1."
+            },
+            {
+              "lead": "<code>Update-Console -Row</code> without a value for a column leaves the cell empty.",
+              "more": [
+                "Before, redirected output and recordings showed <code>System.Reflection.Missing</code>."
+              ],
+              "text": "Update-Console -Row without a value for a column leaves the cell empty. Before, redirected output and recordings showed System.Reflection.Missing."
+            },
+            {
+              "lead": "Live tables use the same row keys for numbers such as 1.5 in every culture, so <code>-RemoveRow -Key 1.5</code> finds the row.",
+              "more": [],
+              "text": "Live tables use the same row keys for numbers such as 1.5 in every culture, so -RemoveRow -Key 1.5 finds the row."
+            },
+            {
+              "lead": "A log file whose last line has no line break gets one before the next record.",
+              "more": [],
+              "text": "A log file whose last line has no line break gets one before the next record."
+            },
+            {
+              "lead": "A clip that is trimmed shortly after a change ends with the changed screen, also with few frames, and still repeats a character that the screen no longer shows.",
+              "more": [],
+              "text": "A clip that is trimmed shortly after a change ends with the changed screen, also with few frames, and still repeats a character that the screen no longer shows."
+            },
+            {
+              "lead": "In C#, text that starts left of a <code>Region</code> no longer overwrites the cells next to it.",
+              "more": [],
+              "text": "In C#, text that starts left of a Region no longer overwrites the cells next to it."
             }
           ]
         }

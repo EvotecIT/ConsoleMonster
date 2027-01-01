@@ -32,22 +32,10 @@ PlaybackMode Automatic replays without reading keys. When interactive playback i
 ### EXAMPLE 1
 ```powershell
 # Requires build.jsonl recorded with this dashboard definition.
-$dashboardOptions = @{
-    Title = 'Build'
-    Content = {
-        $statusListOptions = @{
-            WidgetId = 'steps'
-            Content = { 'Compile' }
-        }
-        New-ConsoleStatusList @statusListOptions
-    }
+$dashboard = New-ConsoleDashboard -Title 'Build' -Content {
+    New-ConsoleStatusList -WidgetId 'steps' -Content { 'Compile' }
 }
-$dashboard = New-ConsoleDashboard @dashboardOptions
-$replayOptions = @{
-    Dashboard = $dashboard
-    RecordingPath = './build.jsonl'
-}
-Show-ConsoleReplay @replayOptions
+Show-ConsoleReplay -Dashboard $dashboard -RecordingPath './build.jsonl'
 ```
 
 Play an existing matching dashboard recording
@@ -55,24 +43,10 @@ Play an existing matching dashboard recording
 ### EXAMPLE 2
 ```powershell
 # Requires build.jsonl recorded with this dashboard definition.
-$dashboardOptions = @{
-    Title = 'Build'
-    Content = {
-        $statusListOptions = @{
-            WidgetId = 'steps'
-            Content = { 'Compile' }
-        }
-        New-ConsoleStatusList @statusListOptions
-    }
+$dashboard = New-ConsoleDashboard -Title 'Build' -Content {
+    New-ConsoleStatusList -WidgetId 'steps' -Content { 'Compile' }
 }
-$dashboard = New-ConsoleDashboard @dashboardOptions
-$replayOptions = @{
-    Inline = $true
-    AutoPlay = $false
-    Dashboard = $dashboard
-    RecordingPath = './build.jsonl'
-}
-Show-ConsoleReplay @replayOptions
+Show-ConsoleReplay -Inline -AutoPlay:$false -Dashboard $dashboard -RecordingPath './build.jsonl'
 ```
 
 Open an existing recording inline and paused. Press Right to step one frame, Space to play or pause, and q to close the player.

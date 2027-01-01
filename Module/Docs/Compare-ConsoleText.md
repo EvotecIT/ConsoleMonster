@@ -26,24 +26,14 @@ Shows the reference and difference side by side at 120 columns or more, and inli
 
 ### EXAMPLE 1
 ```powershell
-$textOptions = @{
-    ReferenceText = 'port=80'
-    DifferenceText = 'port=443'
-    Context = 1
-}
-Compare-ConsoleText @textOptions
+Compare-ConsoleText -ReferenceText 'port=80' -DifferenceText 'port=443' -Context 1
 ```
 
 Compare configuration strings with one line of context.
 
 ### EXAMPLE 2
 ```powershell
-$textOptions = @{
-    IgnoreWhitespace = $true
-    ReferenceText = 'port = 80'
-    DifferenceText = 'port=80'
-}
-Compare-ConsoleText @textOptions
+Compare-ConsoleText -IgnoreWhitespace -ReferenceText 'port = 80' -DifferenceText 'port=80'
 ```
 
 Compare strings while ignoring whitespace within lines.

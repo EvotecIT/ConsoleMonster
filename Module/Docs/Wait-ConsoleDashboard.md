@@ -21,63 +21,27 @@ Waits cancellably on the resolved live session and writes no output. A recording
 
 ### EXAMPLE 1
 ```powershell
-$dashboardOptions2 = @{
-    Title = 'Scan'
-    Content = {
-        $progressOptions = @{
-            WidgetId = 'overall'
-            Label = 'Targets'
-            Total = 3
-        }
-        New-ConsoleProgress @progressOptions
+$dashboard = New-ConsoleDashboard -Title 'Scan' -Content {
+    New-ConsoleProgress -WidgetId 'overall' -Label 'Targets' -Total 3
+}
+Invoke-ConsoleDashboard -Dashboard $dashboard -ScriptBlock {
+    foreach ($count in 1..3) {
+        Update-Console -WidgetId 'overall' -Value $count
+        Wait-ConsoleDashboard -Seconds 0.25
     }
 }
-$dashboard = New-ConsoleDashboard @dashboardOptions2
-$dashboardOptions = @{
-    Dashboard = $dashboard
-    ScriptBlock = {
-        foreach ($count in 1..3) {
-            $updateConsoleOptions = @{
-                WidgetId = 'overall'
-                Value = $count
-            }
-            Update-Console @updateConsoleOptions
-            Wait-ConsoleDashboard -Seconds 0.25
-        }
-    }
-}
-Invoke-ConsoleDashboard @dashboardOptions
 ```
 
 Update progress between cancellable pauses
 
 ### EXAMPLE 2
 ```powershell
-$dashboardOptions2 = @{
-    Title = 'Inventory'
-    Content = { New-ConsoleLanes -WidgetId servers }
+$dashboard = New-ConsoleDashboard -Title 'Inventory' -Content { New-ConsoleLanes -WidgetId servers }
+Invoke-ConsoleDashboard -Dashboard $dashboard -ScriptBlock {
+    Update-Console -WidgetId 'servers' -Key 'web01' -Status 'Running'
+    Wait-ConsoleDashboard -Seconds 0.1
+    Update-Console -Complete -WidgetId 'servers' -Key 'web01' -Status 'Pass'
 }
-$dashboard = New-ConsoleDashboard @dashboardOptions2
-$dashboardOptions = @{
-    Dashboard = $dashboard
-    ScriptBlock = {
-        $updateConsoleOptions2 = @{
-            WidgetId = 'servers'
-            Key = 'web01'
-            Status = 'Running'
-        }
-        Update-Console @updateConsoleOptions2
-        Wait-ConsoleDashboard -Seconds 0.1
-        $updateConsoleOptions = @{
-            Complete = $true
-            WidgetId = 'servers'
-            Key = 'web01'
-            Status = 'Pass'
-        }
-        Update-Console @updateConsoleOptions
-    }
-}
-Invoke-ConsoleDashboard @dashboardOptions
 ```
 
 Pause briefly between live server updates

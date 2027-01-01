@@ -10,18 +10,10 @@ namespace ConsoleMonster.PowerShell {
     /// <remarks><para>Checks the active theme, a named preset, or a JSON/PSD1 file without changing settings. Text needs WCAG contrast of 4.5:1 against its own fill or the page background. Pass, warning and fail need CIELAB distance 25 in normal vision and full-severity Machado protanopia, deuteranopia and tritanopia simulations. Markers must differ without colour. Critical may share Fail's hue when it has a distinct fill. The Terminal preset is measured against the startup palette when the terminal answers OSC 4/10/11. Otherwise the actual colours of palette indexes, terminal-default text and terminal-dependent dimming cannot be measured; Unknown prevents a confirmed pass but is not a failure. The output report has Passed and Results properties and a verdict-first default view showing problems and unknowns. Use -Detailed for every check. Dark and Light are not colour-blind-safe presets.</para></remarks>
     /// <example><para>Check the active theme.</para><code>Test-ConsoleTheme</code></example>
     /// <example><para>Check a team theme in CI; any failure stops the script.</para><code>
-    /// $themeOptions = @{
-    ///     Strict = $true
-    ///     Path = './team-theme.json'
-    /// }
-    /// Test-ConsoleTheme @themeOptions</code></example>
+    /// Test-ConsoleTheme -Strict -Path './team-theme.json'</code></example>
     /// <example><para>Inspect individual measurements as objects.</para><code>(Test-ConsoleTheme -Theme Light -Background '#ffffff').Results | Where-Object Outcome -EQ Fail</code></example>
     /// <example><para>Show every measurement.</para><code>
-    /// $themeOptions = @{
-    ///     Detailed = $true
-    ///     Theme = 'Dark'
-    /// }
-    /// Test-ConsoleTheme @themeOptions</code></example>
+    /// Test-ConsoleTheme -Detailed -Theme 'Dark'</code></example>
     [Cmdlet(VerbsDiagnostic.Test, "ConsoleTheme", DefaultParameterSetName = "Name", HelpUri = "https://consolemonster.dev/powershell/commands/test-consoletheme/")]
     [OutputType(typeof(ThemeCheckReport))]
     public sealed class CmdletTestConsoleTheme : NoPipelineInputCmdlet {
@@ -30,9 +22,9 @@ namespace ConsoleMonster.PowerShell {
         [Binding.ThemeName, ArgumentCompleter(typeof(Binding.ThemeNameCompleter))]
         public string? Theme { get; set; }
 
-        /// <summary><para type="description">A literal .json or restricted .psd1 theme file. Relative paths use the current PowerShell location.</para></summary>
+        /// <summary><para type="description">A literal .json or restricted .psd1 theme file, or a theme name as in -Theme when no such file exists. Relative paths use the current PowerShell location.</para></summary>
         [Parameter(Position = 0, Mandatory = true, ParameterSetName = "Path")]
-        [ValidateNotNullOrEmpty]
+        [ValidateNotNullOrEmpty, ArgumentCompleter(typeof(Binding.ThemeNameCompleter))]
         public string Path { get; set; } = string.Empty;
 
         /// <summary><para type="description">The page colour, as a name or #rrggbb. Defaults to #0c0c0c for a dark preset and #ffffff for a light preset. A token's own background takes precedence. Palette-index backgrounds remain unknown.</para></summary>
@@ -63,8 +55,15 @@ namespace ConsoleMonster.PowerShell {
             ITheme selected = Terminal.Theme;
             ThemeCheckReport report;
             try {
-                if (ParameterSetName == "Path") {
-                    selected = ConsoleThemeDataFile.Load(SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path)).ToTheme();
+                string? file = ParameterSetName == "Path" ? SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path) : null;
+                if (file != null && !File.Exists(file) && Binding.ThemeNameAttribute.IsName(Path)) {
+                    Theme = Path;
+                    file = null;
+                } else if (file != null && !File.Exists(file) && System.IO.Path.GetExtension(file).Length == 0) {
+                    throw new ArgumentException("No theme and no theme file is named '" + Path + "'. Press Tab after -Theme for the names.");
+                }
+                if (file != null) {
+                    selected = ConsoleThemeDataFile.Load(file).ToTheme();
                 } else if (Theme != null) {
                     selected = string.Equals(Styling.Theme.BuiltInName(Theme) ?? Theme, "ColorBlindSafe", StringComparison.OrdinalIgnoreCase)
                         ? Terminal.ResolveTheme(Terminal.Profile.WithThemeMode(ThemeMode.Auto).WithPalette(ThemePalette.ColorBlind)) : Styling.Theme.FromName(Theme);

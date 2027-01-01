@@ -144,7 +144,7 @@ The prompt displayed above the input control.
 ```yaml
 Type: String
 Parameter Sets: __AllParameterSets
-Aliases: None
+Aliases: Prompt
 Possible values:
 
 Required: False

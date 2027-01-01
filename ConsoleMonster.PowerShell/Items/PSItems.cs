@@ -52,6 +52,12 @@ namespace ConsoleMonster.PowerShell {
 
         /// <summary>Runs a script block (or takes a value or an array) and returns the items it produced, unwrapped.</summary>
         internal static List<object> Items(object? content) {
+            int missing = 0;
+            return Items(content, ref missing);
+        }
+
+        /// <summary>The same items, and how many entries without a value were left out.</summary>
+        internal static List<object> Items(object? content, ref int missing) {
             List<object> items = new List<object>();
             object? raw = PSText.Unwrap(content);
             if (raw == null) {
@@ -59,17 +65,18 @@ namespace ConsoleMonster.PowerShell {
             }
             if (raw is ScriptBlock script) {
                 foreach (PSObject emitted in script.Invoke()) {
-                    Flatten(items, emitted);
+                    Flatten(items, emitted, ref missing);
                 }
             } else {
-                Flatten(items, content);
+                Flatten(items, content, ref missing);
             }
             return items;
         }
 
-        private static void Flatten(List<object> items, object? value, List<object>? path = null) {
+        private static void Flatten(List<object> items, object? value, ref int missing, List<object>? path = null) {
             object? raw = PSText.Unwrap(value);
             if (raw == null) {
+                missing++;
                 return;
             }
             // Arrays and lists are their items (a double[] of samples, a List of nodes); strings, dictionaries and
@@ -77,7 +84,7 @@ namespace ConsoleMonster.PowerShell {
             if (raw is IEnumerable enumerable && !(raw is string) && !(raw is IDictionary) && !(raw is Layout.IWidget) && !(raw is PSCustomObject)) {
                 PSCollectionPath.Enter(ref path, raw);
                 try {
-                    foreach (object? element in enumerable) { Flatten(items, element, path); }
+                    foreach (object? element in enumerable) { Flatten(items, element, ref missing, path); }
                 } finally { path!.RemoveAt(path.Count - 1); }
                 return;
             }
@@ -147,21 +154,13 @@ namespace ConsoleMonster.PowerShell {
                     return false;
                 case BarChart bars:
                     if (BarItemFrom(item, ref problem) is ChartItem bar) {
-                        if (bar.LabelText != null) {
-                            bars.Add(bar.LabelText, bar.Value, bar.Role, bar.Key);
-                        } else {
-                            bars.Add(bar.Label, bar.Value, bar.Role, bar.Key);
-                        }
+                        bars.AddItem(bar);
                         return true;
                     }
                     return false;
                 case StackedBar stacked:
                     if (BarItemFrom(item, ref problem) is ChartItem segment) {
-                        if (segment.LabelText != null) {
-                            stacked.Add(segment.LabelText, segment.Value, segment.Role, segment.Key);
-                        } else {
-                            stacked.Add(segment.Label, segment.Value, segment.Role, segment.Key);
-                        }
+                        stacked.AddItem(segment);
                         return true;
                     }
                     return false;
@@ -344,7 +343,7 @@ namespace ConsoleMonster.PowerShell {
             try {
                 Live.ConsoleTableRow row = Binding.TableBindings.Project(table, item, keyProperty);
                 table.Set(row.Key, row.Values);
-                if (row.Group != null) { table.SetGroup(row.Key, row.Group); }
+                if (row.Group != null) { table.SetGroupAs(row.Key, row.Group, row.GroupHeading); }
                 problem = null;
                 return true;
             } catch (ArgumentException error) {

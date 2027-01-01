@@ -24,6 +24,8 @@ namespace ConsoleMonster.Widgets {
         private readonly List<string> _order = new List<string>();
         private readonly Dictionary<string, object?[]> _rows = new Dictionary<string, object?[]>(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _rowGroups = new Dictionary<string, string>(StringComparer.Ordinal);
+        // How a row writes the heading of its group, in the culture of the run. Groups are told apart by the title alone.
+        private readonly Dictionary<string, string> _rowHeadings = new Dictionary<string, string>(StringComparer.Ordinal);
         private int _maxRows;
         private int? _sortColumn;
         private bool _sortDescending;
@@ -116,11 +118,15 @@ namespace ConsoleMonster.Widgets {
         /// </summary>
         /// <param name="key">The row key. An unknown key changes nothing.</param>
         /// <param name="title">The heading as plain text, or null to take the row out of its group.</param>
-        public void SetGroup(string key, string? title) {
+        public void SetGroup(string key, string? title) => SetGroupAs(key, title, null);
+
+        internal void SetGroupAs(string key, string? title, string? heading) {
             if (key == null) { throw new ArgumentNullException(nameof(key)); }
             if (!_rows.ContainsKey(key)) { return; }
             if (title == null) { _rowGroups.Remove(key); }
             else { _rowGroups[key] = title; }
+            if (title == null || heading == null || heading == title) { _rowHeadings.Remove(key); }
+            else { _rowHeadings[key] = heading; }
             _dirty = true;
         }
 
@@ -133,6 +139,7 @@ namespace ConsoleMonster.Widgets {
             }
             _order.Remove(key);
             _rowGroups.Remove(key);
+            _rowHeadings.Remove(key);
             _dirty = true;
             return true;
         }
@@ -142,6 +149,7 @@ namespace ConsoleMonster.Widgets {
             _rows.Clear();
             _order.Clear();
             _rowGroups.Clear();
+            _rowHeadings.Clear();
             _dirty = true;
         }
 
@@ -156,7 +164,7 @@ namespace ConsoleMonster.Widgets {
                     break;
                 case "group":
                     if (liveEvent.Key != null) {
-                        SetGroup(liveEvent.Key, liveEvent.Text);
+                        SetGroupAs(liveEvent.Key, liveEvent.Text, liveEvent.Payload as string);
                     }
                     break;
                 case "remove":
@@ -246,11 +254,16 @@ namespace ConsoleMonster.Widgets {
                 Comparer<object?> compare = SortDescending ? Comparer<object?>.Create((a, b) => Compare(b, a)) : Comparer<object?>.Create(Compare);
                 rows = rows.OrderBy(key => Plain(Cell(_rows[key], column)), compare);
             }
+            Dictionary<string, int>? position = null;
+            string[] headings = Array.Empty<string>();
             if (_rowGroups.Count > 0) {
                 List<string> titles = _order.Select(GroupOf).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 if (SortGroups) { titles = GroupTitles.Sort(titles, StringComparer.OrdinalIgnoreCase); }
-                Dictionary<string, int> position = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                position = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                 foreach (string title in titles) { position.Add(title, position.Count); }
+                Dictionary<string, string> written = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (KeyValuePair<string, string> row in _rowHeadings) { written[GroupOf(row.Key)] = row.Value; }
+                headings = GroupTitles.Headings(titles, written);
                 rows = rows.OrderBy(key => position[GroupOf(key)]);
             }
             _keys = rows.ToArray();
@@ -261,7 +274,7 @@ namespace ConsoleMonster.Widgets {
             foreach (string key in _visibleKeys) {
                 if (_rowGroups.Count > 0 && !string.Equals(GroupOf(key), group, StringComparison.OrdinalIgnoreCase)) {
                     group = GroupOf(key);
-                    Table.Group(Markup.Escape(group));
+                    Table.Group(Markup.Escape(headings[position![group]]));
                 }
                 Table.Values(_rows[key]);
             }
@@ -281,10 +294,10 @@ namespace ConsoleMonster.Widgets {
 
         private static string SearchText(object? value, CultureInfo culture) => Presenters.PresenterValues.ToText(Plain(value), culture);
 
-        // The value behind a typed cell, or the text of a formatted one.
+        // The value behind a typed cell, or the text of a formatted one. A column that the row does not have is empty.
         private static object? Plain(object? value) {
             if (value is TableCell cell) { value = cell.HasValue ? cell.Value : Markup.Strip(cell.Markup); }
-            return value is RichText rich ? rich.PlainText : value;
+            return value is RichText rich ? rich.PlainText : value is System.Reflection.Missing ? null : value;
         }
 
         private static object? Cell(object?[] values, int column) => column >= 0 && column < values.Length ? values[column] : null;
@@ -297,12 +310,14 @@ namespace ConsoleMonster.Widgets {
                 return comparable.CompareTo(b);
             }
             if (IsNumber(a) && IsNumber(b)) {
-                return Convert.ToDouble(a, CultureInfo.InvariantCulture).CompareTo(Convert.ToDouble(b, CultureInfo.InvariantCulture));
+                // NaN and infinities are refused there; as doubles they have a place beside every number.
+                return Presenters.PresenterValues.TryCompareNumbers(a, b, out int order) ? order
+                    : Convert.ToDouble(a, CultureInfo.InvariantCulture).CompareTo(Convert.ToDouble(b, CultureInfo.InvariantCulture));
             }
             return string.Compare(Convert.ToString(a, CultureInfo.InvariantCulture), Convert.ToString(b, CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase);
         }
 
-        private static bool IsNumber(object value) => value is int || value is long || value is double || value is float || value is decimal || value is short || value is byte || value is uint || value is ulong;
+        private static bool IsNumber(object value) => !(value is Enum) && Type.GetTypeCode(value.GetType()) is TypeCode code && code >= TypeCode.SByte && code <= TypeCode.Decimal;
     }
 
     /// <summary>Changes the rows of a <see cref="LiveTable"/> through the live session's update queue (thread-safe).</summary>

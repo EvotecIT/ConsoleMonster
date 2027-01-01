@@ -18,17 +18,9 @@ namespace ConsoleMonster.PowerShell {
     /// </remarks>
     /// <example><para>Pick a demo from the list and run it.</para><code>Show-ConsoleDemo</code></example>
     /// <example><para>Run the fleet demo.</para><code>
-    /// $demoOptions = @{
-    ///     Slug = 'fleet'
-    /// }
-    /// Show-ConsoleDemo @demoOptions</code></example>
+    /// Show-ConsoleDemo -Slug 'fleet'</code></example>
     /// <example><para>Render the first snapshot state from assessment. Step is zero-based. Use Get-ConsoleDemo -Slug 'assessment' to read the Steps metadata before choosing a later state.</para><code>
-    /// $demoOptions = @{
-    ///     Slug = 'assessment'
-    ///     Mode = 'Snapshot'
-    ///     Step = 0
-    /// }
-    /// Show-ConsoleDemo @demoOptions</code></example>
+    /// Show-ConsoleDemo -Slug 'assessment' -Mode 'Snapshot' -Step 0</code></example>
     /// <example>
     /// <para>Inspect every bundled example, grouped by gallery category. Use a slug from the list to retrieve its complete PowerShell source, then use the same slug with Show-ConsoleDemo when you want to run it.</para>
     /// <code>

@@ -17,10 +17,10 @@ namespace ConsoleMonster.Live {
         private const long SnapshotInterval = 200; // Milliseconds between snapshots of a region whose live content changes.
         private const int MaxSnapshotHeight = 200;
 
-        // Render-thread state: the region (RegionWidget) that shows each live widget adopted from swapped content, and the regions
+        // Render-thread state: the regions (RegionWidget) that show each live widget adopted from swapped content, and the regions
         // whose content changed since their last recorded snapshot.
-        private readonly Dictionary<string, RegionWidget> _slotMembers = new Dictionary<string, RegionWidget>(StringComparer.Ordinal);
-        private readonly Dictionary<RegionWidget, long> _pendingSnapshots = new Dictionary<RegionWidget, long>();
+        private readonly Dictionary<string, HashSet<RegionWidget>> _slotMembers = new Dictionary<string, HashSet<RegionWidget>>(StringComparer.Ordinal);
+        private readonly HashSet<RegionWidget> _pendingSnapshots = new HashSet<RegionWidget>();
         private readonly Dictionary<RegionWidget, long> _lastSnapshot = new Dictionary<RegionWidget, long>();
 
         /// <summary>
@@ -75,36 +75,40 @@ namespace ConsoleMonster.Live {
                 TrackMembers(slot);
                 if (liveEvent.Operation == "set" && liveEvent.Payload is IWidget) {
                     RecordSnapshot(slot, liveEvent.Time);
-                    MarkOwnerChanged(slot.WidgetId, liveEvent.Time);
+                    MarkOwnersChanged(slot.WidgetId);
                     return;
                 }
             }
             Record(liveEvent);
-            MarkOwnerChanged(target.WidgetId, liveEvent.Time);
+            MarkOwnersChanged(target.WidgetId);
         }
 
-        private void MarkOwnerChanged(string name, long time) {
-            if (_slotMembers.TryGetValue(name, out RegionWidget? owner) && !_pendingSnapshots.ContainsKey(owner)) {
-                _pendingSnapshots[owner] = time;
+        // Every region around the widget shows the change, so each one needs a new snapshot.
+        private void MarkOwnersChanged(string name) {
+            if (!_slotMembers.ContainsKey(name)) { return; }
+            HashSet<RegionWidget> marked = new HashSet<RegionWidget>();
+            void Mark(string member) {
+                if (!_slotMembers.TryGetValue(member, out HashSet<RegionWidget>? owners)) { return; }
+                foreach (RegionWidget owner in owners) {
+                    if (!marked.Add(owner)) { continue; }
+                    _pendingSnapshots.Add(owner);
+                    Mark(owner.WidgetId);
+                }
             }
+            Mark(name);
         }
 
         private void TrackMembers(RegionWidget slot) {
-            List<string> stale = new List<string>();
-            foreach (KeyValuePair<string, RegionWidget> member in _slotMembers) {
-                if (ReferenceEquals(member.Value, slot)) {
-                    stale.Add(member.Key);
-                }
-            }
-            foreach (string name in stale) {
-                _slotMembers.Remove(name);
+            foreach (string name in new List<string>(_slotMembers.Keys)) {
+                if (_slotMembers[name].Remove(slot) && _slotMembers[name].Count == 0) { _slotMembers.Remove(name); }
             }
             AddMembers(slot.Content, slot);
         }
 
         private void AddMembers(IWidget widget, RegionWidget owner) {
             if (widget is ILiveTarget target && !string.IsNullOrEmpty(target.WidgetId)) {
-                _slotMembers[target.WidgetId] = owner;
+                if (!_slotMembers.TryGetValue(target.WidgetId, out HashSet<RegionWidget>? owners)) { _slotMembers[target.WidgetId] = owners = new HashSet<RegionWidget>(); }
+                owners.Add(owner);
             }
             if (widget is IContainer container) {
                 foreach (IWidget child in container.Children) {
@@ -121,16 +125,12 @@ namespace ConsoleMonster.Live {
             }
             long now = (long)Elapsed.TotalMilliseconds;
             List<RegionWidget> due = new List<RegionWidget>();
-            foreach (KeyValuePair<RegionWidget, long> pending in _pendingSnapshots) {
-                if (force || !_lastSnapshot.TryGetValue(pending.Key, out long last) || now - last >= SnapshotInterval) {
-                    due.Add(pending.Key);
+            foreach (RegionWidget pending in _pendingSnapshots) {
+                if (force || !_lastSnapshot.TryGetValue(pending, out long last) || now - last >= SnapshotInterval) {
+                    due.Add(pending);
                 }
             }
-            foreach (RegionWidget slot in due) {
-                _pendingSnapshots.Remove(slot);
-                RecordSnapshot(slot, Math.Max(now, 1));
-                MarkOwnerChanged(slot.WidgetId, now);
-            }
+            foreach (RegionWidget slot in due) { RecordSnapshot(slot, Math.Max(now, 1)); }
         }
 
         private void RecordSnapshot(RegionWidget slot, long time) {
@@ -169,12 +169,12 @@ namespace ConsoleMonster.Live {
                 for (int i = 2; File.Exists(path); i++) {
                     path = Path.Combine(folder, name + "-" + stamp + "-" + i.ToString(CultureInfo.InvariantCulture) + ".jsonl");
                 }
-                PruneRecordings(folder, name, _options.AutoRecord - 1, _options.AutoRecordMaxBytes);
                 StreamWriter writer = new StreamWriter(path, false, new UTF8Encoding(false));
                 try {
                     LiveRecorder recorder = new LiveRecorder(writer, false) { Limit = _options.AutoRecordMaxBytes };
                     RecordingPath = path;
                     _autoRecordingName = name;
+                    PruneAfterAutoRecording();
                     return recorder;
                 } catch {
                     writer.Dispose();

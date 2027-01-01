@@ -97,7 +97,7 @@ namespace ConsoleMonster.PowerShell {
             if (wanted == ConsoleFormattingFeature.None) { return; }
             ConsoleModuleViews.Discover(source);
             ScriptBlock? existing = FormatCommandInstallation.GlobalFunction(source.SessionState, "Out-Default");
-            bool ours = Display.DefaultDisplay.IsBrokerInstalled || (existing != null && existing.ToString().IndexOf(ConsoleFormatting.Marker, StringComparison.OrdinalIgnoreCase) >= 0);
+            bool ours = Display.DefaultDisplay.IsBrokerInstalled || EmbeddedDisplayIntegration.IsModuleBroker(source) || (existing != null && existing.ToString().IndexOf(ConsoleFormatting.Marker, StringComparison.OrdinalIgnoreCase) >= 0);
             if (existing != null && !ours) {
                 if (!options.Force) {
                     source.WriteWarning("An Out-Default function already exists in source session; it was kept. Use -Force to replace it.");

@@ -14,12 +14,7 @@ namespace ConsoleMonster.PowerShell {
     /// <code>
     /// $before = @([pscustomobject]@{ Name = 'web01'; Port = 80 })
     /// $after = @([pscustomobject]@{ Name = 'web01'; Port = 443 })
-    /// $objectOptions = @{
-    ///     ReferenceObject = $before
-    ///     DifferenceObject = $after
-    ///     Key = @('Name')
-    /// }
-    /// Compare-ConsoleObject @objectOptions</code>
+    /// Compare-ConsoleObject -ReferenceObject $before -DifferenceObject $after -Key 'Name'</code>
     /// </example>
     /// <example>
     /// <para>Ask before accepting a configuration change</para>
@@ -55,6 +50,8 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Normalize host-specific noise while retaining the original displayed values.</para>
     /// <code>
+    /// $before = [pscustomobject]@{ Name = 'LDAP'; ServicePrincipalName = 'ldap/dc01.contoso.com'; Port = 389 }
+    /// $after = [pscustomobject]@{ Name = 'LDAP'; ServicePrincipalName = 'ldap/dc02.contoso.com'; Port = 636 }
     /// $normalizers = @{ ServicePrincipalName = { $_ -replace 'dc[0-9]+', 'HOST' } }
     /// $objectOptions = @{
     ///     AsWidget = $true
@@ -64,12 +61,7 @@ namespace ConsoleMonster.PowerShell {
     ///     Normalize = $normalizers
     /// }
     /// $widget = Compare-ConsoleObject @objectOptions
-    /// $frameOptions = @{
-    ///     Format = 'Html'
-    ///     Width = 120
-    ///     Path = './comparison.html'
-    /// }
-    /// $widget | Export-ConsoleFrame @frameOptions</code>
+    /// $widget | Export-ConsoleFrame -Format 'Html' -Width 120 -Path './comparison.html'</code>
     /// </example>
     [Cmdlet(VerbsData.Compare, "ConsoleObject", DefaultParameterSetName = "Compare", SupportsShouldProcess = true, HelpUri = "https://consolemonster.dev/powershell/commands/compare-consoleobject/")]
     [OutputType(typeof(ObjectChange), typeof(BaselineRow), typeof(ChangeView), typeof(BaselineView), typeof(bool))]

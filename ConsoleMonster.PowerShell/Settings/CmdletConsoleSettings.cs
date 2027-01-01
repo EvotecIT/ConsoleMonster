@@ -18,10 +18,7 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>One setting</para>
     ///   <code>
-    /// $settingOptions = @{
-    ///     Name = @('Theme')
-    /// }
-    /// Get-ConsoleSetting @settingOptions</code>
+    /// Get-ConsoleSetting -Name 'Theme'</code>
     /// </example>
     [Cmdlet(VerbsCommon.Get, "ConsoleSetting", HelpUri = "https://consolemonster.dev/powershell/commands/get-consolesetting/")]
     [OutputType(typeof(ConsoleSetting))]
@@ -53,53 +50,25 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>Use the colour-blind-safe theme from now on</para>
     ///   <code>
-    /// $settingOptions = @{
-    ///     Save = $true
-    ///     Name = 'Theme'
-    ///     Value = 'ColorBlindSafe'
-    /// }
-    /// Set-ConsoleSetting @settingOptions</code>
+    /// Set-ConsoleSetting -Save -Name 'Theme' -Value 'ColorBlindSafe'</code>
     /// </example>
     /// <example>
     ///   <para>Keep animations still and leave the mouse to the terminal, for this session only</para>
     ///   <code>
-    /// $settingOptions2 = @{
-    ///     Name = 'Motion'
-    ///     Value = 'Reduced'
-    /// }
-    /// Set-ConsoleSetting @settingOptions2;
-    /// $settingOptions = @{
-    ///     Name = 'Mouse'
-    ///     Value = 'Off'
-    /// }
-    /// Set-ConsoleSetting @settingOptions</code>
+    /// Set-ConsoleSetting -Name 'Motion' -Value 'Reduced'
+    /// Set-ConsoleSetting -Name 'Mouse' -Value 'Off'</code>
     /// </example>
     /// <example>
     ///   <para>Square frames and status words instead of symbols, from now on</para>
     ///   <code>
-    /// $settingOptions2 = @{
-    ///     Save = $true
-    ///     Name = 'Border'
-    ///     Value = 'Single'
-    /// }
-    /// Set-ConsoleSetting @settingOptions2;
-    /// $settingOptions = @{
-    ///     Save = $true
-    ///     Name = 'StatusMarkers'
-    ///     Value = 'Words'
-    /// }
-    /// Set-ConsoleSetting @settingOptions</code>
+    /// Set-ConsoleSetting -Save -Name 'Border' -Value 'Single'
+    /// Set-ConsoleSetting -Save -Name 'StatusMarkers' -Value 'Words'</code>
     /// </example>
     /// <example>
     ///   <para>Use a team theme file in every session</para>
     ///   <code>
     /// # Requires an existing team-theme.json file, for example from Export-ConsoleTheme.
-    /// $settingOptions = @{
-    ///     Save = $true
-    ///     Name = 'Theme'
-    ///     Value = './team-theme.json'
-    /// }
-    /// Set-ConsoleSetting @settingOptions</code>
+    /// Set-ConsoleSetting -Save -Name 'Theme' -Value './team-theme.json'</code>
     /// </example>
     [Cmdlet(VerbsCommon.Set, "ConsoleSetting", SupportsShouldProcess = true, HelpUri = "https://consolemonster.dev/powershell/commands/set-consolesetting/")]
     public sealed class CmdletSetConsoleSetting : NoPipelineInputCmdlet {
@@ -146,10 +115,7 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>Go back to the saved theme</para>
     ///   <code>
-    /// $settingOptions = @{
-    ///     Name = @('Theme')
-    /// }
-    /// Reset-ConsoleSetting @settingOptions</code>
+    /// Reset-ConsoleSetting -Name 'Theme'</code>
     /// </example>
     /// <example>
     ///   <para>Remove every saved setting</para>
@@ -201,10 +167,7 @@ namespace ConsoleMonster.PowerShell {
     /// <para>Choose settings and inspect the resulting theme</para>
     /// <code>
     /// Show-ConsoleSetting
-    /// $settingOptions = @{
-    ///     Name = @('Theme')
-    /// }
-    /// Get-ConsoleSetting @settingOptions | Show-ConsoleTable</code>
+    /// Get-ConsoleSetting -Name 'Theme' | Show-ConsoleTable</code>
     /// </example>
     [Cmdlet(VerbsCommon.Show, "ConsoleSetting", HelpUri = "https://consolemonster.dev/powershell/commands/show-consolesetting/")]
     [OutputType(typeof(ConsoleSetting))]

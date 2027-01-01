@@ -9,20 +9,12 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Preview exporting the current theme.</para>
     /// <code>
-    /// $themeOptions = @{
-    ///     WhatIf = $true
-    ///     Path = './team-theme.json'
-    /// }
-    /// Export-ConsoleTheme @themeOptions</code>
+    /// Export-ConsoleTheme -WhatIf -Path './team-theme.json'</code>
     /// </example>
     /// <example>
     /// <para>Preview exporting a PowerShell data file.</para>
     /// <code>
-    /// $themeOptions = @{
-    ///     WhatIf = $true
-    ///     Path = './accessible.psd1'
-    /// }
-    /// Export-ConsoleTheme @themeOptions</code>
+    /// Export-ConsoleTheme -WhatIf -Path './accessible.psd1'</code>
     /// </example>
     [Cmdlet(VerbsData.Export, "ConsoleTheme", SupportsShouldProcess = true, HelpUri = "https://consolemonster.dev/powershell/commands/export-consoletheme/")]
     [OutputType(typeof(FileInfo))]

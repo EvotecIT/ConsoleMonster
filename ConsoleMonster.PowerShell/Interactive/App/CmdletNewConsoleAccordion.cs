@@ -10,40 +10,20 @@ namespace ConsoleMonster.PowerShell {
     /// <example><para>Fold long sections of a help page and keep one open at a time.</para><code>
     /// Show-ConsoleApp -Content {
     ///     New-ConsoleAccordion -Content {
-    ///         $collapsibleOptions2 = @{
-    ///             Expanded = $true
-    ///             Key = 'Synopsis'
-    ///             Content = { 'Gets the processes running on the computer.' }
+    ///         New-ConsoleCollapsible -Expanded -Key 'Synopsis' -Content { 'Gets the processes running on the computer.' }
+    ///         New-ConsoleCollapsible -Key 'Examples' -Summary '(2)' -Content {
+    ///             'Get-Process -Name pwsh'
+    ///             'Get-Process | Sort-Object CPU -Descending | Select-Object -First 5'
     ///         }
-    ///         New-ConsoleCollapsible @collapsibleOptions2
-    ///         $collapsibleOptions = @{
-    ///             Key = 'Examples'
-    ///             Summary = '(2)'
-    ///             Content = {
-    ///                 'Get-Process -Name pwsh'
-    ///                 'Get-Process | Sort-Object CPU -Descending | Select-Object -First 5'
-    ///             }
-    ///         }
-    ///         New-ConsoleCollapsible @collapsibleOptions
     ///     }
     /// }</code></example>
     /// <example>
     /// <para>Compose an inventory accordion</para>
     /// <code>
     /// New-ConsoleAccordion -Content {
-    ///     $collapsibleOptions = @{
-    ///         Expanded = $true
-    ///         Key = 'network'
-    ///         Label = 'Network'
-    ///         Content = {
-    ///             $textOptions = @{
-    ///                 Text = @('DNS reachable')
-    ///                 Role = 'Pass'
-    ///             }
-    ///             New-ConsoleText @textOptions
-    ///         }
+    ///     New-ConsoleCollapsible -Expanded -Key 'network' -Label 'Network' -Content {
+    ///         New-ConsoleText -Text 'DNS reachable' -Role 'Pass'
     ///     }
-    ///     New-ConsoleCollapsible @collapsibleOptions
     /// } | Show-Console</code>
     /// </example>
     /// <example>

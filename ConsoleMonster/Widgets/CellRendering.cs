@@ -126,6 +126,9 @@ namespace ConsoleMonster.Widgets {
             StyledText text = cell.Value is RichText rich ? rich.ToStyledText(render)
                 : render.Markup(cell.PlaceholderMarkup != null ? Values.Placeholders.Resolve(cell.PlaceholderMarkup, render.Glyphs.Tier) : cell.Markup);
             List<StyledLine> lines = new List<StyledLine>(text.Lines);
+            if (cell.ValueRole.HasValue && !context.HasColor && lines.Count > 0 && CellPresenters.ToStatus(cell.ValueRole.Value, out StatusKind reached)) {
+                lines[0] = WithMarker(render.Glyphs.StatusMarker(reached), lines[0], render.Style(cell.ValueRole.Value), null);
+            }
             if (cell.AssessmentSeverity.HasValue && lines.Count > 0) {
                 Severity severity = cell.AssessmentSeverity.Value;
                 lines[0] = WithMarker(StatusScale.Marker(severity, render.Glyphs.Tier), lines[0], render.Style(StatusScale.Role(severity)),

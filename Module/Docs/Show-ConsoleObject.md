@@ -11,7 +11,7 @@ Explores an object's members with the keyboard.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Show-ConsoleObject [[-SelectionOutput] <string>] -InputObject <psobject> [-PassThru] [-RootPath <string>] [-Title <string>] [-Depth <int>] [-MaxItems <int>] [-MaxNodes <int>] [-Include <string[]>] [-Exclude <string[]>] [<CommonParameters>]
+Show-ConsoleObject [-InputObject] <psobject> [[-SelectionOutput] <string>] [-PassThru] [-RootPath <string>] [-Title <string>] [-Depth <int>] [-MaxItems <int>] [-MaxNodes <int>] [-Include <string[]>] [-Exclude <string[]>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -47,13 +47,8 @@ Return a selected member value
 
 ### EXAMPLE 3
 ```powershell
-$config = [pscustomobject]@{ Name = 'example'; Settings = @{ Port = 443 } };
-$objectOptions = @{
-    PassThru = $true
-    RootPath = '$config'
-    SelectionOutput = 'Path'
-}
-$config | Show-ConsoleObject @objectOptions
+$config = [pscustomobject]@{ Name = 'example'; Settings = @{ Port = 443 } }
+$config | Show-ConsoleObject -PassThru -RootPath '$config' -SelectionOutput 'Path'
 ```
 
 Return its PowerShell path
@@ -118,7 +113,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: named
+Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
@@ -198,7 +193,7 @@ Aliases: None
 Possible values: Value, Path
 
 Required: False
-Position: 0
+Position: 1
 Default value: Value
 Accept pipeline input: False
 Accept wildcard characters: False

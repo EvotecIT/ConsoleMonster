@@ -31,15 +31,10 @@ Columns come from -Property or from the first object's properties (or hashtable 
 
 ### EXAMPLE 1
 ```powershell
-$tableOptions = @{
-    Property = @('Name', 'Status', 'Region')
-    StatusProperty = 'Status'
-    Title = 'Servers'
-}
 @(
     [pscustomobject]@{ Name = 'web01'; Status = 'Pass'; Region = 'East' }
     [pscustomobject]@{ Name = 'web02'; Status = 'Warn'; Region = 'West' }
-) | New-ConsoleTable @tableOptions | Show-Console
+) | New-ConsoleTable -Property Name, Status, Region -StatusProperty 'Status' -Title 'Servers' | Show-Console
 ```
 
 Build a table widget from two server records and display it. Property orders the columns. StatusProperty maps the values in Status to markers. A dashboard or layout can consume the same widget in its Content block.
@@ -298,7 +293,7 @@ Accept wildcard characters: False
 ```
 
 ### -Property
-Properties to show, in order.
+Property names, patterns or column hashtables to show, in order. Patterns such as Disk* expand when there are input objects; a live table that starts empty needs the exact names. Besides Name and Expression, a column hashtable takes Header, Alignment (Align), Width, MinWidth, MaxWidth, Priority, Key, Flexible, Weight, Overflow, MaxLines, Presenter, Unit, Aggregate, Highlight and FormatString (Format). FailAbove, WarnAbove, PassAbove, FailBelow, WarnBelow and PassBelow colour a number by threshold, and Role takes rules such as @{ Equals = 'Stopped'; Role = 'Fail' }. To decide the colour in a script, return markup from Expression and set Markup = $true.
 
 ```yaml
 Type: Object[]
@@ -310,7 +305,7 @@ Required: False
 Position: named
 Default value: None
 Accept pipeline input: False
-Accept wildcard characters: False
+Accept wildcard characters: True
 ```
 
 ### -ShowGroupColumn

@@ -79,6 +79,7 @@ public sealed class ModuleLease : IDisposable {
         if (Source != DefaultDisplaySource.CommandModule) { throw new InvalidOperationException("Only the explicitly enabled command module can join the native sink."); }
         NativeSinkFactory = factory ?? throw new ArgumentNullException(nameof(factory));
         NativeOverride = explicitUserView ?? throw new ArgumentNullException(nameof(explicitUserView));
+        State.TakeOver();
     }
     /// <summary>Releases only this import's registrations. A later custom Out-Default is preserved.</summary>
     public void Dispose() {

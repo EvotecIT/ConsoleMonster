@@ -39,11 +39,7 @@ A validated name
 
 ### EXAMPLE 2
 ```powershell
-$textOptions = @{
-    Title = 'Email'
-    Validator = { if ($_ -notmatch '@') { 'Enter an email address' } }
-}
-Read-ConsoleText @textOptions
+Read-ConsoleText -Title 'Email' -Validator { if ($_ -notmatch '@') { 'Enter an email address' } }
 ```
 
 A scriptblock validator ($_ is the answer; return $true, $false or an error message)
@@ -367,7 +363,7 @@ The prompt displayed above the input control.
 ```yaml
 Type: String
 Parameter Sets: Text, Secret
-Aliases: None
+Aliases: Prompt
 Possible values:
 
 Required: False

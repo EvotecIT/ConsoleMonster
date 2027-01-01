@@ -9,39 +9,18 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>Build a panel with an indeterminate spinner as its initial content. WidgetId main identifies the region for a later Update-Console -Content call. WidgetId spinner identifies the progress widget currently inside it.</para>
     ///   <code>
-    /// $panelOptions = @{
-    ///     Title = 'Result'
-    ///     Content = {
-    ///         $regionOptions = @{
-    ///             WidgetId = 'main'
-    ///             Content = {
-    ///                 $progressOptions = @{
-    ///                     Indeterminate = $true
-    ///                     Label = 'Querying'
-    ///                     WidgetId = 'spinner'
-    ///                 }
-    ///                 New-ConsoleProgress @progressOptions
-    ///             }
-    ///         }
-    ///         New-ConsoleRegion @regionOptions
+    /// New-ConsolePanel -Title 'Result' -Content {
+    ///     New-ConsoleRegion -WidgetId 'main' -Content {
+    ///         New-ConsoleProgress -Indeterminate -Label 'Querying' -WidgetId 'spinner'
     ///     }
-    /// }
-    /// New-ConsolePanel @panelOptions</code>
+    /// }</code>
     /// </example>
     /// <example>
     /// <para>Center Ready and leave one cell of padding on each side. Padding is an integer array. The one-entry form uses that entry for all four sides. With two entries the order is horizontal then vertical. With four entries it is left, top, right, bottom.</para>
     /// <code>
-    /// $regionOptions = @{
-    ///     Horizontal = 'Center'
-    ///     Padding = @(1)
-    ///     Content = {
-    ///         $textOptions = @{
-    ///             Text = @('Ready')
-    ///         }
-    ///         New-ConsoleText @textOptions
-    ///     }
-    /// }
-    /// New-ConsoleRegion @regionOptions | Show-Console</code>
+    /// New-ConsoleRegion -Horizontal 'Center' -Padding @(1) -Content {
+    ///     New-ConsoleText -Text 'Ready'
+    /// } | Show-Console</code>
     /// </example>
     /// <example>
     /// <para>Read any of these gallery scripts to see New-ConsoleRegion in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>

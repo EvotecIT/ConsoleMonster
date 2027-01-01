@@ -28,23 +28,11 @@ namespace ConsoleMonster.PowerShell {
     ///     [pscustomobject]@{ Name = 'web01'; Status = 'Pass' }
     ///     [pscustomobject]@{ Name = 'web02'; Status = 'Warn' }
     /// )
-    /// $appOptions = @{
-    ///     PassThru = $true
-    ///     Content = {
-    ///         $textInputOptions = @{
-    ///             Key = 'Query'
-    ///             OnChange = { param($Value, $State) $State.Edits = 1 + $State.Edits }
-    ///         }
-    ///         New-ConsoleTextInput @textInputOptions
-    ///         $tableOptions = @{
-    ///             Bind = { $servers | Where-Object Name -Like "*$($State.Query)*" }
-    ///             Property = @('Name', 'Status')
-    ///         }
-    ///         New-ConsoleTable @tableOptions
-    ///         New-ConsoleBinding -Content { "Edits: $($State.Edits)" }
-    ///     }
-    /// }
-    /// Show-ConsoleApp @appOptions</code>
+    /// Show-ConsoleApp -PassThru -Content {
+    ///     New-ConsoleTextInput -Key 'Query' -OnChange { param($Value, $State) $State.Edits = 1 + $State.Edits }
+    ///     New-ConsoleTable -Bind { $servers | Where-Object Name -Like "*$($State.Query)*" } -Property Name, Status
+    ///     New-ConsoleBinding -Content { "Edits: $($State.Edits)" }
+    /// }</code>
     /// </example>
     /// <example>
     /// <para>Add app-wide keys; the footer lists them</para>
@@ -65,32 +53,18 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Filter servers below the prompt and keep the scrollback in view</para>
     /// <code>
-    /// $appOptions = @{
-    ///     Inline = $true
-    ///     PassThru = $true
-    ///     Content = {
-    ///         New-ConsoleTextInput -Key 'Query' -Placeholder 'Server name'
-    ///         New-ConsoleBinding -Content { 'web01', 'web02', 'sql01' -like "*$($State.Query)*" }
-    ///     }
-    /// }
-    /// Show-ConsoleApp @appOptions</code>
+    /// Show-ConsoleApp -Inline -PassThru -Content {
+    ///     New-ConsoleTextInput -Key 'Query' -Placeholder 'Server name'
+    ///     New-ConsoleBinding -Content { 'web01', 'web02', 'sql01' -like "*$($State.Query)*" }
+    /// }</code>
     /// </example>
     /// <example>
     /// <para>Print initialized values without reading keyboard input</para>
     /// <code>
-    /// $appOptions = @{
-    ///     PassThru = $true
-    ///     Mode = 'Snapshot'
-    ///     Content = {
-    ///         $textInputOptions = @{
-    ///             Key = 'Query'
-    ///             Value = 'web'
-    ///         }
-    ///         New-ConsoleTextInput @textInputOptions
-    ///         New-ConsoleBinding -Content { "Query: $($State.Query)" }
-    ///     }
-    /// }
-    /// Show-ConsoleApp @appOptions</code>
+    /// Show-ConsoleApp -PassThru -Mode 'Snapshot' -Content {
+    ///     New-ConsoleTextInput -Key 'Query' -Value 'web'
+    ///     New-ConsoleBinding -Content { "Query: $($State.Query)" }
+    /// }</code>
     /// </example>
     /// <example>
     /// <para>Read any of these gallery scripts to see Show-ConsoleApp in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>

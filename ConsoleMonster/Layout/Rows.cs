@@ -26,7 +26,8 @@ namespace ConsoleMonster.Layout {
         }
 
         /// <summary>Blank rows between children.</summary>
-        public int Gap { get; set; }
+        public int Gap { get => _gap; set => _gap = value >= 0 ? value : throw new ArgumentOutOfRangeException(nameof(value)); }
+        private int _gap;
 
         /// <summary>
         /// Whether rows that do not fit shrink and then leave whole, lowest <see cref="Prioritized.Priority"/> first (default

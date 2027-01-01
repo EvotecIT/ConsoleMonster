@@ -10,8 +10,8 @@ using ConsoleMonster.Text;
 
 namespace ConsoleMonster.Widgets {
     /// <summary>
-    /// A line or scatter chart. With colour, the canvas uses braille (2x4 dots per cell) on Full, half blocks on Basic
-    /// and characters on Ascii. Without colour, ASCII marks identify each series in the plot and legend.
+    /// A line or scatter chart. With colour, or with a single series, the canvas uses braille (2x4 dots per cell) on Full,
+    /// half blocks on Basic and characters on Ascii. Without colour, ASCII marks tell several series apart in the plot and legend.
     /// A y axis with min/max labels sits on the left, a legend below when there are several series or a semantic status to identify.
     /// Live operation: <c>add</c> (Key = series, Value).
     /// </summary>
@@ -138,58 +138,36 @@ namespace ConsoleMonster.Widgets {
             if (plotRows < 1 || region.Width < 8) {
                 return;
             }
-            double min = Minimum ?? double.MaxValue;
-            double max = Maximum ?? double.MinValue;
-            int longest = 0;
+            double min = double.MaxValue;
+            double max = double.MinValue;
             int seriesNumber = -1;
-            bool scanned = false;
             foreach (ChartSeries series in _series) {
                 seriesNumber++;
                 if (view != null && view.Hidden.Contains(seriesNumber)) { continue; }
-                longest = Math.Max(longest, series.Values.Count);
                 int first = view == null ? 0 : Math.Min(series.Values.Count, view.Start);
                 int end = view == null ? series.Values.Count : Math.Min(series.Values.Count, view.Start + view.Length);
                 for (int i = first; i < end; i++) {
-                    double v = series.Values[i];
-                    scanned = true;
-                    if (!Minimum.HasValue) {
-                        min = Math.Min(min, v);
-                    }
-                    if (!Maximum.HasValue) {
-                        max = Math.Max(max, v);
-                    }
+                    min = Math.Min(min, series.Values[i]);
+                    max = Math.Max(max, series.Values[i]);
                 }
             }
-            // A window with no shown values draws empty axes; fixed bounds stay as set when there are values.
-            if (view != null && !scanned) { longest = 0; }
-            if (longest == 0) {
-                min = 0;
-                max = 1;
-            }
-            if (!Minimum.HasValue && min > 0) {
-                min = 0;
-            }
-            // A non-finite fixed bound would turn every point into NaN; fall back to the data range.
-            if (!NumberFormat.IsFinite(min)) {
-                min = 0;
-            }
-            if (!NumberFormat.IsFinite(max) || max <= min) {
-                max = min + 1;
-            }
-            string top = NumberFormat.Compact(max) + (Unit ?? string.Empty);
-            string bottom = NumberFormat.Compact(min) + (Unit ?? string.Empty);
+            ChartAxis.Range(ref min, ref max, Minimum, Maximum);
+            string[] ends = ChartAxis.EndLabels(min, max, Unit, null, region.Width);
+            string top = ends[1];
+            string bottom = ends[0];
             int axisWidth = Math.Max(DisplayWidth.Measure(top), DisplayWidth.Measure(bottom)) + 1;
             Style muted = context.Style(ThemeToken.Muted);
             Style axis = context.Style(ThemeToken.Border);
             region.Write(axisWidth - 1 - DisplayWidth.Measure(top), 0, top, muted);
-            region.Write(axisWidth - 1 - DisplayWidth.Measure(bottom), plotRows - 1, bottom, muted);
+            // On a single row the two labels would overwrite each other and read as one wrong number.
+            if (plotRows > 1) { region.Write(axisWidth - 1 - DisplayWidth.Measure(bottom), plotRows - 1, bottom, muted); }
             BoxGlyphs box = context.Glyphs.GetBox(BoxStyle.Single);
             region.VerticalLine(axisWidth - 1, 0, plotRows, box.Vertical, axis);
             region.Put(axisWidth - 1, plotRows, box.BottomLeft, axis);
             region.HorizontalLine(axisWidth, plotRows, region.Width - axisWidth, box.Horizontal, axis);
 
             int plotColumns = region.Width - axisWidth;
-            bool monochrome = !context.HasColor;
+            bool monochrome = !context.HasColor && _series.Count > 1;
             PixelCanvas canvas = monochrome ? new CharacterCanvas(plotColumns, plotRows) : PixelCanvas.Create(context.Profile.Glyphs, plotColumns, plotRows);
             int pw = canvas.PixelWidth;
             int ph = canvas.PixelHeight;
@@ -277,7 +255,7 @@ namespace ConsoleMonster.Widgets {
                     }
                     view?.Legend.Add(new LineChartView.Entry(index - 1, axisWidth + entry, used - entry));
                 }
-                region.Write(axisWidth, region.Height - 1, new StyledLine(spans));
+                region.Write(axisWidth, region.Height - 1, TextWrapper.Truncate(new StyledLine(spans), region.Width - axisWidth, context.Ellipsis));
             }
         }
     }

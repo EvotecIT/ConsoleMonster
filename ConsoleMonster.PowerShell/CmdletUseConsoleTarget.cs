@@ -20,11 +20,7 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>Capture a table as a string</para>
     ///   <code>
-    /// $targetOptions = @{
-    ///     Width = 80
-    ///     ScriptBlock = { Get-Process | Select-Object -First 5 | Show-ConsoleTable }
-    /// }
-    /// $text = Use-ConsoleTarget @targetOptions</code>
+    /// $text = Use-ConsoleTarget -Width 80 -ScriptBlock { Get-Process | Select-Object -First 5 | Show-ConsoleTable }</code>
     /// </example>
     [Cmdlet(VerbsOther.Use, "ConsoleTarget", DefaultParameterSetName = "String", HelpUri = "https://consolemonster.dev/powershell/commands/use-consoletarget/")]
     public sealed class CmdletUseConsoleTarget : NoPipelineInputCmdlet {

@@ -21,31 +21,15 @@ Whole numbers with -Integer (returns [int]), decimals otherwise (returns [decima
 
 ### EXAMPLE 1
 ```powershell
-$numberOptions = @{
-    Integer = $true
-    Title = 'Port'
-    Minimum = 1
-    Maximum = 65535
-    Default = 443
-}
-$port = Read-ConsoleNumber @numberOptions
+$port = Read-ConsoleNumber -Integer -Title 'Port' -Minimum 1 -Maximum 65535 -Default 443
 ```
 
 A port number
 
 ### EXAMPLE 2
 ```powershell
-$numberOptions = @{
-    Title = 'Servers per batch'
-    Default = 5
-    Minimum = 1
-    Maximum = 20
-}
-$count = Read-ConsoleNumber @numberOptions
-$textOptions = @{
-    Text = @("Batch size: $count")
-}
-Write-ConsoleText @textOptions
+$count = Read-ConsoleNumber -Title 'Servers per batch' -Default 5 -Minimum 1 -Maximum 20
+Write-ConsoleText -Text @("Batch size: $count")
 ```
 
 Choose a bounded batch size
@@ -209,7 +193,7 @@ The prompt displayed above the input control.
 ```yaml
 Type: String
 Parameter Sets: __AllParameterSets
-Aliases: None
+Aliases: Prompt
 Possible values:
 
 Required: False

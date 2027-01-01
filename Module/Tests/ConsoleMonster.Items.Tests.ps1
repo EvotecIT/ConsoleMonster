@@ -18,6 +18,55 @@ Describe 'One grammar for every widget' {
             $facts.Facts[1].Role | Should -Be 'Warn'
             ($facts | Get-WidgetText) | Should -Match '3 passed.*1 warning.*5 checks'
         }
+
+        It 'gives one fact for each column of an ordinary object or hashtable' {
+            ([pscustomobject]@{ Name = 'web01'; Cpu = 3 } | New-ConsoleFacts | Get-WidgetText) | Should -Match 'Name web01.*3 Cpu'
+            (New-ConsoleFacts ([ordered]@{ Servers = 3; Failed = 1 }) | Get-WidgetText) | Should -Match '3 Servers.*1 Failed'
+        }
+
+        It 'leaves out a fact without a value, label or caption' {
+            (New-ConsoleFacts -Content { @{ Value = $null; Role = 'Warn' }; [pscustomobject]@{ Value = $null; Label = $null }; @{ Value = 2; Label = 'left' } }).Facts.Count | Should -Be 1
+        }
+    }
+
+    Context 'Positional data' {
+        It 'takes a word as an empty series of a <_> chart, unless series are given too' -TestCases 'Line', 'Scatter' {
+            (New-ConsoleChart -Type $_ -InputObject 'cpu').Series[0].Key | Should -Be 'cpu'
+            { New-ConsoleChart 'cpu' -Type $_ -Series 'load' } | Should -Throw "*-WidgetId 'cpu'*"
+        }
+
+        It 'draws the data given to <Name> as its first argument' -TestCases @(
+            @{ Name = 'New-ConsoleChart'; Build = { New-ConsoleChart 3, 5 }; Expected = '(?s)1 .* 3.*2 .* 5' }
+            @{ Name = 'New-ConsoleKeyValue'; Build = { New-ConsoleKeyValue @{ Port = 443 } }; Expected = 'Port\s+443' }
+            @{ Name = 'New-ConsoleProgress'; Build = { New-ConsoleProgress 'Packages' }; Expected = 'Packages' }
+            @{ Name = 'New-ConsoleSummaryBar'; Build = { New-ConsoleSummaryBar 3 10 }; Expected = '3/10' }
+            @{ Name = 'New-ConsoleStatusList'; Build = { New-ConsoleStatusList @{ Build = 'Pass' } }; Expected = 'Build' }
+            @{ Name = 'New-ConsoleLanes'; Build = { New-ConsoleLanes web01, web02 }; Expected = '(?s)web01.*web02' }
+            @{ Name = 'New-ConsoleLanes with a script block'; Build = { New-ConsoleLanes { 'web01' } }; Expected = 'web01' }
+            @{ Name = 'New-ConsoleCellMap'; Build = { New-ConsoleCellMap Pass, Fail }; Expected = '1 passed.*1 failed' }
+            @{ Name = 'New-ConsoleDashboard'; Build = { New-ConsoleDashboard 'Nightly' { New-ConsoleText 'body' } }; Expected = '(?s)Nightly.*body' }
+        ) {
+            param($Name, $Build, $Expected)
+            (& $Build | Get-WidgetText) | Should -Match $Expected
+        }
+
+        It 'uses the live name of a progress bar as its label unless it has one' {
+            $bar = New-ConsoleProgress 'build [1]' -Total 3
+            $bar.WidgetId | Should -Be 'build [1]'
+            ($bar | Get-WidgetText) | Should -Match ([regex]::Escape('build [1]'))
+            (New-ConsoleProgress build -Label 'Packages' | Get-WidgetText) | Should -Match 'Packages'
+            (New-ConsoleProgress build -Label '' | Get-WidgetText) | Should -Not -Match 'build'
+        }
+
+        It 'names -WidgetId when <Name> gets a live name there' -TestCases @(
+            @{ Name = 'New-ConsoleChart'; Build = { New-ConsoleChart web } }
+            @{ Name = 'New-ConsoleKeyValue'; Build = { @{ a = 1 } | New-ConsoleKeyValue web } }
+            @{ Name = 'New-ConsoleStatusList'; Build = { New-ConsoleStatusList web { 'Compile' } } }
+            @{ Name = 'New-ConsoleCellMap'; Build = { New-ConsoleCellMap web -Count 5 } }
+        ) {
+            param($Name, $Build)
+            $Build | Should -Throw "*-WidgetId 'web'*"
+        }
     }
 
     Context 'New-ConsoleTree' {
@@ -32,6 +81,17 @@ Describe 'One grammar for every widget' {
             $text | Should -Match 'MX\s+2 records'
             $text | Should -Match 'mail\.protection\.outlook\.com\s+priority 0'
             $text | Should -Match 'DMARC\s+p=none'
+        }
+
+        It 'nests a recursive file listing under its folders, down to -Depth' {
+            $deep = Join-Path $TestDrive 'site/css/print'
+            $null = New-Item -ItemType Directory -Path $deep
+            Set-Content -Path (Join-Path $deep 'page.css') -Value ''
+            $listing = Get-ChildItem (Join-Path $TestDrive 'site') -Recurse
+            $tree = $listing | New-ConsoleTree
+            $tree.Root.Children.Count | Should -Be 1
+            $tree.Root.Children[0].Children[0].Children[0].Label | Should -Be 'page.css'
+            ($listing | New-ConsoleTree -Depth 1 | Get-WidgetText) | Should -Not -Match 'page'
         }
 
         It 'keeps a single nested custom-object child in a node record' {
@@ -52,6 +112,15 @@ Describe 'One grammar for every widget' {
             $text | Should -Match 'Root'
             $text | Should -Match 'A\s+note'
             (New-ConsoleTree -Title 'Root' -InputObject ([ordered] @{ B = 1 }) | Get-WidgetText) | Should -Match 'B\s+1'
+        }
+
+        It 'takes the data as the first argument, and a word there as the title' {
+            $data = [ordered] @{ a = [ordered] @{ b = 1 } }
+            New-ConsoleTree $data | Get-WidgetText | Should -Be (New-ConsoleTree -InputObject $data | Get-WidgetText)
+            $people = [pscustomobject] @{ Name = 'root'; Members = @([pscustomobject] @{ Name = 'anna' }) }, [pscustomobject] @{ Name = 'other' }
+            New-ConsoleTree $people -ChildrenProperty Members | Get-WidgetText | Should -Be ($people | New-ConsoleTree -ChildrenProperty Members | Get-WidgetText)
+            $people | New-ConsoleTree 'People' -ChildrenProperty Members | Get-WidgetText | Should -Match '(?s)People.*root.*anna.*other'
+            { $people | New-ConsoleTree $data } | Should -Throw '*data twice*'
         }
 
         It 'follows hierarchical objects, including a single child object, with statuses and details' {
@@ -388,7 +457,7 @@ if ([regex]::Matches($text, 'leaf').Count -ne 2) { throw 'Shared content was rej
             $table.Table.Columns[0].Alignment | Should -Not -Be 'Right'
             $table.Table.Columns[1].Alignment | Should -Be 'Right'
             $table.Table.Columns[2].Flexible | Should -BeTrue
-            { New-ConsoleTable -WidgetId bad -ErrorAction Stop -Live -Property @{ Name = 'Took'; Align = 'Right' } } | Should -Throw '*Align*'
+            { New-ConsoleTable -WidgetId bad -ErrorAction Stop -Live -Property @{ Name = 'Took'; Aling = 'Right' } } | Should -Throw '*Aling*'
             $list = New-ConsoleActivityList -MaxVisible 3 -ShowIds -NoElapsed
             $list.WidgetId | Should -Be '$progress'
             $list.MaxVisible | Should -Be 3
@@ -453,6 +522,56 @@ if ([regex]::Matches($text, 'leaf').Count -ne 2) { throw 'Shared content was rej
                 Update-Console -WidgetId sites -Row ([pscustomobject] @{ Id = 'row2'; Site = 'East' })
             } | Out-Null
             $table | Get-WidgetText | Should -Match '(?s)East.*row2.*West.*row1'
+        }
+
+        It 'groups updated rows in the culture that the table was built with' {
+            $rows = [System.Management.Automation.PSObject[]] @([pscustomobject] @{ Id = 'a'; Size = 1.5 })
+            $module = (Get-Command Show-ConsoleTable).ImplementingType.Assembly
+            $options = $module.GetType('ConsoleMonster.PowerShell.ConsoleTableViewOptions')::new()
+            $options.Property = @('Id'); $options.GroupBy = 'Size'; $options.Culture = 'en-US'
+            $before = [cultureinfo]::CurrentCulture
+            try {
+                [cultureinfo]::CurrentCulture = 'de-DE'
+                $live = New-ConsoleTable -Live -WidgetId sizes -Table ($module.GetType('ConsoleMonster.PowerShell.ConsoleHostViews')::TableModel($rows, $options)) -GroupBy Size
+                Invoke-ConsoleDashboard (New-ConsoleDashboard -Title 'Sizes' -Content { $live }) { Update-Console sizes -Row ([pscustomobject] @{ Id = 'b'; Size = 2.5 }) } | Out-Null
+                $live | Get-WidgetText | Should -Match '2\.5'
+            } finally { [cultureinfo]::CurrentCulture = $before }
+        }
+
+        It 'writes the headings of the first rows of a prepared table in its culture' {
+            $before = [cultureinfo]::CurrentCulture
+            try {
+                [cultureinfo]::CurrentCulture = 'pl-PL'
+                $live = New-ConsoleTable -Live -WidgetId sizes -Table (New-ConsoleTable -Property Id) -InputObject ([pscustomobject] @{ Id = 'a'; Size = 1.5 }) -GroupBy Size
+                $live | Get-WidgetText | Should -Match '1,5'
+            } finally { [cultureinfo]::CurrentCulture = $before }
+        }
+
+        It 'forgets how a heading was written when its rows are gone (<How>)' -ForEach @(@{ How = 'cleared' }, @{ How = 'pushed out' }) {
+            $before = [cultureinfo]::CurrentCulture
+            try {
+                [cultureinfo]::CurrentCulture = 'pl-PL'
+                $live = [pscustomobject] @{ Id = 'a'; Size = 1.5 } | New-ConsoleTable -Live -WidgetId sizes -Property Id -GroupBy Size -MaxRows 1
+                $live | Get-WidgetText | Should -Match '1,5'
+                if ($How -eq 'cleared') { $live.Clear() }
+                $live.Set('b', @('b'))
+                $live.SetGroup('b', '1.5')
+                $live | Get-WidgetText | Should -Match '1\.5'
+            } finally { [cultureinfo]::CurrentCulture = $before }
+        }
+
+        It 'leaves a cell empty when an updated row has no value for it' {
+            $table = New-ConsoleTable -Live -WidgetId jobs -Property Name, Value
+            $output = Invoke-ConsoleDashboard (New-ConsoleDashboard -Title 'Jobs' -Content { $table }) {
+                Update-Console jobs -Row @{ Name = 'B'; Value = 'old' }
+                Update-Console jobs -Row @{ Name = 'B' }
+            } | Out-String
+            $output | Should -Not -Match 'Missing'
+            $table.Count | Should -Be 1
+            $table.Table.Rows[0][1].Value | Should -BeNullOrEmpty
+            $text = $table | Get-WidgetText
+            @($text -split '\r?\n' -match '\bB\b').Count | Should -Be 1
+            $text | Should -Not -Match 'Missing|old'
         }
 
         It 'turns off totals and wrapping of a -Table model with $false' {

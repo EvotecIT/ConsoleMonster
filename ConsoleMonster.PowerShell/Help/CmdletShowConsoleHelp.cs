@@ -21,19 +21,12 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>A cmdlet</para>
     ///   <code>
-    /// $helpOptions = @{
-    ///     Name = 'Get-ChildItem'
-    /// }
-    /// Show-ConsoleHelp @helpOptions</code>
+    /// Show-ConsoleHelp -Name 'Get-ChildItem'</code>
     /// </example>
     /// <example>
     ///   <para>Through a pager</para>
     ///   <code>
-    /// $helpOptions = @{
-    ///     AsWidget = $true
-    ///     Name = 'Show-ConsoleTable'
-    /// }
-    /// Show-ConsoleHelp @helpOptions | Export-ConsoleFrame -Format Text</code>
+    /// Show-ConsoleHelp -AsWidget -Name 'Show-ConsoleTable' | Export-ConsoleFrame -Format Text</code>
     /// </example>
     [Cmdlet(VerbsCommon.Show, "ConsoleHelp", HelpUri = "https://consolemonster.dev/powershell/commands/show-consolehelp/")]
     [OutputType(typeof(string))]

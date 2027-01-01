@@ -21,10 +21,7 @@ Without -Name every setting is reset. Afterwards the next source applies: an env
 
 ### EXAMPLE 1
 ```powershell
-$settingOptions = @{
-    Name = @('Theme')
-}
-Reset-ConsoleSetting @settingOptions
+Reset-ConsoleSetting -Name 'Theme'
 ```
 
 Go back to the saved theme

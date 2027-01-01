@@ -25,11 +25,7 @@ $backups = @(
     [pscustomobject]@{ Date = [datetime]'2026-10-01'; Status = 'Pass'; Label = 'Backup verified' }
     [pscustomobject]@{ Date = [datetime]'2026-10-02'; Status = 'Warn'; Label = 'Backup delayed' }
 )
-$calendarOptions = @{
-    Year = 2026
-    Month = 10
-}
-$backups | New-ConsoleCalendar @calendarOptions | Show-Console
+$backups | New-ConsoleCalendar -Year 2026 -Month 10 | Show-Console
 ```
 
 Display backup outcomes for October
@@ -43,12 +39,7 @@ Show this month
 
 ### EXAMPLE 3
 ```powershell
-$calendarOptions = @{
-    Year = 2026
-    View = 'Year'
-    FirstDayOfWeek = 'Monday'
-}
-New-ConsoleCalendar @calendarOptions
+New-ConsoleCalendar -Year 2026 -View 'Year' -FirstDayOfWeek 'Monday'
 ```
 
 Build a year view with Monday-first weeks

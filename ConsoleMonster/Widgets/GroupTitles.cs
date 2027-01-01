@@ -9,6 +9,15 @@ namespace ConsoleMonster.Widgets {
         /// <summary>The heading of rows without a group.</summary>
         internal const string None = "(none)";
 
+        /// <summary>The headings to show for group keys: the written form of each, or the key itself where two groups would look the same.</summary>
+        /// <param name="keys">The keys.</param>
+        /// <param name="written">The written form of the keys that have one.</param>
+        internal static string[] Headings(IReadOnlyList<string> keys, IReadOnlyDictionary<string, string> written) {
+            string[] shown = keys.Select(key => written.TryGetValue(key, out string? text) ? text : key).ToArray();
+            HashSet<string> repeated = new HashSet<string>(shown.GroupBy(text => text, StringComparer.Ordinal).Where(same => same.Count() > 1).Select(same => same.Key), StringComparer.Ordinal);
+            return shown.Select((text, i) => repeated.Contains(text) ? keys[i] : text).ToArray();
+        }
+
         /// <summary>Sorts headings by text, numerically when every one is a number, with <see cref="None"/> last.</summary>
         /// <param name="titles">The headings.</param>
         /// <param name="text">How text compares.</param>

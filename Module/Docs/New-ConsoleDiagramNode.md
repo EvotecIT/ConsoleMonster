@@ -36,18 +36,9 @@ A monitored gateway.
 
 ### EXAMPLE 2
 ```powershell
-$diagramOptions = @{
-    Title = 'Request path'
-    Content = {
-        $diagramNodeOptions = @{
-            Id = 'api'
-            Label = 'Orders API'
-            Kind = 'Service'
-        }
-        New-ConsoleDiagramNode @diagramNodeOptions
-    }
-}
-New-ConsoleDiagram @diagramOptions | Show-Console
+New-ConsoleDiagram -Title 'Request path' -Content {
+    New-ConsoleDiagramNode -Id 'api' -Label 'Orders API' -Kind 'Service'
+} | Show-Console
 ```
 
 Compose an inventory diagram node

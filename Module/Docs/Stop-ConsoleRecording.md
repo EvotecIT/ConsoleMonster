@@ -30,11 +30,7 @@ Finish from inside the recorded child shell
 ### EXAMPLE 2
 ```powershell
 # In a shell started with Invoke-ConsoleRecording -Interactive:
-$textOptions = @{
-    Text = @('Inspection complete')
-    Role = 'Pass'
-}
-Write-ConsoleText @textOptions
+Write-ConsoleText -Text 'Inspection complete' -Role 'Pass'
 Stop-ConsoleRecording
 ```
 

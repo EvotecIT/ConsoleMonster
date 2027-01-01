@@ -28,12 +28,7 @@ Preview exporting the current prompt
 
 ### EXAMPLE 2
 ```powershell
-$promptOptions = @{
-    Preset = 'Developer'
-    Path = './developer.prompt.json'
-    WhatIf = $true
-}
-Export-ConsolePrompt @promptOptions
+Export-ConsolePrompt -Preset 'Developer' -Path './developer.prompt.json' -WhatIf
 ```
 
 Preview exporting a preset as a starting point

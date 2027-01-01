@@ -21,33 +21,17 @@ Children emitted by the scriptblock are placed top to bottom. In a live dashboar
 
 ### EXAMPLE 1
 ```powershell
-$rowsOptions = @{
-    Gap = 1
-    Content = { New-ConsoleRule -Title 'Summary'; New-ConsoleKeyValue -InputObject @{ Total = 12 } }
-}
-New-ConsoleRows @rowsOptions
+New-ConsoleRows -Gap 1 -Content { New-ConsoleRule -Title 'Summary'; New-ConsoleKeyValue -InputObject @{ Total = 12 } }
 ```
 
 Two widgets stacked with a blank row between them
 
 ### EXAMPLE 2
 ```powershell
-$rowsOptions = @{
-    Gap = 1
-    Content = {
-        $textOptions2 = @{
-            Text = @('Inventory')
-            Decoration = @('Bold')
-        }
-        New-ConsoleText @textOptions2
-        $textOptions = @{
-            Text = @('web01 and web02 are online')
-            Role = 'Pass'
-        }
-        New-ConsoleText @textOptions
-    }
-}
-New-ConsoleRows @rowsOptions | Show-Console
+New-ConsoleRows -Gap 1 -Content {
+    New-ConsoleText -Text 'Inventory' -Decoration 'Bold'
+    New-ConsoleText -Text 'web01 and web02 are online' -Role 'Pass'
+} | Show-Console
 ```
 
 Stack an inventory heading and result

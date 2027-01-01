@@ -29,16 +29,9 @@ Display the current input.
 ### EXAMPLE 2
 ```powershell
 Show-ConsoleApp -Content {
-    $bindingOptions = @{
-        WidgetId = 'selection'
-        Content = {
-            $textOptions = @{
-                Text = @('Choose a server to inspect')
-            }
-            New-ConsoleText @textOptions
-        }
+    New-ConsoleBinding -WidgetId 'selection' -Content {
+        New-ConsoleText -Text 'Choose a server to inspect'
     }
-    New-ConsoleBinding @bindingOptions
 }
 ```
 

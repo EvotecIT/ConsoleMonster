@@ -4,8 +4,29 @@
 - Redirected output in a Unicode encoding, such as a file, a pipe or a CI log, keeps your text in any script: `東京 🦄` stays, where it used to become `?? *`. Borders, markers and symbols such as `✅` still use the simpler set. `CONSOLEMONSTER_GLYPHS=basic` brings the replacements back.
 - A default that the prompt itself would refuse, such as port 443 with `-Maximum 100` or an empty required text, is an error in a job where nobody can answer. The message names the problem. Before, the script went on with that value.
 - `Compare-ConsoleObject` compares nested objects below `-Depth` by their values. Equal ones are no longer reported as changed, and a difference is one change under the name of the nested object. Values it cannot compare are listed as not compared.
+- `New-ConsoleChart` refuses a missing sample in a line, scatter or sparkline chart and says how many are missing. Before, `-Values 1,$null,3` drew a zero and a line closed the gap. A histogram leaves missing samples out with a warning.
+- Plain text output of `Export-ConsoleFrame` and `ToText` draws a chart with several lines the way a terminal without colours does, so each line has its own character and matches the legend. A chart with one line keeps its fine drawing, now also in terminals without colours.
+- The first argument of `New-ConsoleChart`, `New-ConsoleKeyValue`, `New-ConsoleStatusList`, `New-ConsoleLanes`, `New-ConsoleCellMap`, `New-ConsoleSummaryBar` and `New-ConsoleDashboard` is the data, label or title, as in `New-ConsoleKeyValue @{ Port = 443 }` or `New-ConsoleDashboard 'Nightly' { ... }`. Before, it was the live name and the output was empty. Scripts that gave the name there need `-WidgetId`. `New-ConsoleProgress 'Packages'` still takes the live name first and now shows it as the label when there is no `-Label`.
+- Status columns with word markers, such as `[SKIP]` in plain ASCII output, keep the value: `[SKIP] Stopped` or `[BUSY] Running`. Only a word that the marker repeats is left out.
+- `Invoke-ConsoleRun { ... }` without any input runs the script block once. An empty pipeline still runs nothing.
+- `-Height` of a panel or another widget inside `New-ConsoleColumns` is its height. Before, it became the width. In C#, `Fixed` still sets the width there.
 
 #### Fixes
+- `Get-Process | Show-ConsoleTable Name, Id` shows those columns, as `Format-Table` does, and `New-ConsoleTable` too. Column hashtables also take `A`/`Align`, `F`/`Format` and `W`.
+- `WarnAbove`, `FailAbove` and the other thresholds of a column colour numbers that `FormatString` formats too.
+- A misspelled property name gives a warning with the closest name instead of a column of `-`. `-GroupBy` does too.
+- `Invoke-ConsoleRun` and `Invoke-ConsoleDashboard -Parallel` give each item both as `$_` and to a `param($item)` block.
+- `Invoke-ConsoleDashboard` and `Invoke-ConsoleRun -Parallel` warn about variables of your script that are empty in there, and name the `$using:` form to write.
+- `Get-ChildItem -Recurse | New-ConsoleTree` shows files under their folders, and `-Depth` limits the levels.
+- `New-ConsoleFacts` shows the properties of ordinary objects and hashtables instead of nothing.
+- `3, 5, 2 | New-ConsoleChart` draws a bar for each number.
+- `Write-ConsoleAnnotation` takes the message first, writes a notice without `-Level`, and accepts `Info` and `Success`.
+- More parameters have the name you may know from another command: `-ForegroundColor` for `-Color`, `-Prompt` for `-Title` of the `Read-Console*` prompts, `-Kind` for the chart `-Type`, `-Status` for the `-Level` of annotations and log entries, and `-LabelProperty` and `-StatusProperty` for diagrams.
+- Markup errors name the unknown word and its position, and show how to write literal brackets: `[[0]]`.
+- Items piped to `Use-ConsoleProgress` give an error that shows where the loop goes.
+- Widgets that fill the width no longer wrap by one character when PowerShell output goes to a file or pipe.
+- One warning shows as `1 warning` everywhere.
+- The help lists every key of a column hashtable, such as `WarnAbove`, and its examples are shorter and run as pasted.
 - In CI, `cmon` and C# programs no longer write colour codes into a file, so `cmon explore settings.json > copy.json` stays valid JSON. CI logs keep their colours.
 - Theme names work in every spelling everywhere: `HighContrast`, `high-contrast` or `colorblind`, in `Set-ConsoleTheme`, `Test-ConsoleTheme`, `cmon view --theme`, `cmon theme`, the settings and `CONSOLEMONSTER_THEME`. `cmon view --theme` also takes the catalogue schemes.
 - `Export-ConsoleRecording` applies the trims to text, Markdown, asciicast and the final frame too, so output after the cut no longer ends up in those files. A clip that ends inside a full-screen program shows that program's last screen as text. In C#, `SessionRecording.Trim` gives the selected part.
@@ -70,6 +91,44 @@
 - On Linux and macOS, a pasted line ending that arrives in two parts counts as one Enter.
 - CI annotations and group titles no longer contain colour codes.
 - Bar and stacked charts with thousands of records are built much faster.
+- A live session that fails to start, for example because another one is running, leaves earlier recordings alone. Before, it emptied or deleted them.
+- Recordings that skip delays keep the console lines written during a full-screen session.
+- Recordings of a region inside another region include the last change.
+- A live widget that is shown in two regions, or moved from one to another, keeps receiving updates when one of them is cleared.
+- A fast replay waits while the update queue is full. Before, it left out events without a word.
+- Records that one process writes to a log file at the same time no longer get lost. On Windows, several processes can also start and write the same log file together without damaging it.
+- Recordings of a live table keep rows given as a list or any other collection.
+- Typing in a multi-line text box stays fast in long texts. Before, a few thousand characters made each key slow.
+- `MaxLength` of a multi-line text box no longer cuts an emoji in half.
+- Shift+F3, and F3 with Ctrl or Alt, work in terminals that send them as `ESC[1;2R`.
+- Holding a key on Windows while the program is busy counts every repeat, not only the first 32.
+- After a terminal reset, recordings and players show the cursor again and no longer carry on a link or the mouse mode from before.
+- A stacked bar with more segments than cells gives the cells to the largest shares. Before, a share of 99.8% could disappear. A legend that is too narrow leaves out percentages or counts instead of cutting them, and a cut line chart legend ends with an ellipsis.
+- Table totals and averages keep small numbers next to very large ones, also when whole numbers and fractions are mixed, and an average of very large numbers no longer becomes a dash.
+- Live tables sort every mix of number types by value, such as 2 before `[uint16]10`.
+- `New-ConsoleChart` keeps the `Status` and `MissingText` of `ChartItem` objects.
+- `New-ConsoleTable -Live -ShowTotals` shows totals in a table that starts without rows.
+- A labelled sparkline with more values than columns keeps a short spike.
+- `-Maximum` of a line or scatter chart holds when it is below all values, and a chart without values yet keeps its fixed limits.
+- Axis labels of line, scatter and histogram charts show more digits when two of them would read the same, such as `10000` and `10001` instead of `10k` twice. Labels that do not fit are left out. Before, a narrow chart could cut `10000` to `1000`.
+- `New-ConsoleRows`, `New-ConsoleColumns` and `New-ConsoleDashboard` refuse a negative `-Gap`, which wrote content over its neighbour.
+- `-Gradient` keeps the bold text, backgrounds and links of `-Markup`.
+- `Enable-ConsoleFormatting` works together with modules that bring their own default views, such as PSEventViewer. Both show their views, whichever module was imported first. Windows PowerShell holds one version of ConsoleMonster for all modules, so import ConsoleMonster first there when the other module brings an older one. Before, it warned about an existing `Out-Default` function and changed nothing, and with `-Force` the views of the other module were gone.
+- `Set-ConsoleDefaultDisplay -Mode Off` without `-Module` turns off the default views of every module. Before, it changed nothing.
+- `-MaxRows`, the note about the rows left out, and the totals work the same in a table, in cards and in the record view of a few rows. Before, the record view showed every row and no totals, and cards left out a total of the first column.
+- Data bars follow a cell that is replaced in an existing table.
+- Tables with thousands of small groups take less time to draw.
+- `New-ConsoleTree` and `Show-ConsoleObject` take the object as the first argument, as in `New-ConsoleTree @{ a = @{ b = 1 } }`. A word in front is still the title of a tree.
+- Group headings write numbers and dates like the cells of the table. Seconds show only when two groups would read the same.
+- `Write-ConsoleAnnotation -Level Errored` and `[StatusKind]::Error` give an error instead of a notice.
+- A typed cell, such as `[TableCell]::FromValue(1024)`, uses the presenter of its column in a list too.
+- `Invoke-ConsoleRun -Parallel -TimeoutSeconds` counts an item as timed out when it ends shortly after its limit. Before, it could pass.
+- `Read-ConsoleNumber -Integer` refuses a default such as 1.9 in a job where nobody can answer, also together with a fractional minimum. Before, it returned 1.
+- `Update-Console -Row` without a value for a column leaves the cell empty. Before, redirected output and recordings showed `System.Reflection.Missing`.
+- Live tables use the same row keys for numbers such as 1.5 in every culture, so `-RemoveRow -Key 1.5` finds the row.
+- A log file whose last line has no line break gets one before the next record.
+- A clip that is trimmed shortly after a change ends with the changed screen, also with few frames, and still repeats a character that the screen no longer shows.
+- In C#, text that starts left of a `Region` no longer overwrites the cells next to it.
 
 ### 3.4.1 - 2026-12-30
 

@@ -200,7 +200,9 @@ namespace ConsoleMonster.Export {
             RenderContext context = options.Context ?? ConsoleExporter.CreateContext(frame, options.RenderTheme, options.Height);
             int index = 0;
             long tick = 0;
-            foreach (double next in RecordingTimeline.SampleTimes(range, period, options.MaxFrames + 1, options)) {
+            double? lastChange = null;
+            foreach (LiveEvent e in events) { if (e.Time < range.Until && !(e.Time < lastChange)) { lastChange = e.Time; } }
+            foreach (double next in RecordingTimeline.SampleTimes(range, period, options.MaxFrames + 1, options, lastChange)) {
                 TimeSpan until = RecordingTimeline.FromMilliseconds(next);
                 while (index < events.Count && events[index].Time <= until.TotalMilliseconds) {
                     Apply(events[index], targets, log);

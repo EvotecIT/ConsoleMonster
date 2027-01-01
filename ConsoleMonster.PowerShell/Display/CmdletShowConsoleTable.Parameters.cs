@@ -14,8 +14,9 @@ namespace ConsoleMonster.PowerShell {
         [Parameter(Mandatory = true, ParameterSetName = "Content")]
         public override object? Content { get; set; }
 
-        /// <summary><para type="description">Property names, patterns or calculated column records.</para></summary>
+        /// <summary><para type="description">Property names, patterns or column hashtables, in order. With piped objects they can also be the positional argument: Get-Process | Show-ConsoleTable Name, Id. Besides Name and Expression, a column hashtable takes Header, Alignment (Align), Width, MinWidth, MaxWidth, Priority, Key, Flexible, Weight, Overflow, MaxLines, Presenter, Unit, Aggregate, Highlight and FormatString (Format). FailAbove, WarnAbove, PassAbove, FailBelow, WarnBelow and PassBelow colour a number by threshold, and Role takes rules such as @{ Equals = 'Stopped'; Role = 'Fail' }. To decide the colour in a script, return markup from Expression and set Markup = $true.</para></summary>
         [Parameter]
+        [SupportsWildcards]
         public override object[]? Property { get; set; }
 
         /// <summary><para type="description">Groups rows or records by a property or script block.</para></summary>

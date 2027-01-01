@@ -80,14 +80,14 @@ Operation options use a typed configure callback, for example `ConsoleRun.ForEac
 | Primary fluent input | PowerShell input | Reason |
 | --- | --- | --- |
 | `Ui.ActivityList(widgetId)` | `New-ConsoleActivityList -WidgetId` | The primary live identity is positional in both surfaces; it is fixed before session registration. |
-| `Ui.CellMap(widgetId)` | `New-ConsoleCellMap -WidgetId` | The primary live identity is positional in both surfaces; it is fixed before session registration. |
-| `Ui.KeyValue(widgetId)` | `New-ConsoleKeyValue -WidgetId` | The primary live identity is positional in both surfaces; it is fixed before session registration. |
-| `Ui.Lanes(widgetId)` | `New-ConsoleLanes -WidgetId` | The primary live identity is positional in both surfaces; it is fixed before session registration. |
+| `Ui.CellMap(widgetId)` | `New-ConsoleCellMap -WidgetId` | The live identity is the first argument in C#. PowerShell takes the data there and the identity by name. |
+| `Ui.KeyValue(widgetId)` | `New-ConsoleKeyValue -WidgetId` | The live identity is the first argument in C#. PowerShell takes the data there and the identity by name. |
+| `Ui.Lanes(widgetId)` | `New-ConsoleLanes -WidgetId` | The live identity is the first argument in C#. PowerShell takes the data there and the identity by name. |
 | `Ui.LogRegion(widgetId)` | `New-ConsoleLogRegion -WidgetId` | The primary live identity is positional in both surfaces; it is fixed before session registration. |
-| `Ui.SummaryBar(widgetId)` | `New-ConsoleSummaryBar -WidgetId` | The primary live identity is positional in both surfaces; it is fixed before session registration. |
+| `Ui.SummaryBar(widgetId)` | `New-ConsoleSummaryBar -WidgetId` | The live identity is the first argument in C#. PowerShell takes the data there and the identity by name. |
 | `Ui.Region(widgetId)` | `New-ConsoleRegion -WidgetId` | The primary live identity is positional in both surfaces; it is fixed before session registration. |
-| `Ui.Dashboard(widgetId)` | `New-ConsoleDashboard -WidgetId` | The primary live identity is positional in both surfaces; it is fixed before session registration. |
-| `Ui.StatusList(widgetId)` | `New-ConsoleStatusList -WidgetId` | The primary live identity is positional in both surfaces; it is fixed before session registration. |
+| `Ui.Dashboard(widgetId)` | `New-ConsoleDashboard -WidgetId` | The live identity is the first argument in C#. PowerShell takes the data there and the identity by name. |
+| `Ui.StatusList(widgetId)` | `New-ConsoleStatusList -WidgetId` | The live identity is the first argument in C#. PowerShell takes the data there and the identity by name. |
 | `Ui.Flow(widgetId)` | `New-ConsoleFlow -WidgetId` | The primary live identity is positional in both surfaces; it is fixed before session registration. |
 | `Ui.Table(items)` | `New-ConsoleTable -InputObject` | A single typed row sequence is the primary table input. |
 | `Ui.Text(text)` | `New-ConsoleText -Text` | Literal text is the primary input; brackets stay literal. |
@@ -97,10 +97,10 @@ Operation options use a typed configure callback, for example `ConsoleRun.ForEac
 | `Ui.Diagram(title)` | `New-ConsoleDiagram -Title` | The diagram title is a named PowerShell option and an optional Ui.Diagram argument. |
 | `Ui.DashboardFrame(title)` | `New-ConsoleDashboardFrame -Title` | The title is the one required input, positional in both surfaces. |
 | `Ui.LogViewport(key)` | `New-ConsoleLogRegion -WidgetId` | The app log's key is the region's widget id, positional in both surfaces. |
-| `Ui.BarChart(widgetId)` | `New-ConsoleChart -WidgetId` | The live widget identity is fixed at construction; remaining settings use the typed chain. |
-| `Ui.LineChart(widgetId)` | `New-ConsoleChart -WidgetId` | The live widget identity is fixed at construction; remaining settings use the typed chain. |
-| `Ui.Sparkline(widgetId)` | `New-ConsoleChart -WidgetId` | The live widget identity is fixed at construction; remaining settings use the typed chain. |
-| `Ui.StackedBar(widgetId)` | `New-ConsoleChart -WidgetId` | The live widget identity is fixed at construction; remaining settings use the typed chain. |
+| `Ui.BarChart(widgetId)` | `New-ConsoleChart -WidgetId` | The live identity is the first argument in C#. PowerShell takes the data there and the identity by name. |
+| `Ui.LineChart(widgetId)` | `New-ConsoleChart -WidgetId` | The live identity is the first argument in C#. PowerShell takes the data there and the identity by name. |
+| `Ui.Sparkline(widgetId)` | `New-ConsoleChart -WidgetId` | The live identity is the first argument in C#. PowerShell takes the data there and the identity by name. |
+| `Ui.StackedBar(widgetId)` | `New-ConsoleChart -WidgetId` | The live identity is the first argument in C#. PowerShell takes the data there and the identity by name. |
 | `Ui.ProgressBar(widgetId)` | `New-ConsoleProgress -WidgetId` | The live widget identity is fixed at construction; remaining settings use the typed chain. |
 | `Ui.Spinner(widgetId)` | `New-ConsoleProgress -WidgetId` | The live widget identity is fixed at construction; remaining settings use the typed chain. |
 | `Ui.Code(text)` | `Show-Console -InputObject` | Source text is the primary value in both code view entry points. |

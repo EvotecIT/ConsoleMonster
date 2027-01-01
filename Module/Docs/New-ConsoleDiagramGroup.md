@@ -21,41 +21,20 @@ Content emits New-ConsoleDiagramNode and New-ConsoleDiagramGroup objects. The gr
 
 ### EXAMPLE 1
 ```powershell
-$diagramGroupOptions = @{
-    Label = 'Office LAN'
-    Content = {
-        $diagramNodeOptions = @{
-            Label = '12 PCs'
-            Kind = 'Workstation'
-            To = @('Firewall')
-        }
-        New-ConsoleDiagramNode @diagramNodeOptions
-    }
+New-ConsoleDiagramGroup -Label 'Office LAN' -Content {
+    New-ConsoleDiagramNode -Label '12 PCs' -Kind 'Workstation' -To 'Firewall'
 }
-New-ConsoleDiagramGroup @diagramGroupOptions
 ```
 
 Office components.
 
 ### EXAMPLE 2
 ```powershell
-$diagramOptions = @{
-    Title = 'Production services'
-    Content = {
-        $diagramGroupOptions = @{
-            Label = 'Production'
-            Content = {
-                $diagramNodeOptions = @{
-                    Id = 'api'
-                    Label = 'Orders API'
-                }
-                New-ConsoleDiagramNode @diagramNodeOptions
-            }
-        }
-        New-ConsoleDiagramGroup @diagramGroupOptions
+New-ConsoleDiagram -Title 'Production services' -Content {
+    New-ConsoleDiagramGroup -Label 'Production' -Content {
+        New-ConsoleDiagramNode -Id 'api' -Label 'Orders API'
     }
-}
-New-ConsoleDiagram @diagramOptions | Show-Console
+} | Show-Console
 ```
 
 Compose an inventory diagram group

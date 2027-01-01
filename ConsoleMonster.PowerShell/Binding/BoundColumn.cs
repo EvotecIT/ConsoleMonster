@@ -80,14 +80,24 @@ namespace ConsoleMonster.PowerShell.Binding {
             if (!string.IsNullOrEmpty(FormatString) && value is IFormattable formattable) {
                 CultureInfo culture = Options?.ResolvedCulture ?? CultureInfo.CurrentCulture;
                 try {
-                    return FormatString!.IndexOf("{0", StringComparison.Ordinal) >= 0
+                    return WithRole(value, FormatString!.IndexOf("{0", StringComparison.Ordinal) >= 0
                         ? string.Format(culture, FormatString!, value)
-                        : formattable.ToString(FormatString, culture);
+                        : formattable.ToString(FormatString, culture));
                 } catch (FormatException) {
                     return value;
                 }
             }
             return value;
+        }
+
+        // The role rules compare the value, which the formatted text no longer is (WarnAbove = 0.8 beside "85%").
+        private object WithRole(object value, string text) {
+            if (Column.RoleRules.Count == 0) { return text; }
+            double? number = Presenters.PresenterValues.TryGetNumber(value, out double parsed) ? parsed : (double?)null;
+            foreach (Presenters.RoleRule rule in Column.RoleRules) {
+                if (rule.Matches(value, number)) { return TableCell.FromFormatted(text, rule.Role); }
+            }
+            return text;
         }
     }
 }

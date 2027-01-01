@@ -137,6 +137,11 @@ namespace ConsoleMonster.Tests.Text {
         }
 
         [Fact]
+        public void Gradient_WithoutTwoColours_KeepsTheTextAsItIs() {
+            Assert.Equal("A\tB", RichText.Gradient("A\tB", RichColor.Default, ConsoleColor.Red).PlainText);
+        }
+
+        [Fact]
         public void Gradient_KeepsEmojiAndCjkGraphemesWhole() {
             RichText text = RichText.Gradient("中文👍🏽!", ConsoleColor.Red, ConsoleColor.Blue);
             Assert.Equal(new[] { "中", "文", "👍🏽", "!" }, text.Segments.Select(s => s.Text).ToArray());

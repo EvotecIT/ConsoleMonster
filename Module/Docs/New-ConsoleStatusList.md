@@ -11,7 +11,7 @@ Creates a checklist of items with status markers.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-New-ConsoleStatusList [[-WidgetId] <string>] [[-InputObject] <psobject>] [[-Content] <scriptblock>] [-Layout <string>] [-StepCounter] [-FanOut <int>] [-DetailColumn <ColumnFormat>] [<CommonParameters>]
+New-ConsoleStatusList [[-InputObject] <Object>] [[-Content] <scriptblock>] [-Layout <string>] [-StepCounter] [-FanOut <int>] [-WidgetId <string>] [-DetailColumn <ColumnFormat>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -48,54 +48,34 @@ Items from objects in the pipeline
 ### EXAMPLE 4
 ```powershell
 $steps = 'Scan files', 'Copy changes', 'Verify' | New-ConsoleStatusList -WidgetId status
-$dashboardOptions = @{
-    Dashboard = (New-ConsoleDashboard -Title 'Backup' -Content { $steps })
-    ScriptBlock = {
-        $updateConsoleOptions = @{
-            WidgetId = 'status'
-            Key = 'Scan files'
-            Status = 'Pass'
-            Detail = '2.4 s'
-        }
-        Update-Console @updateConsoleOptions
-    }
+Invoke-ConsoleDashboard -Dashboard (New-ConsoleDashboard -Title 'Backup' -Content { $steps }) -ScriptBlock {
+    Update-Console -WidgetId 'status' -Key 'Scan files' -Status 'Pass' -Detail '2.4 s'
 }
-Invoke-ConsoleDashboard @dashboardOptions
 ```
 
 A live checklist: items start pending and are updated from the dashboard script
 
 ### EXAMPLE 5
 ```powershell
-$statusListOptions = @{
-    StepCounter = $true
-    Layout = 'Strip'
-    Content = {
-        @{ Key = 'restore'; Label = 'Restore'; Status = 'Pass' }
-        @{ Key = 'build'; Label = 'Build'; Status = 'Running' }
-        @{ Key = 'test'; Label = 'Test'; Status = 'Pending' }
-    }
-}
-New-ConsoleStatusList @statusListOptions | Show-Console
+New-ConsoleStatusList -StepCounter -Layout 'Strip' -Content {
+    @{ Key = 'restore'; Label = 'Restore'; Status = 'Pass' }
+    @{ Key = 'build'; Label = 'Build'; Status = 'Running' }
+    @{ Key = 'test'; Label = 'Test'; Status = 'Pending' }
+} | Show-Console
 ```
 
 Show build phases as a compact strip
 
 ### EXAMPLE 6
 ```powershell
-$statusListOptions = @{
-    Layout = 'Strip'
-    FanOut = 4
-    Content = {
-        @{ Key = 'snapshot'; Label = 'Snapshot'; Status = 'Pass'; Detail = '12 s' }
-        @{ Key = 'migrate'; Label = 'Migrate'; Status = 'Running'; Detail = '6/14' }
-        @{ Key = 'verify'; Label = 'Verify' }
-        'alice', 'bob', 'carol', 'dave', 'erin' | ForEach-Object { @{ ParentKey = 'migrate'; Key = $_; Status = 'Pass' } }
-        @{ ParentKey = 'migrate'; Key = 'frank'; Status = 'Running'; Detail = '40%' }
-        @{ ParentKey = 'migrate'; Key = 'mallory'; Status = 'Fail'; Detail = 'access denied' }
-    }
-}
-New-ConsoleStatusList @statusListOptions | Show-Console
+New-ConsoleStatusList -Layout 'Strip' -FanOut 4 -Content {
+    @{ Key = 'snapshot'; Label = 'Snapshot'; Status = 'Pass'; Detail = '12 s' }
+    @{ Key = 'migrate'; Label = 'Migrate'; Status = 'Running'; Detail = '6/14' }
+    @{ Key = 'verify'; Label = 'Verify' }
+    'alice', 'bob', 'carol', 'dave', 'erin' | ForEach-Object { @{ ParentKey = 'migrate'; Key = $_; Status = 'Pass' } }
+    @{ ParentKey = 'migrate'; Key = 'frank'; Status = 'Running'; Detail = '40%' }
+    @{ ParentKey = 'migrate'; Key = 'mallory'; Status = 'Fail'; Detail = 'access denied' }
+} | Show-Console
 ```
 
 The running phase fans out to the users it is migrating
@@ -103,15 +83,11 @@ The running phase fans out to the users it is migrating
 ### EXAMPLE 7
 ```powershell
 $stages = { param($Build)
-    $statusListOptions = @{
-        Layout = 'Chain'
-        Content = {
-            @{ Key = 'fetch'; Label = 'Fetch'; Status = 'Pass' }
-            @{ Key = 'build'; Label = 'Build'; Status = $Build }
-            @{ Key = 'test'; Label = 'Test' }
-        }
+    New-ConsoleStatusList -Layout 'Chain' -Content {
+        @{ Key = 'fetch'; Label = 'Fetch'; Status = 'Pass' }
+        @{ Key = 'build'; Label = 'Build'; Status = $Build }
+        @{ Key = 'test'; Label = 'Test' }
     }
-    New-ConsoleStatusList @statusListOptions
 }
 @(
     [pscustomobject]@{ Repository = 'ConsoleMonster'; Stages = & $stages 'Running' }
@@ -141,7 +117,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 2
+Position: 1
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -180,16 +156,16 @@ Accept wildcard characters: False
 ```
 
 ### -InputObject
-Items from the pipeline: Key/Label/Status records objects or hashtables with Label, Status and Detail.
+Items from the pipeline: Key/Label/Status records objects or hashtables with Label, Status and Detail. A script block here is taken as -Content.
 
 ```yaml
-Type: PSObject
+Type: Object
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
 
 Required: False
-Position: 1
+Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
@@ -237,7 +213,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 0
+Position: named
 Default value: status
 Accept pipeline input: False
 Accept wildcard characters: False

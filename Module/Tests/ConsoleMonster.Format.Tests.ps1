@@ -340,14 +340,14 @@ $p = Get-Process -Id $PID
     It 'marks status fields in Show-Console -View List records too' {
         $text = Invoke-FormatChild -Script "[pscustomobject] @{ Name = 'a'; Status = 'Failed'; Health = 'Healthy' } | Show-Console -View List -Width 60"
         $text | Should -Match '(?m)Status\s+\[FAIL\]\s*$'
-        $text | Should -Match '(?m)Health\s+\[OK\]\s*$'
+        $text | Should -Match '(?m)Health\s+\[OK\] Healthy\s*$'
     }
 
     It 'marks status columns with PowerShell''s own words in Show-ConsoleTable' {
         $text = Invoke-FormatChild -Script "@([pscustomobject] @{ Name = 'a'; Status = 'Success' }, [pscustomobject] @{ Name = 'b'; Status = 'Warning' }, [pscustomobject] @{ Name = 'c'; Status = 'Error' }) | Show-ConsoleTable -Width 60"
-        $text | Should -Match '\| a\s+\| \[OK\]\s+\|'
+        $text | Should -Match '\| a\s+\| \[OK\] Success\s+\|'
         $text | Should -Match '\| b\s+\| \[WARN\]\s+\|'
-        $text | Should -Match '\| c\s+\| \[FAIL\]\s+\|'
+        $text | Should -Match '\| c\s+\| \[FAIL\] Error\s+\|'
     }
 
     It 'uses a table or record command explicitly and puts object content in a panel' {
@@ -401,6 +401,11 @@ $o | Add-Member -MemberType MemberSet -Name PSStandardMembers -Value ([System.Ma
         $text | Should -Match 'ConsoleMonster\.2\.0\.0\.nupkg'
         $text | Should -Match 'Length\s+1\.41 MB'
         $text | Should -Not -Match 'Notes'
+    }
+
+    It 'uses the presenter of a column for a typed cell in a list, as in a table' {
+        $text = Invoke-FormatChild -Script "[pscustomobject] @{ Name = 'a'; N = [ConsoleMonster.Terminal].Assembly.GetType('ConsoleMonster.Widgets.TableCell')::FromValue(1024) } | Show-Console -View List -Width 80 -Property Name, @{ Name = 'N'; Presenter = 'Bytes' }"
+        $text | Should -Match 'N\s+1(\.0)? KB'
     }
 
     It 'shows nested objects and complete child records through tree captures' {

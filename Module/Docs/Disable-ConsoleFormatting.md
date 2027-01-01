@@ -28,10 +28,7 @@ Back to PowerShell's formatting
 
 ### EXAMPLE 2
 ```powershell
-$formattingOptions = @{
-    Feature = @('Progress')
-}
-Disable-ConsoleFormatting @formattingOptions
+Disable-ConsoleFormatting -Feature 'Progress'
 ```
 
 Keep the views, go back to PowerShell's progress

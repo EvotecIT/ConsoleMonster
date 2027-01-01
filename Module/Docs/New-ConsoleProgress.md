@@ -26,25 +26,14 @@ The default bar represents a known total. Indeterminate creates a spinner. Updat
 
 ### EXAMPLE 1
 ```powershell
-$progressOptions = @{
-    Label = 'Upload'
-    Value = 64
-    Total = 100
-}
-New-ConsoleProgress @progressOptions | Show-Console
+New-ConsoleProgress -Label 'Upload' -Value 64 -Total 100 | Show-Console
 ```
 
 Show completed work
 
 ### EXAMPLE 2
 ```powershell
-$progressOptions = @{
-    Indeterminate = $true
-    WidgetId = 'resolve'
-    Label = 'Resolving DNS'
-    Detail = 'zone 4'
-}
-New-ConsoleProgress @progressOptions | Show-Console
+New-ConsoleProgress -Indeterminate -WidgetId 'resolve' -Label 'Resolving DNS' -Detail 'zone 4' | Show-Console
 ```
 
 Show work with no known total
@@ -141,7 +130,7 @@ Accept wildcard characters: False
 ```
 
 ### -Label
-The activity label, including markup.
+The activity label, including markup; default the WidgetId when one is given. Use an empty text for no label.
 
 ```yaml
 Type: Object

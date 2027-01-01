@@ -20,11 +20,7 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Print a fleet heading and tagline</para>
     /// <code>
-    /// $logoOptions = @{
-    ///     Text = 'Fleet'
-    ///     Tagline = 'Inventory checks'
-    /// }
-    /// New-ConsoleLogo @logoOptions | Show-Console</code>
+    /// New-ConsoleLogo -Text 'Fleet' -Tagline 'Inventory checks' | Show-Console</code>
     /// </example>
     /// <example>
     /// <para>Read the gallery script to see New-ConsoleLogo in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>

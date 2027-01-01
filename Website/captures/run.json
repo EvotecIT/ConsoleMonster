@@ -1,37 +1,77 @@
 {
   "version": 1,
-  "producer": "macos",
+  "producer": "windows",
   "complete": true,
   "scope": "produced-only",
   "requestedSet": "gallery",
   "filters": {
-    "SITEFRAMES_GALLERY": "config-editor"
+    "SITEFRAMES_GALLERY": "fleet"
   },
   "allSetsCompleted": false,
   "files": {
-    "gallery/config-editor-0.ps7.ansi": {
-      "platform": "macos",
+    "gallery/fleet-0.ps7.ansi": {
+      "platform": "windows",
       "category": "neutral",
-      "sha256": "08af907fd0ad94bbeb211e2f80ef5059494f28be1a6331ed0894adc3e47e9971",
+      "sha256": "c3824a1d650f57db41390e3c53ef0d80c51947d119aa483d48ea6fdc3434da9e",
       "screen": "dark",
-      "width": 88,
-      "height": 24
+      "width": 160,
+      "height": 50
     },
-    "gallery/config-editor-1.ps7.ansi": {
-      "platform": "macos",
+    "gallery/fleet-1.ps7.ansi": {
+      "platform": "windows",
       "category": "neutral",
-      "sha256": "a1cbf63f0b34f2a89e7f112730583c076552bb49dfaa49ac41fefcd1f46427e7",
+      "sha256": "249e86e7b62a7648aa9d3baf765c03e630d0393a5ccc283ae2591c32bdd567fb",
       "screen": "dark",
-      "width": 88,
-      "height": 24
+      "width": 160,
+      "height": 50
     },
-    "gallery/config-editor-2.ps7.ansi": {
-      "platform": "macos",
+    "gallery/fleet-2.ps7.ansi": {
+      "platform": "windows",
       "category": "neutral",
-      "sha256": "7e7ba89a263d4c75465e46585ffbc79e34dcd2d6e5333bd3198cd5938204722d",
+      "sha256": "5b4092150b789dd82db80eeaaf60b9b59045518c5abfc4de5e864d0bcfbb2008",
       "screen": "dark",
-      "width": 88,
-      "height": 24
+      "width": 160,
+      "height": 50
+    },
+    "gallery/fleet-3.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "8ce7cd86fb20c68b2b4786a57102bf3a2e831636bbc6f756927004089e4d9cc9",
+      "screen": "dark",
+      "width": 160,
+      "height": 50
+    },
+    "gallery/fleet-4.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "a37d75933dc2a24d935c1671d4f8411cd4079edaf1039f8421f577f4f4699ab9",
+      "screen": "dark",
+      "width": 160,
+      "height": 50
+    },
+    "gallery/fleet-5.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "baf73250f05a2d94e28372b79877ce3e3cfa809d834d51b973d4db2eedfd5b02",
+      "screen": "dark",
+      "width": 160,
+      "height": 50
+    },
+    "gallery/fleet-6.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "c769f884eba36b3b4f5660c95387fb8140b60f9da759a1cec621f8fa87b2d7a3",
+      "screen": "dark",
+      "width": 160,
+      "height": 50
+    },
+    "gallery/fleet-7.ps7.ansi": {
+      "platform": "windows",
+      "category": "neutral",
+      "sha256": "76adec1078091ff00e0987980cf18b1fb6390362fdadded810eb8483f9855b2a",
+      "screen": "dark",
+      "width": 160,
+      "height": 50
     }
   }
 }

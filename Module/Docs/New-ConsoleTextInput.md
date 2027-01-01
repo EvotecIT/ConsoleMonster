@@ -26,12 +26,7 @@ Emits a stable core TextInput widget. Place inputs in the outer layout, outside 
 
 ### EXAMPLE 1
 ```powershell
-$textInputOptions = @{
-    Key = 'Query'
-    Placeholder = 'Filter'
-    OnChange = { $State.Edits = 1 + $State.Edits }
-}
-New-ConsoleTextInput @textInputOptions
+New-ConsoleTextInput -Key 'Query' -Placeholder 'Filter' -OnChange { $State.Edits = 1 + $State.Edits }
 ```
 
 Create an application input.
@@ -39,12 +34,7 @@ Create an application input.
 ### EXAMPLE 2
 ```powershell
 Show-ConsoleApp -Content {
-    $textInputOptions = @{
-        Key = 'filter'
-        Placeholder = 'Server name'
-        Value = 'web'
-    }
-    New-ConsoleTextInput @textInputOptions
+    New-ConsoleTextInput -Key 'filter' -Placeholder 'Server name' -Value 'web'
 }
 ```
 

@@ -8,20 +8,9 @@ namespace ConsoleMonster.PowerShell {
     /// <summary>Creates a progress bar or an indeterminate activity indicator.</summary>
     /// <remarks><para>The default bar represents a known total. Indeterminate creates a spinner. Update either through Update-Console. Structural parameter sets reject bar-only options on a spinner and spinner-only options on a bar; the shared C# Progress factory validates the same contract.</para></remarks>
     /// <example><para>Show completed work</para><code>
-    /// $progressOptions = @{
-    ///     Label = 'Upload'
-    ///     Value = 64
-    ///     Total = 100
-    /// }
-    /// New-ConsoleProgress @progressOptions | Show-Console</code></example>
+    /// New-ConsoleProgress -Label 'Upload' -Value 64 -Total 100 | Show-Console</code></example>
     /// <example><para>Show work with no known total</para><code>
-    /// $progressOptions = @{
-    ///     Indeterminate = $true
-    ///     WidgetId = 'resolve'
-    ///     Label = 'Resolving DNS'
-    ///     Detail = 'zone 4'
-    /// }
-    /// New-ConsoleProgress @progressOptions | Show-Console</code></example>
+    /// New-ConsoleProgress -Indeterminate -WidgetId 'resolve' -Label 'Resolving DNS' -Detail 'zone 4' | Show-Console</code></example>
     /// <example>
     /// <para>Read any of these gallery scripts to see New-ConsoleProgress in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>
     /// <code>
@@ -36,7 +25,7 @@ namespace ConsoleMonster.PowerShell {
         /// <summary><para type="description">The live identifier; default progress, or spinner with Indeterminate.</para></summary>
         [Parameter(Position = 0)]
         public string? WidgetId { get; set; }
-        /// <summary><para type="description">The activity label, including markup.</para></summary>
+        /// <summary><para type="description">The activity label, including markup; default the WidgetId when one is given. Use an empty text for no label.</para></summary>
         [Parameter(Position = 1)]
         public object Label { get; set; } = string.Empty;
         /// <summary><para type="description">The initial state; default Running.</para></summary>
@@ -96,6 +85,7 @@ namespace ConsoleMonster.PowerShell {
             if (MyInvocation.BoundParameters.ContainsKey(nameof(FinishedSeconds))) { options.Finished = FinishedSeconds.HasValue ? (TimeSpan?)TimeSpan.FromSeconds(FinishedSeconds.Value) : null; }
             ApplyParameters(options);
             if (MyInvocation.BoundParameters.ContainsKey(nameof(Label))) { options.Label = PSText.Markup(Label) ?? string.Empty; }
+            else if (!string.IsNullOrEmpty(WidgetId)) { options.Label = Text.Markup.Escape(WidgetId); }
             if (MyInvocation.BoundParameters.ContainsKey(nameof(Detail))) { options.Detail = PSText.Markup(Detail); }
             if (MyInvocation.BoundParameters.ContainsKey(nameof(NoElapsed))) { options.ShowElapsed = !NoElapsed.IsPresent; }
             if (MyInvocation.BoundParameters.ContainsKey(nameof(Columns))) { options.Columns = PSProgressColumns.Build(Columns); }

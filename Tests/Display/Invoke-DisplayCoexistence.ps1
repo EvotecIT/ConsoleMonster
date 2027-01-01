@@ -41,7 +41,7 @@ try {
     $view=$lease.Register('DisplayJoinContract.Row','join.row',[version]'1.0.0','Single',$null,$builder,$null)
     Test-Join 'Enable_ExistingProductBroker_JoinsWithoutReplacement' {
         $owned=(Get-Command Out-Default).ScriptBlock
-        Enable-ConsoleFormatting -Feature Output -NoBuiltIn
+        Enable-ConsoleFormatting -NoBuiltIn
         Assert-Join ([ConsoleMonster.PowerShell.Display.DefaultDisplay]::IsBrokerInstalled) 'Enable replaced or failed to recognize the broker.'
         Assert-Join ([object]::ReferenceEquals($owned,(Get-Command Out-Default).ScriptBlock)) 'Enable installed a second broker.'
     }
@@ -52,12 +52,12 @@ try {
         Assert-Join ([object]::ReferenceEquals($view,[ConsoleMonster.PowerShell.Display.DefaultDisplay]::Resolve([DisplayJoinContract.Row]::new()))) 'Unregister removed or hid the product view.'
     }
     Test-Join 'Disable_CommandLeaseOnly_PreservesProductBroker' {
-        Disable-ConsoleFormatting -Feature Output
+        Disable-ConsoleFormatting
         Assert-Join ([ConsoleMonster.PowerShell.Display.DefaultDisplay]::IsBrokerInstalled) 'Disabling the command module removed the product broker.'
         Assert-Join ([object]::ReferenceEquals($view,[ConsoleMonster.PowerShell.Display.DefaultDisplay]::Resolve([DisplayJoinContract.Row]::new()))) 'Disabling removed the product view.'
     }
     Test-Join 'SchemaV2_RegisterAndUnregisterPath_SharesUserPrecedence' {
-        Enable-ConsoleFormatting -Feature Output -NoBuiltIn
+        Enable-ConsoleFormatting -NoBuiltIn
         $path=[IO.Path]::ChangeExtension($ResultsPath,'consoleviews.psd1')
         "@{SchemaVersion=2;Views=@(@{TypeName='DisplayJoinContract.Row';View='Table';Property=@('Name');Batch='Single';ScopeKey=@('Name');Budget=@{Records=20;Bytes=4096}})}" | Set-Content -LiteralPath $path -Encoding UTF8
         Register-ConsoleView -Path $path
@@ -78,25 +78,25 @@ try {
         try {
             $autoProduct = $autoLease.Register('DisplayJoinContract.AutoRow','join.auto',[version]'1.0.0','Single',$null,$builder)
             Register-ConsoleView -Path $path
-            Enable-ConsoleFormatting -Feature Output,FormatCommands -NoBuiltIn
+            Enable-ConsoleFormatting -NoBuiltIn
             Assert-Join (-not [object]::ReferenceEquals($view,[ConsoleMonster.PowerShell.Display.DefaultDisplay]::Resolve([DisplayJoinContract.Row]::new()))) 'The user file did not activate.'
             Assert-Join (-not [object]::ReferenceEquals($autoProduct,[ConsoleMonster.PowerShell.Display.DefaultDisplay]::Resolve([DisplayJoinContract.AutoRow]::new()))) 'The discovered file did not activate.'
-            Disable-ConsoleFormatting -Feature Output
+            Disable-ConsoleFormatting
             Assert-Join ([ConsoleMonster.PowerShell.Display.DefaultDisplay]::IsBrokerInstalled) 'Disabling Output removed the product broker.'
             Assert-Join ([object]::ReferenceEquals($view,[ConsoleMonster.PowerShell.Display.DefaultDisplay]::Resolve([DisplayJoinContract.Row]::new()))) 'A disabled user file stayed active.'
             Assert-Join ([object]::ReferenceEquals($autoProduct,[ConsoleMonster.PowerShell.Display.DefaultDisplay]::Resolve([DisplayJoinContract.AutoRow]::new()))) 'A disabled discovered file stayed active.'
             Register-ConsoleView -Path $path
             Assert-Join ([object]::ReferenceEquals($view,[ConsoleMonster.PowerShell.Display.DefaultDisplay]::Resolve([DisplayJoinContract.Row]::new()))) 'Registering while Output was disabled activated a file.'
-            Enable-ConsoleFormatting -Feature Output -NoBuiltIn
+            Enable-ConsoleFormatting -NoBuiltIn
             Assert-Join (-not [object]::ReferenceEquals($view,[ConsoleMonster.PowerShell.Display.DefaultDisplay]::Resolve([DisplayJoinContract.Row]::new()))) 'Re-enable did not restore the saved user file.'
             Assert-Join (-not [object]::ReferenceEquals($autoProduct,[ConsoleMonster.PowerShell.Display.DefaultDisplay]::Resolve([DisplayJoinContract.AutoRow]::new()))) 'Re-enable did not restore the saved discovered file.'
-            Disable-ConsoleFormatting -Feature Output
+            Disable-ConsoleFormatting
             Assert-Join ([ConsoleMonster.PowerShell.ConsoleHostViews]::Unregister('DisplayJoinContract.Row')) 'Disabled saved removal was not reported.'
             Assert-Join ([ConsoleMonster.PowerShell.ConsoleHostViews]::Unregister('DisplayJoinContract.AutoRow')) 'Disabled discovered removal was not reported.'
-            Enable-ConsoleFormatting -Feature Output -NoBuiltIn
+            Enable-ConsoleFormatting -NoBuiltIn
             Assert-Join ([object]::ReferenceEquals($view,[ConsoleMonster.PowerShell.Display.DefaultDisplay]::Resolve([DisplayJoinContract.Row]::new()))) 'Re-enable resurrected a removed user view.'
             Assert-Join ([object]::ReferenceEquals($autoProduct,[ConsoleMonster.PowerShell.Display.DefaultDisplay]::Resolve([DisplayJoinContract.AutoRow]::new()))) 'Re-enable resurrected a removed discovered view.'
-        } finally { $autoLease.Dispose(); Remove-Module $autoModule.Name; Disable-ConsoleFormatting -Feature FormatCommands }
+        } finally { $autoLease.Dispose(); Remove-Module $autoModule.Name; Disable-ConsoleFormatting }
     }
     Test-Join 'SchemaV2_OnlyRegistration_UnregisterReportsExistenceThenAbsence' {
         $onlyPath = [IO.Path]::ChangeExtension($ResultsPath,'only.consoleviews.psd1')
@@ -106,7 +106,7 @@ try {
         Assert-Join (-not [ConsoleMonster.PowerShell.ConsoleHostViews]::Unregister('DisplayJoinContract.OnlyV2')) 'An absent registration returned true.'
     }
     Test-Join 'ModuleOnRemove_ReleasesOnlyItsLease' {
-        Enable-ConsoleFormatting -Feature Output -NoBuiltIn
+        Enable-ConsoleFormatting -NoBuiltIn
         Register-ConsoleView -Path $path
         Assert-Join (-not [object]::ReferenceEquals($view,[ConsoleMonster.PowerShell.Display.DefaultDisplay]::Resolve([DisplayJoinContract.Row]::new()))) 'The file fixture was not active before module removal.'
         Remove-Module $module.Name

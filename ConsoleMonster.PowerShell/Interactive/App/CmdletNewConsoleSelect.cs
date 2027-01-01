@@ -5,23 +5,13 @@ namespace ConsoleMonster.PowerShell {
     /// <summary>Creates a named select input for Show-ConsoleApp.</summary>
     /// <remarks><para>Choices use the shared prompt conversion and retain original objects as values. Keep the input in the stable outer layout. Disabled choices cannot be selected.</para></remarks>
     /// <example><para>Choose initial values.</para><code>
-    /// $selectOptions = @{
-    ///     Key = 'Environment'
-    ///     Choices = @('Production', 'Staging')
-    ///     Value = 'Staging'
-    /// }
-    /// New-ConsoleSelect @selectOptions</code></example>
+    /// New-ConsoleSelect -Key 'Environment' -Choices 'Production', 'Staging' -Value 'Staging'</code></example>
     /// <example>
     /// <para>Compose an inventory select</para>
     /// <code>
     /// $servers = @([pscustomobject]@{ Name = 'web01' }, [pscustomobject]@{ Name = 'web02' })
     /// Show-ConsoleApp -Content {
-    ///     $selectOptions = @{
-    ///         Key = 'server'
-    ///         Choices = $servers
-    ///         Display = 'Name'
-    ///     }
-    ///     New-ConsoleSelect @selectOptions
+    ///     New-ConsoleSelect -Key 'server' -Choices $servers -Display 'Name'
     /// }</code>
     /// </example>
     /// <example>

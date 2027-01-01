@@ -21,22 +21,14 @@ Writes every semantic token, foreground/background colour, explicit fallback tie
 
 ### EXAMPLE 1
 ```powershell
-$themeOptions = @{
-    WhatIf = $true
-    Path = './team-theme.json'
-}
-Export-ConsoleTheme @themeOptions
+Export-ConsoleTheme -WhatIf -Path './team-theme.json'
 ```
 
 Preview exporting the current theme.
 
 ### EXAMPLE 2
 ```powershell
-$themeOptions = @{
-    WhatIf = $true
-    Path = './accessible.psd1'
-}
-Export-ConsoleTheme @themeOptions
+Export-ConsoleTheme -WhatIf -Path './accessible.psd1'
 ```
 
 Preview exporting a PowerShell data file.

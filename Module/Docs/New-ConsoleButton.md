@@ -21,11 +21,7 @@ Emits a stable core Button widget. Place inputs in the outer layout, outside dep
 
 ### EXAMPLE 1
 ```powershell
-$buttonOptions = @{
-    Key = 'Apply'
-    OnClick = { $State.Applied = $true }
-}
-New-ConsoleButton @buttonOptions
+New-ConsoleButton -Key 'Apply' -OnClick { $State.Applied = $true }
 ```
 
 Create an application input.
@@ -33,17 +29,9 @@ Create an application input.
 ### EXAMPLE 2
 ```powershell
 Show-ConsoleApp -Content {
-    $buttonOptions = @{
-        Key = 'inspect'
-        Label = 'Inspect inventory'
-        OnClick = {
-            $logEntryOptions = @{
-                Message = 'Inspection requested'
-            }
-            Write-ConsoleLogEntry @logEntryOptions
-        }
+    New-ConsoleButton -Key 'inspect' -Label 'Inspect inventory' -OnClick {
+        Write-ConsoleLogEntry -Message 'Inspection requested'
     }
-    New-ConsoleButton @buttonOptions
 }
 ```
 

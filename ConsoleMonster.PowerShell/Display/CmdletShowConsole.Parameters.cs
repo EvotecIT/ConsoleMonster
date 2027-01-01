@@ -20,6 +20,7 @@ namespace ConsoleMonster.PowerShell {
 
         /// <summary><para type="description">Property names, patterns or calculated column records.</para></summary>
         [Parameter]
+        [SupportsWildcards]
         public override object[]? Property { get; set; }
 
         /// <summary><para type="description">Groups rows or records by a property or script block.</para></summary>

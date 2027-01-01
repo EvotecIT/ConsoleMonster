@@ -19,6 +19,8 @@ namespace ConsoleMonster.PowerShell {
     if ($location) { try { $null = $path.SetLocation($location) } catch { } }
 } $ExecutionContext.SessionState.Path $ConsoleRunFolder $ConsoleRunLocation
 . ([scriptblock]::Create($ConsoleRunBody)) @args";
+        // The same with the first argument as $_, for a script that runs once per item.
+        private static readonly string ItemScript = Script.Replace("\n. (", "\n$_ = $args[0]\n. (");
 
         private readonly string _folder;
         private readonly string? _location;
@@ -36,7 +38,7 @@ namespace ConsoleMonster.PowerShell {
         }
 
         /// <summary>Adds a script that runs in the caller's location; add its arguments afterwards.</summary>
-        internal System.Management.Automation.PowerShell AddScript(System.Management.Automation.PowerShell shell, string script) =>
-            shell.AddScript(Script).AddArgument(_folder).AddArgument(_location).AddArgument(script);
+        internal System.Management.Automation.PowerShell AddScript(System.Management.Automation.PowerShell shell, string script, bool perItem = false) =>
+            shell.AddScript(perItem ? ItemScript : Script).AddArgument(_folder).AddArgument(_location).AddArgument(script);
     }
 }

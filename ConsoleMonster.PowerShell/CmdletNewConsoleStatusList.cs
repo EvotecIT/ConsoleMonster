@@ -30,64 +30,40 @@ namespace ConsoleMonster.PowerShell {
     ///   <para>A live checklist: items start pending and are updated from the dashboard script</para>
     ///   <code>
     /// $steps = 'Scan files', 'Copy changes', 'Verify' | New-ConsoleStatusList -WidgetId status
-    /// $dashboardOptions = @{
-    ///     Dashboard = (New-ConsoleDashboard -Title 'Backup' -Content { $steps })
-    ///     ScriptBlock = {
-    ///         $updateConsoleOptions = @{
-    ///             WidgetId = 'status'
-    ///             Key = 'Scan files'
-    ///             Status = 'Pass'
-    ///             Detail = '2.4 s'
-    ///         }
-    ///         Update-Console @updateConsoleOptions
-    ///     }
-    /// }
-    /// Invoke-ConsoleDashboard @dashboardOptions</code>
+    /// Invoke-ConsoleDashboard -Dashboard (New-ConsoleDashboard -Title 'Backup' -Content { $steps }) -ScriptBlock {
+    ///     Update-Console -WidgetId 'status' -Key 'Scan files' -Status 'Pass' -Detail '2.4 s'
+    /// }</code>
     /// </example>
     /// <example>
     /// <para>Show build phases as a compact strip</para>
     /// <code>
-    /// $statusListOptions = @{
-    ///     StepCounter = $true
-    ///     Layout = 'Strip'
-    ///     Content = {
-    ///         @{ Key = 'restore'; Label = 'Restore'; Status = 'Pass' }
-    ///         @{ Key = 'build'; Label = 'Build'; Status = 'Running' }
-    ///         @{ Key = 'test'; Label = 'Test'; Status = 'Pending' }
-    ///     }
-    /// }
-    /// New-ConsoleStatusList @statusListOptions | Show-Console</code>
+    /// New-ConsoleStatusList -StepCounter -Layout 'Strip' -Content {
+    ///     @{ Key = 'restore'; Label = 'Restore'; Status = 'Pass' }
+    ///     @{ Key = 'build'; Label = 'Build'; Status = 'Running' }
+    ///     @{ Key = 'test'; Label = 'Test'; Status = 'Pending' }
+    /// } | Show-Console</code>
     /// </example>
     /// <example>
     /// <para>The running phase fans out to the users it is migrating</para>
     /// <code>
-    /// $statusListOptions = @{
-    ///     Layout = 'Strip'
-    ///     FanOut = 4
-    ///     Content = {
-    ///         @{ Key = 'snapshot'; Label = 'Snapshot'; Status = 'Pass'; Detail = '12 s' }
-    ///         @{ Key = 'migrate'; Label = 'Migrate'; Status = 'Running'; Detail = '6/14' }
-    ///         @{ Key = 'verify'; Label = 'Verify' }
-    ///         'alice', 'bob', 'carol', 'dave', 'erin' | ForEach-Object { @{ ParentKey = 'migrate'; Key = $_; Status = 'Pass' } }
-    ///         @{ ParentKey = 'migrate'; Key = 'frank'; Status = 'Running'; Detail = '40%' }
-    ///         @{ ParentKey = 'migrate'; Key = 'mallory'; Status = 'Fail'; Detail = 'access denied' }
-    ///     }
-    /// }
-    /// New-ConsoleStatusList @statusListOptions | Show-Console</code>
+    /// New-ConsoleStatusList -Layout 'Strip' -FanOut 4 -Content {
+    ///     @{ Key = 'snapshot'; Label = 'Snapshot'; Status = 'Pass'; Detail = '12 s' }
+    ///     @{ Key = 'migrate'; Label = 'Migrate'; Status = 'Running'; Detail = '6/14' }
+    ///     @{ Key = 'verify'; Label = 'Verify' }
+    ///     'alice', 'bob', 'carol', 'dave', 'erin' | ForEach-Object { @{ ParentKey = 'migrate'; Key = $_; Status = 'Pass' } }
+    ///     @{ ParentKey = 'migrate'; Key = 'frank'; Status = 'Running'; Detail = '40%' }
+    ///     @{ ParentKey = 'migrate'; Key = 'mallory'; Status = 'Fail'; Detail = 'access denied' }
+    /// } | Show-Console</code>
     /// </example>
     /// <example>
     /// <para>Pipeline stages as one line in a table column</para>
     /// <code>
     /// $stages = { param($Build)
-    ///     $statusListOptions = @{
-    ///         Layout = 'Chain'
-    ///         Content = {
-    ///             @{ Key = 'fetch'; Label = 'Fetch'; Status = 'Pass' }
-    ///             @{ Key = 'build'; Label = 'Build'; Status = $Build }
-    ///             @{ Key = 'test'; Label = 'Test' }
-    ///         }
+    ///     New-ConsoleStatusList -Layout 'Chain' -Content {
+    ///         @{ Key = 'fetch'; Label = 'Fetch'; Status = 'Pass' }
+    ///         @{ Key = 'build'; Label = 'Build'; Status = $Build }
+    ///         @{ Key = 'test'; Label = 'Test' }
     ///     }
-    ///     New-ConsoleStatusList @statusListOptions
     /// }
     /// @(
     ///     [pscustomobject]@{ Repository = 'ConsoleMonster'; Stages = &amp; $stages 'Running' }
@@ -108,12 +84,12 @@ namespace ConsoleMonster.PowerShell {
 
 
         /// <summary><para type="description">A script block that emits the items: Key/Label/Status records calls or hashtables with Label, Status and Detail.</para></summary>
-        [Parameter(Position = 2)]
+        [Parameter(Position = 1)]
         public ScriptBlock? Content { get; set; }
 
-        /// <summary><para type="description">Items from the pipeline: Key/Label/Status records objects or hashtables with Label, Status and Detail.</para></summary>
-        [Parameter(ValueFromPipeline = true, Position = 1)]
-        public PSObject? InputObject { get; set; }
+        /// <summary><para type="description">Items from the pipeline: Key/Label/Status records objects or hashtables with Label, Status and Detail. A script block here is taken as -Content.</para></summary>
+        [Parameter(ValueFromPipeline = true, Position = 0)]
+        public object? InputObject { get; set; }
 
         /// <summary><para type="description">List stacks the items; Strip shows ordered phases; Chain shows the phases on one line that folds to fit.</para></summary>
         [Parameter, ValidateSet("List", "Strip", "Chain")]
@@ -129,12 +105,15 @@ namespace ConsoleMonster.PowerShell {
         public int FanOut { get; set; } = 5;
 
         /// <summary><para type="description">The live name (default status).</para></summary>
-        [Parameter(Position = 0)]
+        [Parameter]
         [PSDefaultValue(Help = "status")]
         public string WidgetId { get; set; } = "status";
 
         /// <summary><para type="description">Shared DetailColumn layout settings as a hashtable, for example @{ MinWidth = 6; Alignment = 'Right' }.</para></summary>
         [Parameter] public Layout.ColumnFormat? DetailColumn { get; set; }
+
+        /// <inheritdoc />
+        protected override void BeginProcessing() => PositionalData.Check(this, InputObject, Content != null, true);
 
         /// <inheritdoc />
         protected override void ProcessRecord() {

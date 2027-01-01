@@ -10,39 +10,19 @@ namespace ConsoleMonster.PowerShell {
     /// <example><para>Fold long sections of a help page and keep one open at a time.</para><code>
     /// Show-ConsoleApp -Content {
     ///     New-ConsoleAccordion -Content {
-    ///         $collapsibleOptions2 = @{
-    ///             Expanded = $true
-    ///             Key = 'Synopsis'
-    ///             Content = { 'Gets the processes running on the computer.' }
+    ///         New-ConsoleCollapsible -Expanded -Key 'Synopsis' -Content { 'Gets the processes running on the computer.' }
+    ///         New-ConsoleCollapsible -Key 'Examples' -Summary '(2)' -Content {
+    ///             'Get-Process -Name pwsh'
+    ///             'Get-Process | Sort-Object CPU -Descending | Select-Object -First 5'
     ///         }
-    ///         New-ConsoleCollapsible @collapsibleOptions2
-    ///         $collapsibleOptions = @{
-    ///             Key = 'Examples'
-    ///             Summary = '(2)'
-    ///             Content = {
-    ///                 'Get-Process -Name pwsh'
-    ///                 'Get-Process | Sort-Object CPU -Descending | Select-Object -First 5'
-    ///             }
-    ///         }
-    ///         New-ConsoleCollapsible @collapsibleOptions
     ///     }
     /// }</code></example>
     /// <example>
     /// <para>Compose an inventory collapsible</para>
     /// <code>
-    /// $collapsibleOptions = @{
-    ///     Expanded = $true
-    ///     Key = 'servers'
-    ///     Label = 'Checked servers'
-    ///     Content = {
-    ///         $showConsoleOptions = @{
-    ///             AsWidget = $true
-    ///             View = 'List'
-    ///         }
-    ///         [pscustomobject]@{ Name = 'web01'; State = 'Pass' } | Show-Console @showConsoleOptions
-    ///     }
-    /// }
-    /// New-ConsoleCollapsible @collapsibleOptions | Show-Console</code>
+    /// New-ConsoleCollapsible -Expanded -Key 'servers' -Label 'Checked servers' -Content {
+    ///     [pscustomobject]@{ Name = 'web01'; State = 'Pass' } | Show-Console -AsWidget -View 'List'
+    /// } | Show-Console</code>
     /// </example>
     /// <example>
     /// <para>Read any of these gallery scripts to see New-ConsoleCollapsible in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>

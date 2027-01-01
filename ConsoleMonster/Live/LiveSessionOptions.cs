@@ -198,7 +198,7 @@ namespace ConsoleMonster.Live {
         /// <summary>
         /// The most widget and log updates, captured console lines included, waiting for the render thread (default
         /// <see cref="DefaultMaxQueuedEvents"/>; 0 removes the limit). Posting never waits: while the queue is full, new
-        /// updates are rejected and counted in <see cref="LiveSession.EventsDropped"/>. The queue only fills when updates arrive faster than they can be applied
+        /// updates are rejected and counted in <see cref="LiveSession.EventsDropped"/>. A replay waits for room instead. The queue only fills when updates arrive faster than they can be applied
         /// for a long time, for example while a widget callback blocks the render thread. One-shot console writes and the
         /// session's own control events are not limited.
         /// </summary>

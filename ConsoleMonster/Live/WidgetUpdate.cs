@@ -178,6 +178,8 @@ namespace ConsoleMonster.Live {
         public object?[] Values { get; set; } = Array.Empty<object?>();
         /// <summary>The group heading of the row as plain text, or null to leave an existing row in its group.</summary>
         public string? Group { get; set; }
+        // How the heading is written in the culture of the run, when that differs from the group.
+        internal string? GroupHeading { get; set; }
     }
 
     /// <summary>An update to one item of a caller-managed run.</summary>

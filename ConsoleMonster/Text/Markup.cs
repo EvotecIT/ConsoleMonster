@@ -166,7 +166,7 @@ namespace ConsoleMonster.Text {
                     int close = text.IndexOf(']', i + 1);
                     if (close < 0) {
                         if (strict) {
-                            error = "Unterminated tag at position " + i + ".";
+                            error = "Unterminated tag at position " + i + ". For a literal bracket write [[.";
                             return false;
                         }
                         literal.Append(text, i, text.Length - i);
@@ -185,18 +185,21 @@ namespace ConsoleMonster.Text {
                             }
                             current = frame.Parent;
                         } else if (strict) {
-                            error = "Closing tag without an opening tag at position " + i + ".";
+                            error = "Closing tag without an opening tag at position " + i + ". For literal text write [[/]].";
                             return false;
                         }
                     } else if (literalNumbers != null && literalNumbers.Contains(i)) {
                         literal.Append(text, i, close - i + 1);
                     } else if (MarkupStyle.TryParse(tag, theme, depth, out MarkupStyle style)) {
                         Flush(literal, spans, current);
-                        frames.Push(new Frame(current, -1, style.LinkFromText, spans.Count));
+                        frames.Push(new Frame(current, -1, style.LinkFromText, spans.Count, i));
                         current = style.Apply(current);
                     } else {
                         if (strict) {
-                            error = "Invalid style tag at position " + i + ": [" + tag + "].";
+                            string? unknown = MarkupStyle.UnknownWord(tag, theme, depth);
+                            error = "Invalid style tag at position " + i + ": [" + tag + "]."
+                                + (unknown == null ? string.Empty : " '" + unknown + "' is not a colour, a theme role or a text style.")
+                                + " For literal text write [[" + tag + "]].";
                             return false;
                         }
                         if (tag.Trim().Length == 0 || tag.IndexOf('[') >= 0) {
@@ -205,19 +208,21 @@ namespace ConsoleMonster.Text {
                             // An unknown tag: kept as a placeholder that is dropped if a [/] closes it, literal otherwise.
                             Flush(literal, spans, current);
                             spans.Add(new TextSpan(text.Substring(i, close - i + 1), current));
-                            frames.Push(new Frame(current, spans.Count - 1, false, spans.Count));
+                            frames.Push(new Frame(current, spans.Count - 1, false, spans.Count, i));
                         }
                     }
                     i = close;
                 } else if (c == ']' && strict) {
-                    error = "Unescaped closing bracket at position " + i + ".";
+                    error = "Unescaped closing bracket at position " + i + ". For a literal bracket write ]].";
                     return false;
                 } else {
                     literal.Append(c);
                 }
             }
             if (strict && frames.Count > 0) {
-                error = "Unclosed style tag.";
+                int open = frames.Peek().Position;
+                string unclosed = text.Substring(open + 1, text.IndexOf(']', open) - open - 1);
+                error = "Unclosed style tag at position " + open + ": [" + unclosed + "]. Close it with [/], or write [[" + unclosed + "]] for literal text.";
                 return false;
             }
             Flush(literal, spans, current);
@@ -370,11 +375,12 @@ namespace ConsoleMonster.Text {
         }
 
         private readonly struct Frame {
-            internal Frame(Style parent, int placeholder, bool linkFromText, int spanStart) {
+            internal Frame(Style parent, int placeholder, bool linkFromText, int spanStart, int position) {
                 Parent = parent;
                 Placeholder = placeholder;
                 LinkFromText = linkFromText;
                 SpanStart = spanStart;
+                Position = position;
             }
 
             internal Style Parent { get; }
@@ -385,6 +391,8 @@ namespace ConsoleMonster.Text {
             internal bool LinkFromText { get; }
 
             internal int SpanStart { get; }
+
+            internal int Position { get; }
         }
     }
 }

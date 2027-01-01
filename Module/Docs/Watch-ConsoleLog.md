@@ -27,12 +27,7 @@ File lines are decoded incrementally and followed across observed truncation and
 ### EXAMPLE 1
 ```powershell
 # Requires an existing service.log file; reads two snapshots without changing the file.
-$logOptions = @{
-    Path = './service.log'
-    Highlight = 'database'
-    Count = 2
-}
-Watch-ConsoleLog @logOptions
+Watch-ConsoleLog -Path './service.log' -Highlight 'database' -Count 2
 ```
 
 Inspect an existing log and highlight a component
@@ -40,24 +35,14 @@ Inspect an existing log and highlight a component
 ### EXAMPLE 2
 ```powershell
 # Requires an existing service.log file.
-$logOptions = @{
-    Path = './service.log'
-    Tail = 50
-    Filter = 'ERROR'
-    Count = 1
-}
-Watch-ConsoleLog @logOptions
+Watch-ConsoleLog -Path './service.log' -Tail 50 -Filter 'ERROR' -Count 1
 ```
 
 Return matching lines from an existing log as strings
 
 ### EXAMPLE 3
 ```powershell
-$logOptions = @{
-    LogName = 'System'
-    Level = 'Warn'
-}
-Watch-ConsoleLog @logOptions
+Watch-ConsoleLog -LogName 'System' -Level 'Warn'
 ```
 
 Follow only warnings and errors from the System event log

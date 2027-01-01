@@ -43,7 +43,7 @@ namespace ConsoleMonster.Live {
             return new LiveEvent(GetString(fields, strings, "target", true)!, GetString(fields, strings, "op", true)!,
                 GetString(fields, strings, "key"), text, GetString(fields, strings, "state"),
                 GetNumber(fields, strings, "value"), GetNumber(fields, strings, "total"), time, GetNumber(fields, strings, "markup") == 1) {
-                Payload = values == null ? null : RecordedValues.Read(text ?? string.Empty, values)
+                Payload = values == null ? GetString(fields, strings, "heading") : RecordedValues.Read(text ?? string.Empty, values)
             };
         }
 

@@ -16,7 +16,7 @@ New-ConsoleTree [[-Title] <Object>] [[-Content] <scriptblock>] [-WrapLabels] [-N
 
 ### Objects
 ```powershell
-New-ConsoleTree [[-Title] <Object>] -InputObject <psobject> [-ChildrenProperty <string>] [-Children <scriptblock>] [-LabelProperty <string>] [-StatusProperty <string>] [-DetailProperty <string>] [-Depth <int>] [-MaxItems <int>] [-MaxNodes <int>] [-WrapLabels] [-NoRoot] [-Presentation <PresentationOptions>] [<CommonParameters>]
+New-ConsoleTree [[-Title] <Object>] [-InputObject <psobject>] [-ChildrenProperty <string>] [-Children <scriptblock>] [-LabelProperty <string>] [-StatusProperty <string>] [-DetailProperty <string>] [-Depth <int>] [-MaxItems <int>] [-MaxNodes <int>] [-WrapLabels] [-NoRoot] [-Presentation <PresentationOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -26,31 +26,23 @@ Three ways in, one tree out. Nodes: a script block of Label/Children records cal
 
 ### EXAMPLE 1
 ```powershell
-$treeOptions = @{
-    Title = '[bold]evotec.xyz[/]'
-    Content = {
-        [pscustomobject]@{ Label = 'MX'; Status = 'Pass'; Detail = '2 records'; Children = @(& {
-                    [pscustomobject]@{ Label = 'evotec-xyz.mail.protection.outlook.com'; Detail = 'priority 0' }
-                }) }
-        [pscustomobject]@{ Label = 'SPF'; Status = 'Warn'; Detail = '9 of 10 DNS lookups'; Children = @(& {
-                    'include:spf.protection.outlook.com'
-                    'include:_spf.salesforce.com'
-                }) }
-        [pscustomobject]@{ Label = 'DMARC'; Status = 'Fail'; Detail = 'p=none' }
-    }
-}
-New-ConsoleTree @treeOptions | Show-Console
+New-ConsoleTree -Title '[bold]evotec.xyz[/]' -Content {
+    [pscustomobject]@{ Label = 'MX'; Status = 'Pass'; Detail = '2 records'; Children = @(& {
+                [pscustomobject]@{ Label = 'evotec-xyz.mail.protection.outlook.com'; Detail = 'priority 0' }
+            }) }
+    [pscustomobject]@{ Label = 'SPF'; Status = 'Warn'; Detail = '9 of 10 DNS lookups'; Children = @(& {
+                'include:spf.protection.outlook.com'
+                'include:_spf.salesforce.com'
+            }) }
+    [pscustomobject]@{ Label = 'DMARC'; Status = 'Fail'; Detail = 'p=none' }
+} | Show-Console
 ```
 
 A mail domain with records and their state
 
 ### EXAMPLE 2
 ```powershell
-$treeOptions = @{
-    Children = { if ($_.PSIsContainer) { Get-ChildItem $_.FullName } }
-    Depth = 3
-}
-Get-Item . | New-ConsoleTree @treeOptions | Show-Console
+Get-Item . | New-ConsoleTree -Children { if ($_.PSIsContainer) { Get-ChildItem $_.FullName } } -Depth 3 | Show-Console
 ```
 
 Folders and files from the pipeline, three levels deep
@@ -184,7 +176,7 @@ Parameter Sets: Objects
 Aliases: None
 Possible values:
 
-Required: True
+Required: False
 Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
@@ -288,7 +280,7 @@ Accept wildcard characters: False
 ```
 
 ### -Title
-The root label (markup allowed; rich text from New-ConsoleText keeps its colours). Without it the top-level nodes are the roots.
+The root label (markup allowed; rich text from New-ConsoleText keeps its colours). Without it the top-level nodes are the roots. A hashtable, an object or a list in this place is shown as the tree, as with -InputObject.
 
 ```yaml
 Type: Object

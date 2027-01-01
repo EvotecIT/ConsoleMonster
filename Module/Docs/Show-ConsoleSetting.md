@@ -39,10 +39,7 @@ Choose with the preview, then list what applies now and where each value came fr
 ### EXAMPLE 2
 ```powershell
 Show-ConsoleSetting
-$settingOptions = @{
-    Name = @('Theme')
-}
-Get-ConsoleSetting @settingOptions | Show-ConsoleTable
+Get-ConsoleSetting -Name 'Theme' | Show-ConsoleTable
 ```
 
 Choose settings and inspect the resulting theme

@@ -33,22 +33,14 @@ Show the local login overview.
 
 ### EXAMPLE 2
 ```powershell
-$overviewOptions = @{
-    AsObject = $true
-    Section = @('Resources', 'Disks')
-}
-$snapshot = Show-ConsoleOverview @overviewOptions
+$snapshot = Show-ConsoleOverview -AsObject -Section 'Resources', 'Disks'
 ```
 
 Return selected data for a script.
 
 ### EXAMPLE 3
 ```powershell
-$overviewOptions = @{
-    AsWidget = $true
-    Width = 60
-}
-Show-ConsoleOverview @overviewOptions | Export-ConsoleFrame -Format Text
+Show-ConsoleOverview -AsWidget -Width 60 | Export-ConsoleFrame -Format Text
 ```
 
 Capture a compact plain-text overview.

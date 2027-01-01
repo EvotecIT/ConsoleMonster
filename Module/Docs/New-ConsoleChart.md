@@ -11,7 +11,7 @@ Creates one numeric chart representation from records or samples.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-New-ConsoleChart [[-WidgetId] <string>] [[-InputObject] <psobject>] [-Type <ChartType>] [-Unit <string>] [-Title <Object>] [-Property <Object[]>] [-Label <Object>] [-Height <Int32>] [-Minimum <Double>] [-Maximum <Double>] [-Role <ThemeToken>] [-Shape <BarShape>] [-Warning <Double>] [-Critical <Double>] [-NoLatest] [-Edges <double[]>] [-Labels <string[]>] [-Values <double[]>] [-ValueColumn <ColumnFormat>] [-CountColumn <ColumnFormat>] [-PercentColumn <ColumnFormat>] [-LabelColumn <ColumnFormat>] [-Content <scriptblock>] [-Series <Object[]>] [-NoValues] [-Signed] [-NoLegend] [-NoTotal] [-NoSwatches] [-ColorPassing] [-MaxLegendColumns <int>] [-Capacity <Int32>] [<CommonParameters>]
+New-ConsoleChart [[-InputObject] <psobject>] [-Type <ChartType>] [-WidgetId <string>] [-Unit <string>] [-Title <Object>] [-Property <Object[]>] [-Label <Object>] [-Height <Int32>] [-Minimum <Double>] [-Maximum <Double>] [-Role <ThemeToken>] [-Shape <BarShape>] [-Warning <Double>] [-Critical <Double>] [-NoLatest] [-Edges <double[]>] [-Labels <string[]>] [-Values <double[]>] [-ValueColumn <ColumnFormat>] [-CountColumn <ColumnFormat>] [-PercentColumn <ColumnFormat>] [-LabelColumn <ColumnFormat>] [-Content <scriptblock>] [-Series <Object[]>] [-NoValues] [-Signed] [-NoLegend] [-NoTotal] [-NoSwatches] [-ColorPassing] [-MaxLegendColumns <int>] [-Capacity <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -25,23 +25,14 @@ $servers = @(
     [pscustomobject]@{ Name = 'web01'; Cpu = 42 }
     [pscustomobject]@{ Name = 'web02'; Cpu = 27 }
 )
-$chartOptions = @{
-    Property = @('Cpu')
-    Label = 'Name'
-    Unit = '%'
-}
-$servers | New-ConsoleChart @chartOptions | Show-Console
+$servers | New-ConsoleChart -Property Cpu -Label 'Name' -Unit '%' | Show-Console
 ```
 
 Draw two bars from ordinary records. Property is a one-element array in this input mode. Its first entry selects Cpu, the numeric value for each bar. Label selects Name for the bar labels. The command returns a chart widget; Show-Console renders it outside a layout.
 
 ### EXAMPLE 2
 ```powershell
-$chartOptions = @{
-    Type = 'Bar'
-    Unit = ' ms'
-}
-[pscustomobject] @{ Label = 'Cloudflare'; Value = 12 } | New-ConsoleChart @chartOptions | Show-Console
+[pscustomobject] @{ Label = 'Cloudflare'; Value = 12 } | New-ConsoleChart -Type 'Bar' -Unit ' ms' | Show-Console
 ```
 
 Show resolver latency
@@ -180,7 +171,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 1
+Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
@@ -480,7 +471,7 @@ The numeric chart kind: Bar, Stacked, Line, Scatter, Histogram or Sparkline.
 ```yaml
 Type: ChartType
 Parameter Sets: __AllParameterSets
-Aliases: None
+Aliases: Kind
 Possible values: Bar, Stacked, Line, Scatter, Histogram, Sparkline
 
 Required: False
@@ -523,7 +514,7 @@ Accept wildcard characters: False
 ```
 
 ### -Values
-Initial numeric samples for Histogram or Sparkline.
+Initial numeric samples for Histogram or Sparkline. A histogram skips samples without a value with a warning; a sparkline refuses them.
 
 ```yaml
 Type: Double[]
@@ -564,7 +555,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 0
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

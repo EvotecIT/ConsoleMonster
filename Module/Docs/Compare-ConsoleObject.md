@@ -33,12 +33,7 @@ ReferenceObject and DifferenceObject are matched by Key (or Id, Key, Name and si
 ```powershell
 $before = @([pscustomobject]@{ Name = 'web01'; Port = 80 })
 $after = @([pscustomobject]@{ Name = 'web01'; Port = 443 })
-$objectOptions = @{
-    ReferenceObject = $before
-    DifferenceObject = $after
-    Key = @('Name')
-}
-Compare-ConsoleObject @objectOptions
+Compare-ConsoleObject -ReferenceObject $before -DifferenceObject $after -Key 'Name'
 ```
 
 Compare two small inventories
@@ -80,6 +75,8 @@ Compare three domain controller settings against dc02.
 
 ### EXAMPLE 4
 ```powershell
+$before = [pscustomobject]@{ Name = 'LDAP'; ServicePrincipalName = 'ldap/dc01.contoso.com'; Port = 389 }
+$after = [pscustomobject]@{ Name = 'LDAP'; ServicePrincipalName = 'ldap/dc02.contoso.com'; Port = 636 }
 $normalizers = @{ ServicePrincipalName = { $_ -replace 'dc[0-9]+', 'HOST' } }
 $objectOptions = @{
     AsWidget = $true
@@ -89,12 +86,7 @@ $objectOptions = @{
     Normalize = $normalizers
 }
 $widget = Compare-ConsoleObject @objectOptions
-$frameOptions = @{
-    Format = 'Html'
-    Width = 120
-    Path = './comparison.html'
-}
-$widget | Export-ConsoleFrame @frameOptions
+$widget | Export-ConsoleFrame -Format 'Html' -Width 120 -Path './comparison.html'
 ```
 
 Normalize host-specific noise while retaining the original displayed values.

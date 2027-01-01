@@ -21,61 +21,27 @@ Each activity has an id, a title, an optional status, a percentage (or none, whi
 
 ### EXAMPLE 1
 ```powershell
-$dashboardOptions2 = @{
-    Title = 'Checks'
-    Content = {
-        $panelOptions = @{
-            Title = 'Running'
-            Content = {
-                $activityListOptions = @{
-                    WidgetId = 'running'
-                    MaxVisible = 4
-                }
-                New-ConsoleActivityList @activityListOptions
-            }
-        }
-        New-ConsolePanel @panelOptions
+$dashboard = New-ConsoleDashboard -Title 'Checks' -Content {
+    New-ConsolePanel -Title 'Running' -Content {
+        New-ConsoleActivityList -WidgetId 'running' -MaxVisible 4
     }
 }
-$dashboard = New-ConsoleDashboard @dashboardOptions2
-$dashboardOptions = @{
-    Dashboard = $dashboard
-    ScriptBlock = {
-        $updateConsoleOptions2 = @{
-            WidgetId = 'running'
-            Key = 1
-            Label = 'SRV01 · Free space'
-        }
-        Update-Console @updateConsoleOptions2
-        Start-Sleep -Seconds 1
-        $updateConsoleOptions = @{
-            Complete = $true
-            WidgetId = 'running'
-            Key = 1
-        }
-        Update-Console @updateConsoleOptions
-    }
+Invoke-ConsoleDashboard -Dashboard $dashboard -ScriptBlock {
+    Update-Console -WidgetId 'running' -Key 1 -Label 'SRV01 · Free space'
+    Start-Sleep -Seconds 1
+    Update-Console -Complete -WidgetId 'running' -Key 1
 }
-Invoke-ConsoleDashboard @dashboardOptions
 ```
 
 The checks running on four workers
 
 ### EXAMPLE 2
 ```powershell
-$dashboardOptions2 = @{
-    Title = 'Inventory'
-    Content = { New-ConsoleActivityList -MaxVisible 3 }
+$dashboard = New-ConsoleDashboard -Title 'Inventory' -Content { New-ConsoleActivityList -MaxVisible 3 }
+Invoke-ConsoleDashboard -Dashboard $dashboard -ScriptBlock {
+    Write-Progress -Activity 'Inspect web01' -Status 'Reading inventory' -PercentComplete 50
+    Wait-ConsoleDashboard -Seconds 0.2
 }
-$dashboard = New-ConsoleDashboard @dashboardOptions2
-$dashboardOptions = @{
-    Dashboard = $dashboard
-    ScriptBlock = {
-        Write-Progress -Activity 'Inspect web01' -Status 'Reading inventory' -PercentComplete 50
-        Wait-ConsoleDashboard -Seconds 0.2
-    }
-}
-Invoke-ConsoleDashboard @dashboardOptions
 ```
 
 Limit the number of visible live activities

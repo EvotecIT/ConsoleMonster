@@ -15,34 +15,14 @@ namespace ConsoleMonster.PowerShell {
     /// <para>Track file inspections without modifying the files</para>
     /// <code>
     /// $files = @(Get-ChildItem -File | Select-Object -First 5)
-    /// $runOptions2 = @{
-    ///     InputObject = $files
-    ///     Title = 'Inspect files'
-    ///     Label = 'Name'
-    ///     Target = 'DirectoryName'
-    /// }
-    /// $run = Start-ConsoleRun @runOptions2
+    /// $run = Start-ConsoleRun -InputObject $files -Title 'Inspect files' -Label 'Name' -Target 'DirectoryName'
     /// try {
     ///     for ($i = 0; $i -lt $files.Count; $i++) {
-    ///         $updateConsoleOptions2 = @{
-    ///             Run = $run
-    ///             Index = $i
-    ///             Status = 'Running'
-    ///         }
-    ///         Update-Console @updateConsoleOptions2
-    ///         $updateConsoleOptions = @{
-    ///             Run = $run
-    ///             Index = $i
-    ///             Status = 'Pass'
-    ///             Detail = "$($files[$i].Length) bytes"
-    ///         }
-    ///         Update-Console @updateConsoleOptions
+    ///         Update-Console -Run $run -Index $i -Status 'Running'
+    ///         Update-Console -Run $run -Index $i -Status 'Pass' -Detail "$($files[$i].Length) bytes"
     ///     }
     /// } finally {
-    ///     $runOptions = @{
-    ///         Run = $run
-    ///     }
-    ///     Complete-ConsoleRun @runOptions
+    ///     Complete-ConsoleRun -Run $run
     /// }</code>
     /// </example>
     /// <example>
@@ -58,29 +38,14 @@ namespace ConsoleMonster.PowerShell {
     ///     ProgressEvery = 20
     /// }
     /// $run = Start-ConsoleRun @runOptions2
-    /// $updateConsoleOptions = @{
-    ///     Run = $run
-    ///     Index = @(0)
-    ///     Status = 'Pass'
-    /// }
-    /// Update-Console @updateConsoleOptions
-    /// $runOptions = @{
-    ///     Run = $run
-    /// }
-    /// Complete-ConsoleRun @runOptions</code>
+    /// Update-Console -Run $run -Index @(0) -Status 'Pass'
+    /// Complete-ConsoleRun -Run $run</code>
     /// </example>
     /// <example>
     /// <para>Watch a long assessment on a full-screen run board</para>
     /// <code>
     /// $checks = 1..60 | ForEach-Object { [pscustomobject]@{ Name = "Check $_"; Area = @('Identity', 'Mail', 'Devices')[$_ % 3] } }
-    /// $runOptions = @{
-    ///     InputObject = $checks
-    ///     Title = 'Assessment'
-    ///     Label = 'Name'
-    ///     Group = 'Area'
-    ///     Layout = 'Board'
-    /// }
-    /// $run = Start-ConsoleRun @runOptions
+    /// $run = Start-ConsoleRun -InputObject $checks -Title 'Assessment' -Label 'Name' -Group 'Area' -Layout 'Board'
     /// $run.Board.ItemsLabel = 'checks'
     /// try {
     ///     for ($i = 0; $i -lt $checks.Count; $i++) {

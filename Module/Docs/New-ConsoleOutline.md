@@ -21,42 +21,20 @@ The current entry is marked. Up/Down, Home/End and the wheel move the selection;
 
 ### EXAMPLE 1
 ```powershell
-$collapsibleOptions2 = @{
-    Key = 'Proxy'
-    Content = {
-        $textInputOptions2 = @{
-            Key = 'ProxyServer'
-            Label = 'Server'
-        }
-        New-ConsoleTextInput @textInputOptions2
-    }
+$proxy = New-ConsoleCollapsible -Key 'Proxy' -Content {
+    New-ConsoleTextInput -Key 'ProxyServer' -Label 'Server'
 }
-$proxy = New-ConsoleCollapsible @collapsibleOptions2
-$collapsibleOptions = @{
-    Key = 'Dns'
-    Label = 'DNS'
-    Content = {
-        $textInputOptions = @{
-            Key = 'DnsServers'
-            Label = 'Servers'
-        }
-        New-ConsoleTextInput @textInputOptions
-    }
+$dns = New-ConsoleCollapsible -Key 'Dns' -Label 'DNS' -Content {
+    New-ConsoleTextInput -Key 'DnsServers' -Label 'Servers'
 }
-$dns = New-ConsoleCollapsible @collapsibleOptions
 Show-ConsoleApp -Content {
-    $splitterOptions = @{
-        Ratio = 0.3
-        First = {
-            $outlineOptions = @{
-                Key = 'Sections'
-                Items = @(([pscustomobject]@{ Title = 'Proxy'; Target = $proxy }), ([pscustomobject]@{ Title = 'DNS'; Target = $dns }))
-            }
-            New-ConsoleOutline @outlineOptions
+    New-ConsoleSplitter -Ratio 0.3 -Second { $proxy; $dns } -First {
+        $outlineOptions = @{
+            Key = 'Sections'
+            Items = @(([pscustomobject]@{ Title = 'Proxy'; Target = $proxy }), ([pscustomobject]@{ Title = 'DNS'; Target = $dns }))
         }
-        Second = { $proxy; $dns }
+        New-ConsoleOutline @outlineOptions
     }
-    New-ConsoleSplitter @splitterOptions
 }
 ```
 
@@ -64,11 +42,7 @@ Jump between the sections of a settings page.
 
 ### EXAMPLE 2
 ```powershell
-$outlineOptions = @{
-    Key = 'sections'
-    Items = @('Inventory', 'Network', 'Storage')
-}
-New-ConsoleOutline @outlineOptions | Show-Console
+New-ConsoleOutline -Key 'sections' -Items 'Inventory', 'Network', 'Storage' | Show-Console
 ```
 
 Compose an inventory outline

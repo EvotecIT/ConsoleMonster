@@ -8,31 +8,15 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>Two widgets stacked with a blank row between them</para>
     ///   <code>
-    /// $rowsOptions = @{
-    ///     Gap = 1
-    ///     Content = { New-ConsoleRule -Title 'Summary'; New-ConsoleKeyValue -InputObject @{ Total = 12 } }
-    /// }
-    /// New-ConsoleRows @rowsOptions</code>
+    /// New-ConsoleRows -Gap 1 -Content { New-ConsoleRule -Title 'Summary'; New-ConsoleKeyValue -InputObject @{ Total = 12 } }</code>
     /// </example>
     /// <example>
     /// <para>Stack an inventory heading and result</para>
     /// <code>
-    /// $rowsOptions = @{
-    ///     Gap = 1
-    ///     Content = {
-    ///         $textOptions2 = @{
-    ///             Text = @('Inventory')
-    ///             Decoration = @('Bold')
-    ///         }
-    ///         New-ConsoleText @textOptions2
-    ///         $textOptions = @{
-    ///             Text = @('web01 and web02 are online')
-    ///             Role = 'Pass'
-    ///         }
-    ///         New-ConsoleText @textOptions
-    ///     }
-    /// }
-    /// New-ConsoleRows @rowsOptions | Show-Console</code>
+    /// New-ConsoleRows -Gap 1 -Content {
+    ///     New-ConsoleText -Text 'Inventory' -Decoration 'Bold'
+    ///     New-ConsoleText -Text 'web01 and web02 are online' -Role 'Pass'
+    /// } | Show-Console</code>
     /// </example>
     /// <example>
     /// <para>Read any of these gallery scripts to see New-ConsoleRows in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>
@@ -49,7 +33,7 @@ namespace ConsoleMonster.PowerShell {
         public override object? Content { get; set; }
 
         /// <summary><para type="description">Blank rows between children.</para></summary>
-        [Parameter]
+        [Parameter, ValidateRange(0, int.MaxValue)]
         [PSDefaultValue(Help = "0")]
         public int Gap { get; set; }
 

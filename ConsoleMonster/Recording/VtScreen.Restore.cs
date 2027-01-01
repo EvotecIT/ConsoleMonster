@@ -6,6 +6,7 @@ using ConsoleMonster.Capabilities;
 using ConsoleMonster.Export;
 using ConsoleMonster.Rendering;
 using ConsoleMonster.Styling;
+using ConsoleMonster.Text;
 
 namespace ConsoleMonster.Sessions {
     internal sealed partial class VtScreen {
@@ -48,6 +49,22 @@ namespace ConsoleMonster.Sessions {
                     Style? current = null;
                     CellEncoder.AppendRun(output, screen, y, x, x + Math.Max(1, (int)screen[x, y].Width), ColorDepth.TrueColor, ref current, false, true, document: true);
                     AppendDefaults(output);
+                    return;
+                }
+            }
+            // No cell shows it any more: it is printed on empty cells and erased again. The last column stays out of it,
+            // because printing there changes how the next character wraps.
+            // An x goes before it, because an accent would otherwise join the text of the screen.
+            int width = 1 + DisplayWidth.Measure(_lastPrinted);
+            for (int y = 0; y < Height; y++) {
+                for (int x = 0, blank = 0; x < Width - 1; x++) {
+                    Cell cell = screen[x, y];
+                    blank = !cell.IsContinuation && string.IsNullOrWhiteSpace(cell.Glyph) && cell.Style.Equals(Style.Plain) ? blank + 1 : 0;
+                    if (blank < width) { continue; }
+                    Move(output, x - width + 1, y);
+                    output.Append('x').Append(_lastPrinted);
+                    Move(output, x - width + 1, y);
+                    output.Append("\u001b[").Append(Number(width)).Append('X');
                     return;
                 }
             }

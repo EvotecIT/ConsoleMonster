@@ -113,6 +113,17 @@ namespace ConsoleMonster.Text {
             return true;
         }
 
+        // The word that makes a tag invalid, or null when its shape is the problem (an empty tag, an "on" without a colour).
+        internal static string? UnknownWord(string specification, ITheme? theme, ColorDepth depth) {
+            List<string>? words = Tokenize(specification);
+            for (int i = 0; words != null && i < words.Count; i++) {
+                bool background = i > 0 && string.Equals(words[i - 1], "on", StringComparison.OrdinalIgnoreCase);
+                if (!background && string.Equals(words[i], "on", StringComparison.OrdinalIgnoreCase)) { continue; }
+                if (!TryParse(background ? "on " + words[i] : words[i], theme, depth, out _)) { return words[i]; }
+            }
+            return null;
+        }
+
         private static List<string>? Tokenize(string specification) {
             List<string> words = new List<string>();
             int start = -1;

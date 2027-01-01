@@ -42,5 +42,17 @@ namespace ConsoleMonster.Tests.Rendering {
             target.Blit(source, 1, 0, 2, 1, 2, 0);
             Assert.Equal("ab  ef", target.GetRowText(0));
         }
+
+        [Theory]
+        [InlineData("abcd", "1234cd")]
+        [InlineData("\u6F22\u5B57", "1234\u5B57")]
+        [InlineData("a\u6F22b", "1234 b")]
+        public void Region_TextThatStartsLeftOfIt_LeavesTheCellsOutsideAlone(string text, string expected) {
+            CellBuffer buffer = new CellBuffer(8, 1);
+            Region all = new Region(buffer);
+            all.Write(0, 0, "1234", Style.Plain);
+            all.Sub(4, 0, 4, 1).Write(-2, 0, text, Style.Plain);
+            Assert.Equal(expected, buffer.GetRowText(0).TrimEnd());
+        }
     }
 }

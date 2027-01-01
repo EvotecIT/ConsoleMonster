@@ -4587,7 +4587,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": 1,
+              "Position": 0,
               "Mandatory": false
             }
           ],
@@ -4706,7 +4706,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": 0,
+              "Position": -2147483648,
               "Mandatory": false
             }
           ],
@@ -4866,7 +4866,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": 1,
+              "Position": 0,
               "Mandatory": false
             }
           ],
@@ -5359,7 +5359,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": 0,
+              "Position": -2147483648,
               "Mandatory": false
             }
           ],
@@ -6090,7 +6090,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": -2147483648,
+              "Position": 0,
               "Mandatory": true
             }
           ],
@@ -6110,7 +6110,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": 0,
+              "Position": -2147483648,
               "Mandatory": false
             }
           ],
@@ -8276,7 +8276,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": 2,
+              "Position": 1,
               "Mandatory": false
             }
           ],
@@ -8311,7 +8311,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": 1,
+              "Position": 0,
               "Mandatory": false
             }
           ],
@@ -8425,7 +8425,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": 0,
+              "Position": -2147483648,
               "Mandatory": false
             }
           ],
@@ -8600,12 +8600,12 @@
         },
         {
           "Parameter": "InputObject",
-          "ParameterType": "System.Management.Automation.PSObject",
+          "ParameterType": "System.Object",
           "Default": null,
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": -2147483648,
+              "Position": 0,
               "Mandatory": false
             }
           ],
@@ -8780,7 +8780,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": 0,
+              "Position": -2147483648,
               "Mandatory": false
             }
           ],
@@ -12122,7 +12122,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": 2,
+              "Position": 1,
               "Mandatory": false
             }
           ],
@@ -12172,12 +12172,12 @@
         },
         {
           "Parameter": "InputObject",
-          "ParameterType": "System.Management.Automation.PSObject",
+          "ParameterType": "System.Object",
           "Default": null,
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": 1,
+              "Position": 0,
               "Mandatory": false
             }
           ],
@@ -12231,7 +12231,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": 0,
+              "Position": -2147483648,
               "Mandatory": false
             }
           ],
@@ -12370,7 +12370,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": 2,
+              "Position": 1,
               "Mandatory": false
             }
           ],
@@ -12388,7 +12388,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": 1,
+              "Position": 0,
               "Mandatory": false
             }
           ],
@@ -12406,7 +12406,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": 0,
+              "Position": -2147483648,
               "Mandatory": false
             }
           ],
@@ -14382,7 +14382,7 @@
             {
               "Name": "Objects",
               "Position": -2147483648,
-              "Mandatory": true
+              "Mandatory": false
             }
           ],
           "MemberKind": "HostPolicy",
@@ -19647,7 +19647,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": -2147483648,
+              "Position": 0,
               "Mandatory": true
             }
           ],
@@ -19756,7 +19756,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": 0,
+              "Position": 1,
               "Mandatory": false
             }
           ],
@@ -26237,12 +26237,12 @@
         {
           "Parameter": "Level",
           "ParameterType": "ConsoleMonster.AnnotationLevel",
-          "Default": "Error",
+          "Default": "Notice",
           "Sets": [
             {
               "Name": "__AllParameterSets",
               "Position": -2147483648,
-              "Mandatory": true
+              "Mandatory": false
             }
           ],
           "CSharpType": "ConsoleMonster.ContinuousIntegration",
@@ -26277,7 +26277,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": -2147483648,
+              "Position": 0,
               "Mandatory": true
             }
           ],
@@ -36529,24 +36529,24 @@
           "Argument": "widgetId",
           "Command": "New-ConsoleCellMap",
           "Parameter": "WidgetId",
-          "Position": 0,
-          "Reason": "The primary live identity is positional in both surfaces; it is fixed before session registration."
+          "Position": -2147483648,
+          "Reason": "The live identity is the first argument in C#. PowerShell takes the data there and the identity by name."
         },
         {
           "Noun": "KeyValue",
           "Argument": "widgetId",
           "Command": "New-ConsoleKeyValue",
           "Parameter": "WidgetId",
-          "Position": 0,
-          "Reason": "The primary live identity is positional in both surfaces; it is fixed before session registration."
+          "Position": -2147483648,
+          "Reason": "The live identity is the first argument in C#. PowerShell takes the data there and the identity by name."
         },
         {
           "Noun": "Lanes",
           "Argument": "widgetId",
           "Command": "New-ConsoleLanes",
           "Parameter": "WidgetId",
-          "Position": 0,
-          "Reason": "The primary live identity is positional in both surfaces; it is fixed before session registration."
+          "Position": -2147483648,
+          "Reason": "The live identity is the first argument in C#. PowerShell takes the data there and the identity by name."
         },
         {
           "Noun": "LogRegion",
@@ -36561,8 +36561,8 @@
           "Argument": "widgetId",
           "Command": "New-ConsoleSummaryBar",
           "Parameter": "WidgetId",
-          "Position": 0,
-          "Reason": "The primary live identity is positional in both surfaces; it is fixed before session registration."
+          "Position": -2147483648,
+          "Reason": "The live identity is the first argument in C#. PowerShell takes the data there and the identity by name."
         },
         {
           "Noun": "Region",
@@ -36577,16 +36577,16 @@
           "Argument": "widgetId",
           "Command": "New-ConsoleDashboard",
           "Parameter": "WidgetId",
-          "Position": 0,
-          "Reason": "The primary live identity is positional in both surfaces; it is fixed before session registration."
+          "Position": -2147483648,
+          "Reason": "The live identity is the first argument in C#. PowerShell takes the data there and the identity by name."
         },
         {
           "Noun": "StatusList",
           "Argument": "widgetId",
           "Command": "New-ConsoleStatusList",
           "Parameter": "WidgetId",
-          "Position": 0,
-          "Reason": "The primary live identity is positional in both surfaces; it is fixed before session registration."
+          "Position": -2147483648,
+          "Reason": "The live identity is the first argument in C#. PowerShell takes the data there and the identity by name."
         },
         {
           "Noun": "Flow",
@@ -36633,7 +36633,7 @@
           "Argument": "widgetId",
           "Command": "New-ConsoleStatusList",
           "Parameter": "WidgetId",
-          "Position": 0,
+          "Position": -2147483648,
           "Reason": "Layout Strip creates Phases using the same primary live identity as the List layout."
         },
         {
@@ -36665,32 +36665,32 @@
           "Argument": "widgetId",
           "Command": "New-ConsoleChart",
           "Parameter": "WidgetId",
-          "Position": 0,
-          "Reason": "The live widget identity is fixed at construction; remaining settings use the typed chain."
+          "Position": -2147483648,
+          "Reason": "The live identity is the first argument in C#. PowerShell takes the data there and the identity by name."
         },
         {
           "Noun": "LineChart",
           "Argument": "widgetId",
           "Command": "New-ConsoleChart",
           "Parameter": "WidgetId",
-          "Position": 0,
-          "Reason": "The live widget identity is fixed at construction; remaining settings use the typed chain."
+          "Position": -2147483648,
+          "Reason": "The live identity is the first argument in C#. PowerShell takes the data there and the identity by name."
         },
         {
           "Noun": "Sparkline",
           "Argument": "widgetId",
           "Command": "New-ConsoleChart",
           "Parameter": "WidgetId",
-          "Position": 0,
-          "Reason": "The live widget identity is fixed at construction; remaining settings use the typed chain."
+          "Position": -2147483648,
+          "Reason": "The live identity is the first argument in C#. PowerShell takes the data there and the identity by name."
         },
         {
           "Noun": "StackedBar",
           "Argument": "widgetId",
           "Command": "New-ConsoleChart",
           "Parameter": "WidgetId",
-          "Position": 0,
-          "Reason": "The live widget identity is fixed at construction; remaining settings use the typed chain."
+          "Position": -2147483648,
+          "Reason": "The live identity is the first argument in C#. PowerShell takes the data there and the identity by name."
         },
         {
           "Noun": "ProgressBar",

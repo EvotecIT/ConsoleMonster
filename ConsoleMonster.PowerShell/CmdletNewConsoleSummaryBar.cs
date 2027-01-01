@@ -21,12 +21,7 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Summarize completed inventory checks</para>
     /// <code>
-    /// $summaryBarOptions = @{
-    ///     Total = 12
-    ///     Value = 9
-    ///     Counter = ([ordered]@{ passed = 8; warnings = 1 })
-    /// }
-    /// New-ConsoleSummaryBar @summaryBarOptions | Show-Console</code>
+    /// New-ConsoleSummaryBar -Total 12 -Value 9 -Counter ([ordered]@{ passed = 8; warnings = 1 }) | Show-Console</code>
     /// </example>
     /// <example>
     /// <para>Read any of these gallery scripts to see New-ConsoleSummaryBar in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>
@@ -38,12 +33,12 @@ namespace ConsoleMonster.PowerShell {
     [OutputType(typeof(SummaryBar))]
     public sealed class CmdletNewConsoleSummaryBar : NoPipelineInputCmdlet {
         /// <summary><para type="description">Initial number of completed items, displayed relative to Total.</para></summary>
-        [Parameter(Position = 1)]
+        [Parameter(Position = 0)]
         [PSDefaultValue(Help = "0")]
         public double Value { get; set; }
 
         /// <summary><para type="description">Items in total (0 = unknown: no bar, percentage or time left).</para></summary>
-        [Parameter(Position = 2)]
+        [Parameter(Position = 1)]
         [PSDefaultValue(Help = "0")]
         public double Total { get; set; }
 
@@ -62,7 +57,7 @@ namespace ConsoleMonster.PowerShell {
         public int BarWidth { get; set; } = 20;
 
         /// <summary><para type="description">The live name (default summary).</para></summary>
-        [Parameter(Position = 0)]
+        [Parameter]
         [PSDefaultValue(Help = "summary")]
         public string WidgetId { get; set; } = "summary";
 

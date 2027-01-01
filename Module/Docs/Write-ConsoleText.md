@@ -21,25 +21,14 @@ Text is literal; Color and BackgroundColor apply per piece. Role, Decoration, Li
 
 ### EXAMPLE 1
 ```powershell
-$textOptions = @{
-    Text = @('Checking group: ', 'Operators')
-    Color = @('Gray', 'Green')
-    Indent = 4
-}
-Write-ConsoleText @textOptions
+Write-ConsoleText -Text 'Checking group: ', 'Operators' -Color 'Gray', 'Green' -Indent 4
 ```
 
 Colour two pieces and indent the message
 
 ### EXAMPLE 2
 ```powershell
-$textOptions = @{
-    Text = @('Maintenance complete')
-    Role = 'Pass'
-    Alignment = 'Center'
-    Width = 60
-}
-Write-ConsoleText @textOptions
+Write-ConsoleText -Text 'Maintenance complete' -Role 'Pass' -Alignment 'Center' -Width 60
 ```
 
 Centre a heading within sixty columns
@@ -104,7 +93,7 @@ Foreground colour per piece: ConsoleColor names (exactly as Write-Host shows the
 ```yaml
 Type: Object[]
 Parameter Sets: __AllParameterSets
-Aliases: None
+Aliases: ForegroundColor
 Possible values:
 
 Required: False

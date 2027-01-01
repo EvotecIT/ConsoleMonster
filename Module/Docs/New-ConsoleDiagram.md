@@ -21,34 +21,21 @@ Emit New-ConsoleDiagramNode, Link, Group and UseCase objects in Content. A node'
 
 ### EXAMPLE 1
 ```powershell
-$diagramOptions = @{
-    Title = 'Home'
-    Content = {
-        $diagramNodeOptions2 = @{
-            Label = 'Laptop'
-            To = @('Router')
-        }
-        New-ConsoleDiagramNode @diagramNodeOptions2;
-        $diagramNodeOptions = @{
-            Label = 'Router'
-            Kind = 'Gateway'
-        }
-        New-ConsoleDiagramNode @diagramNodeOptions
-    }
-}
-New-ConsoleDiagram @diagramOptions | Show-Console
+New-ConsoleDiagram -Title 'Home' -Content {
+    New-ConsoleDiagramNode -Label 'Laptop' -To 'Router'
+    New-ConsoleDiagramNode -Label 'Router' -Kind 'Gateway'
+} | Show-Console
 ```
 
 A home network.
 
 ### EXAMPLE 2
 ```powershell
-$diagramOptions = @{
-    Title = 'Replication'
-    From = 'Source'
-    To = 'Destination'
-}
-$rows | New-ConsoleDiagram @diagramOptions
+$rows = @(
+    [pscustomobject]@{ Source = 'DC01'; Destination = 'DC02'; Status = 'Pass' }
+    [pscustomobject]@{ Source = 'DC02'; Destination = 'DC03'; Status = 'Warn' }
+)
+$rows | New-ConsoleDiagram -Title 'Replication' -From 'Source' -To 'Destination' | Show-Console
 ```
 
 Connection rows.
@@ -141,7 +128,7 @@ Connection label property name or script block; defaults to Label.
 ```yaml
 Type: Object
 Parameter Sets: Rows
-Aliases: None
+Aliases: LabelProperty
 Possible values:
 
 Required: False
@@ -269,7 +256,7 @@ Health property name or script block; defaults to Status.
 ```yaml
 Type: Object
 Parameter Sets: Rows
-Aliases: None
+Aliases: StatusProperty
 Possible values:
 
 Required: False

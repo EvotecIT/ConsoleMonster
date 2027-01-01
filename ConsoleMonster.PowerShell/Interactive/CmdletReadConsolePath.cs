@@ -9,28 +9,13 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>An existing CSV file</para>
     ///   <code>
-    /// $pathOptions = @{
-    ///     MustExist = $true
-    ///     Title = 'Import file'
-    ///     Kind = 'File'
-    ///     Extension = @('.csv')
-    /// }
-    /// $file = Read-ConsolePath @pathOptions</code>
+    /// $file = Read-ConsolePath -MustExist -Title 'Import file' -Kind 'File' -Extension '.csv'</code>
     /// </example>
     /// <example>
     /// <para>Select an existing inventory directory</para>
     /// <code>
-    /// $pathOptions = @{
-    ///     MustExist = $true
-    ///     Title = 'Inventory folder'
-    ///     Default = '.'
-    ///     Kind = 'Folder'
-    /// }
-    /// $path = Read-ConsolePath @pathOptions
-    /// $textOptions = @{
-    ///     Text = @("Inventory folder: $path")
-    /// }
-    /// Write-ConsoleText @textOptions</code>
+    /// $path = Read-ConsolePath -MustExist -Title 'Inventory folder' -Default '.' -Kind 'Folder'
+    /// Write-ConsoleText -Text @("Inventory folder: $path")</code>
     /// </example>
     /// <example>
     /// <para>Read the gallery script to see Read-ConsolePath in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>

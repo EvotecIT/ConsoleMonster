@@ -53,6 +53,15 @@ $out = 1..12 | Invoke-ConsoleRun -Parallel -ThrottleLimit 4 { Start-Sleep -Milli
         $text | Should -Match '12 items: 11 passed, 1 failed'
     }
 
+    It 'counts an item that ends just after its limit as timed out' {
+        $text = Invoke-RunChild @'
+$out = 1..4 | Invoke-ConsoleRun -Parallel -ThrottleLimit 1 -TimeoutSeconds 0.02 { [Threading.Thread]::Sleep(50); $_ } -ErrorVariable failures -ErrorAction SilentlyContinue
+"ERRORS=$($failures.Count)"
+'@
+        $text | Should -Match 'ERRORS=4'
+        $text | Should -Match '4 items: 4 failed|4 items: 0 passed, 4 failed'
+    }
+
     It 'writes each output as it finishes with -Unordered' {
         $text = Invoke-RunChild @'
 $release = [System.Threading.ManualResetEventSlim]::new($false)
@@ -107,6 +116,37 @@ $progressBefore = $ProgressPreference
 '@
         $text | Should -Match 'TOTAL=10'
         $text | Should -Match 'LEAKED=0 PROGRESS=True'
+    }
+
+    It 'passes the item to a param() block and as $_, in both modes' {
+        $text = Invoke-RunChild @'
+$total = 0
+$plain = 1, 2 | Invoke-ConsoleRun { param([int] $number) $total += $number; "$number/$_" }
+$parallel = 1, 2 | Invoke-ConsoleRun -Parallel { param($number) "$number/$_" }
+"PLAIN=$($plain -join ',') TOTAL=$total PARALLEL=$($parallel -join ',')"
+'@
+        $text | Should -Match 'PLAIN=1/1,2/2 TOTAL=3 PARALLEL=1/1,2/2'
+    }
+
+    It 'runs once without input, and not for an empty pipeline' {
+        $text = Invoke-RunChild @'
+"ONCE=$(@(Invoke-ConsoleRun -Label 'Backup' { 'ran' }) -join ',')"
+"EMPTY=$(@(@() | Invoke-ConsoleRun { 'ran' }).Count)"
+'@
+        $text | Should -Match 'Backup'
+        $text | Should -Match 'ONCE=ran'
+        $text | Should -Match 'EMPTY=0'
+    }
+
+    It 'keeps the parameter defaults and evaluates a label block of a run without input' {
+        $text = Invoke-RunChild @'
+$label = 'Nightly'
+"SEQUENTIAL=$(Invoke-ConsoleRun -Label { "$label backup" } { param($name = 'default') $name })"
+"PARALLEL=$(Invoke-ConsoleRun -Parallel { param($name = 'default') $name })"
+'@
+        $text | Should -Match 'Nightly backup'
+        $text | Should -Match 'SEQUENTIAL=default'
+        $text | Should -Match 'PARALLEL=default'
     }
 
     It 'prints nothing for no input, warns about -TimeoutSeconds without -Parallel and reads $using: member and index expressions' {

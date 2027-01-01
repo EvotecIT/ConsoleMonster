@@ -23,41 +23,18 @@ Each call replaces the line (Write-Color style pieces, colours, -Markup, -Decora
 ```powershell
 $servers = 'web01', 'web02', 'sql01'
 foreach ($server in $servers) {
-    $statusLineOptions2 = @{
-        Spinner = $true
-        ShowElapsed = $true
-        Text = @('Checking ', $server)
-        Color = @('Gray', 'Cyan')
-    }
-    Show-ConsoleStatusLine @statusLineOptions2
+    Show-ConsoleStatusLine -Spinner -ShowElapsed -Text 'Checking ', $server -Color 'Gray', 'Cyan'
     Start-Sleep -Milliseconds 100
 }
-$statusLineOptions = @{
-    ShowElapsed = $true
-    Complete = $true
-    Text = @("Checked $($servers.Count) servers")
-    Status = 'Pass'
-}
-Show-ConsoleStatusLine @statusLineOptions
+Show-ConsoleStatusLine -ShowElapsed -Complete -Text @("Checked $($servers.Count) servers") -Status 'Pass'
 ```
 
 Show progress through a sample inventory
 
 ### EXAMPLE 2
 ```powershell
-$statusLineOptions2 = @{
-    ShowTimestamp = $true
-    ShowElapsed = $true
-    Text = @('Waiting')
-    Color = @('Green')
-}
-Show-ConsoleStatusLine @statusLineOptions2; Start-Sleep -Seconds 1;
-$statusLineOptions = @{
-    Complete = $true
-    Text = @('Done')
-    Status = 'Pass'
-}
-Show-ConsoleStatusLine @statusLineOptions
+Show-ConsoleStatusLine -ShowTimestamp -ShowElapsed -Text 'Waiting' -Color 'Green'; Start-Sleep -Seconds 1
+Show-ConsoleStatusLine -Complete -Text 'Done' -Status 'Pass'
 ```
 
 Show a waiting line with a clock
@@ -86,7 +63,7 @@ Foreground colour per piece.
 ```yaml
 Type: Object[]
 Parameter Sets: __AllParameterSets
-Aliases: None
+Aliases: ForegroundColor
 Possible values:
 
 Required: False

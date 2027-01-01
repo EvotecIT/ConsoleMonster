@@ -23,13 +23,9 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>A hashtable and pairs together</para>
     ///   <code>
-    /// $keyValueOptions = @{
-    ///     InputObject = ([ordered] @{ Module = 'ConsoleMonster'; Frameworks = 'net472, net10.0' })
-    ///     Content = {
-    ///         [pscustomobject]@{ Key = 'Signing'; Value = 'skipped'; Status = 'Skip' }
-    ///     }
-    /// }
-    /// New-ConsoleKeyValue @keyValueOptions | Show-Console</code>
+    /// New-ConsoleKeyValue -InputObject ([ordered] @{ Module = 'ConsoleMonster'; Frameworks = 'net472, net10.0' }) -Content {
+    ///     [pscustomobject]@{ Key = 'Signing'; Value = 'skipped'; Status = 'Skip' }
+    /// } | Show-Console</code>
     /// </example>
     /// <example>
     /// <para>Read any of these gallery scripts to see New-ConsoleKeyValue in a complete example. Each lookup returns the script's source. Use the same slug with Show-ConsoleDemo to run it.</para>
@@ -42,11 +38,11 @@ namespace ConsoleMonster.PowerShell {
     public sealed class CmdletNewConsoleKeyValue : PSCmdlet {
         private readonly List<object> _input = new List<object>();
         /// <summary><para type="description">A hashtable or an object whose properties become the pairs. A record containing both Key and Value is an item descriptor, even when Value is null; Key by itself is ordinary data. A script block here is taken as -Content.</para></summary>
-        [Parameter(Position = 1, ValueFromPipeline = true)]
+        [Parameter(Position = 0, ValueFromPipeline = true)]
         public object? InputObject { get; set; }
 
         /// <summary><para type="description">A script block that emits Key/Value records pairs (or hashtables), added after -InputObject.</para></summary>
-        [Parameter(Position = 2)]
+        [Parameter(Position = 1)]
         public ScriptBlock? Content { get; set; }
 
         /// <summary><para type="description">Treat values as markup.</para></summary>
@@ -55,7 +51,7 @@ namespace ConsoleMonster.PowerShell {
         public SwitchParameter Markup { get; set; }
 
         /// <summary><para type="description">The live name used by Update-Console (default keyvalue).</para></summary>
-        [Parameter(Position = 0)]
+        [Parameter]
         [PSDefaultValue(Help = "keyvalue")]
         public string WidgetId { get; set; } = "keyvalue";
 
@@ -77,6 +73,9 @@ namespace ConsoleMonster.PowerShell {
         public ConsoleMonster.Styling.ThemeToken KeyRole { get; set; } = ConsoleMonster.Styling.ThemeToken.Muted;
         /// <summary><para type="description">Shared value-formatting culture, clock and time zone.</para></summary>
         [Parameter] public Presenters.PresentationOptions? Presentation { get; set; }
+
+        /// <inheritdoc />
+        protected override void BeginProcessing() => PositionalData.Check(this, InputObject, Content != null, false);
 
         /// <inheritdoc />
         protected override void ProcessRecord() {

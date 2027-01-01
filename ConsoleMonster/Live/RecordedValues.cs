@@ -1,5 +1,7 @@
 using System;
+using System.Collections;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 
 namespace ConsoleMonster.Live {
@@ -9,6 +11,14 @@ namespace ConsoleMonster.Live {
     /// cells the text already describes. Readers that don't know the field still get the text.
     /// </summary>
     internal static class RecordedValues {
+        /// <summary>Reads row values given as any other collection once, so that the table and the recording get the same ones.</summary>
+        internal static LiveEvent AsArray(LiveEvent liveEvent) {
+            if (liveEvent.Payload is object?[] || liveEvent.Payload is string || !(liveEvent.Payload is IEnumerable values)) { return liveEvent; }
+            LiveEvent row = liveEvent.WithTime(liveEvent.Time);
+            row.Payload = values.Cast<object?>().ToArray();
+            return row;
+        }
+
         /// <summary>Encodes the typed cells, or returns null when text describes them all.</summary>
         internal static string? Write(object?[] values) {
             StringBuilder result = new StringBuilder();
@@ -35,7 +45,7 @@ namespace ConsoleMonster.Live {
         private static string? Encode(object? value) {
             CultureInfo culture = CultureInfo.InvariantCulture;
             switch (value) {
-                case null: return "n";
+                case null: case System.Reflection.Missing _: return "n";
                 case bool flag: return flag ? "b1" : "b0";
                 case int number: return "i" + number.ToString(culture);
                 case byte _: case sbyte _: case short _: case ushort _: case uint _: case long _:

@@ -486,5 +486,47 @@ namespace ConsoleMonster.Tests.Sessions {
             Assert.Equal(new[] { "One", "Two" }, frames.Select(f => ConsoleExporter.ToText(f.Frame).Trim()));
             Assert.Equal(1000, frames[0].Duration);
         }
+
+        [Theory]
+        [InlineData(1, 10, 2)]
+        [InlineData(0.95, 1, 0)]
+        public void TrimmedClip_ShowsTheLastScreenBeforeItsEnd(double changed, double end, int maxFrames) {
+            var recording = Read(Event(0, "o", "\u001b[HOLD") + Event(changed, "o", "\u001b[HNEW") + Event(end, "o", "\u001b[HEND"));
+            var options = Source(); options.TrimEnd = TimeSpan.FromSeconds(end); options.HoldLastFrame = TimeSpan.FromSeconds(2);
+            if (maxFrames > 0) { options.MaxFrames = maxFrames; }
+            var frames = recording.CaptureFrames(options);
+            Assert.Equal(new[] { "OLD", "NEW" }, frames.Select(frame => ConsoleExporter.ToText(frame.Frame).Trim()).Distinct());
+            Assert.Equal((long)(changed * 1000), frames.First(frame => ConsoleExporter.ToText(frame.Frame).Trim() == "NEW").Start);
+            Assert.Equal((long)(end * 1000) + 2000, Total(frames));
+        }
+
+        [Fact]
+        public void TrimmedDashboard_ShowsTheLastScreenBeforeItsEnd() {
+            var events = new[] { new LiveEvent("table", "add", "a", "first", time: 0), new LiveEvent("table", "add", "b", "second", time: 950), new LiveEvent("table", "add", "c", "third", time: 1000) };
+            var options = Source(); options.Width = 40; options.Height = 8; options.TrimEnd = TimeSpan.FromSeconds(1);
+            var frames = Recording.CaptureFrames(new LiveTable(new Table().Column("Name")), events, options);
+            string last = ConsoleExporter.ToText(frames.Last().Frame);
+            Assert.Contains("second", last);
+            Assert.DoesNotContain("third", last);
+        }
+
+        [Theory]
+        [InlineData("A", "AAA")]
+        [InlineData("\u6F22", "\u6F22\u6F22\u6F22")]
+        public void TrimmedClip_StillRepeatsACharacterThatLeftTheScreen(string character, string expected) {
+            var recording = Read(Event(0, "o", character + "\u001b[2J\u001b[H") + Event(2, "o", "\u001b[3b"));
+            Assert.Equal(expected, ConsoleExporter.ToText(recording.FinalFrame()).Trim());
+            var options = Source(); options.TrimStart = TimeSpan.FromSeconds(1);
+            var cast = SessionRecording.Read(new StringReader(recording.Render(OutputFormat.Asciicast, options).ToText()));
+            Assert.Equal(expected, ConsoleExporter.ToText(cast.FinalFrame()).Trim());
+        }
+
+        [Fact]
+        public void TrimmedClip_DoesNotPutTheLastAccentOnTheTextASecondTime() {
+            var recording = Read(Event(0, "o", "e\u0301") + Event(2, "o", "!"));
+            var options = Source(); options.TrimStart = TimeSpan.FromSeconds(1);
+            var cast = SessionRecording.Read(new StringReader(recording.Render(OutputFormat.Asciicast, options).ToText()));
+            Assert.Equal("e\u0301!", ConsoleExporter.ToText(cast.FinalFrame()).Trim());
+        }
     }
 }

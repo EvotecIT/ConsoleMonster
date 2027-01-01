@@ -32,15 +32,11 @@ Show-ConsoleTable displays the table immediately. Use New-ConsoleTable to place 
 
 ### EXAMPLE 1
 ```powershell
-$tableOptions = @{
-    Property = @('ProcessName', 'Id', 'WorkingSet64')
-    Title = 'Running processes'
-}
 Get-Process | Select-Object -First 8 |
-    Show-ConsoleTable @tableOptions
+    Show-ConsoleTable -Property ProcessName, Id, WorkingSet64 -Title 'Running processes'
 ```
 
-Display up to eight processes with three columns in the order given by Property. The last column reads WorkingSet64 and automatically displays the byte count in a readable size. The pipeline supplies the process objects, while the splat supplies the table options.
+Display up to eight processes with three columns in the order given by Property. The last column reads WorkingSet64 and automatically displays the byte count in a readable size.
 
 ### EXAMPLE 2
 ```powershell
@@ -49,70 +45,48 @@ $inventory = @(
     [pscustomobject]@{ Site = 'East'; Server = 'SQL01'; Cores = 8 }
     [pscustomobject]@{ Site = 'West'; Server = 'WEB02'; Cores = 4 }
 )
-$tableOptions = @{
-    ShowTotals = $true
-    Property = @('Site', 'Server', 'Cores')
-    GroupBy = 'Site'
-}
-$inventory | Show-ConsoleTable @tableOptions
+$inventory | Show-ConsoleTable -ShowTotals -Property Site, Server, Cores -GroupBy 'Site'
 ```
 
-Group the inventory by Site. Cores totals 16, with group subtotals of 12 for East and 4 for West. The sites appear in the group headings. Add ShowGroupColumn = $true to repeat Site in the rows.
+Group the inventory by Site. Cores totals 16, with group subtotals of 12 for East and 4 for West. The sites appear in the group headings. Add -ShowGroupColumn to repeat Site in the rows.
 
 ### EXAMPLE 3
 ```powershell
-$tableOptions = @{
-    Property = @(
-        'ProcessName'
-        @{
-            Name = 'MemoryMiB'
-            Expression = { [math]::Round($_.WorkingSet64 / 1MB, 1) }
-        }
-    )
-}
-Get-Process | Select-Object -First 5 | Show-ConsoleTable @tableOptions
+Get-Process | Select-Object -First 5 | Show-ConsoleTable -Property @(
+    'ProcessName'
+    @{
+        Name = 'MemoryMiB'
+        Expression = { [math]::Round($_.WorkingSet64 / 1MB, 1) }
+    }
+)
 ```
 
 Calculate memory in MiB. The Property array mixes a plain property name with a calculated-column descriptor. ConsoleMonster evaluates Expression with $_ set to the process for that row. It divides WorkingSet64 by PowerShell's 1MB multiplier (1,048,576 bytes) and rounds the result to one decimal place.
 
 ### EXAMPLE 4
 ```powershell
-$tableOptions = @{
-    Wrap = $true
-    Property = @('Task', 'Notes')
-    Width = 60
-    CardsBelow = 0
-}
 @(
     [pscustomobject]@{ Task = 'Backup'; Notes = 'Verified the report and checked the retained files.' }
     [pscustomobject]@{ Task = 'Review'; Notes = 'Ready for the next scheduled maintenance window.' }
-) | Show-ConsoleTable @tableOptions
+) | Show-ConsoleTable -Wrap -Property Task, Notes -Width 60 -CardsBelow 0
 ```
 
-Wrap long notes in a 60-cell report. CardsBelow = 0 disables the width-based switch to cards. Wrap lets the Notes value continue on following lines in the grid.
+Wrap long notes in a 60-cell report. -CardsBelow 0 disables the width-based switch to cards. Wrap lets the Notes value continue on following lines in the grid.
 
 ### EXAMPLE 5
 ```powershell
-$tableOptions = @{
-    Property = @('Check', 'Status', 'Detail')
-    StatusProperty = 'Status'
-}
 @(
     [pscustomobject]@{ Check = 'Storage'; Status = 'Pass'; Detail = '42 GB free' }
     [pscustomobject]@{ Check = 'Queue'; Status = 'Warn'; Detail = '12 items waiting' }
-) | Show-ConsoleTable @tableOptions
+) | Show-ConsoleTable -Property Check, Status, Detail -StatusProperty 'Status'
 ```
 
 Render a visible marker beside the Pass and Warn values. The StatusProperty value names the input property whose values should be interpreted as statuses. Property still controls which columns are present and their order.
 
 ### EXAMPLE 6
 ```powershell
-$tableOptions = @{
-    PassThru = $true
-    Property = @('ProcessName', 'Id')
-}
 Get-Process | Select-Object -First 5 |
-    Show-ConsoleTable @tableOptions |
+    Show-ConsoleTable -PassThru -Property ProcessName, Id |
     Measure-Object
 ```
 
@@ -124,17 +98,11 @@ $events = @(
     [pscustomobject]@{ Id = 1014; Count = 52; Meaning = 'Name resolution timed out' }
     [pscustomobject]@{ Id = 7031; Count = 48; Meaning = 'Service terminated unexpectedly' }
 )
-$tableOptions = @{
-    Title = 'Top event IDs'
-    Width = 70
-    CardsBelow = 0
-    Property = @(
-        @{ Name = 'Id'; Key = $true }
-        @{ Name = 'Count'; Priority = 10 }
-        @{ Name = 'Meaning'; Header = 'Description'; Priority = 1; MinWidth = 25 }
-    )
-}
-$events | Show-ConsoleTable @tableOptions
+$events | Show-ConsoleTable -Title 'Top event IDs' -Width 70 -CardsBelow 0 -Property @(
+    @{ Name = 'Id'; Key = $true }
+    @{ Name = 'Count'; Priority = 10 }
+    @{ Name = 'Meaning'; Header = 'Description'; Priority = 1; MinWidth = 25 }
+)
 ```
 
 Give an event-count report a short heading and reserve lower priority for a long description. This adapts the event-log-summary gallery's table of top event IDs. Header changes Meaning to Description while Name still reads Meaning. The key column identifies each row. Reduce Width to see how the grid treats the description when it cannot fit.
@@ -145,14 +113,22 @@ $records = @(
     [pscustomobject]@{ Name = 'Build'; RecordedAt = [datetimeoffset]'2026-10-21T08:00:00-04:00' }
     [pscustomobject]@{ Name = 'Test'; RecordedAt = [datetimeoffset]'2026-10-21T08:05:00-04:00' }
 )
-$tableOptions = @{
-    Property = @('Name', @{ Name = 'RecordedAt'; Presenter = 'Date' })
-    Presentation = @{ TimeZone = [TimeZoneInfo]::Utc }
-}
-$records | Show-ConsoleTable @tableOptions
+$columns = 'Name', @{ Name = 'RecordedAt'; Presenter = 'Date' }
+$records | Show-ConsoleTable -Property $columns -Presentation @{ TimeZone = [TimeZoneInfo]::Utc }
 ```
 
-Display the two recorded times as 12:00 and 12:05 UTC regardless of the local time zone. Presentation takes a PresentationOptions object. PowerShell converts the nested hashtable to that object when binding the splat. TimeZone affects absolute timestamps, while Now is the optional reference time for relative dates.
+Display the two recorded times as 12:00 and 12:05 UTC regardless of the local time zone. Presentation takes a PresentationOptions object. PowerShell converts the hashtable to that object. TimeZone affects absolute timestamps, while Now is the optional reference time for relative dates.
+
+### EXAMPLE 9
+```powershell
+$disks = @(
+    [pscustomobject]@{ Name = 'C:'; Used = 0.71 }
+    [pscustomobject]@{ Name = 'D:'; Used = 0.96 }
+)
+$disks | Show-ConsoleTable Name, @{ Name = 'Used'; Format = 'P0'; Align = 'Right'; WarnAbove = 0.8; FailAbove = 0.9 }
+```
+
+Colour numbers by threshold and format them. The columns are the positional argument, and the objects come from the pipeline, as with Format-Table.
 
 ## PARAMETERS
 
@@ -349,7 +325,7 @@ Accept wildcard characters: False
 ```
 
 ### -Property
-Property names, patterns or calculated column records.
+Property names, patterns or column hashtables, in order. With piped objects they can also be the positional argument: Get-Process | Show-ConsoleTable Name, Id. Besides Name and Expression, a column hashtable takes Header, Alignment (Align), Width, MinWidth, MaxWidth, Priority, Key, Flexible, Weight, Overflow, MaxLines, Presenter, Unit, Aggregate, Highlight and FormatString (Format). FailAbove, WarnAbove, PassAbove, FailBelow, WarnBelow and PassBelow colour a number by threshold, and Role takes rules such as @{ Equals = 'Stopped'; Role = 'Fail' }. To decide the colour in a script, return markup from Expression and set Markup = $true.
 
 ```yaml
 Type: Object[]
@@ -361,7 +337,7 @@ Required: False
 Position: named
 Default value: None
 Accept pipeline input: False
-Accept wildcard characters: False
+Accept wildcard characters: True
 ```
 
 ### -ShowGroupColumn

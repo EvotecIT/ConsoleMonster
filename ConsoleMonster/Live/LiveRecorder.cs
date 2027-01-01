@@ -51,6 +51,7 @@ namespace ConsoleMonster.Live {
             Field(json, "key", liveEvent.Key);
             Field(json, "text", text);
             if (values != null) { Field(json, "values", RecordedValues.Write(values)); }
+            if (liveEvent.Operation == "group") { Field(json, "heading", liveEvent.Payload as string); }
             Field(json, "state", liveEvent.Status);
             if (liveEvent.Value != 0) { json.Append("\"value\":").Append(RecordedValues.Exact(liveEvent.Value)).Append(','); }
             if (liveEvent.Total != 0) { json.Append("\"total\":").Append(RecordedValues.Exact(liveEvent.Total)).Append(','); }

@@ -59,6 +59,6 @@ Describe 'Supported comparison and chart pipeline contracts' {
         ($chart.Items | ForEach-Object Label) -join ',' | Should -Be 'row1,row2,row3,row4'
         ($chart.Items | ForEach-Object Value) -join ',' | Should -Be '1,2,3,4'
         $warnings.Count | Should -Be ([int]$WithNull)
-        if ($WithNull) { $warnings[0] | Should -Match '1 rows without chartable values skipped' }
+        if ($WithNull) { $warnings[0] | Should -Match '1 row without chartable values skipped' }
     }
 }

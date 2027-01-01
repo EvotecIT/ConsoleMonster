@@ -27,13 +27,7 @@ $servers = @(
     [pscustomobject]@{ Name = 'web01' }
     [pscustomobject]@{ Name = 'web02' }
 )
-$runOptions = @{
-    Parallel = $true
-    ThrottleLimit = 8
-    Label = 'Name'
-    ScriptBlock = { $_.Name.ToUpperInvariant() }
-}
-$servers | Invoke-ConsoleRun @runOptions
+$servers | Invoke-ConsoleRun -Parallel -ThrottleLimit 8 -Label 'Name' -ScriptBlock { $_.Name.ToUpperInvariant() }
 ```
 
 Inspect two records in parallel. The pipeline supplies one record per invocation of ScriptBlock. Label reads Name for the dashboard, while ScriptBlock returns the uppercased name to the PowerShell pipeline. ThrottleLimit is an upper bound, so this example starts at most two workers.
@@ -68,10 +62,7 @@ Read the full patch-progress example, which uses Invoke-ConsoleRun and renders a
 
 ### EXAMPLE 4
 ```powershell
-$runOptions = @{
-    ScriptBlock = { $_.Name }
-}
-Get-ChildItem -File | Select-Object -First 5 | Invoke-ConsoleRun @runOptions
+Get-ChildItem -File | Select-Object -First 5 | Invoke-ConsoleRun -ScriptBlock { $_.Name }
 ```
 
 Read up to five filenames sequentially. Each invocation sees the current FileInfo as $_ and emits its Name. Without Parallel, the script runs in the caller's scope.
@@ -115,7 +106,7 @@ Configure up to two retries with a five-second delay after a failed attempt. The
 ## PARAMETERS
 
 ### -InputObject
-The items (pipeline input).
+The items (pipeline input). Without any input the script block runs once.
 
 ```yaml
 Type: PSObject
@@ -227,7 +218,7 @@ Accept wildcard characters: False
 ```
 
 ### -ScriptBlock
-The script block run for each item ($_ is the item).
+The script block run for each item. The item is $_, and the first argument of a param() block.
 
 ```yaml
 Type: ScriptBlock

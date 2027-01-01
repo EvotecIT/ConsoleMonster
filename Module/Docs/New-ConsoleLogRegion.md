@@ -21,44 +21,29 @@ Printed once, the lines come from a script block of Message/Level records calls 
 
 ### EXAMPLE 1
 ```powershell
-$logRegionOptions = @{
-    Height = 5
-    Content = {
-        [pscustomobject]@{ Message = 'Discovered 4 domain controllers in 2 domains'; Level = 'Info'; AtSeconds = 2 }
-        [pscustomobject]@{ Message = 'DC02: USN rollback check failed (event 2095)'; Level = 'Error'; AtSeconds = 44; Tag = 'DC02' }
-        [pscustomobject]@{ Message = 'Using cached schema snapshot'; Level = 'Verbose'; AtSeconds = 53 }
-    }
-}
-New-ConsoleLogRegion @logRegionOptions | Show-Console
+New-ConsoleLogRegion -Height 5 -Content {
+    [pscustomobject]@{ Message = 'Discovered 4 domain controllers in 2 domains'; Level = 'Info'; AtSeconds = 2 }
+    [pscustomobject]@{ Message = 'DC02: USN rollback check failed (event 2095)'; Level = 'Error'; AtSeconds = 44; Tag = 'DC02' }
+    [pscustomobject]@{ Message = 'Using cached schema snapshot'; Level = 'Verbose'; AtSeconds = 53 }
+} | Show-Console
 ```
 
 A short log printed once
 
 ### EXAMPLE 2
 ```powershell
-$panelOptions = @{
-    Fill = $true
-    Title = 'Log'
-    Content = { New-ConsoleLogRegion }
-}
-New-ConsolePanel @panelOptions
+New-ConsolePanel -Fill -Title 'Log' -Content { New-ConsoleLogRegion }
 ```
 
 A log that fills the rest of a dashboard
 
 ### EXAMPLE 3
 ```powershell
-$logRegionOptions = @{
-    NoElapsed = $true
-    Tag = 'sql-index'
-    Level = 'Warn'
-    Content = {
-        @{ Message = 'Rebuilding IX_Users_Name'; Tag = 'sql-index' }
-        @{ Message = 'Fragmentation 41% on IX_Orders_Date'; Level = 'Warn'; Tag = 'sql-index' }
-        @{ Message = 'Backup share is read-only'; Level = 'Error'; Tag = 'backup' }
-    }
-}
-New-ConsoleLogRegion @logRegionOptions | Show-Console
+New-ConsoleLogRegion -NoElapsed -Tag 'sql-index' -Level 'Warn' -Content {
+    @{ Message = 'Rebuilding IX_Users_Name'; Tag = 'sql-index' }
+    @{ Message = 'Fragmentation 41% on IX_Orders_Date'; Level = 'Warn'; Tag = 'sql-index' }
+    @{ Message = 'Backup share is read-only'; Level = 'Error'; Tag = 'backup' }
+} | Show-Console
 ```
 
 Only warnings and errors from one job

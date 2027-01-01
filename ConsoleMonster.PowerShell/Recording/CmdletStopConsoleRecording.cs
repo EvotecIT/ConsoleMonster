@@ -11,11 +11,7 @@ namespace ConsoleMonster.PowerShell {
     /// <para>End a recording from inside the recorded shell</para>
     /// <code>
     /// # In a shell started with Invoke-ConsoleRecording -Interactive:
-    /// $textOptions = @{
-    ///     Text = @('Inspection complete')
-    ///     Role = 'Pass'
-    /// }
-    /// Write-ConsoleText @textOptions
+    /// Write-ConsoleText -Text 'Inspection complete' -Role 'Pass'
     /// Stop-ConsoleRecording</code>
     /// </example>
     [Cmdlet(VerbsLifecycle.Stop, "ConsoleRecording", HelpUri = "https://consolemonster.dev/powershell/commands/stop-consolerecording/")]

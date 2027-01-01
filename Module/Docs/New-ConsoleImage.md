@@ -27,17 +27,9 @@ Inside layouts and live dashboards the image is drawn with half blocks on termin
 ### EXAMPLE 1
 ```powershell
 New-ConsoleColumns -Content {
-    $panelOptions2 = @{
-        Title = 'Latency'
-        Content = {
-            $imageOptions = @{
-                Path = './latency.png'
-                Width = 40
-            }
-            New-ConsoleImage @imageOptions
-        }
+    New-ConsolePanel -Title 'Latency' -Content {
+        New-ConsoleImage -Path './latency.png' -Width 40
     }
-    New-ConsolePanel @panelOptions2;
     $panelOptions = @{
         Title = 'Summary'
         Content = { New-ConsoleKeyValue -InputObject ([ordered] @{ P50 = '41 ms'; P99 = '180 ms' }) }
@@ -50,12 +42,9 @@ A chart next to its numbers
 
 ### EXAMPLE 2
 ```powershell
-$imageOptions = @{
-    Bytes = $stream
-    Label = 'Chart'
-    Width = 40
-}
-New-ConsoleImage @imageOptions
+$stream = [IO.File]::OpenRead((Resolve-Path ./chart.png).ProviderPath)
+New-ConsoleImage -Bytes $stream -Label 'Chart' -Width 40 | Show-Console
+$stream.Dispose()
 ```
 
 Create a widget from an open stream, leaving it open for the caller

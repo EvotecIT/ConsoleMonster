@@ -43,7 +43,7 @@ namespace ConsoleMonster.Interactive {
         /// <summary>Full precision for the editor and stepping, independent of compact hints.</summary>
         internal string FormatInput(decimal value) => DecimalInput.Format(value, Integer, EffectiveCulture);
 
-        internal string Format(decimal value) => value.ToString(Integer ? "0" : "0.############", EffectiveCulture);
+        internal string Format(decimal value) => value.ToString("0.############", EffectiveCulture);
 
         internal string? Parse(string text, PromptLabels labels, out decimal value) {
             value = 0;
@@ -58,13 +58,13 @@ namespace ConsoleMonster.Interactive {
             if (!DecimalInput.TryParse(trimmed, Integer, EffectiveCulture, out value)) {
                 return Integer ? labels.NotAWholeNumber : labels.NotANumber;
             }
-            if (Integer && decimal.Truncate(value) != value) {
-                return labels.NotAWholeNumber;
-            }
             return Check(value, labels);
         }
 
         private string? Check(decimal value, PromptLabels labels) {
+            if (Integer && decimal.Truncate(value) != value) {
+                return labels.NotAWholeNumber;
+            }
             if (Minimum.HasValue && value < Minimum.Value) {
                 return PromptLabels.Format(labels.Minimum, Format(Minimum.Value));
             }

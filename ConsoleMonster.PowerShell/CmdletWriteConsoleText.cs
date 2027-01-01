@@ -15,23 +15,12 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>Colour two pieces and indent the message</para>
     ///   <code>
-    /// $textOptions = @{
-    ///     Text = @('Checking group: ', 'Operators')
-    ///     Color = @('Gray', 'Green')
-    ///     Indent = 4
-    /// }
-    /// Write-ConsoleText @textOptions</code>
+    /// Write-ConsoleText -Text 'Checking group: ', 'Operators' -Color 'Gray', 'Green' -Indent 4</code>
     /// </example>
     /// <example>
     ///   <para>Centre a heading within sixty columns</para>
     ///   <code>
-    /// $textOptions = @{
-    ///     Text = @('Maintenance complete')
-    ///     Role = 'Pass'
-    ///     Alignment = 'Center'
-    ///     Width = 60
-    /// }
-    /// Write-ConsoleText @textOptions</code>
+    /// Write-ConsoleText -Text 'Maintenance complete' -Role 'Pass' -Alignment 'Center' -Width 60</code>
     /// </example>
     /// <example>
     ///   <para>A multi-line message aligned under the time stamp</para>
@@ -66,6 +55,7 @@ namespace ConsoleMonster.PowerShell {
         /// <summary><para type="description">Foreground colour per piece: ConsoleColor names (exactly as Write-Host shows them: DarkRed is ANSI red, Red bright red; grey spells Gray), theme roles, #RRGGBB, rgb(r,g,b), r,g,b, or a markup palette name (cadetblue; palette.darkred for the palette colour where the bare name is a ConsoleColor).</para></summary>
         [Parameter]
 
+        [Alias("ForegroundColor")]
         public object[]? Color { get; set; }
 
         /// <summary><para type="description">Background colour per piece.</para></summary>

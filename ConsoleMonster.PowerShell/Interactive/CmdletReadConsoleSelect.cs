@@ -12,23 +12,12 @@ namespace ConsoleMonster.PowerShell {
     ///     [pscustomobject]@{ Name = 'web01'; Region = 'East'; Status = 'Pass' }
     ///     [pscustomobject]@{ Name = 'web02'; Region = 'West'; Status = 'Warn' }
     /// )
-    /// $selectOptions = @{
-    ///     Title = 'Server to inspect'
-    ///     Display = 'Name'
-    ///     Describe = 'Status'
-    ///     GroupBy = 'Region'
-    /// }
-    /// $server = $servers | Read-ConsoleSelect @selectOptions</code>
+    /// $server = $servers | Read-ConsoleSelect -Title 'Server to inspect' -Display 'Name' -Describe 'Status' -GroupBy 'Region'</code>
     /// </example>
     /// <example>
     /// <para>Choose from strings with a default</para>
     /// <code>
-    /// $selectOptions = @{
-    ///     Title = 'Environment'
-    ///     Choices = @('Production', 'Staging', 'Lab')
-    ///     Default = 'Staging'
-    /// }
-    /// $environment = Read-ConsoleSelect @selectOptions</code>
+    /// $environment = Read-ConsoleSelect -Title 'Environment' -Choices 'Production', 'Staging', 'Lab' -Default 'Staging'</code>
     /// </example>
     /// <example>
     /// <para>Choose checks and omit the confirmation text</para>
@@ -43,6 +32,7 @@ namespace ConsoleMonster.PowerShell {
     public sealed partial class CmdletReadConsoleSelect : SelectionCmdlet {
         /// <summary><para type="description">The prompt displayed above the choices.</para></summary>
         [Parameter(Position = 0)]
+        [Alias("Prompt")]
         [PSDefaultValue(Help = "Choose one (Single) or Choose items (Multiple)")]
         public override string Title { get => base.Title; set => base.Title = value; }
 

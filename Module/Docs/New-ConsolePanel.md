@@ -21,29 +21,16 @@ New-ConsolePanel [[-Content] <Object>] [-Title <Object>] [-HeaderRight <Object>]
 
 ### EXAMPLE 1
 ```powershell
-$panelOptions = @{
-    Title = 'Targets'
-    Weight = 2
-    Content = { New-ConsoleLanes -WidgetId targets }
-}
-New-ConsolePanel @panelOptions
+New-ConsolePanel -Title 'Targets' -Weight 2 -Content { New-ConsoleLanes -WidgetId targets }
 ```
 
 A panel holding a lanes widget, taking two shares of a row
 
 ### EXAMPLE 2
 ```powershell
-$panelOptions = @{
-    Title = 'Inventory result'
-    Content = {
-        $showConsoleOptions = @{
-            AsWidget = $true
-            View = 'List'
-        }
-        [pscustomobject]@{ Name = 'web01'; State = 'Online' } | Show-Console @showConsoleOptions
-    }
-}
-New-ConsolePanel @panelOptions | Show-Console
+New-ConsolePanel -Title 'Inventory result' -Content {
+    [pscustomobject]@{ Name = 'web01'; State = 'Online' } | Show-Console -AsWidget -View 'List'
+} | Show-Console
 ```
 
 Frame an inventory record with a heading

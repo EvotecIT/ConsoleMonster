@@ -21,22 +21,10 @@ The form opens on the alternate screen (or in the scrollback with -Inline). Fiel
 
 ### EXAMPLE 1
 ```powershell
-$formOptions2 = @{
-    Title = 'Example'
-    Content = {
-        $fieldOptions = @{
-            Key = 'Name'
-            Label = 'Name'
-            Default = 'example'
-        }
-        New-ConsoleField @fieldOptions
-    }
+$form = New-ConsoleForm -Title 'Example' -Content {
+    New-ConsoleField -Key 'Name' -Label 'Name' -Default 'example'
 }
-$form = New-ConsoleForm @formOptions2
-$formOptions = @{
-    Form = $form
-}
-$answers = Read-ConsoleForm @formOptions
+$answers = Read-ConsoleForm -Form $form
 if ($answers) { Write-Host "Selected $($answers.Name)" }
 ```
 
@@ -44,23 +32,10 @@ Run a wizard and use the answers
 
 ### EXAMPLE 2
 ```powershell
-$formOptions2 = @{
-    Title = 'Inspect inventory'
-    Content = {
-        $fieldOptions = @{
-            Required = $true
-            Key = 'Server'
-            Label = 'Server name'
-            Default = 'web01'
-        }
-        New-ConsoleField @fieldOptions
-    }
+$form = New-ConsoleForm -Title 'Inspect inventory' -Content {
+    New-ConsoleField -Required -Key 'Server' -Label 'Server name' -Default 'web01'
 }
-$form = New-ConsoleForm @formOptions2
-$formOptions = @{
-    Form = $form
-}
-Read-ConsoleForm @formOptions | Show-ConsoleTable
+Read-ConsoleForm -Form $form | Show-ConsoleTable
 ```
 
 Collect a server name and display the submitted values

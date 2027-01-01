@@ -21,12 +21,7 @@ Choices use the shared prompt conversion and retain original objects as values. 
 
 ### EXAMPLE 1
 ```powershell
-$selectOptions = @{
-    Key = 'Environment'
-    Choices = @('Production', 'Staging')
-    Value = 'Staging'
-}
-New-ConsoleSelect @selectOptions
+New-ConsoleSelect -Key 'Environment' -Choices 'Production', 'Staging' -Value 'Staging'
 ```
 
 Choose initial values.
@@ -35,12 +30,7 @@ Choose initial values.
 ```powershell
 $servers = @([pscustomobject]@{ Name = 'web01' }, [pscustomobject]@{ Name = 'web02' })
 Show-ConsoleApp -Content {
-    $selectOptions = @{
-        Key = 'server'
-        Choices = $servers
-        Display = 'Name'
-    }
-    New-ConsoleSelect @selectOptions
+    New-ConsoleSelect -Key 'server' -Choices $servers -Display 'Name'
 }
 ```
 

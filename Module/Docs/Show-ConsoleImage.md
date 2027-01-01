@@ -26,11 +26,7 @@ Draws real pixels in terminals with an image protocol: Kitty and Ghostty (Kitty 
 
 ### EXAMPLE 1
 ```powershell
-$imageOptions = @{
-    Path = './chart.png'
-    Width = 40
-}
-Show-ConsoleImage @imageOptions
+Show-ConsoleImage -Path './chart.png' -Width 40
 ```
 
 Show a chart 40 cells wide
@@ -44,35 +40,23 @@ Preview every screenshot in a folder
 
 ### EXAMPLE 3
 ```powershell
-$imageOptions = @{
-    Path = './logo.png'
-    Width = 24
-    Protocol = 'HalfBlock'
-}
-Show-ConsoleImage @imageOptions
+Show-ConsoleImage -Path './logo.png' -Width 24 -Protocol 'HalfBlock'
 ```
 
 Use half blocks, for example over a connection that drops image sequences
 
 ### EXAMPLE 4
 ```powershell
-$imageOptions = @{
-    Path = './diagram.png'
-    Protocol = 'Kitty'
-}
-Show-ConsoleImage @imageOptions
+Show-ConsoleImage -Path './diagram.png' -Protocol 'Kitty'
 ```
 
 Use Kitty graphics in a terminal that supports it but isn't detected
 
 ### EXAMPLE 5
 ```powershell
-$imageOptions = @{
-    Bytes = $stream
-    Label = 'Chart'
-    Width = 40
-}
-Show-ConsoleImage @imageOptions
+$stream = [IO.File]::OpenRead((Resolve-Path ./chart.png).ProviderPath)
+Show-ConsoleImage -Bytes $stream -Label 'Chart' -Width 40
+$stream.Dispose()
 ```
 
 Show an image from an open stream, leaving it open for the caller

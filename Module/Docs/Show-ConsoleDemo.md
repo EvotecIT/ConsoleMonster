@@ -41,22 +41,14 @@ Pick a demo from the list and run it.
 
 ### EXAMPLE 2
 ```powershell
-$demoOptions = @{
-    Slug = 'fleet'
-}
-Show-ConsoleDemo @demoOptions
+Show-ConsoleDemo -Slug 'fleet'
 ```
 
 Run the fleet demo.
 
 ### EXAMPLE 3
 ```powershell
-$demoOptions = @{
-    Slug = 'assessment'
-    Mode = 'Snapshot'
-    Step = 0
-}
-Show-ConsoleDemo @demoOptions
+Show-ConsoleDemo -Slug 'assessment' -Mode 'Snapshot' -Step 0
 ```
 
 Render the first snapshot state from assessment. Step is zero-based. Use Get-ConsoleDemo -Slug 'assessment' to read the Steps metadata before choosing a later state.

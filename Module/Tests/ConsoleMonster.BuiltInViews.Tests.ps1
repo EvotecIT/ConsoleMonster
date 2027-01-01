@@ -163,6 +163,13 @@ Describe 'Everyday command views' {
     }
     AfterAll { [Threading.Thread]::CurrentThread.CurrentCulture = $script:culture }
 
+    It 'groups by a property that only the registered row view has, without a warning' {
+        $file = Join-Path $TestDrive 'grouped.txt'
+        'api-1', 'api-2' | Set-Content -LiteralPath $file
+        $text = Select-String -LiteralPath $file -Pattern 'api-' | Show-ConsoleTable -GroupBy File -WarningAction Stop | Out-String
+        $text | Should -Match 'grouped\.txt'
+    }
+
     It 'groups Select-String rows by file with context lines and literal highlighted matches' {
         $first = Join-Path $TestDrive 'first.txt'
         $second = Join-Path $TestDrive 'second.txt'

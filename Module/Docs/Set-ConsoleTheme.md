@@ -40,23 +40,14 @@ Use status colours that stay distinct with red-green colour blindness
 
 ### EXAMPLE 3
 ```powershell
-$themeOptions = @{
-    Save = $true
-    Theme = 'ColorBlindSafe'
-}
-Set-ConsoleTheme @themeOptions
+Set-ConsoleTheme -Save -Theme 'ColorBlindSafe'
 ```
 
 Keep the colour-blind-safe theme in every new session
 
 ### EXAMPLE 4
 ```powershell
-$themeOptions = @{
-    Accessible = $true
-    Save = $true
-    Theme = 'Dracula'
-}
-Set-ConsoleTheme @themeOptions
+Set-ConsoleTheme -Accessible -Save -Theme 'Dracula'
 ```
 
 Keep the accessible Dracula scheme in every session

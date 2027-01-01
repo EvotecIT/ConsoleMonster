@@ -6,7 +6,7 @@ Describe 'ConsoleMonster public API vocabulary' {
 
 
 
-    It 'exports no command aliases and no custom parameter aliases' {
+    It 'exports no command aliases and only the listed parameter aliases' {
         $module = Get-Module ConsoleMonster
         $module.ExportedAliases.Count | Should -Be 0
         $manifest = Import-PowerShellDataFile (Join-Path $PSScriptRoot '../ConsoleMonster.psd1')
@@ -17,9 +17,17 @@ Describe 'ConsoleMonster public API vocabulary' {
                 # Common parameters belong to PowerShell, including its native aliases.
                 $property = $command.ImplementingType.GetProperty($parameter.Name)
                 if ($null -eq $property -or $property.DeclaringType.Namespace -notlike 'ConsoleMonster*') { continue }
-                # 3.0 renames keep their old parameter name as an alias until 4.0.
-                $expected = @{ 'New-ConsoleMenuItem.Icon' = 'IconName' }["$($command.Name).$($parameter.Name)"]
-                if ($expected) { @($parameter.Aliases) | Should -Be @($expected) -Because "$($command.Name) -$($parameter.Name) keeps its 2.x name as an alias"; continue }
+                # 3.0 renames keep their old parameter name as an alias until 4.0. The others are the name that the same thing has in
+                # other commands, here or in PowerShell (Write-Host -ForegroundColor, Read-Host -Prompt).
+                $expected = switch -Regex ("$($command.Name).$($parameter.Name)") {
+                    '^New-ConsoleMenuItem\.Icon$' { 'IconName' }
+                    '^(New|Write)-ConsoleText\.Color$|^Show-ConsoleStatusLine\.Color$' { 'ForegroundColor' }
+                    '^Read-Console(Confirm|Date|Number|Path|Select|Text)\.Title$' { 'Prompt' }
+                    '^(New|Show)-ConsoleDiagram\.(Label|Status)$' { "$($parameter.Name)Property" }
+                    '^Write-Console(Annotation|LogEntry)\.Level$' { 'Status' }
+                    '^New-ConsoleChart\.Type$' { 'Kind' }
+                }
+                if ($expected) { @($parameter.Aliases) | Should -Be @($expected) -Because "$($command.Name) -$($parameter.Name) keeps this alias"; continue }
                 $parameter.Aliases.Count | Should -Be 0 -Because "$($command.Name) -$($parameter.Name) has one public name"
             }
         }
@@ -173,7 +181,8 @@ Describe 'ConsoleMonster public API vocabulary' {
         }
     }
 
-    It 'puts live widget addresses at position zero and preserves native progress identity' {
+    It 'puts live widget addresses first unless the widget takes data, and preserves native progress identity' {
+        $dataFirst = 'New-ConsoleChart', 'New-ConsoleKeyValue', 'New-ConsoleStatusList', 'New-ConsoleLanes', 'New-ConsoleCellMap', 'New-ConsoleSummaryBar', 'New-ConsoleDashboard'
         foreach ($command in $script:Commands) {
             if (!$command.Parameters.ContainsKey('WidgetId')) { continue }
             if ($command.Verb -notin 'Update', 'Set', 'Add', 'New') { continue }
@@ -184,6 +193,8 @@ Describe 'ConsoleMonster public API vocabulary' {
                     if ($command.Name -eq 'New-ConsoleDiagram') {
                         $parameter.Position | Should -Be ([int]::MinValue) -Because 'the diagram DSL takes its content block first and keeps the optional live address named'
                         ($set.Parameters | Where-Object Name -EQ Content).Position | Should -Be 0
+                    } elseif ($command.Name -in $dataFirst) {
+                        $parameter.Position | Should -Be ([int]::MinValue) -Because "$($command.Name) [$($set.Name)] takes its data or title first"
                     } else {
                         $parameter.Position | Should -Be 0 -Because "$($command.Name) [$($set.Name)] addresses a widget first"
                     }

@@ -21,41 +21,20 @@ Put the region anywhere in a layout (inside New-ConsolePanel keeps the frame), t
 
 ### EXAMPLE 1
 ```powershell
-$panelOptions = @{
-    Title = 'Result'
-    Content = {
-        $regionOptions = @{
-            WidgetId = 'main'
-            Content = {
-                $progressOptions = @{
-                    Indeterminate = $true
-                    Label = 'Querying'
-                    WidgetId = 'spinner'
-                }
-                New-ConsoleProgress @progressOptions
-            }
-        }
-        New-ConsoleRegion @regionOptions
+New-ConsolePanel -Title 'Result' -Content {
+    New-ConsoleRegion -WidgetId 'main' -Content {
+        New-ConsoleProgress -Indeterminate -Label 'Querying' -WidgetId 'spinner'
     }
 }
-New-ConsolePanel @panelOptions
 ```
 
 Build a panel with an indeterminate spinner as its initial content. WidgetId main identifies the region for a later Update-Console -Content call. WidgetId spinner identifies the progress widget currently inside it.
 
 ### EXAMPLE 2
 ```powershell
-$regionOptions = @{
-    Horizontal = 'Center'
-    Padding = @(1)
-    Content = {
-        $textOptions = @{
-            Text = @('Ready')
-        }
-        New-ConsoleText @textOptions
-    }
-}
-New-ConsoleRegion @regionOptions | Show-Console
+New-ConsoleRegion -Horizontal 'Center' -Padding @(1) -Content {
+    New-ConsoleText -Text 'Ready'
+} | Show-Console
 ```
 
 Center Ready and leave one cell of padding on each side. Padding is an integer array. The one-entry form uses that entry for all four sides. With two entries the order is horizontal then vertical. With four entries it is left, top, right, bottom.

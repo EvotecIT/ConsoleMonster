@@ -22,6 +22,9 @@
         [ConsoleMonster.Terminal]::Theme.IsAccessible | Should -BeTrue
         (Get-ConsoleSetting Theme).Value | Should -BeExactly 'Dracula · accessible'
         (Test-ConsoleTheme -Theme 'Dracula · accessible').Passed | Should -BeTrue
+        (Test-ConsoleTheme 'Dracula · accessible').Passed | Should -BeTrue
+        (Test-ConsoleTheme high-contrast).ThemeName | Should -Be (Test-ConsoleTheme -Theme HighContrast).ThemeName
+        { Test-ConsoleTheme HighContrst } | Should -Throw "*No theme and no theme file is named 'HighContrst'*"
         $file = Join-Path $TestDrive 'named.psd1'
         Export-ConsoleTheme -Path $file
         Set-ConsoleTheme Dark

@@ -31,11 +31,15 @@ namespace ConsoleMonster.PowerShell {
                 case Styling.ThemeCheckReport report:
                     return Render(ThemeCheckView.Build(report), host, outputRendering, 0, null);
                 case IWidget widget:
-                    // PowerShell's custom format view wraps before the last terminal cell. Reserve its content margin
-                    // only for an interactive host; redirected output and explicit ConsoleRendering widths keep their size.
+                    // PowerShell's custom format view wraps before the last terminal cell. Explicit ConsoleRendering widths
+                    // keep their size.
                     // A line exactly as wide as the window also wraps on some consoles, so two cells stay free.
-                    int visible = !Console.IsOutputRedirected ? HostWidth.Visible(host) : 0;
-                    return Render(widget, host, outputRendering, visible > 2 ? visible - 2 : 0, null);
+                    int visible = HostWidth.Visible(host);
+                    if (!Console.IsOutputRedirected) { return Render(widget, host, outputRendering, visible > 2 ? visible - 2 : 0, null); }
+                    // Redirected, the view still wraps at the last cell of the host's width, also when COLUMNS or a profile asks
+                    // for exactly that width. Any other width stays as given.
+                    bool wraps = visible > 1 && HostWidth.Resolve(host, Terminal.GetCurrentProfile()) == visible;
+                    return Render(widget, host, outputRendering, wraps ? visible - 1 : 0, null);
                 default:
                     // A deserialized rendering carries its plain text as its ToString.
                     return (value is PSObject other ? other.ToString() : Convert.ToString(raw, CultureInfo.CurrentCulture)) ?? string.Empty;

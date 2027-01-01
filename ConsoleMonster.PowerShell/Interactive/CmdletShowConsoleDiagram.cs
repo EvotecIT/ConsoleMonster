@@ -22,29 +22,20 @@ namespace ConsoleMonster.PowerShell {
     /// </remarks>
     /// <example><para>Explore a diagram and its use cases with the keyboard.</para><code>Show-ConsoleDiagram -Path ./ad-replication.md</code></example>
     /// <example><para>Print one step of a use case without reading keys.</para><code>
-    /// $diagramOptions = @{
-    ///     StaticSnapshot = $true
-    ///     Path = './ad-replication.md'
-    ///     Scenario = 'replicate'
-    ///     Step = 6
-    /// }
-    /// Show-ConsoleDiagram @diagramOptions</code></example>
+    /// Show-ConsoleDiagram -StaticSnapshot -Path './ad-replication.md' -Scenario 'replicate' -Step 6</code></example>
     /// <example><para>Capture the diagram as plain text for a log or a ticket.</para><code>
-    /// $diagramOptions = @{
-    ///     AsString = $true
-    ///     Path = './tierbridge.md'
-    ///     Scenario = 'blocked'
-    ///     Step = 7
-    ///     Width = 120
-    /// }
-    /// Show-ConsoleDiagram @diagramOptions</code></example>
+    /// Show-ConsoleDiagram -AsString -Path './tierbridge.md' -Scenario 'blocked' -Step 7 -Width 120</code></example>
     /// <example><para>Show connection rows using their standard columns.</para><code>
-    /// $diagramOptions = @{
-    ///     StaticSnapshot = $true
-    ///     Title = 'Replication'
-    /// }
-    /// $rows | Show-ConsoleDiagram @diagramOptions</code></example>
+    /// $rows = @(
+    ///     [pscustomobject]@{ From = 'DC01'; To = 'DC02'; Status = 'Pass' }
+    ///     [pscustomobject]@{ From = 'DC02'; To = 'DC03'; Status = 'Warn' }
+    /// )
+    /// $rows | Show-ConsoleDiagram -StaticSnapshot -Title 'Replication'</code></example>
     /// <example><para>Select columns and calculate connection labels.</para><code>
+    /// $rows = @(
+    ///     [pscustomobject]@{ Source = 'DC01'; Destination = 'DC02'; Lag = 2; Health = 'Pass'; Site = 'HQ' }
+    ///     [pscustomobject]@{ Source = 'DC02'; Destination = 'DC03'; Lag = 95; Health = 'Warn'; Site = 'Branch' }
+    /// )
     /// $diagramOptions = @{
     ///     AsString = $true
     ///     From = 'Source'

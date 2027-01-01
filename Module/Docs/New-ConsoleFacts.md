@@ -15,7 +15,7 @@ New-ConsoleFacts [[-InputObject] <psobject>] [[-Content] <scriptblock>] [<Common
 ```
 
 ## DESCRIPTION
-Each fact is a value or a record with Value, Label, Caption, Presenter, Role and NewLine. Counts are bold, status words use the same colour, and neutral facts are muted. Facts wrap between items. ASCII uses | instead of the middle dot.
+Each fact is a value or a record with Value, Label, Caption, Presenter, Role and NewLine. An object or hashtable without those fields gives one fact for each of its columns. Counts are bold, status words use the same colour, and neutral facts are muted. Facts wrap between items. ASCII uses | instead of the middle dot.
 
 ## EXAMPLES
 
@@ -63,7 +63,7 @@ Accept wildcard characters: False
 ```
 
 ### -InputObject
-Values or fact records, in display order.
+Values, fact records or ordinary objects, in display order.
 
 ```yaml
 Type: PSObject

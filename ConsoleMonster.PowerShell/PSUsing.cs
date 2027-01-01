@@ -10,6 +10,11 @@ namespace ConsoleMonster.PowerShell {
     // $using:name for script blocks that run in module-owned runspaces (Invoke-ConsoleRun -Parallel, Invoke-ConsoleDashboard):
     // each reference becomes a local variable whose value is read from the caller now, as ForEach-Object -Parallel does.
     internal static class PSUsing {
+        /// <summary>Whether the script block declares parameters of its own.</summary>
+        internal static bool HasParameters(ScriptBlock script) => script.Ast is ScriptBlockAst block
+            ? block.ParamBlock?.Parameters.Count > 0
+            : script.Ast is FunctionDefinitionAst function && (function.Parameters?.Count > 0 || function.Body.ParamBlock?.Parameters.Count > 0);
+
         internal static string Rewrite(ScriptBlock script, SessionState caller, IDictionary values) {
             Ast body = script.Ast;
             string text = body.Extent.Text;

@@ -68,6 +68,20 @@
         $selected | Should -Be '$config.Owner.Name'
     }
 
+    It 'takes the object as the first argument' {
+        $value = [ordered]@{ Name = 'web-01'; Owner = [pscustomobject]@{ Name = 'Ada' } }
+        Show-ConsoleObject $value -PassThru | Should -Be 'Ada'
+    }
+
+    It 'takes the object first and then what to return' {
+        $value = [pscustomobject]@{ Name = 'web-01'; Owner = [pscustomobject]@{ Name = 'Ada' } }
+        Show-ConsoleObject $value -RootPath '$config' -PassThru Path | Should -Be '$config.Owner.Name'
+    }
+
+    It 'refuses an object given twice' {
+        { 1 | Show-ConsoleObject @{ a = 1 } } | Should -Throw '*both as an argument and from the pipeline*'
+    }
+
     It 'explores ConvertFrom-Json records with the same adapters' {
         $value = Get-Content (Join-Path $PSScriptRoot 'Fixtures/ObjectExplorer.json') -Raw | ConvertFrom-Json
         $selected = $value | Show-ConsoleObject -PassThru

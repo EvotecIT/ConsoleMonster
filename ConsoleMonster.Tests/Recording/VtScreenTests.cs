@@ -206,5 +206,18 @@ namespace ConsoleMonster.Tests.Sessions {
                 Assert.Equal("👩\u200D💻..", buffer.GetRowText(0));
             } finally { DisplayWidth.Profile = original; }
         }
+
+        [Fact]
+        public void TerminalResetEndsHiddenCursorMouseModesAndHyperlink() {
+            VtScreen screen = new VtScreen(12, 2);
+            screen.Feed("\u001b[?25l\u001b[?1002h\u001b[?1006h\u001b]8;;https://example.com\u001b\\A");
+            Assert.True(!screen.CursorVisible && screen.ButtonMotionMouse && screen.SgrMouse && screen.CellAt(0, 0).Style.Link != null);
+            screen.Feed("\u001bcX");
+            Assert.True(screen.CursorVisible);
+            Assert.False(screen.ButtonMotionMouse);
+            Assert.False(screen.SgrMouse);
+            Assert.Equal("X", screen.CellAt(0, 0).Glyph);
+            Assert.Null(screen.CellAt(0, 0).Style.Link);
+        }
     }
 }

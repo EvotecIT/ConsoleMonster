@@ -34,11 +34,7 @@ A banner with a tagline
 
 ### EXAMPLE 2
 ```powershell
-$logoOptions = @{
-    Text = 'Fleet'
-    Tagline = 'Inventory checks'
-}
-New-ConsoleLogo @logoOptions | Show-Console
+New-ConsoleLogo -Text 'Fleet' -Tagline 'Inventory checks' | Show-Console
 ```
 
 Print a fleet heading and tagline

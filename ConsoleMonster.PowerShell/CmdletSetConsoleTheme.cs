@@ -19,19 +19,10 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     /// <para>Keep the colour-blind-safe theme in every new session</para>
     /// <code>
-    /// $themeOptions = @{
-    ///     Save = $true
-    ///     Theme = 'ColorBlindSafe'
-    /// }
-    /// Set-ConsoleTheme @themeOptions</code>
+    /// Set-ConsoleTheme -Save -Theme 'ColorBlindSafe'</code>
     /// </example>
     /// <example><para>Keep the accessible Dracula scheme in every session</para><code>
-    /// $themeOptions = @{
-    ///     Accessible = $true
-    ///     Save = $true
-    ///     Theme = 'Dracula'
-    /// }
-    /// Set-ConsoleTheme @themeOptions</code></example>
+    /// Set-ConsoleTheme -Accessible -Save -Theme 'Dracula'</code></example>
     /// <example>
     /// <para>Load an existing theme exported by Export-ConsoleTheme</para>
     /// <code>

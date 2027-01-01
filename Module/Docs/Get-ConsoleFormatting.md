@@ -21,10 +21,7 @@ Returns the enabled feature names, whether compact errors are enabled, whether b
 
 ### EXAMPLE 1
 ```powershell
-$formattingOptions = @{
-    Include = @('Help')
-}
-Enable-ConsoleFormatting @formattingOptions; Get-ConsoleFormatting
+Enable-ConsoleFormatting -Include 'Help'; Get-ConsoleFormatting
 ```
 
 Inspect the current session's formatting

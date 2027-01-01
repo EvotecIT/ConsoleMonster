@@ -21,36 +21,22 @@ Mouse wheel scrolls the viewport. Tab navigation reveals focused inputs. Lists, 
 
 ### EXAMPLE 1
 ```powershell
-$scrollViewOptions = @{
-    Content = {
-        1..20 | ForEach-Object {
-            $textOptions = @{
-                Text = @("Detail line $_")
-            }
-            New-ConsoleText @textOptions
-        }
+New-ConsoleScrollView -Height 12 -Content {
+    1..20 | ForEach-Object {
+        New-ConsoleText -Text @("Detail line $_")
     }
-    Height = 12
 }
-New-ConsoleScrollView @scrollViewOptions
 ```
 
 Build a scrollable detail pane
 
 ### EXAMPLE 2
 ```powershell
-$scrollViewOptions = @{
-    Height = 4
-    Content = {
-        foreach ($server in 'web01', 'web02', 'db01', 'db02', 'dc01') {
-            $textOptions = @{
-                Text = $server
-            }
-            New-ConsoleText @textOptions
-        }
+New-ConsoleScrollView -Height 4 -Content {
+    foreach ($server in 'web01', 'web02', 'db01', 'db02', 'dc01') {
+        New-ConsoleText -Text $server
     }
-}
-New-ConsoleScrollView @scrollViewOptions | Show-Console
+} | Show-Console
 ```
 
 Compose an inventory scroll view

@@ -9,11 +9,7 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>Show a chart 40 cells wide</para>
     ///   <code>
-    /// $imageOptions = @{
-    ///     Path = './chart.png'
-    ///     Width = 40
-    /// }
-    /// Show-ConsoleImage @imageOptions</code>
+    /// Show-ConsoleImage -Path './chart.png' -Width 40</code>
     /// </example>
     /// <example>
     ///   <para>Preview every screenshot in a folder</para>
@@ -22,31 +18,19 @@ namespace ConsoleMonster.PowerShell {
     /// <example>
     ///   <para>Use half blocks, for example over a connection that drops image sequences</para>
     ///   <code>
-    /// $imageOptions = @{
-    ///     Path = './logo.png'
-    ///     Width = 24
-    ///     Protocol = 'HalfBlock'
-    /// }
-    /// Show-ConsoleImage @imageOptions</code>
+    /// Show-ConsoleImage -Path './logo.png' -Width 24 -Protocol 'HalfBlock'</code>
     /// </example>
     /// <example>
     ///   <para>Use Kitty graphics in a terminal that supports it but isn't detected</para>
     ///   <code>
-    /// $imageOptions = @{
-    ///     Path = './diagram.png'
-    ///     Protocol = 'Kitty'
-    /// }
-    /// Show-ConsoleImage @imageOptions</code>
+    /// Show-ConsoleImage -Path './diagram.png' -Protocol 'Kitty'</code>
     /// </example>
     /// <example>
     ///   <para>Show an image from an open stream, leaving it open for the caller</para>
     ///   <code>
-    /// $imageOptions = @{
-    ///     Bytes = $stream
-    ///     Label = 'Chart'
-    ///     Width = 40
-    /// }
-    /// Show-ConsoleImage @imageOptions</code>
+    /// $stream = [IO.File]::OpenRead((Resolve-Path ./chart.png).ProviderPath)
+    /// Show-ConsoleImage -Bytes $stream -Label 'Chart' -Width 40
+    /// $stream.Dispose()</code>
     /// </example>
     [Cmdlet(VerbsCommon.Show, "ConsoleImage", DefaultParameterSetName = "Path", HelpUri = "https://consolemonster.dev/powershell/commands/show-consoleimage/")]
     public sealed class CmdletShowConsoleImage : ConsoleImageCommand {

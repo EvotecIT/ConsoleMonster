@@ -182,5 +182,33 @@ namespace ConsoleMonster.Tests.Live {
             Assert.Same(task, await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(30))));
             await task;
         }
+
+        [Fact]
+        public void FullQueue_ReplayWaitsForRoomInsteadOfLosingEvents() {
+            FakeTarget target = new FakeTarget();
+            LiveSessionOptions options = LiveSessionTests.Options(new FakeOutput(false));
+            options.MaxQueuedEvents = 5;
+            LiveSession.Replay(target, Enumerable.Range(1, 50).Select(i => new LiveEvent("work", "set", value: i)), options, speed: 0);
+            Assert.Equal(Enumerable.Range(1, 50).Select(i => (double)i), target.Events.Select(e => e.Value));
+        }
+
+        [Fact]
+        public async Task FullQueue_WaitingReplayCanBeCancelled() {
+            using (CancellationTokenSource cancellation = new CancellationTokenSource()) {
+                CancellationToken token = cancellation.Token;
+                // The first event holds the renderer until the replay stops its session, so the queue never gets room.
+                FakeTarget target = new FakeTarget { Applying = e => LiveSession.Current?.Cancellation.WaitHandle.WaitOne(TimeSpan.FromSeconds(30)) };
+                LiveSessionOptions options = LiveSessionTests.Options(new FakeOutput(false));
+                options.MaxQueuedEvents = 1;
+                System.Collections.Generic.IEnumerable<LiveEvent> Events() {
+                    for (int i = 1; i <= 3; i++) {
+                        if (i == 3) { cancellation.CancelAfter(50); }
+                        yield return new LiveEvent("work", "set", value: i);
+                    }
+                }
+                Task replay = Task.Run(() => LiveSession.Replay(target, Events(), options, speed: 0, ct: token));
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Observed(replay));
+            }
+        }
     }
 }
