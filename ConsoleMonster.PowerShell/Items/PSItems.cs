@@ -343,7 +343,7 @@ namespace ConsoleMonster.PowerShell {
             try {
                 Live.ConsoleTableRow row = Binding.TableBindings.Project(table, item, keyProperty);
                 table.Set(row.Key, row.Values);
-                if (row.Group != null) { table.SetGroup(row.Key, row.Group); }
+                if (row.Group != null) { table.SetGroupAs(row.Key, row.Group, row.GroupHeading); }
                 problem = null;
                 return true;
             } catch (ArgumentException error) {

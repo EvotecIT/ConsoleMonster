@@ -22,12 +22,14 @@ namespace ConsoleMonster.Tests.Live {
                 using (LiveRecorder recorder = new LiveRecorder(writer)) {
                     recorder.Write(expected);
                     recorder.Write(new LiveEvent("work", "advance"));
+                    recorder.Write(new LiveEvent("work", "group", "a", "1.5") { Payload = "1,5" });
                 }
                 Assert.StartsWith("{\"consolemonster\":\"recording\",\"version\":1}", writer.ToString());
                 Assert.Contains("1.2345678901234567", writer.ToString());
                 Assert.Contains("\\u000a", writer.ToString());
                 LiveEvent[] events = LiveRecordingReader.Read(new StringReader("\n" + writer + "\n")).ToArray();
-                Assert.Equal(2, events.Length);
+                Assert.Equal(3, events.Length);
+                Assert.Equal("1,5", events[2].Payload);
                 LiveEvent actual = events[0];
                 Assert.Equal(expected.Time, actual.Time);
                 Assert.Equal(expected.WidgetId, actual.WidgetId);

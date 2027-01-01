@@ -5,6 +5,7 @@ using System.Linq;
 using System.Linq.Expressions;
 using System.Management.Automation;
 using System.Reflection;
+using System.Threading;
 
 namespace ConsoleMonster.PowerShell.Display;
 
@@ -18,6 +19,7 @@ internal sealed class DisplayCopy {
     private static readonly object Gate = new object();
     private static readonly Dictionary<Assembly, DisplayCopy?> Known = new Dictionary<Assembly, DisplayCopy?>();
     private static bool _watching;
+    private static int _loads;
     private static volatile IReadOnlyList<DisplayCopy>? _others;
 
     private readonly Func<CommandInfo?, bool> _owns;
@@ -74,12 +76,17 @@ internal sealed class DisplayCopy {
             lock (Gate) {
                 if (!_watching) {
                     _watching = true;
-                    AppDomain.CurrentDomain.AssemblyLoad += (_, loaded) => { if (IsCopy(loaded.LoadedAssembly)) { _others = null; } };
+                    AppDomain.CurrentDomain.AssemblyLoad += (_, loaded) => { if (IsCopy(loaded.LoadedAssembly)) { Interlocked.Increment(ref _loads); _others = null; } };
                 }
+                int loads = Volatile.Read(ref _loads);
                 foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies().Where(IsCopy)) {
                     if (!Known.ContainsKey(assembly)) { Known.Add(assembly, TryCreate(assembly)); }
                 }
-                return _others = Known.Values.Where(copy => copy != null).Select(copy => copy!).ToArray();
+                others = Known.Values.Where(copy => copy != null).Select(copy => copy!).ToArray();
+                _others = others;
+                // A copy that was loaded meanwhile may be missing, so the next call looks again.
+                if (Volatile.Read(ref _loads) != loads) { _others = null; }
+                return others;
             }
         }
     }

@@ -538,6 +538,15 @@ if ([regex]::Matches($text, 'leaf').Count -ne 2) { throw 'Shared content was rej
             } finally { [cultureinfo]::CurrentCulture = $before }
         }
 
+        It 'writes the headings of the first rows of a prepared table in its culture' {
+            $before = [cultureinfo]::CurrentCulture
+            try {
+                [cultureinfo]::CurrentCulture = 'pl-PL'
+                $live = New-ConsoleTable -Live -WidgetId sizes -Table (New-ConsoleTable -Property Id) -InputObject ([pscustomobject] @{ Id = 'a'; Size = 1.5 }) -GroupBy Size
+                $live | Get-WidgetText | Should -Match '1,5'
+            } finally { [cultureinfo]::CurrentCulture = $before }
+        }
+
         It 'forgets how a heading was written when its rows are gone (<How>)' -ForEach @(@{ How = 'cleared' }, @{ How = 'pushed out' }) {
             $before = [cultureinfo]::CurrentCulture
             try {
