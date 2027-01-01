@@ -179,7 +179,7 @@ namespace ConsoleMonster.Input {
             if ((state & ConsoleInputNative.ShiftPressed) != 0) {
                 modifiers |= KeyModifiers.Shift;
             }
-            int repeat = Math.Max(1, Math.Min((int)record.RepeatCount, 32));
+            int repeat = Math.Max(1, (int)record.RepeatCount);
             for (int r = 0; r < repeat; r++) {
                 if (c >= ' ' && c != '\u007f') {
                     // AltGr is Ctrl+Alt on Windows: the character is what the user meant.
