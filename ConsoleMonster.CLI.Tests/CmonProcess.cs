@@ -29,6 +29,8 @@ namespace ConsoleMonster.CLI.Tests {
             start.Environment["CONSOLEMONSTER_CULTURE"] = "en-US";
             start.Environment["CONSOLEMONSTER_THEME"] = "dark";
             start.Environment["CONSOLEMONSTER_SETTINGS"] = "none";
+            // The build server of the tests must not decide how the output looks.
+            start.Environment.Remove("GITHUB_ACTIONS");
             start.Environment[variable] = value;
             start.Environment.Remove("CONSOLEMONSTER_HEADLESS");
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
