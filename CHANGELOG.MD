@@ -70,6 +70,18 @@
 - On Linux and macOS, a pasted line ending that arrives in two parts counts as one Enter.
 - CI annotations and group titles no longer contain colour codes.
 - Bar and stacked charts with thousands of records are built much faster.
+- A live session that fails to start, for example because another one is running, leaves earlier recordings alone. Before, it emptied or deleted them.
+- Recordings that skip delays keep the console lines written during a full-screen session.
+- Recordings of a region inside another region include the last change.
+- A live widget that is shown in two regions, or moved from one to another, keeps receiving updates when one of them is cleared.
+- A fast replay waits while the update queue is full. Before, it left out events without a word.
+- Several writers of one log file no longer damage it when they start it at the same time, and records from one process no longer get lost when they arrive together.
+- Recordings of a live table keep rows given as a list or any other collection.
+- Typing in a multi-line text box stays fast in long texts. Before, a few thousand characters made each key slow.
+- `MaxLength` of a multi-line text box no longer cuts an emoji in half.
+- Shift+F3, and F3 with Ctrl or Alt, work in terminals that send them as `ESC[1;2R`.
+- Holding a key on Windows while the program is busy counts every repeat, not only the first 32.
+- After a terminal reset, recordings and players show the cursor again and no longer carry on a link or the mouse mode from before.
 
 ### 3.4.1 - 2026-12-30
 
