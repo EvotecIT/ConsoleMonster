@@ -221,7 +221,9 @@ namespace ConsoleMonster.Interactive {
             Caret += text.Length;
         }
 
+        // A line break at the end of a paste is dropped; breaks inside it become spaces.
         private static string Clean(string text) {
+            text = text.TrimEnd('\r', '\n');
             StringBuilder sb = new StringBuilder(text.Length);
             for (int i = 0; i < text.Length; i++) {
                 char c = text[i];
@@ -236,7 +238,7 @@ namespace ConsoleMonster.Interactive {
                     sb.Append(c);
                 }
             }
-            return sb.ToString().TrimEnd();
+            return sb.ToString();
         }
 
         private void DeleteBefore() {

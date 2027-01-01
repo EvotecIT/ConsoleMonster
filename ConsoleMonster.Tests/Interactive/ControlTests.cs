@@ -53,6 +53,15 @@ namespace ConsoleMonster.Tests.Interactive {
         }
 
         [Fact]
+        public void Handle_PasteKeepsTrailingSpacesButNotTheLineEnding() {
+            LineEditor editor = new LineEditor();
+            editor.Handle(InputEvent.Paste("one "));
+            editor.Handle(InputEvent.Paste("two \r\n"));
+            editor.Handle(InputEvent.Paste("three\n"));
+            Assert.Equal("one two three", editor.Text);
+        }
+
+        [Fact]
         public void HistoryStep_WalksBackAndRestoresTheDraft() {
             LineEditor editor = new LineEditor();
             editor.History.Add("one");
