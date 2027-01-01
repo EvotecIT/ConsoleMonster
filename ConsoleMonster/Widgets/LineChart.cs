@@ -159,7 +159,8 @@ namespace ConsoleMonster.Widgets {
             Style muted = context.Style(ThemeToken.Muted);
             Style axis = context.Style(ThemeToken.Border);
             region.Write(axisWidth - 1 - DisplayWidth.Measure(top), 0, top, muted);
-            region.Write(axisWidth - 1 - DisplayWidth.Measure(bottom), plotRows - 1, bottom, muted);
+            // On a single row the two labels would overwrite each other and read as one wrong number.
+            if (plotRows > 1) { region.Write(axisWidth - 1 - DisplayWidth.Measure(bottom), plotRows - 1, bottom, muted); }
             BoxGlyphs box = context.Glyphs.GetBox(BoxStyle.Single);
             region.VerticalLine(axisWidth - 1, 0, plotRows, box.Vertical, axis);
             region.Put(axisWidth - 1, plotRows, box.BottomLeft, axis);

@@ -103,12 +103,12 @@ namespace ConsoleMonster.Widgets {
             foreach (int count in _counts) {
                 max = Math.Max(max, count);
             }
-            string maxLabel = max.ToString(CultureInfo.InvariantCulture);
+            string maxLabel = ChartAxis.Fitting(region.Width - 3, max.ToString(CultureInfo.InvariantCulture), NumberFormat.Compact(max));
             int axisWidth = DisplayWidth.Measure(maxLabel) + 1;
             Style muted = context.Style(ThemeToken.Muted);
             Style axis = context.Style(ThemeToken.Border);
             region.Write(0, 0, maxLabel.PadLeft(axisWidth - 1), muted);
-            region.Write(0, barRows - 1, "0".PadLeft(axisWidth - 1), muted);
+            if (maxLabel.Length > 0 && barRows > 1) { region.Write(0, barRows - 1, "0".PadLeft(axisWidth - 1), muted); }
             region.VerticalLine(axisWidth - 1, 0, barRows, context.Glyphs.Get(Glyph.Separator), axis);
             int plotX = axisWidth;
             int plotWidth = region.Width - plotX;
@@ -147,7 +147,8 @@ namespace ConsoleMonster.Widgets {
         /// Labels the bucket edges: the left edge of every bar plus the right end of the last one (buckets + 1 labels).
         /// The first and last edges are always shown (the last when it does not run into the first). When the bars are too
         /// narrow for every label, every Nth inner edge is labelled, with the smallest N that keeps a space between labels,
-        /// so the labels thin out evenly; an inner label that would touch the last one is left out.
+        /// so the labels thin out evenly; an inner label that would touch the last one is left out. A label that does not fit
+        /// whole loses its unit or is left out, because a number without its end is another number.
         /// </summary>
         private void DrawEdgeLabels(Region region, int plotX, int plotWidth, int row, Style style, RenderContext context) {
             string[] edgeLabels = EdgeFormat != null ? new string[_edges.Length] : Array.ConvertAll(NumberFormat.Ticks(_edges), text => text + (Unit ?? string.Empty));
@@ -161,6 +162,9 @@ namespace ConsoleMonster.Widgets {
                 return;
             }
             int buckets = _counts.Length;
+            // A format that gives both ends the same text says nothing about the edges.
+            if (edgeLabels[0] == edgeLabels[buckets]) { return; }
+            if (EdgeFormat == null && Math.Max(DisplayWidth.Measure(edgeLabels[0]), DisplayWidth.Measure(edgeLabels[buckets])) > plotWidth) { edgeLabels = NumberFormat.Ticks(_edges); }
             string[] labels = new string[buckets];
             int[] starts = new int[buckets];
             int[] widths = new int[buckets];
@@ -174,12 +178,12 @@ namespace ConsoleMonster.Widgets {
             int step = LabelStep(starts, widths);
             int labelEnd = 0;
             for (int b = 0; b < buckets; b += step) {
-                if (b > 0 && starts[b] + widths[b] + 1 > lastStart) {
+                if (b > 0 ? starts[b] + widths[b] + 1 > lastStart : widths[b] > plotWidth) {
                     break;
                 }
                 labelEnd = region.Write(starts[b], row, labels[b], style) + 1;
             }
-            if (lastStart >= labelEnd) {
+            if (lastStart >= labelEnd && DisplayWidth.Measure(last) <= plotWidth) {
                 region.Write(lastStart, row, last, style);
             }
         }

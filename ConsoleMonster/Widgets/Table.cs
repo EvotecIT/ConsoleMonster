@@ -20,6 +20,8 @@ namespace ConsoleMonster.Widgets {
         private readonly List<TableCell[]> _rows = new List<TableCell[]>();
         private readonly List<int> _rowGroups = new List<int>();
         private readonly List<string> _groups = new List<string>();
+        // How many rows each group has.
+        private readonly List<int> _groupSizes = new List<int>();
         private readonly Dictionary<string, int> _stableWidths = new Dictionary<string, int>(StringComparer.Ordinal);
         // Which headers borrowed width and from which column, by available width and visible positions, for StableWidths.
         private readonly Dictionary<string, BorrowedWidths> _borrowed = new Dictionary<string, BorrowedWidths>(StringComparer.Ordinal);
@@ -187,6 +189,7 @@ namespace ConsoleMonster.Widgets {
         /// <returns>This instance.</returns>
         public Table Group(string title) {
             _groups.Add(title ?? string.Empty);
+            _groupSizes.Add(0);
             return this;
         }
 
@@ -196,6 +199,7 @@ namespace ConsoleMonster.Widgets {
         public Table Row(params TableCell[] cells) {
             _rows.Add(Normalize(cells));
             _rowGroups.Add(_groups.Count - 1);
+            if (_groups.Count > 0) { _groupSizes[_groups.Count - 1]++; }
             return this;
         }
 
@@ -215,6 +219,7 @@ namespace ConsoleMonster.Widgets {
             _rows.Clear();
             _rowGroups.Clear();
             _groups.Clear();
+            _groupSizes.Clear();
             _maxima = Array.Empty<double?>();
         }
 

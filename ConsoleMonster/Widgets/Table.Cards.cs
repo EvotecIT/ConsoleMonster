@@ -11,18 +11,14 @@ namespace ConsoleMonster.Widgets {
         private RecordView BuildRecordView(PresenterContext presenter) {
             if (_groups.Count > 0) {
                 // A grouped row keeps its group heading (the key column may be hidden because the heading names it).
-                RecordView grouped = BuildCards(presenter, false);
-                if (!string.IsNullOrEmpty(Caption)) {
-                    grouped.Summary = Markup.Strip(Caption!);
-                }
-                NoteOmitted(grouped, presenter);
-                return grouped;
+                return BuildCards(presenter, false);
             }
             PresenterContext[] contexts = ColumnContexts(presenter);
             RecordView view = new RecordView(Title) { Presentation = Presentation };
             int key = KeyColumn;
             bool sections = _rows.Count > 1 || string.IsNullOrEmpty(Title);
-            for (int index = 0; index < _rows.Count; index++) {
+            int shown = DisplayedRowCount;
+            for (int index = 0; index < shown; index++) {
                 TableCell[] row = _rows[index];
                 if (sections) {
                     view.Section(Markup.Escape(RowTitle(index, key, contexts)), RowTone(row, contexts));
@@ -31,11 +27,37 @@ namespace ConsoleMonster.Widgets {
                 // Keep that field so titled single-record tables do not lose their identity or first metric.
                 AddFields(view, row, sections ? key : -1, contexts);
             }
+            TableLayoutRow? total = BuildTotalRow(presenter);
+            if (total != null) {
+                view.Section(Markup.Escape(TotalLabel ?? presenter.Render.Labels.Total));
+                AddSummaryFields(view, total);
+            }
+            AddNotes(view, ShowingText(presenter.Render), presenter);
+            return view;
+        }
+
+        // What follows the records: how many show, the caption, and the fields that were left out before.
+        private void AddNotes(RecordView view, string? count, PresenterContext presenter) {
+            view.Summary = count;
             if (!string.IsNullOrEmpty(Caption)) {
-                view.Summary = Markup.Strip(Caption!);
+                string caption = Markup.Strip(Caption!);
+                string separator = presenter.Render.Glyphs.Tier == Capabilities.GlyphTier.Ascii ? " - " : " · ";
+                view.Summary = count == null ? caption : count + separator + caption;
             }
             NoteOmitted(view, presenter);
-            return view;
+        }
+
+        // The values of a total or subtotal, without the column that holds its label.
+        private void AddSummaryFields(RecordView view, TableLayoutRow summary) {
+            CellContent[] cells = summary.Cells!;
+            int label = _footer != null && summary.Kind == TableRowKind.Total ? KeyColumn : SummaryLabelColumn;
+            for (int c = 0; c < _columns.Count; c++) {
+                if ((c == label && cells[c].Widget == null) || cells[c].IsEmpty) {
+                    continue;
+                }
+                view.Field(Markup.Strip(_columns[c].Header), cells[c].Widget is Layout.IWidget widget
+                    ? TableCell.FromValue(widget) : new TableCell(Markup.Escape(cells[c].Lines[0].PlainText)));
+            }
         }
 
         // A record or card shows every column; fields the caller left out before that are still named.
@@ -52,8 +74,8 @@ namespace ConsoleMonster.Widgets {
         }
 
         // Narrow widths: every row becomes a card titled by the key column, with all other columns as labelled fields,
-        // so nothing is hidden; groups become sections and totals a final card. Without a summary it is the record view of
-        // a grouped table's few rows.
+        // so nothing is hidden; groups become sections, and subtotals and totals cards of their own. Without a summary it is
+        // the record view of a grouped table's few rows, which has no record count.
         private RecordView BuildCards(PresenterContext presenter, bool summary = true) {
             PresenterContext[] contexts = ColumnContexts(presenter);
             RecordView view = new RecordView(Title) { Presentation = Presentation, HideEmpty = false };
@@ -61,20 +83,27 @@ namespace ConsoleMonster.Widgets {
             int shown = DisplayedRowCount;
             int all = TotalRowCount ?? _rows.Count;
             CultureInfo culture = presenter.Culture;
-            if (summary) {
-                view.Summary = shown < all
-                    ? Localization.WidgetLabels.Format(presenter.Render.Labels.Showing, shown.ToString("N0", culture), all.ToString("N0", culture))
-                    : ShowCardCount ? Localization.WidgetLabels.Format(all == 1 ? presenter.Render.Labels.OneRecord : presenter.Render.Labels.ManyRecords, all.ToString("N0", culture)) : null;
-            }
             int group = int.MinValue;
             int level = 0;
             Dictionary<int, int> visible = VisibleGroupRows(shown);
+            List<TableLayoutRow> summaries = new List<TableLayoutRow>();
+            List<int> groupRows = new List<int>();
+            void AddGroupSubtotal() {
+                AddSubtotal(summaries, groupRows, contexts);
+                if (summaries.Count > 0) {
+                    view.Heading(Markup.Escape(presenter.Render.Labels.Subtotal), level);
+                    AddSummaryFields(view, summaries[0]);
+                }
+                summaries.Clear();
+                groupRows.Clear();
+            }
             for (int r = 0; r < shown; r++) {
                 if (_rowGroups[r] != group) {
+                    AddGroupSubtotal();
                     group = _rowGroups[r];
                     if (group >= 0) {
                         // The same count as the table's group headings: "5", or "2 of 3" when -Top cut the group.
-                        int count = GroupRowCount(group);
+                        int count = _groupSizes[group];
                         int seen = visible.TryGetValue(group, out int v) ? v : 0;
                         string note = seen < count
                             ? Localization.WidgetLabels.Format(presenter.Render.Labels.GroupOf, seen.ToString("N0", culture), count.ToString("N0", culture))
@@ -83,25 +112,20 @@ namespace ConsoleMonster.Widgets {
                         level = 1;
                     }
                 }
+                groupRows.Add(r);
                 view.Heading(Markup.Escape(RowTitle(r, key, contexts)), level, RowTone(_rows[r], contexts));
                 AddFields(view, _rows[r], key, contexts);
             }
+            AddRestOfGroup(groupRows, shown, group);
+            AddGroupSubtotal();
             TableLayoutRow? total = BuildTotalRow(presenter);
-            if (total?.Cells != null) {
+            if (total != null) {
                 view.Heading(Markup.Escape(TotalLabel ?? presenter.Render.Labels.Total), 0);
-                for (int c = 0; c < _columns.Count; c++) {
-                    if ((c == key && total.Cells[c].Widget == null) || total.Cells[c].IsEmpty) {
-                        continue;
-                    }
-                    view.Field(Markup.Strip(_columns[c].Header), total.Cells[c].Widget is Layout.IWidget widget
-                        ? TableCell.FromValue(widget) : new TableCell(Markup.Escape(total.Cells[c].Lines[0].PlainText)));
-                }
+                AddSummaryFields(view, total);
             }
-            if (summary && !string.IsNullOrEmpty(Caption)) {
-                string caption = Markup.Strip(Caption!);
-                view.Summary = string.IsNullOrEmpty(view.Summary) ? caption : view.Summary + " · " + caption;
-            }
-            if (summary) { NoteOmitted(view, presenter); }
+            string? records = !summary || !ShowCardCount ? null
+                : Localization.WidgetLabels.Format(all == 1 ? presenter.Render.Labels.OneRecord : presenter.Render.Labels.ManyRecords, all.ToString("N0", culture));
+            AddNotes(view, ShowingText(presenter.Render) ?? records, presenter);
             return view;
         }
 

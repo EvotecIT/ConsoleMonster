@@ -97,16 +97,16 @@ namespace ConsoleMonster.Tests.Widgets {
             Assert.Equal(StatusKind.Fail, (chart is BarChart bars ? bars.Items : ((StackedBar)chart).Segments)[0].Status);
         }
 
-        // The precise labels 10000 and 10000.001 leave no room for a plot here, so the compact ones come back.
+        // The precise labels 10000 and 10000.001 leave no room for a plot here, and the compact ones are both 10k.
         [Theory]
-        [InlineData(null, "10k")]
-        [InlineData(" requests", "10k")]
-        public void Axis_LabelsThatDoNotFit_LeaveRoomForThePlot(string? unit, string label) {
+        [InlineData(null)]
+        [InlineData(" requests")]
+        public void Axis_LabelsThatDoNotFit_LeaveRoomForThePlot(string? unit) {
             LineChart line = new LineChart { Minimum = 10000, Unit = unit }.Add("A", 10000).Add("A", 10000.001);
             ScatterPlot scatter = new ScatterPlot { Minimum = 10000, Unit = unit }.Add(0, 10000).Add(1, 10000.001);
             Assert.All(new IWidget[] { line, scatter }, chart => {
                 string[] rows = Render(chart, 8);
-                Assert.StartsWith(label + "|", rows[0]);
+                Assert.DoesNotContain("10", string.Concat(rows));
                 Assert.Contains("*", string.Concat(rows));
             });
         }
@@ -154,6 +154,107 @@ namespace ConsoleMonster.Tests.Widgets {
             Assert.Throws<ArgumentOutOfRangeException>(() => new Columns { Gap = -1 });
             Assert.Throws<ArgumentOutOfRangeException>(() => new LayoutGrid(2) { ColumnGap = -1 });
             Assert.Throws<ArgumentOutOfRangeException>(() => new LayoutGrid(2) { RowGap = -1 });
+        }
+
+        private static readonly string[] AllowedEdges = { "10000", "10001", "10002" };
+
+        // A number that lost its end is another number, and two ends with one label say nothing.
+        [Fact]
+        public void HistogramEdges_AtEveryWidth_AreWholeAndDifferent() {
+            for (int width = 1; width <= 40; width++) {
+                string[] labels = Words(Render(new Histogram(new[] { 10000.0, 10001, 10002 }) { Height = 3 }.Add(10000).Add(10001), width).ElementAtOrDefault(3) ?? string.Empty);
+                Assert.All(labels, label => Assert.Contains(label, AllowedEdges));
+                Assert.Equal(labels.Distinct(), labels);
+            }
+            Assert.Equal(AllowedEdges, Words(Render(new Histogram(new[] { 10000.0, 10001, 10002 }) { Height = 3 }.Add(10000), 40)[3]));
+        }
+
+        [Fact]
+        public void HistogramCount_ThatDoesNotFit_IsNeverCut() {
+            Histogram histogram = new Histogram(new[] { 0.0, 1, 2 }) { Height = 3 };
+            for (int i = 0; i < 12345; i++) { histogram.Add(0.5); }
+            for (int width = 1; width <= 40; width++) {
+                string first = Render(histogram, width)[0];
+                string digits = new string(first.TakeWhile(character => char.IsLetterOrDigit(character) || character == '.').ToArray());
+                Assert.Contains(digits, new[] { "", "12345", "12k", "12.3k" });
+            }
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("s")]
+        public void AxisEnds_AtEveryWidth_AreWholeAndDifferent(string? unit) {
+            LineChart line = new LineChart { Minimum = 10000, Unit = unit }.Add("A", 10000).Add("A", 10001);
+            ScatterPlot scatter = new ScatterPlot { Minimum = 10000, Unit = unit }.Add(0, 10000).Add(1, 10001);
+            foreach (IWidget chart in new IWidget[] { line, scatter }) {
+                bool labelled = false;
+                for (int width = 1; width <= 40; width++) {
+                    string[] rows = Render(chart, width);
+                    string[] ends = rows.Where(row => row.Contains('|')).Select(row => row.Substring(0, row.IndexOf('|')).Trim()).Where(text => text.Length > 0).ToArray();
+                    Assert.All(ends, end => Assert.Contains(end, new[] { "10000", "10001", "10000" + unit, "10001" + unit }));
+                    Assert.Equal(ends.Distinct(), ends);
+                    labelled |= ends.Length == 2;
+                }
+                Assert.True(labelled);
+            }
+        }
+
+        [Fact]
+        public void ScatterAxis_NumberLabelsThatDoNotFit_AreLeftOut() {
+            ScatterPlot scatter = new ScatterPlot().Add(123456, 1).Add(123457, 2);
+            for (int width = 1; width <= 40; width++) {
+                foreach (string row in Render(scatter, width)) {
+                    foreach (string word in Words(row).Where(word => word.Length > 1 && word.All(char.IsDigit) && word.StartsWith("12", StringComparison.Ordinal))) {
+                        Assert.Contains(word, new[] { "123456", "123457" });
+                    }
+                }
+            }
+        }
+
+        [Fact]
+        public void Totals_OfMixedNumbers_KeepTheSmallParts() {
+            Table table = new Table { ShowTotals = true }.Column(new TableColumn("K")).Column(new TableColumn("N") { Aggregate = ColumnAggregate.Sum });
+            foreach (object value in new object[] { 9007199254740993L, 0.5, -9007199254740992L }) { table.Values("x", value); }
+            Assert.Contains(" 1.5 ", Render(table, 80).Last(row => row.Contains("Total")));
+            Assert.NotEqual("0", Total(ColumnAggregate.Sum, 80, 1000000, 1e-10, -1000000));
+            Assert.Equal("0.3", Total(ColumnAggregate.Sum, 80, 0.1, 0.2));
+            Assert.Equal("0.0", Total(ColumnAggregate.Sum, 80, 0.1, 0.2, -0.3));
+        }
+
+        [Fact]
+        public void DataBars_AfterACellIsReplaced_UseTheNewMaximum() {
+            Table table = new Table().Column("Name").Column(new TableColumn("N") { Presenter = new Presenters.DataBarPresenter(barWidth: 10) });
+            table.Values("a", 10).Values("b", 20);
+            int Bar(string name) => Render(table, 60).Single(row => row.Contains(" " + name + " ")).Count(character => character == '#');
+            Assert.Equal(5, Bar("a"));
+            table.Rows[1][1] = TableCell.FromValue(100);
+            Assert.Equal(1, Bar("a"));
+            Assert.Equal(10, Bar("b"));
+        }
+
+        [Theory]
+        [InlineData(false, 0)]
+        [InlineData(true, 0)]
+        [InlineData(false, 2)]
+        public void RowLimitCountAndTotals_ShowInEveryLayout(bool cards, int recordRows) {
+            Table table = new Table { ShowTotals = true, MaxRows = 1, AlwaysCards = cards, RecordViewRows = recordRows }
+                .Column(new TableColumn("Name")).Column(new TableColumn("Count") { Aggregate = ColumnAggregate.Sum });
+            table.Values("first", 3).Values("second", 4);
+            string text = string.Join("\n", Render(table, 60));
+            Assert.Contains("first", text);
+            Assert.DoesNotContain("second", text);
+            Assert.Contains("Showing 1 of 2", text);
+            Assert.Contains("7", text);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CardsWithATotalInTheKeyColumn_ShowIt(bool showKey) {
+            Table table = new Table { ShowTotals = true, AlwaysCards = true, ShowKeyField = showKey }
+                .Column(new TableColumn("Count") { Aggregate = ColumnAggregate.Sum }).Column(new TableColumn("Name"));
+            table.Values(30, "first").Values(41, "second");
+            Assert.Contains("71", string.Join("\n", Render(table, 60)));
         }
     }
 }

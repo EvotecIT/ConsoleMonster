@@ -144,6 +144,12 @@ Domains  2
     Warnings  ▲ 1
     Duration  16 s
     Score     ▆▆▆▆▆▆▆▆▆  87 %
+  Subtotal
+    Passed    22
+    Failed    ✗ 3
+    Warnings  ▲ 6
+    Duration  40 s
+    Score     71.5 %
 
 Domain controllers  5
   DC01.ad.adatum.com
@@ -181,6 +187,12 @@ Domain controllers  5
     Warnings  0
     Duration  15 s
     Score     ▆▆▆▆▆▆▆▆▆▆ 100 %
+  Subtotal
+    Passed    123
+    Failed    ✗ 7
+    Warnings  ▲ 17
+    Duration  1 m 24 s
+    Score     83.6 %
 
 Total
   Passed    145

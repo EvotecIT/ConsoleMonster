@@ -20,29 +20,41 @@ namespace ConsoleMonster.Widgets {
         }
 
         // The bottom and top labels of a value axis beside a plot, in a region of the given width. Labels with more digits give way
-        // to compact ones when they would leave the plot fewer than four columns, then the unit goes, then the labels.
+        // to compact ones when they would leave the plot fewer than four columns, then the unit goes, then the labels. Two
+        // different ends never get the same label.
         internal static string[] EndLabels(double min, double max, string? unit, Func<double, string>? format, int width) {
             bool Leaves(string[] labels, int columns) => width - 1 - Math.Max(DisplayWidth.Measure(labels[0]), DisplayWidth.Measure(labels[1])) >= columns;
             string[] With(string[] labels) => Array.ConvertAll(labels, label => label + (unit ?? string.Empty));
-            string[] compact = { NumberFormat.Compact(min), NumberFormat.Compact(max) };
+            string[] none = { string.Empty, string.Empty };
             if (format != null) {
                 string[] own = { format(min), format(max) };
-                return Leaves(own, 1) ? own : new[] { string.Empty, string.Empty };
-            } else {
-                string[] precise = With(NumberFormat.Ticks(min, max));
-                if (Leaves(precise, 4)) { return precise; }
-                if (Leaves(With(compact), 1)) { return With(compact); }
+                return own[0] != own[1] && Leaves(own, 1) ? own : none;
             }
-            return Leaves(compact, 1) ? compact : new[] { string.Empty, string.Empty };
+            string[] precise = NumberFormat.Ticks(min, max);
+            string[] compact = { NumberFormat.Compact(min), NumberFormat.Compact(max) };
+            bool distinct = compact[0] != compact[1];
+            return Leaves(With(precise), 4) ? With(precise)
+                : distinct && Leaves(With(compact), 1) ? With(compact)
+                : distinct && Leaves(compact, 1) ? compact
+                : !distinct && Leaves(precise, 2) ? precise : none;
         }
+
+        // The widest of some texts that fits, or none: a number that lost its end reads as another number.
+        internal static string Fitting(int width, params string[] texts) =>
+            Array.Find(texts, text => DisplayWidth.Measure(text) <= width) ?? string.Empty;
+
+        // A label that starts with a number is left out when it does not fit; other text is shortened.
+        private static string Shortened(string label, int width, RenderContext context) =>
+            label.Length > 0 && (char.IsDigit(label[0]) || label.Length > 1 && !char.IsLetter(label[0]) && char.IsDigit(label[1]))
+                ? Fitting(width, label) : TextWrapper.Truncate(label, width, context.Ellipsis);
 
         internal static void Draw(Region region, int row, int x, int width, IList<string> labels, int count, RenderContext context) {
             int start = 0;
             int last = count - 1;
             if (width <= 0 || last < 0) return;
             string Label(int index) => index < labels.Count ? labels[index] : string.Empty;
-            string firstText = TextWrapper.Truncate(Label(start), width, context.Ellipsis);
-            string lastText = TextWrapper.Truncate(Label(last), width, context.Ellipsis);
+            string firstText = Shortened(Label(start), width, context);
+            string lastText = Shortened(Label(last), width, context);
             Style style = context.Style(ThemeToken.Muted);
             int firstEnd = region.Write(x, row, firstText, style);
             int end = x + width;

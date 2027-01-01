@@ -608,25 +608,12 @@ namespace ConsoleMonster.Widgets {
                 string text = Localization.WidgetLabels.Format(layout.Hidden.Count == 1 ? context.Labels.OneHiddenColumn : context.Labels.ManyHiddenColumns, layout.Hidden.Count.ToString(CultureInfo.InvariantCulture), names);
                 layout.HiddenMarker = TextWrapper.Truncate(StyledLine.From(text, context.Style(ThemeToken.Muted)), Math.Max(1, maxWidth - (IsBoxed ? 1 : 0)), context.Ellipsis);
             }
-            int shown = DisplayedRowCount;
-            int all = TotalRowCount ?? _rows.Count;
-            if (shown < all) {
-                CultureInfo culture = Presentation.Culture ?? context.Culture;
-                string text = Localization.WidgetLabels.Format(context.Labels.Showing, shown.ToString("N0", culture), all.ToString("N0", culture));
-                // With groups: how many of them the shown rows cover, "Showing 5 of 1 214 · 2 of 612 groups".
-                int groups = GroupsWithRows(_rowGroups.Count);
-                if (groups > 0) {
-                    int visibleGroups = GroupsWithRows(shown);
-                    string separator = context.Glyphs.Tier == Capabilities.GlyphTier.Ascii ? " - " : " · ";
-                    text += separator + (visibleGroups < groups
-                        ? Localization.WidgetLabels.Format(context.Labels.GroupsShowing, visibleGroups.ToString("N0", culture), groups.ToString("N0", culture))
-                        : Localization.WidgetLabels.Format(groups == 1 ? context.Labels.OneGroup : context.Labels.ManyGroups, groups.ToString("N0", culture)));
-                }
-                layout.ShowingLine = TextWrapper.Truncate(StyledLine.From(text, context.Style(ThemeToken.Muted)), Math.Max(1, maxWidth - (IsBoxed ? 1 : 0)), context.Ellipsis);
+            if (ShowingText(context) is string showing) {
+                layout.ShowingLine = TextWrapper.Truncate(StyledLine.From(showing, context.Style(ThemeToken.Muted)), Math.Max(1, maxWidth - (IsBoxed ? 1 : 0)), context.Ellipsis);
             }
             int height = 0;
             if (Border == TableBorder.Rule && (layout.HiddenMarker != null || layout.ShowingLine != null)) {
-                ViewHint hint = new ViewHint { MoreRows = Math.Max(0, all - shown), FieldLimit = ShowHiddenColumns && OmittedColumns.Count > 0 };
+                ViewHint hint = new ViewHint { MoreRows = Math.Max(0, (TotalRowCount ?? _rows.Count) - DisplayedRowCount), FieldLimit = ShowHiddenColumns && OmittedColumns.Count > 0 };
                 if (ShowHiddenColumns) foreach (string column in layout.Hidden) hint.Columns.Add(column);
                 layout.HintLines.AddRange(hint.Lines(maxWidth, context));
                 layout.HiddenMarker = null; layout.ShowingLine = null;
