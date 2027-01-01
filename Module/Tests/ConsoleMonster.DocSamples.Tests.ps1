@@ -75,6 +75,16 @@ Describe 'PowerShell samples in documentation' {
             }
         }
 
+        # The variables that the left side of an assignment sets: $a, [int] $a and $a, $b, but neither $rows nor $i in $rows[$i].
+        function Get-AssignedVariable {
+            param($Target)
+            if ($Target -is [System.Management.Automation.Language.VariableExpressionAst]) { $Target.VariablePath.UserPath -replace '^(script|global):', '' }
+            elseif ($Target -is [System.Management.Automation.Language.AttributedExpressionAst]) { Get-AssignedVariable $Target.Child }
+            elseif ($Target -is [System.Management.Automation.Language.ArrayLiteralAst]) { $Target.Elements | ForEach-Object { Get-AssignedVariable $_ } }
+            elseif ($Target -is [System.Management.Automation.Language.ParenExpressionAst]) { Get-AssignedVariable $Target.Pipeline }
+            elseif ($Target -is [System.Management.Automation.Language.CommandExpressionAst]) { Get-AssignedVariable $Target.Expression }
+        }
+
         # Variables that a sample reads but never sets: pasted into a new session they are empty.
         function Get-UnsetVariable {
             param([string] $Text)
@@ -83,16 +93,36 @@ Describe 'PowerShell samples in documentation' {
             $ast = [System.Management.Automation.Language.Parser]::ParseInput($Text, [ref] $null, [ref] $null)
             $set = foreach ($node in $ast.FindAll({ $true }, $true)) {
                 if ($node -is [System.Management.Automation.Language.AssignmentStatementAst]) {
-                    $node.Left.FindAll({ param($item) $item -is [System.Management.Automation.Language.VariableExpressionAst] }, $true).VariablePath.UserPath
+                    Get-AssignedVariable $node.Left
                 } elseif ($node -is [System.Management.Automation.Language.ParameterAst]) { $node.Name.VariablePath.UserPath }
                 elseif ($node -is [System.Management.Automation.Language.ForEachStatementAst]) { $node.Variable.VariablePath.UserPath }
-                # -ErrorVariable failures
-                elseif ($node -is [System.Management.Automation.Language.StringConstantExpressionAst]) { $node.Value }
+                elseif ($node -is [System.Management.Automation.Language.HashtableAst]) {
+                    # A splatted ErrorVariable = 'failures'
+                    foreach ($pair in $node.KeyValuePairs | Where-Object { "$($_.Item1)" -match '^(Error|Warning|Information|Out|Pipeline)Variable$' }) { "$($pair.Item2)".Trim("'+") }
+                }
+                elseif ($node -is [System.Management.Automation.Language.CommandAst]) {
+                    # -ErrorVariable failures
+                    for ($i = 0; $i -lt $node.CommandElements.Count; $i++) {
+                        $element = $node.CommandElements[$i]
+                        if ($element -isnot [System.Management.Automation.Language.CommandParameterAst] -or $element.ParameterName -notmatch '^(Error|Warning|Information|Out|Pipeline)Variable$') { continue }
+                        $argument = if ($element.Argument) { $element.Argument } elseif ($i + 1 -lt $node.CommandElements.Count) { $node.CommandElements[$i + 1] }
+                        if ($argument -is [System.Management.Automation.Language.StringConstantExpressionAst]) { $argument.Value.TrimStart('+') }
+                    }
+                }
             }
             $ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.VariableExpressionAst] }, $true) |
                 ForEach-Object { $_.VariablePath.UserPath -replace '^(script|using|global):', '' } |
                 Where-Object { $_ -notin $provided -and $_ -notin $set -and $_ -notlike 'env:*' } | Select-Object -Unique
         }
+    }
+
+    It 'finds the variables that a sample reads without setting them: <Sample>' -TestCases @(
+        @{ Sample = '$rows = @(); $rows[$index] = 1'; Unset = 'index' }
+        @{ Sample = '$rows | New-ConsoleTable -Title rows'; Unset = 'rows' }
+        @{ Sample = '[int] $a, $b = 1, 2; "$a $b"'; Unset = '' }
+        @{ Sample = 'Get-Item . -ErrorVariable +failures; $failures'; Unset = '' }
+    ) {
+        (Get-UnsetVariable $Sample) -join ',' | Should -Be $Unset
     }
 
     It 'gives every help example real commands, real parameters and no variable it does not set' {

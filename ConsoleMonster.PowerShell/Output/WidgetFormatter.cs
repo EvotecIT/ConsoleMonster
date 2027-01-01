@@ -36,7 +36,8 @@ namespace ConsoleMonster.PowerShell {
                     // A line exactly as wide as the window also wraps on some consoles, so two cells stay free.
                     int visible = HostWidth.Visible(host);
                     if (!Console.IsOutputRedirected) { return Render(widget, host, outputRendering, visible > 2 ? visible - 2 : 0, null); }
-                    // Redirected, the view still wraps at the last cell of the host's width; a width from COLUMNS stays as given.
+                    // Redirected, the view still wraps at the last cell of the host's width, also when COLUMNS or a profile asks
+                    // for exactly that width. Any other width stays as given.
                     bool wraps = visible > 1 && HostWidth.Resolve(host, Terminal.GetCurrentProfile()) == visible;
                     return Render(widget, host, outputRendering, wraps ? visible - 1 : 0, null);
                 default:
