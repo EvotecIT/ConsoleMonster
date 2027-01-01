@@ -361,6 +361,10 @@ namespace ConsoleMonster.Sessions {
             _onAlternate = false;
             ScreenCleared?.Invoke();
             SynchronizedOutput = false;
+            CursorVisible = true;
+            ButtonMotionMouse = SgrMouse = false;
+            _link = null;
+            _linkIsPart = false;
             _x = _y = _savedX = _savedY = _mainX = _mainY = 0;
             _origin = false;
             _pendingWrap = false;
