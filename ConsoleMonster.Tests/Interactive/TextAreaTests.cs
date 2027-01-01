@@ -90,5 +90,27 @@ namespace ConsoleMonster.Tests.Interactive {
             Assert.Contains(surface.Frames, f => f.ToPlainText().Contains("ctrl+enter save"));
             Assert.Contains(surface.Frames, f => f.ToPlainText().Contains("Patch (+1)"));
         }
+
+        [Fact]
+        public void Editor_TypingALongTextStaysFast() {
+            TextAreaEditor editor = new TextAreaEditor();
+            editor.Layout(50, GlyphTier.Full);
+            System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < 4000; i++) { editor.Handle(InputEvent.Character('x')); }
+            watch.Stop();
+            Assert.Equal(new string('x', 4000), editor.Text);
+            // Typing takes some milliseconds here; it took the best part of a minute when each key read the text over and over.
+            Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), "4000 keys took " + watch.Elapsed);
+        }
+
+        [Theory]
+        [InlineData("A", 2, "A")]
+        [InlineData("A", 3, "A\U0001F600")]
+        public void Editor_MaxLength_NeverKeepsHalfACharacter(string text, int limit, string expected) {
+            TextAreaEditor editor = new TextAreaEditor(text) { MaxLength = limit };
+            editor.Handle(InputEvent.Paste("\U0001F600"));
+            Assert.Equal(expected, editor.Text);
+            Assert.Equal(expected.Length, editor.Caret);
+        }
     }
 }

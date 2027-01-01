@@ -13,26 +13,23 @@ namespace ConsoleMonster.Interactive {
     /// limits on length and lines. Pure state; <see cref="TextArea"/> draws it and keeps the visual rows.
     /// </summary>
     internal sealed class TextAreaEditor {
-        private readonly StringBuilder _text = new StringBuilder();
+        private string _text = string.Empty;
         private int _layoutWidth;
-        private string? _current;
         private string? _laidOut;
         private int _laidOutWidth;
         private GlyphTier _laidOutGlyphs;
 
         public TextAreaEditor(string? text = null) {
             if (!string.IsNullOrEmpty(text)) {
-                _text.Append(Clean(text!));
+                _text = Clean(text!);
                 Caret = _text.Length;
             }
         }
 
         public string Text {
-            get => _current ??= _text.ToString();
+            get => _text;
             set {
-                _current = null;
-                _text.Clear();
-                _text.Append(Clean(value ?? string.Empty));
+                _text = Clean(value ?? string.Empty);
                 Caret = _text.Length;
                 Anchor = -1;
                 PreferredColumn = -1;
@@ -181,7 +178,8 @@ namespace ConsoleMonster.Interactive {
                 return;
             }
             if (text.Length > room) {
-                text = text.Substring(0, room);
+                // Half of a surrogate pair is not a character.
+                text = text.Substring(0, char.IsHighSurrogate(text[room - 1]) ? room - 1 : room);
             }
             int newLines = 0;
             foreach (char c in text) {
@@ -189,7 +187,7 @@ namespace ConsoleMonster.Interactive {
                     newLines++;
                 }
             }
-            int allowed = Math.Max(0, MaxLines - LineCount);
+            int allowed = newLines == 0 ? 0 : Math.Max(0, MaxLines - LineCount);
             if (newLines > allowed) {
                 // Over the line limit the remaining line breaks join the lines with spaces.
                 StringBuilder sb = new StringBuilder(text.Length);
@@ -208,8 +206,7 @@ namespace ConsoleMonster.Interactive {
                 }
                 text = text == "\n" ? string.Empty : sb.ToString();
             }
-            _current = null;
-            _text.Insert(Caret, text);
+            _text = _text.Insert(Caret, text);
             Caret += text.Length;
             PreferredColumn = -1;
         }
@@ -318,8 +315,7 @@ namespace ConsoleMonster.Interactive {
             if (end <= start) {
                 return;
             }
-            _current = null;
-            _text.Remove(start, end - start);
+            _text = _text.Remove(start, end - start);
             Caret = start;
             PreferredColumn = -1;
         }
@@ -331,13 +327,13 @@ namespace ConsoleMonster.Interactive {
             int row = RowIndex(Caret);
             int target = Math.Max(0, Math.Min(Rows.Count - 1, row + delta));
             if (PreferredColumn < 0) {
-                PreferredColumn = ProjectedWidth(_text.ToString(Rows[row][0], Caret - Rows[row][0]));
+                PreferredColumn = ProjectedWidth(_text.Substring(Rows[row][0], Caret - Rows[row][0]));
             }
             int start = Rows[target][0];
             int end = RowEnd(Rows[target]);
             int column = 0;
             int index = start;
-            string targetText = _text.ToString(start, end - start);
+            string targetText = _text.Substring(start, end - start);
             foreach (TextCluster cluster in DisplayWidth.Clusters(targetText)) {
                 int width = ProjectedWidth(targetText.Substring(cluster.Start, cluster.Length));
                 if (column + width > PreferredColumn) break;
