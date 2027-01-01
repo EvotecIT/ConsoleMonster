@@ -289,5 +289,16 @@ namespace ConsoleMonster.Tests.Live {
                 region.Write(0, 0, _text + "|" + context.Tick + "|" + context.Elapsed.Ticks, Style.Plain);
             }
         }
+
+        [Fact]
+        public void CheckpointKeepsConsoleLinesForTheScrollback() {
+            var target = new RecordingTarget(TerminalProfile.Fixed(50, 10).WithMode(OutputMode.Interactive)) { SkipDelays = true };
+            using (var session = new LiveSession(TextBlock.Plain("work"), Options(target))) {
+                session.Start();
+                session.Write("KEEPME");
+                session.Delay(TimeSpan.Zero);
+            }
+            Assert.Contains("KEEPME", target.Transcript().ToPlainText());
+        }
     }
 }

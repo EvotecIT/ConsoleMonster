@@ -63,10 +63,17 @@ namespace ConsoleMonster.Live {
                             }
                         }
                         linked.Token.ThrowIfCancellationRequested();
-                        session.Post(liveEvent);
+                        session.PostWhenRoom(liveEvent, linked.Token);
                     }
                     if (checkpoints) { session.DelayCore(TimeSpan.Zero, linked.Token); }
                 }
+            }
+        }
+
+        // A live producer must never wait, but a replay can: a full queue only slows it down. Stopping the session cancels the token.
+        private void PostWhenRoom(LiveEvent liveEvent, CancellationToken cancellation) {
+            while (!TryPost(liveEvent)) {
+                if (cancellation.WaitHandle.WaitOne(1)) { cancellation.ThrowIfCancellationRequested(); }
             }
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -108,15 +109,10 @@ namespace ConsoleMonster.Output {
             int attempts = Math.Max(1, Retries);
             for (int attempt = 1; attempt <= attempts; attempt++) {
                 try {
-                    bool isNew = !File.Exists(Path) || new FileInfo(Path).Length == 0;
-                    string text = FormatRecord(record, isNew);
-                    Encoding encoding = isNew ? Encoding : EncodingFor(Path);
-                    using (FileStream stream = new FileStream(Path, FileMode.Append, FileAccess.Write, FileShare.Read)) {
-                        byte[] preamble = isNew ? encoding.GetPreamble() : new byte[0];
-                        byte[] bytes = encoding.GetBytes(text);
-                        stream.Write(preamble, 0, preamble.Length);
-                        stream.Write(bytes, 0, bytes.Length);
-                    }
+                    string? mismatch;
+                    // Writers in this process take turns instead of failing on each other's open file.
+                    lock (Gates.GetOrAdd(System.IO.Path.GetFullPath(Path), _ => new object())) { mismatch = Write(record); }
+                    if (mismatch != null) { Warning?.Invoke(mismatch); }
                     return true;
                 } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException || ex is System.Security.SecurityException) {
                     string tried = attempt.ToString(CultureInfo.InvariantCulture) + "/" + attempts.ToString(CultureInfo.InvariantCulture);
@@ -131,21 +127,39 @@ namespace ConsoleMonster.Output {
             return false;
         }
 
+        private static readonly ConcurrentDictionary<string, object> Gates = new ConcurrentDictionary<string, object>(StringComparer.OrdinalIgnoreCase);
         private bool _mismatchReported;
 
-        private Encoding EncodingFor(string path) {
-            if (!KeepExistingEncoding) {
-                return Encoding;
+        // Whether the file is new, and its encoding, are decided with the file already open for writing. Returns a warning
+        // when the file's encoding is not the chosen one.
+        private string? Write(ConsoleLogRecord record) {
+            using (FileStream stream = OpenForAppend(Path)) {
+                bool isNew = stream.Length == 0;
+                string? mismatch = null;
+                Encoding encoding = Encoding;
+                if (!isNew && KeepExistingEncoding && stream.CanRead && EncodingOf(stream) is Encoding existing) {
+                    encoding = existing;
+                    if (EncodingSpecified && existing.CodePage != Encoding.CodePage && !_mismatchReported) {
+                        _mismatchReported = true;
+                        mismatch = "Log file " + Path + " is " + existing.WebName + "; appending in that encoding instead of " + Encoding.WebName + ".";
+                    }
+                }
+                byte[] preamble = isNew ? encoding.GetPreamble() : new byte[0];
+                byte[] bytes = encoding.GetBytes(FormatRecord(record, isNew));
+                stream.Seek(0, SeekOrigin.End);
+                stream.Write(preamble, 0, preamble.Length);
+                stream.Write(bytes, 0, bytes.Length);
+                return mismatch;
             }
-            Encoding? existing = DetectEncoding(path);
-            if (existing == null) {
-                return Encoding;
+        }
+
+        private static FileStream OpenForAppend(string path) {
+            try {
+                return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
+            } catch (UnauthorizedAccessException) {
+                // A log that may be written but not read.
+                return new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.Read);
             }
-            if (EncodingSpecified && existing.CodePage != Encoding.CodePage && !_mismatchReported) {
-                _mismatchReported = true;
-                Warning?.Invoke("Log file " + path + " is " + existing.WebName + "; appending in that encoding instead of " + Encoding.WebName + ".");
-            }
-            return existing;
         }
 
         /// <summary>
@@ -156,15 +170,18 @@ namespace ConsoleMonster.Output {
         /// <param name="path">The file path.</param>
         /// <returns>The detected encoding (writing no byte order mark of its own when appended), or null.</returns>
         public static Encoding? DetectEncoding(string path) {
-            byte[] head = new byte[512];
-            int read;
             try {
                 using (FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) {
-                    read = stream.Read(head, 0, head.Length);
+                    return EncodingOf(stream);
                 }
             } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException || ex is System.Security.SecurityException || ex is ArgumentException) {
                 return null;
             }
+        }
+
+        private static Encoding? EncodingOf(Stream stream) {
+            byte[] head = new byte[512];
+            int read = stream.Read(head, 0, head.Length);
             LogEncodingPreamble.TrySelect(head, read, true, out Encoding? detected, out _);
             if (detected != null) { return detected; }
             // UTF-16 text without a byte order mark: zero high bytes at odd (LE) or even (BE) positions, none at the other.

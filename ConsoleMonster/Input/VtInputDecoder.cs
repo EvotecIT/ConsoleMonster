@@ -287,7 +287,9 @@ namespace ConsoleMonster.Input {
                 output.Add(InputEvent.Resized(values[2], values[1]));
                 return;
             }
-            if (final == 'R' && values.Length == 2) {
+            // F3 with Shift, Alt or Control (1;2 to 1;8) looks like a cursor position reply. Nothing here asks for the position,
+            // so those are keys; any other pair is a late reply that someone else asked for.
+            if (final == 'R' && values.Length == 2 && (values[0] != 1 || values[1] < 2 || values[1] > 8)) {
                 return;
             }
             if (values.Length > 0 && values[0] == 200 && final == '~') {

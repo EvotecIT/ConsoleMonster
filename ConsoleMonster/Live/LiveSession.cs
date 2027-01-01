@@ -316,14 +316,35 @@ namespace ConsoleMonster.Live {
             }
         }
 
+        // A region shows other content. Its old live widgets stop receiving updates, unless the layout still draws them
+        // elsewhere or they were registered on their own.
+        private void SwapTargets(IWidget? previous, RegionWidget slot) {
+            List<ILiveTarget> live;
+            // Joined widgets change the layout under the same gate.
+            lock (_updateGate) {
+                live = LiveTargets(_root);
+                foreach (ILiveTarget additional in _additionalTargets.Values) {
+                    if (additional is IWidget widget) { live.AddRange(LiveTargets(widget)); }
+                    else { live.Add(additional); }
+                }
+            }
+            if (previous != null) { Detach(previous, live); }
+            foreach (IWidget child in slot.Children) { Adopt(child); }
+            // A widget whose name the old content had taken over gets it back.
+            foreach (ILiveTarget target in live) {
+                if (_targets.TryAdd(target.WidgetId, target) && target is ILogTarget) { lock (_logTargets) { _logTargets.Add(target); } }
+            }
+            ResolveLogTarget();
+        }
+
         // Removed content must stop receiving both named updates and the reserved log alias.
-        private void Detach(IWidget widget) {
-            if (widget is ILiveTarget target) {
+        private void Detach(IWidget widget, List<ILiveTarget> live) {
+            if (widget is ILiveTarget target && !live.Contains(target)) {
                 ((ICollection<KeyValuePair<string, ILiveTarget>>)_targets).Remove(new KeyValuePair<string, ILiveTarget>(target.WidgetId, target));
                 lock (_logTargets) { _logTargets.Remove(target); }
             }
             if (widget is IContainer container) {
-                foreach (IWidget child in container.Children) { Detach(child); }
+                foreach (IWidget child in container.Children) { Detach(child, live); }
             }
         }
 

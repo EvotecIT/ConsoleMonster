@@ -211,6 +211,8 @@ namespace ConsoleMonster.Tests.Input {
         [InlineData("\u001b[1;7A", ConsoleKey.UpArrow, KeyModifiers.Alt | KeyModifiers.Control)]
         [InlineData("\u001b[1;8A", ConsoleKey.UpArrow, KeyModifiers.Shift | KeyModifiers.Alt | KeyModifiers.Control)]
         [InlineData("\u001b[3;2~", ConsoleKey.Delete, KeyModifiers.Shift)]
+        [InlineData("\u001b[1;2R", ConsoleKey.F3, KeyModifiers.Shift)]
+        [InlineData("\u001b[1;5R", ConsoleKey.F3, KeyModifiers.Control)]
         public void Feed_ModifiedKeySequence_UsesModifierBitMask(string sequence, ConsoleKey key, KeyModifiers modifiers) {
             Assert.True(Assert.Single(Decode(sequence)).Is(key, modifiers));
         }
@@ -420,6 +422,15 @@ namespace ConsoleMonster.Tests.Input {
                 Assert.Equal(expected[i].Width, actual[i].Width);
                 Assert.Equal(expected[i].Height, actual[i].Height);
             }
+        }
+
+        [Theory]
+        [InlineData("\u001b[12;40R")]
+        [InlineData("\u001b[5;2R")]
+        [InlineData("\u001b[1;1R")]
+        [InlineData("\u001b[1;40R")]
+        public void Feed_LateCursorPositionReply_IsNotAKey(string reply) {
+            Assert.True(Assert.Single(Decode(reply + "x")).IsChar('x'));
         }
     }
 }

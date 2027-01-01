@@ -188,5 +188,156 @@ namespace ConsoleMonster.Tests.Live {
                 }
             } finally { Directory.Delete(folder, true); }
         }
+
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        [InlineData(true, true)]
+        public void FailedStartLeavesEarlierRecordingsAlone(bool automatic, bool screenFails) {
+            string folder = Path.Combine(Path.GetTempPath(), "cm-record-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try {
+                string earlier = Path.Combine(folder, "session-20260101-120000.jsonl");
+                File.WriteAllText(earlier, "earlier");
+                LiveSessionOptions running = LiveSessionTests.Options(new FakeOutput(false));
+                running.CaptureConsole = !screenFails;
+                FakeOutput output = new FakeOutput();
+                if (screenFails) { output.Beginning = () => throw new InvalidOperationException("no screen"); }
+                LiveSessionOptions options = LiveSessionTests.Options(output);
+                options.CaptureConsole = true;
+                if (automatic) {
+                    options.AutoRecord = 1;
+                    options.AutoRecordFolder = folder;
+                } else { options.RecordingPath = earlier; }
+                using (LiveSession first = new LiveSession(new FakeLogTarget(), running)) {
+                    first.Start();
+                    using (LiveSession second = new LiveSession(new FakeLogTarget(), options)) {
+                        Assert.Throws<InvalidOperationException>(second.Start);
+                    }
+                }
+                Assert.Equal(earlier, Assert.Single(Directory.GetFiles(folder)));
+                Assert.Equal("earlier", File.ReadAllText(earlier));
+            } finally { Directory.Delete(folder, true); }
+        }
+
+        [Fact]
+        public void RecordingReplacesALongerEarlierFile() {
+            string path = Path.GetTempFileName();
+            try {
+                File.WriteAllText(path, new string('x', 10_000));
+                LiveSessionOptions options = LiveSessionTests.Options(new FakeOutput(false));
+                options.RecordingPath = path;
+                using (LiveSession session = new LiveSession(new FakeTarget(), options)) {
+                    session.Start();
+                    session.Post(new LiveEvent("work", "detail", text: "new"));
+                }
+                Assert.Equal("new", Assert.Single(LiveRecordingReader.Read(new StringReader(File.ReadAllText(path)))).Text);
+            } finally { File.Delete(path); }
+        }
+
+        [Fact]
+        public void Recording_NestedRegions_KeepTheLastChange() {
+            long now = 0;
+            SharedRecording recording = new SharedRecording();
+            LiveSessionOptions options = LiveSessionTests.Options(new FakeOutput(false));
+            options.Clock = () => TimeSpan.FromMilliseconds(Interlocked.Read(ref now));
+            options.RecordWriter = recording;
+            using (LiveSession session = new LiveSession(new RegionWidget("outer"), options)) {
+                session.Start();
+                session.Region("outer").Set(new RegionWidget("inner"));
+                session.Region("inner").Set(new LogRegion("log") { ShowElapsed = false });
+                recording.WaitForPictures("inner", 1);
+                Interlocked.Exchange(ref now, 300);
+                recording.WaitForPictures("outer", 2);
+                Interlocked.Exchange(ref now, 450);
+                session.Post(new LiveEvent("log", "write", text: "FIRST"));
+                recording.WaitForPictures("inner", 2);
+                Interlocked.Exchange(ref now, 600);
+                recording.WaitForPictures("outer", 3);
+                session.Post(new LiveEvent("log", "write", text: "NEW"));
+            }
+            Assert.Contains("NEW", recording.Pictures("outer").Last().Text);
+        }
+
+        [Theory]
+        [InlineData("left")]
+        [InlineData("right")]
+        public void WidgetShownInAnotherRegionStaysLiveAndRecorded(string cleared) {
+            SharedRecording recording = new SharedRecording();
+            LiveSessionOptions options = LiveSessionTests.Options(new FakeOutput(false));
+            options.Clock = () => TimeSpan.Zero;
+            options.RecordWriter = recording;
+            LogRegion log = new LogRegion("log") { ShowElapsed = false };
+            using (LiveSession session = new LiveSession(new Rows(new RegionWidget("left"), new RegionWidget("right")), options)) {
+                session.Start();
+                session.Region("left").Set(log);
+                session.Region("right").Set(log);
+                session.Region(cleared).Clear();
+                session.Post(new LiveEvent("log", "write", text: "by name"));
+                session.Write("by alias");
+                session.Stop();
+                Assert.Equal(0, session.EventsDropped);
+            }
+            Assert.Equal(2, log.TotalLines);
+            Assert.Contains("by alias", recording.Pictures(cleared == "left" ? "right" : "left").Last().Text);
+        }
+
+        [Fact]
+        public void ClearingARegionGivesItsNameBackToTheWidgetThatIsStillShown() {
+            LogRegion first = new LogRegion("log"), second = new LogRegion("log");
+            using (LiveSession session = new LiveSession(new Rows(new RegionWidget("left"), new RegionWidget("right")), LiveSessionTests.Options(new FakeOutput(false)))) {
+                session.Start();
+                session.Region("left").Set(first);
+                session.Region("right").Set(second);
+                session.Region("right").Clear();
+                session.Post(new LiveEvent("log", "write", text: "hello"));
+                session.Write("again");
+                session.Stop();
+                Assert.Equal(0, session.EventsDropped);
+            }
+            Assert.Equal(2, first.TotalLines);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Recording_KeepsTableRowsFromAnyCollection(bool once) {
+            System.Collections.Generic.IEnumerable<int> Once() { yield return 10; yield return 20; }
+            System.Collections.Generic.IEnumerator<int> reader = Once().GetEnumerator();
+            System.Collections.Generic.IEnumerable<int> Rest() { while (reader.MoveNext()) { yield return reader.Current; } }
+            LiveTable Create() => new LiveTable(new Table().Column("A").Column("B"), "rows");
+            StringWriter recording = new StringWriter();
+            LiveSessionOptions options = LiveSessionTests.Options(new FakeOutput(false));
+            options.RecordWriter = recording;
+            LiveTable original = Create();
+            using (LiveSession session = new LiveSession(original, options)) {
+                session.Start();
+                session.Post(new LiveEvent("rows", "add", key: "1") { Payload = once ? (object)Rest() : new System.Collections.Generic.List<int> { 10, 20 } });
+            }
+            LiveEvent added = Assert.Single(LiveRecordingReader.Read(new StringReader(recording.ToString())));
+            Assert.Equal(new object[] { 10, 20 }, added.Payload);
+            LiveTable replayed = Create();
+            replayed.Apply(added);
+            string Text(LiveTable table) => Terminal.RenderText(table, ConsoleMonster.Capabilities.TerminalProfile.Fixed(40, 5));
+            Assert.Contains("20", Text(original));
+            Assert.Equal(Text(original), Text(replayed));
+        }
+
+        // A recording the test can read while the session writes it.
+        private sealed class SharedRecording : StringWriter {
+            private readonly object _gate = new object();
+
+            public override void WriteLine(string? value) { lock (_gate) { base.WriteLine(value); } }
+
+            internal LiveEvent[] Pictures(string region) {
+                string text;
+                lock (_gate) { text = ToString(); }
+                return LiveRecordingReader.Read(new StringReader(text)).Where(e => e.WidgetId == region && e.Status == "snapshot").ToArray();
+            }
+
+            internal void WaitForPictures(string region, int count) =>
+                Assert.True(SpinWait.SpinUntil(() => Pictures(region).Length >= count, TimeSpan.FromSeconds(30)), "No picture " + count + " of " + region);
+        }
     }
 }

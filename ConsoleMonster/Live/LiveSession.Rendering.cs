@@ -128,6 +128,7 @@ namespace ConsoleMonster.Live {
             if (liveEvent.Operation != "write") { _applying = false; }
             IWidget? previousContent = target is Widgets.RegionWidget previousSlot ? previousSlot.Content : null;
             try {
+                if (target is Widgets.LiveTable) { liveEvent = RecordedValues.AsArray(liveEvent); }
                 target!.Apply(liveEvent);
             } catch (Exception ex) {
                 Interlocked.Increment(ref _applyErrors);
@@ -154,9 +155,7 @@ namespace ConsoleMonster.Live {
                 _unroutedLines.Enqueue(new ConsoleWriteBlock(text.Lines, true));
             }
             if (target is Widgets.RegionWidget slot && (liveEvent.Operation == "set" || liveEvent.Operation == "clear")) {
-                if (previousContent != null) { Detach(previousContent); }
-                foreach (IWidget child in slot.Children) { Adopt(child); }
-                ResolveLogTarget();
+                SwapTargets(previousContent, slot);
             }
             if (_recorder != null) {
                 RecordApplied(target!, liveEvent);

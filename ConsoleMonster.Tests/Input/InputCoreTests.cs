@@ -174,12 +174,14 @@ namespace ConsoleMonster.Tests.Input {
             Assert.True(numpad[0].IsChar('é'));
         }
 
-        [Fact]
-        public void Translate_RepeatCount_RepeatsTheKey() {
+        [Theory]
+        [InlineData(3)]
+        [InlineData(50)]
+        public void Translate_RepeatCount_RepeatsTheKey(int count) {
             ConsoleInputRecord down = Key(0x28, '\0', 0);
-            down.RepeatCount = 3;
+            down.RepeatCount = (ushort)count;
             List<InputEvent> events = Translate(down);
-            Assert.Equal(3, events.Count);
+            Assert.Equal(count, events.Count);
             Assert.All(events, e => Assert.True(e.Is(ConsoleKey.DownArrow)));
         }
 
