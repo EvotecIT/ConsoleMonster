@@ -23,6 +23,7 @@ namespace ConsoleMonster.Live {
         /// <summary>Starts the dedicated background render thread. Repeated calls while running are harmless.</summary>
         public void Start() {
             bool cleanup = false;
+            FileStream? recording = null;
             try {
                 lock (_lifecycle) {
                     if (_state == 1) { return; }
@@ -72,22 +73,18 @@ namespace ConsoleMonster.Live {
                         Volatile.Write(ref _state, 1);
                         _guardRegistration = _guard.Cancellation.Register(() => RequestCancellation(_options.StopOnCancellation));
                         _guard.Cancellation.ThrowIfCancellationRequested();
-                        if (_options.RecordWriter != null) { _recorder = new LiveRecorder(_options.RecordWriter); }
-                        else if (_options.RecordingPath != null) {
-                            StreamWriter writer = OpenRecording(_options.RecordingPath);
-                            try { _recorder = new LiveRecorder(writer, false); }
-                            catch { writer.Dispose(); throw; }
-                        } else if (_options.AutoRecord > 0) {
-                            _recorder = OpenAutoRecording();
-                        }
                         if (_options.CaptureConsole) {
                             lock (CurrentGate) {
                                 if (_captureOwner != null) {
                                     throw new InvalidOperationException("Another live session is running and captures console output; stop it before starting a new one.");
                                 }
                                 _captureOwner = this;
-                                _capture = new ConsoleCapture(CaptureLine);
                             }
+                        }
+                        if (_options.RecordWriter != null) { _recorder = new LiveRecorder(_options.RecordWriter); }
+                        else if (_options.RecordingPath != null) { recording = OpenRecording(_options.RecordingPath); }
+                        if (_options.CaptureConsole) {
+                            lock (CurrentGate) { _capture = new ConsoleCapture(CaptureLine); }
                         }
                         // Everything that can fail without touching the screen has been validated above.
                         if (!profile.IsAccessible && !_options.AppendOnly) _output.BeginLive();
@@ -103,10 +100,17 @@ namespace ConsoleMonster.Live {
                         if (_options.Discoverable) {
                             lock (CurrentGate) { Running.Add(this); }
                         }
+                        // Only a session that got this far replaces earlier recordings.
+                        if (recording != null) {
+                            _recorder = ReplaceRecording(recording);
+                        } else if (_options.RecordWriter == null && _options.AutoRecord > 0) {
+                            _recorder = OpenAutoRecording();
+                        }
                         _thread = new Thread(RenderLoop) { IsBackground = true, Name = "ConsoleMonster render" };
                         _thread.Start();
                     } catch {
                         cleanup = true;
+                        if (_recorder == null) { recording?.Dispose(); }
                         CloseAdmission();
                         Volatile.Write(ref _state, 2);
                         throw;
@@ -154,12 +158,18 @@ namespace ConsoleMonster.Live {
             }
         }
 
-        private static StreamWriter OpenRecording(string path) {
+        // Shows whether the file can be written; what it holds stays until ReplaceRecording.
+        private static FileStream OpenRecording(string path) {
             try {
-                return new StreamWriter(path, false, new UTF8Encoding(false));
+                return new FileStream(path, FileMode.OpenOrCreate, FileAccess.Write, FileShare.Read);
             } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException) {
                 throw new IOException("Cannot write the recording to '" + path + "': " + ex.Message, ex);
             }
+        }
+
+        private static LiveRecorder ReplaceRecording(FileStream file) {
+            if (file.CanSeek && file.Length > 0) { file.SetLength(0); }
+            return new LiveRecorder(new StreamWriter(file, new UTF8Encoding(false)), false);
         }
 
         private static bool IsExplicitWidth(string name) {

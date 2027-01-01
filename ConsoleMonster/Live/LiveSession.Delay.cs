@@ -99,7 +99,7 @@ namespace ConsoleMonster.Live {
                     return;
                 }
                 lock (_outputGate) {
-                    FlushUnrouted();
+                    if (!KeepsLinesForScrollback) { FlushUnrouted(); }
                     RecordingTarget target = _recordingTarget!;
                     if (target.CaptureViewport && !SupportsLiveFrames) {
                         if (_options.StreamHeartbeat > TimeSpan.Zero && Elapsed - _checkpointHeartbeat >= _options.StreamHeartbeat) {
