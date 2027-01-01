@@ -520,5 +520,13 @@ namespace ConsoleMonster.Tests.Sessions {
             var cast = SessionRecording.Read(new StringReader(recording.Render(OutputFormat.Asciicast, options).ToText()));
             Assert.Equal(expected, ConsoleExporter.ToText(cast.FinalFrame()).Trim());
         }
+
+        [Fact]
+        public void TrimmedClip_DoesNotPutTheLastAccentOnTheTextASecondTime() {
+            var recording = Read(Event(0, "o", "e\u0301") + Event(2, "o", "!"));
+            var options = Source(); options.TrimStart = TimeSpan.FromSeconds(1);
+            var cast = SessionRecording.Read(new StringReader(recording.Render(OutputFormat.Asciicast, options).ToText()));
+            Assert.Equal("e\u0301!", ConsoleExporter.ToText(cast.FinalFrame()).Trim());
+        }
     }
 }

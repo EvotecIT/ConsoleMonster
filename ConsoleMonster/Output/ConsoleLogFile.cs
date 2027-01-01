@@ -167,11 +167,15 @@ namespace ConsoleMonster.Output {
 
         private static bool EndsWithLineBreak(Stream stream, Encoding encoding) {
             // Nothing but a byte order mark is an empty last line too.
-            if (stream.Length <= encoding.GetPreamble().Length) { return true; }
-            byte[] feed = encoding.GetBytes("\n");
-            byte[] carriage = encoding.GetBytes("\r");
-            if (stream.Length < feed.Length) { return false; }
-            byte[] last = new byte[feed.Length];
+            byte[] mark = encoding.GetPreamble();
+            if (stream.Length == mark.Length && Last(stream, mark.Length).SequenceEqual(mark)) { return true; }
+            byte[] last = Last(stream, encoding.GetByteCount("\n"));
+            return last.SequenceEqual(encoding.GetBytes("\n")) || last.SequenceEqual(encoding.GetBytes("\r"));
+        }
+
+        // The last bytes of a file, or all of a shorter one.
+        private static byte[] Last(Stream stream, int length) {
+            byte[] last = new byte[Math.Min(length, stream.Length)];
             stream.Seek(-last.Length, SeekOrigin.End);
             int read = 0;
             while (read < last.Length) {
@@ -179,7 +183,7 @@ namespace ConsoleMonster.Output {
                 if (count == 0) { break; }
                 read += count;
             }
-            return last.SequenceEqual(feed) || last.SequenceEqual(carriage);
+            return last;
         }
 
         private static FileStream OpenForAppend(string path) {

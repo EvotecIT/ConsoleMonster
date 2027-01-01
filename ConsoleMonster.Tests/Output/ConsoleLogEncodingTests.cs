@@ -54,6 +54,17 @@ namespace ConsoleMonster.Tests.Output {
             Assert.Equal(encoding.CodePage, ConsoleLogFile.DetectEncoding(path)!.CodePage);
         }
 
+        [Theory]
+        [InlineData("a", "a\nb\n")]
+        [InlineData("abc", "abc\nb\n")]
+        [InlineData("\uFEFF", "\uFEFFb\n")]
+        public void Append_ShortLogWithoutALineEnd_StartsANewLine(string existing, string expected) {
+            string path = Path.Combine(_folder, "short.log");
+            File.WriteAllBytes(path, new UTF8Encoding(false).GetBytes(existing));
+            new ConsoleLogFile(path) { IncludeTime = false, Encoding = new UTF8Encoding(true) }.Append(Record("b"));
+            Assert.Equal(expected, new UTF8Encoding(false).GetString(File.ReadAllBytes(path)).Replace("\r\n", "\n"));
+        }
+
         [Fact]
         public void Append_Utf16LogWithoutAByteOrderMark_IsDetected() {
             string path = Path.Combine(_folder, "nobom.log");

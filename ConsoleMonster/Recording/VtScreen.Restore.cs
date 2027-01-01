@@ -54,14 +54,15 @@ namespace ConsoleMonster.Sessions {
             }
             // No cell shows it any more: it is printed on empty cells and erased again. The last column stays out of it,
             // because printing there changes how the next character wraps.
-            int width = Math.Max(1, DisplayWidth.Measure(_lastPrinted));
+            // An x goes before it, because an accent would otherwise join the text of the screen.
+            int width = 1 + DisplayWidth.Measure(_lastPrinted);
             for (int y = 0; y < Height; y++) {
                 for (int x = 0, blank = 0; x < Width - 1; x++) {
                     Cell cell = screen[x, y];
                     blank = !cell.IsContinuation && string.IsNullOrWhiteSpace(cell.Glyph) && cell.Style.Equals(Style.Plain) ? blank + 1 : 0;
                     if (blank < width) { continue; }
                     Move(output, x - width + 1, y);
-                    output.Append(_lastPrinted);
+                    output.Append('x').Append(_lastPrinted);
                     Move(output, x - width + 1, y);
                     output.Append("\u001b[").Append(Number(width)).Append('X');
                     return;
