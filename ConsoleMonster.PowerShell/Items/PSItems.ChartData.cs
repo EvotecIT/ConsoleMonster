@@ -10,8 +10,8 @@ namespace ConsoleMonster.PowerShell {
         // Adapt records once; the shared factory validates the complete typed definition before building a chart.
         internal static void ChartData(ChartOptions options, IEnumerable<object> input) {
             var samples = new List<double>(options.Values ?? Array.Empty<double>());
-            var labels = new HashSet<string>(StringComparer.Ordinal);
-            foreach (ChartItem existing in options.Items) { labels.Add(existing.Key); }
+            var labels = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (ChartItem existing in options.Items) { Chart.UniqueLabel(existing.Key, labels); }
             foreach (object item in input) {
                 object? raw = PSText.Unwrap(item);
                 if (raw == null) { throw new PSArgumentException("Chart data cannot contain null."); }
@@ -48,15 +48,17 @@ namespace ConsoleMonster.PowerShell {
             if (options.Type == ChartType.Histogram || options.Type == ChartType.Sparkline) { options.Values = samples.ToArray(); }
         }
 
-        private static void AddChartItem(ChartOptions options, ChartItem item, ISet<string> labels) {
-            if (options.Type != ChartType.Bar || !string.Equals(item.Key, item.Label, StringComparison.Ordinal)) {
-                labels.Add(item.Key);
+        private static void AddChartItem(ChartOptions options, ChartItem item, IDictionary<string, int> labels) {
+            if (!string.Equals(item.Key, item.Label, StringComparison.Ordinal)) {
+                if (!labels.ContainsKey(item.Key)) { labels.Add(item.Key, 1); }
                 options.Items.Add(item);
                 return;
             }
             string label = Chart.UniqueLabel(item.Label, labels);
             if (label == item.Label) { options.Items.Add(item); return; }
-            options.Items.Add(new ChartItem(label, item.Value, item.Role, label) { MissingText = item.MissingText, Status = item.Status });
+            // A stacked segment takes its colour from a status word, which the numbered label no longer is.
+            ThemeToken? role = item.Role ?? (options.Type == ChartType.Stacked && StatusKinds.TryParse(item.Label, out StatusKind status) ? status.ToToken() : (ThemeToken?)null);
+            options.Items.Add(new ChartItem(label, item.Value, role, label) { MissingText = item.MissingText, Status = item.Status });
         }
 
         private static ChartSeries Series(string key, object? values, ThemeToken? role = null) {

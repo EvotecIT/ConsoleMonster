@@ -80,6 +80,35 @@ namespace ConsoleMonster.Tests.Rendering {
         }
 
         [Fact]
+        public void ScatterCharts_RangeWiderThanADouble_KeepsTheMiddleInTheMiddle() {
+            LineChart chart = new LineChart { Height = 6, Scatter = true };
+            ScatterPlot plot = new ScatterPlot { Height = 6 };
+            foreach (double value in new[] { -1e308, 0, 1e308 }) {
+                chart.Add("x", value);
+                plot.Add(value, value);
+            }
+            foreach (IWidget widget in new IWidget[] { chart, plot }) {
+                string[] rows = Terminal.RenderText(widget, TerminalProfile.Fixed(40, 20, ColorDepth.TrueColor, GlyphTier.Full), Theme.Dark).Replace("\r\n", "\n").Split('\n');
+                Assert.Equal(new[] { true, false, true, false, true }, rows.Take(5).Select(row => row.Substring(row.IndexOf('│') + 1).Trim().Length > 0));
+            }
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void Sparkline_NegativeValues_KeepTheTrend(int height) {
+            double[] Heights(params double[] values) {
+                Sparkline sparkline = new Sparkline { Height = height, ShowLatest = false }.Values(values);
+                string[] rows = Render(sparkline).Replace("\r\n", "\n").Split('\n').Select(row => row.PadRight(60)).ToArray();
+                return Enumerable.Range(60 - values.Length, values.Length).Select(x => rows.Sum(row => (double)Math.Max(0, " ▁▂▃▄▅▆▇█".IndexOf(row[x])))).ToArray();
+            }
+            double[] negative = Heights(-1, -5, -3);
+            Assert.True(negative[0] > negative[2] && negative[2] > negative[1] && negative[1] > 0, string.Join(" ", negative));
+            double[] mixed = Heights(-5, 0, 5);
+            Assert.True(mixed[2] > mixed[1] && mixed[1] > mixed[0] && mixed[0] > 0, string.Join(" ", mixed));
+        }
+
+        [Fact]
         public void Histogram_NonFiniteValues_AreSkipped() {
             Histogram histogram = new Histogram(new[] { 0.0, 1, 2, 4 });
             histogram.Add(0.5);

@@ -179,6 +179,10 @@ Describe 'ConsoleMonster pipeline charts' {
         $chart = $records | New-ConsoleChart
         @($chart.Items.Label) | Should -Be @('disk', 'disk (2)')
         @($chart.Items.Value) | Should -Be @(2, 3)
+        $stacked = $records + [pscustomobject]@{Label='Fail';Value=1} + [pscustomobject]@{Label='Fail';Value=4} | New-ConsoleChart -Type Stacked
+        @($stacked.Segments.Label) | Should -Be @('disk', 'disk (2)', 'Fail', 'Fail (2)')
+        @($stacked.Segments.Value) | Should -Be @(2, 3, 1, 4)
+        @($stacked.Segments.Role)[3] | Should -Be 'Fail'
         $bytes = [pscustomobject]@{Name='file';SizeBytes=[long] 1048576} | New-ConsoleChart -Property SizeBytes
         $text = $bytes | Export-ConsoleFrame -Format Text -Width 80
         $text | Should -Match '1 MB'

@@ -167,14 +167,12 @@ namespace ConsoleMonster.Widgets {
                     region.Write(region.Width - DisplayWidth.Measure(end), plotRows + 1, end, muted);
                 }
             }
-            double spanX = maxX - minX;
-            double spanY = maxY - minY;
             if (!context.HasColor || context.Profile.IsAccessible) {
                 // One character per cell: a status point shows its symbol, so failures read without colour. Problem points
                 // are drawn last here too, so a later pass never hides a failure in the same cell.
                 foreach (ScatterPoint point in _points.Where(p => !IsProblem(p.Role ?? Role)).Concat(_points.Where(p => IsProblem(p.Role ?? Role)))) {
-                    int cx = spanX <= 0 ? columns - 1 : (int)Math.Round((point.X - minX) / spanX * (columns - 1));
-                    int cy = (plotRows - 1) - (int)Math.Round(Clamp((point.Y - minY) / spanY) * (plotRows - 1));
+                    int cx = maxX <= minX ? columns - 1 : (int)Math.Round(NumberFormat.Position(point.X, minX, maxX) * (columns - 1));
+                    int cy = (plotRows - 1) - (int)Math.Round(NumberFormat.Position(point.Y, minY, maxY) * (plotRows - 1));
                     ThemeToken role = point.Role ?? Role;
                     string mark = StatusKinds.TryFromToken(role, out StatusKind status) ? context.Glyphs.StatusSymbol(status)
                         : role == ThemeToken.Gap ? context.Glyphs.StatusSymbol(StatusKind.Error) : "*";
@@ -190,8 +188,8 @@ namespace ConsoleMonster.Widgets {
                 foreach (ScatterPoint point in _points) {
                     ThemeToken role = point.Role ?? Role;
                     if ((pass == 1) != IsProblem(role)) { continue; }
-                    int px = spanX <= 0 ? pw - 1 : (int)Math.Round((point.X - minX) / spanX * (pw - 1));
-                    int py = (ph - 1) - (int)Math.Round(Clamp((point.Y - minY) / spanY) * (ph - 1));
+                    int px = maxX <= minX ? pw - 1 : (int)Math.Round(NumberFormat.Position(point.X, minX, maxX) * (pw - 1));
+                    int py = (ph - 1) - (int)Math.Round(NumberFormat.Position(point.Y, minY, maxY) * (ph - 1));
                     canvas.Set(px, py, context.Style(role).Color);
                 }
             }
@@ -215,8 +213,6 @@ namespace ConsoleMonster.Widgets {
         }
 
         private static bool IsProblem(ThemeToken role) => role == ThemeToken.Fail || role == ThemeToken.Critical || role == ThemeToken.Gap || role == ThemeToken.Warn;
-
-        private static double Clamp(double value) => double.IsNaN(value) ? 0 : Math.Max(0, Math.Min(1, value));
 
         private string AxisValue(double value) => ValueFormat != null ? ValueFormat(value) : NumberFormat.Compact(value) + (Unit ?? string.Empty);
     }

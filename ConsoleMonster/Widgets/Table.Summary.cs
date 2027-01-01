@@ -264,6 +264,7 @@ namespace ConsoleMonster.Widgets {
             decimal exactMin = decimal.MaxValue;
             decimal exactMax = decimal.MinValue;
             double sum = 0;
+            double magnitude = 0;
             double min = double.MaxValue;
             double max = double.MinValue;
             foreach (int r in rows) {
@@ -279,6 +280,7 @@ namespace ConsoleMonster.Widgets {
                 allSpans &= value is TimeSpan;
                 numbers++;
                 sum += number;
+                magnitude += Math.Abs(number);
                 min = Math.Min(min, number);
                 max = Math.Max(max, number);
                 if (exactSum.HasValue && PresenterValues.TryGetExact(value, out decimal exact)) {
@@ -317,15 +319,20 @@ namespace ConsoleMonster.Widgets {
                 return decimal.Truncate(exact) == exact && Math.Abs(exact) <= long.MaxValue ? (object)(long)exact : exact;
             }
             double result;
+            // What adding these numbers can be off by; a lowest or highest value is exactly one of them.
+            double noise = Math.Min(1e-9, magnitude * (numbers + 1) * 2.3e-16);
             switch (aggregate) {
                 case ColumnAggregate.Average:
                     result = sum / numbers;
+                    noise /= numbers;
                     break;
                 case ColumnAggregate.Min:
                     result = min;
+                    noise = 0;
                     break;
                 case ColumnAggregate.Max:
                     result = max;
+                    noise = 0;
                     break;
                 default:
                     result = sum;
@@ -336,7 +343,7 @@ namespace ConsoleMonster.Widgets {
                 bool representable = !double.IsNaN(result) && Math.Abs(result) < TimeSpan.MaxValue.TotalSeconds;
                 return representable ? TimeSpan.FromSeconds(result) : TimeSpan.MaxValue;
             }
-            return Math.Abs(result - Math.Round(result)) < 1e-9 && Math.Abs(result) < long.MaxValue ? (object)Convert.ToInt64(Math.Round(result), CultureInfo.InvariantCulture) : result;
+            return Math.Abs(result - Math.Round(result)) <= noise && Math.Abs(result) < long.MaxValue ? (object)Convert.ToInt64(Math.Round(result), CultureInfo.InvariantCulture) : result;
         }
     }
 }

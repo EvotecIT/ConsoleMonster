@@ -41,7 +41,7 @@ namespace ConsoleMonster.Tests.Widgets {
 
         [Fact]
         public void RepeatedLabelsRemainDistinctWithoutReplacingEarlierValues() {
-            var labels = new HashSet<string>(StringComparer.Ordinal);
+            var labels = new Dictionary<string, int>(StringComparer.Ordinal);
             var options = new ChartOptions();
             options.Item(Chart.UniqueLabel("same", labels), 2);
             options.Item(Chart.UniqueLabel("same", labels), 3);

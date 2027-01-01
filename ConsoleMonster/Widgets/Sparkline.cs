@@ -11,7 +11,7 @@ namespace ConsoleMonster.Widgets {
     /// <summary>
     /// A compact trend of recent values: <c>▁▂▄▆█▇▅</c> on Full, shades on Basic, an ASCII ramp on Ascii. With
     /// <see cref="Height"/> above 1 it becomes a small area chart. The newest value is on the right and can be shown as a
-    /// number. Live operation: <c>add</c> (Value).
+    /// number. Heights start at zero, or at the lowest shown value when there are negative ones. Live operation: <c>add</c> (Value).
     /// </summary>
     public sealed class Sparkline : LiveWidget {
         private readonly List<double> _values = new List<double>();
@@ -119,12 +119,14 @@ namespace ConsoleMonster.Widgets {
             int start = Labels.Count > 0 ? 0 : Math.Max(0, _values.Count - width);
             // A non-finite fixed maximum would make every fraction NaN; use the data maximum instead.
             bool fixedMax = Maximum.HasValue && NumberFormat.IsFinite(Maximum.Value);
-            double max = fixedMax ? Maximum!.Value : 0;
-            if (!fixedMax) {
-                for (int i = start; i < _values.Count; i++) {
-                    max = Math.Max(max, _values[i]);
-                }
+            // Heights start at zero, or at the lowest shown value when that is negative.
+            double low = 0;
+            double high = _values.Count > start ? _values[start] : 0;
+            for (int i = start; i < _values.Count; i++) {
+                low = Math.Min(low, _values[i]);
+                high = Math.Max(high, _values[i]);
             }
+            double max = fixedMax ? Maximum!.Value : high;
             Style style = context.Style(Role);
             IGlyphSet glyphs = context.Glyphs;
             int offset = Labels.Count > 0 ? 0 : width - (_values.Count - start);
@@ -132,17 +134,18 @@ namespace ConsoleMonster.Widgets {
             for (int at = 0; at < points; at++) {
                 int i = Labels.Count > 0 ? (int)((long)at * (_values.Count - 1) / Math.Max(1, width - 1)) : start + at;
                 int column = x + offset + at;
-                double fraction = max <= 0 ? 0 : Math.Max(0, Math.Min(1, _values[i] / max));
+                double fraction = low < 0 && max <= low ? 0.5 : NumberFormat.Position(_values[i], low, max);
+                bool visible = _values[i] > 0 || low < 0;
                 if (rows == 1) {
                     IReadOnlyList<string> ramp = glyphs.VerticalRamp;
                     int level = (int)Math.Round(fraction * (ramp.Count - 1));
-                    if (level == 0 && _values[i] > 0) {
+                    if (level == 0 && visible) {
                         level = 1;
                     }
                     region.Put(column, 0, ramp[level], style);
                 } else {
                     int eighths = (int)Math.Round(fraction * rows * 8);
-                    if (eighths == 0 && _values[i] > 0) {
+                    if (eighths == 0 && visible) {
                         eighths = 1;
                     }
                     for (int r = 0; r < rows; r++) {
