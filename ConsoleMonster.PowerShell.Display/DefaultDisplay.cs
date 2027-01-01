@@ -34,9 +34,14 @@ public static class DefaultDisplay {
     }
     /// <summary>Sets the explicit user preference, for one module or all modules when null.</summary>
     public static void SetMode(DefaultDisplayMode mode, string? moduleName = null) {
-        Current.SetMode(mode, moduleName);
+        // PowerShell passes an empty string for a null.
+        if (string.IsNullOrEmpty(moduleName)) { moduleName = null; }
+        SetOwnMode(mode, moduleName);
         foreach (DisplayCopy copy in DisplayCopy.Others) { copy.SetMode(mode, moduleName); }
     }
+    // Other copies call the members below instead of the public ones, which ask all copies and so would come back here.
+    internal static void SetOwnMode(DefaultDisplayMode mode, string? moduleName) => Current.SetMode(mode, moduleName);
+    internal static void Reclaim() => Current.Reclaim();
     /// <summary>Creates a broker sink. Automatic host provenance is supplied only by the embedded proxy.</summary>
     public static DefaultDisplaySession Begin(PSCmdlet sink, bool topLevel, bool transcript) {
         bool replayed = Current.ClaimSubmission();

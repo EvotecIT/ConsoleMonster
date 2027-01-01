@@ -10,7 +10,8 @@ namespace ConsoleMonster.PowerShell.Display;
 
 /// <summary>
 /// Another loaded copy of this assembly. In PowerShell 7 each module can bring its own, with its own registrations, and only
-/// one of them can own Out-Default. The owner asks the others for their views. A released copy has nothing but its public members.
+/// one of them can own Out-Default. The owner asks the others for their views. A released copy can lack the internal members,
+/// so each has a public fallback; no member used here may ask other copies in turn.
 /// </summary>
 internal sealed class DisplayCopy {
     private const string AssemblyPrefix = "ConsoleMonster.PowerShell.Display,";
@@ -28,6 +29,7 @@ internal sealed class DisplayCopy {
     private readonly Func<object, bool> _rich;
     private readonly Func<object, IReadOnlyList<PSObject>> _objects;
     private readonly Action<string, string?> _mode;
+    private readonly Action _reclaim;
 
     private DisplayCopy(Assembly assembly) {
         Type display = assembly.GetType(typeof(DefaultDisplay).FullName!, true)!;
@@ -45,9 +47,20 @@ internal sealed class DisplayCopy {
         Expression item = Expression.Convert(target, operation);
         _rich = Expression.Lambda<Func<object, bool>>(Expression.Property(item, nameof(DefaultDisplayOperation.IsRich)), target).Compile();
         _objects = Expression.Lambda<Func<object, IReadOnlyList<PSObject>>>(Expression.Property(item, nameof(DefaultDisplayOperation.Objects)), target).Compile();
-        MethodInfo setMode = Method(display, nameof(DefaultDisplay.SetMode), mode, typeof(string));
+        MethodInfo setMode = Internal(display, nameof(DefaultDisplay.SetOwnMode)) ?? Method(display, nameof(DefaultDisplay.SetMode), mode, typeof(string));
         _mode = (name, module) => setMode.Invoke(null, new[] { Enum.Parse(mode, name), module });
+        if (Internal(display, nameof(DefaultDisplay.Reclaim)) is MethodInfo reclaim) {
+            _reclaim = (Action)Delegate.CreateDelegate(typeof(Action), reclaim);
+            SharesViews = true;
+        } else {
+            // A lease that comes and goes makes a copy with other leases install what it lacks.
+            Type source = assembly.GetType(typeof(DefaultDisplaySource).FullName!, true)!;
+            MethodInfo register = Method(display, nameof(DefaultDisplay.RegisterModule), typeof(string), typeof(Version), typeof(IEnumerable<string>), typeof(int), source);
+            _reclaim = () => ((IDisposable)register.Invoke(null, new[] { "ConsoleMonster.PowerShell.Display", new Version(1, 0), Array.Empty<string>(), 1, Enum.ToObject(source, 0) })!).Dispose();
+        }
     }
+
+    private static MethodInfo? Internal(Type type, string name) => type.GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static);
 
     private static MethodInfo Method(Type type, string name, params Type[] arguments) => type.GetMethod(name, arguments) ?? throw new MissingMethodException(type.FullName, name);
 
@@ -87,7 +100,16 @@ internal sealed class DisplayCopy {
     /// <summary>The copy whose broker the command is, or null.</summary>
     internal static DisplayCopy? OwnerOf(CommandInfo? command) => command is FunctionInfo ? Others.FirstOrDefault(copy => copy._owns(command)) : null;
 
-    internal bool Owns(CommandInfo? command) => _owns(command);
+    /// <summary>Tells whether a copy made this function, by the type that it calls.</summary>
+    internal static bool MadeBy(ScriptBlock function) {
+        object? type = function.Module?.SessionState.PSVariable.GetValue("cmDisplayType");
+        return ((type as PSObject)?.BaseObject ?? type) is Type owner && IsCopy(owner.Assembly);
+    }
+
+    /// <summary>Tells whether this copy asks the others for their views, which 3.4 and older do not.</summary>
+    internal bool SharesViews { get; }
+    /// <summary>Installs the commands of a copy that still has modules, where nothing else has taken their place.</summary>
+    internal void Reclaim() => _reclaim();
     internal bool HasView(PSObject value) => _resolve(value) != null;
     internal void SetMode(DefaultDisplayMode mode, string? module) => _mode(mode.ToString(), module);
 

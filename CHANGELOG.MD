@@ -114,6 +114,7 @@
 - `New-ConsoleRows`, `New-ConsoleColumns` and `New-ConsoleDashboard` refuse a negative `-Gap`, which wrote content over its neighbour.
 - `-Gradient` keeps the bold text, backgrounds and links of `-Markup`.
 - `Enable-ConsoleFormatting` works together with modules that bring their own default views, such as PSEventViewer. Both show their views, whichever module was imported first. Windows PowerShell holds one version of ConsoleMonster for all modules, so import ConsoleMonster first there when the other module brings an older one. Before, it warned about an existing `Out-Default` function and changed nothing, and with `-Force` the views of the other module were gone.
+- `Set-ConsoleDefaultDisplay -Mode Off` without `-Module` turns off the default views of every module. Before, it changed nothing.
 - `-MaxRows`, the note about the rows left out, and the totals work the same in a table, in cards and in the record view of a few rows. Before, the record view showed every row and no totals, and cards left out a total of the first column.
 - Data bars follow a cell that is replaced in an existing table.
 - Tables with thousands of small groups take less time to draw.
