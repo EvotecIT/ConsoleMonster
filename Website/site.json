@@ -5,6 +5,7 @@
   "BaseUrl": "https://consolemonster.dev",
   "DefaultTheme": "consolemonster",
   "ThemeEngine": "scriban",
+  "Templates": { "LoopLimit": 10000 },
   "Features": [
     "docs",
     "notFound"

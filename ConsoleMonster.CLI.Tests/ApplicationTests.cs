@@ -42,6 +42,15 @@ namespace ConsoleMonster.CLI.Tests {
             Assert.Equal(json.Replace("Zażółć", "Zazolc"), shown.Output.Replace("\r\n", "\n").TrimEnd());
         }
 
+        [Fact]
+        public async Task AFileCannotGiveCommandsToAnAzurePipeline() {
+            using var temp = new TempFolder();
+            string path = temp.File("note.json", "{ \"text\": \"##vso[task.setvariable variable=X]changed\" }");
+            var shown = await CmonProcess.RunWith("TF_BUILD", "True", "", "view", path);
+            Assert.Contains("changed", shown.Output);
+            Assert.DoesNotContain("##vso[", shown.Output);
+        }
+
         [Theory]
         [InlineData("a.jsonl", "{\"a\":1}\n\nnot json", "Line 3 is not valid JSON")]
         [InlineData("a.csv", "Name;Value\na;1,5", "semicolons")]
