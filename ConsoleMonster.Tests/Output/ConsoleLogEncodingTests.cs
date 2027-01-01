@@ -97,6 +97,15 @@ namespace ConsoleMonster.Tests.Output {
         }
 
         [Fact]
+        public void Append_EncodingWarningThatFails_WritesTheRecordOnce() {
+            string path = Path.Combine(_folder, "warning.log");
+            File.WriteAllText(path, "first" + Environment.NewLine, new UnicodeEncoding(false, true));
+            ConsoleLogFile log = new ConsoleLogFile(path) { IncludeTime = false, EncodingSpecified = true, Warning = _ => throw new IOException("closed") };
+            Assert.True(log.Append(Record("second")));
+            Assert.Equal("first" + Environment.NewLine + "second" + Environment.NewLine, File.ReadAllText(path, Encoding.Unicode));
+        }
+
+        [Fact]
         public void Append_KeepExistingEncodingOff_UsesTheConfiguredEncoding() {
             string path = Path.Combine(_folder, "forced.log");
             File.WriteAllText(path, "a", new UnicodeEncoding(false, true));

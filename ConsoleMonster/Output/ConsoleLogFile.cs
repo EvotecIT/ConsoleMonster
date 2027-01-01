@@ -108,13 +108,11 @@ namespace ConsoleMonster.Output {
             }
             int attempts = Math.Max(1, Retries);
             for (int attempt = 1; attempt <= attempts; attempt++) {
+                string? mismatch;
                 try {
-                    string? mismatch;
                     // Writers in this process take turns instead of failing on each other's open file.
                     lock (Gates.GetOrAdd(System.IO.Path.GetFullPath(Path), _ => new object())) { mismatch = Write(record); }
-                    if (mismatch != null) { Warning?.Invoke(mismatch); }
-                    return true;
-                } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException || ex is System.Security.SecurityException) {
+                } catch (Exception ex) when (IsFileFailure(ex)) {
                     string tried = attempt.ToString(CultureInfo.InvariantCulture) + "/" + attempts.ToString(CultureInfo.InvariantCulture);
                     if (attempt == attempts) {
                         Warning?.Invoke("Couldn't write to log file " + ex.Message + ". Tried (" + tried + ")");
@@ -122,10 +120,19 @@ namespace ConsoleMonster.Output {
                     }
                     Warning?.Invoke("Couldn't write to log file " + ex.Message + ". Retrying... (" + tried + ")");
                     Thread.Sleep(100 * attempt);
+                    continue;
                 }
+                try {
+                    if (mismatch != null) { Warning?.Invoke(mismatch); }
+                } catch (Exception ex) when (IsFileFailure(ex)) {
+                    // The record is in the file; a warning that cannot be written must not repeat it.
+                }
+                return true;
             }
             return false;
         }
+
+        private static bool IsFileFailure(Exception ex) => ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException || ex is System.Security.SecurityException;
 
         private static readonly ConcurrentDictionary<string, object> Gates = new ConcurrentDictionary<string, object>(StringComparer.OrdinalIgnoreCase);
         private bool _mismatchReported;

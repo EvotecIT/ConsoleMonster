@@ -175,6 +175,51 @@ namespace ConsoleMonster.Tests.Live {
             }
         }
 
+        // A stage track the board removes while a region shows its new content stays unregistered: its name is free again.
+        [Fact]
+        public void StagesRemovedWhileARegionChangesStayRemoved() {
+            using IDisposable provider = ContinuousIntegration.UseProvider(ContinuousIntegrationProvider.None);
+            TerminalProfile profile = TerminalProfile.Fixed(140, 40, ColorDepth.None, GlyphTier.Ascii, OutputMode.Interactive);
+            LiveRunOptions options = new LiveRunOptions {
+                Title = "Checks", Layout = RunLayout.Board, ProgressInterval = TimeSpan.Zero, ShowSummary = false,
+                Session = new LiveSessionOptions { CaptureConsole = false, HandleCancelKey = false, Discoverable = false, Profile = profile,
+                    Output = new VtOutput(new StringTerminalWriter(), profile, false), WindowSource = () => new[] { 0, 0, 140, 40 } }
+            };
+            using (LiveRun run = new LiveRun(new[] { new RunItem("check") }, options)) {
+                run.Board!.Stages = new Phases("stages").Set("Collect");
+                System.Threading.Thread? removal = null;
+                CallbackContainer old = new CallbackContainer();
+                run.Board.Panel(new RunBoardPanel("Slot", new RegionWidget("slot")));
+                run.Session.Region("slot").Set(old);
+                Assert.True(run.Flush(TimeSpan.FromSeconds(10)));
+                // The session reads the old content once more when it takes it out.
+                old.OnRead = () => {
+                    old.OnRead = null;
+                    removal = new System.Threading.Thread(() => run.Board.Stages = null) { IsBackground = true };
+                    removal.Start();
+                    removal.Join(TimeSpan.FromMilliseconds(500));
+                };
+                run.Session.Region("slot").Set(new TextBlock("replaced"));
+                Assert.True(run.Flush(TimeSpan.FromSeconds(10)));
+                Assert.NotNull(removal);
+                Assert.True(removal!.Join(TimeSpan.FromSeconds(10)));
+                Assert.False(run.Session.TryGetTarget("stages", out _));
+                run.Complete();
+            }
+        }
+
+        private sealed class CallbackContainer : IContainer {
+            internal Action? OnRead { get; set; }
+
+            public IReadOnlyList<IWidget> Children {
+                get { OnRead?.Invoke(); return Array.Empty<IWidget>(); }
+            }
+
+            public Size Measure(Constraints constraints, RenderContext context) => new Size(1, 1);
+
+            public void Render(Region region, RenderContext context) { }
+        }
+
         // A region update that rebuilds the session's update lookup right after a panel registers must find the panel on
         // the board, or the panel's widgets stop taking updates by their ids.
         [Fact]

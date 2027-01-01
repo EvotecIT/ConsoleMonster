@@ -96,7 +96,7 @@
 - Recordings of a region inside another region include the last change.
 - A live widget that is shown in two regions, or moved from one to another, keeps receiving updates when one of them is cleared.
 - A fast replay waits while the update queue is full. Before, it left out events without a word.
-- Several writers of one log file no longer damage it when they start it at the same time, and records from one process no longer get lost when they arrive together.
+- Records that one process writes to a log file at the same time no longer get lost. On Windows, several processes can also start and write the same log file together without damaging it.
 - Recordings of a live table keep rows given as a list or any other collection.
 - Typing in a multi-line text box stays fast in long texts. Before, a few thousand characters made each key slow.
 - `MaxLength` of a multi-line text box no longer cuts an emoji in half.

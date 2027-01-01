@@ -319,22 +319,22 @@ namespace ConsoleMonster.Live {
         // A region shows other content. Its old live widgets stop receiving updates, unless the layout still draws them
         // elsewhere or they were registered on their own.
         private void SwapTargets(IWidget? previous, RegionWidget slot) {
-            List<ILiveTarget> live;
-            // Joined widgets change the layout under the same gate.
+            // Joined widgets change the layout under the same gate, so none can leave between reading the layout and
+            // registering what it draws.
             lock (_updateGate) {
-                live = LiveTargets(_root);
+                List<ILiveTarget> live = LiveTargets(_root);
                 foreach (ILiveTarget additional in _additionalTargets.Values) {
                     if (additional is IWidget widget) { live.AddRange(LiveTargets(widget)); }
                     else { live.Add(additional); }
                 }
+                if (previous != null) { Detach(previous, live); }
+                foreach (IWidget child in slot.Children) { Adopt(child); }
+                // A widget whose name the old content had taken over gets it back.
+                foreach (ILiveTarget target in live) {
+                    if (_targets.TryAdd(target.WidgetId, target) && target is ILogTarget) { lock (_logTargets) { _logTargets.Add(target); } }
+                }
+                ResolveLogTarget();
             }
-            if (previous != null) { Detach(previous, live); }
-            foreach (IWidget child in slot.Children) { Adopt(child); }
-            // A widget whose name the old content had taken over gets it back.
-            foreach (ILiveTarget target in live) {
-                if (_targets.TryAdd(target.WidgetId, target) && target is ILogTarget) { lock (_logTargets) { _logTargets.Add(target); } }
-            }
-            ResolveLogTarget();
         }
 
         // Removed content must stop receiving both named updates and the reserved log alias.
