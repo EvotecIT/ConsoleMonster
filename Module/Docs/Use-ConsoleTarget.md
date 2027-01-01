@@ -47,11 +47,7 @@ Capture a report as plain text
 
 ### EXAMPLE 2
 ```powershell
-$targetOptions = @{
-    Width = 80
-    ScriptBlock = { Get-Process | Select-Object -First 5 | Show-ConsoleTable }
-}
-$text = Use-ConsoleTarget @targetOptions
+$text = Use-ConsoleTarget -Width 80 -ScriptBlock { Get-Process | Select-Object -First 5 | Show-ConsoleTable }
 ```
 
 Capture a table as a string

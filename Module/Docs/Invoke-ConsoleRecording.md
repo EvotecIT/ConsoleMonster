@@ -31,28 +31,15 @@ Runs the script in an isolated child process, or opens a child shell with Intera
 
 ### EXAMPLE 1
 ```powershell
-$recordingOptions = @{
-    WhatIf = $true
-    ScriptBlock = {
-        $recordingMarkerOptions = @{
-            Label = 'Build'
-        }
-        Add-ConsoleRecordingMarker @recordingMarkerOptions; Get-Date; Write-Host 'Done' -ForegroundColor Green }
-    Path = './demo.html'
-}
-Invoke-ConsoleRecording @recordingOptions
+Invoke-ConsoleRecording -WhatIf -Path './demo.html' -ScriptBlock {
+    Add-ConsoleRecordingMarker -Label 'Build'; Get-Date; Write-Host 'Done' -ForegroundColor Green }
 ```
 
 Preview recording coloured output and a chapter
 
 ### EXAMPLE 2
 ```powershell
-$recordingOptions = @{
-    Interactive = $true
-    WhatIf = $true
-    Path = './session.cast'
-}
-Invoke-ConsoleRecording @recordingOptions
+Invoke-ConsoleRecording -Interactive -WhatIf -Path './session.cast'
 ```
 
 Preview recording a child shell
@@ -68,11 +55,7 @@ $recordingOptions = @{
     Path = './app.cast'
     ScriptBlock = {
         Show-ConsoleApp -Content {
-            $selectOptions = @{
-                Key = 'Color'
-                Choices = @('Red', 'Green', 'Blue')
-            }
-            New-ConsoleSelect @selectOptions
+            New-ConsoleSelect -Key 'Color' -Choices 'Red', 'Green', 'Blue'
         }
     }
 }

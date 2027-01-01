@@ -39,13 +39,7 @@ $configuration = @{
     Run = @{ Path = './Tests'; PassThru = $true }
     Filter = @{ Tag = 'Unit' }
 }
-$pesterOptions = @{
-    FullScreen = $true
-    WhatIf = $true
-    Configuration = $configuration
-    ExportHtml = './pester.html'
-}
-Invoke-ConsolePester @pesterOptions
+Invoke-ConsolePester -FullScreen -WhatIf -Configuration $configuration -ExportHtml './pester.html'
 ```
 
 Preview running a configured suite and exporting its report

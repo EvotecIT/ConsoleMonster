@@ -27,11 +27,7 @@ It 'renders the report table' {
     if (-not (Test-Path -LiteralPath $goldenPath -PathType Leaf)) { throw 'Provide a reviewed golden file before running this example.' }
     if ($env:CONSOLEMONSTER_UPDATE_GOLDEN -eq '1') { throw 'Golden updates must be disabled for this comparison.' }
     $rows = @([pscustomobject]@{ Name = 'web01'; Status = 'Pass' })
-    $outputOptions = @{
-        GoldenPath = $goldenPath
-        Width = 80
-    }
-    $rows | New-ConsoleTable | Assert-ConsoleOutput @outputOptions
+    $rows | New-ConsoleTable | Assert-ConsoleOutput -GoldenPath $goldenPath -Width 80
 }
 ```
 
@@ -40,17 +36,9 @@ Compare a table with an existing Pester golden file
 ### EXAMPLE 2
 ```powershell
 $view = New-ConsolePanel -Title 'Inventory' -Content {
-    $textOptions = @{
-        Text = @('web01: Pass')
-    }
-    New-ConsoleText @textOptions
+    New-ConsoleText -Text 'web01: Pass'
 }
-$outputOptions = @{
-    PassThru = $true
-    InputObject = $view
-    GoldenPath = './inventory.txt'
-}
-Assert-ConsoleOutput @outputOptions
+Assert-ConsoleOutput -PassThru -InputObject $view -GoldenPath './inventory.txt'
 ```
 
 Check an inventory panel against an existing baseline

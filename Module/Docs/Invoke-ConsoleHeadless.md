@@ -21,22 +21,12 @@ The script runs in this session against a headless terminal of the given size, s
 
 ### EXAMPLE 1
 ```powershell
-$headlessOptions = @{
-    Width = 56
-    Height = 10
-    InputScript = 'Down click:4,4 Escape'
-    ScriptBlock = {
-        Show-ConsoleApp -Content {
-            $selectOptions = @{
-                Key = 'Server'
-                Choices = @('WEB01', 'SQL01', 'FS01')
-            }
-            New-ConsoleSelect @selectOptions
-            New-ConsoleBinding -Content { param($State) "Picked $($State.Server)" }
-        }
+$result = Invoke-ConsoleHeadless -Width 56 -Height 10 -InputScript 'Down click:4,4 Escape' -ScriptBlock {
+    Show-ConsoleApp -Content {
+        New-ConsoleSelect -Key 'Server' -Choices 'WEB01', 'SQL01', 'FS01'
+        New-ConsoleBinding -Content { param($State) "Picked $($State.Server)" }
     }
 }
-$result = Invoke-ConsoleHeadless @headlessOptions
 $result.Text | Should -Match 'Picked FS01'
 ```
 
@@ -44,19 +34,9 @@ Drive a list with a key and a click, then check the screen.
 
 ### EXAMPLE 2
 ```powershell
-$headlessOptions = @{
-    Width = 60
-    Height = 12
-    InputScript = 'Enter'
-    ScriptBlock = {
-        $selectOptions = @{
-            Title = 'Server'
-            Choices = @('web01', 'web02')
-        }
-        Read-ConsoleSelect @selectOptions
-    }
+Invoke-ConsoleHeadless -Width 60 -Height 12 -InputScript 'Enter' -ScriptBlock {
+    Read-ConsoleSelect -Title 'Server' -Choices 'web01', 'web02'
 }
-Invoke-ConsoleHeadless @headlessOptions
 ```
 
 Run a selection against scripted terminal input

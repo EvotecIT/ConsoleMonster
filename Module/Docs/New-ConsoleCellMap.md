@@ -11,7 +11,7 @@ Creates a cell map: one status symbol per item of a run, with a legend of counts
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-New-ConsoleCellMap [[-WidgetId] <string>] [[-InputObject] <Object[]>] [-Count <int>] [-MaxRows <int>] [-NoLegend] [-Columns <int>] [-RowLabels <string[]>] [-LegendLines <int>] [-Gap <int>] [-Window <CellMap+CellWindow>] [-NoSpinRunning] [-Blocks] [<CommonParameters>]
+New-ConsoleCellMap [[-InputObject] <Object[]>] [-Count <int>] [-MaxRows <int>] [-NoLegend] [-Columns <int>] [-RowLabels <string[]>] [-LegendLines <int>] [-WidgetId <string>] [-Gap <int>] [-Window <CellMap+CellWindow>] [-NoSpinRunning] [-Blocks] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -22,11 +22,7 @@ The map Invoke-ConsoleRun shows for many items, as a widget of its own: each ite
 ### EXAMPLE 1
 ```powershell
 $states = @('Pass') * 28 + @('Fail') * 2 + @('Warn') + @('Running') * 4
-$cellMapOptions = @{
-    InputObject = $states
-    Count = 40
-}
-New-ConsoleCellMap @cellMapOptions | Show-Console
+New-ConsoleCellMap -InputObject $states -Count 40 | Show-Console
 ```
 
 Forty items part-way through a run
@@ -137,7 +133,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 1
+Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
@@ -233,7 +229,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 0
+Position: named
 Default value: cells
 Accept pipeline input: False
 Accept wildcard characters: False

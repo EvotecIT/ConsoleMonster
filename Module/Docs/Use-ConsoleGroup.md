@@ -21,24 +21,16 @@ Uses GitHub Actions, Azure Pipelines or GitLab CI commands when detected. CONSOL
 
 ### EXAMPLE 1
 ```powershell
-$groupOptions = @{
-    Title = 'Build'
-    ScriptBlock = { dotnet build }
-}
-Use-ConsoleGroup @groupOptions
+Use-ConsoleGroup -Title 'Build' -ScriptBlock { dotnet build }
 ```
 
 Group a build log
 
 ### EXAMPLE 2
 ```powershell
-$groupOptions = @{
-    Title = 'Check sample inventory'
-    ScriptBlock = {
-        [pscustomobject]@{ Server = 'web01'; Result = 'Pass' } | Show-ConsoleTable
-    }
+Use-ConsoleGroup -Title 'Check sample inventory' -ScriptBlock {
+    [pscustomobject]@{ Server = 'web01'; Result = 'Pass' } | Show-ConsoleTable
 }
-Use-ConsoleGroup @groupOptions
 ```
 
 Group a sample inventory in a CI log

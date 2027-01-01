@@ -38,12 +38,7 @@ Show a module's result objects as a table
 
 ### EXAMPLE 2
 ```powershell
-$viewOptions = @{
-    TypeName = @('Inventory.Server')
-    View = 'Table'
-    Property = @('Name', 'State')
-}
-Register-ConsoleView @viewOptions
+Register-ConsoleView -TypeName 'Inventory.Server' -View 'Table' -Property Name, State
 $server = [pscustomobject]@{ Name = 'web01'; State = 'Online' }
 $server.PSObject.TypeNames.Insert(0, 'Inventory.Server')
 $server | Show-Console

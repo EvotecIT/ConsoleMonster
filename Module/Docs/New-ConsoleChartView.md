@@ -22,29 +22,11 @@ Left/Right or a click moves a crosshair along X, and the row above the plot read
 ### EXAMPLE 1
 ```powershell
 $samples = 1..30 | ForEach-Object { [pscustomobject]@{ Minute = $_; Cpu = 40 + (Get-Random -Maximum 50); Memory = 50 + $_ } }
-$chartOptions = @{
-    Type = 'Line'
-    Unit = '%'
-    Series = @(
-        @{ Key = 'cpu'; Values = $samples.Cpu }, @{ Key = 'memory'; Values = $samples.Memory })
-}
-$chart = New-ConsoleChart @chartOptions
+$chart = New-ConsoleChart -Type 'Line' -Unit '%' -Series @(
+    @{ Key = 'cpu'; Values = $samples.Cpu }, @{ Key = 'memory'; Values = $samples.Memory })
 Show-ConsoleApp -Content {
-    $chartViewOptions = @{
-        Key = 'Load'
-        Chart = $chart
-        PointLabels = @($samples.Minute)
-        LinkKey = 'Minute'
-    }
-    New-ConsoleChartView @chartViewOptions
-    $dataGridOptions = @{
-        Key = 'Samples'
-        InputObject = $samples
-        Property = @('Minute', 'Cpu', 'Memory')
-        Height = 8
-        LinkKey = 'Minute'
-    }
-    New-ConsoleDataGrid @dataGridOptions
+    New-ConsoleChartView -Key 'Load' -Chart $chart -PointLabels @($samples.Minute) -LinkKey 'Minute'
+    New-ConsoleDataGrid -Key 'Samples' -InputObject $samples -Property Minute, Cpu, Memory -Height 8 -LinkKey 'Minute'
 }
 ```
 
@@ -52,19 +34,11 @@ Explore CPU and memory together, as in the chart-table gallery demo. Both series
 
 ### EXAMPLE 2
 ```powershell
-$chartOptions = @{
-    Type = 'Line'
-    Series = @(
-        @{ Key = 'cpu'; Values = @(12, 25, 18, 31) }
-    )
-}
-$chart = New-ConsoleChart @chartOptions
+$chart = New-ConsoleChart -Type 'Line' -Series @(
+    @{ Key = 'cpu'; Values = @(12, 25, 18, 31) }
+)
 Show-ConsoleApp -Content {
-    $chartViewOptions = @{
-        Key = 'cpu'
-        Chart = $chart
-    }
-    New-ConsoleChartView @chartViewOptions
+    New-ConsoleChartView -Key 'cpu' -Chart $chart
 }
 ```
 

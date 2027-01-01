@@ -32,25 +32,14 @@ $servers = @(
     [pscustomobject]@{ Name = 'web01'; Region = 'East'; Status = 'Pass' }
     [pscustomobject]@{ Name = 'web02'; Region = 'West'; Status = 'Warn' }
 )
-$selectOptions = @{
-    Title = 'Server to inspect'
-    Display = 'Name'
-    Describe = 'Status'
-    GroupBy = 'Region'
-}
-$server = $servers | Read-ConsoleSelect @selectOptions
+$server = $servers | Read-ConsoleSelect -Title 'Server to inspect' -Display 'Name' -Describe 'Status' -GroupBy 'Region'
 ```
 
 Pick an object from a small inventory
 
 ### EXAMPLE 2
 ```powershell
-$selectOptions = @{
-    Title = 'Environment'
-    Choices = @('Production', 'Staging', 'Lab')
-    Default = 'Staging'
-}
-$environment = Read-ConsoleSelect @selectOptions
+$environment = Read-ConsoleSelect -Title 'Environment' -Choices 'Production', 'Staging', 'Lab' -Default 'Staging'
 ```
 
 Choose from strings with a default
@@ -365,7 +354,7 @@ The prompt displayed above the choices.
 ```yaml
 Type: String
 Parameter Sets: Single, Multiple
-Aliases: None
+Aliases: Prompt
 Possible values:
 
 Required: False

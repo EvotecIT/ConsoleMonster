@@ -21,10 +21,7 @@ Inside a recorded child shell, sends an OSC marker to the parent recorder. The m
 
 ### EXAMPLE 1
 ```powershell
-$recordingMarkerOptions = @{
-    Label = 'Deploy'
-}
-Add-ConsoleRecordingMarker @recordingMarkerOptions
+Add-ConsoleRecordingMarker -Label 'Deploy'
 ```
 
 Mark a deployment step

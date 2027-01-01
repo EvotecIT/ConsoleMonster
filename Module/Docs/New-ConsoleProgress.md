@@ -11,12 +11,12 @@ Creates a progress bar or an indeterminate activity indicator.
 ## SYNTAX
 ### Bar (Default)
 ```powershell
-New-ConsoleProgress [[-WidgetId] <string>] [[-Label] <Object>] [-Status <StatusKind>] [-Value <double>] [-Total <double>] [-Shape <BarShape>] [-Columns <Object[]>] [-CountColumn <ColumnFormat>] [-NoCount] [-LabelWidth <Int32>] [-RateWindowSeconds <double>] [<CommonParameters>]
+New-ConsoleProgress [[-Label] <Object>] [[-WidgetId] <string>] [-Status <StatusKind>] [-Value <double>] [-Total <double>] [-Shape <BarShape>] [-Columns <Object[]>] [-CountColumn <ColumnFormat>] [-NoCount] [-LabelWidth <Int32>] [-RateWindowSeconds <double>] [<CommonParameters>]
 ```
 
 ### Indeterminate
 ```powershell
-New-ConsoleProgress [[-WidgetId] <string>] [[-Label] <Object>] -Indeterminate [-Status <StatusKind>] [-Detail <Object>] [-NoElapsed] [-StartedSeconds <Double>] [-FinishedSeconds <Double>] [<CommonParameters>]
+New-ConsoleProgress [[-Label] <Object>] [[-WidgetId] <string>] -Indeterminate [-Status <StatusKind>] [-Detail <Object>] [-NoElapsed] [-StartedSeconds <Double>] [-FinishedSeconds <Double>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -26,25 +26,14 @@ The default bar represents a known total. Indeterminate creates a spinner. Updat
 
 ### EXAMPLE 1
 ```powershell
-$progressOptions = @{
-    Label = 'Upload'
-    Value = 64
-    Total = 100
-}
-New-ConsoleProgress @progressOptions | Show-Console
+New-ConsoleProgress -Label 'Upload' -Value 64 -Total 100 | Show-Console
 ```
 
 Show completed work
 
 ### EXAMPLE 2
 ```powershell
-$progressOptions = @{
-    Indeterminate = $true
-    WidgetId = 'resolve'
-    Label = 'Resolving DNS'
-    Detail = 'zone 4'
-}
-New-ConsoleProgress @progressOptions | Show-Console
+New-ConsoleProgress -Indeterminate -WidgetId 'resolve' -Label 'Resolving DNS' -Detail 'zone 4' | Show-Console
 ```
 
 Show work with no known total
@@ -150,7 +139,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 1
+Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -310,7 +299,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 0
+Position: 1
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

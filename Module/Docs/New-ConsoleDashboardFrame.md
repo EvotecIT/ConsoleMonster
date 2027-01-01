@@ -43,14 +43,9 @@ A small estate summary.
 
 ### EXAMPLE 2
 ```powershell
-$dashboardFrameOptions = @{
-    Title = 'Fleet checks'
-    Fact = @('12 servers inspected')
-    Meter = @(@{
-            Kind = 'Count'; Label = 'Passed'; Value = 12; State = 'Healthy'
-        })
-}
-New-ConsoleDashboardFrame @dashboardFrameOptions | Show-Console
+New-ConsoleDashboardFrame -Title 'Fleet checks' -Fact '12 servers inspected' -Meter @(@{
+        Kind = 'Count'; Label = 'Passed'; Value = 12; State = 'Healthy'
+    }) | Show-Console
 ```
 
 Compose an inventory dashboard frame

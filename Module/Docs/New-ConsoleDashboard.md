@@ -11,7 +11,7 @@ Defines a live console dashboard: a header with title and clock, the body and a 
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-New-ConsoleDashboard [[-WidgetId] <string>] [[-Content] <Object>] -Title <Object> [-Subtitle <Object>] [-Footer <Object>] [-FooterHints <Object[]>] [-Gap <int>] [-NoElapsed] [-Detail <Object>] [-Status <StatusKind>] [<CommonParameters>]
+New-ConsoleDashboard [-Title] <Object> [[-Content] <Object>] [-Subtitle <Object>] [-Footer <Object>] [-FooterHints <Object[]>] [-WidgetId <string>] [-Gap <int>] [-NoElapsed] [-Detail <Object>] [-Status <StatusKind>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,46 +21,21 @@ The scriptblock emits the body widgets top to bottom. Pass the result to Invoke-
 
 ### EXAMPLE 1
 ```powershell
-$dashboardOptions = @{
-    Title = 'Deploy'
-    Content = {
-        $panelOptions2 = @{
-            Title = 'Servers'
-            Content = { New-ConsoleLanes -WidgetId servers }
-        }
-        New-ConsolePanel @panelOptions2;
-        $panelOptions = @{
-            Fill = $true
-            Title = 'Log'
-            Content = { New-ConsoleLogRegion }
-        }
-        New-ConsolePanel @panelOptions
-    }
+$d = New-ConsoleDashboard -Title 'Deploy' -Content {
+    New-ConsolePanel -Title 'Servers' -Content { New-ConsoleLanes -WidgetId servers }
+    New-ConsolePanel -Fill -Title 'Log' -Content { New-ConsoleLogRegion }
 }
-$d = New-ConsoleDashboard @dashboardOptions
 ```
 
 A dashboard with lanes and a log that fills the rest of the screen
 
 ### EXAMPLE 2
 ```powershell
-$dashboardOptions = @{
-    Title = 'Inventory'
-    Content = {
-        $panelOptions = @{
-            Title = 'Result'
-            Content = {
-                $textOptions = @{
-                    Text = @('2 servers online')
-                    Role = 'Pass'
-                }
-                New-ConsoleText @textOptions
-            }
-        }
-        New-ConsolePanel @panelOptions
+New-ConsoleDashboard -Title 'Inventory' -Content {
+    New-ConsolePanel -Title 'Result' -Content {
+        New-ConsoleText -Text '2 servers online' -Role 'Pass'
     }
-}
-New-ConsoleDashboard @dashboardOptions | Show-Console
+} | Show-Console
 ```
 
 Compose an inventory dashboard
@@ -214,7 +189,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: named
+Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -230,7 +205,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 0
+Position: named
 Default value: dashboard
 Accept pipeline input: False
 Accept wildcard characters: False

@@ -47,13 +47,8 @@ Return a selected member value
 
 ### EXAMPLE 3
 ```powershell
-$config = [pscustomobject]@{ Name = 'example'; Settings = @{ Port = 443 } };
-$objectOptions = @{
-    PassThru = $true
-    RootPath = '$config'
-    SelectionOutput = 'Path'
-}
-$config | Show-ConsoleObject @objectOptions
+$config = [pscustomobject]@{ Name = 'example'; Settings = @{ Port = 443 } }
+$config | Show-ConsoleObject -PassThru -RootPath '$config' -SelectionOutput 'Path'
 ```
 
 Return its PowerShell path

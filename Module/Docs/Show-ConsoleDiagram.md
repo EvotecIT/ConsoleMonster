@@ -43,44 +43,35 @@ Explore a diagram and its use cases with the keyboard.
 
 ### EXAMPLE 2
 ```powershell
-$diagramOptions = @{
-    StaticSnapshot = $true
-    Path = './ad-replication.md'
-    Scenario = 'replicate'
-    Step = 6
-}
-Show-ConsoleDiagram @diagramOptions
+Show-ConsoleDiagram -StaticSnapshot -Path './ad-replication.md' -Scenario 'replicate' -Step 6
 ```
 
 Print one step of a use case without reading keys.
 
 ### EXAMPLE 3
 ```powershell
-$diagramOptions = @{
-    AsString = $true
-    Path = './tierbridge.md'
-    Scenario = 'blocked'
-    Step = 7
-    Width = 120
-}
-Show-ConsoleDiagram @diagramOptions
+Show-ConsoleDiagram -AsString -Path './tierbridge.md' -Scenario 'blocked' -Step 7 -Width 120
 ```
 
 Capture the diagram as plain text for a log or a ticket.
 
 ### EXAMPLE 4
 ```powershell
-$diagramOptions = @{
-    StaticSnapshot = $true
-    Title = 'Replication'
-}
-$rows | Show-ConsoleDiagram @diagramOptions
+$rows = @(
+    [pscustomobject]@{ From = 'DC01'; To = 'DC02'; Status = 'Pass' }
+    [pscustomobject]@{ From = 'DC02'; To = 'DC03'; Status = 'Warn' }
+)
+$rows | Show-ConsoleDiagram -StaticSnapshot -Title 'Replication'
 ```
 
 Show connection rows using their standard columns.
 
 ### EXAMPLE 5
 ```powershell
+$rows = @(
+    [pscustomobject]@{ Source = 'DC01'; Destination = 'DC02'; Lag = 2; Health = 'Pass'; Site = 'HQ' }
+    [pscustomobject]@{ Source = 'DC02'; Destination = 'DC03'; Lag = 95; Health = 'Warn'; Site = 'Branch' }
+)
 $diagramOptions = @{
     AsString = $true
     From = 'Source'
@@ -230,7 +221,7 @@ Connection label property name or script block; defaults to Label.
 ```yaml
 Type: Object
 Parameter Sets: Rows
-Aliases: None
+Aliases: LabelProperty
 Possible values:
 
 Required: False
@@ -422,7 +413,7 @@ Health property name or script block; defaults to Status.
 ```yaml
 Type: Object
 Parameter Sets: Rows
-Aliases: None
+Aliases: StatusProperty
 Possible values:
 
 Required: False

@@ -21,51 +21,28 @@ Content emits records with Title and Content, or an ordered dictionary mapping p
 
 ### EXAMPLE 1
 ```powershell
-$appOptions = @{
-    Mode = 'Snapshot'
-    Content = {
-        $tabsOptions = @{
-            Key = 'Page'
-            Content = ([ordered]@{
-                    Search = { New-ConsoleTextInput -Key Query }
-                    About = {
-                        $textOptions = @{
-                            Text = @('Inventory browser')
-                        }
-                        New-ConsoleText @textOptions
-                    }
-                })
-        }
-        New-ConsoleTabs @tabsOptions
-    }
+Show-ConsoleApp -Mode 'Snapshot' -Content {
+    New-ConsoleTabs -Key 'Page' -Content ([ordered]@{
+            Search = { New-ConsoleTextInput -Key Query }
+            About = {
+                New-ConsoleText -Text 'Inventory browser'
+            }
+        })
 }
-Show-ConsoleApp @appOptions
 ```
 
 Compose two retained pages.
 
 ### EXAMPLE 2
 ```powershell
-$tabsOptions = @{
-    Key = 'inventory'
-    Content = ([ordered]@{
-            Servers = {
-                $showConsoleOptions = @{
-                    AsWidget = $true
-                    View = 'List'
-                }
-                [pscustomobject]@{ Name = 'web01'; State = 'Online' } | Show-Console @showConsoleOptions
-            }
-            Summary = {
-                $textOptions = @{
-                    Text = @('One server online')
-                    Role = 'Pass'
-                }
-                New-ConsoleText @textOptions
-            }
-        })
-}
-New-ConsoleTabs @tabsOptions | Show-Console
+New-ConsoleTabs -Key 'inventory' -Content ([ordered]@{
+        Servers = {
+            [pscustomobject]@{ Name = 'web01'; State = 'Online' } | Show-Console -AsWidget -View 'List'
+        }
+        Summary = {
+            New-ConsoleText -Text 'One server online' -Role 'Pass'
+        }
+    }) | Show-Console
 ```
 
 Compose two retained inventory pages

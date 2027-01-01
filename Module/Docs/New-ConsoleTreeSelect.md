@@ -23,11 +23,7 @@ Uses the same member adapters, paths, cycle guards and expansion budget as Show-
 ```powershell
 $config = [pscustomobject]@{ Name = 'example'; Settings = @{ Port = 443; Enabled = $true } }
 Show-ConsoleApp -Content {
-    $treeSelectOptions = @{
-        Key = 'Members'
-        InputObject = $config
-    }
-    New-ConsoleTreeSelect @treeSelectOptions
+    New-ConsoleTreeSelect -Key 'Members' -InputObject $config
 }
 ```
 
@@ -36,12 +32,7 @@ Browse a nested configuration
 ### EXAMPLE 2
 ```powershell
 $inventory = [pscustomobject]@{ Site = 'Warsaw'; Server = [pscustomobject]@{ Name = 'web01'; State = 'Online' } }
-$treeSelectOptions = @{
-    Key = 'inventory'
-    InputObject = $inventory
-    Depth = 3
-}
-New-ConsoleTreeSelect @treeSelectOptions | Show-Console
+New-ConsoleTreeSelect -Key 'inventory' -InputObject $inventory -Depth 3 | Show-Console
 ```
 
 Compose an inventory tree select

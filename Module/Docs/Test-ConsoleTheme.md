@@ -33,11 +33,7 @@ Check the active theme.
 
 ### EXAMPLE 2
 ```powershell
-$themeOptions = @{
-    Strict = $true
-    Path = './team-theme.json'
-}
-Test-ConsoleTheme @themeOptions
+Test-ConsoleTheme -Strict -Path './team-theme.json'
 ```
 
 Check a team theme in CI; any failure stops the script.
@@ -51,11 +47,7 @@ Inspect individual measurements as objects.
 
 ### EXAMPLE 4
 ```powershell
-$themeOptions = @{
-    Detailed = $true
-    Theme = 'Dark'
-}
-Test-ConsoleTheme @themeOptions
+Test-ConsoleTheme -Detailed -Theme 'Dark'
 ```
 
 Show every measurement.

@@ -31,21 +31,14 @@ NoPager writes the help directly. When you pipe the output to another command su
 
 ### EXAMPLE 1
 ```powershell
-$helpOptions = @{
-    Name = 'Get-ChildItem'
-}
-Show-ConsoleHelp @helpOptions
+Show-ConsoleHelp -Name 'Get-ChildItem'
 ```
 
 A cmdlet
 
 ### EXAMPLE 2
 ```powershell
-$helpOptions = @{
-    AsWidget = $true
-    Name = 'Show-ConsoleTable'
-}
-Show-ConsoleHelp @helpOptions | Export-ConsoleFrame -Format Text
+Show-ConsoleHelp -AsWidget -Name 'Show-ConsoleTable' | Export-ConsoleFrame -Format Text
 ```
 
 Through a pager

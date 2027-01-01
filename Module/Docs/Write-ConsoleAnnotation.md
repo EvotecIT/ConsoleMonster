@@ -11,7 +11,7 @@ Writes a CI error, warning or notice, or a styled terminal status line.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Write-ConsoleAnnotation -Level <AnnotationLevel> -Message <string> [-Title <string>] [-File <string>] [-Line <Int32>] [-Column <Int32>] [<CommonParameters>]
+Write-ConsoleAnnotation [-Message] <string> [-Level <AnnotationLevel>] [-Title <string>] [-File <string>] [-Line <Int32>] [-Column <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,14 +21,7 @@ GitHub Actions and Azure Pipelines receive native annotations with escaped liter
 
 ### EXAMPLE 1
 ```powershell
-$annotationOptions = @{
-    Level = 'Error'
-    Message = 'Missing configuration'
-    File = './build.ps1'
-    Line = 12
-    Column = 5
-}
-Write-ConsoleAnnotation @annotationOptions
+Write-ConsoleAnnotation -Level 'Error' -Message 'Missing configuration' -File './build.ps1' -Line 12 -Column 5
 ```
 
 Point to a build error
@@ -36,12 +29,7 @@ Point to a build error
 ### EXAMPLE 2
 ```powershell
 $result = [pscustomobject]@{ Name = 'Inventory'; Detail = 'Two servers need an update' }
-$annotationOptions = @{
-    Level = 'Warning'
-    Title = $result.Name
-    Message = $result.Detail
-}
-Write-ConsoleAnnotation @annotationOptions
+Write-ConsoleAnnotation -Level 'Warning' -Title $result.Name -Message $result.Detail
 ```
 
 Highlight an inventory warning in a CI log
@@ -81,17 +69,17 @@ Accept wildcard characters: False
 ```
 
 ### -Level
-Error, Warning or Notice.
+Error, Warning or Notice. Info, Information and Success write a notice.
 
 ```yaml
 Type: AnnotationLevel
 Parameter Sets: __AllParameterSets
-Aliases: None
+Aliases: Status
 Possible values: Error, Warning, Notice
 
-Required: True
+Required: False
 Position: named
-Default value: Error
+Default value: Notice
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -122,7 +110,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: named
+Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

@@ -11,7 +11,7 @@ Creates a lanes widget: one row per worker, server or item of a parallel workloa
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-New-ConsoleLanes [[-WidgetId] <string>] [[-Content] <scriptblock>] [-InputObject <psobject>] [-Shape <BarShape>] [-Columns <Object[]>] [-HideCompleted] [-CollapseWhenFinished] [-Transient] [-CountColumn <ColumnFormat>] [-PercentColumn <ColumnFormat>] [-MaxLabelWidth <int>] [-NoDetail] [-CountSkipped] [-NoDimPending] [-BoldActive] [-ShowRunningCount] [-CollapseWhen <StatusKind>] [-RateWindowSeconds <double>] [<CommonParameters>]
+New-ConsoleLanes [[-InputObject] <Object>] [[-Content] <scriptblock>] [-WidgetId <string>] [-Shape <BarShape>] [-Columns <Object[]>] [-HideCompleted] [-CollapseWhenFinished] [-Transient] [-CountColumn <ColumnFormat>] [-PercentColumn <ColumnFormat>] [-MaxLabelWidth <int>] [-NoDetail] [-CountSkipped] [-NoDimPending] [-BoldActive] [-ShowRunningCount] [-CollapseWhen <StatusKind>] [-RateWindowSeconds <double>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -176,16 +176,16 @@ Accept wildcard characters: False
 ```
 
 ### -InputObject
-Lanes from the pipeline: Key/Label records objects or names.
+The lanes: Key/Label records, objects or names (pipeline input works too). A script block here is taken as -Content.
 
 ```yaml
-Type: PSObject
+Type: Object
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
 
 Required: False
-Position: named
+Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
@@ -320,7 +320,7 @@ Accept wildcard characters: False
 ```
 
 ### -WidgetId
-The live name (default lanes). A script block here is taken as -Content.
+The live name (default lanes).
 
 ```yaml
 Type: String
@@ -329,7 +329,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 0
+Position: named
 Default value: lanes
 Accept pipeline input: False
 Accept wildcard characters: False

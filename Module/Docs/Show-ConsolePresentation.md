@@ -32,23 +32,14 @@ Supplying Path runs the complete presentation unattended, saves the child output
 ### EXAMPLE 1
 ```powershell
 # WhatIf previews the operation without executing the script or writing the recording.
-$presentationOptions = @{
-    WhatIf = $true
-    ScriptPath = './demo.ps1'
-    Path = './talk.cast'
-}
-Show-ConsolePresentation @presentationOptions
+Show-ConsolePresentation -WhatIf -ScriptPath './demo.ps1' -Path './talk.cast'
 ```
 
 Preview presenting and recording a demo script
 
 ### EXAMPLE 2
 ```powershell
-$presentationOptions = @{
-    WhatIf = $true
-    ScriptPath = './inventory-demo.ps1'
-}
-Show-ConsolePresentation @presentationOptions
+Show-ConsolePresentation -WhatIf -ScriptPath './inventory-demo.ps1'
 ```
 
 Preview presenting an inventory demonstration

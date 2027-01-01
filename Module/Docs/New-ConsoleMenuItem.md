@@ -75,54 +75,36 @@ $tasks = @(
     [pscustomobject]@{ Name = 'Backup'; Category = 'Files'; Description = 'Preview a backup'; Enabled = $true }
     [pscustomobject]@{ Name = 'Verify'; Category = 'Files'; Description = 'Verify a backup'; Enabled = $false }
 )
-$menuOptions2 = @{
-    Title = 'Tasks'
-    Content = {
-        $menuItemOptions = @{
-            Label = 'Tasks'
-            Hotkey = 'k'
-            MultiSelect = $tasks
-            Display = 'Name'
-            GroupBy = 'Category'
-            Preview = { $_.Description }
-            Selected = { $_.Enabled }
-        }
-        New-ConsoleMenuItem @menuItemOptions
-        New-ConsoleMenuItem -Exit
+$menu = New-ConsoleMenu -Title 'Tasks' -Content {
+    $menuItemOptions = @{
+        Label = 'Tasks'
+        Hotkey = 'k'
+        MultiSelect = $tasks
+        Display = 'Name'
+        GroupBy = 'Category'
+        Preview = { $_.Description }
+        Selected = { $_.Enabled }
     }
+    New-ConsoleMenuItem @menuItemOptions
+    New-ConsoleMenuItem -Exit
 }
-$menu = New-ConsoleMenu @menuOptions2
-$menuOptions = @{
-    Menu = $menu
-}
-Show-ConsoleMenu @menuOptions
+Show-ConsoleMenu -Menu $menu
 ```
 
 Build a multiple-choice item with an initial selection
 
 ### EXAMPLE 2
 ```powershell
-$menuOptions2 = @{
-    Title = 'Inventory'
-    Content = {
-        $menuItemOptions = @{
-            Label = 'Preview refresh'
-            Action = {
-                if ($MenuContext.Confirm('Preview an inventory refresh?')) {
-                    $MenuContext.Toast('Preview ready')
-                    $MenuContext.ShowResult(@{ Title = 'Refresh preview'; Status = 'Pass'; Summary = 'No inventory changes were made.' })
-                }
-            }
+$menu = New-ConsoleMenu -Title 'Inventory' -Content {
+    New-ConsoleMenuItem -Label 'Preview refresh' -Action {
+        if ($MenuContext.Confirm('Preview an inventory refresh?')) {
+            $MenuContext.Toast('Preview ready')
+            $MenuContext.ShowResult(@{ Title = 'Refresh preview'; Status = 'Pass'; Summary = 'No inventory changes were made.' })
         }
-        New-ConsoleMenuItem @menuItemOptions
-        New-ConsoleMenuItem -Exit
     }
+    New-ConsoleMenuItem -Exit
 }
-$menu = New-ConsoleMenu @menuOptions2
-$menuOptions = @{
-    Menu = $menu
-}
-Show-ConsoleMenu @menuOptions
+Show-ConsoleMenu -Menu $menu
 ```
 
 Confirm an action and return a result record

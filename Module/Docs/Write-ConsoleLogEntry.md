@@ -21,52 +21,23 @@ Write-ConsoleLogEntry [-Message] <Object> [-Level <string>] [-WidgetId <string>]
 
 ### EXAMPLE 1
 ```powershell
-$dashboardOptions2 = @{
-    Title = 'Connectivity'
-    Content = { New-ConsoleLogRegion }
+$dashboard = New-ConsoleDashboard -Title 'Connectivity' -Content { New-ConsoleLogRegion }
+Invoke-ConsoleDashboard -Dashboard $dashboard -ScriptBlock {
+    Write-ConsoleLogEntry -Message 'DC03 responded slowly' -Level 'warn'
 }
-$dashboard = New-ConsoleDashboard @dashboardOptions2
-$dashboardOptions = @{
-    Dashboard = $dashboard
-    ScriptBlock = {
-        $logEntryOptions = @{
-            Message = 'DC03 responded slowly'
-            Level = 'warn'
-        }
-        Write-ConsoleLogEntry @logEntryOptions
-    }
-}
-Invoke-ConsoleDashboard @dashboardOptions
 ```
 
 Log a warning
 
 ### EXAMPLE 2
 ```powershell
-$dashboardOptions2 = @{
-    Title = 'Patching'
-    Content = { New-ConsoleLogRegion -NoElapsed }
-}
-$dashboard = New-ConsoleDashboard @dashboardOptions2
-$dashboardOptions = @{
-    Dashboard = $dashboard
-    ScriptBlock = {
-        foreach ($server in 'DC01', 'DC02', 'FS01') {
-            $logEntryOptions2 = @{
-                Message = 'Installing KB5044284'
-                Tag = $server
-            }
-            Write-ConsoleLogEntry @logEntryOptions2
-        }
-        $logEntryOptions = @{
-            Message = 'Reboot pending'
-            Level = 'warn'
-            Tag = 'FS01'
-        }
-        Write-ConsoleLogEntry @logEntryOptions
+$dashboard = New-ConsoleDashboard -Title 'Patching' -Content { New-ConsoleLogRegion -NoElapsed }
+Invoke-ConsoleDashboard -Dashboard $dashboard -ScriptBlock {
+    foreach ($server in 'DC01', 'DC02', 'FS01') {
+        Write-ConsoleLogEntry -Message 'Installing KB5044284' -Tag $server
     }
+    Write-ConsoleLogEntry -Message 'Reboot pending' -Level 'warn' -Tag 'FS01'
 }
-Invoke-ConsoleDashboard @dashboardOptions
 ```
 
 Tag lines with the server they came from
@@ -102,7 +73,7 @@ The level: info, warn, err, verbose, debug, pass or skip. PowerShell's words wor
 ```yaml
 Type: String
 Parameter Sets: __AllParameterSets
-Aliases: None
+Aliases: Status
 Possible values:
 
 Required: False

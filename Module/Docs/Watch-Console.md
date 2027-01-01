@@ -21,12 +21,7 @@ Like watch: every -PollIntervalSeconds seconds the script block runs and its out
 
 ### EXAMPLE 1
 ```powershell
-$watchConsoleOptions = @{
-    ScriptBlock = { Get-Process | Select-Object -First 5 Name, Id, CPU }
-    Count = 3
-    PollIntervalSeconds = 1
-}
-Watch-Console @watchConsoleOptions
+Watch-Console -ScriptBlock { Get-Process | Select-Object -First 5 Name, Id, CPU } -Count 3 -PollIntervalSeconds 1
 ```
 
 Watch a bounded process sample

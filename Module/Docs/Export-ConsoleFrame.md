@@ -36,10 +36,7 @@ $frameOptions = @{
     Title = 'Nightly run'
     ChromeStyle = 'MacOS'
 }
-$textOptions = @{
-    Text = @('Nightly run')
-}
-New-ConsoleText @textOptions | Export-ConsoleFrame @frameOptions
+New-ConsoleText -Text 'Nightly run' | Export-ConsoleFrame @frameOptions
 ```
 
 Export an SVG with a dark window frame

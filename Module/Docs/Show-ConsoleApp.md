@@ -35,23 +35,11 @@ $servers = @(
     [pscustomobject]@{ Name = 'web01'; Status = 'Pass' }
     [pscustomobject]@{ Name = 'web02'; Status = 'Warn' }
 )
-$appOptions = @{
-    PassThru = $true
-    Content = {
-        $textInputOptions = @{
-            Key = 'Query'
-            OnChange = { param($Value, $State) $State.Edits = 1 + $State.Edits }
-        }
-        New-ConsoleTextInput @textInputOptions
-        $tableOptions = @{
-            Bind = { $servers | Where-Object Name -Like "*$($State.Query)*" }
-            Property = @('Name', 'Status')
-        }
-        New-ConsoleTable @tableOptions
-        New-ConsoleBinding -Content { "Edits: $($State.Edits)" }
-    }
+Show-ConsoleApp -PassThru -Content {
+    New-ConsoleTextInput -Key 'Query' -OnChange { param($Value, $State) $State.Edits = 1 + $State.Edits }
+    New-ConsoleTable -Bind { $servers | Where-Object Name -Like "*$($State.Query)*" } -Property Name, Status
+    New-ConsoleBinding -Content { "Edits: $($State.Edits)" }
 }
-Show-ConsoleApp @appOptions
 ```
 
 Filter application data without leaving PowerShell
@@ -76,34 +64,20 @@ Add app-wide keys; the footer lists them
 
 ### EXAMPLE 3
 ```powershell
-$appOptions = @{
-    Inline = $true
-    PassThru = $true
-    Content = {
-        New-ConsoleTextInput -Key 'Query' -Placeholder 'Server name'
-        New-ConsoleBinding -Content { 'web01', 'web02', 'sql01' -like "*$($State.Query)*" }
-    }
+Show-ConsoleApp -Inline -PassThru -Content {
+    New-ConsoleTextInput -Key 'Query' -Placeholder 'Server name'
+    New-ConsoleBinding -Content { 'web01', 'web02', 'sql01' -like "*$($State.Query)*" }
 }
-Show-ConsoleApp @appOptions
 ```
 
 Filter servers below the prompt and keep the scrollback in view
 
 ### EXAMPLE 4
 ```powershell
-$appOptions = @{
-    PassThru = $true
-    Mode = 'Snapshot'
-    Content = {
-        $textInputOptions = @{
-            Key = 'Query'
-            Value = 'web'
-        }
-        New-ConsoleTextInput @textInputOptions
-        New-ConsoleBinding -Content { "Query: $($State.Query)" }
-    }
+Show-ConsoleApp -PassThru -Mode 'Snapshot' -Content {
+    New-ConsoleTextInput -Key 'Query' -Value 'web'
+    New-ConsoleBinding -Content { "Query: $($State.Query)" }
 }
-Show-ConsoleApp @appOptions
 ```
 
 Print initialized values without reading keyboard input

@@ -21,12 +21,7 @@ Emits a stable core Toggle widget. Place inputs in the outer layout, outside dep
 
 ### EXAMPLE 1
 ```powershell
-$toggleOptions = @{
-    Key = 'Enabled'
-    Label = 'Enable checks'
-    Value = $true
-}
-New-ConsoleToggle @toggleOptions
+New-ConsoleToggle -Key 'Enabled' -Label 'Enable checks' -Value $true
 ```
 
 Create an application input.
@@ -34,11 +29,7 @@ Create an application input.
 ### EXAMPLE 2
 ```powershell
 Show-ConsoleApp -Content {
-    $toggleOptions = @{
-        Key = 'includeOffline'
-        Label = 'Include offline servers'
-    }
-    New-ConsoleToggle @toggleOptions
+    New-ConsoleToggle -Key 'includeOffline' -Label 'Include offline servers'
 }
 ```
 

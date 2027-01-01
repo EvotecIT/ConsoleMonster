@@ -11,7 +11,7 @@ Creates a summary bar: one line with progress, done of total, the time left and 
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-New-ConsoleSummaryBar [[-WidgetId] <string>] [[-Value] <double>] [[-Total] <double>] [-Counter <IDictionary>] [-ElapsedSeconds <Double>] [-BarWidth <int>] [-NoElapsed] [-DoneLabel <string>] [<CommonParameters>]
+New-ConsoleSummaryBar [[-Value] <double>] [[-Total] <double>] [-Counter <IDictionary>] [-ElapsedSeconds <Double>] [-BarWidth <int>] [-WidgetId <string>] [-NoElapsed] [-DoneLabel <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -34,12 +34,7 @@ A run three quarters through
 
 ### EXAMPLE 2
 ```powershell
-$summaryBarOptions = @{
-    Total = 12
-    Value = 9
-    Counter = ([ordered]@{ passed = 8; warnings = 1 })
-}
-New-ConsoleSummaryBar @summaryBarOptions | Show-Console
+New-ConsoleSummaryBar -Total 12 -Value 9 -Counter ([ordered]@{ passed = 8; warnings = 1 }) | Show-Console
 ```
 
 Summarize completed inventory checks
@@ -144,7 +139,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 2
+Position: 1
 Default value: 0
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -160,7 +155,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 1
+Position: 0
 Default value: 0
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -176,7 +171,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 0
+Position: named
 Default value: summary
 Accept pipeline input: False
 Accept wildcard characters: False

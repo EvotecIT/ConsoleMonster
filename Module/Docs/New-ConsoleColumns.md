@@ -22,17 +22,8 @@ Children share the width equally unless they were created with -Weight. -FixedWi
 ### EXAMPLE 1
 ```powershell
 New-ConsoleColumns -Content {
-    $panelOptions2 = @{
-        Title = 'Steps'
-        Weight = 2
-        Content = { New-ConsoleStatusList -WidgetId steps }
-    }
-    New-ConsolePanel @panelOptions2;
-    $panelOptions = @{
-        Title = 'Info'
-        Content = { New-ConsoleKeyValue -WidgetId info }
-    }
-    New-ConsolePanel @panelOptions
+    New-ConsolePanel -Title 'Steps' -Weight 2 -Content { New-ConsoleStatusList -WidgetId steps }
+    New-ConsolePanel -Title 'Info' -Content { New-ConsoleKeyValue -WidgetId info }
 }
 ```
 
@@ -40,51 +31,17 @@ Two panels, the first twice as wide
 
 ### EXAMPLE 2
 ```powershell
-$columnsOptions = @{
-    FixedWidth = @(0, 0, 17)
-    CollapseBelow = 90
-    Content = {
-        $panelOptions3 = @{
-            Title = 'Failures'
-            Weight = 1.5
-            Content = {
-                $tableOptions2 = @{
-                    Live = $true
-                    WidgetId = 'failures'
-                    Property = @('Server', 'Check')
-                }
-                New-ConsoleTable @tableOptions2
-            }
-        }
-        New-ConsolePanel @panelOptions3
-        $panelOptions2 = @{
-            Title = 'Slowest'
-            Content = {
-                $tableOptions = @{
-                    Live = $true
-                    WidgetId = 'slowest'
-                    Property = @('Check', 'Took')
-                }
-                New-ConsoleTable @tableOptions
-            }
-        }
-        New-ConsolePanel @panelOptions2
-        $panelOptions = @{
-            Title = 'Durations'
-            Content = {
-                $chartOptions = @{
-                    WidgetId = 'durations'
-                    Height = 5
-                    Type = 'Histogram'
-                    Edges = @(0, 2, 4, 8)
-                }
-                New-ConsoleChart @chartOptions
-            }
-        }
-        New-ConsolePanel @panelOptions
+New-ConsoleColumns -FixedWidth 0, 0, 17 -CollapseBelow 90 -Content {
+    New-ConsolePanel -Title 'Failures' -Weight 1.5 -Content {
+        New-ConsoleTable -Live -WidgetId 'failures' -Property Server, Check
+    }
+    New-ConsolePanel -Title 'Slowest' -Content {
+        New-ConsoleTable -Live -WidgetId 'slowest' -Property Check, Took
+    }
+    New-ConsolePanel -Title 'Durations' -Content {
+        New-ConsoleChart -WidgetId 'durations' -Height 5 -Type 'Histogram' -Edges 0, 2, 4, 8
     }
 }
-New-ConsoleColumns @columnsOptions
 ```
 
 Keep the histogram at 17 cells and distribute the rest of the width between the two tables. FixedWidth is indexed in the order that Content emits its children: 0 leaves Failures and Slowest on their weighted shares, and 17 fixes Durations. Below 90 cells, CollapseBelow stacks the three children vertically.

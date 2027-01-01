@@ -11,7 +11,7 @@ Creates an aligned key/value list from a hashtable, an object's properties or Ke
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-New-ConsoleKeyValue [[-WidgetId] <string>] [[-InputObject] <Object>] [[-Content] <scriptblock>] [-Markup] [-NumberColumn <ColumnFormat>] [-Gap <int>] [-MaxKeyFraction <double>] [-Columns <int>] [-KeyRole <ThemeToken>] [-Presentation <PresentationOptions>] [<CommonParameters>]
+New-ConsoleKeyValue [[-InputObject] <Object>] [[-Content] <scriptblock>] [-Markup] [-WidgetId <string>] [-NumberColumn <ColumnFormat>] [-Gap <int>] [-MaxKeyFraction <double>] [-Columns <int>] [-KeyRole <ThemeToken>] [-Presentation <PresentationOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -39,13 +39,9 @@ Pairs with status marks
 
 ### EXAMPLE 3
 ```powershell
-$keyValueOptions = @{
-    InputObject = ([ordered] @{ Module = 'ConsoleMonster'; Frameworks = 'net472, net10.0' })
-    Content = {
-        [pscustomobject]@{ Key = 'Signing'; Value = 'skipped'; Status = 'Skip' }
-    }
-}
-New-ConsoleKeyValue @keyValueOptions | Show-Console
+New-ConsoleKeyValue -InputObject ([ordered] @{ Module = 'ConsoleMonster'; Frameworks = 'net472, net10.0' }) -Content {
+    [pscustomobject]@{ Key = 'Signing'; Value = 'skipped'; Status = 'Skip' }
+} | Show-Console
 ```
 
 A hashtable and pairs together
@@ -86,7 +82,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 2
+Position: 1
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -118,7 +114,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 1
+Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
@@ -214,7 +210,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 0
+Position: named
 Default value: keyvalue
 Accept pipeline input: False
 Accept wildcard characters: False

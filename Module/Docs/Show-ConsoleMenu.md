@@ -41,45 +41,26 @@ Mode None prints the current menu once without executing actions. A session star
 
 ### EXAMPLE 1
 ```powershell
-$menuOptions2 = @{
-    Title = 'Server toolbox'
-    Content = {
-        $menuItemOptions = @{
-            Label = 'Current time'
-            Action = { $MenuContext.Toast((Get-Date).ToString('u')) }
-        }
-        New-ConsoleMenuItem @menuItemOptions
-        New-ConsoleMenuItem -Exit
-    }
+$menu = New-ConsoleMenu -Title 'Server toolbox' -Content {
+    New-ConsoleMenuItem -Label 'Current time' -Action { $MenuContext.Toast((Get-Date).ToString('u')) }
+    New-ConsoleMenuItem -Exit
 }
-$menu = New-ConsoleMenu @menuOptions2
-$menuOptions = @{
-    Menu = $menu
-    Layout = 'Shell'
-}
-Show-ConsoleMenu @menuOptions
+Show-ConsoleMenu -Menu $menu -Layout 'Shell'
 ```
 
 Run a menu as an application
 
 ### EXAMPLE 2
 ```powershell
-$menuOptions2 = @{
-    Title = 'Inventory'
-    Content = {
-        $menuItemOptions = @{
-            Label = 'List servers'
-            Action = { [pscustomobject]@{ Name = 'web01'; State = 'Online' } | Show-ConsoleTable }
-        }
-        New-ConsoleMenuItem @menuItemOptions
-        New-ConsoleMenuItem -Exit
+$menu = New-ConsoleMenu -Title 'Inventory' -Content {
+    $menuItemOptions = @{
+        Label = 'List servers'
+        Action = { [pscustomobject]@{ Name = 'web01'; State = 'Online' } | Show-ConsoleTable }
     }
+    New-ConsoleMenuItem @menuItemOptions
+    New-ConsoleMenuItem -Exit
 }
-$menu = New-ConsoleMenu @menuOptions2
-$menuOptions = @{
-    Menu = $menu
-}
-Show-ConsoleMenu @menuOptions
+Show-ConsoleMenu -Menu $menu
 ```
 
 Choose an inventory action from a menu

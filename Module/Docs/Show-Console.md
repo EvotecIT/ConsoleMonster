@@ -58,38 +58,23 @@ Show a few running processes
 
 ### EXAMPLE 2
 ```powershell
-$showConsoleOptions = @{
-    View = 'List'
-    Property = @('ProcessName', 'Id', 'WorkingSet64')
-}
-Get-Process | Select-Object -First 3 | Show-Console @showConsoleOptions
+Get-Process | Select-Object -First 3 | Show-Console -View 'List' -Property ProcessName, Id, WorkingSet64
 ```
 
 Read selected fields as a list
 
 ### EXAMPLE 3
 ```powershell
-$showConsoleOptions = @{
-    View = 'Tree'
-    Depth = 1
-    Property = @('Name', 'FullName', 'LastWriteTime')
-}
-Get-Item . | Show-Console @showConsoleOptions
+Get-Item . | Show-Console -View 'Tree' -Depth 1 -Property Name, FullName, LastWriteTime
 ```
 
 Inspect a file object's members with a bounded tree
 
 ### EXAMPLE 4
 ```powershell
-$showConsoleOptions = @{
-    LineNumbers = $true
-    View = 'Code'
-    Language = 'PowerShell'
-    Content = {
-        'Get-Process | Select-Object -First 5'
-    }
+Show-Console -LineNumbers -View 'Code' -Language 'PowerShell' -Content {
+    'Get-Process | Select-Object -First 5'
 }
-Show-Console @showConsoleOptions
 ```
 
 Show a PowerShell snippet with line numbers
@@ -97,24 +82,12 @@ Show a PowerShell snippet with line numbers
 ### EXAMPLE 5
 ```powershell
 Show-Console -Content {
-    $panelOptions = @{
-        Title = 'Build summary'
-        Content = {
-            $rowsOptions = @{
-                Gap = 1
-                Content = {
-                    $textOptions = @{
-                        Text = @('All checks passed')
-                        Role = 'Pass'
-                    }
-                    New-ConsoleText @textOptions
-                    New-ConsoleRule -Title 'Ready to review'
-                }
-            }
-            New-ConsoleRows @rowsOptions
+    New-ConsolePanel -Title 'Build summary' -Content {
+        New-ConsoleRows -Gap 1 -Content {
+            New-ConsoleText -Text 'All checks passed' -Role 'Pass'
+            New-ConsoleRule -Title 'Ready to review'
         }
     }
-    New-ConsolePanel @panelOptions
 }
 ```
 
@@ -122,13 +95,8 @@ Compose a panel with native PowerShell script blocks
 
 ### EXAMPLE 6
 ```powershell
-$showConsoleOptions = @{
-    AsWidget = $true
-    View = 'List'
-    Property = @('ProcessName', 'Id')
-}
 Get-Process | Select-Object -First 3 |
-    Show-Console @showConsoleOptions |
+    Show-Console -AsWidget -View 'List' -Property ProcessName, Id |
     Export-ConsoleFrame -Format Text
 ```
 
