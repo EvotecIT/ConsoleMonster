@@ -86,7 +86,7 @@ namespace ConsoleMonster.PowerShell {
         public override object? Content { get; set; }
 
         /// <summary><para type="description">Blank columns between children (default 1).</para></summary>
-        [Parameter]
+        [Parameter, ValidateRange(0, int.MaxValue)]
         [PSDefaultValue(Help = "1")]
         public int Gap { get; set; } = 1;
 
@@ -117,7 +117,7 @@ namespace ConsoleMonster.PowerShell {
                 int width = FixedWidth != null && i < FixedWidth.Length ? FixedWidth[i] : 0;
                 if (width > 0) {
                     // A fixed width replaces the child's own share; the wrapper only carried that share.
-                    IWidget child = children[i] is Sized sized ? sized.Widget : children[i];
+                    IWidget child = children[i] is Sized sized && !sized.HasHeight ? sized.Widget : children[i];
                     columns.Add(child, LayoutSize.Fixed(width));
                 } else {
                     columns.Add(children[i]);

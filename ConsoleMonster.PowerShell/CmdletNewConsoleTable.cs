@@ -199,6 +199,8 @@ namespace ConsoleMonster.PowerShell {
                 if (!ShowGroupColumn.IsPresent && columns.Any(IsGroup)) {
                     columns = columns.All(IsGroup) ? columns.GetRange(0, 1) : columns.Where(column => !IsGroup(column)).ToList();
                 }
+                // Without rows, the numeric columns are found once rows arrive.
+                table.ShowTotals = table.AutoTotals = table.ShowSubtotals = ShowTotals.IsPresent;
                 foreach (object? column in columns) {
                     table.Column(column is System.Collections.IDictionary record ? Binding.PropertyBinder.ColumnFrom(record) : new TableColumn(Text.Markup.Escape(PSWidgets.ToText(column))));
                 }

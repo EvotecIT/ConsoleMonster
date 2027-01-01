@@ -63,7 +63,7 @@ namespace ConsoleMonster.PowerShell {
         /// <summary>Wraps a widget with a layout size when the caller asked for one.</summary>
         public static IWidget WithSize(IWidget widget, double weight, int height, bool fill) {
             if (height > 0) {
-                return widget.Fixed(height);
+                return new Sized(widget, height, weight);
             }
             if (fill) {
                 return widget.Fill(weight > 0 ? weight : 1);

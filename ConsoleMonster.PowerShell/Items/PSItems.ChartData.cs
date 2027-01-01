@@ -68,9 +68,21 @@ namespace ConsoleMonster.PowerShell {
         private static ChartSeries Series(string key, object? values, ThemeToken? role = null) {
             var series = new ChartSeries(key, role);
             if (values != null) {
-                foreach (object value in Items(values)) { series.Add(ChartNumber(value), 0); }
+                foreach (double value in SeriesValues(key, values)) { series.Add(value, 0); }
             }
             return series;
+        }
+
+        // A missing sample is not zero, and leaving it out would move every later one, so a chart that cannot show a gap refuses it.
+        internal static PSArgumentException Gap(string chart, int missing) => new PSArgumentException(
+            chart + " cannot show a gap, and " + (missing == 1 ? "1 sample has" : missing.ToString(System.Globalization.CultureInfo.InvariantCulture) + " samples have")
+            + " no value. Leave out missing samples before you draw the chart, or give them a number.");
+
+        private static List<double> SeriesValues(string key, object values) {
+            int missing = 0;
+            List<object> samples = Items(values, ref missing);
+            if (missing > 0) { throw Gap("The series '" + key + "'", missing); }
+            return samples.ConvertAll(ChartNumber);
         }
 
         private static double ChartNumber(object? value) {

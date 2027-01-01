@@ -87,12 +87,12 @@ namespace ConsoleMonster.PowerShell {
         [PSDefaultValue(Help = "$false")]
         public SwitchParameter NoLatest { get; set; }
         /// <summary><para type="description">Strictly ascending Histogram bucket edges.</para></summary>
-        [Parameter]
+        [Parameter, MissingSamples]
         public double[]? Edges { get; set; }
         /// <summary><para type="description">Sparkline point labels or Histogram bucket-edge labels, in sample or edge order.</para></summary>
         [Parameter] public string[]? Labels { get; set; }
-        /// <summary><para type="description">Initial numeric samples for Histogram or Sparkline.</para></summary>
-        [Parameter]
+        /// <summary><para type="description">Initial numeric samples for Histogram or Sparkline. A histogram skips samples without a value with a warning; a sparkline refuses them.</para></summary>
+        [Parameter, MissingSamples]
         public double[]? Values { get; set; }
         /// <summary><para type="description">Bar numeric-column settings.</para></summary>
         [Parameter]
@@ -139,7 +139,7 @@ namespace ConsoleMonster.PowerShell {
 
         /// <inheritdoc />
         protected override void ProcessRecord() {
-            if (InputObject != null) { _items.AddRange(PSItems.Items(InputObject)); }
+            if (InputObject != null) { _items.AddRange(PSItems.Items(InputObject, ref _nullInputs)); }
             else if (MyInvocation.BoundParameters.ContainsKey(nameof(InputObject))) { _nullInputs++; }
         }
 
@@ -160,13 +160,19 @@ namespace ConsoleMonster.PowerShell {
                 if (Type != ChartType.Line && Type != ChartType.Scatter) { throw new PSArgumentException("Series applies to Line and Scatter charts."); }
                 PSItems.ChartData(options, PSItems.Items(Series));
             }
-            _items.AddRange(PSItems.Items(Content));
+            _items.AddRange(PSItems.Items(Content, ref _nullInputs));
             int skipped = _nullInputs;
+            if (options.Values != null) {
+                double[] present = Array.FindAll(options.Values, value => !double.IsNaN(value));
+                skipped += options.Values.Length - present.Length;
+                options.Values = present;
+            }
             if (Property != null && Property.Length > 0) { skipped += AddSelected(options); }
             else {
                 if (MyInvocation.BoundParameters.ContainsKey(nameof(Label))) { throw new PSArgumentException("Label picks the bar label of ordinary objects; use it with -Property."); }
                 PSItems.ChartData(options, _items);
             }
+            if (skipped > 0 && Type == ChartType.Sparkline) { throw PSItems.Gap("A " + Type + " chart", skipped); }
             if (skipped > 0) { WriteWarning(skipped.ToString(System.Globalization.CultureInfo.InvariantCulture) + " rows without chartable values skipped."); }
             IWidget chart;
             try { chart = Chart.Create(options); }

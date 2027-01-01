@@ -122,7 +122,7 @@ namespace ConsoleMonster.PowerShell {
                 series.Label = PSText.PlainText(label);
             }
             object? values = Field(item, "Values");
-            if (values != null) { foreach (double value in LanguagePrimitives.ConvertTo<double[]>(values)) { chart.Add(key, value); } }
+            if (values != null) { foreach (double value in SeriesValues(key, values)) { chart.Add(key, value); } }
             return true;
         }
 
