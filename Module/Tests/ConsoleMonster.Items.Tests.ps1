@@ -41,6 +41,14 @@ Describe 'One grammar for every widget' {
             (& $Build | Get-WidgetText) | Should -Match $Expected
         }
 
+        It 'uses the live name of a progress bar as its label unless it has one' {
+            $bar = New-ConsoleProgress 'build [1]' -Total 3
+            $bar.WidgetId | Should -Be 'build [1]'
+            ($bar | Get-WidgetText) | Should -Match ([regex]::Escape('build [1]'))
+            (New-ConsoleProgress build -Label 'Packages' | Get-WidgetText) | Should -Match 'Packages'
+            (New-ConsoleProgress build -Label '' | Get-WidgetText) | Should -Not -Match 'build'
+        }
+
         It 'names -WidgetId when <Name> gets a live name there' -TestCases @(
             @{ Name = 'New-ConsoleChart'; Build = { New-ConsoleChart web } }
             @{ Name = 'New-ConsoleKeyValue'; Build = { @{ a = 1 } | New-ConsoleKeyValue web } }

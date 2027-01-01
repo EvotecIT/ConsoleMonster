@@ -12,7 +12,7 @@
         @{ Name = 'a prompt nobody can answer'; Id = 'PromptNeedsValue'; Line = "Read-ConsoleText 'Database to drop'" }
         @{ Name = 'a default that is not a choice'; Id = 'ConsoleMonsterDefaultNotAChoice'; Line = "Read-ConsoleSelect 'Environment' -Choices dev, prod -Default prd" }
         @{ Name = 'a form field default that is not a choice'; Id = 'ConsoleMonsterDefaultNotAChoice'; Line = "New-ConsoleField Environment -Kind Select -Choices dev, prod -Default prd" }
-        @{ Name = 'a failed dashboard script'; Id = 'ConsoleMonsterDashboardScriptFailed'; Line = "Invoke-ConsoleDashboard (New-ConsoleDashboard -Title Build -Content { New-ConsoleProgress -WidgetId build -Total 1 }) { 'partial'; throw 'boom' } | ForEach-Object { `"GOT=`$_`" }" }
+        @{ Name = 'a failed dashboard script'; Id = 'ConsoleMonsterDashboardScriptFailed'; Line = "Invoke-ConsoleDashboard (New-ConsoleDashboard -Title Build -Content { New-ConsoleProgress build -Total 1 }) { 'partial'; throw 'boom' } | ForEach-Object { `"GOT=`$_`" }" }
     ) {
         param($Name, $Id, $Cancelled, $Line)
         $start = $script:Import
@@ -30,7 +30,7 @@
 
     It 'reports every failed item of a parallel dashboard and keeps the other results' {
         $text = (Invoke-TestChild -Runtime $script:Runtime -Script ($script:Import + @'
-$dashboard = New-ConsoleDashboard -Title Build -Content { New-ConsoleProgress -WidgetId build -Total 3 }
+$dashboard = New-ConsoleDashboard -Title Build -Content { New-ConsoleProgress build -Total 3 }
 $done = 1, 2, 3 | Invoke-ConsoleDashboard $dashboard -Parallel { param($n) "r$n"; if ($n -ne 2) { throw "bad $n" } } -ErrorVariable failures -ErrorAction SilentlyContinue
 "DONE=$(($done | Sort-Object) -join ',') FAILED=$(($failures | ForEach-Object { $_.Exception.Message } | Sort-Object -Unique) -join ',')"
 '@)) -join "`n"

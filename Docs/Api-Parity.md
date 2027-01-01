@@ -101,8 +101,8 @@ Operation options use a typed configure callback, for example `ConsoleRun.ForEac
 | `Ui.LineChart(widgetId)` | `New-ConsoleChart -WidgetId` | The live identity is the first argument in C#. PowerShell takes the data there and the identity by name. |
 | `Ui.Sparkline(widgetId)` | `New-ConsoleChart -WidgetId` | The live identity is the first argument in C#. PowerShell takes the data there and the identity by name. |
 | `Ui.StackedBar(widgetId)` | `New-ConsoleChart -WidgetId` | The live identity is the first argument in C#. PowerShell takes the data there and the identity by name. |
-| `Ui.ProgressBar(widgetId)` | `New-ConsoleProgress -WidgetId` | The live identity is the first argument in C# and the second in PowerShell, after the label. |
-| `Ui.Spinner(widgetId)` | `New-ConsoleProgress -WidgetId` | The live identity is the first argument in C# and the second in PowerShell, after the label. |
+| `Ui.ProgressBar(widgetId)` | `New-ConsoleProgress -WidgetId` | The live widget identity is fixed at construction; remaining settings use the typed chain. |
+| `Ui.Spinner(widgetId)` | `New-ConsoleProgress -WidgetId` | The live widget identity is fixed at construction; remaining settings use the typed chain. |
 | `Ui.Code(text)` | `Show-Console -InputObject` | Source text is the primary value in both code view entry points. |
 
 ## Parameter-set mappings

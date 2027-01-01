@@ -11,12 +11,12 @@ Creates a progress bar or an indeterminate activity indicator.
 ## SYNTAX
 ### Bar (Default)
 ```powershell
-New-ConsoleProgress [[-Label] <Object>] [[-WidgetId] <string>] [-Status <StatusKind>] [-Value <double>] [-Total <double>] [-Shape <BarShape>] [-Columns <Object[]>] [-CountColumn <ColumnFormat>] [-NoCount] [-LabelWidth <Int32>] [-RateWindowSeconds <double>] [<CommonParameters>]
+New-ConsoleProgress [[-WidgetId] <string>] [[-Label] <Object>] [-Status <StatusKind>] [-Value <double>] [-Total <double>] [-Shape <BarShape>] [-Columns <Object[]>] [-CountColumn <ColumnFormat>] [-NoCount] [-LabelWidth <Int32>] [-RateWindowSeconds <double>] [<CommonParameters>]
 ```
 
 ### Indeterminate
 ```powershell
-New-ConsoleProgress [[-Label] <Object>] [[-WidgetId] <string>] -Indeterminate [-Status <StatusKind>] [-Detail <Object>] [-NoElapsed] [-StartedSeconds <Double>] [-FinishedSeconds <Double>] [<CommonParameters>]
+New-ConsoleProgress [[-WidgetId] <string>] [[-Label] <Object>] -Indeterminate [-Status <StatusKind>] [-Detail <Object>] [-NoElapsed] [-StartedSeconds <Double>] [-FinishedSeconds <Double>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -130,7 +130,7 @@ Accept wildcard characters: False
 ```
 
 ### -Label
-The activity label, including markup.
+The activity label, including markup; default the WidgetId when one is given. Use an empty text for no label.
 
 ```yaml
 Type: Object
@@ -139,7 +139,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 0
+Position: 1
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -299,7 +299,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 1
+Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

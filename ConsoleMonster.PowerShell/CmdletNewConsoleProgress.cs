@@ -23,10 +23,10 @@ namespace ConsoleMonster.PowerShell {
     [PowerForge.Fluent.FluentCmdlet(typeof(global::ConsoleMonster.Widgets.ProgressOptions), Include = new[] { "WidgetId", "Status", "Value", "Total", "Shape", "CountColumn", "LabelWidth" })]
     public sealed partial class CmdletNewConsoleProgress : NoPipelineInputCmdlet {
         /// <summary><para type="description">The live identifier; default progress, or spinner with Indeterminate.</para></summary>
-        [Parameter(Position = 1)]
-        public string? WidgetId { get; set; }
-        /// <summary><para type="description">The activity label, including markup.</para></summary>
         [Parameter(Position = 0)]
+        public string? WidgetId { get; set; }
+        /// <summary><para type="description">The activity label, including markup; default the WidgetId when one is given. Use an empty text for no label.</para></summary>
+        [Parameter(Position = 1)]
         public object Label { get; set; } = string.Empty;
         /// <summary><para type="description">The initial state; default Running.</para></summary>
         [Parameter]
@@ -85,6 +85,7 @@ namespace ConsoleMonster.PowerShell {
             if (MyInvocation.BoundParameters.ContainsKey(nameof(FinishedSeconds))) { options.Finished = FinishedSeconds.HasValue ? (TimeSpan?)TimeSpan.FromSeconds(FinishedSeconds.Value) : null; }
             ApplyParameters(options);
             if (MyInvocation.BoundParameters.ContainsKey(nameof(Label))) { options.Label = PSText.Markup(Label) ?? string.Empty; }
+            else if (!string.IsNullOrEmpty(WidgetId)) { options.Label = Text.Markup.Escape(WidgetId); }
             if (MyInvocation.BoundParameters.ContainsKey(nameof(Detail))) { options.Detail = PSText.Markup(Detail); }
             if (MyInvocation.BoundParameters.ContainsKey(nameof(NoElapsed))) { options.ShowElapsed = !NoElapsed.IsPresent; }
             if (MyInvocation.BoundParameters.ContainsKey(nameof(Columns))) { options.Columns = PSProgressColumns.Build(Columns); }

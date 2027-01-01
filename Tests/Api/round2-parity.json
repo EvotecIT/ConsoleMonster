@@ -10746,7 +10746,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": 0,
+              "Position": 1,
               "Mandatory": false
             }
           ],
@@ -10961,7 +10961,7 @@
           "Sets": [
             {
               "Name": "__AllParameterSets",
-              "Position": 1,
+              "Position": 0,
               "Mandatory": false
             }
           ],
@@ -36697,16 +36697,16 @@
           "Argument": "widgetId",
           "Command": "New-ConsoleProgress",
           "Parameter": "WidgetId",
-          "Position": 1,
-          "Reason": "The live identity is the first argument in C# and the second in PowerShell, after the label."
+          "Position": 0,
+          "Reason": "The live widget identity is fixed at construction; remaining settings use the typed chain."
         },
         {
           "Noun": "Spinner",
           "Argument": "widgetId",
           "Command": "New-ConsoleProgress",
           "Parameter": "WidgetId",
-          "Position": 1,
-          "Reason": "The live identity is the first argument in C# and the second in PowerShell, after the label."
+          "Position": 0,
+          "Reason": "The live widget identity is fixed at construction; remaining settings use the typed chain."
         },
         {
           "Noun": "Code",

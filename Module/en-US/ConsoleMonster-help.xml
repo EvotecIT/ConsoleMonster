@@ -23594,10 +23594,10 @@ Get-ConsoleDemo -Slug 'task-menu' | Select-Object -ExpandProperty Source</dev:co
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
           <maml:name>Label</maml:name>
           <maml:description>
-            <maml:para>The activity label, including markup.</maml:para>
+            <maml:para>The activity label, including markup; default the WidgetId when one is given. Use an empty text for no label.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
           <dev:type>
@@ -23708,7 +23708,7 @@ Get-ConsoleDemo -Slug 'task-menu' | Select-Object -ExpandProperty Source</dev:co
           </dev:type>
           <dev:defaultValue>0</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>WidgetId</maml:name>
           <maml:description>
             <maml:para>The live identifier; default progress, or spinner with Indeterminate.</maml:para>
@@ -23759,10 +23759,10 @@ Get-ConsoleDemo -Slug 'task-menu' | Select-Object -ExpandProperty Source</dev:co
           </dev:type>
           <dev:defaultValue>$false</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
           <maml:name>Label</maml:name>
           <maml:description>
-            <maml:para>The activity label, including markup.</maml:para>
+            <maml:para>The activity label, including markup; default the WidgetId when one is given. Use an empty text for no label.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
           <dev:type>
@@ -23821,7 +23821,7 @@ Get-ConsoleDemo -Slug 'task-menu' | Select-Object -ExpandProperty Source</dev:co
           </dev:type>
           <dev:defaultValue>Running</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>WidgetId</maml:name>
           <maml:description>
             <maml:para>The live identifier; default progress, or spinner with Indeterminate.</maml:para>
@@ -23896,10 +23896,10 @@ Get-ConsoleDemo -Slug 'task-menu' | Select-Object -ExpandProperty Source</dev:co
         </dev:type>
         <dev:defaultValue>$false</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
         <maml:name>Label</maml:name>
         <maml:description>
-          <maml:para>The activity label, including markup.</maml:para>
+          <maml:para>The activity label, including markup; default the WidgetId when one is given. Use an empty text for no label.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
         <dev:type>
@@ -24034,7 +24034,7 @@ Get-ConsoleDemo -Slug 'task-menu' | Select-Object -ExpandProperty Source</dev:co
         </dev:type>
         <dev:defaultValue>0</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
         <maml:name>WidgetId</maml:name>
         <maml:description>
           <maml:para>The live identifier; default progress, or spinner with Indeterminate.</maml:para>

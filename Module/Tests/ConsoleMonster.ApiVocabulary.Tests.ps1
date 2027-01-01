@@ -195,9 +195,6 @@ Describe 'ConsoleMonster public API vocabulary' {
                         ($set.Parameters | Where-Object Name -EQ Content).Position | Should -Be 0
                     } elseif ($command.Name -in $dataFirst) {
                         $parameter.Position | Should -Be ([int]::MinValue) -Because "$($command.Name) [$($set.Name)] takes its data or title first"
-                    } elseif ($command.Name -eq 'New-ConsoleProgress') {
-                        $parameter.Position | Should -Be 1 -Because "New-ConsoleProgress build -Label 'Packages' still names the widget"
-                        ($set.Parameters | Where-Object Name -EQ Label).Position | Should -Be 0
                     } else {
                         $parameter.Position | Should -Be 0 -Because "$($command.Name) [$($set.Name)] addresses a widget first"
                     }

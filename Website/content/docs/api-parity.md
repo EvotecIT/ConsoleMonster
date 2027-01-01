@@ -116,8 +116,8 @@ Operation options use a typed configure callback, for example `ConsoleRun.ForEac
 <tr><td><code>Ui.LineChart(widgetId)</code></td><td><code>New-ConsoleChart -WidgetId</code></td><td>The live identity is the first argument in C#. PowerShell takes the data there and the identity by name.</td></tr>
 <tr><td><code>Ui.Sparkline(widgetId)</code></td><td><code>New-ConsoleChart -WidgetId</code></td><td>The live identity is the first argument in C#. PowerShell takes the data there and the identity by name.</td></tr>
 <tr><td><code>Ui.StackedBar(widgetId)</code></td><td><code>New-ConsoleChart -WidgetId</code></td><td>The live identity is the first argument in C#. PowerShell takes the data there and the identity by name.</td></tr>
-<tr><td><code>Ui.ProgressBar(widgetId)</code></td><td><code>New-ConsoleProgress -WidgetId</code></td><td>The live identity is the first argument in C# and the second in PowerShell, after the label.</td></tr>
-<tr><td><code>Ui.Spinner(widgetId)</code></td><td><code>New-ConsoleProgress -WidgetId</code></td><td>The live identity is the first argument in C# and the second in PowerShell, after the label.</td></tr>
+<tr><td><code>Ui.ProgressBar(widgetId)</code></td><td><code>New-ConsoleProgress -WidgetId</code></td><td>The live widget identity is fixed at construction; remaining settings use the typed chain.</td></tr>
+<tr><td><code>Ui.Spinner(widgetId)</code></td><td><code>New-ConsoleProgress -WidgetId</code></td><td>The live widget identity is fixed at construction; remaining settings use the typed chain.</td></tr>
 <tr><td><code>Ui.Code(text)</code></td><td><code>Show-Console -InputObject</code></td><td>Source text is the primary value in both code view entry points.</td></tr>
 </tbody>
 </table>
