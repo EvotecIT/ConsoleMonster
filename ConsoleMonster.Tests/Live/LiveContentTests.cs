@@ -178,5 +178,25 @@ namespace ConsoleMonster.Tests.Live {
             Assert.Equal(new[] { "1" }, jobs.Keys);
             Assert.Contains("backup  Pass  00:00:12", target.Text);
         }
+
+        [Fact]
+        public void FilteredWidgets_StreamOnlyWhatTheyShow() {
+            RecordingTarget target = TestTerminal.Target(80);
+            LiveTable jobs = Jobs();
+            jobs.Filter = "keep";
+            LogRegion log = new LogRegion { Filter = new LogFilter(level: "warn", text: "disk") };
+            using (LiveSession session = Session(target, new Rows(jobs, log))) {
+                session.Start();
+                jobs.Handle(session).AddRow("1", "hidden", "Pass", 1);
+                jobs.Handle(session).AddRow("2", "keep", "Pass", 2);
+                log.Handle(session).Write("disk quiet", "info");
+                log.Handle(session).Write("disk full\nother line", "warn");
+            }
+            Assert.Contains("keep  Pass  2", target.Text);
+            Assert.DoesNotContain("hidden", target.Text);
+            Assert.Contains("disk full", target.Text);
+            Assert.DoesNotContain("quiet", target.Text);
+            Assert.DoesNotContain("other line", target.Text);
+        }
     }
 }

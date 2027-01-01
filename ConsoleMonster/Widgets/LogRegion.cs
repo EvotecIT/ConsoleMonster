@@ -390,6 +390,12 @@ namespace ConsoleMonster.Widgets {
             if (liveEvent.IsMarkup) {
                 text = RichLines.FromEventText(text, true).PlainText;
             }
+            if (Filter != null) {
+                // Each line is an entry of its own, so the filter applies to each.
+                string[] lines = Array.FindAll(text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'), line => Filter.Matches(line, liveEvent.Status ?? "info", liveEvent.Key?.Trim()));
+                if (lines.Length == 0) { return null; }
+                text = string.Join("\n", lines);
+            }
             string source = string.IsNullOrWhiteSpace(liveEvent.Key) ? string.Empty : "[" + liveEvent.Key!.Trim() + "] ";
             return (tag.Length > 0 ? tag + " " : string.Empty) + source + text;
         }

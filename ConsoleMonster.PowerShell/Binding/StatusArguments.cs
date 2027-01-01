@@ -5,6 +5,7 @@ using System.Linq;
 using System.Management.Automation;
 using System.Management.Automation.Language;
 using ConsoleMonster.Styling;
+using ConsoleMonster.Widgets;
 
 namespace ConsoleMonster.PowerShell.Binding {
     /// <summary>
@@ -76,6 +77,13 @@ namespace ConsoleMonster.PowerShell.Binding {
             }
             throw new ArgumentTransformationMetadataException("'" + text + "' is not a log level. Use one of: " + string.Join(", ", LogLevels.Words) + ".");
         }
+    }
+
+    /// <summary>Gives a key argument, such as a date with milliseconds, the same text as the key of its row.</summary>
+    [AttributeUsage(AttributeTargets.Property)]
+    internal sealed class KeyTransformationAttribute : ArgumentTransformationAttribute {
+        /// <inheritdoc />
+        public override object? Transform(EngineIntrinsics engineIntrinsics, object? inputData) => LiveTable.ExactKey(PSText.Unwrap(inputData)) ?? inputData;
     }
 
     /// <summary>Completes log level words.</summary>

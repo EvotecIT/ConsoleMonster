@@ -172,6 +172,7 @@ namespace ConsoleMonster.PowerShell {
         [Parameter(ParameterSetName = "Fields")]
         [Parameter(ParameterSetName = "Append")]
         [Parameter(ParameterSetName = "RemoveRow", Mandatory = true)]
+        [Binding.KeyTransformation]
         public string? Key { get; set; }
 
         /// <summary><para type="description">The replacement label or current run phase.</para></summary>
@@ -383,7 +384,7 @@ namespace ConsoleMonster.PowerShell {
             var cells = new List<object?>();
             if (values is IEnumerable sequence && !(values is string)) { foreach (object? cell in sequence) { cells.Add(PSText.Unwrap(cell)); } }
             else { cells.Add(PSText.Unwrap(values)); }
-            return new ConsoleTableRow { Key = PSWidgets.ToText(key), Values = cells.ToArray() };
+            return new ConsoleTableRow { Key = PSWidgets.KeyText(key), Values = cells.ToArray() };
         }
     }
 }

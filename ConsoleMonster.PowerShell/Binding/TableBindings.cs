@@ -58,7 +58,7 @@ namespace ConsoleMonster.PowerShell.Binding {
             if (key == null || key is FieldError || key is BudgetExceeded) {
                 throw new ArgumentException("The row needs an unformatted first-column value or an explicit KeyProperty for its stable key.", nameof(source));
             }
-            return new ConsoleTableRow { Key = PSWidgets.ToText(key), Values = values };
+            return new ConsoleTableRow { Key = PSWidgets.KeyText(key), Values = values };
         }
     }
 }

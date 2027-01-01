@@ -167,6 +167,18 @@ if ([regex]::Matches($text, 'leaf').Count -ne 2) { throw 'Shared content was rej
             $script:liveIdentityReads | Should -Be 2
         }
 
+        It 'keeps live rows apart when their date keys differ only in milliseconds' {
+            $table = 1, 2 | ForEach-Object { [pscustomobject] @{ At = ([datetime] '2026-01-01').AddMilliseconds($_); Count = $_ } } |
+                New-ConsoleTable -Live -WidgetId rows -KeyProperty At -Property Count
+            $table.Keys.Count | Should -Be 2
+            Invoke-ConsoleDashboard (New-ConsoleDashboard -Title 'Rows' -Content { $table }) {
+                $at = [datetime] '2026-01-01'
+                2, 3 | ForEach-Object { Update-Console -WidgetId rows -Row ([pscustomobject] @{ At = $at.AddMilliseconds($_); Count = $_ }) }
+                Update-Console -WidgetId rows -RemoveRow -Key $at.AddMilliseconds(1)
+            } | Out-Null
+            $table.Keys | Should -Be @('2026-01-01T00:00:00.0020000', '2026-01-01T00:00:00.0030000')
+        }
+
         It 'adds ordinary live rows with the original calculated bindings and formatting' {
             $script:liveUpdateReads = 0
             $table = [pscustomobject] @{ Server = 'web01'; Cpu = 3 } | New-ConsoleTable -Live -WidgetId rows -KeyProperty Server -Property @(

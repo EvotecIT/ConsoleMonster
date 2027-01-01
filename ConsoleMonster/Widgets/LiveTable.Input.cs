@@ -33,7 +33,26 @@ namespace ConsoleMonster.Widgets {
                 ValueShaper.TryGetField(inputObject, ColumnKey(column), out object? value, shape);
                 values.Add(value);
             }
-            return new ConsoleTableRow { Key = Convert.ToString(key, CultureInfo.CurrentCulture) ?? string.Empty, Values = values.ToArray() };
+            return new ConsoleTableRow { Key = ExactKey(key) ?? Convert.ToString(key, CultureInfo.CurrentCulture) ?? string.Empty, Values = values.ToArray() };
+        }
+
+        // The full text of a key whose ordinary text leaves out a part that tells two rows apart, such as the milliseconds
+        // of a date; null when the ordinary text is complete.
+        internal static string? ExactKey(object? key) {
+            switch (key) {
+                case DateTime date when date.Ticks % TimeSpan.TicksPerSecond != 0:
+                    return date.ToString("o", CultureInfo.InvariantCulture);
+                case DateTimeOffset date when date.Ticks % TimeSpan.TicksPerSecond != 0:
+                    return date.ToString("o", CultureInfo.InvariantCulture);
+#if NET6_0_OR_GREATER
+                case TimeOnly time when time.Ticks % TimeSpan.TicksPerMinute != 0:
+                    return time.ToString("o", CultureInfo.InvariantCulture);
+#endif
+                case double number when !double.TryParse(number.ToString(CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out double read) || !read.Equals(number):
+                    return number.ToString("G17", CultureInfo.InvariantCulture);
+                default:
+                    return null;
+            }
         }
 
         private static string ColumnKey(TableColumn column) => string.IsNullOrEmpty(column.Key) ? Markup.Strip(column.Header) : column.Key!;
