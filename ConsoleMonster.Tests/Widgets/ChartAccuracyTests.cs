@@ -238,8 +238,8 @@ namespace ConsoleMonster.Tests.Widgets {
         [InlineData(false, 2)]
         public void RowLimitCountAndTotals_ShowInEveryLayout(bool cards, int recordRows) {
             Table table = new Table { ShowTotals = true, MaxRows = 1, AlwaysCards = cards, RecordViewRows = recordRows }
-                .Column(new TableColumn("Name")).Column(new TableColumn("Count") { Aggregate = ColumnAggregate.Sum });
-            table.Values("first", 3).Values("second", 4);
+                .Column(new TableColumn("Name")).Column(new TableColumn("Count") { Aggregate = ColumnAggregate.Sum }).Column(new TableColumn("Site"));
+            table.Values("first", 3, "West").Values("second", 4, "East");
             string text = string.Join("\n", Render(table, 60));
             Assert.Contains("first", text);
             Assert.DoesNotContain("second", text);
