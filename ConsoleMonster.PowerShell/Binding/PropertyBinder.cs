@@ -447,6 +447,11 @@ namespace ConsoleMonster.PowerShell.Binding {
             }
         }
 
+        /// <summary>Warns about a group property that no object has, unless the same name among the columns warns already.</summary>
+        internal static void WarnUnmatchedGroup(IReadOnlyList<PSObject> items, object[]? property, object? groupBy, Values.ShapeOptions shape, PSCmdlet? cmdlet) {
+            if (PSText.Unwrap(groupBy) is string name && (property == null || !property.Contains(name))) { WarnUnmatched(items, new object[] { name }, shape, cmdlet); }
+        }
+
         // The names that Evaluate reads, without calling a getter.
         private static bool HasProperty(PSObject item, string name, Values.ShapeOptions shape) {
             if (item == null) { return false; }

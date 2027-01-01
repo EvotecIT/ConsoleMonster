@@ -352,6 +352,8 @@ namespace ConsoleMonster.PowerShell {
                         continue;
                     }
                     Flight current = flights[completed];
+                    // An item can end after its limit and before the limit is looked at again.
+                    if (timeout.HasValue && current.Watch.Elapsed > timeout.Value) { current.TimedOut = true; }
                     flights.Remove(completed);
                     lock (_inFlight) {
                         _inFlight.Remove(current.Shell);

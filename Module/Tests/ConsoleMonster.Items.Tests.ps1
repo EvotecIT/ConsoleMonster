@@ -114,6 +114,15 @@ Describe 'One grammar for every widget' {
             (New-ConsoleTree -Title 'Root' -InputObject ([ordered] @{ B = 1 }) | Get-WidgetText) | Should -Match 'B\s+1'
         }
 
+        It 'takes the data as the first argument, and a word there as the title' {
+            $data = [ordered] @{ a = [ordered] @{ b = 1 } }
+            New-ConsoleTree $data | Get-WidgetText | Should -Be (New-ConsoleTree -InputObject $data | Get-WidgetText)
+            $people = [pscustomobject] @{ Name = 'root'; Members = @([pscustomobject] @{ Name = 'anna' }) }, [pscustomobject] @{ Name = 'other' }
+            New-ConsoleTree $people -ChildrenProperty Members | Get-WidgetText | Should -Be ($people | New-ConsoleTree -ChildrenProperty Members | Get-WidgetText)
+            $people | New-ConsoleTree 'People' -ChildrenProperty Members | Get-WidgetText | Should -Match '(?s)People.*root.*anna.*other'
+            { $people | New-ConsoleTree $data } | Should -Throw '*data twice*'
+        }
+
         It 'follows hierarchical objects, including a single child object, with statuses and details' {
             $groups = [pscustomobject] @{
                 Name = 'Domain Admins'; Health = 'Warn'; Note = '6 members'
@@ -513,6 +522,12 @@ if ([regex]::Matches($text, 'leaf').Count -ne 2) { throw 'Shared content was rej
                 Update-Console -WidgetId sites -Row ([pscustomobject] @{ Id = 'row2'; Site = 'East' })
             } | Out-Null
             $table | Get-WidgetText | Should -Match '(?s)East.*row2.*West.*row1'
+        }
+
+        It 'leaves a cell empty when an updated row has no value for it' {
+            $table = New-ConsoleTable -Live -WidgetId jobs -Property Name, Value
+            Invoke-ConsoleDashboard (New-ConsoleDashboard -Title 'Jobs' -Content { $table }) { Update-Console jobs -Row @{ Name = 'B' } } | Out-String | Should -Not -Match 'Missing'
+            $table | Get-WidgetText | Should -Not -Match 'Missing'
         }
 
         It 'turns off totals and wrapping of a -Table model with $false' {

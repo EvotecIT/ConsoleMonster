@@ -82,12 +82,16 @@ Write-ConsoleAnnotation 'told' -Level Info
 Write-ConsoleAnnotation 'bad' -Status Failed
 $level = (Get-Command Write-ConsoleAnnotation).Parameters.Level.ParameterType
 Write-ConsoleAnnotation 'typed' -Level ($level::Error)
+Write-ConsoleAnnotation 'kind' -Level ([ConsoleMonster.Styling.StatusKind]::Error)
+Write-ConsoleAnnotation 'word' -Level Errored
 '@) -join "`n"
         $text | Should -Match '::notice::plain'
         $text | Should -Match '::notice::good'
         $text | Should -Match '::notice::told'
         $text | Should -Match '::error::bad'
         $text | Should -Match '::error::typed'
+        $text | Should -Match '::error::kind'
+        $text | Should -Match '::error::word'
     }
 
     It 'resolves annotation locations in the runspace and prints a single relative terminal label' {

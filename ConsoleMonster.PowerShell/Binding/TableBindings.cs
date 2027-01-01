@@ -23,13 +23,16 @@ namespace ConsoleMonster.PowerShell.Binding {
         }
 
         /// <summary>The group of an input row, or null when the table has no groups. A row without a value goes under "(none)".</summary>
-        internal static string? GroupOf(Table table, object source) =>
-            Groupings.TryGetValue(table, out object? groupBy) && groupBy != null
-                ? GroupBinder.Title(PSObject.AsPSObject(source), groupBy, PSShaping.Options()) ?? GroupTitles.None : null;
+        internal static string? GroupOf(LiveTable table, object source) {
+            if (!Groupings.TryGetValue(table.Table, out object? groupBy) || groupBy == null) { return null; }
+            string? title = GroupBinder.Title(PSObject.AsPSObject(source), groupBy, PSShaping.Options(), out string? heading);
+            if (title != null) { table.WriteGroupAs(title, heading); }
+            return title ?? GroupTitles.None;
+        }
 
         internal static ConsoleTableRow Project(LiveTable table, object source, string? keyProperty = null) {
             ConsoleTableRow row = ProjectCells(table, source, keyProperty);
-            row.Group = GroupOf(table.Table, source);
+            row.Group = GroupOf(table, source);
             return row;
         }
 

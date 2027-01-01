@@ -37,7 +37,7 @@ namespace ConsoleMonster.PowerShell {
         [AllowNull]
         public object? InputObject { get; set; }
 
-        /// <summary><para type="description">The format: Png, Html, Svg, Markdown (semantic tables, records and trees), FencedText (a preformatted block) or Text (default: from the -Path extension, including .md/.markdown, else Html).</para></summary>
+        /// <summary><para type="description">The format: Png, Html, Svg, Markdown (semantic tables, records and trees), FencedText (a preformatted block) or Text (default: from the -Path extension, where .md and .markdown give Markdown and an unknown one gives Text; Html without -Path).</para></summary>
         [Parameter]
         [ValidateSet("Html", "Svg", "Text", "Markdown", "FencedText", "Png")]
         public string? Format { get; set; }

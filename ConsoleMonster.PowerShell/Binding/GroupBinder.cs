@@ -25,7 +25,7 @@ namespace ConsoleMonster.PowerShell.Binding {
         /// <param name="groupBy">A property name or a script block.</param>
         /// <param name="sort">Whether to sort the groups by key.</param>
         /// <param name="options">Shape options, or null for PowerShell defaults.</param>
-        /// <returns>The groups.</returns>
+        /// <returns>The groups by their heading.</returns>
         internal static IReadOnlyList<KeyValuePair<string, IReadOnlyList<PSObject>>> Group(
             IReadOnlyList<PSObject> items,
             object groupBy,
@@ -39,11 +39,13 @@ namespace ConsoleMonster.PowerShell.Binding {
             ShapeOptions shape = options ?? PSShaping.Options();
             List<string> keys = new List<string>();
             Dictionary<string, List<PSObject>> groups = new Dictionary<string, List<PSObject>>(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, string> headings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (PSObject item in items) {
-                string key = Title(item, groupBy, shape) ?? NoKey;
+                string key = Title(item, groupBy, shape, out string? heading) ?? NoKey;
                 if (!groups.TryGetValue(key, out List<PSObject>? group)) {
                     group = new List<PSObject>();
                     groups.Add(key, group);
+                    headings[key] = heading ?? key;
                     keys.Add(key);
                 }
                 group.Add(item);
@@ -52,13 +54,19 @@ namespace ConsoleMonster.PowerShell.Binding {
                 keys = Widgets.GroupTitles.Sort(keys, StringComparer.CurrentCultureIgnoreCase);
             }
             List<KeyValuePair<string, IReadOnlyList<PSObject>>> result = new List<KeyValuePair<string, IReadOnlyList<PSObject>>>();
-            foreach (string key in keys)
-                result.Add(new KeyValuePair<string, IReadOnlyList<PSObject>>(key, groups[key].AsReadOnly()));
+            string[] shown = Widgets.GroupTitles.Headings(keys, headings);
+            for (int i = 0; i < keys.Count; i++)
+                result.Add(new KeyValuePair<string, IReadOnlyList<PSObject>>(shown[i], groups[keys[i]].AsReadOnly()));
             return result.AsReadOnly();
         }
 
-        /// <summary>The group heading of one object, or null when it has no value to group by.</summary>
-        internal static string? Title(PSObject item, object groupBy, ShapeOptions shape) {
+        /// <summary>The group key of one object, the same in every culture, or null when it has no value to group by.</summary>
+        /// <param name="item">The object.</param>
+        /// <param name="groupBy">A property name or a script block.</param>
+        /// <param name="shape">Shape options.</param>
+        /// <param name="heading">The heading, written like the cells of a column, when it differs from the key.</param>
+        internal static string? Title(PSObject item, object groupBy, ShapeOptions shape, out string? heading) {
+            heading = null;
             object? raw;
             try {
                 raw = ValueShaper.Prepare(PropertyBinder.Evaluate(item, groupBy, shape), shape);
@@ -69,7 +77,10 @@ namespace ConsoleMonster.PowerShell.Binding {
                 ? string.Empty
                 : raw is DateTime date ? date.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
                 : ValueShaper.IsScalar(raw) ? PresenterValues.ToText(raw, CultureInfo.InvariantCulture) : ValueShaper.Text(raw, shape);
-            return key.Length == 0 ? null : key;
+            if (key.Length == 0) { return null; }
+            if (raw is DateTime || raw is DateTimeOffset) { heading = DatePresenter.Text(raw); }
+            else if (raw != null && !(raw is Enum) && PresenterValues.TryGetNumber(raw, out _)) { heading = PresenterValues.ToText(raw, shape.ResolvedCulture); }
+            return key;
         }
     }
 }

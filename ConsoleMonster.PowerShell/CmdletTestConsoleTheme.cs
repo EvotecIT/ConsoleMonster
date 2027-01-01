@@ -22,9 +22,9 @@ namespace ConsoleMonster.PowerShell {
         [Binding.ThemeName, ArgumentCompleter(typeof(Binding.ThemeNameCompleter))]
         public string? Theme { get; set; }
 
-        /// <summary><para type="description">A literal .json or restricted .psd1 theme file. Relative paths use the current PowerShell location.</para></summary>
+        /// <summary><para type="description">A literal .json or restricted .psd1 theme file, or a theme name as in -Theme when no such file exists. Relative paths use the current PowerShell location.</para></summary>
         [Parameter(Position = 0, Mandatory = true, ParameterSetName = "Path")]
-        [ValidateNotNullOrEmpty]
+        [ValidateNotNullOrEmpty, ArgumentCompleter(typeof(Binding.ThemeNameCompleter))]
         public string Path { get; set; } = string.Empty;
 
         /// <summary><para type="description">The page colour, as a name or #rrggbb. Defaults to #0c0c0c for a dark preset and #ffffff for a light preset. A token's own background takes precedence. Palette-index backgrounds remain unknown.</para></summary>
@@ -55,8 +55,15 @@ namespace ConsoleMonster.PowerShell {
             ITheme selected = Terminal.Theme;
             ThemeCheckReport report;
             try {
-                if (ParameterSetName == "Path") {
-                    selected = ConsoleThemeDataFile.Load(SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path)).ToTheme();
+                string? file = ParameterSetName == "Path" ? SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path) : null;
+                if (file != null && !File.Exists(file) && Binding.ThemeNameAttribute.IsName(Path)) {
+                    Theme = Path;
+                    file = null;
+                } else if (file != null && !File.Exists(file) && System.IO.Path.GetExtension(file).Length == 0) {
+                    throw new ArgumentException("No theme and no theme file is named '" + Path + "'. Press Tab after -Theme for the names.");
+                }
+                if (file != null) {
+                    selected = ConsoleThemeDataFile.Load(file).ToTheme();
                 } else if (Theme != null) {
                     selected = string.Equals(Styling.Theme.BuiltInName(Theme) ?? Theme, "ColorBlindSafe", StringComparison.OrdinalIgnoreCase)
                         ? Terminal.ResolveTheme(Terminal.Profile.WithThemeMode(ThemeMode.Auto).WithPalette(ThemePalette.ColorBlind)) : Styling.Theme.FromName(Theme);

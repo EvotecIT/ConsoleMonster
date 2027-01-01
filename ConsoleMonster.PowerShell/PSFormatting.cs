@@ -193,6 +193,7 @@ namespace ConsoleMonster.PowerShell {
             ShapeOptions shape = shapeOptions ?? PSShaping.Options(options.Culture);
             ShapeBudget budget = ShapeBudget.For(shape);
             ConsoleViewRegistration? view = null;
+            PropertyBinder.WarnUnmatchedGroup(items, property, groupBy, shape, options.Cmdlet);
             object[]? resolved = property;
             IReadOnlyList<string> omitted = Array.Empty<string>();
             if (resolved == null || resolved.Length == 0) {
@@ -385,6 +386,7 @@ namespace ConsoleMonster.PowerShell {
             }
             List<IReadOnlyList<PSObject>> runs = property != null && property.Length > 0 ? new List<IReadOnlyList<PSObject>> { expanded } : Runs(expanded, shape);
             PropertyBinder.WarnUnmatched(expanded, property, shape, cmdlet);
+            PropertyBinder.WarnUnmatchedGroup(expanded, property, groupBy, shape, cmdlet);
             foreach (IReadOnlyList<PSObject> run in runs) {
                 object[]? specs = property;
                 int omitted = 0;
@@ -630,8 +632,8 @@ namespace ConsoleMonster.PowerShell {
                     visible++;
                 }
                 if (value is TableCell own) {
-                    // A masked secret, or text formatted with a role.
-                    view.FieldAt(fieldLevel, label, own);
+                    // A masked secret, text formatted with a role, or a value with the column's presenter.
+                    view.FieldAt(fieldLevel, label, own, column.Presenter);
                     continue;
                 }
                 if (value is FieldError error) {

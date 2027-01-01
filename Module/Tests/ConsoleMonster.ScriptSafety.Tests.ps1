@@ -118,4 +118,34 @@ Describe 'Property wildcards' {
         $null = $rows | New-ConsoleTable -Property 'name', 'Note' -WarningVariable quiet -WarningAction SilentlyContinue
         $quiet | Should -BeNullOrEmpty
     }
+
+    It 'names a group property that no object has, in a table and in a list' {
+        $rows = [pscustomobject]@{ Name = 'a'; Site = 'West' }, [pscustomobject]@{ Name = 'b' }
+        $null = $rows | New-ConsoleTable -GroupBy Stie -WarningVariable table -WarningAction SilentlyContinue
+        "$table" | Should -Be "No object has a property named 'Stie'. Did you mean 'Site'?"
+        $null = $rows | Show-Console -View List -GroupBy Stie -AsWidget -WarningVariable list -WarningAction SilentlyContinue
+        "$list" | Should -Be "No object has a property named 'Stie'. Did you mean 'Site'?"
+        $null = $rows | New-ConsoleTable -GroupBy site -WarningVariable quiet -WarningAction SilentlyContinue
+        $null = $rows | New-ConsoleTable -GroupBy { $_.Missing } -WarningVariable +quiet -WarningAction SilentlyContinue
+        $quiet | Should -BeNullOrEmpty
+    }
+
+    It 'writes group headings like the cells, and keeps groups apart that would read the same' {
+        $before = [Globalization.CultureInfo]::CurrentCulture
+        try {
+            [Globalization.CultureInfo]::CurrentCulture = 'pl-PL'
+            $rows = foreach ($second in 10, 20) { foreach ($hour in 8, 9) { [pscustomobject] @{ Id = "$hour-$second"; Ratio = 1.5; When = [datetime]::new(2026, 3, 1, $hour, 15, 10); Near = [datetime]::new(2026, 3, 1, 8, 15, $second) } } }
+            $text = $rows | New-ConsoleTable -Property Id, Ratio -GroupBy Ratio -ShowGroupColumn | Export-ConsoleFrame -Format Text
+            $text | Should -Not -Match '1\.5'
+            $text | Should -Match '(?m)^\W*1,5\W+4\W*$'
+            $text = $rows | New-ConsoleTable -Property Id, When -GroupBy When -ShowGroupColumn | Export-ConsoleFrame -Format Text
+            $text | Should -Not -Match '08:15:10'
+            ([regex]::Matches($text, '2026-03-01 08:15')).Count | Should -Be 3
+            ($rows | Show-Console -View List -Property Id -GroupBy When -AsWidget | Export-ConsoleFrame -Format Text) | Should -Not -Match '08:15:10'
+            $text = $rows | New-ConsoleTable -Property Id -GroupBy Near | Export-ConsoleFrame -Format Text
+            $text | Should -Match '(?s)08:15:10.*08:15:20'
+            $live = $rows | New-ConsoleTable -Live -Property Id, Ratio -GroupBy Ratio -ShowGroupColumn
+            ($live | Export-ConsoleFrame -Format Text) | Should -Match '(?m)^\W*1,5\W+4\W*$'
+        } finally { [Globalization.CultureInfo]::CurrentCulture = $before }
+    }
 }

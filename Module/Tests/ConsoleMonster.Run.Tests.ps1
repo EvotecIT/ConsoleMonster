@@ -53,6 +53,15 @@ $out = 1..12 | Invoke-ConsoleRun -Parallel -ThrottleLimit 4 { Start-Sleep -Milli
         $text | Should -Match '12 items: 11 passed, 1 failed'
     }
 
+    It 'counts an item that ends just after its limit as timed out' {
+        $text = Invoke-RunChild @'
+$out = 1..4 | Invoke-ConsoleRun -Parallel -ThrottleLimit 1 -TimeoutSeconds 0.02 { [Threading.Thread]::Sleep(50); $_ } -ErrorVariable failures -ErrorAction SilentlyContinue
+"ERRORS=$($failures.Count)"
+'@
+        $text | Should -Match 'ERRORS=4'
+        $text | Should -Match '4 items: 4 failed|4 items: 0 passed, 4 failed'
+    }
+
     It 'writes each output as it finishes with -Unordered' {
         $text = Invoke-RunChild @'
 $release = [System.Threading.ManualResetEventSlim]::new($false)

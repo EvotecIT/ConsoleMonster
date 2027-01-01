@@ -403,6 +403,11 @@ $o | Add-Member -MemberType MemberSet -Name PSStandardMembers -Value ([System.Ma
         $text | Should -Not -Match 'Notes'
     }
 
+    It 'uses the presenter of a column for a typed cell in a list, as in a table' {
+        $text = Invoke-FormatChild -Script "[pscustomobject] @{ Name = 'a'; N = [ConsoleMonster.Terminal].Assembly.GetType('ConsoleMonster.Widgets.TableCell')::FromValue(1024) } | Show-Console -View List -Width 80 -Property Name, @{ Name = 'N'; Presenter = 'Bytes' }"
+        $text | Should -Match 'N\s+1(\.0)? KB'
+    }
+
     It 'shows nested objects and complete child records through tree captures' {
         $script = @'
 $cert = [pscustomobject] @{

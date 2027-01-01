@@ -25,12 +25,13 @@ namespace ConsoleMonster.PowerShell {
     /// $config | Show-ConsoleObject -PassThru -RootPath '$config' -SelectionOutput 'Path'</code></example>
     [Cmdlet(VerbsCommon.Show, "ConsoleObject", HelpUri = "https://consolemonster.dev/powershell/commands/show-consoleobject/")]
     [OutputType(typeof(object), typeof(string))]
-    public sealed class CmdletShowConsoleObject : PSCmdlet {
+    public sealed class CmdletShowConsoleObject : PSCmdlet, IDynamicParameters {
         private readonly CancellationTokenSource _stop = new CancellationTokenSource();
         private readonly List<PSObject?> _items = new List<PSObject?>();
+        private RuntimeDefinedParameterDictionary? _piped;
 
         /// <summary><para type="description">The object to browse, supplied directly or through the pipeline.</para></summary>
-        [Parameter(Mandatory = true, ValueFromPipeline = true)]
+        [Parameter(Mandatory = true, ValueFromPipeline = true, Position = 0)]
         [AllowNull]
         public PSObject? InputObject { get; set; }
 
@@ -40,7 +41,7 @@ namespace ConsoleMonster.PowerShell {
         public SwitchParameter PassThru { get; set; }
 
         /// <summary><para type="description">Value (default) or Path. The positional form supports -PassThru Path.</para></summary>
-        [Parameter(Position = 0)]
+        [Parameter(Position = 1)]
         [ValidateSet("Value", "Path")]
         [PSDefaultValue(Help = "Value")]
         public string SelectionOutput { get; set; } = "Value";
@@ -83,8 +84,24 @@ namespace ConsoleMonster.PowerShell {
         public string[]? Exclude { get; set; }
 
         /// <inheritdoc />
+        public object? GetDynamicParameters() => _piped = PositionalData.PipedParameter(InputObject);
+
+        /// <inheritdoc />
+        protected override void BeginProcessing() {
+            // With a piped object the first word says what to return: $x | Show-ConsoleObject -PassThru Path.
+            if (_piped == null || !MyInvocation.ExpectingInput) { return; }
+            if (PSText.Unwrap(InputObject) is string word && !MyInvocation.BoundParameters.ContainsKey(nameof(SelectionOutput))
+                && (string.Equals(word, "Path", StringComparison.OrdinalIgnoreCase) || string.Equals(word, "Value", StringComparison.OrdinalIgnoreCase))) {
+                SelectionOutput = word;
+                return;
+            }
+            ThrowTerminatingError(new ErrorRecord(new PSArgumentException("Show-ConsoleObject got an object both as an argument and from the pipeline. Give it once; the word after a piped object is Value or Path."),
+                "ConsoleMonsterPositionalData", ErrorCategory.InvalidArgument, InputObject));
+        }
+
+        /// <inheritdoc />
         protected override void ProcessRecord() {
-            _items.Add(InputObject);
+            _items.Add(_piped != null && MyInvocation.ExpectingInput ? PositionalData.Piped(_piped) : InputObject);
         }
 
         /// <inheritdoc />

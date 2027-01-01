@@ -60,7 +60,7 @@ Download the [HTML player](/recordings/session.html), [animated SVG](/recordings
 Start a recording in your terminal, enter commands in the child, then stop it:
 
 ```powershell
-Invoke-ConsoleRecording -Interactive -RecordingPath ./interactive.cast -Title 'Deployment'
+Invoke-ConsoleRecording -Interactive -Path ./interactive.cast -Title 'Deployment'
 git --version
 Add-ConsoleRecordingMarker 'Deploy'
 Stop-ConsoleRecording
@@ -68,7 +68,7 @@ Stop-ConsoleRecording
 
 Exiting the child also finalizes the cast and returns to the original terminal. PowerShell children load the recording commands automatically; for `cmd` or a Unix shell, type `exit`. `-Shell` chooses the executable. The PowerShell cmdlets default to the current PowerShell executable. The `● REC` indicator is in the window title and is not recorded.
 
-Without `-Path`, filenames use the date, time and a unique suffix under Documents/ConsoleMonster/Recordings. Use `-Folder` to choose another location.
+Without `-Path`, filenames use the date, time and a unique suffix under Documents/ConsoleMonster/Recordings. Use `-Path` to choose the file.
 
 ### Export the same cast in another format
 

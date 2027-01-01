@@ -62,7 +62,7 @@ namespace ConsoleMonster.PowerShell.Binding {
         public override object? Transform(EngineIntrinsics engineIntrinsics, object? inputData) {
             object? value = inputData is PSObject wrapped ? wrapped.BaseObject : inputData;
             if (value is AnnotationLevel || Enum.TryParse(value as string, true, out AnnotationLevel _) || !StatusArguments.TryParse(value, out StatusKind status)) { return value; }
-            return status == StatusKind.Fail ? AnnotationLevel.Error : status == StatusKind.Warn ? AnnotationLevel.Warning : AnnotationLevel.Notice;
+            return status == StatusKind.Fail || status == StatusKind.Error ? AnnotationLevel.Error : status == StatusKind.Warn ? AnnotationLevel.Warning : AnnotationLevel.Notice;
         }
     }
 
