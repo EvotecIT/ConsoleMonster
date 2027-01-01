@@ -167,6 +167,46 @@ if ([regex]::Matches($text, 'leaf').Count -ne 2) { throw 'Shared content was rej
             $script:liveIdentityReads | Should -Be 2
         }
 
+        It 'keeps live rows apart when their date keys differ only in milliseconds' {
+            $table = 1, 2 | ForEach-Object { [pscustomobject] @{ At = ([datetime] '2026-01-01').AddMilliseconds($_); Count = $_ } } |
+                New-ConsoleTable -Live -WidgetId rows -KeyProperty At -Property Count
+            $table.Keys.Count | Should -Be 2
+            Invoke-ConsoleDashboard (New-ConsoleDashboard -Title 'Rows' -Content { $table }) {
+                $at = [datetime] '2026-01-01'
+                2, 3 | ForEach-Object { Update-Console -WidgetId rows -Row ([pscustomobject] @{ At = $at.AddMilliseconds($_); Count = $_ }) }
+                Update-Console -WidgetId rows -RemoveRow -Key $at.AddMilliseconds(1)
+            } | Out-Null
+            $table.Keys | Should -Be @('2026-01-01T00:00:00.0020000', '2026-01-01T00:00:00.0030000')
+        }
+
+        It 'removes a row by its date from a table that is not drawn yet' {
+            $at = ([datetime] '2026-01-01').AddMilliseconds(1)
+            $table = [pscustomobject] @{ At = $at; Count = 1 } | New-ConsoleTable -Live -WidgetId rows -KeyProperty At -Property Count
+            $types = $table.GetType().Assembly
+            $region = $types.GetType('ConsoleMonster.Widgets.RegionWidget')::new('region')
+            $session = $types.GetType('ConsoleMonster.Live.LiveSession')::new($region)
+            try {
+                Update-Console -Session $session -WidgetId region -Content $table
+                Update-Console -Session $session -WidgetId rows -RemoveRow -Key $at
+                $session.Start()
+                $session.Stop()
+            } finally { $session.Dispose() }
+            $table.Keys.Count | Should -Be 0
+        }
+
+        It 'updates a <Widget> item by the date that it was created with' -ForEach @(
+            @{ Widget = 'lane'; Create = { $input | New-ConsoleLanes -WidgetId items } }
+            @{ Widget = 'status'; Create = { $input | New-ConsoleStatusList -WidgetId items } }
+        ) {
+            $at = ([datetime] '2026-01-01').AddMilliseconds(1)
+            $list = [pscustomobject] @{ Key = $at; Label = 'job' } | & $Create
+            Invoke-ConsoleDashboard (New-ConsoleDashboard -Title 'Items' -Content { $list }) {
+                Update-Console -WidgetId items -Key ([datetime] '2026-01-01').AddMilliseconds(1) -Status Pass
+            } | Out-Null
+            @($list.Items).Count | Should -Be 1
+            @($list.Items)[0].Status | Should -Be 'Pass'
+        }
+
         It 'adds ordinary live rows with the original calculated bindings and formatting' {
             $script:liveUpdateReads = 0
             $table = [pscustomobject] @{ Server = 'web01'; Cpu = 3 } | New-ConsoleTable -Live -WidgetId rows -KeyProperty Server -Property @(

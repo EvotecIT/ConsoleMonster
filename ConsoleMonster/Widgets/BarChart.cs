@@ -14,6 +14,7 @@ namespace ConsoleMonster.Widgets {
     /// </summary>
     public sealed class BarChart : LiveWidget {
         private readonly List<ChartItem> _items = new List<ChartItem>();
+        private readonly Dictionary<string, ChartItem> _byKey = new Dictionary<string, ChartItem>(StringComparer.Ordinal);
 
         /// <summary>Creates a bar chart.</summary>
         /// <param name="widgetId">The live name (default <c>bars</c>).</param>
@@ -161,7 +162,9 @@ namespace ConsoleMonster.Widgets {
                     existing.Role = role;
                 }
             } else {
-                _items.Add(new ChartItem(label, value, role, key));
+                ChartItem item = new ChartItem(label, value, role, key);
+                _items.Add(item);
+                _byKey.Add(item.Key, item);
             }
             return this;
         }
@@ -311,13 +314,6 @@ namespace ConsoleMonster.Widgets {
         private string FormatValue(double value, RenderContext context) => NumberFormat.IsFinite(value)
             ? ValuePresenter?.Present(value, new Presenters.PresentationOptions().CreateContext(context)).Text ?? FormatValue(value) : NumberFormat.Missing(context.Glyphs.Tier);
 
-        private ChartItem? Find(string label) {
-            foreach (ChartItem item in _items) {
-                if (string.Equals(item.Key, label, StringComparison.Ordinal)) {
-                    return item;
-                }
-            }
-            return null;
-        }
+        private ChartItem? Find(string key) => _byKey.TryGetValue(key, out ChartItem? item) ? item : null;
     }
 }

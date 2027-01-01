@@ -122,10 +122,12 @@ namespace ConsoleMonster.Widgets {
 
         internal void WriteLiteral(string text, string level, TimeSpan time, DateTimeOffset? timestamp, string? tag) {
             foreach (string line in (text ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n').Split('\n')) {
-                Append(new LogEntry(time, Level(level ?? "info"), Limit(line.Replace("\t", "    ")), timestamp, tag));
+                Append(new LogEntry(time, Level(level ?? "info"), LiteralLine(line), timestamp, tag));
             }
             DropEvictedLines();
         }
+
+        private static string LiteralLine(string line) => Limit(line.Replace("\t", "    "));
 
         /// <summary>
         /// The most characters a literal entry keeps (16,384). A longer line ends with an ellipsis: no row can show it, and
@@ -389,6 +391,12 @@ namespace ConsoleMonster.Widgets {
             string text = liveEvent.Text ?? string.Empty;
             if (liveEvent.IsMarkup) {
                 text = RichLines.FromEventText(text, true).PlainText;
+            }
+            if (Filter != null) {
+                // Each line is an entry of its own, so the filter applies to each.
+                string[] lines = Array.FindAll(text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'), line => Filter.Matches(liveEvent.IsMarkup ? line : LiteralLine(line), liveEvent.Status ?? "info", liveEvent.Key?.Trim()));
+                if (lines.Length == 0) { return null; }
+                text = string.Join("\n", lines);
             }
             string source = string.IsNullOrWhiteSpace(liveEvent.Key) ? string.Empty : "[" + liveEvent.Key!.Trim() + "] ";
             return (tag.Length > 0 ? tag + " " : string.Empty) + source + text;

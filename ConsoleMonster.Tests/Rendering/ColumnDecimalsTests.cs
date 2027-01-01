@@ -93,6 +93,19 @@ namespace ConsoleMonster.Tests.Rendering {
             Assert.Equal("0.000000000000000000000000000050", Cell(Render(table), "Total"));
         }
 
+        [Theory]
+        [InlineData(1e-10, 2e-10, 0.0, "3E-10")]
+        [InlineData(1e-10, 0.5, -0.5, "1E-10")]
+        [InlineData(0.1, 0.2, -0.3, "0")]
+        [InlineData(0.7, 0.1, 0.2, "1")]
+        public void Totals_KeepSmallValuesAndDropRoundingNoise(double first, double second, double third, string expected) {
+            Table table = new Table { Border = TableBorder.Rounded, ShowTotals = true, RecordViewRows = 0 };
+            table.Column(new TableColumn("Name") { IsKey = true });
+            table.Column(new TableColumn("Value") { Aggregate = ColumnAggregate.Sum });
+            foreach (double value in new[] { first, second, third }) { table.Values("row", value); }
+            Assert.Equal(expected, System.Text.RegularExpressions.Regex.Replace(Cell(Render(table), "Total"), "\\.0+$", ""));
+        }
+
         [Fact]
         public void Totals_AverageOfTheLargestDecimal_DoesNotOverflow() {
             Table table = new Table { Border = TableBorder.Rounded, ShowTotals = true, RecordViewRows = 0 };

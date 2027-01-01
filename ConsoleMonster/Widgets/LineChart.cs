@@ -222,12 +222,7 @@ namespace ConsoleMonster.Widgets {
                 int prevY = -1;
                 for (int i = 0; i < count; i++) {
                     int px = span == 1 ? pw - 1 : (int)Math.Round((double)i / (span - 1) * (pw - 1));
-                    double norm = (values[start + i] - min) / (max - min);
-                    if (double.IsNaN(norm)) {
-                        // A range wider than double can represent (max - min overflowed).
-                        norm = 0;
-                    }
-                    int py = (ph - 1) - (int)Math.Round(Math.Max(0, Math.Min(1, norm)) * (ph - 1));
+                    int py = (ph - 1) - (int)Math.Round(NumberFormat.Position(values[start + i], min, max) * (ph - 1));
                     if (Scatter || prevX < 0) {
                         canvas.Set(px, py, color);
                     } else {

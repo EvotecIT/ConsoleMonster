@@ -93,11 +93,16 @@ namespace ConsoleMonster.Widgets {
         /// <param name="label">The original label.</param>
         /// <param name="used">Labels already in use, using the caller's comparer.</param>
         /// <returns>The original label, or a numbered variant when it was already used.</returns>
-        internal static string UniqueLabel(string label, ISet<string> used) {
+        internal static string UniqueLabel(string label, IDictionary<string, int> used) {
             if (used == null) { throw new ArgumentNullException(nameof(used)); }
-            string candidate = label ?? string.Empty;
-            int duplicate = 1;
-            while (!used.Add(candidate)) { candidate = (label ?? string.Empty) + " (" + (++duplicate).ToString(CultureInfo.InvariantCulture) + ")"; }
+            label ??= string.Empty;
+            string candidate = label;
+            // Each label remembers its last number, so many equal labels don't count up from the start again.
+            if (used.TryGetValue(label, out int number)) {
+                do { candidate = label + " (" + (++number).ToString(CultureInfo.InvariantCulture) + ")"; } while (used.ContainsKey(candidate));
+                used[label] = number;
+            }
+            used.Add(candidate, 1);
             return candidate;
         }
 

@@ -169,7 +169,7 @@ namespace ConsoleMonster.PowerShell {
                         }
                         if (key == null || key is Values.FieldError || key is Values.BudgetExceeded) { throw new PSArgumentException("The row needs an unformatted first-column value or an explicit KeyProperty for its stable key."); }
                         if (key is TableCell cell) { key = cell.HasValue ? cell.Value : Text.Markup.Strip(cell.Markup); }
-                        string id = PSWidgets.ToText(key);
+                        string id = PSWidgets.KeyText(key);
                         live.Set(id, row.Values);
                         if (Binding.TableBindings.GroupOf(table, row.Input) is string group) { live.SetGroup(id, group); }
                     }

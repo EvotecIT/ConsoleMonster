@@ -61,7 +61,11 @@ namespace ConsoleMonster.Input {
         /// </summary>
         internal InputEvent? Read(TimeSpan timeout, CancellationToken cancellationToken) {
             if (_disposed) { throw new ObjectDisposedException(nameof(UnixKeyInput)); }
-            if (!_active) { Activate(); }
+            if (!_active) {
+                // Until now the terminal itself turned Enter into a line feed, so one that waits is a key of its own.
+                _decoder.AfterReturn = false;
+                Activate();
+            }
             Stopwatch wait = Stopwatch.StartNew();
             do {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -99,10 +103,12 @@ namespace ConsoleMonster.Input {
         private static readonly TimeSpan ReadAhead = TimeSpan.FromMilliseconds(50);
 
         private void Decode(byte value) {
+            // A line feed some time after a carriage return is Ctrl+J, a key of its own.
+            if (_quiet.ElapsedMilliseconds >= 50) { _decoder.AfterReturn = false; }
             _quiet.Restart();
             bool sameLineEnding = value == '\n' && _returnPending;
             _returnPending = value == '\r' && (!UnixInputNative.PendingInput.IsEmpty || UnixInputNative.Ready(_descriptor));
-            if (sameLineEnding) { return; }
+            if (sameLineEnding) { _decoder.AfterReturn = false; return; }
             _byte[0] = value;
             int length = _utf8.GetChars(_byte, 0, 1, _chars, 0, false);
             if (length > 0) { _decoder.Feed(new string(_chars, 0, length), _events); }

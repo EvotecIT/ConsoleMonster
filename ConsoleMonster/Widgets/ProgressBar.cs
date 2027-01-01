@@ -181,13 +181,17 @@ namespace ConsoleMonster.Widgets {
             StyledLine label = context.Markup(Label).Lines[0].WithBaseStyle(context.Style(ThemeToken.Muted));
             int labelWidth = LabelWidth ?? label.Width;
             string tail = Tail();
+            // A number that doesn't fit is left out: a part of it would be a different number.
+            if (DisplayWidth.Measure(tail) > region.Width) { tail = tail.Trim(); }
+            if (DisplayWidth.Measure(tail) > region.Width) { tail = string.Empty; }
             int tailWidth = DisplayWidth.Measure(tail);
+            int tailSpace = tailWidth > 0 ? tailWidth + 2 : 0;
             int barX = labelWidth > 0 ? labelWidth + 2 : 0;
-            int barWidth = region.Width - barX - tailWidth - 2;
+            int barWidth = region.Width - barX - tailSpace;
             if (barWidth < 4) {
                 labelWidth = Math.Max(0, region.Width - tailWidth - 8);
                 barX = labelWidth > 0 ? labelWidth + 2 : 0;
-                barWidth = Math.Max(0, region.Width - barX - tailWidth - 2);
+                barWidth = Math.Max(0, region.Width - barX - tailSpace);
             }
             if (labelWidth > 0) {
                 region.Write(0, 0, TextWrapper.Truncate(label, labelWidth, context.Ellipsis));

@@ -104,6 +104,21 @@ namespace ConsoleMonster.Tests.Rendering {
             Assert.EndsWith("10/50", after.TrimEnd());
         }
 
+        [Theory]
+        [InlineData(87, 100, "87%")]
+        [InlineData(100, 100, "100%")]
+        [InlineData(150, 200, "150/200")]
+        public void NarrowBars_LeaveOutANumberThatDoesNotFit(int value, int total, string expected) {
+            var bar = new ProgressBar("Work") { Value = value, Total = total };
+            StackedBar stacked = new StackedBar { ShowLegend = false }.Add("a", value);
+            for (int width = 1; width <= 12; width++) {
+                string text = new string(Render(bar, width)[0].Where(c => char.IsDigit(c) || c == '%' || c == '/').ToArray());
+                Assert.Equal(width >= expected.Length ? expected : string.Empty, text);
+                string sum = new string(Render(stacked, width)[0].Where(char.IsDigit).ToArray());
+                Assert.Equal(width >= value.ToString().Length ? value.ToString() : string.Empty, sum);
+            }
+        }
+
         [Fact]
         public void KeyValue_LeadingNumbers_AreRightAligned() {
             KeyValueList list = new KeyValueList()

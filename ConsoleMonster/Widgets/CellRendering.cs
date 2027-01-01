@@ -214,7 +214,7 @@ namespace ConsoleMonster.Widgets {
             }
             IReadOnlyList<string> ramp = context.Glyphs.VerticalRamp;
             for (int i = start; i < series.Count; i++) {
-                double fraction = max > min ? (series[i] - min) / (max - min) : 0.5;
+                double fraction = max > min ? NumberFormat.Position(series[i], min, max) : 0.5;
                 int index = 1 + (int)Math.Round(fraction * (ramp.Count - 2));
                 region.Put(x + (i - start), y, ramp[Math.Max(1, Math.Min(ramp.Count - 1, index))], style);
             }

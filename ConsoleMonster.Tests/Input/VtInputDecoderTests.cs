@@ -69,6 +69,14 @@ namespace ConsoleMonster.Tests.Input {
         }
 
         [Fact]
+        public void LineFeedAfterAReplyIsAnEnterOfItsOwn() {
+            VtInputDecoder decoder = new VtInputDecoder { IgnoreBackgroundReplies = true };
+            List<InputEvent> events = new List<InputEvent>();
+            decoder.Feed("\r\u001b]11;rgb:ffff/ffff/ffff\u0007\n", events);
+            Assert.Equal(2, events.FindAll(item => item.Is(ConsoleKey.Enter)).Count);
+        }
+
+        [Fact]
         public void OverlongBackgroundReplyCannotKeepBufferingInput() {
             VtInputDecoder decoder = new VtInputDecoder { IgnoreBackgroundReplies = true };
             List<InputEvent> events = new List<InputEvent>();
@@ -98,6 +106,20 @@ namespace ConsoleMonster.Tests.Input {
         [Fact]
         public void Feed_CrLfInSameCall_EmitsOneEnter() {
             Assert.Single(Decode("\r\n"));
+        }
+
+        [Theory]
+        [InlineData("\r", "\n", 1, 0)]
+        [InlineData("\r", "\n\n", 1, 1)]
+        [InlineData("\r", "a\n", 1, 2)]
+        [InlineData("\r", "\u001b[200~x\u001b[201~\n", 1, 2)]
+        public void Feed_LineFeedInTheNextCall_BelongsToTheReturnDirectlyBeforeIt(string first, string second, int before, int after) {
+            VtInputDecoder decoder = new VtInputDecoder();
+            List<InputEvent> events = new List<InputEvent>();
+            decoder.Feed(first, events);
+            Assert.Equal(before, events.Count);
+            decoder.Feed(second, events);
+            Assert.Equal(before + after, events.Count);
         }
 
         [Fact]

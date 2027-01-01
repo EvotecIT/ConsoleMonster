@@ -160,7 +160,7 @@ namespace ConsoleMonster.Tests {
                     using (ContinuousIntegration.Group("Same title", lines.Add)) { }
                 }
             }
-            Match first = Regex.Match(lines[0], "^\x1b\\[0Ksection_start:([0-9]+):(consolemonster_[0-9]+)\\[collapsed=true\\]\r\x1b\\[0KSame title  next $");
+            Match first = Regex.Match(lines[0], "^\x1b\\[0Ksection_start:([0-9]+):(consolemonster_[0-9]+)\\[collapsed=true\\]\r\x1b\\[0KSame title  next$");
             Match second = Regex.Match(lines[1], "^\x1b\\[0Ksection_start:([0-9]+):(consolemonster_[0-9]+)\\[collapsed=true\\]\r\x1b\\[0KSame title$");
             Assert.True(first.Success, lines[0]);
             Assert.True(second.Success, lines[1]);
@@ -180,6 +180,19 @@ namespace ConsoleMonster.Tests {
                 ContinuousIntegration.Annotate(level, "literal %0A\r\n::error::x,:", "Title,:\r\n%", "a,b:c%\r\n.ps1", 12, 3, lines.Add);
             }
             Assert.Equal("::" + command + " file=a%2Cb%3Ac%25%0D%0A.ps1,line=12,col=3,title=Title%2C%3A%0D%0A%25::literal %250A%0D%0A::error::x,:", Assert.Single(lines));
+        }
+
+        [Theory]
+        [InlineData(ContinuousIntegrationProvider.GitHub, "::warning title=Title::A%0AB", "::group::Group")]
+        [InlineData(ContinuousIntegrationProvider.Azure, "##vso[task.logissue type=warning]Title: A%0AB", "##[group]Group")]
+        [InlineData(ContinuousIntegrationProvider.None, "Warning: Title: A B", "Group")]
+        public void AnnotationsAndGroupsLeaveOutTerminalSequences(ContinuousIntegrationProvider provider, string annotation, string group) {
+            var lines = new List<string>();
+            using (ContinuousIntegration.UseProvider(provider)) {
+                ContinuousIntegration.Annotate(AnnotationLevel.Warning, "A\n\x1b[31mB\x1b[0m", "\x1b[1mTitle\x1b[0m", write: lines.Add);
+                using (ContinuousIntegration.Group("\x1b[32mGroup\x1b[0m", lines.Add)) { }
+            }
+            Assert.Equal(new[] { annotation, group }, lines.GetRange(0, 2));
         }
 
         [Theory]

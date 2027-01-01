@@ -25,6 +25,14 @@ namespace ConsoleMonster.Widgets {
         /// <returns>The usable magnitude.</returns>
         public static double PositiveOrZero(double value) => IsFinite(value) && value > 0 ? value : 0;
 
+        // Where a value lies between two bounds, from 0 to 1. A range wider than a double can hold is halved first.
+        internal static double Position(double value, double min, double max) {
+            double range = max - min;
+            if (!(range > 0)) { return 0; }
+            double position = double.IsInfinity(range) ? (value / 2 - min / 2) / (max / 2 - min / 2) : (value - min) / range;
+            return Math.Max(0, Math.Min(1, position));
+        }
+
         /// <summary>The text for a number that has no meaningful display (NaN, infinity): an em dash, or "-" in the ASCII tier.</summary>
         /// <param name="tier">The glyph tier.</param>
         /// <returns>The dash.</returns>

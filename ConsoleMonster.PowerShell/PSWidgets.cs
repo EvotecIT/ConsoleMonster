@@ -38,6 +38,9 @@ namespace ConsoleMonster.PowerShell {
         /// <summary>Converts any value to display text using PowerShell's conversion rules.</summary>
         public static string ToText(object? value) => ToText(value, null);
 
+        /// <summary>The text that identifies a row of a live table, which keeps the milliseconds of a date.</summary>
+        internal static string KeyText(object? value) => LiveTable.ExactKey(PSText.Unwrap(value)) ?? ToText(value);
+
         private static string ToText(object? value, List<object>? path) {
             if (value == null) {
                 return string.Empty;

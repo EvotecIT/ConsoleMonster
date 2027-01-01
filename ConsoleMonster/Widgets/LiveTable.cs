@@ -175,10 +175,10 @@ namespace ConsoleMonster.Widgets {
 
         /// <inheritdoc />
         public override string? Describe(LiveEvent liveEvent) {
-            if ((liveEvent.Operation == "add" || liveEvent.Operation == "update") && liveEvent.Key != null && _rows.TryGetValue(liveEvent.Key, out object?[]? values)) {
+            if ((liveEvent.Operation == "add" || liveEvent.Operation == "update") && liveEvent.Key != null && _rows.TryGetValue(liveEvent.Key, out object?[]? values) && Matches(values, FilterWords())) {
                 List<string> parts = new List<string>();
                 foreach (object? value in values) {
-                    parts.Add(value is RichText rich ? rich.PlainText : value is TableCell cell ? Markup.Strip(cell.Markup) : Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty);
+                    parts.Add(Convert.ToString(Plain(value), CultureInfo.InvariantCulture) ?? string.Empty);
                 }
                 return string.Join("  ", parts.ToArray());
             }
@@ -206,7 +206,7 @@ namespace ConsoleMonster.Widgets {
             }
             string[] parts = new string[values.Length];
             for (int i = 0; i < values.Length; i++) {
-                parts[i] = Convert.ToString(values[i], CultureInfo.InvariantCulture)?.Replace('\t', ' ') ?? string.Empty;
+                parts[i] = Convert.ToString(Plain(values[i]), CultureInfo.InvariantCulture)?.Replace('\t', ' ') ?? string.Empty;
             }
             return string.Join("\t", parts);
         }
@@ -244,7 +244,7 @@ namespace ConsoleMonster.Widgets {
             if (SortColumn.HasValue) {
                 int column = SortColumn.Value;
                 Comparer<object?> compare = SortDescending ? Comparer<object?>.Create((a, b) => Compare(b, a)) : Comparer<object?>.Create(Compare);
-                rows = rows.OrderBy(key => Cell(_rows[key], column), compare);
+                rows = rows.OrderBy(key => Plain(Cell(_rows[key], column)), compare);
             }
             if (_rowGroups.Count > 0) {
                 List<string> titles = _order.Select(GroupOf).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -255,7 +255,7 @@ namespace ConsoleMonster.Widgets {
             }
             _keys = rows.ToArray();
             Table.ClearRows();
-            string[] words = _filter.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+            string[] words = FilterWords();
             _visibleKeys = words.Length == 0 ? _keys : _keys.Where(key => Matches(_rows[key], words)).ToArray();
             string? group = null;
             foreach (string key in _visibleKeys) {
@@ -270,18 +270,21 @@ namespace ConsoleMonster.Widgets {
 
         private string GroupOf(string key) => _rowGroups.TryGetValue(key, out string? title) ? title : GroupTitles.None;
 
+        private string[] FilterWords() => _filter.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+
         private bool Matches(object?[] values, string[] words) {
+            if (words.Length == 0) { return true; }
             CultureInfo culture = Table.Presentation.Culture ?? CultureInfo.CurrentCulture;
             string[] cells = values.Select(value => SearchText(value, culture)).ToArray();
             return words.All(word => cells.Any(cell => cell.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0));
         }
 
-        private static string SearchText(object? value, CultureInfo culture) {
-            if (value is TableCell cell) {
-                if (!cell.HasValue) { return Markup.Strip(cell.Markup); }
-                value = cell.Value;
-            }
-            return value is RichText rich ? rich.PlainText : Presenters.PresenterValues.ToText(value, culture);
+        private static string SearchText(object? value, CultureInfo culture) => Presenters.PresenterValues.ToText(Plain(value), culture);
+
+        // The value behind a typed cell, or the text of a formatted one.
+        private static object? Plain(object? value) {
+            if (value is TableCell cell) { value = cell.HasValue ? cell.Value : Markup.Strip(cell.Markup); }
+            return value is RichText rich ? rich.PlainText : value;
         }
 
         private static object? Cell(object?[] values, int column) => column >= 0 && column < values.Length ? values[column] : null;

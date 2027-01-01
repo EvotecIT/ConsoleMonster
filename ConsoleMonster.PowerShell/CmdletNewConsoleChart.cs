@@ -189,7 +189,7 @@ namespace ConsoleMonster.PowerShell {
             Binding.BoundColumn value = Column(rows, Property[0]);
             Binding.BoundColumn? label = Type == ChartType.Bar ? Column(rows, Label) : null;
             var samples = new List<double>(options.Values ?? Array.Empty<double>());
-            var labels = new HashSet<string>(StringComparer.Ordinal);
+            var labels = new Dictionary<string, int>(StringComparer.Ordinal);
             int row = 0;
             int skipped = 0;
             // Byte units label the whole chart, so every charted row must be a byte count (a file's Length, a WorkingSet64).

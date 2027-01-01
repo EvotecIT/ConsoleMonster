@@ -19,6 +19,7 @@ namespace ConsoleMonster.Widgets {
         private static readonly string[] AsciiFills = { "#", "=", "+", "-", ".", ":" };
         private const string AdditionalFills = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!?%&*/\\|~_<>";
         private readonly List<ChartItem> _segments = new List<ChartItem>();
+        private readonly Dictionary<string, ChartItem> _byKey = new Dictionary<string, ChartItem>(StringComparer.Ordinal);
 
         /// <summary>Creates a stacked bar.</summary>
         /// <param name="widgetId">The live name (default <c>stacked</c>).</param>
@@ -87,11 +88,7 @@ namespace ConsoleMonster.Widgets {
                 throw new ArgumentNullException(nameof(label));
             }
             Add(label.PlainText, value, role, key);
-            foreach (ChartItem segment in _segments) {
-                if (string.Equals(segment.Key, key ?? label.PlainText, StringComparison.Ordinal)) {
-                    segment.LabelText = label;
-                }
-            }
+            _byKey[key ?? label.PlainText].LabelText = label;
             return this;
         }
 
@@ -102,17 +99,17 @@ namespace ConsoleMonster.Widgets {
         /// <param name="key">Stable item identity, or null to use the label.</param>
         /// <returns>This instance.</returns>
         public StackedBar Add(string label, double value, ThemeToken? role = null, string? key = null) {
-            foreach (ChartItem segment in _segments) {
-                if (string.Equals(segment.Key, key ?? label, StringComparison.Ordinal)) {
-                    segment.Value = value;
-                    if (role.HasValue) {
-                        segment.Role = role;
-                    }
-                    return this;
+            if (_byKey.TryGetValue(key ?? label, out ChartItem? segment)) {
+                segment.Value = value;
+                if (role.HasValue) {
+                    segment.Role = role;
                 }
+                return this;
             }
             ThemeToken automatic = StatusKinds.TryParse(label, out StatusKind status) ? status.ToToken() : ThemeToken.Muted;
-            _segments.Add(new ChartItem(label, value, role ?? automatic, key));
+            segment = new ChartItem(label, value, role ?? automatic, key);
+            _segments.Add(segment);
+            _byKey.Add(segment.Key, segment);
             return this;
         }
 
@@ -124,12 +121,7 @@ namespace ConsoleMonster.Widgets {
             if (liveEvent.Operation == "set") {
                 Add(liveEvent.Key, liveEvent.Value);
             } else if (liveEvent.Operation == "add") {
-                double current = 0;
-                foreach (ChartItem segment in _segments) {
-                    if (segment.Key == liveEvent.Key) {
-                        current = segment.Value;
-                    }
-                }
+                double current = _byKey.TryGetValue(liveEvent.Key, out ChartItem? segment) ? segment.Value : 0;
                 Add(liveEvent.Key, current + (liveEvent.Value == 0 ? 1 : liveEvent.Value));
             }
         }
@@ -148,7 +140,8 @@ namespace ConsoleMonster.Widgets {
             double total = 0;
             foreach (ChartItem segment in _segments) total += NumberFormat.PositiveOrZero(segment.Value);
             string totalText = NumberFormat.Compact(total);
-            int barWidth = ShowTotal ? Math.Max(0, region.Width - DisplayWidth.Measure(totalText) - 2) : region.Width;
+            bool showTotal = ShowTotal && DisplayWidth.Measure(totalText) <= region.Width;
+            int barWidth = showTotal ? Math.Max(0, region.Width - DisplayWidth.Measure(totalText) - 2) : region.Width;
             string[] fills = new string[_segments.Count];
             Style[] styles = new Style[_segments.Count];
             bool[] gaps = new bool[_segments.Count];
@@ -177,7 +170,7 @@ namespace ConsoleMonster.Widgets {
             if (x < barWidth) {
                 region.HorizontalLine(x, 0, barWidth - x, context.Glyphs.Get(Glyph.BarTrack), BarDrawer.ColorStyle(context.Style(ThemeToken.Subtle)));
             }
-            if (ShowTotal) { region.Write(Math.Max(0, region.Width - DisplayWidth.Measure(totalText)), 0, totalText, context.Style(ThemeToken.Text)); }
+            if (showTotal) { region.Write(region.Width - DisplayWidth.Measure(totalText), 0, totalText, context.Style(ThemeToken.Text)); }
             if (!ShowLegend && !context.Profile.IsAccessible) {
                 return;
             }

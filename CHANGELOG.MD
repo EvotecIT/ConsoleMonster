@@ -58,6 +58,18 @@
 - A damaged JSON Lines file is reported with its line, and a CSV file with the row that doesn't match its header and a hint when it uses semicolons.
 - `Show-Console -View Json` points to `-View Code` for a file that isn't valid JSON.
 - `New-ConsoleChart` names the parameters as you type them when a chart doesn't support one, and says what a sparkline or histogram needs instead of a hashtable.
+- Live tables keep rows whose date keys differ only in milliseconds. Before, they became one row. `Update-Console -RemoveRow -Key` takes such a date too.
+- Totals and averages of very small numbers, such as `1e-10`, are no longer shown as `0`.
+- Live tables sort typed cells by their value, and redirected output includes that value instead of leaving it blank.
+- Redirected output of a live table or log with a filter contains only what the filter shows.
+- Very narrow progress bars and stacked bars leave out a percentage, count or total that does not fit. Before, `87%` could show as `7%`.
+- `New-ConsoleChart -Type Stacked` keeps records with the same label, as `A` and `A (2)`.
+- Line, scatter and inline trend charts place points correctly when the values span more than about `1.8e308`.
+- Sparklines with negative values show their trend. Heights start at the lowest shown value.
+- Pasting into a one-line prompt keeps the spaces at the end of the text. Only the line break is dropped.
+- On Linux and macOS, a pasted line ending that arrives in two parts counts as one Enter.
+- CI annotations and group titles no longer contain colour codes.
+- Bar and stacked charts with thousands of records are built much faster.
 
 ### 3.4.1 - 2026-12-30
 

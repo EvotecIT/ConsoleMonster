@@ -196,13 +196,14 @@ namespace ConsoleMonster.Tests.Live {
                         await Observed(afterBlock.Task);
                         await Observed(fallback);
                         Assert.False(stop.IsCompleted);
-                        Assert.Equal(new[] { "accepted-first", "accepted-last", "fallback-first", "fallback-last" }, output.Lines);
                     } finally {
                         releaseLine.Set();
                         releaseStop.Set();
                         if (fallback != null) { await Observed(fallback); }
                         if (stop != null) { await Observed(stop); }
                     }
+                    // Late lines wait until everything accepted before them is written.
+                    Assert.Equal(new[] { "accepted-first", "accepted-last", "fallback-first", "fallback-last" }, output.Lines);
                     Assert.Equal(0, session.EventsDropped);
                     Assert.Equal(session.EventsPosted, session.EventsApplied);
                 }

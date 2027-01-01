@@ -81,5 +81,25 @@ namespace ConsoleMonster.Tests.Widgets {
             table.Values("a", 7.0);
             Assert.DoesNotContain("7.0", ConsoleExporter.ToText(table, options));
         }
+
+        [Fact]
+        public void KeysThatDifferOnlyInMilliseconds_KeepTheirRows() {
+            var table = new LiveTable(new Table().Column("At").Column("Count"));
+            var midnight = new DateTime(2026, 1, 1);
+            for (int i = 1; i <= 2; i++) { table.Add(new Dictionary<string, object?> { ["At"] = midnight.AddMilliseconds(i), ["Count"] = i }); }
+            table.Add(new Dictionary<string, object?> { ["At"] = midnight.AddMilliseconds(2), ["Count"] = 3 });
+            Assert.Equal(2, table.Keys.Count);
+        }
+
+        [Fact]
+        public void TypedCells_SortAndNarrateByTheirValue() {
+            var table = new LiveTable(new Table().Column("Name").Column("Count")) { SortColumn = 1 };
+            LiveTableHandle rows = table.Handle(new ImmediateDispatcher(table));
+            rows.AddRow("a", "a", TableCell.FromValue(42));
+            rows.AddRow("b", "b", TableCell.FromValue(3));
+            rows.AddRow("c", "c", 7);
+            Assert.Equal(new[] { "b", "c", "a" }, table.Keys);
+            Assert.Equal("a  42", table.Describe(new LiveEvent("table", "add", "a")));
+        }
     }
 }

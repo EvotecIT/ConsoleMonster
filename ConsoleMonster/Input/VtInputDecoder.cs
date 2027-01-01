@@ -16,6 +16,9 @@ namespace ConsoleMonster.Input {
         /// <summary>Unix startup queries may leave late OSC 4/10/11 replies; ordinary decoders keep Alt+] as a key.</summary>
         internal bool IgnoreBackgroundReplies { get; set; }
 
+        // The last character was a carriage return, so a line feed directly after it belongs to the same Enter.
+        internal bool AfterReturn { get; set; }
+
         /// <summary>Creates an empty VT input decoder.</summary>
         public VtInputDecoder() { }
 
@@ -50,7 +53,6 @@ namespace ConsoleMonster.Input {
             }
             string combined = _pending.ToString() + text.Substring(index);
             _pending.Clear();
-            bool previousWasCr = false;
             for (int i = 0; i < combined.Length;) {
                 char c = combined[i];
                 if (_droppingCsi) {
@@ -59,6 +61,7 @@ namespace ConsoleMonster.Input {
                     continue;
                 }
                 if (c == Escape) {
+                    AfterReturn = false;
                     if (i + 1 >= combined.Length) {
                         _pending.Append(c);
                         break;
@@ -73,7 +76,7 @@ namespace ConsoleMonster.Input {
                     if (next == Escape) {
                         output.Add(InputEvent.Press(ConsoleKey.Escape));
                         i++;
-                        previousWasCr = false;
+                        AfterReturn = false;
                         continue;
                     }
                     if (next == '[' || next == 'O') {
@@ -86,12 +89,12 @@ namespace ConsoleMonster.Input {
                                 if (!overlong) DecodeCsi(body, output);
                                 else _droppingCsi = !complete;
                                 i += consumed;
+                                AfterReturn = false;
                                 if (_inPaste) {
                                     if (i < combined.Length) _pending.Append(combined.Substring(i));
                                     ProcessPaste(output);
                                     break;
                                 }
-                                previousWasCr = false;
                                 continue;
                             }
                             _pending.Append(combined.Substring(i));
@@ -103,44 +106,44 @@ namespace ConsoleMonster.Input {
                         }
                         DecodeSs3(combined[i + 2], output);
                         i += 3;
-                        previousWasCr = false;
+                        AfterReturn = false;
                         continue;
                     }
                     if (next == '\u007f' || next == '\b') {
                         output.Add(InputEvent.Press(ConsoleKey.Backspace, KeyModifiers.Alt));
                         i += 2;
-                        previousWasCr = false;
+                        AfterReturn = false;
                         continue;
                     }
                     if (next >= 1 && next <= 0x1a) {
                         DecodeControl(next, KeyModifiers.Alt, output);
                         i += 2;
-                        previousWasCr = false;
+                        AfterReturn = false;
                         continue;
                     }
                     if (IsPrintable(next)) {
                         output.Add(InputEvent.Character(next, KeyModifiers.Alt));
                     }
                     i += 2;
-                    previousWasCr = false;
+                    AfterReturn = false;
                     continue;
                 }
 
                 if (c == '\r') {
                     output.Add(InputEvent.Press(ConsoleKey.Enter));
-                    previousWasCr = true;
+                    AfterReturn = true;
                     i++;
                     continue;
                 }
                 if (c == '\n') {
-                    if (!previousWasCr) {
+                    if (!AfterReturn) {
                         output.Add(InputEvent.Press(ConsoleKey.Enter));
                     }
-                    previousWasCr = false;
+                    AfterReturn = false;
                     i++;
                     continue;
                 }
-                previousWasCr = false;
+                AfterReturn = false;
                 if (c == '\t') {
                     output.Add(InputEvent.Press(ConsoleKey.Tab));
                     i++;
@@ -195,6 +198,7 @@ namespace ConsoleMonster.Input {
                 return;
             }
             _pending.Clear();
+            AfterReturn = false;
             if (pending == Escape.ToString()) {
                 output.Add(InputEvent.Press(ConsoleKey.Escape));
             } else if (pending.StartsWith("\u001b[<", StringComparison.Ordinal)) {

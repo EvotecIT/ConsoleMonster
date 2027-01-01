@@ -96,7 +96,7 @@ namespace ConsoleMonster.Graphics {
             double min, max;
             if (_bank != null) { min = _bank.FullViewport.Minimum; max = _bank.FullViewport.Maximum; }
             else { min = _x.Min(); max = _x.Max(); }
-            return max > min ? Math.Max(0, Math.Min(1, (_x[index] - min) / (max - min))) : 0;
+            return Widgets.NumberFormat.Position(_x[index], min, max);
         }
 
         public override Size Measure(Constraints constraints, RenderContext context) =>
