@@ -24,7 +24,7 @@
 │   │*              │ │   │███████     │ │ Secur…      ✗ 0 │
 │  0│+++++++++++++2 │ │   │███████▅▅   │ │ Group…      ✗ 0 │
 │   └────────────── │ │  0│█████████▁▁ │ │ Accou… ▆▆▆▆ ✗ 1 │
-│    1 * completed  │ │    0s   1s  8s │ │ PKI         ✗ 0 │
+│    1 * completed… │ │    0s   1s  8s │ │ PKI         ✗ 0 │
 ╰───────────────────╯ ╰────────────────╯ ╰─────────────────╯
 00:23 ▲ WARN DC02.ad.adatum.com: Local administrators - nes…
  ctrl+c stop

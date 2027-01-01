@@ -25,7 +25,7 @@ namespace ConsoleMonster.Layout {
         }
 
         /// <summary>Blank columns between children (default 1).</summary>
-        public int Gap { get => _gap ?? 1; set => _gap = value; }
+        public int Gap { get => _gap ?? 1; set => _gap = value >= 0 ? value : throw new ArgumentOutOfRangeException(nameof(value)); }
         private int? _gap;
 
         private int EffectiveGap(int width, int maxHeight, RenderContext context) {
@@ -57,7 +57,7 @@ namespace ConsoleMonster.Layout {
         /// <returns>This instance.</returns>
         public Columns Add(IWidget child, LayoutSize? size = null) {
             _children.Add(child ?? throw new ArgumentNullException(nameof(child)));
-            _sizes.Add(size ?? (child is Sized sized ? sized.LayoutSize : LayoutSize.Fraction()));
+            _sizes.Add(size ?? (child is Sized sized ? sized.ColumnSize : LayoutSize.Fraction()));
             return this;
         }
 

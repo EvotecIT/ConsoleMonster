@@ -7,6 +7,18 @@ using ConsoleMonster.Text;
 namespace ConsoleMonster.Widgets {
     // Sparse labels share the plot's coordinates; endpoints have priority over the midpoint when space is short.
     internal static class ChartAxis {
+        // The ends of a value axis. A fixed end always holds; the other comes from the data, or lies one unit away when the
+        // data is all on the far side. Without data, pass a minimum above the maximum.
+        internal static void Range(ref double min, ref double max, double? fixedMinimum, double? fixedMaximum) {
+            bool hasMinimum = fixedMinimum.HasValue && NumberFormat.IsFinite(fixedMinimum.Value);
+            bool hasMaximum = fixedMaximum.HasValue && NumberFormat.IsFinite(fixedMaximum.Value);
+            if (min > max) { min = 0; max = 1; }
+            min = hasMinimum ? fixedMinimum!.Value : Math.Min(0, min);
+            if (hasMaximum) { max = fixedMaximum!.Value; }
+            if (max > min) { return; }
+            if (hasMaximum && !hasMinimum) { min = max - 1; } else { max = min + 1; }
+        }
+
         internal static void Draw(Region region, int row, int x, int width, IList<string> labels, int count, RenderContext context) {
             int start = 0;
             int last = count - 1;

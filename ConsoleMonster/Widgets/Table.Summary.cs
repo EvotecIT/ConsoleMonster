@@ -255,6 +255,19 @@ namespace ConsoleMonster.Widgets {
             }
         }
 
+        // Adds doubles and keeps what each addition rounds away (Neumaier), so 1e16 + 1.25 - 1e16 is 1.25.
+        private static double Sum(List<double> values, double factor) {
+            double sum = 0;
+            double lost = 0;
+            foreach (double value in values) {
+                double next = value * factor;
+                double total = sum + next;
+                lost += Math.Abs(sum) >= Math.Abs(next) ? sum - total + next : next - total + sum;
+                sum = total;
+            }
+            return NumberFormat.IsFinite(sum) ? sum + lost : sum;
+        }
+
         private object? AggregateOf(TableColumn column, int c, List<int> rows) {
             int count = 0;
             int numbers = 0;
@@ -263,7 +276,7 @@ namespace ConsoleMonster.Widgets {
             decimal? exactSum = 0;
             decimal exactMin = decimal.MaxValue;
             decimal exactMax = decimal.MinValue;
-            double sum = 0;
+            List<double> doubles = new List<double>();
             double magnitude = 0;
             double min = double.MaxValue;
             double max = double.MinValue;
@@ -279,7 +292,7 @@ namespace ConsoleMonster.Widgets {
                 }
                 allSpans &= value is TimeSpan;
                 numbers++;
-                sum += number;
+                doubles.Add(number);
                 magnitude += Math.Abs(number);
                 min = Math.Min(min, number);
                 max = Math.Max(max, number);
@@ -319,11 +332,13 @@ namespace ConsoleMonster.Widgets {
                 return decimal.Truncate(exact) == exact && Math.Abs(exact) <= long.MaxValue ? (object)(long)exact : exact;
             }
             double result;
+            // Values near the largest double are added at a smaller scale; a power of two loses no digits.
+            double factor = double.IsInfinity(magnitude) ? Math.Pow(2, -Math.Ceiling(Math.Log(numbers, 2)) - 1) : 1;
             // What adding these numbers can be off by; a lowest or highest value is exactly one of them.
             double noise = Math.Min(1e-9, magnitude * (numbers + 1) * 2.3e-16);
             switch (aggregate) {
                 case ColumnAggregate.Average:
-                    result = sum / numbers;
+                    result = Sum(doubles, factor) / numbers / factor;
                     noise /= numbers;
                     break;
                 case ColumnAggregate.Min:
@@ -335,7 +350,7 @@ namespace ConsoleMonster.Widgets {
                     noise = 0;
                     break;
                 default:
-                    result = sum;
+                    result = Sum(doubles, factor) / factor;
                     break;
             }
             if (allSpans) {

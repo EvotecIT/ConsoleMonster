@@ -162,31 +162,50 @@ namespace ConsoleMonster.Text {
         /// <param name="theme">The theme that resolves role colours, or null for the dark theme.</param>
         /// <returns>The rich text.</returns>
         public static RichText Gradient(string? text, RichColor from, RichColor to, RichStyle style = default, ITheme? theme = null) {
-            string value = text ?? string.Empty;
-            if (!from.TryGetRgb(theme, out byte r1, out byte g1, out byte b1) || !to.TryGetRgb(theme, out byte r2, out byte g2, out byte b2)) {
-                return Plain(value, style.WithColor(from.IsDefault ? to : from));
-            }
             // Graphemes per line; line breaks are kept as their own glyphs (DisplayWidth.Cells skips control characters).
-            List<string> glyphs = new List<string>();
-            string[] lines = value.Replace("\r\n", "\n").Split('\n');
+            List<RichSegment> glyphs = new List<RichSegment>();
+            string[] lines = (text ?? string.Empty).Replace("\r\n", "\n").Split('\n');
             for (int i = 0; i < lines.Length; i++) {
                 if (i > 0) {
-                    glyphs.Add("\n");
+                    glyphs.Add(new RichSegment("\n", style));
                 }
-                glyphs.AddRange(DisplayWidth.Cells(lines[i]).Select(cell => cell.Glyph));
+                glyphs.AddRange(DisplayWidth.Cells(lines[i]).Select(cell => new RichSegment(cell.Glyph, style)));
             }
-            int visible = glyphs.Count(glyph => glyph != "\n" && !string.IsNullOrWhiteSpace(glyph));
+            return Fade(glyphs, from, to, theme);
+        }
+
+        // This text coloured as a gradient. Decorations, backgrounds and links stay.
+        internal RichText WithGradient(RichColor from, RichColor to, ITheme? theme) {
+            List<RichSegment> glyphs = new List<RichSegment>();
+            IReadOnlyList<StyledLine> lines = Markup.Parse(ToMarkup(), theme, Capabilities.ColorDepth.TrueColor, false).Lines;
+            for (int l = 0; l < lines.Count; l++) {
+                if (l > 0) { glyphs.Add(new RichSegment("\n")); }
+                StyledLineMap map = new StyledLineMap(lines[l]);
+                for (int i = 0; i < map.Clusters.Count; i++) {
+                    Style style = map.StyleAt(i);
+                    glyphs.Add(new RichSegment(map.Text.Substring(map.Clusters[i].Start, map.Clusters[i].Length),
+                        new RichStyle(RichColor.Default, RichColor.From(style.BackgroundColor), style.Decoration, style.Link)));
+                }
+            }
+            return Fade(glyphs, from, to, theme);
+        }
+
+        private static RichText Fade(List<RichSegment> glyphs, RichColor from, RichColor to, ITheme? theme) {
+            if (!from.TryGetRgb(theme, out byte r1, out byte g1, out byte b1) || !to.TryGetRgb(theme, out byte r2, out byte g2, out byte b2)) {
+                return new RichText(glyphs.Select(glyph => new RichSegment(glyph.Text, glyph.Style.WithColor(from.IsDefault ? to : from))));
+            }
+            int visible = glyphs.Count(glyph => !string.IsNullOrWhiteSpace(glyph.Text));
             List<RichSegment> segments = new List<RichSegment>(glyphs.Count);
             int step = 0;
-            foreach (string glyph in glyphs) {
-                if (glyph == "\n" || string.IsNullOrWhiteSpace(glyph)) {
-                    segments.Add(new RichSegment(glyph, style, false));
+            foreach (RichSegment glyph in glyphs) {
+                if (string.IsNullOrWhiteSpace(glyph.Text)) {
+                    segments.Add(glyph);
                     continue;
                 }
                 double t = visible <= 1 ? 0 : (double)step / (visible - 1);
                 step++;
                 RichColor color = RichColor.FromRgb(Lerp(r1, r2, t), Lerp(g1, g2, t), Lerp(b1, b2, t));
-                segments.Add(new RichSegment(glyph, style.WithColor(color), false));
+                segments.Add(new RichSegment(glyph.Text, glyph.Style.WithColor(color)));
             }
             return new RichText(segments);
         }
