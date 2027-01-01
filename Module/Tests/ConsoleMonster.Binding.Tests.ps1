@@ -137,6 +137,23 @@ $table = [pscustomobject]@{ Used = 0.95 }, [pscustomobject]@{ Used = 0.85 }, [ps
         $result.Html | Should -Not -Match 'class="\w+">0[.,]50'
     }
 
+    It 'marks a formatted number by its threshold without colour too' {
+        $result = Invoke-BindingChild @'
+$rows = [pscustomobject]@{ Used = 0.95 }, [pscustomobject]@{ Used = 0.5 }
+$column = @{ Name = 'Used'; Format = '0%'; WarnAbove = 0.8 }
+'BINDING:' + (@{
+    Table = (($rows | New-ConsoleTable -Property $column | Export-ConsoleFrame -Format Text) -join ' ')
+    List  = (($rows | Show-Console -View List -Property $column -AsWidget | Export-ConsoleFrame -Format Text) -join ' ')
+    Live  = (($rows | New-ConsoleTable -Live -KeyProperty Used -Property $column | Export-ConsoleFrame -Format Text) -join ' ')
+} | ConvertTo-Json -Compress)
+'@
+        foreach ($text in $result.Table, $result.List, $result.Live) {
+            $text | Should -Match '(\S+) 95%'
+            $text | Should -Not -Match '[^\s|\u2502] 50%'
+            $text | Should -Not -Match 'TableCell'
+        }
+    }
+
     It 'reads the argument of a table command as its columns when the objects are piped' {
         $result = Invoke-BindingChild @'
 $rows = [pscustomobject]@{ Name = 'a'; Id = 1; Note = 'x' }, $null, [pscustomobject]@{ Name = 'b'; Id = 2; Note = 'y' }

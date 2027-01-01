@@ -403,7 +403,7 @@ namespace ConsoleMonster.Presenters {
             };
         }
 
-        private static bool ToStatus(ThemeToken tone, out StatusKind status) {
+        internal static bool ToStatus(ThemeToken tone, out StatusKind status) {
             switch (tone) {
                 case ThemeToken.Pass:
                     status = StatusKind.Pass;

@@ -35,6 +35,12 @@ namespace ConsoleMonster.Widgets {
 
         internal TableRowRole? RowRole { get; private set; }
 
+        /// <summary>The role that a rule gave the value before it became formatted text, or null. Without colour the cell shows the role's marker.</summary>
+        internal ThemeToken? ValueRole { get; private set; }
+
+        internal static TableCell FromFormatted(string text, ThemeToken role) => 
+            new TableCell("[" + role.ToString().ToLowerInvariant() + "]" + Text.Markup.Escape(text) + "[/]") { ValueRole = role };
+
         /// <summary>Markup holding ConsoleMonster's own placeholders, resolved for the glyph tier where the cell is drawn, or null.</summary>
         internal string? PlaceholderMarkup { get; private set; }
 
@@ -53,6 +59,7 @@ namespace ConsoleMonster.Widgets {
             TableCell copy = HasValue ? FromValue(Value) : new TableCell(Markup) { PlaceholderMarkup = PlaceholderMarkup };
             copy.Status = Status;
             copy.AssessmentSeverity = AssessmentSeverity;
+            copy.ValueRole = ValueRole;
             copy.RowRole = role;
             return copy;
         }

@@ -629,8 +629,9 @@ namespace ConsoleMonster.PowerShell {
                 if (!PresenterValues.IsEmpty(value is PSObject wrapped ? wrapped.BaseObject : value)) {
                     visible++;
                 }
-                if (masked[c]) {
-                    view.FieldAt(fieldLevel, label, (TableCell)value!);
+                if (value is TableCell own) {
+                    // A masked secret, or text formatted with a role.
+                    view.FieldAt(fieldLevel, label, own);
                     continue;
                 }
                 if (value is FieldError error) {

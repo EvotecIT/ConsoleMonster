@@ -95,7 +95,7 @@ namespace ConsoleMonster.PowerShell.Binding {
             if (Column.RoleRules.Count == 0) { return text; }
             double? number = Presenters.PresenterValues.TryGetNumber(value, out double parsed) ? parsed : (double?)null;
             foreach (Presenters.RoleRule rule in Column.RoleRules) {
-                if (rule.Matches(value, number)) { return new TableCell("[" + rule.Role.ToString().ToLowerInvariant() + "]" + Text.Markup.Escape(text) + "[/]"); }
+                if (rule.Matches(value, number)) { return TableCell.FromFormatted(text, rule.Role); }
             }
             return text;
         }
