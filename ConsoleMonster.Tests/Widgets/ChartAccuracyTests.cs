@@ -97,6 +97,20 @@ namespace ConsoleMonster.Tests.Widgets {
             Assert.Equal(StatusKind.Fail, (chart is BarChart bars ? bars.Items : ((StackedBar)chart).Segments)[0].Status);
         }
 
+        // The precise labels 10000 and 10000.001 leave no room for a plot here, so the compact ones come back.
+        [Theory]
+        [InlineData(null, "10k")]
+        [InlineData(" requests", "10k")]
+        public void Axis_LabelsThatDoNotFit_LeaveRoomForThePlot(string? unit, string label) {
+            LineChart line = new LineChart { Minimum = 10000, Unit = unit }.Add("A", 10000).Add("A", 10000.001);
+            ScatterPlot scatter = new ScatterPlot { Minimum = 10000, Unit = unit }.Add(0, 10000).Add(1, 10000.001);
+            Assert.All(new IWidget[] { line, scatter }, chart => {
+                string[] rows = Render(chart, 8);
+                Assert.StartsWith(label + "|", rows[0]);
+                Assert.Contains("*", string.Concat(rows));
+            });
+        }
+
         private static Table Totals(ColumnAggregate aggregate, params double[] values) {
             Table table = new Table { ShowTotals = true }.Column(new TableColumn("K")).Column(new TableColumn("N") { Aggregate = aggregate });
             foreach (double value in values) { table.Values("a", value); }
@@ -126,6 +140,12 @@ namespace ConsoleMonster.Tests.Widgets {
             }
             Assert.Equal(new[] { "2", "3", "10" }, Sorted((ushort)10, 2, (sbyte)3));
             Assert.Equal(new[] { "9007199254740992", "9007199254740993" }, Sorted(9007199254740993L, 9007199254740992m));
+            LiveTable rates = new LiveTable(new Table().Column(new TableColumn("K")).Column(new TableColumn("Name"))) { SortColumn = 0 };
+            rates.Set("a", double.PositiveInfinity, "most");
+            rates.Set("b", 1, "some");
+            rates.Set("c", double.NaN, "none");
+            rates.Set("d", double.NegativeInfinity, "least");
+            Assert.Equal(new[] { "none", "least", "some", "most" }, Render(rates, 40).SelectMany(row => row.Split('|', ' ')).Where(word => word.Length == 4 && word != "Name" || word == "least"));
         }
 
         [Fact]

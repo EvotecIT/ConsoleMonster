@@ -81,6 +81,14 @@ namespace ConsoleMonster.Tests.Widgets {
         }
 
         [Fact]
+        public void Render_EdgeWithItsOwnLabel_IsNotFormatted() {
+            Histogram histogram = new Histogram(new[] { 0, 1, double.MaxValue }) { Height = 3, EdgeFormat = value => System.TimeSpan.FromSeconds(value).ToString() };
+            foreach (string label in new[] { "now", "1s", "later" }) { histogram.Labels.Add(label); }
+            histogram.Add(0.5);
+            Assert.Equal(new[] { "now", "1s", "later" }, Labels(histogram, 40).Select(l => l.Value).ToArray());
+        }
+
+        [Fact]
         public void Render_TwelveBinsAtThirtyColumns_SpacesTheLabelsEvenly() {
             // Skipping greedily used to show 0 5 10 15 25 30 40 45 60 (gaps of one and two); now every second edge is labelled.
             List<KeyValuePair<int, string>> labels = Labels(Bins(12), 30);

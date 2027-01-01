@@ -150,9 +150,13 @@ namespace ConsoleMonster.Widgets {
         /// so the labels thin out evenly; an inner label that would touch the last one is left out.
         /// </summary>
         private void DrawEdgeLabels(Region region, int plotX, int plotWidth, int row, Style style, RenderContext context) {
-            string[] edgeLabels = EdgeFormat != null ? Array.ConvertAll(_edges, edge => EdgeFormat(edge)) : Array.ConvertAll(NumberFormat.Ticks(_edges), text => text + (Unit ?? string.Empty));
+            string[] edgeLabels = EdgeFormat != null ? new string[_edges.Length] : Array.ConvertAll(NumberFormat.Ticks(_edges), text => text + (Unit ?? string.Empty));
+            for (int i = 0; i < edgeLabels.Length; i++) {
+                // EdgeFormat may not handle an edge that has its own label.
+                if (i < Labels.Count) { edgeLabels[i] = Labels[i]; }
+                else if (EdgeFormat != null) { edgeLabels[i] = EdgeFormat(_edges[i]); }
+            }
             if (Labels.Count > 0) {
-                for (int i = 0; i < edgeLabels.Length && i < Labels.Count; i++) edgeLabels[i] = Labels[i];
                 ChartAxis.Draw(region, row, plotX, plotWidth, edgeLabels, _edges.Length, context);
                 return;
             }

@@ -19,6 +19,23 @@ namespace ConsoleMonster.Widgets {
             if (hasMaximum && !hasMinimum) { min = max - 1; } else { max = min + 1; }
         }
 
+        // The bottom and top labels of a value axis beside a plot, in a region of the given width. Labels with more digits give way
+        // to compact ones when they would leave the plot fewer than four columns, then the unit goes, then the labels.
+        internal static string[] EndLabels(double min, double max, string? unit, Func<double, string>? format, int width) {
+            bool Leaves(string[] labels, int columns) => width - 1 - Math.Max(DisplayWidth.Measure(labels[0]), DisplayWidth.Measure(labels[1])) >= columns;
+            string[] With(string[] labels) => Array.ConvertAll(labels, label => label + (unit ?? string.Empty));
+            string[] compact = { NumberFormat.Compact(min), NumberFormat.Compact(max) };
+            if (format != null) {
+                string[] own = { format(min), format(max) };
+                return Leaves(own, 1) ? own : new[] { string.Empty, string.Empty };
+            } else {
+                string[] precise = With(NumberFormat.Ticks(min, max));
+                if (Leaves(precise, 4)) { return precise; }
+                if (Leaves(With(compact), 1)) { return With(compact); }
+            }
+            return Leaves(compact, 1) ? compact : new[] { string.Empty, string.Empty };
+        }
+
         internal static void Draw(Region region, int row, int x, int width, IList<string> labels, int count, RenderContext context) {
             int start = 0;
             int last = count - 1;

@@ -162,6 +162,7 @@ namespace ConsoleMonster.Text {
         /// <param name="theme">The theme that resolves role colours, or null for the dark theme.</param>
         /// <returns>The rich text.</returns>
         public static RichText Gradient(string? text, RichColor from, RichColor to, RichStyle style = default, ITheme? theme = null) {
+            if (!from.TryGetRgb(theme, out _, out _, out _) || !to.TryGetRgb(theme, out _, out _, out _)) { return Plain(text ?? string.Empty, style.WithColor(from.IsDefault ? to : from)); }
             // Graphemes per line; line breaks are kept as their own glyphs (DisplayWidth.Cells skips control characters).
             List<RichSegment> glyphs = new List<RichSegment>();
             string[] lines = (text ?? string.Empty).Replace("\r\n", "\n").Split('\n');

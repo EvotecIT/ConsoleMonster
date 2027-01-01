@@ -297,7 +297,9 @@ namespace ConsoleMonster.Widgets {
                 return comparable.CompareTo(b);
             }
             if (IsNumber(a) && IsNumber(b)) {
-                return Presenters.PresenterValues.TryCompareNumbers(a, b, out int order) ? order : 0;
+                // NaN and infinities are refused there; as doubles they have a place beside every number.
+                return Presenters.PresenterValues.TryCompareNumbers(a, b, out int order) ? order
+                    : Convert.ToDouble(a, CultureInfo.InvariantCulture).CompareTo(Convert.ToDouble(b, CultureInfo.InvariantCulture));
             }
             return string.Compare(Convert.ToString(a, CultureInfo.InvariantCulture), Convert.ToString(b, CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase);
         }
