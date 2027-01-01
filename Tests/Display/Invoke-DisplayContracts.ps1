@@ -392,13 +392,13 @@ $absent=$null -eq [ConsoleMonster.PowerShell.Display.DefaultDisplay]::Resolve([D
         $beforeLength = $env:CONSOLEMONSTER_VIEW_LENGTH
         try {
             $env:CONSOLEMONSTER_VIEW_LENGTH = 'Summary'
-            $summary = [ConsoleMonster.PowerShell.Display.DefaultDisplayRenderer]::Prepare($frame, $wide, 1048576)
+            $summary = $displayRenderer::Prepare($frame, $wide, 1048576)
             Assert-Display ($summary -match 'Contract frame' -and $summary -notmatch 'detail rows') 'The Summary length still printed detail.'
             $env:CONSOLEMONSTER_VIEW_LENGTH = 'Full'
-            $full = [ConsoleMonster.PowerShell.Display.DefaultDisplayRenderer]::Prepare($frame, $wide, 1048576)
+            $full = $displayRenderer::Prepare($frame, $wide, 1048576)
             Assert-Display ($full -match 'detail rows') 'The Full length lost detail.'
             $env:CONSOLEMONSTER_VIEW_LENGTH = 'Endless'
-            $invalid = [ConsoleMonster.PowerShell.Display.DefaultDisplayRenderer]::Prepare($frame, $wide, 1048576)
+            $invalid = $displayRenderer::Prepare($frame, $wide, 1048576)
             Assert-Display ($invalid -match 'detail rows') 'An invalid length did not fall back to Standard.'
         } finally { $env:CONSOLEMONSTER_VIEW_LENGTH = $beforeLength }
     }
