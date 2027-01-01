@@ -49,20 +49,14 @@ namespace ConsoleMonster.Widgets {
                     if (o.Bound.Contains(nameof(ChartOptions.Shape))) { bars.Shape = o.Shape; }
                     if (o.Role.HasValue) { bars.Role = o.Role.Value; }
                     if (o.ValueColumn != null) { bars.ValueColumn = o.ValueColumn; }
-                    foreach (ChartItem item in o.Items) {
-                        if (item.LabelText != null) { bars.Add(item.LabelText, item.Value, item.Role, item.Key); }
-                        else { bars.Add(item.Label, item.Value, item.Role, item.Key); }
-                    }
+                    foreach (ChartItem item in o.Items) { bars.AddItem(item); }
                     return bars;
                 case ChartType.Stacked:
                     var stacked = new StackedBar(id) { ShowLegend = o.ShowLegend, ShowTotal = o.ShowTotal, ShowSwatches = o.ShowSwatches, ColorPassing = o.ColorPassing, MaxLegendColumns = o.MaxLegendColumns };
                     if (o.CountColumn != null) { stacked.CountColumn = o.CountColumn; }
                     if (o.PercentColumn != null) { stacked.PercentColumn = o.PercentColumn; }
                     if (o.LabelColumn != null) { stacked.LabelColumn = o.LabelColumn; }
-                    foreach (ChartItem item in o.Items) {
-                        if (item.LabelText != null) { stacked.Add(item.LabelText, item.Value, item.Role, item.Key); }
-                        else { stacked.Add(item.Label, item.Value, item.Role, item.Key); }
-                    }
+                    foreach (ChartItem item in o.Items) { stacked.AddItem(item); }
                     return stacked;
                 case ChartType.Line: case ChartType.Scatter:
                     var line = new LineChart(id) { Unit = o.Unit, Height = o.Height ?? 8, Minimum = o.Minimum, Maximum = o.Maximum, Scatter = o.Type == ChartType.Scatter, Capacity = o.Capacity ?? 512 };

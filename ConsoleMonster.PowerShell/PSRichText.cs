@@ -62,7 +62,7 @@ namespace ConsoleMonster.PowerShell {
         /// <summary>
         /// Builds rich text. Pieces are literal text (or rich text, whose own colours win); piece i gets colour i and
         /// background i, and pieces beyond the colours get the first ones, as Write-Color does. Markup follows the pieces.
-        /// A gradient (two colours) recolours the whole text.
+        /// A gradient (two colours) recolours the whole text and keeps its decorations, backgrounds and links.
         /// </summary>
         internal static RichText Build(object[]? text, object[]? color, object[]? background, string? markup, string[]? style, string? link, ThemeToken? role, object[]? gradient) {
             RichColor[] foregrounds = Colors(color, "Color");
@@ -87,8 +87,7 @@ namespace ConsoleMonster.PowerShell {
                 if (stops.Length != 2) {
                     throw new PSArgumentException("-Gradient takes two colours: the first and the last.");
                 }
-                RichStyle gradientStyle = new RichStyle(RichColor.Default, backgrounds.Length > 0 ? backgrounds[0] : RichColor.Default, decoration, link, role);
-                result = RichText.Gradient(result.PlainText, stops[0], stops[1], gradientStyle, Terminal.Theme);
+                result = result.WithGradient(stops[0], stops[1], Terminal.Theme);
             }
             return result;
         }

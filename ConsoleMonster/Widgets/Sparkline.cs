@@ -97,6 +97,19 @@ namespace ConsoleMonster.Widgets {
         /// <inheritdoc />
         public override void Render(Region region, RenderContext context) => Render(region, context, true);
 
+        // The value a column of a labelled trend shows, on the same scale as the labels. Where several values share a column,
+        // it is the one farthest from zero, so a short spike stays visible.
+        private int LabelledValue(int column, int width) {
+            int last = _values.Count - 1;
+            if (last < width) { return (int)((long)column * last / Math.Max(1, width - 1)); }
+            int shown = width == 1 ? 0 : (int)(((long)column * last + width - 2) / (width - 1));
+            int end = column == width - 1 ? last : (int)(((long)(column + 1) * last + width - 2) / (width - 1)) - 1;
+            for (int i = shown + 1; i <= end; i++) {
+                if (Math.Abs(_values[i]) > Math.Abs(_values[shown])) { shown = i; }
+            }
+            return shown;
+        }
+
         internal void Render(Region region, RenderContext context, bool showTitle) {
             if (region.Width <= 0 || region.Height <= 0) {
                 return;
@@ -132,7 +145,7 @@ namespace ConsoleMonster.Widgets {
             int offset = Labels.Count > 0 ? 0 : width - (_values.Count - start);
             int points = Labels.Count > 0 && _values.Count > 0 ? width : _values.Count - start;
             for (int at = 0; at < points; at++) {
-                int i = Labels.Count > 0 ? (int)((long)at * (_values.Count - 1) / Math.Max(1, width - 1)) : start + at;
+                int i = Labels.Count > 0 ? LabelledValue(at, width) : start + at;
                 int column = x + offset + at;
                 double fraction = low < 0 && max <= low ? 0.5 : NumberFormat.Position(_values[i], low, max);
                 bool visible = _values[i] > 0 || low < 0;

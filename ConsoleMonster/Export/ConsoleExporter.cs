@@ -124,6 +124,8 @@ namespace ConsoleMonster.Export {
         /// <returns>The text.</returns>
         public static string ToText(this IWidget widget, ExportOptions? options = null) {
             ExportOptions o = Ready(options);
+            // Plain text has no colours, so charts have to tell their series apart by characters.
+            o.ColorDepth = ColorDepth.None;
             return ToText(Render(widget, o, o.DarkTheme ?? Theme.Dark));
         }
 

@@ -133,23 +133,18 @@ namespace ConsoleMonster.Widgets {
             if (plotRows < 1 || region.Width < 8) {
                 return;
             }
-            double minX = double.MaxValue, maxX = double.MinValue, minY = Minimum ?? double.MaxValue, maxY = Maximum ?? double.MinValue;
+            double minX = double.MaxValue, maxX = double.MinValue, minY = double.MaxValue, maxY = double.MinValue;
             foreach (ScatterPoint point in _points) {
                 minX = Math.Min(minX, point.X);
                 maxX = Math.Max(maxX, point.X);
-                if (!Minimum.HasValue) { minY = Math.Min(minY, point.Y); }
-                if (!Maximum.HasValue) { maxY = Math.Max(maxY, point.Y); }
+                minY = Math.Min(minY, point.Y);
+                maxY = Math.Max(maxY, point.Y);
             }
-            if (_points.Count == 0) {
-                minX = 0; maxX = 1;
-                if (!Minimum.HasValue) { minY = 0; }
-                if (!Maximum.HasValue) { maxY = 1; }
-            }
-            if (!Minimum.HasValue && minY > 0) { minY = 0; }
-            if (!NumberFormat.IsFinite(minY)) { minY = 0; }
-            if (!NumberFormat.IsFinite(maxY) || maxY <= minY) { maxY = minY + 1; }
-            string top = AxisValue(maxY);
-            string bottom = AxisValue(minY);
+            if (_points.Count == 0) { minX = 0; maxX = 1; }
+            ChartAxis.Range(ref minY, ref maxY, Minimum, Maximum);
+            string[] ends = AxisValues(minY, maxY);
+            string top = ends[1];
+            string bottom = ends[0];
             int axisWidth = Math.Max(DisplayWidth.Measure(top), DisplayWidth.Measure(bottom)) + 1;
             Style muted = context.Style(ThemeToken.Muted);
             Style axis = context.Style(ThemeToken.Border);
@@ -204,8 +199,8 @@ namespace ConsoleMonster.Widgets {
                 string name = StatusKinds.TryFromToken(group.Key, out StatusKind status) ? context.Glyphs.StatusSymbol(status) + " " + status.ToWord(context)
                     : group.Key == ThemeToken.Gap ? context.Glyphs.StatusSymbol(StatusKind.Error) + " " + StatusKind.Error.ToWord(context) : "*";
                 double[] values = group.Select(p => p.Y).ToArray();
-                string text = IsProblem(group.Key) ? string.Join(", ", values.Select(AxisValue).ToArray())
-                    : AxisValue(values.Min()) + (values.Length > 1 ? " to " + AxisValue(values.Max()) : string.Empty);
+                string text = IsProblem(group.Key) ? string.Join(", ", AxisValues(values))
+                    : values.Length > 1 ? string.Join(" to ", AxisValues(values.Min(), values.Max())) : AxisValues(values)[0];
                 rows.Add(new TextBlock(name + " (" + values.Length.ToString(context.Culture) + "): " + text));
             }
             if (_points.Count == 0) { rows.Add(new TextBlock(NumberFormat.Missing(context.Glyphs.Tier))); }
@@ -214,6 +209,7 @@ namespace ConsoleMonster.Widgets {
 
         private static bool IsProblem(ThemeToken role) => role == ThemeToken.Fail || role == ThemeToken.Critical || role == ThemeToken.Gap || role == ThemeToken.Warn;
 
-        private string AxisValue(double value) => ValueFormat != null ? ValueFormat(value) : NumberFormat.Compact(value) + (Unit ?? string.Empty);
+        private string[] AxisValues(params double[] values) =>
+            ValueFormat != null ? Array.ConvertAll(values, value => ValueFormat(value)) : Array.ConvertAll(NumberFormat.Ticks(values), text => text + (Unit ?? string.Empty));
     }
 }

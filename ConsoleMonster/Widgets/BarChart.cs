@@ -169,6 +169,15 @@ namespace ConsoleMonster.Widgets {
             return this;
         }
 
+        // Adds an item made elsewhere with everything it carries.
+        internal void AddItem(ChartItem item) {
+            Add(item.Label, item.Value, item.Role, item.Key);
+            ChartItem added = Find(item.Key)!;
+            if (item.LabelText != null) { added.LabelText = item.LabelText; }
+            if (item.Status.HasValue) { added.Status = item.Status; }
+            if (item.MissingText != null) { added.MissingText = item.MissingText; }
+        }
+
         /// <inheritdoc />
         public override void Apply(LiveEvent liveEvent) {
             if (liveEvent.Key == null) {

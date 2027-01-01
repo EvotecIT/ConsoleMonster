@@ -85,7 +85,7 @@ namespace ConsoleMonster.PowerShell {
         public string WidgetId { get; set; } = "dashboard";
 
         /// <summary><para type="description">Blank rows between the body widgets.</para></summary>
-        [Parameter]
+        [Parameter, ValidateRange(0, int.MaxValue)]
         [PSDefaultValue(Help = "0")]
         public int Gap { get; set; }
 

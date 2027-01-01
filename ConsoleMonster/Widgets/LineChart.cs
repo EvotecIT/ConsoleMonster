@@ -138,46 +138,23 @@ namespace ConsoleMonster.Widgets {
             if (plotRows < 1 || region.Width < 8) {
                 return;
             }
-            double min = Minimum ?? double.MaxValue;
-            double max = Maximum ?? double.MinValue;
-            int longest = 0;
+            double min = double.MaxValue;
+            double max = double.MinValue;
             int seriesNumber = -1;
-            bool scanned = false;
             foreach (ChartSeries series in _series) {
                 seriesNumber++;
                 if (view != null && view.Hidden.Contains(seriesNumber)) { continue; }
-                longest = Math.Max(longest, series.Values.Count);
                 int first = view == null ? 0 : Math.Min(series.Values.Count, view.Start);
                 int end = view == null ? series.Values.Count : Math.Min(series.Values.Count, view.Start + view.Length);
                 for (int i = first; i < end; i++) {
-                    double v = series.Values[i];
-                    scanned = true;
-                    if (!Minimum.HasValue) {
-                        min = Math.Min(min, v);
-                    }
-                    if (!Maximum.HasValue) {
-                        max = Math.Max(max, v);
-                    }
+                    min = Math.Min(min, series.Values[i]);
+                    max = Math.Max(max, series.Values[i]);
                 }
             }
-            // A window with no shown values draws empty axes; fixed bounds stay as set when there are values.
-            if (view != null && !scanned) { longest = 0; }
-            if (longest == 0) {
-                min = 0;
-                max = 1;
-            }
-            if (!Minimum.HasValue && min > 0) {
-                min = 0;
-            }
-            // A non-finite fixed bound would turn every point into NaN; fall back to the data range.
-            if (!NumberFormat.IsFinite(min)) {
-                min = 0;
-            }
-            if (!NumberFormat.IsFinite(max) || max <= min) {
-                max = min + 1;
-            }
-            string top = NumberFormat.Compact(max) + (Unit ?? string.Empty);
-            string bottom = NumberFormat.Compact(min) + (Unit ?? string.Empty);
+            ChartAxis.Range(ref min, ref max, Minimum, Maximum);
+            string[] ends = NumberFormat.Ticks(min, max);
+            string top = ends[1] + (Unit ?? string.Empty);
+            string bottom = ends[0] + (Unit ?? string.Empty);
             int axisWidth = Math.Max(DisplayWidth.Measure(top), DisplayWidth.Measure(bottom)) + 1;
             Style muted = context.Style(ThemeToken.Muted);
             Style axis = context.Style(ThemeToken.Border);
@@ -277,7 +254,7 @@ namespace ConsoleMonster.Widgets {
                     }
                     view?.Legend.Add(new LineChartView.Entry(index - 1, axisWidth + entry, used - entry));
                 }
-                region.Write(axisWidth, region.Height - 1, new StyledLine(spans));
+                region.Write(axisWidth, region.Height - 1, TextWrapper.Truncate(new StyledLine(spans), region.Width - axisWidth, context.Ellipsis));
             }
         }
     }

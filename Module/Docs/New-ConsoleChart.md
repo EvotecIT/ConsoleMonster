@@ -523,7 +523,7 @@ Accept wildcard characters: False
 ```
 
 ### -Values
-Initial numeric samples for Histogram or Sparkline.
+Initial numeric samples for Histogram or Sparkline. A histogram skips samples without a value with a warning; a sparkline refuses them.
 
 ```yaml
 Type: Double[]

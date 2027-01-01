@@ -297,12 +297,12 @@ namespace ConsoleMonster.Widgets {
                 return comparable.CompareTo(b);
             }
             if (IsNumber(a) && IsNumber(b)) {
-                return Convert.ToDouble(a, CultureInfo.InvariantCulture).CompareTo(Convert.ToDouble(b, CultureInfo.InvariantCulture));
+                return Presenters.PresenterValues.TryCompareNumbers(a, b, out int order) ? order : 0;
             }
             return string.Compare(Convert.ToString(a, CultureInfo.InvariantCulture), Convert.ToString(b, CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase);
         }
 
-        private static bool IsNumber(object value) => value is int || value is long || value is double || value is float || value is decimal || value is short || value is byte || value is uint || value is ulong;
+        private static bool IsNumber(object value) => !(value is Enum) && Type.GetTypeCode(value.GetType()) is TypeCode code && code >= TypeCode.SByte && code <= TypeCode.Decimal;
     }
 
     /// <summary>Changes the rows of a <see cref="LiveTable"/> through the live session's update queue (thread-safe).</summary>

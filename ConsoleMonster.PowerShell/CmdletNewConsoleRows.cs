@@ -49,7 +49,7 @@ namespace ConsoleMonster.PowerShell {
         public override object? Content { get; set; }
 
         /// <summary><para type="description">Blank rows between children.</para></summary>
-        [Parameter]
+        [Parameter, ValidateRange(0, int.MaxValue)]
         [PSDefaultValue(Help = "0")]
         public int Gap { get; set; }
 

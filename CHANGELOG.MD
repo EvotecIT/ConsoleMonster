@@ -4,6 +4,9 @@
 - Redirected output in a Unicode encoding, such as a file, a pipe or a CI log, keeps your text in any script: `東京 🦄` stays, where it used to become `?? *`. Borders, markers and symbols such as `✅` still use the simpler set. `CONSOLEMONSTER_GLYPHS=basic` brings the replacements back.
 - A default that the prompt itself would refuse, such as port 443 with `-Maximum 100` or an empty required text, is an error in a job where nobody can answer. The message names the problem. Before, the script went on with that value.
 - `Compare-ConsoleObject` compares nested objects below `-Depth` by their values. Equal ones are no longer reported as changed, and a difference is one change under the name of the nested object. Values it cannot compare are listed as not compared.
+- `New-ConsoleChart` refuses a missing sample in a line, scatter or sparkline chart and says how many are missing. Before, `-Values 1,$null,3` drew a zero and a line closed the gap. A histogram leaves missing samples out with a warning.
+- Plain text output of `Export-ConsoleFrame` and `ToText` draws charts the way a terminal without colours does, so each line has its own character and matches the legend.
+- `-Height` of a panel or another widget inside `New-ConsoleColumns` is its height. Before, it became the width. In C#, `Fixed` still sets the width there.
 
 #### Fixes
 - In CI, `cmon` and C# programs no longer write colour codes into a file, so `cmon explore settings.json > copy.json` stays valid JSON. CI logs keep their colours.
@@ -82,6 +85,16 @@
 - Shift+F3, and F3 with Ctrl or Alt, work in terminals that send them as `ESC[1;2R`.
 - Holding a key on Windows while the program is busy counts every repeat, not only the first 32.
 - After a terminal reset, recordings and players show the cursor again and no longer carry on a link or the mouse mode from before.
+- A stacked bar with more segments than cells gives the cells to the largest shares. Before, a share of 99.8% could disappear. A legend that is too narrow leaves out percentages or counts instead of cutting them, and a cut line chart legend ends with an ellipsis.
+- Table totals and averages keep small numbers next to very large ones, and an average of very large numbers no longer becomes a dash.
+- Live tables sort every mix of number types by value, such as 2 before `[uint16]10`.
+- `New-ConsoleChart` keeps the `Status` and `MissingText` of `ChartItem` objects.
+- `New-ConsoleTable -Live -ShowTotals` shows totals in a table that starts without rows.
+- A labelled sparkline with more values than columns keeps a short spike.
+- `-Maximum` of a line or scatter chart holds when it is below all values, and a chart without values yet keeps its fixed limits.
+- Axis labels of line, scatter and histogram charts show more digits when two of them would read the same, such as `10000` and `10001` instead of `10k` twice.
+- `New-ConsoleRows`, `New-ConsoleColumns` and `New-ConsoleDashboard` refuse a negative `-Gap`, which wrote content over its neighbour.
+- `-Gradient` keeps the bold text, backgrounds and links of `-Markup`.
 
 ### 3.4.1 - 2026-12-30
 
