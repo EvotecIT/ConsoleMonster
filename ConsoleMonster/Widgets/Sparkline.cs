@@ -122,8 +122,8 @@ namespace ConsoleMonster.Widgets {
             }
             double peak = _values.Count > 0 ? _values[0] : 0;
             foreach (double value in _values) peak = Math.Max(peak, value);
-            string latest = Labels.Count > 0 && _values.Count > 0 ? "peak " + NumberFormat.Compact(peak) + (Unit ?? string.Empty)
-                : ShowLatest && _values.Count > 0 ? NumberFormat.Compact(_values[_values.Count - 1]) + (Unit ?? string.Empty) : string.Empty;
+            string latest = Labels.Count > 0 && _values.Count > 0 ? "peak " + NumberFormat.WithUnit(peak, Unit, context.Culture)
+                : ShowLatest && _values.Count > 0 ? NumberFormat.WithUnit(_values[_values.Count - 1], Unit, context.Culture) : string.Empty;
             int latestWidth = DisplayWidth.Measure(latest);
             int width = region.Width - x - (latestWidth > 0 ? latestWidth + 1 : 0);
             if (width <= 0) {

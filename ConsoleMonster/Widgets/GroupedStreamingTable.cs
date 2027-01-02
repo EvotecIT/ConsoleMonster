@@ -74,7 +74,7 @@ namespace ConsoleMonster.Widgets {
             if (source == null) throw new ArgumentNullException(nameof(source));
             if (width < 1) throw new ArgumentOutOfRangeException(nameof(width));
             if (context == null) throw new ArgumentNullException(nameof(context));
-            return Rendering.FrameComposer.RenderStream(Read(source, width, context), context);
+            return Read(source, width, context);
         }
 
         private IEnumerable<CellBuffer> Read(IEnumerable<T> source, int width, RenderContext context) {
@@ -156,7 +156,7 @@ namespace ConsoleMonster.Widgets {
 
             /// <summary>The hidden-column note, the header and the sampled rows.</summary>
             internal IEnumerable<CellBuffer> Open() {
-                if (_layout.HiddenMarker != null) yield return FrameComposer.RenderBlock(TextBlock.Plain(_layout.HiddenMarker.PlainText, ThemeToken.Muted), _width, _context);
+                if (_layout.HiddenNote != null) yield return FrameComposer.RenderBlock(TextBlock.Plain(_layout.HiddenNote, ThemeToken.Muted), _width, _context);
                 if (!_owner.RepeatHeaderPerGroup && !_cards) yield return FrameComposer.RenderBlock(_owner.NewTable(_frozen, true), _width, _context);
                 foreach (Entry entry in _sample) {
                     foreach (CellBuffer block in Add(entry)) yield return block;

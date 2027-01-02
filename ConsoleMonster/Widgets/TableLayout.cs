@@ -88,11 +88,10 @@ namespace ConsoleMonster.Widgets {
 
         internal List<int> Below { get; } = new List<int>();
 
-        internal StyledLine? HiddenMarker { get; set; }
+        // The columns that did not fit, in full; Notes has the lines to draw.
+        internal string? HiddenNote { get; set; }
 
-        internal StyledLine? ShowingLine { get; set; }
-
-        internal List<StyledLine> HintLines { get; } = new List<StyledLine>();
+        internal List<StyledLine> Notes { get; } = new List<StyledLine>();
 
         internal int TotalWidth { get; set; }
 

@@ -22,13 +22,17 @@ namespace ConsoleMonster.Widgets {
         // The bottom and top labels of a value axis beside a plot, in a region of the given width. Labels with more digits give way
         // to compact ones when they would leave the plot fewer than four columns, then the unit goes, then the labels. Two
         // different ends never get the same label.
-        internal static string[] EndLabels(double min, double max, string? unit, Func<double, string>? format, int width) {
+        internal static string[] EndLabels(double min, double max, string? unit, Func<double, string>? format, int width, System.Globalization.CultureInfo culture) {
             bool Leaves(string[] labels, int columns) => width - 1 - Math.Max(DisplayWidth.Measure(labels[0]), DisplayWidth.Measure(labels[1])) >= columns;
             string[] With(string[] labels) => Array.ConvertAll(labels, label => label + (unit ?? string.Empty));
             string[] none = { string.Empty, string.Empty };
             if (format != null) {
                 string[] own = { format(min), format(max) };
                 return own[0] != own[1] && Leaves(own, 1) ? own : none;
+            }
+            if (NumberFormat.IsBytes(unit)) {
+                string[] sizes = { NumberFormat.WithUnit(min, unit, culture), NumberFormat.WithUnit(max, unit, culture) };
+                if (sizes[0] != sizes[1]) { return Leaves(sizes, 1) ? sizes : none; }
             }
             string[] precise = NumberFormat.Ticks(min, max);
             string[] compact = { NumberFormat.Compact(min), NumberFormat.Compact(max) };

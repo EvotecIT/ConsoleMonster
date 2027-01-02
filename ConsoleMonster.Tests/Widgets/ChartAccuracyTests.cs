@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -128,6 +129,28 @@ namespace ConsoleMonster.Tests.Widgets {
         }
 
         [Fact]
+        public void Totals_OfNumbersStoredAsText_SayWhyThereIsNone() {
+            Table table = new Table { ShowTotals = true, AutoTotals = true }.Column(new TableColumn("Name")).Column(new TableColumn("Size"));
+            table.Values("a", "10").Values("b", "2.5");
+            string text = string.Join("\n", Render(table, 80));
+            Assert.Contains("Not in the total: Size", text);
+            Assert.DoesNotContain("12.5", text);
+        }
+
+        [Fact]
+        public void Column_AddedAfterRows_LeavesTheirCellsEmpty() {
+            string[] rows = Render(new Table().Column("A").Values(1).Column("B").Values(2, 3), 40);
+            Assert.Contains(rows, row => row.Contains("B"));
+            Assert.Contains(rows, row => row.Contains("2") && row.Contains("3"));
+        }
+
+        [Fact]
+        public void AxisLabels_OfNeighbouringLargeNumbers_StayDifferent() {
+            string[] labels = NumberFormat.Ticks(new[] { 100000000000000.1, 100000000000000.2 });
+            Assert.NotEqual(labels[0], labels[1]);
+        }
+
+        [Fact]
         public void Totals_NearTheLargestDouble_DoNotOverflowOnTheWay() {
             Assert.StartsWith("100", Total(ColumnAggregate.Average, 1000, 1e308, 1e308));
             Assert.StartsWith("100", Total(ColumnAggregate.Sum, 1000, 1e308, 1e308, -1e308));
@@ -231,6 +254,35 @@ namespace ConsoleMonster.Tests.Widgets {
             Table table = new Table { ShowTotals = true }.Column(new TableColumn("K")).Column(new TableColumn("N") { Aggregate = ColumnAggregate.Sum });
             foreach (object value in new object[] { 1e28m, 0.25m, -1e28m, 0.5 }) { table.Values("x", value); }
             Assert.Contains(" 0.75 ", Render(table, 120).Last(row => row.Contains("Total")));
+        }
+
+        // The expected sum is exact integer arithmetic over hundredths, done here without the library.
+        [Fact]
+        public void Totals_OfAnyMixOfNumbers_EqualTheExactSum() {
+            string Sum(IEnumerable<object> values) {
+                Table table = new Table { ShowTotals = true }.Column(new TableColumn("K")).Column(new TableColumn("N") { Aggregate = ColumnAggregate.Sum });
+                foreach (object value in values) { table.Values("x", value); }
+                return Render(table, 120).Last(row => row.Contains("Total")).Trim('|', ' ').Substring("Total".Length).Trim('|', ' ');
+            }
+            Assert.Equal("0.25", Sum(new object[] { decimal.MaxValue, 0.25m, -decimal.MaxValue }));
+            Assert.StartsWith("79,228,162,514,264,337,593,543,950,33", Sum(new object[] { decimal.MaxValue, -0.5 }));
+            Random random = new Random(20270101);
+            for (int round = 0; round < 200; round++) {
+                System.Numerics.BigInteger quarters = 0;
+                List<object> values = new List<object> { 0.25 };
+                quarters += 1;
+                for (int i = random.Next(2, 30); i > 0; i--) {
+                    long part = (long)(random.NextDouble() * (1L << random.Next(1, 52))) - (1L << 20);
+                    switch (random.Next(4)) {
+                        case 0: values.Add(part / 4.0); quarters += part; break;
+                        case 1: values.Add(part / 4m); quarters += part; break;
+                        case 2: values.Add(part); quarters += new System.Numerics.BigInteger(part) * 4; break;
+                        default: values.Add(part * 1e11m); quarters += new System.Numerics.BigInteger(part) * 4 * 100000000000; break;
+                    }
+                }
+                decimal shown = decimal.Parse(Sum(values), NumberStyles.Number, CultureInfo.InvariantCulture);
+                Assert.Equal(quarters, new System.Numerics.BigInteger(shown * 4));
+            }
         }
 
         [Fact]

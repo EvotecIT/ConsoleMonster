@@ -108,7 +108,7 @@ namespace ConsoleMonster.Widgets {
                 _windowTier = context.Glyphs.Tier;
             }
             TableLayout layout = _window;
-            hiddenNote = layout.HiddenMarker?.PlainText;
+            hiddenNote = layout.HiddenNote;
             int first = Math.Max(0, Math.Min(start, layout.Rows.Count));
             // A page that starts on a group heading draws it in place of the header separator (or of the top rule without
             // a header), as the whole table does for its first group, so two rules never stack.
@@ -179,7 +179,7 @@ namespace ConsoleMonster.Widgets {
 
         private int TailHeight(TableLayout layout) {
             bool boxed = IsBoxed;
-            int height = (boxed ? 1 : 0) + (layout.HiddenMarker != null ? 1 : 0) + (layout.ShowingLine != null ? 1 : 0) + layout.HintLines.Count + (!string.IsNullOrEmpty(Caption) ? 1 : 0);
+            int height = (boxed ? 1 : 0) + layout.Notes.Count + (!string.IsNullOrEmpty(Caption) ? 1 : 0);
             if (layout.Total != null) {
                 height += layout.Total.Height + (boxed || (Border == TableBorder.Minimal || Border == TableBorder.Rule) ? 1 : 0);
             }
@@ -251,13 +251,7 @@ namespace ConsoleMonster.Widgets {
                 DrawRule(region, y++, layout, box.BottomLeft, box.BottomJoint, box.BottomRight, box.Horizontal, border);
             }
             int indent = boxed ? 1 : 0;
-            foreach (StyledLine hint in layout.HintLines) { region.Write(indent, y++, hint); }
-            if (layout.HiddenMarker != null && y < region.Height) {
-                region.Write(indent, y++, layout.HiddenMarker);
-            }
-            if (layout.ShowingLine != null && y < region.Height) {
-                region.Write(indent, y++, layout.ShowingLine);
-            }
+            foreach (StyledLine note in layout.Notes) { region.Write(indent, y++, note); }
             if (!string.IsNullOrEmpty(Caption) && y < region.Height) {
                 StyledLine caption = TextWrapper.Truncate(context.Markup(Caption!).JoinedLine().WithBaseStyle(context.Style(ThemeToken.Muted)), region.Width, context.Ellipsis);
                 region.Write(indent, y, caption);

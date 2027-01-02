@@ -152,7 +152,7 @@ namespace ConsoleMonster.Widgets {
                 }
             }
             ChartAxis.Range(ref min, ref max, Minimum, Maximum);
-            string[] ends = ChartAxis.EndLabels(min, max, Unit, null, region.Width);
+            string[] ends = ChartAxis.EndLabels(min, max, Unit, null, region.Width, context.Culture);
             string top = ends[1];
             string bottom = ends[0];
             int axisWidth = Math.Max(DisplayWidth.Measure(top), DisplayWidth.Measure(bottom)) + 1;

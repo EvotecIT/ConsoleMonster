@@ -35,6 +35,32 @@ namespace ConsoleMonster.Widgets {
             _counts = new int[edges.Count - 1];
         }
 
+        // Round edges around the values: one bucket more than the number of times the count can be halved. Null without values.
+        internal static double[]? EdgesFor(IReadOnlyList<double> values) {
+            if (values.Count == 0) { return null; }
+            double min = double.MaxValue;
+            double max = double.MinValue;
+            foreach (double value in values) { min = Math.Min(min, value); max = Math.Max(max, value); }
+            if (min == max) { return Ascending(min, 1, 1) ?? new[] { min, double.MaxValue }; }
+            int buckets = Math.Min(20, (int)Math.Ceiling(Math.Log(values.Count, 2)) + 1);
+            double rough = max / buckets - min / buckets;
+            double power = Math.Pow(10, Math.Floor(Math.Log10(rough)));
+            double step = power * (rough <= power ? 1 : rough <= 2 * power ? 2 : rough <= 5 * power ? 5 : 10);
+            double first = Math.Floor(min / step);
+            return Ascending(first * step, step, (int)Math.Floor(max / step - first) + 1) ?? new[] { min, max };
+        }
+
+        // Null when the numbers are too large or too close together for the step.
+        private static double[]? Ascending(double first, double step, int buckets) {
+            double[] edges = new double[buckets + 1];
+            for (int i = 0; i <= buckets; i++) {
+                edges[i] = Math.Round(first / step + i) * step;
+                if (step >= 1e-9 && step <= 1e9 && Math.Abs(edges[i]) < 1e15) { edges[i] = (double)((decimal)Math.Round(first / step + i) * (decimal)step); }
+                if (!NumberFormat.IsFinite(edges[i]) || i > 0 && edges[i] <= edges[i - 1]) { return null; }
+            }
+            return edges;
+        }
+
         /// <summary>Bucket counts.</summary>
         public IReadOnlyList<int> Counts => _counts;
 

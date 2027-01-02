@@ -172,8 +172,7 @@ namespace ConsoleMonster.Widgets {
         /// <param name="alignment">Alignment, or <c>null</c> for automatic.</param>
         /// <returns>This instance.</returns>
         public Table Column(string header, HorizontalAlignment? alignment = null) {
-            _columns.Add(new TableColumn(header) { Alignment = alignment });
-            return this;
+            return Column(new TableColumn(header) { Alignment = alignment });
         }
 
         /// <summary>Adds a column definition.</summary>
@@ -181,6 +180,11 @@ namespace ConsoleMonster.Widgets {
         /// <returns>This instance.</returns>
         public Table Column(TableColumn column) {
             _columns.Add(column ?? throw new ArgumentNullException(nameof(column)));
+            // Rows added before the column have no value for it.
+            for (int r = 0; r < _rows.Count; r++) {
+                if (_rows[r].Length < _columns.Count) { _rows[r] = Normalize(_rows[r]); }
+            }
+            if (_footer != null && _footer.Length < _columns.Count) { _footer = Normalize(_footer); }
             return this;
         }
 
@@ -287,17 +291,16 @@ namespace ConsoleMonster.Widgets {
             if (!ShowTotals || !AutoTotals) {
                 return;
             }
-            int key = KeyColumn;
             for (int c = 0; c < _columns.Count; c++) {
                 TableColumn column = _columns[c];
-                if (c == key || column.IsKey || column.Aggregate != ColumnAggregate.None || column.Presenter is IdentifierPresenter || IdentifierPresenter.LooksLikeIdentifier(column.Id)) {
+                if (column.Aggregate != ColumnAggregate.None || !CanSum(c)) {
                     continue;
                 }
                 bool numeric = false;
                 bool other = false;
                 foreach (TableCell[] row in _rows) {
                     object? value = c < row.Length && row[c].HasValue ? row[c].Value : null;
-                    if (PresenterValues.IsEmpty(value)) {
+                    if (NothingToAdd(value)) {
                         continue;
                     }
                     if (!(value is string) && PresenterValues.TryGetNumber(value, out _)) {

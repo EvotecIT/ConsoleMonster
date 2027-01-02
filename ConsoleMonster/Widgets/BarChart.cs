@@ -304,8 +304,6 @@ namespace ConsoleMonster.Widgets {
         private static Style CountStyle(ChartItem item, StatusKind status, RenderContext context) =>
             item.Value == 0 ? context.Style(ThemeToken.Muted) : context.Style(status);
 
-        private string FormatValue(double value) => NumberFormat.Compact(value) + (Unit ?? string.Empty);
-
         // Threshold and explicit status always carry a symbol, independently of colour.
         private string ValueText(ChartItem item, RenderContext context) {
             string text = NumberFormat.IsFinite(item.Value) ? WholeValue(item.Value, context) : item.MissingText ?? MissingText ?? NumberFormat.Missing(context.Glyphs.Tier);
@@ -316,12 +314,12 @@ namespace ConsoleMonster.Widgets {
         private string WholeValue(double value, RenderContext context) {
             if (!HasWhole || (ValuePresenter != null && !PresentsUnit)) return FormatValue(value, context);
             if (Maximum == 100) return NumberFormat.Compact(value) + "%";
-            return ValuePresenter != null ? FormatValue(value, context) + "/" + FormatValue(Maximum!.Value, context) : NumberFormat.Compact(value) + "/" + NumberFormat.Compact(Maximum!.Value) + (Unit ?? string.Empty);
+            return ValuePresenter != null ? FormatValue(value, context) + "/" + FormatValue(Maximum!.Value, context) : NumberFormat.WithUnit(value, NumberFormat.IsBytes(Unit) ? Unit : null, context.Culture) + "/" + NumberFormat.WithUnit(Maximum!.Value, Unit, context.Culture);
         }
 
         // NaN and infinite values draw no bar and show a dash instead of "InfinityM".
         private string FormatValue(double value, RenderContext context) => NumberFormat.IsFinite(value)
-            ? ValuePresenter?.Present(value, new Presenters.PresentationOptions().CreateContext(context)).Text ?? FormatValue(value) : NumberFormat.Missing(context.Glyphs.Tier);
+            ? ValuePresenter?.Present(value, new Presenters.PresentationOptions().CreateContext(context)).Text ?? NumberFormat.WithUnit(value, Unit, context.Culture) : NumberFormat.Missing(context.Glyphs.Tier);
 
         private ChartItem? Find(string key) => _byKey.TryGetValue(key, out ChartItem? item) ? item : null;
     }

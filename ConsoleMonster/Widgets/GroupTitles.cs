@@ -18,13 +18,16 @@ namespace ConsoleMonster.Widgets {
             return shown.Select((text, i) => repeated.Contains(text) ? keys[i] : text).ToArray();
         }
 
-        /// <summary>Sorts headings by text, numerically when every one is a number, with <see cref="None"/> last.</summary>
+        /// <summary>Sorts headings by text, numerically when every one is a number and by time when every one is a date, with <see cref="None"/> last.</summary>
         /// <param name="titles">The headings.</param>
         /// <param name="text">How text compares.</param>
         internal static List<string> Sort(List<string> titles, StringComparer text) {
             List<string> named = titles.Where(title => !string.Equals(title, None, StringComparison.Ordinal)).ToList();
             bool numeric = named.Count > 0 && named.All(title => double.TryParse(title, NumberStyles.Float, CultureInfo.InvariantCulture, out _));
-            List<string> sorted = numeric
+            bool dates = !numeric && named.Count > 0 && named.All(title => Presenters.DatePresenter.TryReadKey(title, out _));
+            List<string> sorted = dates
+                ? named.OrderBy(title => Presenters.DatePresenter.TryReadKey(title, out DateTimeOffset time) ? time : default).ToList()
+                : numeric
                 ? named.OrderBy(title => double.Parse(title, NumberStyles.Float, CultureInfo.InvariantCulture)).ToList()
                 : named.OrderBy(title => title, text).ToList();
             if (named.Count < titles.Count) { sorted.Add(None); }

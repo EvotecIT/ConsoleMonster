@@ -151,7 +151,13 @@ namespace ConsoleMonster.Presenters {
             return context.Render.Glyphs.Tier == Capabilities.GlyphTier.Ascii ? "-" : "—";
         }
 
-        /// <summary>Whether a value is a NaN or infinite <see cref="double"/> or <see cref="float"/> (shown as a dash).</summary>
+        internal static string NonFinite(object value, PresenterContext context) {
+            double number = Convert.ToDouble(value, CultureInfo.InvariantCulture);
+            string infinity = context.Render.Glyphs.Tier == Capabilities.GlyphTier.Ascii ? "infinity" : "∞";
+            return double.IsNaN(number) ? "NaN" : number < 0 ? "-" + infinity : infinity;
+        }
+
+        /// <summary>Whether a value is a NaN or infinite <see cref="double"/> or <see cref="float"/> (shown as NaN or ∞).</summary>
         /// <param name="value">The value.</param>
         /// <returns>True for NaN and infinities.</returns>
         public static bool IsNonFinite(object? value) {
