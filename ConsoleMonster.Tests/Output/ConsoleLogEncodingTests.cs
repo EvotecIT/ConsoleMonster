@@ -142,7 +142,7 @@ namespace ConsoleMonster.Tests.Output {
                 Assert.Equal(0, text.LastIndexOf('\uFEFF'));
                 string[] lines = text.TrimStart('\uFEFF').Split(new[] { Environment.NewLine }, StringSplitOptions.RemoveEmptyEntries);
                 Assert.Equal("Time,Level,Category,Message", lines[0]);
-                Assert.Equal(Enumerable.Range(0, writers).Select(i => "2026-10-17 12:00:00,,,record " + i), lines.Skip(1).OrderBy(line => line, StringComparer.Ordinal));
+                Assert.Equal(Enumerable.Range(0, writers).Select(i => new DateTime(2026, 10, 17, 12, 0, 0, DateTimeKind.Local).ToString("yyyy-MM-ddTHH:mm:ssK", System.Globalization.CultureInfo.InvariantCulture) + ",,,record " + i), lines.Skip(1).OrderBy(line => line, StringComparer.Ordinal));
             }
         }
 

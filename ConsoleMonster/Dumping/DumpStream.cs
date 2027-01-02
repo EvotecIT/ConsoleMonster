@@ -153,7 +153,7 @@ namespace ConsoleMonster.Dumping {
             return values.Select(value => value as TableCell ?? TableCell.FromValue(value)).ToArray();
         }
 
-        private void Write(Func<IEnumerable<CellBuffer>> blocks) => Terminal.WriteBlocks(() => FrameComposer.RenderStream(blocks(), _context), _profile, _writer);
+        private void Write(Func<IEnumerable<CellBuffer>> blocks) => Terminal.WriteBlocks(() => blocks(), _profile, _writer);
     }
 }
 #endif

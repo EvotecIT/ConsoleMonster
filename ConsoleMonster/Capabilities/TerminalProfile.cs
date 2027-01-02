@@ -94,6 +94,7 @@ namespace ConsoleMonster.Capabilities {
             Kind = kind;
             SupportsVirtualTerminal = supportsVirtualTerminal;
             IsOutputRedirected = isOutputRedirected;
+            Destination = isOutputRedirected ? OutputDestination.Saved : OutputDestination.Screen;
             IsConsoleHandle = isConsoleHandle;
             IsContinuousIntegration = isContinuousIntegration;
             FontFace = fontFace;
@@ -157,14 +158,6 @@ namespace ConsoleMonster.Capabilities {
         /// <summary>The detected or configured image protocol before the output guards; half blocks unless detection found more.</summary>
         internal ImageProtocol ImageSupport { get; set; } = ImageProtocol.HalfBlock;
 
-        /// <summary>
-        /// The code page whose characters caller text keeps on a reduced tier, or zero. Set when redirected Windows output on
-        /// a non-Unicode code page chose ASCII: decorations stay ASCII, while text the parent can decode stays as written.
-        /// Redirected output in a Unicode encoding sets it on the Basic tier in the same way, so text in any script stays.
-        /// An explicitly chosen tier (an environment variable, plain mode, WithGlyphs) keeps transliterating.
-        /// </summary>
-        internal int TextCodePage { get; set; }
-
         /// <summary>Where <see cref="ImageSupport"/> came from (an environment variable or WithImageProtocol), or null when nobody chose it.</summary>
         internal string? ImageSource { get; set; }
 
@@ -195,6 +188,15 @@ namespace ConsoleMonster.Capabilities {
 
         /// <summary>Whether standard output is redirected to a file, pipe or log.</summary>
         public bool IsOutputRedirected { get; }
+
+        /// <summary>Where the output goes; redirected output always counts as saved.</summary>
+        internal OutputDestination Destination { get; private set; }
+
+        internal TerminalProfile WithDestination(OutputDestination destination) {
+            TerminalProfile copy = Copy();
+            if (!IsOutputRedirected) { copy.Destination = destination; }
+            return copy;
+        }
 
         /// <summary>Whether <see cref="Width"/> came from <c>COLUMNS</c> for redirected output, so a host keeps it instead of its own width.</summary>
         internal bool WidthFromColumns { get; set; }
@@ -405,7 +407,7 @@ namespace ConsoleMonster.Capabilities {
                 IsConsoleHandle, IsContinuousIntegration, FontFace, _decisions, WidthProfile, ProbeWidths, ThemeMode, culture, _supportsHyperlinks) {
                 Language = Language, DefaultForeground = DefaultForeground, DefaultBackground = DefaultBackground, WidthFromColumns = WidthFromColumns, WidthIsDefault = WidthIsDefault,
                 ImageSupport = ImageSupport, ImageSource = ImageSource, IsAccessible = IsAccessible, ReducedMotion = ReducedMotion, MotionOverride = MotionOverride, Border = Border, StatusMarkers = StatusMarkers, PowerlineGlyphs = PowerlineGlyphs, Density = Density, Palette = Palette,
-                TextCodePage = TextCodePage
+                Destination = Destination
             };
         }
 
@@ -432,13 +434,8 @@ namespace ConsoleMonster.Capabilities {
         /// </summary>
         /// <returns>The copy.</returns>
         public TerminalProfile WithRedirectedOutput() {
-            TerminalProfile copy = Copy(colorDepth: ColorDepth.None, glyphs: Glyphs == GlyphTier.Full ? GlyphTier.Basic : Glyphs, mode: Mode == OutputMode.Plain ? OutputMode.Plain : OutputMode.Stream,
+            return Copy(colorDepth: ColorDepth.None, glyphs: Glyphs == GlyphTier.Full ? GlyphTier.Basic : Glyphs, mode: Mode == OutputMode.Plain ? OutputMode.Plain : OutputMode.Stream,
                 supportsHyperlinks: false, redirected: true).WithDecision("redirected output (WithRedirectedOutput)");
-            if (Glyphs == GlyphTier.Full && copy.Mode != OutputMode.Plain && copy.WidthProfile.AmbiguousWidth != 2
-                && (copy.IsContinuousIntegration || !Interop.WindowsConsole.IsWindows || Output.StreamEncoding.IsUnicode(Output.StreamEncoding.CurrentCodePage()))) {
-                copy.TextCodePage = Output.StreamEncoding.Utf8CodePage;
-            }
-            return copy;
         }
 
         /// <summary>
@@ -505,11 +502,9 @@ namespace ConsoleMonster.Capabilities {
                 ProbeWidths,
                 themeMode ?? ThemeMode,
                 Culture, supportsHyperlinks ?? _supportsHyperlinks) {
-                Language = Language, DefaultForeground = DefaultForeground, DefaultBackground = DefaultBackground,
+                Language = Language, DefaultForeground = DefaultForeground, DefaultBackground = DefaultBackground, Destination = isRedirected ? OutputDestination.Saved : Destination,
                 WidthFromColumns = WidthFromColumns && (width ?? Width) == Width && redirected == null,
-                WidthIsDefault = redirected == true || (!width.HasValue && WidthIsDefault), ImageSupport = ImageSupport, ImageSource = ImageSource, IsAccessible = IsAccessible, ReducedMotion = ReducedMotion, MotionOverride = MotionOverride, Border = Border, StatusMarkers = StatusMarkers, PowerlineGlyphs = PowerlineGlyphs, Density = Density, Palette = Palette,
-                // A chosen glyph tier, plain mode or double-width ambiguous characters transliterate caller text again.
-                TextCodePage = glyphs.HasValue || (mode ?? Mode) == OutputMode.Plain || (widthProfile ?? WidthProfile).AmbiguousWidth == 2 ? 0 : TextCodePage
+                WidthIsDefault = redirected == true || (!width.HasValue && WidthIsDefault), ImageSupport = ImageSupport, ImageSource = ImageSource, IsAccessible = IsAccessible, ReducedMotion = ReducedMotion, MotionOverride = MotionOverride, Border = Border, StatusMarkers = StatusMarkers, PowerlineGlyphs = PowerlineGlyphs, Density = Density, Palette = Palette
             };
         }
     }

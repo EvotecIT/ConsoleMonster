@@ -61,6 +61,26 @@ namespace ConsoleMonster.Tests.Rendering {
             Assert.Equal("2026-10-16 11:00", new DatePresenter(timeZone: warsaw).Present(value, Context()).Text);
         }
 
+        // A zone named by the caller converts (above); otherwise every value keeps its own time and says whose time it is.
+        [Fact]
+        public void Date_WithoutARequestedZone_KeepsItsOwnTimeAndNamesAnotherZone() {
+            DateTime time = new DateTime(2026, 7, 1, 23, 0, 0);
+            TimeSpan elsewhere = TimeZoneInfo.Local.GetUtcOffset(time) + TimeSpan.FromMinutes(90);
+            string Shown(object value, string? format = null, OutputDestination destination = OutputDestination.Screen, DateDisplay display = DateDisplay.Absolute) {
+                TerminalProfile profile = TerminalProfile.Fixed(80, 24).WithDestination(destination);
+                return new DatePresenter(display, format).Present(value, new PresenterContext(new RenderContext(profile, Theme.Dark), CultureInfo.InvariantCulture, Now)).Text;
+            }
+            Assert.Equal("2026-07-01 23:00", Shown(DateTime.SpecifyKind(time, DateTimeKind.Local)));
+            Assert.Equal("2026-07-01 23:00", Shown(time));
+            Assert.Equal("2026-07-01 23:00 UTC", Shown(DateTime.SpecifyKind(time, DateTimeKind.Utc)));
+            Assert.Equal("23:00:00 UTC", Shown(DateTime.SpecifyKind(time, DateTimeKind.Utc), "HH:mm:ss"));
+            DateTimeOffset offset = new DateTimeOffset(time, elsewhere);
+            Assert.Equal("2026-07-01 23:00 " + offset.ToString("zzz", CultureInfo.InvariantCulture), Shown(offset));
+            Assert.Equal("2026-07-01 23:00 " + offset.ToString("zzz", CultureInfo.InvariantCulture), Shown(offset, "yyyy-MM-dd HH:mm zzz"));
+            // "3 mo ago" is wrong a week later, so a file holds the date.
+            Assert.Equal("2026-07-01 23:00", Shown(time, null, OutputDestination.Saved, DateDisplay.Relative));
+        }
+
         [Fact]
         public void Status_AsciiAndFull_SymbolAndWord() {
             Assert.Equal("✗ FAIL", CellPresenters.Status.Present("failed", Context()).Text);

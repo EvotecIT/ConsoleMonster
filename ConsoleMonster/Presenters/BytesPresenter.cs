@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Text;
@@ -23,16 +24,7 @@ namespace ConsoleMonster.Presenters {
             if (!PresenterValues.TryGetNumber(value, out double bytes) || value is TimeSpan) {
                 return new TextPresenter().Present(value, context);
             }
-            double scaled = Math.Abs(InKilobytes ? bytes * 1024 : bytes);
-            int unit = 0;
-            while (scaled >= 1024 && unit < Units.Length - 1) {
-                scaled /= 1024;
-                unit++;
-            }
-            if (bytes < 0) {
-                scaled = -scaled;
-            }
-            string number = unit == 0 ? scaled.ToString("#,0", context.Culture) : scaled.ToString(Math.Abs(scaled) < 10 ? "0.##" : Math.Abs(scaled) < 100 ? "0.#" : "#,0", context.Culture);
+            string number = Scale(InKilobytes ? bytes * 1024 : bytes, context.Culture, out double scaled, out int unit);
             int? decimals = UnitDecimalPlaces.TryGetValue(Units[unit], out int unitDecimals) ? unitDecimals : DecimalPlaces;
             if (unit > 0 && decimals.HasValue) { number = scaled.ToString("N" + Math.Max(0, Math.Min(8, decimals.Value)), context.Culture); }
             StyledLine line = new StyledLine(new[] {
@@ -40,6 +32,22 @@ namespace ConsoleMonster.Presenters {
                 new TextSpan(" " + Units[unit], context.Render.Style(ThemeToken.Muted))
             });
             return new PresentedValue(line, HorizontalAlignment.Right) { Number = bytes };
+        }
+
+        /// <summary>The same text for places that draw a size themselves: charts and the overview.</summary>
+        internal static string Text(double bytes, CultureInfo culture) => Scale(bytes, culture, out _, out int unit) + " " + Units[unit];
+
+        private static string Scale(double bytes, CultureInfo culture, out double scaled, out int unit) {
+            scaled = Math.Abs(bytes);
+            unit = 0;
+            while (scaled >= 1024 && unit < Units.Length - 1) {
+                scaled /= 1024;
+                unit++;
+            }
+            if (bytes < 0) {
+                scaled = -scaled;
+            }
+            return scaled.ToString(unit == 0 ? "#,0" : Math.Abs(scaled) < 10 ? "0.##" : Math.Abs(scaled) < 100 ? "0.#" : "#,0", culture);
         }
     }
 }

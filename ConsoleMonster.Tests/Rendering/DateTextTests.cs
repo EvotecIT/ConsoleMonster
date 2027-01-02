@@ -11,13 +11,13 @@ namespace ConsoleMonster.Tests.Rendering {
         private static readonly DateTime Local = new DateTime(2026, 10, 19, 14, 5, 33, DateTimeKind.Local);
 
         [Fact]
-        public void Text_IsIsoStyleInLocalTimeWhateverTheCulture() {
+        public void Text_IsIsoStyleWithItsOwnTimeWhateverTheCulture() {
             CultureInfo previous = CultureInfo.CurrentCulture;
             try {
                 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("pl-PL");
                 Assert.Equal("2026-10-19 14:05", DatePresenter.Text(Local));
                 Assert.Equal("2026-10-19 14:05", DatePresenter.Text(new DateTimeOffset(Local)));
-                Assert.Equal("2026-10-19 14:05", DatePresenter.Text(Local.ToUniversalTime()));
+                Assert.Equal("2026-10-19 14:05 UTC", DatePresenter.Text(DateTime.SpecifyKind(Local, DateTimeKind.Utc)));
             } finally {
                 CultureInfo.CurrentCulture = previous;
             }

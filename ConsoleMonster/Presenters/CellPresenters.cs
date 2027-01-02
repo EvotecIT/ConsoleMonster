@@ -122,6 +122,13 @@ namespace ConsoleMonster.Presenters {
         }
 
         /// <summary>
+        /// Whether a value says what kind of values its column holds. A property that the object does not have (a folder has no
+        /// Length), an empty value and a failed getter do not.
+        /// </summary>
+        internal static bool IsSample(object? value) => !PresenterValues.IsEmpty(value) && !(value is System.Reflection.Missing) && !(value is Widgets.TableCell)
+            && !(value is Values.FieldError) && !(value is Values.BudgetExceeded);
+
+        /// <summary>
         /// The member-name and value-type presenter used by tables, also for record fields, trees and key/value lists:
         /// identifiers, byte counts, dates, durations, booleans and recognized status words.
         /// </summary>
@@ -345,27 +352,17 @@ namespace ConsoleMonster.Presenters {
         /// <param name="context">The presenter context.</param>
         /// <returns>The presented value.</returns>
         public static PresentedValue Present(object? value, ICellPresenter? presenter, IReadOnlyList<RoleRule>? rules, PresenterContext context) {
-            PresentedValue result = PresentCore(value, presenter, rules, context);
-            if (context.Render.Glyphs.Tier == GlyphTier.Full) return result;
-            StyledLine line = SymbolFallback.ForOutput(new StyledText(new[] { result.Line }), context.Render.Glyphs.Tier).Lines[0];
-            return new PresentedValue(line, result.Alignment) {
-                Role = result.Role, Visual = result.Visual, Fraction = result.Fraction, Series = result.Series,
-                VisualWidth = result.VisualWidth, Number = result.Number, IsEmpty = result.IsEmpty
-            };
-        }
-
-        private static PresentedValue PresentCore(object? value, ICellPresenter? presenter, IReadOnlyList<RoleRule>? rules, PresenterContext context) {
             string? marker = Values.ValueDisplay.Marker(value);
             if (marker != null) {
-                return new PresentedValue(StyledLine.From(marker, context.Render.Style(ThemeToken.Muted))) { IsEmpty = PresenterValues.IsEmpty(value) };
+                return new PresentedValue(StyledLine.From(SymbolFallback.Own(marker, context.Render.Glyphs.Tier), context.Render.Style(ThemeToken.Muted))) { IsEmpty = PresenterValues.IsEmpty(value) };
             }
             if (value is Text.RichText rich) {
                 // Rich text brings its own colours; presenters and tone rules do not restyle it.
                 return MarkupPresenter.FromStyledText(rich.ToStyledText(context.Render), rich.PlainText.Length == 0);
             }
             if (PresenterValues.IsNonFinite(value)) {
-                // NaN and infinities (a rate computed over zero elapsed time) have no meaningful display.
-                return new PresentedValue(StyledLine.From(PresenterValues.Dash(context), context.Render.Style(ThemeToken.Muted)), Layout.HorizontalAlignment.Right);
+                // Not a number is a result, and not the same as no value.
+                return new PresentedValue(StyledLine.From(PresenterValues.NonFinite(value!, context), context.Render.Style(ThemeToken.Muted)), Layout.HorizontalAlignment.Right);
             }
             PresentedValue presented = (presenter ?? Auto).Present(value, context);
             if (PresenterValues.IsEmpty(value)) {

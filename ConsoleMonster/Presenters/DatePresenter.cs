@@ -1,12 +1,16 @@
 using System;
 using System.Globalization;
+using ConsoleMonster.Capabilities;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Text;
 
 namespace ConsoleMonster.Presenters {
     /// <summary>
-    /// A point in time, absolute (in the presenter's or the context's time zone), relative to now, or both. Accepts
-    /// <see cref="DateTime"/>, <see cref="DateTimeOffset"/> and ISO 8601 strings. <see cref="PresentedValue.Number"/> is the
+    /// A point in time, absolute, relative to now, or both. Accepts <see cref="DateTime"/>, <see cref="DateTimeOffset"/> and
+    /// ISO 8601 strings. A date keeps its own time: a UTC value is followed by <c>UTC</c>, a value with another offset than
+    /// the local one by that offset (<c>+05:30</c>), and a local value by nothing. Only a time zone given here or in
+    /// <see cref="PresentationOptions.TimeZone"/> converts it. Relative dates are for the screen; redirected and exported
+    /// output shows the date instead. <see cref="PresentedValue.Number"/> is the
     /// number of days from now (negative in the past), so tone rules can flag, for example, certificates that expire soon.
     /// <see cref="DateTime.MinValue"/> and <see cref="DateTime.MaxValue"/> (and values within 14 hours of them) show as
     /// "never" with no number.
@@ -40,52 +44,99 @@ namespace ConsoleMonster.Presenters {
             if (!TryGetTime(value, out DateTimeOffset time)) {
                 return new TextPresenter().Present(value, context);
             }
-            DateTimeOffset local;
-            try {
-                local = TimeZoneInfo.ConvertTime(time, TimeZone ?? context.TimeZone);
-            } catch (ArgumentOutOfRangeException) {
-                // Within a day of the representable range the zone shift cannot be applied; show the value unshifted.
-                local = time;
-            }
+            string absolute = Absolute(time, IsUtc(value), TimestampFormat, TimeZone ?? context.RequestedTimeZone, context.Culture);
             string relative = Relative(time - context.Now);
             Style text = context.Render.Style(ThemeToken.Text);
             Style muted = context.Render.Style(ThemeToken.Muted);
             StyledLine line;
-            switch (Display) {
+            switch (context.Render.Profile.Destination == OutputDestination.Saved ? DateDisplay.Absolute
+                : Display == DateDisplay.Relative && context.Render.Profile.Destination == OutputDestination.Unknown ? DateDisplay.Both : Display) {
                 case DateDisplay.Relative:
                     line = StyledLine.From(relative, text);
                     break;
                 case DateDisplay.Both:
-                    line = new StyledLine(new[] { new TextSpan(Absolute(local, context.Culture), text), new TextSpan(" (" + relative + ")", muted) });
+                    line = new StyledLine(new[] { new TextSpan(absolute, text), new TextSpan(" (" + relative + ")", muted) });
                     break;
                 default:
-                    line = StyledLine.From(Absolute(local, context.Culture), text);
+                    line = StyledLine.From(absolute, text);
                     break;
             }
             return new PresentedValue(line) { Number = (time - context.Now).TotalDays };
         }
 
         // Some calendars (Um al-Qura of ar-SA) cover only a part of the dates; the others show in the Gregorian calendar.
-        private string Absolute(DateTimeOffset time, CultureInfo culture) {
+        private static string Absolute(DateTimeOffset time, bool utc, string format, TimeZoneInfo? requested, CultureInfo culture) {
+            DateTimeOffset shown = requested == null ? time : InZone(time, requested);
+            string mark = requested == null && !WritesZone(format) ? ZoneMark(time, utc) : string.Empty;
             try {
-                return time.ToString(TimestampFormat, culture);
+                return shown.ToString(format, culture) + mark;
             } catch (ArgumentOutOfRangeException) {
-                return time.ToString(TimestampFormat, CultureInfo.InvariantCulture);
+                return shown.ToString(format, CultureInfo.InvariantCulture) + mark;
             }
         }
 
+        /// <summary>What to write after a date formatted with <paramref name="format"/>: its zone when it is not local time and the format leaves it out.</summary>
+        internal static string Mark(object? value, string format) =>
+            (value is DateTime || value is DateTimeOffset) && !WritesZone(format) && TryGetTime(value, out DateTimeOffset time) ? ZoneMark(time, IsUtc(value)) : string.Empty;
+
+        private static DateTimeOffset InZone(DateTimeOffset time, TimeZoneInfo zone) {
+            try {
+                return TimeZoneInfo.ConvertTime(time, zone);
+            } catch (ArgumentOutOfRangeException) {
+                // Within a day of the representable range the zone shift cannot be applied; show the value unshifted.
+                return time;
+            }
+        }
+
+        // What follows a date that is not in local time, so two dates with the same digits are never mistaken for each other.
+        private static string ZoneMark(DateTimeOffset time, bool utc) {
+            if (utc) { return " UTC"; }
+            if (time.Offset == InZone(time, TimeZoneInfo.Local).Offset) { return string.Empty; }
+            return time.Offset == TimeSpan.Zero ? " UTC" : " " + time.ToString("zzz", CultureInfo.InvariantCulture);
+        }
+
+        // Standard formats that write the offset (or convert to UTC), and custom ones with z or K outside quotes.
+        private static bool WritesZone(string format) {
+            if (format.Length == 1) { return "oOrRuU".IndexOf(format[0]) >= 0; }
+            char quote = '\0';
+            for (int i = 0; i < format.Length; i++) {
+                char c = format[i];
+                if (c == '\\') { i++; }
+                else if (quote != '\0') { if (c == quote) { quote = '\0'; } }
+                else if (c == '\'' || c == '"') { quote = c; }
+                else if (c == 'z' || c == 'K') { return true; }
+            }
+            return false;
+        }
+
+        private static bool IsUtc(object? value) => value is DateTime date && date.Kind == DateTimeKind.Utc;
+
         /// <summary>
         /// A point in time as text the same way everywhere (tables, records, titles, trees, Show-Console and the change
-        /// view): ISO-style <c>yyyy-MM-dd HH:mm</c> in the local time zone (or <paramref name="timeZone"/>), whatever the
-        /// culture, so dates sort and read the same on every machine; "never" for <see cref="DateTime.MinValue"/> and
-        /// <see cref="DateTime.MaxValue"/>. With <paramref name="precise"/> the seconds (and milliseconds when present) are
-        /// added, for two values that differ below a minute.
+        /// view): ISO-style <c>yyyy-MM-dd HH:mm</c>, whatever the culture, so dates sort and read the same on every machine.
+        /// The value keeps its own time: a UTC value is followed by <c>UTC</c> and a value with another offset than the local
+        /// one by that offset, unless <paramref name="timeZone"/> asks for a conversion. "never" stands for
+        /// <see cref="DateTime.MinValue"/> and <see cref="DateTime.MaxValue"/>. With <paramref name="precise"/> the seconds
+        /// (and milliseconds when present) are added, for two values that differ below a minute.
         /// </summary>
         /// <param name="value">A <see cref="DateTime"/> or <see cref="DateTimeOffset"/>.</param>
-        /// <param name="timeZone">The time zone, or null for local time.</param>
+        /// <param name="timeZone">The time zone to convert to, or null for the value's own time.</param>
         /// <param name="precise">Whether to show seconds.</param>
         /// <returns>The text, or null when the value is not a point in time.</returns>
-        public static string? Text(object? value, TimeZoneInfo? timeZone = null, bool precise = false) {
+        public static string? Text(object? value, TimeZoneInfo? timeZone = null, bool precise = false) =>
+            Write(value, timeZone, time => !precise ? DefaultFormat : time.Millisecond != 0 ? "yyyy-MM-dd HH:mm:ss.fff" : "yyyy-MM-dd HH:mm:ss");
+
+        /// <summary>A point in time to the tick, with the same time zone mark as <see cref="Text"/> (for values that differ below a millisecond).</summary>
+        /// <param name="value">A <see cref="DateTime"/> or <see cref="DateTimeOffset"/>.</param>
+        /// <returns>The text, or null when the value is not a point in time.</returns>
+        public static string? ExactText(object? value) => Write(value, null, time => "yyyy-MM-dd HH:mm:ss.fffffff");
+
+        /// <summary>A point in time with as many digits as it has, so different times never share a text (group keys).</summary>
+        /// <param name="value">A <see cref="DateTime"/> or <see cref="DateTimeOffset"/>.</param>
+        /// <returns>The text, or null when the value is not a point in time.</returns>
+        internal static string? KeyText(object? value) => Write(value, null, time => "yyyy-MM-dd HH:mm:ss.FFFFFFF");
+
+        private static string? Write(object? value, TimeZoneInfo? timeZone, Func<DateTimeOffset, string> format) {
             if (!(value is DateTime) && !(value is DateTimeOffset)) {
                 return null;
             }
@@ -93,31 +144,21 @@ namespace ConsoleMonster.Presenters {
                 return "never";
             }
             TryGetTime(value, out DateTimeOffset time);
-            DateTimeOffset local;
-            try {
-                local = TimeZoneInfo.ConvertTime(time, timeZone ?? TimeZoneInfo.Local);
-            } catch (ArgumentOutOfRangeException) {
-                local = time;
-            }
-            string format = !precise ? DefaultFormat : local.Millisecond != 0 ? "yyyy-MM-dd HH:mm:ss.fff" : "yyyy-MM-dd HH:mm:ss";
-            return local.ToString(format, CultureInfo.InvariantCulture);
+            string mark = timeZone == null ? ZoneMark(time, IsUtc(value)) : string.Empty;
+            if (timeZone != null) { time = InZone(time, timeZone); }
+            return time.ToString(format(time), CultureInfo.InvariantCulture) + mark;
         }
 
-        /// <summary>A point in time to the tick, in the same time zone as <see cref="Text"/> (for values that differ below a millisecond).</summary>
-        /// <param name="value">A <see cref="DateTime"/> or <see cref="DateTimeOffset"/>.</param>
-        /// <returns>The text, or null when the value is not a point in time.</returns>
-        public static string? ExactText(object? value) {
-            if (!(value is DateTime) && !(value is DateTimeOffset) || IsSentinel(value)) {
-                return Text(value);
-            }
-            TryGetTime(value, out DateTimeOffset time);
-            DateTimeOffset local;
-            try {
-                local = TimeZoneInfo.ConvertTime(time, TimeZoneInfo.Local);
-            } catch (ArgumentOutOfRangeException) {
-                local = time;
-            }
-            return local.ToString("yyyy-MM-dd HH:mm:ss.fffffff", CultureInfo.InvariantCulture);
+        /// <summary>Reads what <see cref="KeyText"/> wrote.</summary>
+        internal static bool TryReadKey(string text, out DateTimeOffset time) {
+            string read = text.EndsWith(" UTC", StringComparison.Ordinal) ? text.Substring(0, text.Length - 4) + " +00:00" : text;
+            return DateTimeOffset.TryParseExact(read, new[] { "yyyy-MM-dd HH:mm:ss.FFFFFFF", "yyyy-MM-dd HH:mm:ss.FFFFFFF zzz" }, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out time);
+        }
+
+        /// <summary>Compares two points in time as instants, whatever their kind or offset; null when one is not a point in time.</summary>
+        internal static int? CompareInstants(object? left, object? right) {
+            if (left is string || right is string || !TryGetTime(left, out DateTimeOffset first) || !TryGetTime(right, out DateTimeOffset second)) { return null; }
+            return first.UtcTicks.CompareTo(second.UtcTicks);
         }
 
         /// <summary>The absolute format every command uses by default.</summary>

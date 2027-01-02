@@ -10,12 +10,12 @@ namespace ConsoleMonster.Presenters {
         /// <param name="render">The render context (profile, theme, glyphs).</param>
         /// <param name="culture">The culture for numbers and dates, or null for the render culture (<see cref="RenderContext.Culture"/>).</param>
         /// <param name="now">The reference time for relative dates, or null for the current time.</param>
-        /// <param name="timeZone">The time zone for absolute dates, or null for local time.</param>
+        /// <param name="timeZone">The time zone to convert dates to, or null to show each date in its own time.</param>
         public PresenterContext(RenderContext render, CultureInfo? culture = null, DateTimeOffset? now = null, TimeZoneInfo? timeZone = null) {
             Render = render ?? throw new ArgumentNullException(nameof(render));
-            Culture = culture ?? render.Culture;
+            Culture = culture == null ? render.Culture : Glyphs.TierCulture.For(culture, render.Glyphs.Tier);
             Now = now ?? PresentationOptions.ReferenceNow();
-            TimeZone = timeZone ?? TimeZoneInfo.Local;
+            RequestedTimeZone = timeZone;
         }
 
         /// <summary>The render context.</summary>
@@ -27,8 +27,10 @@ namespace ConsoleMonster.Presenters {
         /// <summary>The reference time for relative dates.</summary>
         public DateTimeOffset Now { get; }
 
-        /// <summary>The time zone absolute dates are shown in.</summary>
-        public TimeZoneInfo TimeZone { get; }
+        /// <summary>The time zone dates are converted to when one was asked for, otherwise the local one.</summary>
+        public TimeZoneInfo TimeZone => RequestedTimeZone ?? TimeZoneInfo.Local;
+
+        internal TimeZoneInfo? RequestedTimeZone { get; }
 
         /// <summary>The largest numeric value in the column (data bars scale to it), or null.</summary>
         public double? ColumnMaximum { get; set; }
@@ -52,7 +54,7 @@ namespace ConsoleMonster.Presenters {
         /// <param name="maximum">The maximum.</param>
         /// <returns>The copy.</returns>
         public PresenterContext WithColumnMaximum(double? maximum) {
-            return new PresenterContext(Render, Culture, Now, TimeZone) { ColumnMaximum = maximum, ColumnDecimals = ColumnDecimals };
+            return new PresenterContext(Render, Culture, Now, RequestedTimeZone) { ColumnMaximum = maximum, ColumnDecimals = ColumnDecimals };
         }
 
         /// <summary>Returns a copy with column statistics: the largest value and the decimals the column's numbers share.</summary>
@@ -60,7 +62,7 @@ namespace ConsoleMonster.Presenters {
         /// <param name="decimals">The shared decimals, or null.</param>
         /// <returns>The copy.</returns>
         public PresenterContext WithColumn(double? maximum, int? decimals) {
-            return new PresenterContext(Render, Culture, Now, TimeZone) { ColumnMaximum = maximum, ColumnDecimals = decimals };
+            return new PresenterContext(Render, Culture, Now, RequestedTimeZone) { ColumnMaximum = maximum, ColumnDecimals = decimals };
         }
 
         /// <summary>
