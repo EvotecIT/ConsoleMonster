@@ -58,7 +58,7 @@ namespace ConsoleMonster.Live.Tails {
                     bool snapshot = options.NonInteractive || Interactive.InteractiveOptions.Default.IsNonInteractive
                         || new Interactive.InteractiveOptions { Profile = profile, Input = options.Input }.ResolveMode() != Interactive.InteractionMode.Rich;
                     Poll(read, options, entry => {
-                        using (Glyphs.SymbolFallback.KeepCodePageText(profile)) { write(Glyphs.SymbolFallback.Constrain(entry.Text, profile.Glyphs)); }
+                        write(entry.Text);
                     }, null, linked.Token, snapshot: snapshot);
                 }
             } finally {

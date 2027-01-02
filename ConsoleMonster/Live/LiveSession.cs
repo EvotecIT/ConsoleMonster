@@ -59,6 +59,8 @@ namespace ConsoleMonster.Live {
         private Exception? _failure; // The first fatal rendering, required-recording or output exception.
         private readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> _unknownTargets = new System.Collections.Concurrent.ConcurrentDictionary<string, long>(StringComparer.Ordinal);
         private int _state; // 0: new, 1: running, 2: stopping, 3: stopped
+        // How many of them this thread is in: a callback that stops the session must not wait for its own caller.
+        private readonly ThreadLocal<int> _ownAdmissions = new ThreadLocal<int>();
         private int _admission; // Sign bit closes admission; the remaining bits count admitted publications.
         private int _invalidate;
         private bool _callerStopping;
@@ -183,6 +185,8 @@ namespace ConsoleMonster.Live {
         // Read after Start: the selected output, including host policy and explicit overrides, owns this capability.
         // A menu can lend a real live surface while its detected process profile is stream/redirected.
         // Keep that explicit host contract; accessibility and Live=false still require append-only output.
+        internal Capabilities.GlyphTier GlyphTier => _context?.Glyphs.Tier ?? Capabilities.GlyphTier.Full;
+
         internal bool SupportsLiveFrames => !_options.AppendOnly && _context?.Profile.IsAccessible != true && _output?.SupportsLiveFrames == true;
 
         /// <summary>
@@ -369,15 +373,19 @@ namespace ConsoleMonster.Live {
         }
 
         // The console-write caller can fall back when admission closes, without counting that write as a dropped update.
-        private bool TryPost(LiveEvent liveEvent) {
+        private bool TryPost(LiveEvent liveEvent, bool reserved = false) {
             while (true) {
                 int admission = Volatile.Read(ref _admission);
-                if (admission < 0) { return false; }
+                if (admission < 0) {
+                    if (reserved) { Interlocked.Decrement(ref _queued); }
+                    return false;
+                }
                 if (Interlocked.CompareExchange(ref _admission, admission + 1, admission) == admission) { break; }
             }
-            bool reserved = false, published = false;
+            bool published = false;
+            _ownAdmissions.Value++;
             try {
-                if (!(reserved = TryReserve(liveEvent))) { return false; }
+                if (!reserved && !(reserved = TryReserve(liveEvent))) { return false; }
                 if (liveEvent.Operation == "set" || liveEvent.Operation == "add" || liveEvent.Operation == "count" || liveEvent.Operation == "clear" || liveEvent.Operation == "state" || liveEvent.Operation == "insert") {
                     lock (_updateGate) {
                         // A failed caller clock must not leave the projected tree ahead of the queue.
@@ -387,15 +395,22 @@ namespace ConsoleMonster.Live {
                         }
                         ProjectCellCount(liveEvent);
                         ProjectPhaseKey(liveEvent);
-                        Publish(liveEvent);
+                        published = TryPublish(liveEvent);
                     }
-                } else { Publish(Stamp(liveEvent)); }
-                published = true;
+                } else { published = TryPublish(Stamp(liveEvent)); }
             } finally {
                 // A projection that throws must hand back the slot it reserved.
                 if (reserved && !published) { Interlocked.Decrement(ref _queued); }
+                _ownAdmissions.Value--;
                 Interlocked.Decrement(ref _admission);
             }
+            return published;
+        }
+
+        // A clock that stopped the session leaves nothing that could still take the event.
+        private bool TryPublish(LiveEvent liveEvent) {
+            if (Volatile.Read(ref _state) == 3) { return false; }
+            Publish(liveEvent);
             return true;
         }
 
@@ -508,10 +523,11 @@ namespace ConsoleMonster.Live {
         // as $progress included); console writes and the session's own control events ($frame, $flush, $checkpoint,
         // $console, markers) are always admitted, so a full queue cannot strand a pause or a waiting writer. The slot is
         // counted before the check, so concurrent producers cannot all see room for one more and overfill the queue.
-        private bool TryReserve(LiveEvent liveEvent) {
-            int queued = Interlocked.Increment(ref _queued);
+        // Events that belong together get their slots together, and an empty queue takes them whatever the limit.
+        private bool TryReserve(LiveEvent liveEvent, int count = 1) {
+            int queued = Interlocked.Add(ref _queued, count);
             int limit = _options.MaxQueuedEvents;
-            if (limit <= 0 || queued <= limit) { return true; }
+            if (limit <= 0 || queued <= limit || queued == count) { return true; }
             switch (liveEvent.WidgetId) {
                 case "$frame":
                 case "$flush":
@@ -520,7 +536,7 @@ namespace ConsoleMonster.Live {
                 case MarkerTarget:
                     return true;
                 default:
-                    Interlocked.Decrement(ref _queued);
+                    Interlocked.Add(ref _queued, -count);
                     return false;
             }
         }

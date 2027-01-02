@@ -189,6 +189,26 @@ namespace ConsoleMonster.Tests.Live {
         }
 
         [Fact]
+        public void StopFromTheClockWhileAnUpdateIsPostedDoesNotWaitForItself() {
+            LiveSessionOptions options = LiveSessionTests.Options(new FakeOutput(false));
+            LiveSession? session = null;
+            int caller = 0;
+            options.Clock = () => {
+                if (Environment.CurrentManagedThreadId == Volatile.Read(ref caller)) { Volatile.Write(ref caller, 0); session!.Stop(); }
+                return TimeSpan.Zero;
+            };
+            session = new LiveSession(new FakeTarget(), options);
+            session.Start();
+            Thread writer = new Thread(() => {
+                Volatile.Write(ref caller, Environment.CurrentManagedThreadId);
+                session.Write("line");
+            }) { IsBackground = true };
+            writer.Start();
+            Assert.True(writer.Join(TimeSpan.FromSeconds(10)), "Stop called by the clock waits for the update that called it");
+            session.Dispose();
+        }
+
+        [Fact]
         public async Task AsyncWorkExceptionRestoresAndCallerCancellationReachesWork() {
             TextWriter original = Console.Out;
             LiveSessionOptions options = LiveSessionTests.Options(new FakeOutput(false));

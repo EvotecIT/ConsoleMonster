@@ -17,7 +17,7 @@ namespace ConsoleMonster.Widgets {
     /// rows can be kept sorted by a column.
     /// Live operations (Key = row key): <c>add</c> and <c>update</c> (Payload = the values; both insert or replace),
     /// <c>group</c> (Text = the group heading of an existing row), <c>remove</c>, <c>clear</c>. A recording keeps the
-    /// tab-separated text form of the values, and the type of numbers, dates, durations and true/false values.
+    /// tab-separated text form of the values, the type of numbers, dates, durations and true/false values, and the status of a cell.
     /// </summary>
     public sealed partial class LiveTable : LiveWidget {
         // Row keys in the order they were added, which is also the order MaxRows drops them in.
@@ -238,9 +238,15 @@ namespace ConsoleMonster.Widgets {
             if (MaxRows <= 0) {
                 return;
             }
-            while (_order.Count > MaxRows) {
-                Remove(_order[0]);
+            int extra = _order.Count - MaxRows;
+            if (extra <= 0) { return; }
+            for (int i = 0; i < extra; i++) {
+                _rows.Remove(_order[i]);
+                _rowGroups.Remove(_order[i]);
+                _rowHeadings.Remove(_order[i]);
             }
+            _order.RemoveRange(0, extra);
+            _dirty = true;
         }
 
         private void Rebuild() {
@@ -306,6 +312,7 @@ namespace ConsoleMonster.Widgets {
             if (a == null || b == null) {
                 return a == null ? (b == null ? 0 : -1) : 1;
             }
+            if (Presenters.DatePresenter.CompareInstants(a, b) is int dates) { return dates; }
             if (!(a is string) && a is IComparable comparable && a.GetType() == b.GetType()) {
                 return comparable.CompareTo(b);
             }

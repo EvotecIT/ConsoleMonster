@@ -285,7 +285,7 @@ namespace ConsoleMonster.Live {
                 CancelWork();
                 // A producer admitted just before Stop must finish publishing before the final drain.
                 SpinWait producers = new SpinWait();
-                while (Volatile.Read(ref _admission) != int.MinValue) { producers.SpinOnce(); }
+                while ((Volatile.Read(ref _admission) & int.MaxValue) > _ownAdmissions.Value) { producers.SpinOnce(); }
                 Attempt(RestoreCapture, fatal: true);
                 // A failed event must not abandon later accepted events or their flush waiters during shutdown.
                 while (TryDequeueOutput(out LiveEvent pending)) { Attempt(() => ApplyOne(pending), fatal: true); }
