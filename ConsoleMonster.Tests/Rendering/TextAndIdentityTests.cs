@@ -5,11 +5,13 @@ using System.Linq;
 using ConsoleMonster.Capabilities;
 using ConsoleMonster.Glyphs;
 using ConsoleMonster.Interactive;
+using ConsoleMonster.Live;
 using ConsoleMonster.Live.Tails;
 using ConsoleMonster.Logging;
 using ConsoleMonster.Presenters;
 using ConsoleMonster.Styling;
 using ConsoleMonster.TestRuns;
+using ConsoleMonster.Text;
 using ConsoleMonster.Tests.Interactive;
 using ConsoleMonster.Values;
 using ConsoleMonster.Widgets;
@@ -49,6 +51,11 @@ namespace ConsoleMonster.Tests.Rendering {
             Assert.Contains("東 Node", Tree("東"));
             Assert.Contains("é", Roles("é"));
             Assert.Equal("é→", Shortcode("é→"));
+            // A built-in name registered again with its own text is the caller's from then on.
+            Assert.True(Shortcodes.TryGet("sparkles", out string sparkles));
+            Assert.NotEqual(sparkles, Shortcodes.Replace(":sparkles:", GlyphTier.Ascii));
+            Shortcodes.Register("sparkles", sparkles);
+            Assert.Equal(sparkles, Shortcodes.Replace(":sparkles:", GlyphTier.Ascii));
             // The same words as the Spanish translation, but given by the caller.
             string spanish = new string(PromptLabels.For(CultureInfo.GetCultureInfo("es")).NotANumber.ToCharArray());
             Assert.Contains(spanish, letter => letter > 127);
@@ -107,6 +114,34 @@ namespace ConsoleMonster.Tests.Rendering {
             Assert.DoesNotContain(written, text => text.Contains("ZXZpbA"));
         }
 
+        // Text that ends inside an escape sequence, so everything after it would belong to the sequence.
+        private const string Open = "Łódź\u001b]0;ZXZpbA==";
+
+        [Fact]
+        public void PlainLines_KeepWhatFollowsTextWithAnUnfinishedEscapeSequence() {
+            string failure = TestRunText.FailureLine(new TestRecord("Group", "test " + Open, StatusKind.Fail) { Blocks = new[] { Open }, ErrorType = Open, Message = "reason " + Open, File = "orders.ps1", Line = 12 }, GlyphSet.Full);
+            Assert.All(new[] { "test Łódź", "reason Łódź", "orders.ps1:12" }, part => Assert.Contains(part, failure));
+
+            List<string> run = new List<string>();
+            using (ContinuousIntegration.UseProvider(ContinuousIntegrationProvider.None))
+            using (RunMonitor view = new RunMonitor(1, new RunOptions { Live = false, RetryCount = 1, Print = run.Add })) {
+                view.Retrying(0, Open, 2, "first reason");
+                view.Finished(0, StatusKind.Fail, Open, TimeSpan.FromSeconds(1), "second reason");
+            }
+            Assert.EndsWith(": first reason", run[0]);
+            Assert.EndsWith(": second reason", run[1]);
+
+            PromptModeTests.FakeLines lines = new PromptModeTests.FakeLines("1", "y", "name", "3", "2026-10-19", Open);
+            InteractiveOptions options = new InteractiveOptions { Mode = InteractionMode.Accessible, LineConsole = lines, Labels = new PromptLabels() };
+            new SelectPrompt<object?>("Pick", new List<Choice> { new Choice("a", Open) { Badge = RichText.Plain("new") } }).Show(options);
+            new ConfirmPrompt(Open).Show(options);
+            new TextPrompt(Open) { Default = Open }.Show(options);
+            new NumberPrompt(Open) { Minimum = 1, Maximum = 5 }.Show(options);
+            new DatePrompt(Open).Show(options);
+            Assert.All(new[] { "1) Łódź (new)", "Łódź (y/n): ", "Łódź): ", "Łódź [", "Łódź [yyyy-MM-dd]" }, part => Assert.Contains(part, lines.Text));
+            Assert.DoesNotContain("ZXZpbA", failure + string.Concat(run) + lines.Text);
+        }
+
         [Fact]
         public void Dates_AtTheLimits_SortWithoutAnError() {
             DateTime now = new DateTime(2026, 10, 19, 14, 5, 33);
@@ -130,6 +165,20 @@ namespace ConsoleMonster.Tests.Rendering {
             Assert.NotEqual(Key(new object[] { 1, 2, 3, 4, 5, 6 }), Key(new object[] { 1, 2, 3, 4, 5, 7 }));
             Assert.NotEqual(Key(new object[] { local }), Key(new object[] { local.AddSeconds(1) }));
             Assert.NotEqual(Key(new byte[] { 1, 2 }), Key(new byte[] { 1, 3 }));
+            Guid id = new Guid("6a1f0b7e-3c2d-4e5f-8a9b-0c1d2e3f4a5b");
+            Assert.NotEqual(Key(new object[] { id }), Key(new object[] { id.ToString() }));
+            Assert.NotEqual(Key(new object[] { 1 }), Key(new object[] { "1" }));
+            Assert.NotEqual(Key(new object[] { "a", "b" }), Key(new object[] { "a, b" }));
+            Assert.Equal(Key(new object[] { 1, 2L }), Key(new object[] { 1.0, 2m }));
+        }
+
+        [Fact]
+        public void GroupHeading_OfItemsThatAreReadOnce_ShowsThoseOfTheKey() {
+            Queue<int> source = new Queue<int>(new[] { 1, 2, 3 });
+            IEnumerable<int> Once() { while (source.Count > 0) { yield return source.Dequeue(); } }
+            (string key, string text) = ValueShaper.KeyAndText(Once(), new ShapeOptions());
+            Assert.Equal(ValueShaper.KeyText(new[] { 1, 2, 3 }, new ShapeOptions()), key);
+            Assert.Equal("1, 2, 3", text);
         }
 
         [Fact]

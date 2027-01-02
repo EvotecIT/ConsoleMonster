@@ -140,7 +140,7 @@ namespace ConsoleMonster.Interactive {
             FormValues values = form.GetValues();
             foreach (Field field in form.Fields) {
                 if (values.IsVisible(field.Key)) {
-                    lines.Say("  " + field.Label + ": " + field.Display(field.Value, lines.Labels));
+                    lines.Say(Rendering.TextSanitizer.JoinOutput("  ", field.Label, ": ", field.Display(field.Value, lines.Labels)));
                 }
             }
             string command = form.BuildCommand();

@@ -39,6 +39,24 @@ namespace ConsoleMonster.Values {
             return Text(value, exact);
         }
 
+        /// <summary>The <see cref="KeyText"/> and the <see cref="Text"/> of one value, from the same items.</summary>
+        internal static (string Key, string Text) KeyAndText(object value, ShapeOptions options) {
+            ShapeOptions shared = options.Clone();
+            shared.ReadItems = new Dictionary<object, KeyValuePair<List<object?>, bool>>(ReferenceIdentity.Instance);
+            value = Prepare(value, shared) ?? value;
+            string key = KeyText(value, shared);
+            return (key, Text(value, shared));
+        }
+
+        // The key of a value inside another one. Values of different types can have the same text, so text is quoted and
+        // anything but a number, a date or a Boolean names its type. Numbers compare by value, as they do on their own.
+        private static string ItemKey(object value) {
+            string key = ScalarKey(value);
+            if (value is string) { return "\"" + key.Replace("\"", "\"\"") + "\""; }
+            bool plain = value is bool || value is DateTime || value is DateTimeOffset || (!(value is Enum) && PresenterValues.TryGetNumber(value, out _));
+            return plain ? key : key + " [" + value.GetType().Name + "]";
+        }
+
         private static string ScalarKey(object value) => DatePresenter.KeyText(value)
             ?? (value is byte[] bytes ? BitConverter.ToString(bytes) : value is double || value is float ? LiveTable.ExactKey(value) : null) ?? PresenterValues.ToText(value, CultureInfo.InvariantCulture);
 
@@ -58,7 +76,7 @@ namespace ConsoleMonster.Values {
                     return Placeholders.Ellipsis;
             }
             if (IsScalar(value)) {
-                return options.Exact && !(value is SecureString) ? ScalarKey(value) : ScalarText(value, options);
+                return options.Exact && !(value is SecureString) ? ItemKey(value) : ScalarText(value, options);
             }
             visiting ??= new HashSet<object>(ReferenceIdentity.Instance);
             if (!value.GetType().IsValueType && !visiting.Add(value)) {
@@ -100,10 +118,7 @@ namespace ConsoleMonster.Values {
             List<string> parts = new List<string>();
             for (int i = 0; i < fields.Count && i < limit; i++) {
                 object? value = Prepare(Read(fields[i], budget), options);
-                string text = options.Hides(fields[i].Name, value) ? SecretValues.Masked((string)value!)
-                    // The items of a list have no name of their own here, so a list under a secret name is only counted.
-                    : options.MaskSecrets && SecretValues.IsSecretName(fields[i].Name) && value != null && !IsStructural(value) && TryGetItems(value, out IEnumerable? items) && CountOf(items!) is int count
-                        ? ItemCount(count, options.ResolvedCulture)
+                string text = options.MaskSecrets && SecretValues.Hidden(fields[i].Name, value) is string hidden ? hidden
                     : value != null && !IsScalar(value) && !IsData(value) && TryGetItems(value, out _) ? "{" + TextAt(value, options, budget, depth + 1, visiting) + "}" : TextAt(value, options, budget, depth + 1, visiting);
                 parts.Add(fields[i].Name + "=" + text);
             }
@@ -117,10 +132,11 @@ namespace ConsoleMonster.Values {
             CultureInfo culture = options.ResolvedCulture;
             if (options.Collections == CollectionDisplay.Count) {
                 int? known = CountOf(items);
-                int count = known ?? Enumerate(items, int.MaxValue, budget, out _).Count;
-                return ItemCount(count, culture);
+                bool cut = false;
+                int count = known ?? ItemsOf(items, int.MaxValue, options, budget, out cut).Count;
+                return cut ? count.ToString("N0", culture) + "+ items" : ItemCount(count, culture);
             }
-            List<object?> taken = Enumerate(items, depth == 0 || options.Exact ? limit : Math.Min(limit, 3), budget, out bool more);
+            List<object?> taken = ItemsOf(items, depth == 0 || options.Exact ? limit : Math.Min(limit, 3), options, budget, out bool more);
             if (taken.Count == 0) {
                 return EmptyText;
             }
@@ -151,6 +167,16 @@ namespace ConsoleMonster.Values {
 
         private static string ItemCount(int count, CultureInfo culture) =>
             count == 1 ? "1 item" : count.ToString("N0", culture) + " items";
+
+        private static List<object?> ItemsOf(IEnumerable items, int limit, ShapeOptions options, ShapeBudget? budget, out bool more) {
+            if (options.ReadItems == null) { return Enumerate(items, limit, budget, out more); }
+            if (!options.ReadItems.TryGetValue(items, out KeyValuePair<List<object?>, bool> read)) {
+                read = new KeyValuePair<List<object?>, bool>(Enumerate(items, limit, budget, out bool cut), cut);
+                options.ReadItems.Add(items, read);
+            }
+            more = read.Value || read.Key.Count > limit;
+            return read.Key.Count > limit ? read.Key.GetRange(0, limit) : read.Key;
+        }
 
         private static List<object?> Enumerate(IEnumerable items, int limit, ShapeBudget? budget, out bool more) {
             List<object?> taken = new List<object?>();

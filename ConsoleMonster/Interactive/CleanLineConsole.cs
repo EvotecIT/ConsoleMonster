@@ -4,7 +4,7 @@ using ConsoleMonster.Rendering;
 
 namespace ConsoleMonster.Interactive {
     // Titles, choices, defaults and messages are often data, so escape sequences and control characters are removed before
-    // they reach a console that would act on them.
+    // they reach a console that would act on them. A line that joins several of them cleans each one first.
     internal sealed class CleanLineConsole : ILineConsole {
         private readonly ILineConsole _console;
 

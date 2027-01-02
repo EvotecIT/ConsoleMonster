@@ -183,7 +183,7 @@ namespace ConsoleMonster.Replay {
                 end = Math.Max(end, e.Time);
             }
             ILineConsole lines = new CleanLineConsole(interactive.ResolveLineConsole());
-            lines.WriteLine(title + " (" + FormatTime(TimeSpan.FromMilliseconds(end)) + ", " + events.Count.ToString(CultureInfo.InvariantCulture) + " events)");
+            lines.WriteLine(TextSanitizer.CleanOutput(title) + " (" + FormatTime(TimeSpan.FromMilliseconds(end)) + ", " + events.Count.ToString(CultureInfo.InvariantCulture) + " events)");
             foreach (ReplayMarker marker in markers) {
                 lines.WriteLine("  " + FormatTime(marker.Time) + "  " + marker.Kind.ToString().ToLowerInvariant() + "  " + marker.Text);
             }

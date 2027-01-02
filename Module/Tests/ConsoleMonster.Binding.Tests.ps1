@@ -87,6 +87,11 @@ Remove-Item -LiteralPath $folder -Recurse
         $text = $lists | New-ConsoleTable -Property Name -GroupBy List | Export-ConsoleFrame -Format Text -Width 80
         $text | Should -Match '4, 5, 6'
         $text | Should -Match '4, 5, 7'
+        $once = [Collections.Generic.Queue[int]]::new([int[]](1, 2, 3))
+        $sequence = [Linq.Enumerable]::Select([int[]](1, 2, 3), [Func[int, int]] { param($n) $once.Dequeue() })
+        $row = [pscustomobject] @{ List = $null; Name = 'row' }
+        $row.List = $sequence
+        New-ConsoleTable -InputObject $row -Property Name -GroupBy List | Export-ConsoleFrame -Format Text -Width 80 | Should -Match '1, 2, 3'
         $utc = [pscustomobject] @{ When = [datetime]::new(2026, 10, 19, 14, 5, 33, [DateTimeKind]::Utc) }
         $utc | New-ConsoleTable -Property @{ Name = 'When'; FormatString = '{0,30:O}' } | Export-ConsoleFrame -Format Text -Width 80 | Should -Not -Match 'UTC'
     }

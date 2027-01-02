@@ -90,6 +90,7 @@ namespace ConsoleMonster.Widgets {
                 if (showing != null) { lines.Add(TextWrapper.Truncate(Line(showing), width, context.Ellipsis)); }
             }
             layout.Notes.AddRange(lines);
+            foreach (StyledLine line in lines) { layout.NotesWidth = Math.Max(layout.NotesWidth, line.Width + (IsBoxed ? 1 : 0)); }
             if (Border == TableBorder.Rule) {
                 foreach (StyledLine line in lines) { layout.TotalWidth = Math.Max(layout.TotalWidth, line.Width); }
             }

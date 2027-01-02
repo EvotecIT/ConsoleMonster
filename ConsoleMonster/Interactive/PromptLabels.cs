@@ -579,6 +579,7 @@ namespace ConsoleMonster.Interactive {
         /// <param name="format">The format string (one of this object's properties).</param>
         /// <param name="args">The arguments.</param>
         /// <returns>The formatted text.</returns>
-        public static string Format(string format, params object?[] args) => string.Format(CultureInfo.CurrentCulture, format, args);
+        public static string Format(string format, params object?[] args) =>
+            string.Format(CultureInfo.CurrentCulture, format, Array.ConvertAll(args, arg => arg is string text ? Rendering.TextSanitizer.CleanOutput(text) : arg));
     }
 }

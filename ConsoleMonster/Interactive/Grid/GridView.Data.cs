@@ -182,7 +182,7 @@ namespace ConsoleMonster.Interactive {
                 List<string> parts = new List<string>();
                 foreach (int c in shown) {
                     object? value = c < row.Values.Count ? row.Values[c] : null;
-                    parts.Add(PresenterValues.ToText(value is DataGridCell lazy ? lazy.Peek() : value, culture));
+                    parts.Add(Rendering.TextSanitizer.CleanOutput(PresenterValues.ToText(value is DataGridCell lazy ? lazy.Peek() : value, culture)));
                 }
                 choices.Add(new Choice(row.Item, string.Join(" | ", parts)));
             }

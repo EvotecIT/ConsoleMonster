@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ConsoleMonster.Values;
 using Xunit;
 
@@ -61,6 +62,18 @@ namespace ConsoleMonster.Tests.Values {
         [Fact]
         public void ShouldMask_NonTextValue_IsShown() {
             Assert.False(SecretValues.ShouldMask("PASSWORD_AGE", 42));
+        }
+
+        [Fact]
+        public void Text_OfAValueUnderASecretName_IsMaskedWithoutReadingIt() {
+            int read = 0;
+            IEnumerable<string> Lazy() { read++; yield return "hunter22"; }
+            object[] values = { Lazy(), new HashSet<string> { "hunter22" }, new Dictionary<string, object> { ["first"] = "hunter22" }, new[] { "hunter22" }, 22 };
+            foreach (object value in values) {
+                string text = ValueShaper.Text(new Dictionary<string, object> { ["passwords"] = value, ["region"] = "eu" }, new ShapeOptions { MaskSecrets = true });
+                Assert.Equal("passwords=\u2022\u2022\u2022\u2022\u2022\u2022 (masked), region=eu", text);
+            }
+            Assert.Equal(0, read);
         }
 
         [Fact]

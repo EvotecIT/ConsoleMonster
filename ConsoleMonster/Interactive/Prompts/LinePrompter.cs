@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Text;
 using System.Threading;
 using ConsoleMonster.Input;
+using ConsoleMonster.Rendering;
 
 namespace ConsoleMonster.Interactive {
     /// <summary>
@@ -43,7 +44,7 @@ namespace ConsoleMonster.Interactive {
             string hint = defaultValue.HasValue ? (defaultValue.Value ? yes.ToUpperInvariant() + "/" + no : yes + "/" + no.ToUpperInvariant()) : yes + "/" + no;
             while (true) {
                 token.ThrowIfCancellationRequested();
-                _io.Write(title + " (" + hint + "): ");
+                _io.Write(TextSanitizer.JoinOutput(title, " (", hint, "): "));
                 string? line = _io.ReadLine();
                 if (line == null) {
                     if (defaultValue.HasValue) {
@@ -72,7 +73,7 @@ namespace ConsoleMonster.Interactive {
             WriteDescription(description);
             while (true) {
                 token.ThrowIfCancellationRequested();
-                string question = title;
+                string question = TextSanitizer.CleanOutput(title);
                 if (!string.IsNullOrEmpty(defaultValue) && !secret) {
                     question += " (" + PromptLabels.Format(_labels.DefaultHint, defaultValue) + ")";
                 }
@@ -105,7 +106,7 @@ namespace ConsoleMonster.Interactive {
             WriteDescription(description);
             while (true) {
                 token.ThrowIfCancellationRequested();
-                _io.WriteLine(title + " (" + _labels.EndWithEmptyLine + "):");
+                _io.WriteLine(TextSanitizer.JoinOutput(title, " (", _labels.EndWithEmptyLine, "):"));
                 List<string> lines = new List<string>();
                 bool closed;
                 while (true) {
@@ -142,7 +143,7 @@ namespace ConsoleMonster.Interactive {
             List<int> order = WriteChoices(choices, null);
             while (true) {
                 token.ThrowIfCancellationRequested();
-                string question = _labels.EnterNumber;
+                string question = TextSanitizer.CleanOutput(_labels.EnterNumber);
                 if (defaultIndex >= 0) {
                     question += " (" + PromptLabels.Format(_labels.DefaultHint, order.IndexOf(defaultIndex) + 1) + ")";
                 }
@@ -189,7 +190,7 @@ namespace ConsoleMonster.Interactive {
             List<int> order = WriteChoices(choices, selected);
             while (true) {
                 token.ThrowIfCancellationRequested();
-                string question = _labels.EnterNumbers;
+                string question = TextSanitizer.CleanOutput(_labels.EnterNumbers);
                 if (selected.Count > 0) {
                     List<string> current = new List<string>();
                     foreach (int i in Sorted(selected)) {
@@ -221,7 +222,7 @@ namespace ConsoleMonster.Interactive {
                 List<int> list = Sorted(result);
                 List<string> titles = new List<string>();
                 foreach (int i in list) {
-                    titles.Add(choices[i].Label);
+                    titles.Add(TextSanitizer.CleanOutput(choices[i].Label));
                 }
                 Confirmed(titles.Count == 0 ? _labels.KeyNone : string.Join(", ", titles.ToArray()));
                 return list;
@@ -313,9 +314,9 @@ namespace ConsoleMonster.Interactive {
             if (selected.HasValue) {
                 sb.Append(selected.Value ? "[x] " : "[ ] ");
             }
-            sb.Append(choice.Label);
+            sb.Append(TextSanitizer.CleanOutput(choice.Label));
             if (choice.Badge != null) {
-                sb.Append(" (").Append(choice.Badge.PlainText).Append(')');
+                sb.Append(" (").Append(TextSanitizer.CleanOutput(choice.Badge.PlainText)).Append(')');
             }
             if (!choice.IsEnabled) {
                 sb.Append(" (").Append(PromptLabels.Format(_labels.Unavailable, choice.DisabledReason)).Append(')');

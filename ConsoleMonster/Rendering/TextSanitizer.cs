@@ -4,7 +4,7 @@ using System.Text;
 namespace ConsoleMonster.Rendering {
     /// <summary>
     /// Makes untrusted text safe for the line path (stream and plain output, narration, captured lines, markup lines):
-    /// whole escape sequences are removed (CSI <c>ESC [ ... final</c>, OSC <c>ESC ] ... BEL</c> or <c>ESC ]... ESC \</c>, and
+    /// whole escape sequences are removed (CSI <c>ESC [ ... final</c>, OSC and other strings <c>ESC ] ... BEL</c> or <c>ESC ]... ESC \</c>, and
     /// two-character escapes), then the remaining C0 controls, DEL and C1 controls (U+0080 to U+009F) are dropped and tabs
     /// become four spaces. Only the output layer adds escape sequences, so Plain mode never emits any.
     /// </summary>
@@ -64,6 +64,14 @@ namespace ConsoleMonster.Rendering {
             return sb.ToString();
         }
 
+        /// <summary>
+        /// Joins the parts of a line, each cleaned by itself: an escape sequence without an end takes the rest of its own part
+        /// and nothing of the others. A line with data and text around it is always built this way.
+        /// </summary>
+        /// <param name="parts">The parts.</param>
+        /// <returns>The safe line.</returns>
+        public static string JoinOutput(params string?[] parts) => string.Concat(Array.ConvertAll(parts, CleanOutput));
+
         private static bool IsClean(string text, bool preserveLineBreaks) {
             foreach (char c in text) {
                 if ((IsControl(c) && !(preserveLineBreaks && (c == '\r' || c == '\n'))) || c == '\t') {
@@ -90,8 +98,8 @@ namespace ConsoleMonster.Rendering {
                 }
                 return End(i);
             }
-            if (kind == ']' || kind == 'P' || kind == '_' || kind == '^') {
-                // OSC, DCS, APC, PM: up to BEL or the string terminator ESC \.
+            if (kind == ']' || kind == 'P' || kind == '_' || kind == '^' || kind == 'X') {
+                // OSC, DCS, APC, PM, SOS: up to BEL or the string terminator ESC \.
                 i++;
                 while (i < text.Length) {
                     if (text[i] == Bell) {

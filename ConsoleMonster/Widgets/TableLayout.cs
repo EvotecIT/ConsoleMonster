@@ -95,6 +95,9 @@ namespace ConsoleMonster.Widgets {
 
         internal int TotalWidth { get; set; }
 
+        /// <summary>The cells the notes below the table need, which can be more than its columns.</summary>
+        internal int NotesWidth { get; set; }
+
         internal int AvailableWidth { get; set; }
 
         internal int TotalHeight { get; set; }

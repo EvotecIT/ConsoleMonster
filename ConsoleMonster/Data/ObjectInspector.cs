@@ -202,7 +202,7 @@ namespace ConsoleMonster.Data {
         }
 
         private static object? Shown(object? value, InspectorOptions options, Walk walk) =>
-            options.MaskSecrets && value is string text && Values.SecretValues.ShouldMask(walk.SecretName, text) ? Values.SecretValues.Masked(text) : value;
+            (options.MaskSecrets ? Values.SecretValues.Hidden(walk.SecretName, value) : null) ?? value;
 
         private static InspectNode BuildNode(
             object? value,
@@ -228,6 +228,13 @@ namespace ConsoleMonster.Data {
                 return new InspectScalar(name, "null", path, null);
             if (IsScalarValue(value))
                 return new InspectScalar(name, FriendlyTypeName(value.GetType()), path, Shown(value, options, walk));
+            bool scalar = false;
+#if NET10_0_OR_GREATER
+            scalar = value is JsonElement json && json.ValueKind != JsonValueKind.Object && json.ValueKind != JsonValueKind.Array;
+#endif
+            // A secret is not opened, so nothing in it is read.
+            if (!scalar && Shown(value, options, walk) is string secret)
+                return new InspectScalar(name, FriendlyTypeName(value.GetType()), path, secret);
             if (depth > Math.Max(0, options.MaxDepth)) {
                 if (options.DepthLimitLabel != null && value != null && !TryGetEnumerable(value, out _)) {
                     string? identityLabel = options.DepthLimitLabel(value, walk.Budget);

@@ -767,6 +767,7 @@ namespace ConsoleMonster.PowerShell {
             bool[] masked = new bool[values.Length];
             if (!shape.MaskSecrets || !EverydayDataView.IsMaskedRecord(item)) { return masked; }
             for (int c = 0; c < values.Length; c++) {
+                if (values[c] is FieldError || values[c] is BudgetExceeded || values[c] is TableCell) { continue; }
                 if (EverydayDataView.MaskedCell(columns[c].Name, values[c]) is TableCell cell) {
                     values[c] = cell;
                     masked[c] = true;

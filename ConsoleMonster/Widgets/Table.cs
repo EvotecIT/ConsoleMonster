@@ -253,7 +253,7 @@ namespace ConsoleMonster.Widgets {
                 return layout.Record.Measure(constraints, context);
             }
             int height = layout.TotalHeight;
-            return new Size(Math.Min(layout.TotalWidth, constraints.MaxWidth), constraints.IsHeightUnbounded ? height : Math.Min(height, constraints.MaxHeight));
+            return new Size(Math.Min(Math.Max(layout.TotalWidth, layout.NotesWidth), constraints.MaxWidth), constraints.IsHeightUnbounded ? height : Math.Min(height, constraints.MaxHeight));
         }
 
         /// <inheritdoc />

@@ -171,8 +171,7 @@ namespace ConsoleMonster.Live {
             if (!IsLive) {
                 Localization.WidgetLabels labels = Localization.WidgetLabels.Current;
                 string retry = Localization.WidgetLabels.Format(labels.RetryAttempt, (attempt - 1).ToString(CultureInfo.InvariantCulture), _options.RetryCount.ToString(CultureInfo.InvariantCulture));
-                Print(_glyphs!.StatusSymbol(StatusKind.Warn) + " " + label + " (" + retry + ")"
-                    + (string.IsNullOrEmpty(message) ? string.Empty : ": " + message!.Replace("\r\n", " ").Replace('\n', ' ')));
+                Print(ItemLine(StatusKind.Warn, label, retry, message));
             }
         }
 
@@ -186,8 +185,7 @@ namespace ConsoleMonster.Live {
         public void Finished(int index, StatusKind outcome, string label, TimeSpan duration, string? message = null, bool timedOut = false) {
             Tracker.Finished(index, outcome, label, message, timedOut);
             if (!IsLive) {
-                string line = _glyphs!.StatusSymbol(outcome) + " " + label + " (" + NumberFormat.Duration(duration) + ")"
-                    + (string.IsNullOrEmpty(message) ? string.Empty : ": " + message!.Replace("\r\n", " ").Replace('\n', ' '));
+                string line = ItemLine(outcome, label, NumberFormat.Duration(duration), message);
                 lock (_printGate) {
                     using (ContinuousIntegration.Provider != ContinuousIntegrationProvider.None && _options.GroupCompletions
                         ? ContinuousIntegration.Group(label, _options.Print) : null) { Print(line); }
@@ -227,6 +225,10 @@ namespace ConsoleMonster.Live {
 
         /// <inheritdoc />
         public void Dispose() => Complete();
+
+        private string ItemLine(StatusKind status, string label, string detail, string? message) =>
+            Rendering.TextSanitizer.JoinOutput(_glyphs!.StatusSymbol(status), " ", label, " (", detail, ")",
+                string.IsNullOrEmpty(message) ? null : ": ", message?.Replace("\r\n", " ").Replace('\n', ' '));
 
         private void Print(string line) {
             line = Rendering.TextSanitizer.CleanOutput(line);

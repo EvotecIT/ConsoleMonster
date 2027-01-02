@@ -129,6 +129,21 @@ namespace ConsoleMonster.Values {
         public static string Masked(string text) =>
             Placeholders.Secret + " (masked, " + text.Length.ToString("N0", CultureInfo.CurrentCulture) + (text.Length == 1 ? " char)" : " chars)");
 
+        /// <summary>
+        /// What stands for a value that must not show, or null when it may. Under a secret name that is every value except a
+        /// switch, a path and nothing at all, whatever its type: it is not read, so a sequence is not enumerated.
+        /// </summary>
+        /// <param name="name">The value's name.</param>
+        /// <param name="value">The value, without a wrapper.</param>
+        /// <returns>The masked text with its placeholder, or null.</returns>
+        internal static string? Hidden(string? name, object? value) {
+            switch (value) {
+                case null: case DBNull _: case bool _: case System.Security.SecureString _: return null;
+                case string text: return ShouldMask(name, text) ? Masked(text) : null;
+                default: return IsSecretName(name) ? Placeholders.Secret + " (masked)" : null;
+            }
+        }
+
         /// <summary>A muted table cell holding the masked text.</summary>
         /// <param name="text">The secret.</param>
         public static object Cell(string text) => Placeholders.Cell(Masked(text), "muted");

@@ -122,10 +122,14 @@ namespace ConsoleMonster.Widgets {
             }
             double peak = _values.Count > 0 ? _values[0] : 0;
             foreach (double value in _values) peak = Math.Max(peak, value);
-            string latest = Labels.Count > 0 && _values.Count > 0 ? "peak " + NumberFormat.WithUnit(peak, Unit, context.Culture)
-                : ShowLatest && _values.Count > 0 ? NumberFormat.WithUnit(_values[_values.Count - 1], Unit, context.Culture) : string.Empty;
-            // A label that would leave no column for the trend gives up its space, then itself.
-            latest = ChartAxis.Fitting(region.Width - x - 2, latest, latest.Replace(" ", string.Empty));
+            bool labelled = Labels.Count > 0;
+            string latest = string.Empty;
+            if (_values.Count > 0 && (labelled || ShowLatest)) {
+                string value = NumberFormat.WithUnit(labelled ? peak : _values[_values.Count - 1], Unit, context.Culture);
+                // A label that would leave no column for the trend gives up its own spaces, then itself. Those of a unit stay.
+                string tight = NumberFormat.IsBytes(Unit) ? value.Replace(" ", string.Empty) : value;
+                latest = ChartAxis.Fitting(region.Width - x - 2, (labelled ? "peak " : string.Empty) + value, (labelled ? "peak" : string.Empty) + tight);
+            }
             int latestWidth = DisplayWidth.Measure(latest);
             int width = region.Width - x - (latestWidth > 0 ? latestWidth + 1 : 0);
             if (width <= 0) {

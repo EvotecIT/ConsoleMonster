@@ -38,13 +38,13 @@ namespace ConsoleMonster.Interactive {
                     return checker.Check(start.HasValue ? (object)new DateRange(start.Value, answer) : answer);
                 }
                 // The accepted text is the last one checked, so the answer is already read.
-                lines.Text(label + " [yyyy-MM-dd]", Description, initial?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Check, false, cancellationToken);
+                lines.Text(Rendering.TextSanitizer.CleanOutput(label) + " [yyyy-MM-dd]", Description, initial?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Check, false, cancellationToken);
                 return answer;
             }
             DateTime? first = Default is DateRange dates ? dates.Start : HasDefault && Default is DateTime date ? date : (DateTime?)null;
-            DateTime start = Read(Range ? Title + Glyphs.SymbolFallback.Own(" — start", lines.Labels.Tier) : Title, first);
+            DateTime start = Read(Range ? Rendering.TextSanitizer.CleanOutput(Title) + Glyphs.SymbolFallback.Own(" — start", lines.Labels.Tier) : Title, first);
             if (!Range) { return start; }
-            DateTime end = Read(Title + Glyphs.SymbolFallback.Own(" — end", lines.Labels.Tier), Default is DateRange range ? range.End : first, start);
+            DateTime end = Read(Rendering.TextSanitizer.CleanOutput(Title) + Glyphs.SymbolFallback.Own(" — end", lines.Labels.Tier), Default is DateRange range ? range.End : first, start);
             return new DateRange(start, end);
         }
         internal override string? CheckDefault(PromptLabels labels) => Selection.CreatePicker("Date", Range).Check(Default);

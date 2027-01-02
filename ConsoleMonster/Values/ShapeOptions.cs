@@ -67,6 +67,10 @@ namespace ConsoleMonster.Values {
         // The text identifies a value instead of showing it: nothing is rounded and dates are moments.
         internal bool Exact { get; set; }
 
+        // The items already read from each collection, for texts that describe one value together: a sequence may give its
+        // items only once. The text with the most items comes first.
+        internal Dictionary<object, KeyValuePair<List<object?>, bool>>? ReadItems { get; set; }
+
         internal bool Hides(string name, object? value) => MaskSecrets && SecretValues.ShouldMask(name, value);
 
         /// <summary>The culture to format with: <see cref="Culture"/> or the current culture.</summary>
@@ -88,7 +92,8 @@ namespace ConsoleMonster.Values {
                 TimeBudget = TimeBudget,
                 MaxNodes = MaxNodes,
                 MaskSecrets = MaskSecrets,
-                Exact = Exact
+                Exact = Exact,
+                ReadItems = ReadItems
             };
             foreach (IMemberSource source in Sources) {
                 copy.Sources.Add(source);

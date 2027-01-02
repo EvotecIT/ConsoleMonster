@@ -304,6 +304,11 @@ namespace ConsoleMonster.Views {
             foreach (InspectMember member in Members(item, options)) {
                 object? value = budget.Guard(member.Name, () => SafeRead(member));
                 try {
+                    if (options.MaskSecrets && Values.SecretValues.Hidden(member.Name, value) != null) {
+                        // A secret is not read, so it is never the children: it is a field of the object's own.
+                        if (containersOnly) { return null; }
+                        continue;
+                    }
                     if (found == null && IsChildren(value, type, options)) {
                         found = member.Name;
                         if (!containersOnly) {

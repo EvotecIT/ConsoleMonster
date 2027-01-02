@@ -98,7 +98,7 @@ namespace ConsoleMonster.Interactive {
 
         internal override decimal AskLines(LinePrompter lines, CancellationToken cancellationToken) {
             decimal value = 0;
-            lines.Text(Title + (RangeHint(lines.Labels) is string hint ? " [" + hint + "]" : string.Empty), Description, null, t => Parse(t, lines.Labels, out value), false, cancellationToken);
+            lines.Text(Rendering.TextSanitizer.CleanOutput(Title) + (RangeHint(lines.Labels) is string hint ? " [" + hint + "]" : string.Empty), Description, null, t => Parse(t, lines.Labels, out value), false, cancellationToken);
             return value;
         }
 

@@ -143,6 +143,15 @@ namespace ConsoleMonster.Tests.Widgets {
             Assert.Contains("Not in the total: Size", string.Join("\n", Render(table.PlainRow("a", "10").PlainRow("b", "2.5"), 80)));
         }
 
+        [Theory]
+        [InlineData(TableBorder.None)]
+        [InlineData(TableBorder.Rounded)]
+        public void Totals_InATableWithItsOwnWidth_KeepTheWholeNote(TableBorder border) {
+            Table table = new Table { ShowTotals = true, AutoTotals = true, Border = border }.Column(new TableColumn("Name") { Width = 4 }).Column(new TableColumn("Size") { Width = 4 });
+            table.PlainRow("a", "10").PlainRow("b", "2.5");
+            Assert.Contains("Not in the total: Size", string.Join("\n", Render(new Align(table, HorizontalAlignment.Left), 80)));
+        }
+
         [Fact]
         public void Export_OfColumnsWithTheirOwnGaps_GrowsForAllOfThem() {
             Table table = new Table { Border = TableBorder.None };
@@ -173,6 +182,14 @@ namespace ConsoleMonster.Tests.Widgets {
             string row = Render(new Sparkline { Unit = "B" }.Add(1024), width)[0].TrimEnd();
             Assert.EndsWith(label, row);
             Assert.NotEqual(label, row.Trim());
+        }
+
+        [Fact]
+        public void Sparkline_WithAUnitOfSeveralWords_NeverJoinsThem() {
+            for (int width = 1; width < 40; width++) {
+                string row = string.Join("\n", Render(new Sparkline { Unit = " requests per second" }.Add(5), width));
+                Assert.DoesNotContain("requestsper", row);
+            }
         }
 
         [Fact]
