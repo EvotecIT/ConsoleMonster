@@ -103,6 +103,18 @@ Describe 'Everyday structured data and discovery views' {
         }
     }
 
+    It 'shows counts of tokens, also in a nested object, and masks a number under any other secret name' {
+        $record = '{"model":"large","max_tokens":4096,"password":4711,"usage":{"total_tokens":120,"session_tokens":"hidden-one"}}' | ConvertFrom-Json
+        foreach ($items in @(, $record), @($record, $record)) {
+            foreach ($text in @(($items | ConvertTo-TestEverydayText -Width 160), ($items | ConvertTo-TestEverydayText -Width 160 -ShowConsole))) {
+                $text | Should -Match '4,?096'
+                $text | Should -Match 'total_tokens=120'
+                $text | Should -Match '\(masked\)'
+                $text | Should -Not -Match '4,?711|hidden'
+            }
+        }
+    }
+
     It 'masks <Shape> under a secret name without reading it' -ForEach @(
         @{ Shape = 'a lazy sequence'; Set = { param($to) $to.passwords = [Linq.Enumerable]::Select([int[]](1, 2), [Func[int, string]] { param($n) $script:SecretReads++; "hidden-$n" }) } }
         @{ Shape = 'a set'; Set = { param($to) $to.passwords = [Collections.Generic.HashSet[string]]::new([string[]]('hidden-one', 'hidden-two')) } }

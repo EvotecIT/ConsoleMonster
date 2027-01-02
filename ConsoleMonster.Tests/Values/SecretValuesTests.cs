@@ -76,6 +76,21 @@ namespace ConsoleMonster.Tests.Values {
             Assert.Equal(0, read);
         }
 
+        [Theory]
+        [InlineData("max_tokens", 4096, false)]
+        [InlineData("TokensUsed", 12.5, false)]
+        [InlineData("inputTokens", 120L, false)]
+        [InlineData("MAX_TOKENS", 120, false)]
+        [InlineData("max_tokens", "4096", true)]
+        [InlineData("max_tokens", new[] { 4096 }, true)]
+        [InlineData("token", 4711, true)]
+        [InlineData("TOKENSALT", 4711, true)]
+        [InlineData("tokens_password", 4711, true)]
+        [InlineData("pin_secret", 4711, true)]
+        public void Hidden_ANumberUnderASecretName_ShowsOnlyWhenItCountsTokens(string name, object value, bool hidden) {
+            Assert.Equal(hidden, SecretValues.Hidden(name, value) != null);
+        }
+
         [Fact]
         public void Masked_ShowsOnlyTheLength() {
             string masked = Placeholders.Resolve(SecretValues.Masked("hunter22"), ConsoleMonster.Capabilities.GlyphTier.Ascii);

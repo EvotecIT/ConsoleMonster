@@ -98,7 +98,7 @@ namespace ConsoleMonster.Interactive {
                     if (type.IndexOf("AnonymousType", StringComparison.Ordinal) >= 0) { type = "Object"; }
                     return type + (Depth >= _options.MaxDepth ? " (depth limit)" : "");
                 }
-                if (IsMasked) { return Values.SecretValues.Masked((string)value); }
+                if (Mask is string mask) { return mask; }
                 string text = Values.ValueShaper.ScalarText(value);
                 return text.Length > 240 ? text.Substring(0, 240) + Values.Placeholders.Ellipsis : text;
             }
@@ -108,7 +108,10 @@ namespace ConsoleMonster.Interactive {
         internal bool Revealed { get; set; }
 
         /// <summary>Whether the value looks like a secret and its text is replaced.</summary>
-        internal bool IsMasked => _options.MaskSecrets && !Revealed && Prepared is string text && Values.SecretValues.ShouldMask(SecretName, text);
+        internal bool IsMasked => Mask != null;
+
+        // Lists and objects open, and their values are judged one by one.
+        private string? Mask => _options.MaskSecrets && !Revealed && ObjectInspector.IsScalarValue(Prepared) ? Values.SecretValues.Hidden(SecretName, Prepared) : null;
 
         // An item of a list has no name of its own: the second entry of $passwords is judged by the list's name.
         private string SecretName {

@@ -5,7 +5,7 @@
 - Dates show their own time. A UTC value is followed by `UTC`, and a value with another offset by that offset, such as `+05:30`. Before, both were converted to local time without a word, so `LastWriteTimeUtc` looked the same as `LastWriteTime`. To see local time, pass `$_.LastWriteTimeUtc.ToLocalTime()`.
 - Files and redirected output always have the date, not just `3 d ago`.
 - Sizes look the same in tables, charts and the overview, such as `1,82 TB`, with the decimal sign of your culture. Before, a chart showed `397G` and the overview `1492.8 GiB`.
-- Everyday views and `Show-Console` mask every value under a secret name as a whole, such as a number, a hashtable or the list in `{"passwords": ["a", "b"]}`, and do not read it. Before, a list showed the length of each value, and numbers and other collections were shown.
+- Everyday views and `Show-Console` mask every value under a secret name as a whole, such as a number, a hashtable or the list in `{"passwords": ["a", "b"]}`, and do not read it. Counts of tokens, such as `max_tokens` or `TokensUsed`, stay readable when they are numbers. The variables pane of the script debugger masks numbers by the same rule. Before, a list showed the length of each value, and numbers and other collections were shown.
 - An object inside a cell shows its names and values, such as `Cpu=2, Ram=4`, instead of one of its values or its type.
 - `NaN` and infinity show as `NaN` and `∞` in tables, so they no longer look like a missing value.
 - A default that the prompt itself would refuse, such as port 443 with `-Maximum 100` or an empty required text, is an error in a job where nobody can answer. The message names the problem. Before, the script went on with that value.

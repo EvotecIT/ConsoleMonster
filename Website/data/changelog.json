@@ -40,9 +40,9 @@
             {
               "lead": "Everyday views and <code>Show-Console</code> mask every value under a secret name as a whole, such as a number, a hashtable or the list in <code>{&quot;passwords&quot;: [&quot;a&quot;, &quot;b&quot;]}</code>, and do not read it.",
               "more": [
-                "Before, a list showed the length of each value, and numbers and other collections were shown."
+                "Counts of tokens, such as <code>max_tokens</code> or <code>TokensUsed</code>, stay readable when they are numbers. The variables pane of the script debugger masks numbers by the same rule. Before, a list showed the length of each value, and numbers and other collections were shown."
               ],
-              "text": "Everyday views and Show-Console mask every value under a secret name as a whole, such as a number, a hashtable or the list in {\"passwords\": [\"a\", \"b\"]}, and do not read it. Before, a list showed the length of each value, and numbers and other collections were shown."
+              "text": "Everyday views and Show-Console mask every value under a secret name as a whole, such as a number, a hashtable or the list in {\"passwords\": [\"a\", \"b\"]}, and do not read it. Counts of tokens, such as max_tokens or TokensUsed, stay readable when they are numbers. The variables pane of the script debugger masks numbers by the same rule. Before, a list showed the length of each value, and numbers and other collections were shown."
             },
             {
               "lead": "An object inside a cell shows its names and values, such as <code>Cpu=2, Ram=4</code>, instead of one of its values or its type.",
