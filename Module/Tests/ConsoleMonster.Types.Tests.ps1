@@ -65,13 +65,13 @@ Describe 'Every input type through every command' {
         ($script:Cells['Ordered|Show-Console -View List'].Text -join "`n") | Should -Match '(?s)Zulu.*Alpha.*Mike'
     }
 
-    It 'shows collections as their items and nested records by their title' {
+    It 'shows collections as their items and nested records by their names and values' {
         ($script:Cells['PSCustomObject|Show-ConsoleTable'].Text -join "`n") | Should -Match 'a, b'
         ($script:Cells['PSCustomObject|Show-ConsoleTable'].Text -join "`n") | Should -Match 'Jan \(7\)'
         ($script:Cells['ListAsOneObject|Show-ConsoleTable'].Text -join "`n") | Should -Match '(?s)1.*2.*3'
         ($script:Cells['ArrayOfArrays|Show-ConsoleTable'].Text -join "`n") | Should -Match '1, 2'
         ($script:Cells['DataRows|Show-ConsoleTable'].Text -join "`n") | Should -Not -Match 'RowState|ItemArray'
-        ($script:Cells['XmlDocument|Show-ConsoleTable'].Text -join "`n") | Should -Match 'web01, web02'
+        ($script:Cells['XmlDocument|Show-ConsoleTable'].Text -join "`n") | Should -Match '\{name=web01, port=80\}, \{name=web02, port=81\}'
     }
 
     It 'marks a failing getter instead of losing the record' {

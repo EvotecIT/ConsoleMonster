@@ -75,7 +75,7 @@ namespace ConsoleMonster.PowerShell.Binding {
             }
             string key = raw == null || raw is FieldError
                 ? string.Empty
-                : raw is DateTime date ? date.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
+                : raw is DateTime || raw is DateTimeOffset ? DatePresenter.KeyText(raw)!
                 : ValueShaper.IsScalar(raw) ? PresenterValues.ToText(raw, CultureInfo.InvariantCulture) : ValueShaper.Text(raw, shape);
             if (key.Length == 0) { return null; }
             if (raw is DateTime || raw is DateTimeOffset) { heading = DatePresenter.Text(raw); }

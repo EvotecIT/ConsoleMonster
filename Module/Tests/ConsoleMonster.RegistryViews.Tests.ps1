@@ -55,7 +55,7 @@ Describe 'Registry value views' -Skip:([Environment]::OSVersion.Platform -ne [Pl
         $text | Should -Match '│ plain feed\s+│'
         $text | Should -Match '9 values · 4 subkeys'
         $keyText = Get-Item -Path $script:KeyPath | ConvertTo-TestEverydayText -Width 160
-        $keyText | Should -Match 'Feeds\s+REG_MULTI_SZ\s+\S+ \(masked, 40 chars\) · plain feed'
+        $keyText | Should -Match 'Feeds\s+REG_MULTI_SZ\s+\S+ \(masked, 40 chars\) \| plain feed'
         ($text + $keyText) | Should -Not -Match $script:FakeToken
     }
 

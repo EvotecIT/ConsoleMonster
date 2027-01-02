@@ -24,7 +24,7 @@ internal static class GenericRecordView {
         bool cards = objects.Count == 1 || (objects.Count <= DisplayRows.Cards && (limit == 0 || objects.Count <= limit) && !Fits(columns, context.Width));
         int shown = limit == 0 ? objects.Count : Math.Min(objects.Count, cards ? Math.Min(limit, DisplayRows.Cards) : limit);
         long more = context.MoreRecords + objects.Count - shown;
-        return cards ? Cards(objects, shown, more, shape, columns, culture) : BuildTable(objects, shown, more, columns, culture, context.OpenEnded);
+        return cards ? Cards(objects, shown, more, shape, columns, culture) : BuildTable(objects, shown, more, columns, context);
     }
 
     private static List<Column> Columns(IReadOnlyList<object> objects, GenericViewShape shape, CultureInfo culture) {
@@ -86,7 +86,8 @@ internal static class GenericRecordView {
         return column.Sample is string ? Math.Max(Math.Min(column.Widest, 16), Math.Min(header, column.Widest)) : Math.Max(column.Widest, header);
     }
 
-    private static IWidget BuildTable(IReadOnlyList<object> objects, int shown, long more, List<Column> all, CultureInfo culture, bool openEnded) {
+    private static IWidget BuildTable(IReadOnlyList<object> objects, int shown, long more, List<Column> all, DefaultDisplayContext context) {
+        CultureInfo culture = context.Culture;
         // Text that is the same on every shown row says something about the whole set: it moves to the header line.
         List<Column> lifted = shown < 2 ? new List<Column>() : all.Where(column => !column.IsIdentity && Constant(column, shown, culture) != null).Take(MaximumLifted).ToList();
         all = all.Where(column => !lifted.Contains(column)).ToList();
@@ -98,8 +99,8 @@ internal static class GenericRecordView {
         if (lifted.Count > 0) {
             long total = shown + more;
             string noun = Noun(objects[0].GetType(), total);
-            string count = openEnded ? "first " + shown.ToString("N0", culture) + " " + noun : total.ToString("N0", culture) + " " + noun;
-            table.Title = Markup.Escape(string.Join(" · ", lifted.Select(column => Constant(column, shown, culture)!).Concat(new[] { count })));
+            string count = context.OpenEnded ? "first " + shown.ToString("N0", culture) + " " + noun : total.ToString("N0", culture) + " " + noun;
+            table.Title = Markup.Escape(string.Join(context.Own(" · "), lifted.Select(column => Constant(column, shown, culture)!).Concat(new[] { count })));
         }
         foreach (Column column in columns) {
             table.Column(new TableColumn(Markup.Escape(column.Member.Name)) {
@@ -124,7 +125,7 @@ internal static class GenericRecordView {
         int dropped = all.Count - columns.Count;
         if (dropped <= 0) { return table; }
         return new Rows(table, Note("+" + dropped.ToString("N0", culture) + (dropped == 1 ? " more field" : " more fields")
-            + (Output.HostHints.PowerShell ? " · pipe to Format-List for every field" : string.Empty)));
+            + (Output.HostHints.PowerShell ? context.Own(" · ") + "pipe to Format-List for every field" : string.Empty)));
     }
 
     private static IWidget Cards(IReadOnlyList<object> objects, int shown, long more, GenericViewShape shape, List<Column> columns, CultureInfo culture) {

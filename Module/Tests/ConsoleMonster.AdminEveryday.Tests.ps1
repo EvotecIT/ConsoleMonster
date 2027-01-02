@@ -141,7 +141,7 @@ Describe 'Everyday administration command output' {
         $text | Should -Match '│\s+Flags\s+REG_DWORD\s+0x00000003 \(3\)\s+│'
         $text | Should -Match 'ApiToken\s+REG_SZ\s+\S+ \(masked, 16 chars\)'
         $text | Should -Not -Match 'not-a-real-value'
-        $text | Should -Match '\+2 more · Get-ItemProperty lists every value'
+        $text | Should -Match '\+2 more \(Get-ItemProperty lists every value\)'
         $text | Should -Match '2 keys · 14 values · 3 subkeys'
     }
 

@@ -106,6 +106,28 @@
         }
     }
 
+    It 'keeps every column of a wide table in a <Format> export' -ForEach @(@{ Format = 'Html' }, @{ Format = 'Text' }) {
+        $row = [ordered] @{}
+        1..12 | ForEach-Object { $row["Column$_"] = "value-$_-of-it" }
+        $export = ([pscustomobject] $row), ([pscustomobject] $row) | New-ConsoleTable | Export-ConsoleFrame -Format $Format
+        1..12 | ForEach-Object { "$export".Contains("value-$_-of-it") | Should -BeTrue -Because "column $_ belongs in the file" }
+        $narrow = ([pscustomobject] $row), ([pscustomobject] $row) | New-ConsoleTable | Export-ConsoleFrame -Format Text -Width 60
+        $names = ($narrow -split 'columns \(')[1]
+        "$narrow" | Should -Match 'Column12'
+        $names | Should -Not -BeNullOrEmpty
+    }
+
+    It 'does not replace a file with -NoClobber and writes nothing with -WhatIf' {
+        $path = Join-Path $TestDrive 'existing.txt'
+        'mine' | Set-Content $path
+        $table = [pscustomobject] @{ Name = 'new' } | New-ConsoleTable
+        { $table | Export-ConsoleFrame -Path $path -NoClobber -ErrorAction Stop } | Should -Throw
+        $table | Export-ConsoleFrame -Path $path -WhatIf
+        Get-Content $path | Should -Be 'mine'
+        $table | Export-ConsoleFrame -Path (Join-Path $TestDrive 'free.txt') -NoClobber
+        Get-Content (Join-Path $TestDrive 'free.txt') -Raw | Should -Match 'new'
+    }
+
     It 'returns no document for empty export input' {
         @(@() | Export-ConsoleFrame -Format Markdown).Count | Should -Be 0
     }

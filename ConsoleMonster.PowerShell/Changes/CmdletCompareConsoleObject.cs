@@ -195,7 +195,7 @@ namespace ConsoleMonster.PowerShell {
                 }
                 return;
             }
-            PSFormatting.Write(this, widget, 0);
+            PSFormatting.Emit(this, widget, 0, null, false, asObject: false);
             if (Question != null) {
                 if (!changes.HasChanges) { WriteObject(false); return; }
                 string target = PSText.PlainText(Title ?? string.Empty);
@@ -235,7 +235,7 @@ namespace ConsoleMonster.PowerShell {
                     foreach (BaselineRow row in comparison.Rows) { WriteObject(row); }
                 } else {
                     var widget = new BaselineView(comparison) { Title = PSText.Markup(Title) };
-                    if (AsWidget.IsPresent) { WriteObject(widget); } else { PSFormatting.Write(this, widget, 0); }
+                    if (AsWidget.IsPresent) { WriteObject(widget); } else { PSFormatting.Emit(this, widget, 0, null, false, asObject: false); }
                 }
             } catch (ArgumentException exception) {
                 ThrowTerminatingError(new ErrorRecord(exception, "InvalidBaselineComparison", ErrorCategory.InvalidArgument, Baseline));

@@ -181,12 +181,14 @@ $captured
         $content[-1] | Should -BeExactly 'end'
     }
 
-    It 'constrains caller text and borders to the ASCII glyph tier' {
+    It 'draws borders in the ASCII glyph tier and keeps the characters of caller text' {
         $text = Invoke-ContentChild -Environment @{ CONSOLEMONSTER_GLYPHS = 'ascii' } -Script @'
-[pscustomobject] @{ Check = "$([char]0x2705) backup"; Result = 'ok' } | Show-ConsoleTable -Width 40
+$table = [pscustomobject] @{ Check = "$([char]0x2705) backup"; Result = 'ok' } | Show-ConsoleTable -Width 40 | Out-String
+$table
+'Kept: ' + $table.Contains("$([char]0x2705) backup")
 '@
-        $text | Should -Match '\[OK\] backup'
-        $text | Should -Not -Match ([char]0x2705)
+        $text | Should -Match 'Kept: True'
+        $text | Should -Match '\+-{5,}\+'
     }
 
     It 'updates cells, the summary bar and activities by name, keeping the bar''s total' {

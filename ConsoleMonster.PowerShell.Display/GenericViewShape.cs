@@ -112,7 +112,7 @@ internal sealed class GenericViewShape {
         System.Text.StringBuilder text = new System.Text.StringBuilder(Math.Min(bytes.Length, shown) * 2);
         for (int index = 0; index < bytes.Length && index < shown; index++) { text.Append(bytes[index].ToString("X2", CultureInfo.InvariantCulture)); }
         return bytes.Length <= shown ? (object)text.ToString()
-            : new TableCell(Markup.Escape(text.ToString()) + " [muted]… " + bytes.Length.ToString("N0", CultureInfo.InvariantCulture) + " bytes[/]");
+            : TableCell.WithPlaceholders(Markup.Escape(text.ToString()) + " [muted]" + Values.Placeholders.Ellipsis + " " + bytes.Length.ToString("N0", CultureInfo.InvariantCulture) + " bytes[/]");
     }
 
     private static TableCell Count(int count, string one, string many, CultureInfo culture) =>
@@ -130,7 +130,7 @@ internal sealed class GenericViewShape {
         } finally { (items as IDisposable)?.Dispose(); }
         string text = Markup.Escape(string.Join(", ", parts));
         int rest = collection.Count - parts.Count;
-        return new TableCell(rest > 0 ? text + " [muted]… +" + rest.ToString("N0", culture) + "[/]" : text);
+        return rest <= 0 ? (object)new TableCell(text) : TableCell.WithPlaceholders(text + " [muted]" + Values.Placeholders.Ellipsis + " +" + rest.ToString("N0", culture) + "[/]");
     }
 
     private static object Nested(object value, CultureInfo culture) {

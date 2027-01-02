@@ -45,6 +45,8 @@ public sealed class DefaultDisplayContext {
     public TerminalProfile Profile { get; }
     /// <summary>Available terminal cells.</summary>
     public int Width => Profile.Width;
+    // A separator or note of ConsoleMonster in the characters of the glyph tier.
+    internal string Own(string text) => Glyphs.SymbolFallback.Own(text, Profile.Glyphs);
     /// <summary>Session number and date culture.</summary>
     public CultureInfo Culture => Profile.Culture ?? CultureInfo.CurrentCulture;
     /// <summary>Stable scope identity for this batch.</summary>

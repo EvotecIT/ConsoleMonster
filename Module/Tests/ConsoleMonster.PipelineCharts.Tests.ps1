@@ -20,6 +20,14 @@ Describe 'ConsoleMonster pipeline charts' {
         ($chart | Export-ConsoleFrame -Format Text -Width 60) | Should -Match '\[red\]api'
     }
 
+    It 'draws plain numbers as one line and chooses the ranges of a histogram' {
+        $line = 3, 5, 2, 8 | New-ConsoleChart -Type Line
+        $line.Series.Count | Should -Be 1
+        $line.Series[0].Values | Should -Be @(3, 5, 2, 8)
+        $histogram = 3, 5, 2, 8, 4, 4 | New-ConsoleChart -Type Histogram
+        ($histogram.Counts | Measure-Object -Sum).Sum | Should -Be 6
+    }
+
     It 'labels rows without the label property with their number and honours a presenter set later' {
         $chart = [pscustomobject]@{ SizeBytes = 50 }, [pscustomobject]@{ SizeBytes = 60 } | New-ConsoleChart -Property SizeBytes -Maximum 100
         $chart.Items.Label | Should -Be @('1', '2')

@@ -19,6 +19,7 @@ namespace ConsoleMonster.PowerShell {
         [Parameter(Position = 0)]
         [ValidateNotNullOrEmpty]
         [SupportsWildcards]
+        [ArgumentCompleter(typeof(DemoSlugCompleter))]
         [PSDefaultValue(Help = "*")]
         public string Slug { get; set; } = "*";
 

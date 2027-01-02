@@ -5,6 +5,7 @@ namespace ConsoleMonster.PowerShell {
     /// <remarks>
     /// <para>Pipe one object per row. Property is an ordered array: a string selects a property, and a hashtable configures a column. Name identifies the column and reads the like-named property by default. Expression can override the value with a different property name or with a script block that receives the row as $_.</para>
     /// <para>Header changes the displayed heading. Presenter formats the cell value, such as rendering a byte count as a human-readable size. Priority affects which columns are kept when the grid has too little room. GroupBy adds group headings. ShowTotals automatically sums eligible numeric columns other than the key column and columns using the Identifier presenter. The column name can influence the default presenter. An explicit Presenter overrides that default, and an explicit Aggregate controls the total for its column. Wrap keeps long text readable. The renderer can use labelled cards for narrow output.</para>
+    /// <para>A date keeps its own time: a UTC value is followed by UTC, and a value with another offset by that offset. Columns that hold text have no total, and a line below the table names them. Redirect the output with &gt; to save it as text; Export-ConsoleFrame writes HTML, Markdown and pictures.</para>
     /// <para>Every value is shown, also passwords and tokens that Show-Console would mask. Leave such columns out with Property.</para>
     /// <para>Show-ConsoleTable displays the table immediately. Use New-ConsoleTable to place a table in a layout or pass it to Export-ConsoleFrame. Enable-ConsoleFormatting opts into ConsoleMonster's display for ordinary prompt output.</para>
     /// </remarks>
@@ -71,6 +72,18 @@ namespace ConsoleMonster.PowerShell {
     ///     [pscustomobject]@{ Name = 'D:'; Used = 0.96 }
     /// )
     /// $disks | Show-ConsoleTable Name, @{ Name = 'Used'; Format = 'P0'; Align = 'Right'; WarnAbove = 0.8; FailAbove = 0.9 }</code>
+    /// </example>
+    /// <example>
+    /// <para>List a folder with its total size. Folders have no size, so their cell stays empty and the total counts the files.</para>
+    /// <code>Get-ChildItem | Show-ConsoleTable Name, Length, LastWriteTime -ShowTotals</code>
+    /// </example>
+    /// <example>
+    /// <para>Add up a column of a CSV file. Import-Csv reads every value as text, so the calculated column turns it into a number first.</para>
+    /// <code>
+    /// 'Name,MemoryGB', 'WEB01,16', 'SQL01,64' | Set-Content ./servers.csv
+    /// Import-Csv ./servers.csv |
+    ///     Select-Object Name, @{ Name = 'MemoryGB'; Expression = { [double] $_.MemoryGB } } |
+    ///     Show-ConsoleTable -ShowTotals</code>
     /// </example>
     [Cmdlet(VerbsCommon.Show, "ConsoleTable", DefaultParameterSetName = "Objects", HelpUri = "https://consolemonster.dev/powershell/commands/show-consoletable/")]
     public sealed partial class CmdletShowConsoleTable : ConsoleDisplayCmdlet, IDynamicParameters {

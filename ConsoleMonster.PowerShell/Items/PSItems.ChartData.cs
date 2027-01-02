@@ -12,6 +12,7 @@ namespace ConsoleMonster.PowerShell {
             var samples = new List<double>(options.Values ?? Array.Empty<double>());
             var labels = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (ChartItem existing in options.Items) { Chart.UniqueLabel(existing.Key, labels); }
+            ChartSeries? line = null;
             foreach (object item in input) {
                 object? raw = PSText.Unwrap(item);
                 if (raw == null) { throw new PSArgumentException("Chart data cannot contain null."); }
@@ -22,6 +23,8 @@ namespace ConsoleMonster.PowerShell {
                 } else if (options.Type == ChartType.Line || options.Type == ChartType.Scatter) {
                     if (raw is ChartSeries series) { options.Series.Add(series); }
                     else if (raw is string key) { options.Series.Add(new ChartSeries(key)); }
+                    // Plain numbers are the points of one line.
+                    else if (options.Type == ChartType.Line && Chart.TryNumber(raw, out double point)) { (line ??= AddLine(options)).Add(point, 0); }
                     else if (raw is IDictionary dictionary && !HasField(dictionary, "Key")) {
                         foreach (DictionaryEntry entry in dictionary) { options.Series.Add(Series(PSWidgets.ToText(entry.Key), entry.Value)); }
                     } else {
@@ -51,6 +54,12 @@ namespace ConsoleMonster.PowerShell {
                 }
             }
             if (options.Type == ChartType.Histogram || options.Type == ChartType.Sparkline) { options.Values = samples.ToArray(); }
+        }
+
+        private static ChartSeries AddLine(ChartOptions options) {
+            var series = new ChartSeries("Value");
+            options.Series.Add(series);
+            return series;
         }
 
         private static void AddChartItem(ChartOptions options, ChartItem item, IDictionary<string, int> labels) {

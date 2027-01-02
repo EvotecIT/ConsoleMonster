@@ -242,8 +242,7 @@ namespace ConsoleMonster.PowerShell {
                 TableBindings.Remember(column);
             }
             if (options.Total) {
-                MarkNumericTotals(columns, rows);
-                table.ShowTotals = true;
+                table.ShowTotals = table.AutoTotals = true;
             }
             object? grouping = groupBy;
             if (view != null && property == null && grouping == null && view.Title != null) {
@@ -348,7 +347,7 @@ namespace ConsoleMonster.PowerShell {
                 TableColumn column = columns[c].Column;
                 object? sample = null;
                 foreach (object?[] row in rows) {
-                    if (row[c] != null && !(row[c] is TableCell)) {
+                    if (CellPresenters.IsSample(row[c])) {
                         sample = row[c];
                         break;
                     }
@@ -467,7 +466,8 @@ namespace ConsoleMonster.PowerShell {
         /// The output of a structured Show-Console command, so every PowerShell consumer gets it:
         /// <list type="bullet">
         /// <item>a caller requesting plain text: one rendered string;</item>
-        /// <item>followed by another command (| Out-String, | Out-File, | Set-Content, | more): the rendered lines as strings;</item>
+        /// <item>followed by another command (| Out-String, | Out-File, | Set-Content, | more), or redirected with &gt; here or after
+        /// the function or script block around it: the rendered lines as strings;</item>
         /// <item>PowerShell 7.2+ on a local console, typed at the prompt (or run by -Command) and last in its pipeline: a
         /// <see cref="ConsoleRendering"/> object that ConsoleMonster's format view draws in colour, while $x = ..., &gt; file,
         /// -OutVariable, *&gt; and Out-String get plain text through $PSStyle.OutputRendering;</item>
@@ -478,29 +478,34 @@ namespace ConsoleMonster.PowerShell {
         /// With pass-through enabled the view is drawn through the host and the input objects are written instead; plain-text rendering and
         /// pass-through together are refused, as one stream would mix text and objects.
         /// </summary>
-        internal static void Emit(PSCmdlet cmdlet, IWidget widget, int width, CultureInfo? culture, bool asString, bool passThru = false, bool appendBlankLine = true) {
+        internal static void Emit(PSCmdlet cmdlet, IWidget widget, int width, CultureInfo? culture, bool asString, bool passThru = false, bool appendBlankLine = true, bool asObject = true) {
             if (asString && passThru) {
                 cmdlet.ThrowTerminatingError(new ErrorRecord(
                     new ArgumentException("-AsString and -PassThru cannot be used together: -AsString writes the view as text, -PassThru writes the input objects."),
                     "AsStringWithPassThru", ErrorCategory.InvalidArgument, null));
             }
             if (asString) {
-                cmdlet.WriteObject(WidgetFormatter.Render(widget, cmdlet.Host, "PlainText", width, culture));
+                cmdlet.WriteObject(WidgetFormatter.Render(widget, cmdlet.Host, "PlainText", width, culture, OutputDestination.Saved));
                 return;
             }
-            if (!passThru && cmdlet.MyInvocation.PipelinePosition < cmdlet.MyInvocation.PipelineLength) {
+            bool piped = cmdlet.MyInvocation.PipelinePosition < cmdlet.MyInvocation.PipelineLength;
+            if (!passThru && (piped && asObject || !CommandStreams.OnlyHostRedirected(cmdlet) && CommandStreams.OutputSavedAsText(cmdlet))) {
                 foreach (string line in CaptureText(cmdlet, widget, width, culture).Split('\n')) {
                     cmdlet.WriteObject(line);
                 }
+                // Several views in one file stay apart, as on the screen.
+                if (!piped && appendBlankLine) { cmdlet.WriteObject(string.Empty); }
                 return;
             }
             // PowerShell's formatter wraps format-view output at the host's width: an explicit -Width wider than the host
             // keeps the host route, so the requested layout is not broken up.
             int hostWidth = HostWidth.Visible(cmdlet.Host);
             bool fits = width <= 0 || hostWidth <= 1 || width < hostWidth;
-            if (!passThru && fits && EmitsRendering(cmdlet)) {
+            if (!passThru && asObject && fits && EmitsRendering(cmdlet)) {
                 // A blank line after the block, as Format-Table and the host route print.
-                cmdlet.WriteObject(new ConsoleRendering(appendBlankLine ? new Rows(widget, TextBlock.FromMarkup(string.Empty)) : widget, width, culture));
+                cmdlet.WriteObject(new ConsoleRendering(appendBlankLine ? new Rows(widget, TextBlock.FromMarkup(string.Empty)) : widget, width, culture) {
+                    OnScreen = CommandStreams.OutputOnScreen(cmdlet) && !HostOutput.TranscriptActive(cmdlet.Host)
+                });
                 return;
             }
             Write(cmdlet, widget, width, culture, appendBlankLine);
@@ -508,7 +513,7 @@ namespace ConsoleMonster.PowerShell {
 
         // Text for a capturing consumer: plain unless $PSStyle.OutputRendering is Ansi.
         private static string CaptureText(PSCmdlet cmdlet, IWidget widget, int width, CultureInfo? culture) =>
-            WidgetFormatter.Render(widget, cmdlet.Host, string.Equals(OutputRendering(cmdlet), "Ansi", StringComparison.OrdinalIgnoreCase) ? "Ansi" : "PlainText", width, culture);
+            WidgetFormatter.Render(widget, cmdlet.Host, string.Equals(OutputRendering(cmdlet), "Ansi", StringComparison.OrdinalIgnoreCase) ? "Ansi" : "PlainText", width, culture, OutputDestination.Saved);
 
         // $PSStyle.OutputRendering as text (PowerShell 7.2+), or null without $PSStyle (Windows PowerShell 5.1).
         private static string? OutputRendering(PSCmdlet cmdlet) {
@@ -526,7 +531,7 @@ namespace ConsoleMonster.PowerShell {
         // script block the output belongs to the caller ($x = Get-Report, $null = Show-Report, if (Show-Report)), so the
         // view is drawn on the screen as before.
         private static bool EmitsRendering(PSCmdlet cmdlet) {
-            if (cmdlet.MyInvocation.CommandOrigin != CommandOrigin.Runspace) {
+            if (cmdlet.MyInvocation.CommandOrigin != CommandOrigin.Runspace || CommandStreams.HostRedirected(cmdlet) && !CommandStreams.HostJoinsOutput(cmdlet)) {
                 return false;
             }
             if (OutputRendering(cmdlet) == null || !Terminal.IsConsole(Terminal.Target)) {
@@ -642,7 +647,7 @@ namespace ConsoleMonster.PowerShell {
                     continue;
                 }
                 if (value is BudgetExceeded) {
-                    view.FieldAt(fieldLevel, label, new TableCell("[muted]…[/]"));
+                    view.FieldAt(fieldLevel, label, TableCell.WithPlaceholders("[muted]" + ConsoleMonster.Values.Placeholders.Ellipsis + "[/]"));
                     continue;
                 }
                 object? prepared = ValueShaper.Prepare(value, shape);
@@ -802,33 +807,6 @@ namespace ConsoleMonster.PowerShell {
                 }
             }
             return shared;
-        }
-
-        // -Total sums numeric columns that have no explicit aggregate (the key column labels the row).
-        private static void MarkNumericTotals(IReadOnlyList<BoundColumn> columns, List<object?[]> rows) {
-            for (int c = 0; c < columns.Count; c++) {
-                TableColumn column = columns[c].Column;
-                if (column.IsKey || column.Aggregate != ColumnAggregate.None || column.Presenter is IdentifierPresenter) {
-                    continue;
-                }
-                bool numeric = false;
-                bool other = false;
-                foreach (object?[] row in rows) {
-                    object? value = row[c];
-                    if (PresenterValues.IsEmpty(value)) {
-                        continue;
-                    }
-                    if (PresenterValues.TryGetNumber(value, out _) && !(value is string)) {
-                        numeric = true;
-                    } else {
-                        other = true;
-                        break;
-                    }
-                }
-                if (numeric && !other) {
-                    column.Aggregate = ColumnAggregate.Sum;
-                }
-            }
         }
 
         private sealed class ReferenceComparer : IEqualityComparer<PSObject> {

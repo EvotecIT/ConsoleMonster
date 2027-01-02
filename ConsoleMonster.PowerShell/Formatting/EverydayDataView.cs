@@ -70,11 +70,11 @@ namespace ConsoleMonster.PowerShell {
                 object?[] row = new object?[names.Count];
                 for (int c = 0; c < names.Count; c++) {
                     if (!matched.TryGetValue(names[c], out string? field)) {
-                        row[c] = item.Count == 0 && c == key ? "(none)" : FormatValue(null, names[c], depth + 1, budget);
+                        row[c] = item.Count == 0 && c == key ? "(none)" : System.Reflection.Missing.Value;
                         continue;
                     }
                     object? value = item.GetValue(field);
-                    row[c] = MaskedOr(item.SecretName(field), value) ?? FormatValue(value, item.SecretName(field), depth + 1, budget);
+                    row[c] = MaskedOr(item.SecretName(field), value) ?? (Unwrap(value) == null ? null : FormatValue(value, item.SecretName(field), depth + 1, budget));
                 }
                 rows.Add(row);
             }
@@ -83,11 +83,11 @@ namespace ConsoleMonster.PowerShell {
             if (items.Count == 1 && title < 0) { table.Title = "Record"; }
             for (int c = 0; c < names.Count; c++) {
                 int index = c;
-                object?[] values = rows.Select(row => row[index]).Where(value => value != null && !(value is string text && string.IsNullOrWhiteSpace(text))).ToArray();
+                object?[] values = rows.Select(row => row[index]).Where(value => value != null && !(value is System.Reflection.Missing) && !(value is string text && string.IsNullOrWhiteSpace(text))).ToArray();
                 bool align = values.Length > 0 && values.All(IsNumberOrDate);
                 table.Column(new TableColumn(Markup.Escape(BoundedText(names[c], 48))) {
                     // Status words and identifiers read as they do in Show-ConsoleTable (a marker before Pass, no separators in an Id).
-                    Presenter = Presenters.CellPresenters.ForColumn(names[c], values.FirstOrDefault(value => !(value is TableCell))),
+                    Presenter = Presenters.CellPresenters.ForColumn(names[c], values.FirstOrDefault(Presenters.CellPresenters.IsSample)),
                     Alignment = align ? HorizontalAlignment.Right : HorizontalAlignment.Left,
                     IsKey = c == key,
                     Priority = names.Count - c,

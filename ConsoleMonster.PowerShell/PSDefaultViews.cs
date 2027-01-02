@@ -121,7 +121,7 @@ namespace ConsoleMonster.PowerShell {
 
         private static TerminalProfile Profile(ExportOptions? export) {
             if (export == null) { return Terminal.GetCurrentProfile(); }
-            TerminalProfile profile = TerminalProfile.Fixed(Terminal.ResolveWidth(export.Width), export.Height > 0 ? export.Height : 24, export.ColorDepth, export.Glyphs);
+            TerminalProfile profile = TerminalProfile.Fixed(Terminal.ResolveWidth(export.Width), export.Height > 0 ? export.Height : 24, export.ColorDepth, export.Glyphs).WithDestination(OutputDestination.Saved);
             return export.Culture != null ? profile.WithCulture(export.Culture) : profile;
         }
 

@@ -15,17 +15,25 @@ namespace ConsoleMonster.PowerShell {
     /// plain text, since 5.1 would keep escape codes in captured output. Format-List * still lists the properties.</para>
     /// </summary>
     internal static class WidgetFormatter {
-        /// <summary>The text for a widget or a rendering (called by the format view).</summary>
+        /// <summary>
+        /// The lines for a widget or a rendering (called by the format view). One string per line: the formatter of PowerShell 7
+        /// needs quadratic time to look for colour codes in one long coloured string.
+        /// </summary>
         /// <param name="value">A widget, a <see cref="ConsoleRendering"/>, a PowerShell object around one, or a deserialized rendering.</param>
         /// <param name="host">The host (for the width), or null.</param>
         /// <param name="outputRendering">$PSStyle.OutputRendering as text (Host, Ansi, PlainText), or empty for 5.1.</param>
-        /// <returns>The rendered text.</returns>
-        public static string Format(object? value, PSHost? host, string? outputRendering) {
+        /// <returns>The rendered lines.</returns>
+        public static string[] Format(object? value, PSHost? host, string? outputRendering) => Lines(Text(value, host, outputRendering));
+
+        internal static string[] Lines(string text) => text.Split('\n');
+
+        private static string Text(object? value, PSHost? host, string? outputRendering) {
             object? raw = value is PSObject wrapped ? wrapped.BaseObject : value;
             switch (raw) {
                 case ConsoleRendering rendering:
                     if (rendering.Fixed != null) { return rendering.Fixed; }
-                    string drawn = Render(rendering.Widget, host, rendering.DisplayOnly && string.IsNullOrEmpty(outputRendering) ? "Host" : outputRendering, rendering.Width, rendering.Culture);
+                    string drawn = Render(rendering.Widget, host, rendering.DisplayOnly && string.IsNullOrEmpty(outputRendering) ? "Host" : outputRendering, rendering.Width, rendering.Culture,
+                        rendering.OnScreen ? OutputDestination.Screen : OutputDestination.Unknown);
                     rendering.Drawn?.Invoke(drawn);
                     return drawn;
                 case Styling.ThemeCheckReport report:
@@ -52,8 +60,9 @@ namespace ConsoleMonster.PowerShell {
         /// <param name="outputRendering">Host, Ansi or PlainText; empty or null means plain.</param>
         /// <param name="width">An explicit positive width, or zero for the <see cref="HostWidth"/> rule.</param>
         /// <param name="culture">A culture, or null.</param>
+        /// <param name="destination">Where the text goes, as far as it is known.</param>
         /// <returns>The text, without a trailing line break.</returns>
-        public static string Render(IWidget widget, PSHost? host, string? outputRendering, int width, CultureInfo? culture) {
+        public static string Render(IWidget widget, PSHost? host, string? outputRendering, int width, CultureInfo? culture, OutputDestination destination = OutputDestination.Unknown) {
             if (widget == null) {
                 throw new ArgumentNullException(nameof(widget));
             }
@@ -61,6 +70,7 @@ namespace ConsoleMonster.PowerShell {
             if (culture != null) {
                 profile = profile.WithCulture(culture);
             }
+            profile = profile.WithDestination(destination);
             profile = profile.WithSize(width > 0 ? width : HostWidth.Resolve(host, profile), profile.Height);
             if (profile.Mode == OutputMode.Interactive) {
                 profile = profile.WithMode(OutputMode.Stream);

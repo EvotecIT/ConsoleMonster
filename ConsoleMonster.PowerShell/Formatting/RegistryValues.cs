@@ -70,7 +70,7 @@ namespace ConsoleMonster.PowerShell {
                 lines.Add(nameMarkup + padding + "[muted]" + kind.PadRight(TypeWidth) + "[/]  " + InlineData(value.Name, kind, value.Data, 8));
             }
             if (names.Length > values.Count) {
-                lines.Add("[muted]+" + (names.Length - values.Count).ToString("N0", CultureInfo.CurrentCulture) + " more · Get-ItemProperty lists every value[/]");
+                lines.Add("[muted]+" + (names.Length - values.Count).ToString("N0", CultureInfo.CurrentCulture) + " more (Get-ItemProperty lists every value)[/]");
             }
             return TableCell.WithPlaceholders(string.Join("\n", lines));
         }
@@ -110,7 +110,7 @@ namespace ConsoleMonster.PowerShell {
                 table.Values(name, new TableCell("[muted]" + kind + "[/]"), BlockData(value.Name, kind, value.Data, value.Raw));
             }
             if (values.Count > ValueRowLimit) {
-                table.Caption = "+" + (values.Count - ValueRowLimit).ToString("N0", CultureInfo.CurrentCulture) + " more · pipe to Format-List for every value";
+                table.Caption = "+" + (values.Count - ValueRowLimit).ToString("N0", CultureInfo.CurrentCulture) + " more (pipe to Format-List for every value)";
             }
             if (values.Count == 0) { table.Values(new TableCell("[muted](no values)[/]"), string.Empty, string.Empty); }
             ViewFacts facts = new ViewFacts();
@@ -274,7 +274,7 @@ namespace ConsoleMonster.PowerShell {
                     if (items.Length == 0) { return "[muted](empty)[/]"; }
                     string joined = string.Join(", ", items);
                     if (SecretValues.Enabled && SecretValues.ShouldMask(name, joined)) { return Masked(joined); }
-                    return string.Join("[muted] · [/]", items.Select(ItemMarkup));
+                    return string.Join("[muted] | [/]", items.Select(ItemMarkup));
                 default:
                     string text = Convert.ToString(data, CultureInfo.CurrentCulture) ?? string.Empty;
                     if (text.Length == 0) { return "[muted](empty)[/]"; }
@@ -307,7 +307,7 @@ namespace ConsoleMonster.PowerShell {
             string markup = Text.Markup.Escape(stored);
             if (kind == "REG_EXPAND_SZ") {
                 string expanded = raw == null ? text : Environment.ExpandEnvironmentVariables(raw);
-                if (!string.Equals(expanded, stored, StringComparison.Ordinal)) { markup += "\n[muted]→ " + Text.Markup.Escape(expanded) + "[/]"; }
+                if (!string.Equals(expanded, stored, StringComparison.Ordinal)) { markup += "\n[muted]" + Placeholders.Arrow + " " + Text.Markup.Escape(expanded) + "[/]"; }
             }
             return TableCell.WithPlaceholders(markup);
         }

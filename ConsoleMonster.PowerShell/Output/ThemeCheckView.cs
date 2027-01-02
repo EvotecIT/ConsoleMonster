@@ -14,8 +14,8 @@ namespace ConsoleMonster.PowerShell {
         internal const string DetailedTypeName = "ConsoleMonster.DetailedThemeCheckReport";
 
         // The PSObject parameter preserves the view's type name across PowerShell's method binding.
-        public static string Format(PSObject value, PSHost? host, string? outputRendering) =>
-            WidgetFormatter.Render(Build((ThemeCheckReport)value.BaseObject, value.TypeNames.Contains(DetailedTypeName)), host, outputRendering, 0, null);
+        public static string[] Format(PSObject value, PSHost? host, string? outputRendering) =>
+            WidgetFormatter.Lines(WidgetFormatter.Render(Build((ThemeCheckReport)value.BaseObject, value.TypeNames.Contains(DetailedTypeName)), host, outputRendering, 0, null));
 
         internal static IWidget Build(ThemeCheckReport report, bool detailed = false) => new ContextWidget(context => BuildRows(report, detailed, context));
 

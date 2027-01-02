@@ -62,6 +62,32 @@ $result = [ordered]@{
         $result.Quiet | Should -Not -Match 'c13'
     }
 
+    It 'keeps sizes and their total when a folder is in the listing' {
+        $result = Invoke-BindingChild @'
+$folder = Join-Path ([System.IO.Path]::GetTempPath()) ('cm-mixed-' + [guid]::NewGuid().ToString('N'))
+$null = New-Item -ItemType Directory (Join-Path $folder 'a')
+[System.IO.File]::WriteAllBytes((Join-Path $folder 'b.bin'), [byte[]]::new(3072))
+[System.IO.File]::WriteAllBytes((Join-Path $folder 'c.bin'), [byte[]]::new(2048))
+$text = Get-ChildItem $folder | New-ConsoleTable Name, Length -ShowTotals | Export-ConsoleFrame -Format Text
+Remove-Item -LiteralPath $folder -Recurse
+'BINDING:' + (@{ Text = $text } | ConvertTo-Json -Compress)
+'@
+        $result.Text | Should -Match 'b\.bin\W+3 KB'
+        $result.Text | Should -Match 'Total\W+5 KB'
+    }
+
+    It 'completes the properties of the objects in the pipeline for <Command>' -ForEach @(
+        @{ Command = 'Show-ConsoleTable -Property'; Word = 'Hand' }
+        @{ Command = 'New-ConsoleTable -GroupBy'; Word = 'Hand' }
+    ) {
+        $result = Invoke-BindingChild (@'
+$line = "Get-Process | __COMMAND__ Hand"
+$found = [System.Management.Automation.CommandCompletion]::CompleteInput($line, $line.Length, $null).CompletionMatches
+'BINDING:' + (@{ Names = @($found.CompletionText) } | ConvertTo-Json -Compress)
+'@.Replace('__COMMAND__', $Command))
+        $result.Names | Should -Contain 'Handles'
+    }
+
     It 'evaluates calculated ScriptBlock and string expressions' {
         $result = Invoke-BindingChild @'
 $item = [pscustomobject]@{ Name = 'Ada'; Score = 42 }

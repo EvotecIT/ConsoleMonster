@@ -22,7 +22,7 @@ namespace ConsoleMonster.PowerShell.Display {
     /// background, text) and WriteLine; the transcript receives the same line as plain text.</item>
     /// <item>Jobs and remoting (ServerRemoteHost): information records tagged PSHOST with foreground and background, as
     /// Write-Host -ForegroundColor -NoNewline writes them, so Receive-Job and the remote client show the colours.</item>
-    /// <item>Redirected output, thread jobs, dashboard runspaces and other hosts: one plain information record per line, so
+    /// <item>Redirected output (also <c>6&gt;</c> and <c>*&gt;</c> after the command or its caller), thread jobs, dashboard runspaces and other hosts: one plain information record per line, so
     /// redirected files, transcripts and <c>6&gt;&amp;1</c> get whole lines.</item>
     /// </list>
     /// Like Write-Host, assigning the output to a variable captures nothing. NO_COLOR, CONSOLEMONSTER_COLOR=none and plain
@@ -274,7 +274,7 @@ namespace ConsoleMonster.PowerShell.Display {
             if (Console.IsOutputRedirected || (windows && !profile.IsConsoleHandle)) {
                 return true;
             }
-            return TranscriptActive(cmdlet.Host);
+            return CommandStreams.HostRedirected(cmdlet) || TranscriptActive(cmdlet.Host);
         }
 
         /// <summary>
@@ -295,6 +295,7 @@ namespace ConsoleMonster.PowerShell.Display {
             if (p.Mode == OutputMode.Interactive) {
                 p = p.WithMode(OutputMode.Stream);
             }
+            p = p.WithDestination(CommandStreams.HostRedirected(cmdlet) ? OutputDestination.Saved : OutputDestination.Unknown);
             return explicitWidth ? p : p.WithSize(HostWidth.Resolve(cmdlet.Host, p), p.Height);
         }
 
@@ -325,15 +326,18 @@ namespace ConsoleMonster.PowerShell.Display {
                 return HostRoute.Plain;
             }
             string name = cmdlet.Host?.Name ?? string.Empty;
+            if (string.Equals(name, "ServerRemoteHost", StringComparison.Ordinal)) {
+                return CommandStreams.HostGoesToFile(cmdlet) ? HostRoute.Plain : HostRoute.ColourRecords;
+            }
+            if (CommandStreams.HostRedirected(cmdlet)) {
+                return HostRoute.Plain;
+            }
             if (string.Equals(name, "ConsoleHost", StringComparison.Ordinal)) {
                 bool windows = Environment.OSVersion.Platform == PlatformID.Win32NT;
                 return !Console.IsOutputRedirected && (!windows || profile.IsConsoleHandle) ? HostRoute.ColourInterface : HostRoute.Plain;
             }
             if (name.IndexOf("ISE", StringComparison.OrdinalIgnoreCase) >= 0) {
                 return HostRoute.ColourInterface;
-            }
-            if (string.Equals(name, "ServerRemoteHost", StringComparison.Ordinal)) {
-                return HostRoute.ColourRecords;
             }
             return HostRoute.Plain;
         }
@@ -448,7 +452,7 @@ namespace ConsoleMonster.PowerShell.Display {
 
         // Start-Transcript records host output but not direct console writes. The transcription state is internal to
         // PowerShell (PSHostUserInterface.TranscriptionData.Transcripts on 5.1 and 7); if it cannot be read, assume none.
-        private static bool TranscriptActive(PSHost? host) {
+        internal static bool TranscriptActive(PSHost? host) {
             try {
                 PSHostUserInterface? ui = host?.UI;
                 if (ui == null) {

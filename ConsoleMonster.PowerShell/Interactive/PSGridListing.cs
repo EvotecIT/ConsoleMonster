@@ -24,7 +24,14 @@ namespace ConsoleMonster.PowerShell {
             foreach (BoundColumn column in columns) { grid.Column(column.Column); }
             PSGridListing listing = new PSGridListing(shape, columns);
             ConsoleMonster.Values.ShapeBudget budget = ConsoleMonster.Values.ShapeBudget.For(shape);
-            foreach (PSObject item in items) { grid.Row(item, listing.Cells(item, budget)); }
+            List<object?[]> rows = new List<object?[]>();
+            foreach (PSObject item in items) {
+                object?[] cells = listing.Cells(item, budget);
+                rows.Add(cells);
+                grid.Row(item, cells);
+            }
+            // Identifiers have no thousands separators and status words have their marker, as in a table.
+            PSFormatting.ChoosePresenters(new List<BoundColumn>(columns), rows, false);
             return listing;
         }
 

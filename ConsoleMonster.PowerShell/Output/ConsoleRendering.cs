@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Management.Automation.Host;
+using ConsoleMonster.Capabilities;
 using ConsoleMonster.Layout;
 
 namespace ConsoleMonster.PowerShell {
@@ -36,6 +37,9 @@ namespace ConsoleMonster.PowerShell {
         /// </summary>
         internal bool DisplayOnly { get; set; }
 
+        /// <summary>Goes straight to the screen, where a relative date needs no date beside it.</summary>
+        internal bool OnScreen { get; set; }
+
         /// <summary>Receives the text each time PowerShell draws this rendering; set by the last output when it is shown.</summary>
         internal Action<string>? Drawn { get; set; }
 
@@ -45,7 +49,7 @@ namespace ConsoleMonster.PowerShell {
         /// <summary>The view as plain text (no colour), as wide as asked for or the console.</summary>
         /// <param name="host">The host whose width to use when no width was asked for, or null.</param>
         /// <returns>The text.</returns>
-        public string ToText(PSHost? host = null) => WidgetFormatter.Render(Widget, host, "PlainText", Width, Culture);
+        public string ToText(PSHost? host = null) => WidgetFormatter.Render(Widget, host, "PlainText", Width, Culture, OutputDestination.Saved);
 
         /// <inheritdoc />
         public override string ToString() => ToText();

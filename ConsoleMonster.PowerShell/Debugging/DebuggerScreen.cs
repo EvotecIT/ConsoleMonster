@@ -276,7 +276,7 @@ namespace ConsoleMonster.PowerShell {
             _session = NewSession();
             _session.OutputWidth = width;
             _revealed.Clear();
-            _output.Write("── Started again ──", "info");
+            _output.Write("Started again", "info");
             _session.Start(_breakpoints, _stopOnError);
             Wait();
         }
@@ -538,7 +538,7 @@ namespace ConsoleMonster.PowerShell {
             public void Render(Region region, RenderContext context) {
                 if (region.Width <= 0 || region.Height <= 0) { return; }
                 Style style = context.Style(_content.Focused ? ThemeToken.Accent : ThemeToken.Muted).With(TextDecoration.Bold);
-                region.Write(1, 0, TextWrapper.Truncate(StyledLine.From(SymbolFallback.Constrain(_title(), context.Glyphs.Tier), style), Math.Max(0, region.Width - 1), context.Ellipsis));
+                region.Write(1, 0, TextWrapper.Truncate(StyledLine.From(_title(), style), Math.Max(0, region.Width - 1), context.Ellipsis));
             }
         }
     }

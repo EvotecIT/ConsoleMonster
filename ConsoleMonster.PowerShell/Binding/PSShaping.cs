@@ -156,7 +156,7 @@ namespace ConsoleMonster.PowerShell.Binding {
                     && !string.Equals(nameText, displayText, StringComparison.OrdinalIgnoreCase)) {
                     identityProperties?.Add("Name");
                     identityProperties?.Add("DisplayName");
-                    return title + " · " + displayText;
+                    return title + " (" + displayText + ")";
                 }
             } catch (GetValueException) {
                 // Identity remains usable when an optional display-name getter fails.
@@ -191,7 +191,7 @@ namespace ConsoleMonster.PowerShell.Binding {
             string? name = Read("Name");
             if (!string.IsNullOrWhiteSpace(name)) {
                 string? display = Read("DisplayName");
-                return !string.IsNullOrWhiteSpace(display) && !string.Equals(name, display, StringComparison.OrdinalIgnoreCase) ? name + " · " + display : name;
+                return !string.IsNullOrWhiteSpace(display) && !string.Equals(name, display, StringComparison.OrdinalIgnoreCase) ? name + " (" + display + ")" : name;
             }
             return Read("DisplayName") ?? Read("Id");
         }
