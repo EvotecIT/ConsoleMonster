@@ -45,7 +45,7 @@ jobs:
       site_output_path: Website/_site
       powerforge_lock_path: ./Website/.powerforge/engine-lock.json
       powerforge_repository: EvotecIT/PSPublishModule
-      powerforge_ref: a78e0fbb9bbd4278b6785664e04a73389db2825f
+      powerforge_ref: 9e4c26f5d2bb9806a02661a96bca1300046da205
 
   # Cloudflare keeps pages longer than the ten minutes GitHub Pages asks for, so a deployment clears its copies.
   # Runs once the CLOUDFLARE_ZONE_ID variable is set; only this job gets the token.
@@ -58,7 +58,7 @@ jobs:
       pipeline_config: Website/pipeline.cloudflare.json
       powerforge_lock_path: ./Website/.powerforge/engine-lock.json
       powerforge_repository: EvotecIT/PSPublishModule
-      powerforge_ref: a78e0fbb9bbd4278b6785664e04a73389db2825f
+      powerforge_ref: 9e4c26f5d2bb9806a02661a96bca1300046da205
       pipeline_mode: ci
       credential_mode: standard
       social-cards: 'false'
