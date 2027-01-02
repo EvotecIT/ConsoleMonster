@@ -137,22 +137,16 @@ namespace ConsoleMonster.Interactive {
             int selectFrom = _editor.HasSelection ? DisplayWidth.Measure(Display(_editor.Text.Substring(0, _editor.SelectionStart), context)) : -1;
             int selectTo = _editor.HasSelection ? DisplayWidth.Measure(Display(_editor.Text.Substring(0, _editor.SelectionEnd), context)) : -1;
             Style selected = style.With(TextDecoration.Reverse);
-            int x = 0;
+            // The mark of hidden text takes the first cell, so a wide character that starts before or under it is left out whole.
+            int first = offset > 0 ? offset + 1 : 0;
             int column = 0;
             foreach (TextCell cell in DisplayWidth.Cells(shown)) {
-                if (column + cell.Width <= offset) {
-                    column += cell.Width;
-                    continue;
-                }
-                if (column < offset) {
-                    column += cell.Width;
-                    continue;
-                }
-                if (x + cell.Width > width) {
+                if (column - offset + cell.Width > width) {
                     break;
                 }
-                region.Put(x, 0, cell.Glyph, column >= selectFrom && column < selectTo ? selected : style, cell.Width);
-                x += cell.Width;
+                if (column >= first) {
+                    region.Put(column - offset, 0, cell.Glyph, column >= selectFrom && column < selectTo ? selected : style, cell.Width);
+                }
                 column += cell.Width;
             }
             if (offset > 0) {

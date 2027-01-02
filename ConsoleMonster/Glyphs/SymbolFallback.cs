@@ -301,7 +301,8 @@ namespace ConsoleMonster.Glyphs {
     /// </summary>
     public static class Shortcodes {
         private static readonly object Gate = new object();
-        private static Dictionary<string, string> _codes = Build();
+        private static readonly Dictionary<string, string> BuiltIn = Build();
+        private static Dictionary<string, string> _codes = BuiltIn;
 
         /// <summary>Adds or replaces a shortcode.</summary>
         /// <param name="name">The name without colons, for example <c>deploy</c>.</param>
@@ -333,7 +334,8 @@ namespace ConsoleMonster.Glyphs {
         /// <returns>The text with shortcodes replaced.</returns>
         public static string Replace(string text) => Replace(text, GlyphTier.Full);
 
-        // A shortcode asks for a symbol, so it becomes one the tier can draw; the text around it stays as written.
+        // A built-in shortcode asks for a symbol, so it becomes one the tier can draw. The text around it, and the text a
+        // caller registered, stay as written.
         internal static string Replace(string text, GlyphTier tier) {
             if (string.IsNullOrEmpty(text) || text.IndexOf(':') < 0) {
                 return text;
@@ -343,8 +345,8 @@ namespace ConsoleMonster.Glyphs {
             while (i < text.Length) {
                 if (text[i] == ':') {
                     int end = text.IndexOf(':', i + 1);
-                    if (end > i + 1 && IsName(text, i + 1, end) && TryGet(text.Substring(i + 1, end - i - 1), out string emoji)) {
-                        sb.Append(SymbolFallback.Own(emoji, tier));
+                    if (end > i + 1 && IsName(text, i + 1, end) && text.Substring(i + 1, end - i - 1) is string name && TryGet(name, out string emoji)) {
+                        sb.Append(BuiltIn.TryGetValue(name, out string? own) && ReferenceEquals(own, emoji) ? SymbolFallback.Own(emoji, tier) : emoji);
                         i = end + 1;
                         continue;
                     }

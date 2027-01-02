@@ -18,7 +18,7 @@ namespace ConsoleMonster.Interactive {
         private readonly bool _confirmAnswer;
 
         public LinePrompter(ILineConsole io, PromptLabels labels, bool accessible, bool showSummary = true) {
-            _io = io ?? throw new ArgumentNullException(nameof(io));
+            _io = new CleanLineConsole(io ?? throw new ArgumentNullException(nameof(io)));
             _labels = labels ?? throw new ArgumentNullException(nameof(labels));
             _accessible = accessible;
             _confirmAnswer = accessible && showSummary;

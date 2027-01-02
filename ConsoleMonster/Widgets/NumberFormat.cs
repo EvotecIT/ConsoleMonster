@@ -78,6 +78,19 @@ namespace ConsoleMonster.Widgets {
         internal static string WithUnit(double value, string? unit, CultureInfo culture) =>
             IsBytes(unit) ? Presenters.BytesPresenter.Text(value, culture) : Compact(value) + unit;
 
+        // The same for a value that is written out instead of fitted into a plot, with all its digits.
+        internal static string FullWithUnit(double value, string? unit, CultureInfo culture) =>
+            IsBytes(unit) ? Presenters.BytesPresenter.Text(value, culture) : value.ToString("G", culture) + unit;
+
+        // Labels for the values of one axis with their unit: sizes as in tables unless two different ones would read the same.
+        internal static string[] TicksWithUnit(double[] values, string? unit, CultureInfo culture) {
+            if (IsBytes(unit)) {
+                string[] sizes = Array.ConvertAll(values, value => Presenters.BytesPresenter.Text(value, culture));
+                if (sizes.Distinct().Count() == values.Distinct().Count()) { return sizes; }
+            }
+            return Array.ConvertAll(Ticks(values), text => text + unit);
+        }
+
         internal static bool IsBytes(string? unit) => unit != null && unit.Trim() == "B";
 
         // Compact labels for the values of one axis, or longer ones when two different values would read the same: 10000,

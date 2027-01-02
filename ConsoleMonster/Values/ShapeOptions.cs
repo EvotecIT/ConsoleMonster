@@ -64,6 +64,9 @@ namespace ConsoleMonster.Values {
         // The automatic view: fields that hold a secret by name or shape are masked in the text of a nested record and never become its title.
         internal bool MaskSecrets { get; set; }
 
+        // The text identifies a value instead of showing it: nothing is rounded and dates are moments.
+        internal bool Exact { get; set; }
+
         internal bool Hides(string name, object? value) => MaskSecrets && SecretValues.ShouldMask(name, value);
 
         /// <summary>The culture to format with: <see cref="Culture"/> or the current culture.</summary>
@@ -84,7 +87,8 @@ namespace ConsoleMonster.Values {
                 MaxFields = MaxFields,
                 TimeBudget = TimeBudget,
                 MaxNodes = MaxNodes,
-                MaskSecrets = MaskSecrets
+                MaskSecrets = MaskSecrets,
+                Exact = Exact
             };
             foreach (IMemberSource source in Sources) {
                 copy.Sources.Add(source);

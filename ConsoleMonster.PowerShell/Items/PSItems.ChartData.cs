@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Management.Automation;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Widgets;
@@ -8,11 +9,12 @@ using ConsoleMonster.Widgets;
 namespace ConsoleMonster.PowerShell {
     internal static partial class PSItems {
         // Adapt records once; the shared factory validates the complete typed definition before building a chart.
-        internal static void ChartData(ChartOptions options, IEnumerable<object> input) {
+        internal static void ChartData(ChartOptions options, IEnumerable<object> input, int missing = 0) {
             var samples = new List<double>(options.Values ?? Array.Empty<double>());
             var labels = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (ChartItem existing in options.Items) { Chart.UniqueLabel(existing.Key, labels); }
-            ChartSeries? line = null;
+            List<double>? line = null;
+            int place = 0;
             foreach (object item in input) {
                 object? raw = PSText.Unwrap(item);
                 if (raw == null) { throw new PSArgumentException("Chart data cannot contain null."); }
@@ -24,7 +26,10 @@ namespace ConsoleMonster.PowerShell {
                     if (raw is ChartSeries series) { options.Series.Add(series); }
                     else if (raw is string key) { options.Series.Add(new ChartSeries(key)); }
                     // Plain numbers are the points of one line.
-                    else if (options.Type == ChartType.Line && Chart.TryNumber(raw, out double point)) { (line ??= AddLine(options)).Add(point, 0); }
+                    else if (options.Type == ChartType.Line && Chart.TryNumber(raw, out double point)) {
+                        if (line == null) { line = new List<double>(); place = options.Series.Count; }
+                        line.Add(point);
+                    }
                     else if (raw is IDictionary dictionary && !HasField(dictionary, "Key")) {
                         foreach (DictionaryEntry entry in dictionary) { options.Series.Add(Series(PSWidgets.ToText(entry.Key), entry.Value)); }
                     } else {
@@ -54,12 +59,17 @@ namespace ConsoleMonster.PowerShell {
                 }
             }
             if (options.Type == ChartType.Histogram || options.Type == ChartType.Sparkline) { options.Values = samples.ToArray(); }
+            if (line != null) {
+                if (missing > 0) { throw Gap("A Line chart", missing); }
+                options.Series.Insert(place, Series(UnusedKey(options), line));
+            }
         }
 
-        private static ChartSeries AddLine(ChartOptions options) {
-            var series = new ChartSeries("Value");
-            options.Series.Add(series);
-            return series;
+        // The factory joins series with the same key, so plain numbers never take the key of a series with a name.
+        private static string UnusedKey(ChartOptions options) {
+            string key = "Value";
+            for (int number = 2; options.Series.Any(series => series.Key == key); number++) { key = "Value " + number.ToString(System.Globalization.CultureInfo.InvariantCulture); }
+            return key;
         }
 
         private static void AddChartItem(ChartOptions options, ChartItem item, IDictionary<string, int> labels) {

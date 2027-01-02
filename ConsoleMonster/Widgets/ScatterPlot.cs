@@ -200,8 +200,8 @@ namespace ConsoleMonster.Widgets {
                 string name = StatusKinds.TryFromToken(group.Key, out StatusKind status) ? context.Glyphs.StatusSymbol(status) + " " + status.ToWord(context)
                     : group.Key == ThemeToken.Gap ? context.Glyphs.StatusSymbol(StatusKind.Error) + " " + StatusKind.Error.ToWord(context) : "*";
                 double[] values = group.Select(p => p.Y).ToArray();
-                string text = IsProblem(group.Key) ? string.Join(", ", AxisValues(values))
-                    : values.Length > 1 ? string.Join(" to ", AxisValues(values.Min(), values.Max())) : AxisValues(values)[0];
+                string text = IsProblem(group.Key) ? string.Join(", ", AxisValues(context, values))
+                    : values.Length > 1 ? string.Join(" to ", AxisValues(context, values.Min(), values.Max())) : AxisValues(context, values)[0];
                 rows.Add(new TextBlock(name + " (" + values.Length.ToString(context.Culture) + "): " + text));
             }
             if (_points.Count == 0) { rows.Add(new TextBlock(NumberFormat.Missing(context.Glyphs.Tier))); }
@@ -210,7 +210,7 @@ namespace ConsoleMonster.Widgets {
 
         private static bool IsProblem(ThemeToken role) => role == ThemeToken.Fail || role == ThemeToken.Critical || role == ThemeToken.Gap || role == ThemeToken.Warn;
 
-        private string[] AxisValues(params double[] values) =>
-            ValueFormat != null ? Array.ConvertAll(values, value => ValueFormat(value)) : Array.ConvertAll(NumberFormat.Ticks(values), text => text + (Unit ?? string.Empty));
+        private string[] AxisValues(RenderContext context, params double[] values) =>
+            ValueFormat != null ? Array.ConvertAll(values, value => ValueFormat(value)) : NumberFormat.TicksWithUnit(values, Unit, context.Culture);
     }
 }

@@ -37,7 +37,7 @@ namespace ConsoleMonster.PowerShell {
         /// </summary>
         internal bool DisplayOnly { get; set; }
 
-        /// <summary>Goes straight to the screen, where a relative date needs no date beside it.</summary>
+        /// <summary>The next text goes straight to the screen, where a relative date needs no date beside it.</summary>
         internal bool OnScreen { get; set; }
 
         /// <summary>Receives the text each time PowerShell draws this rendering; set by the last output when it is shown.</summary>

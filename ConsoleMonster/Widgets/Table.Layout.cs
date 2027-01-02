@@ -94,7 +94,7 @@ namespace ConsoleMonster.Widgets {
                 else { hiddenColumns.Add(victim); }
             }
             hiddenColumns.Sort();
-            if (hiddenColumns.Count > 0) { AskForWidth(desired, minimum, Overhead(count, gap), maxWidth, context); }
+            if (hiddenColumns.Count > 0) { AskForWidth(desired, minimum, Overhead(Enumerable.Range(0, count).ToList(), gap), maxWidth, context); }
             foreach (int hidden in hiddenColumns) {
                 string name = Markup.Strip(_columns[hidden].Header);
                 if (!string.IsNullOrWhiteSpace(name)) { layout.Hidden.Add(name); }

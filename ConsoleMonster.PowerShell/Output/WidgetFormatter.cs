@@ -34,6 +34,8 @@ namespace ConsoleMonster.PowerShell {
                     if (rendering.Fixed != null) { return rendering.Fixed; }
                     string drawn = Render(rendering.Widget, host, rendering.DisplayOnly && string.IsNullOrEmpty(outputRendering) ? "Host" : outputRendering, rendering.Width, rendering.Culture,
                         rendering.OnScreen ? OutputDestination.Screen : OutputDestination.Unknown);
+                    // A command can keep the rendering (-OutVariable), and nobody knows where its next text goes.
+                    rendering.OnScreen = false;
                     rendering.Drawn?.Invoke(drawn);
                     return drawn;
                 case Styling.ThemeCheckReport report:

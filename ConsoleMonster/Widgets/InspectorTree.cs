@@ -22,10 +22,14 @@ namespace ConsoleMonster.Widgets {
             if (root is InspectScalar scalar) {
                 // A single value: its type and the value itself, not just the type name.
                 // Inspecting a date with an offset keeps the offset (often the reason to look); elsewhere dates read in local time.
-                string text = Values.ValueDisplay.Marker(scalar.Value) ?? (scalar.Value is DateTimeOffset offset
+                string? missing = Values.ValueDisplay.Marker(scalar.Value);
+                string text = missing != null ? string.Empty : scalar.Value is DateTimeOffset offset
                     ? offset.ToString("yyyy-MM-dd HH:mm:ss zzz", System.Globalization.CultureInfo.InvariantCulture)
-                    : Values.ValueShaper.ScalarText(scalar.Value));
-                return new Tree("[bold]" + Markup.Escape(title ?? root.TypeName) + "[/]" + (text.Length > 0 ? "  " + Markup.Escape(text) : string.Empty)) { ShowRoot = true };
+                    : Values.ValueShaper.ScalarText(scalar.Value);
+                Tree single = new Tree("[bold]" + Markup.Escape(title ?? root.TypeName) + "[/]" + (text.Length > 0 ? "  " + Markup.Escape(text) : string.Empty)) { ShowRoot = true };
+                // The cell draws the mark of a missing value for its glyph tier.
+                if (!string.IsNullOrEmpty(missing)) { single.Root.Value = TableCell.FromValue(null); }
+                return single;
             }
             Tree tree = new Tree("[bold]" + Markup.Escape(title ?? root.TypeName) + "[/]") { ShowRoot = true };
             Fill(tree.Root, root);

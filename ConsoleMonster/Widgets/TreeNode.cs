@@ -52,11 +52,9 @@ namespace ConsoleMonster.Widgets {
         internal Style MarkerStyle(Canvas.RenderContext context) => MarkerTone.ToToken() is ThemeToken marker ? context.Style(marker)
             : Status.HasValue ? context.Style(Status.Value) : context.Style(ThemeToken.Text);
 
-        private string? Fallback(Canvas.RenderContext context) => Marker == null ? null : context.Own(Marker);
-
         internal string? MarkerFor(Canvas.RenderContext context, bool compact = false) =>
-            (context.Glyphs.Tier == Capabilities.GlyphTier.Ascii ? AsciiMarker ?? Fallback(context)
-                : context.Glyphs.Tier == Capabilities.GlyphTier.Basic ? BasicMarker ?? Fallback(context) : Marker)
+            (context.Glyphs.Tier == Capabilities.GlyphTier.Ascii ? AsciiMarker ?? Marker
+                : context.Glyphs.Tier == Capabilities.GlyphTier.Basic ? BasicMarker ?? Marker : Marker)
             ?? (Status.HasValue ? compact ? Glyphs.GlyphSetExtensions.StatusSymbol(context.Glyphs, Status.Value) : context.Glyphs.StatusMarker(Status.Value) : null);
 
         /// <summary>A muted detail shown after the label (counts, values), or <c>null</c>.</summary>

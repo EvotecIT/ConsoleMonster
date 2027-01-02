@@ -177,7 +177,7 @@ namespace ConsoleMonster.PowerShell {
                 IReadOnlyList<CodeView> pages = LinesPerPage.HasValue ? code.Paginate(LinesPerPage.Value) : new[] { code };
                 var published = new List<FileInfo>();
                 using (var files = path == null ? null : new PagedFrameFiles(path, pages.Count)) {
-                    for (int i = 1; files != null && i < pages.Count; i++) { KeepExisting(files.Page(i)); }
+                    for (int i = 1; files != null && pages.Count > 1 && i <= pages.Count; i++) { KeepExisting(files.Page(i)); }
                     for (int i = 0; i < pages.Count; i++) {
                         IWidget widget = culture == null ? pages[i] : new CultureScope(pages[i], culture.Culture);
                         var items = new object[] { widget };

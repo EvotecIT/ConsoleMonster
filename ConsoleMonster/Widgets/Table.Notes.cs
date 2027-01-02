@@ -39,7 +39,7 @@ namespace ConsoleMonster.Widgets {
         private bool HasTextNumbers(int c, bool chosen) {
             bool found = false;
             foreach (TableCell[] row in _rows) {
-                object? value = row[c].HasValue ? row[c].Value : null;
+                object? value = row[c].HasValue ? row[c].Value : PlainText(row[c]);
                 if (NothingToAdd(value)) { continue; }
                 if (value is string text) {
                     if (chosen ? PresenterValues.TryGetNumber(text, out _) : !LooksNumeric(text.Trim())) {
@@ -53,6 +53,9 @@ namespace ConsoleMonster.Widgets {
             }
             return found;
         }
+
+        // The text of a cell written as markup. A status and ConsoleMonster's own marks are not data.
+        private static string? PlainText(TableCell cell) => cell.Status != null || cell.PlaceholderMarkup != null ? null : Markup.Strip(cell.Markup);
 
         // A property that some of the rows do not have, as Length of a folder, says nothing about the column.
         private static bool NothingToAdd(object? value) => PresenterValues.IsEmpty(value) || value is System.Reflection.Missing;

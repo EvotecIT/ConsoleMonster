@@ -157,7 +157,7 @@ namespace ConsoleMonster.Interactive {
 
         private bool MatchesFind(int index, string query) {
             ExplorerNode node = _visible[index].Node;
-            return FindBar.Contains(node.Name, query) || FindBar.Contains(node.DisplayValue().Text, query);
+            return FindBar.Contains(node.Name, query) || FindBar.Contains(node.SearchText, query);
         }
         private void MoveCore(int amount) { _cursor = Math.Max(0, Math.Min(_visible.Count - 1, _cursor + amount)); }
         private void ExpandCore() {
@@ -214,7 +214,7 @@ namespace ConsoleMonster.Interactive {
                 if (_visible.Count >= Math.Max(1, _explorer.Options.MaxNodes)) { break; }
                 int index = position++;
                 string filter = _search.Text;
-                if (filter.Length == 0 || node.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0 || node.DisplayValue().Text.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0) { _visible.Add((node, depth, index)); }
+                if (filter.Length == 0 || node.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0 || node.SearchText.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0) { _visible.Add((node, depth, index)); }
                 if (_expanded.Contains(node)) { Add(node, depth + 1, ref position); }
             }
         }

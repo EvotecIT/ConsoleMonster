@@ -28,6 +28,20 @@ namespace ConsoleMonster.Values {
             return Placeholders.Resolve(TextAt(Prepare(value, o), o, budget, 0, null), GlyphTier.Full);
         }
 
+        /// <summary>What identifies a value in a group, from the value itself: every digit, the moment of a date, and the items a cell would cut.</summary>
+        internal static string KeyText(object value, ShapeOptions options) {
+            if (IsScalar(value)) { return ScalarKey(value); }
+            ShapeOptions exact = options.Clone();
+            exact.Exact = true;
+            exact.Culture = CultureInfo.InvariantCulture;
+            exact.Collections = CollectionDisplay.Join;
+            exact.ItemLimit = Math.Max(options.ItemLimit, 1000);
+            return Text(value, exact);
+        }
+
+        private static string ScalarKey(object value) => DatePresenter.KeyText(value)
+            ?? (value is byte[] bytes ? BitConverter.ToString(bytes) : value is double || value is float ? LiveTable.ExactKey(value) : null) ?? PresenterValues.ToText(value, CultureInfo.InvariantCulture);
+
         // For drawing code that resolves ConsoleMonster's placeholders for its glyph tier.
         internal static string ShapedText(object? value, ShapeOptions options, ShapeBudget? budget = null) => PreparedText(Prepare(value, options), options, budget);
 
@@ -36,7 +50,7 @@ namespace ConsoleMonster.Values {
 
         private static string TextAt(object? value, ShapeOptions options, ShapeBudget? budget, int depth, HashSet<object>? visiting) {
             string? marker = ValueDisplay.Marker(value);
-            if (marker != null || value == null) return marker!;
+            if (marker != null || value == null) return marker!.Length == 0 ? marker : Placeholders.Missing;
             switch (value) {
                 case FieldError error:
                     return Placeholders.Warning + " " + error.Message;
@@ -44,7 +58,7 @@ namespace ConsoleMonster.Values {
                     return Placeholders.Ellipsis;
             }
             if (IsScalar(value)) {
-                return ScalarText(value, options);
+                return options.Exact && !(value is SecureString) ? ScalarKey(value) : ScalarText(value, options);
             }
             visiting ??= new HashSet<object>(ReferenceIdentity.Instance);
             if (!value.GetType().IsValueType && !visiting.Add(value)) {
@@ -106,7 +120,7 @@ namespace ConsoleMonster.Values {
                 int count = known ?? Enumerate(items, int.MaxValue, budget, out _).Count;
                 return ItemCount(count, culture);
             }
-            List<object?> taken = Enumerate(items, depth == 0 ? limit : Math.Min(limit, 3), budget, out bool more);
+            List<object?> taken = Enumerate(items, depth == 0 || options.Exact ? limit : Math.Min(limit, 3), budget, out bool more);
             if (taken.Count == 0) {
                 return EmptyText;
             }

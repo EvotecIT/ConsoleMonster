@@ -76,6 +76,21 @@ Remove-Item -LiteralPath $folder -Recurse
         $result.Text | Should -Match 'Total\W+5 KB'
     }
 
+    It 'groups by the value of a property and writes a date format with a width' {
+        $local = [datetime]::new(2026, 10, 19, 14, 5, 33, [DateTimeKind]::Local)
+        $rows = $local, $local.ToUniversalTime(), [datetime]::MinValue, [datetime]::MaxValue | ForEach-Object { [pscustomobject] @{ When = $_; Name = 'row' } }
+        $text = $rows | New-ConsoleTable -Property Name -GroupBy When | Export-ConsoleFrame -Format Text -Width 80
+        ([regex]::Matches($text, '2026-10-19 14:05')).Count | Should -Be 1
+        $text | Should -Match '0001-01-01'
+        $text | Should -Match '9999-12-31'
+        $lists = (1, 2, 3, 4, 5, 6), (1, 2, 3, 4, 5, 7) | ForEach-Object { [pscustomobject] @{ List = $_; Name = 'row' } }
+        $text = $lists | New-ConsoleTable -Property Name -GroupBy List | Export-ConsoleFrame -Format Text -Width 80
+        $text | Should -Match '4, 5, 6'
+        $text | Should -Match '4, 5, 7'
+        $utc = [pscustomobject] @{ When = [datetime]::new(2026, 10, 19, 14, 5, 33, [DateTimeKind]::Utc) }
+        $utc | New-ConsoleTable -Property @{ Name = 'When'; FormatString = '{0,30:O}' } | Export-ConsoleFrame -Format Text -Width 80 | Should -Not -Match 'UTC'
+    }
+
     It 'completes the properties of the objects in the pipeline for <Command>' -ForEach @(
         @{ Command = 'Show-ConsoleTable -Property'; Word = 'Hand' }
         @{ Command = 'New-ConsoleTable -GroupBy'; Word = 'Hand' }

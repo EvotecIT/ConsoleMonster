@@ -58,7 +58,8 @@ structural dictionary keys remain data identities.
 - Caller text is never converted, on any tier, on a screen or in a file: `Łódź 東京 ✅ café` stays `Łódź 東京 ✅ café`.
   A font or a code page that lacks a character shows its own substitute. Control characters are still removed. To convert
   your own symbols, call `SymbolFallback.Apply`. An address printed beside a link
-  stays as written; only the target of a clickable link uses an IDNA host and a percent-encoded path. Plain log-tail output keeps literal lines.
+  stays as written; only the target of a clickable link uses an IDNA host and a percent-encoded path. Plain log-tail
+  output keeps its lines as written, without control characters.
 - Dates keep their own time. A local value has no mark, a UTC value is followed by `UTC`, and a value with an offset other
   than the local one by that offset. Only a time zone the caller names converts. Sorting and grouping compare the exact
   moment. Relative dates are for the screen: saved and redirected output has the date.

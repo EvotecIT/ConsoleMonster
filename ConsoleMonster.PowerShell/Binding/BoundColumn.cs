@@ -82,7 +82,9 @@ namespace ConsoleMonster.PowerShell.Binding {
                 try {
                     int place = FormatString!.IndexOf("{0", StringComparison.Ordinal);
                     int end = place < 0 ? -1 : FormatString.IndexOf('}', place);
-                    string own = place < 0 ? FormatString : end < 0 ? string.Empty : FormatString.Substring(place + 2, end - place - 2).TrimStart(':');
+                    // {0,30:O} is a width and then the format of the value.
+                    int colon = place < 0 || end < 0 ? -1 : FormatString.IndexOf(':', place, end - place);
+                    string own = place < 0 ? FormatString : colon < 0 ? string.Empty : FormatString.Substring(colon + 1, end - colon - 1);
                     return WithRole(value, (place >= 0 ? string.Format(culture, FormatString, value) : formattable.ToString(FormatString, culture))
                         + Presenters.DatePresenter.Mark(value, own));
                 } catch (FormatException) {

@@ -160,7 +160,7 @@ namespace ConsoleMonster.Tests.Widgets {
             node.Values["State"] = TableCell.FromValue("cross-forest");
             node.Values["Depth"] = TableCell.FromValue(1);
             Review184Capture capture = new Review184Capture(tree, 39, tier, depth);
-            string expected = (tier == GlyphTier.Ascii ? "<->" : tier == GlyphTier.Basic ? "↔" : "⇄") + " Ops  cross-forest partner.test";
+            string expected = (tier == GlyphTier.Ascii ? "<->" : "⇄") + " Ops  cross-forest partner.test";
             Assert.Contains(expected, capture.Raw.ToPlainText());
             Assert.Contains(expected, capture.Decoded);
             Assert.DoesNotContain("cross-forest  cross-forest", capture.Decoded);
@@ -298,7 +298,7 @@ namespace ConsoleMonster.Tests.Widgets {
 
         [Theory]
         [InlineData(GlyphTier.Full, "⇄")]
-        [InlineData(GlyphTier.Basic, "↔")]
+        [InlineData(GlyphTier.Basic, "⇄")]
         [InlineData(GlyphTier.Ascii, "<->")]
         public void Render_CustomBoundaryMarker_ReplacesStatusGlyphAndKeepsInfoToneWithoutFallbackOverrides(GlyphTier tier, string marker) {
             Tree tree = new Tree();

@@ -229,6 +229,7 @@ namespace ConsoleMonster.Live {
         public void Dispose() => Complete();
 
         private void Print(string line) {
+            line = Rendering.TextSanitizer.CleanOutput(line);
             lock (_printGate) {
                 if (_options.Print != null) {
                     ContinuousIntegration.WriteLog(line, _options.Print);

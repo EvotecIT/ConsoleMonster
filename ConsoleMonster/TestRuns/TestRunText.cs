@@ -166,7 +166,8 @@ namespace ConsoleMonster.TestRuns {
             if (location != null) {
                 sb.Append(" (").Append(location).Append(')');
             }
-            return sb.ToString();
+            // Test names and messages are printed as they are, so they must not control the terminal.
+            return Rendering.TextSanitizer.CleanOutput(sb.ToString());
         }
 
         /// <summary>The run totals: "3 failed · 3 passed · 1 skipped · 7 tests · 00:00:01" (separators per tier).</summary>

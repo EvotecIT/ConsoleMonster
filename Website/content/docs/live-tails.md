@@ -72,7 +72,7 @@ This sample uses the platform's `Get-WinEvent` command. It is documentation only
 Watch-ConsoleLog -Path ./synthetic.log -Tail 16 -Count 1 | Set-Content ./snapshot.txt
 ```
 
-The core `ConsoleLogTail.Run` invokes its reader synchronously on the caller's thread. The caller owns the reader; each read must return promptly. `LogTailOptions` exposes `Profile`, `Theme`, borrowed `Output` and `Input`, and a `WriteLine` callback for raw text in plain mode. `LogTailView` owns its `LogRegion`, which handles `ShowTimestamp`, `HighlightText` and `ScrollOffset`.
+The core `ConsoleLogTail.Run` invokes its reader synchronously on the caller's thread. The caller owns the reader; each read must return promptly. `LogTailOptions` exposes `Profile`, `Theme`, borrowed `Output` and `Input`, and a `WriteLine` callback for the text of each line in plain mode, without control characters. `LogTailView` owns its `LogRegion`, which handles `ShowTimestamp`, `HighlightText` and `ScrollOffset`.
 
 File tails recognize completed CR/LF/CRLF lines and UTF-8/UTF-16/UTF-32 byte-order marks. Without a BOM, `-Encoding` chooses the file fallback, defaulting to `utf8`; a recognized BOM takes precedence. The accepted names match `Write-ConsoleText`: `unknown`, `string`, `unicode`, `bigendianunicode`, `utf8`, `utf8BOM`, `utf8NoBOM`, `utf32`, `ascii`, `default`, and `oem`. This parameter applies only to `-Path`.
 

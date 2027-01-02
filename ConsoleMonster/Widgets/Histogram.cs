@@ -41,7 +41,7 @@ namespace ConsoleMonster.Widgets {
             double min = double.MaxValue;
             double max = double.MinValue;
             foreach (double value in values) { min = Math.Min(min, value); max = Math.Max(max, value); }
-            if (min == max) { return Ascending(min, 1, 1) ?? new[] { min, double.MaxValue }; }
+            if (min == max) { return Ascending(Math.Floor(min), 1, 1) ?? new[] { min, double.MaxValue }; }
             int buckets = Math.Min(20, (int)Math.Ceiling(Math.Log(values.Count, 2)) + 1);
             double rough = max / buckets - min / buckets;
             double power = Math.Pow(10, Math.Floor(Math.Log10(rough)));
@@ -177,7 +177,7 @@ namespace ConsoleMonster.Widgets {
         /// whole loses its unit or is left out, because a number without its end is another number.
         /// </summary>
         private void DrawEdgeLabels(Region region, int plotX, int plotWidth, int row, Style style, RenderContext context) {
-            string[] edgeLabels = EdgeFormat != null ? new string[_edges.Length] : Array.ConvertAll(NumberFormat.Ticks(_edges), text => text + (Unit ?? string.Empty));
+            string[] edgeLabels = EdgeFormat != null ? new string[_edges.Length] : NumberFormat.TicksWithUnit(_edges, Unit, context.Culture);
             for (int i = 0; i < edgeLabels.Length; i++) {
                 // EdgeFormat may not handle an edge that has its own label.
                 if (i < Labels.Count) { edgeLabels[i] = Labels[i]; }

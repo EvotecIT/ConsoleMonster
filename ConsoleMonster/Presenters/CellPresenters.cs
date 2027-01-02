@@ -356,6 +356,9 @@ namespace ConsoleMonster.Presenters {
             if (marker != null) {
                 return new PresentedValue(StyledLine.From(SymbolFallback.Own(marker, context.Render.Glyphs.Tier), context.Render.Style(ThemeToken.Muted))) { IsEmpty = PresenterValues.IsEmpty(value) };
             }
+            if (value is Values.BudgetExceeded) {
+                return new PresentedValue(StyledLine.From(context.Render.Ellipsis, context.Render.Style(ThemeToken.Muted)));
+            }
             if (value is Text.RichText rich) {
                 // Rich text brings its own colours; presenters and tone rules do not restyle it.
                 return MarkupPresenter.FromStyledText(rich.ToStyledText(context.Render), rich.PlainText.Length == 0);

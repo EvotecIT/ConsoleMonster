@@ -28,6 +28,15 @@ Describe 'ConsoleMonster pipeline charts' {
         ($histogram.Counts | Measure-Object -Sum).Sum | Should -Be 6
     }
 
+    It 'refuses a line of plain numbers with a missing sample and keeps it apart from a series called Value' {
+        { New-ConsoleChart -Type Line -InputObject @(1, $null, 2) } | Should -Throw '*cannot show a gap*'
+        $chart = New-ConsoleChart -Type Line -InputObject @(1, 2, @{ Value = @(100, 200) })
+        $chart.Series.Count | Should -Be 2
+        $chart.Series[0].Values | Should -Be @(1, 2)
+        $chart.Series[1].Key | Should -Be 'Value'
+        $chart.Series[1].Values | Should -Be @(100, 200)
+    }
+
     It 'labels rows without the label property with their number and honours a presenter set later' {
         $chart = [pscustomobject]@{ SizeBytes = 50 }, [pscustomobject]@{ SizeBytes = 60 } | New-ConsoleChart -Property SizeBytes -Maximum 100
         $chart.Items.Label | Should -Be @('1', '2')

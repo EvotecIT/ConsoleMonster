@@ -145,7 +145,7 @@ namespace ConsoleMonster.Interactive {
                         // Lines that had nowhere to show print once the screen is restored, also after a failure.
                         if (interactive.Capture == null) {
                             ITerminalWriter? writer = interactive.ResolveTarget().Writer;
-                            foreach (string line in app.Log.Kept()) { writer?.Write(line + Environment.NewLine); }
+                            foreach (string line in app.Log.Kept()) { writer?.Write(TextSanitizer.CleanOutput(line) + Environment.NewLine); }
                             writer?.Flush();
                         }
                     }

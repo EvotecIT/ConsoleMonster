@@ -16,7 +16,9 @@ namespace ConsoleMonster.Rendering {
         /// <param name="sb">The target.</param>
         /// <param name="text">The untrusted text.</param>
         /// <param name="preserveLineBreaks">Keep CR/LF for structured exports; escape sequences remain removed in full.</param>
-        public static void Append(StringBuilder sb, string? text, bool preserveLineBreaks = false) {
+        public static void Append(StringBuilder sb, string? text, bool preserveLineBreaks = false) => Append(sb, text, preserveLineBreaks, false);
+
+        private static void Append(StringBuilder sb, string? text, bool preserveLineBreaks, bool preserveTabs) {
             if (string.IsNullOrEmpty(text)) {
                 return;
             }
@@ -31,9 +33,9 @@ namespace ConsoleMonster.Rendering {
                     i = SkipEscape(text, i);
                     continue;
                 }
-                if (c == '\t') {
+                if (c == '\t' && !preserveTabs) {
                     sb.Append("    ");
-                } else if (!IsControl(c) || (preserveLineBreaks && (c == '\r' || c == '\n'))) {
+                } else if (!IsControl(c) || c == '\t' || (preserveLineBreaks && (c == '\r' || c == '\n'))) {
                     sb.Append(c);
                 }
                 i++;
@@ -50,6 +52,15 @@ namespace ConsoleMonster.Rendering {
             }
             StringBuilder sb = new StringBuilder(text!.Length);
             Append(sb, text, preserveLineBreaks);
+            return sb.ToString();
+        }
+
+        /// <summary>Returns plain output as it was written, tabs and line breaks included, without other control characters or escape sequences.</summary>
+        /// <param name="text">The untrusted text.</param>
+        /// <returns>The safe text.</returns>
+        public static string CleanOutput(string? text) {
+            StringBuilder sb = new StringBuilder(text?.Length ?? 0);
+            Append(sb, text, preserveLineBreaks: true, preserveTabs: true);
             return sb.ToString();
         }
 

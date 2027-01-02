@@ -11,12 +11,12 @@
           "title": "Changed",
           "items": [
             {
-              "lead": "Your text is never changed.",
+              "lead": "Your text keeps its characters.",
               "more": [
                 "<code>Ł&#243;dź 東京 &#128640; ✅</code> stays like that on the screen and in every file, also in the classic console, in a scheduled task and with <code>CONSOLEMONSTER_GLYPHS=ascii</code>. The simpler sets still replace what ConsoleMonster draws itself: borders, marks and icons.",
-                "A character that the console font lacks looks the way the console shows it."
+                "A character that the console font lacks looks the way the console shows it. Only control characters and escape sequences are removed."
               ],
-              "text": "Your text is never changed. Łódź 東京 \uD83D\uDE80 ✅ stays like that on the screen and in every file, also in the classic console, in a scheduled task and with CONSOLEMONSTER_GLYPHS=ascii. The simpler sets still replace what ConsoleMonster draws itself: borders, marks and icons. A character that the console font lacks looks the way the console shows it."
+              "text": "Your text keeps its characters. Łódź 東京 \uD83D\uDE80 ✅ stays like that on the screen and in every file, also in the classic console, in a scheduled task and with CONSOLEMONSTER_GLYPHS=ascii. The simpler sets still replace what ConsoleMonster draws itself: borders, marks and icons. A character that the console font lacks looks the way the console shows it. Only control characters and escape sequences are removed."
             },
             {
               "lead": "Dates show their own time.",
@@ -170,11 +170,16 @@
               "text": "The Updates panel of Show-ConsoleOverview says Not read in time instead of ending with …."
             },
             {
-              "lead": "Groups by a date use the exact time.",
+              "lead": "Groups use the exact value of a date, a number or a list.",
               "more": [
-                "Before, two times in the same second became one group."
+                "Before, two times in the same second, or two lists with the same first five items, became one group."
               ],
-              "text": "Groups by a date use the exact time. Before, two times in the same second became one group."
+              "text": "Groups use the exact value of a date, a number or a list. Before, two times in the same second, or two lists with the same first five items, became one group."
+            },
+            {
+              "lead": "Escape sequences in data no longer reach the terminal from the plain output of <code>Watch-ConsoleLog</code>, from questions without the full-screen view, or from the lines that <code>Invoke-ConsoleRun</code> and <code>Invoke-ConsolePester</code> print.",
+              "more": [],
+              "text": "Escape sequences in data no longer reach the terminal from the plain output of Watch-ConsoleLog, from questions without the full-screen view, or from the lines that Invoke-ConsoleRun and Invoke-ConsolePester print."
             },
             {
               "lead": "Columns added to a table after its rows no longer make it fail.",

@@ -124,6 +124,8 @@ namespace ConsoleMonster.Widgets {
             foreach (double value in _values) peak = Math.Max(peak, value);
             string latest = Labels.Count > 0 && _values.Count > 0 ? "peak " + NumberFormat.WithUnit(peak, Unit, context.Culture)
                 : ShowLatest && _values.Count > 0 ? NumberFormat.WithUnit(_values[_values.Count - 1], Unit, context.Culture) : string.Empty;
+            // A label that would leave no column for the trend gives up its space, then itself.
+            latest = ChartAxis.Fitting(region.Width - x - 2, latest, latest.Replace(" ", string.Empty));
             int latestWidth = DisplayWidth.Measure(latest);
             int width = region.Width - x - (latestWidth > 0 ? latestWidth + 1 : 0);
             if (width <= 0) {

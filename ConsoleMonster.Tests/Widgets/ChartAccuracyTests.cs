@@ -138,10 +138,50 @@ namespace ConsoleMonster.Tests.Widgets {
         }
 
         [Fact]
+        public void Totals_OfPlainRowsWithNumbers_SayWhyThereIsNone() {
+            Table table = new Table { ShowTotals = true, AutoTotals = true }.Column(new TableColumn("Name")).Column(new TableColumn("Size"));
+            Assert.Contains("Not in the total: Size", string.Join("\n", Render(table.PlainRow("a", "10").PlainRow("b", "2.5"), 80)));
+        }
+
+        [Fact]
+        public void Export_OfColumnsWithTheirOwnGaps_GrowsForAllOfThem() {
+            Table table = new Table { Border = TableBorder.None };
+            foreach (string name in new[] { "First", "Second", "Third" }) { table.Column(new TableColumn(name) { Width = 10, Gap = 60 }); }
+            Assert.Contains("value 3", table.Values("value 1", "value 2", "value 3").Values("a", "b", "c").ToText());
+        }
+
+        [Fact]
+        public void Histogram_OfEqualSamples_HasThemInsideItsRange() {
+            foreach (double sample in new[] { 1.8, 1, -1.8, 1e17 }) {
+                double[] edges = Histogram.EdgesFor(new[] { sample, sample })!;
+                Assert.InRange(sample, edges[0], edges[1]);
+            }
+        }
+
+        [Fact]
+        public void Sizes_ReadTheSameInEveryViewOfAChart() {
+            string Accessible(IWidget widget) => Terminal.RenderText(widget, TerminalProfile.Fixed(60, 20, ColorDepth.None, GlyphTier.Ascii).WithCulture(CultureInfo.InvariantCulture).WithAccessibility(true, false), Theme.Dark);
+            Assert.Contains("2 KB", Accessible(new ScatterPlot { Unit = "B" }.Add(1, 2048)));
+            Assert.Contains("2 KB", Accessible(new LineChart { Unit = "B" }.Add("A", 2048)));
+            Assert.Contains("2 KB", string.Join("\n", Render(new Histogram(new double[] { 1024, 2048 }) { Unit = "B" }.Add(1500), 40)));
+        }
+
+        [Theory]
+        [InlineData(5, "1KB")]
+        [InlineData(3, "")]
+        public void Sparkline_WithALabelThatNeedsTheWholeWidth_KeepsTheTrend(int width, string label) {
+            string row = Render(new Sparkline { Unit = "B" }.Add(1024), width)[0].TrimEnd();
+            Assert.EndsWith(label, row);
+            Assert.NotEqual(label, row.Trim());
+        }
+
+        [Fact]
         public void Column_AddedAfterRows_LeavesTheirCellsEmpty() {
             string[] rows = Render(new Table().Column("A").Values(1).Column("B").Values(2, 3), 40);
-            Assert.Contains(rows, row => row.Contains("B"));
-            Assert.Contains(rows, row => row.Contains("2") && row.Contains("3"));
+            string[] Cells(string first) => Assert.Single(rows, row => row.Trim('|', ' ').StartsWith(first, StringComparison.Ordinal)).Trim('|').Split('|').Select(cell => cell.Trim()).ToArray();
+            Assert.Equal(new[] { "A", "B" }, Cells("A"));
+            Assert.Equal(new[] { "1", "-" }, Cells("1"));
+            Assert.Equal(new[] { "2", "3" }, Cells("2"));
         }
 
         [Fact]
@@ -281,7 +321,7 @@ namespace ConsoleMonster.Tests.Widgets {
                     }
                 }
                 decimal shown = decimal.Parse(Sum(values), NumberStyles.Number, CultureInfo.InvariantCulture);
-                Assert.Equal(quarters, new System.Numerics.BigInteger(shown * 4));
+                Assert.Equal((decimal)quarters, shown * 4);
             }
         }
 

@@ -77,7 +77,7 @@ namespace ConsoleMonster.Presenters {
 
         /// <summary>What to write after a date formatted with <paramref name="format"/>: its zone when it is not local time and the format leaves it out.</summary>
         internal static string Mark(object? value, string format) =>
-            (value is DateTime || value is DateTimeOffset) && !WritesZone(format) && TryGetTime(value, out DateTimeOffset time) ? ZoneMark(time, IsUtc(value)) : string.Empty;
+            (value is DateTime || value is DateTimeOffset) && !IsSentinel(value) && !WritesZone(format) && TryGetTime(value, out DateTimeOffset time) ? ZoneMark(time, IsUtc(value)) : string.Empty;
 
         private static DateTimeOffset InZone(DateTimeOffset time, TimeZoneInfo zone) {
             try {
@@ -131,10 +131,31 @@ namespace ConsoleMonster.Presenters {
         /// <returns>The text, or null when the value is not a point in time.</returns>
         public static string? ExactText(object? value) => Write(value, null, time => "yyyy-MM-dd HH:mm:ss.fffffff");
 
-        /// <summary>A point in time with as many digits as it has, so different times never share a text (group keys).</summary>
+        /// <summary>
+        /// What identifies a point in time in a group: the moment in UTC, to the tick. The same moment has the same key
+        /// whatever its kind or offset, and two moments never share one.
+        /// </summary>
         /// <param name="value">A <see cref="DateTime"/> or <see cref="DateTimeOffset"/>.</param>
-        /// <returns>The text, or null when the value is not a point in time.</returns>
-        internal static string? KeyText(object? value) => Write(value, null, time => "yyyy-MM-dd HH:mm:ss.FFFFFFF");
+        /// <returns>The key, or null when the value is not a point in time.</returns>
+        internal static string? KeyText(object? value) => !(value is DateTime) && !(value is DateTimeOffset) ? null
+            : new DateTime(Math.Max(DateTime.MinValue.Ticks, Math.Min(DateTime.MaxValue.Ticks, UtcTicks(value)!.Value))).ToString(KeyFormat, CultureInfo.InvariantCulture) + " UTC";
+
+        private const string KeyFormat = "yyyy-MM-dd HH:mm:ss.FFFFFFF";
+
+        /// <summary>The time behind a <see cref="KeyText"/> key with all its digits, in the zone its <see cref="Text"/> was written in.</summary>
+        /// <param name="key">The key.</param>
+        /// <param name="written">The <see cref="Text"/> of the same value.</param>
+        /// <returns>The text, or null when the key is not a point in time.</returns>
+        internal static string? FullText(string key, string written) {
+            if (written.Length < DefaultFormat.Length || !TryReadKey(key, out DateTimeOffset time)) { return null; }
+            string mark = written.Substring(DefaultFormat.Length);
+            if (mark.Length == 0) { time = InZone(time, TimeZoneInfo.Local); }
+            else if (mark != " UTC") {
+                if (!DateTimeOffset.TryParseExact(written, DefaultFormat + " zzz", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTimeOffset own)) { return null; }
+                time = time.ToOffset(own.Offset);
+            }
+            return time.ToString(KeyFormat, CultureInfo.InvariantCulture) + mark;
+        }
 
         private static string? Write(object? value, TimeZoneInfo? timeZone, Func<DateTimeOffset, string> format) {
             if (!(value is DateTime) && !(value is DateTimeOffset)) {
@@ -149,16 +170,25 @@ namespace ConsoleMonster.Presenters {
             return time.ToString(format(time), CultureInfo.InvariantCulture) + mark;
         }
 
-        /// <summary>Reads what <see cref="KeyText"/> wrote.</summary>
+        /// <summary>Reads what <see cref="KeyText"/> wrote, and the same text in local time or with an offset.</summary>
         internal static bool TryReadKey(string text, out DateTimeOffset time) {
             string read = text.EndsWith(" UTC", StringComparison.Ordinal) ? text.Substring(0, text.Length - 4) + " +00:00" : text;
-            return DateTimeOffset.TryParseExact(read, new[] { "yyyy-MM-dd HH:mm:ss.FFFFFFF", "yyyy-MM-dd HH:mm:ss.FFFFFFF zzz" }, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out time);
+            return DateTimeOffset.TryParseExact(read, new[] { KeyFormat, KeyFormat + " zzz" }, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out time);
         }
 
         /// <summary>Compares two points in time as instants, whatever their kind or offset; null when one is not a point in time.</summary>
-        internal static int? CompareInstants(object? left, object? right) {
-            if (left is string || right is string || !TryGetTime(left, out DateTimeOffset first) || !TryGetTime(right, out DateTimeOffset second)) { return null; }
-            return first.UtcTicks.CompareTo(second.UtcTicks);
+        internal static int? CompareInstants(object? left, object? right) =>
+            UtcTicks(left) is long first && UtcTicks(right) is long second ? first.CompareTo(second) : (int?)null;
+
+        // The moment in ticks of UTC, or null for anything else. The first and last dates have no UTC date in most time zones,
+        // so this is a number and not a date: below zero for DateTime.MinValue east of Greenwich.
+        private static long? UtcTicks(object? value) {
+            switch (value) {
+                case DateTimeOffset offset: return offset.UtcTicks;
+                case DateTime date when date.Kind == DateTimeKind.Utc: return date.Ticks;
+                case DateTime date: return date.Ticks - TimeZoneInfo.Local.GetUtcOffset(date).Ticks;
+                default: return null;
+            }
         }
 
         /// <summary>The absolute format every command uses by default.</summary>
@@ -208,7 +238,10 @@ namespace ConsoleMonster.Presenters {
                     time = offset;
                     return true;
                 case DateTime date:
-                    time = date.Kind == DateTimeKind.Utc ? new DateTimeOffset(date, TimeSpan.Zero) : new DateTimeOffset(DateTime.SpecifyKind(date, DateTimeKind.Local));
+                    long utc = UtcTicks(date)!.Value;
+                    // Next to the first and last dates the local offset cannot be applied.
+                    time = date.Kind == DateTimeKind.Utc || utc < DateTime.MinValue.Ticks || utc > DateTime.MaxValue.Ticks
+                        ? new DateTimeOffset(DateTime.SpecifyKind(date, DateTimeKind.Utc)) : new DateTimeOffset(date);
                     return true;
                 case string text:
                     return DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out time);

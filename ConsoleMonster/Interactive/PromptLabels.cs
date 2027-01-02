@@ -33,13 +33,14 @@ namespace ConsoleMonster.Interactive {
         internal static PromptLabels For(CultureInfo? language, Capabilities.GlyphTier tier) =>
             _default?.InTier(language, tier) ?? Localization.LabelCatalog.ForTier(Translated(language), tier, labels => labels.CopyFor(tier), LabelProperties);
 
-        // Labels a caller replaced are their words and stay as written; the built-in ones beside them follow the tier.
+        // Labels a caller replaced are their words and stay as written, also when they read like a built-in one; the built-in
+        // ones beside them follow the tier. A label nobody replaced is the very string it was created or translated with.
         internal PromptLabels InTier(CultureInfo? language, Capabilities.GlyphTier tier) {
             if (tier == Tier) { return this; }
             PromptLabels copy = CopyFor(tier), english = new PromptLabels(), translated = Translated(language);
             foreach (System.Reflection.PropertyInfo property in LabelProperties) {
                 if (property.PropertyType == typeof(string) && property.CanWrite && property.GetValue(this, null) is string text
-                    && (text == property.GetValue(english, null) as string || text == property.GetValue(translated, null) as string)) {
+                    && (ReferenceEquals(text, property.GetValue(english, null)) || ReferenceEquals(text, property.GetValue(translated, null)))) {
                     property.SetValue(copy, Glyphs.SymbolFallback.Own(text, tier), null);
                 }
             }

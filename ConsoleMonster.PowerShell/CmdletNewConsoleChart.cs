@@ -169,7 +169,7 @@ namespace ConsoleMonster.PowerShell {
             if (Property != null && Property.Length > 0) { skipped += AddSelected(options); }
             else {
                 if (MyInvocation.BoundParameters.ContainsKey(nameof(Label))) { throw new PSArgumentException("Label picks the bar label of ordinary objects; use it with -Property."); }
-                PSItems.ChartData(options, _items);
+                PSItems.ChartData(options, _items, skipped);
             }
             if (skipped > 0 && Type == ChartType.Sparkline) { throw PSItems.Gap("A " + Type + " chart", skipped); }
             if (skipped > 0) { WriteWarning(skipped.ToString(System.Globalization.CultureInfo.InvariantCulture) + (skipped == 1 ? " row" : " rows") + " without chartable values skipped."); }

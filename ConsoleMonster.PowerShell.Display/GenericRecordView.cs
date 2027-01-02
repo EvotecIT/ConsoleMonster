@@ -31,7 +31,7 @@ internal static class GenericRecordView {
         List<Column> columns = new List<Column>(shape.Members.Count);
         foreach (GenericViewMember member in shape.Members) {
             Column column = new Column(member, objects.Count);
-            HashSet<string> distinct = new HashSet<string>(StringComparer.Ordinal);
+            HashSet<object> distinct = new HashSet<object>();
             long length = 0;
             for (int row = 0; row < objects.Count; row++) {
                 object? value = member.Convert(GenericViewShape.Read(member, objects[row]));
@@ -40,7 +40,7 @@ internal static class GenericRecordView {
                 column.Filled++;
                 column.Sample ??= value;
                 string text = value is string plain ? plain : DisplayData.IsScalar(value!) ? Convert.ToString(value, culture) ?? string.Empty : value!.GetType().Name;
-                if (distinct.Count < 2) { distinct.Add(text); }
+                if (distinct.Count < 2) { distinct.Add(DisplayData.IsScalar(value!) ? value! : text); }
                 int width = Width(member, value!, text, culture);
                 length += width;
                 column.Widest = Math.Max(column.Widest, Math.Min(width, ColumnCap));

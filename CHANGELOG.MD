@@ -1,7 +1,7 @@
 ### Unreleased
 
 #### Changed
-- Your text is never changed. `Łódź 東京 🚀 ✅` stays like that on the screen and in every file, also in the classic console, in a scheduled task and with `CONSOLEMONSTER_GLYPHS=ascii`. The simpler sets still replace what ConsoleMonster draws itself: borders, marks and icons. A character that the console font lacks looks the way the console shows it.
+- Your text keeps its characters. `Łódź 東京 🚀 ✅` stays like that on the screen and in every file, also in the classic console, in a scheduled task and with `CONSOLEMONSTER_GLYPHS=ascii`. The simpler sets still replace what ConsoleMonster draws itself: borders, marks and icons. A character that the console font lacks looks the way the console shows it. Only control characters and escape sequences are removed.
 - Dates show their own time. A UTC value is followed by `UTC`, and a value with another offset by that offset, such as `+05:30`. Before, both were converted to local time without a word, so `LastWriteTimeUtc` looked the same as `LastWriteTime`. To see local time, pass `$_.LastWriteTimeUtc.ToLocalTime()`.
 - Files and redirected output always have the date, not just `3 d ago`.
 - Sizes look the same in tables, charts and the overview, such as `1,82 TB`, with the decimal sign of your culture. Before, a chart showed `397G` and the overview `1492.8 GiB`.
@@ -28,7 +28,8 @@
 - Tab completes property names for `-Property`, `-GroupBy`, `-StatusProperty` and the chart parameters, and the names of the demos for `Get-ConsoleDemo -Slug`.
 - `Show-ConsoleGrid` in a job or a file no longer groups the digits of ids.
 - The Updates panel of `Show-ConsoleOverview` says `Not read in time` instead of ending with `…`.
-- Groups by a date use the exact time. Before, two times in the same second became one group.
+- Groups use the exact value of a date, a number or a list. Before, two times in the same second, or two lists with the same first five items, became one group.
+- Escape sequences in data no longer reach the terminal from the plain output of `Watch-ConsoleLog`, from questions without the full-screen view, or from the lines that `Invoke-ConsoleRun` and `Invoke-ConsolePester` print.
 - Columns added to a table after its rows no longer make it fail.
 - Two different values at the ends of a chart axis always have different labels.
 - A dashboard with a full queue takes a row together with its group or not at all.

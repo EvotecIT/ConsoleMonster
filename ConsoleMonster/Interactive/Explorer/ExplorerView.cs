@@ -80,7 +80,7 @@ namespace ConsoleMonster.Interactive {
                 object?[] values = new object?[members.Count];
                 for (int c = 0; c < members.Count; c++) {
                     if (members[c].Name != first[c]) { return null; }
-                    values[c] = members[c].Summary;
+                    values[c] = Values.Placeholders.Cell(members[c].ShapedSummary);
                 }
                 table.Values(values);
             }
