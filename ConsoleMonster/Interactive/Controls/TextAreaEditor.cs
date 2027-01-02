@@ -95,7 +95,7 @@ namespace ConsoleMonster.Interactive {
 
         // The view sets the same repertoire before layout and before handling edits.
         internal GlyphTier Glyphs { get; set; } = GlyphTier.Full;
-        internal int ProjectedWidth(string text) => DisplayWidth.Measure(SymbolFallback.Constrain(text, Glyphs));
+        internal int ProjectedWidth(string text) => DisplayWidth.Measure(text);
 
         /// <summary>Wraps the text as it is now at the width it was last drawn with.</summary>
         internal void Relayout() { if (_layoutWidth > 0) Layout(_layoutWidth, Glyphs); }

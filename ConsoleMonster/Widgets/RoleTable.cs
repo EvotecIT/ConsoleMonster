@@ -66,7 +66,7 @@ namespace ConsoleMonster.Widgets {
         private sealed class MarkerWidget : IWidget {
             private readonly TableRowRole? _role;
             internal MarkerWidget(TableRowRole? role) { _role = role; }
-            private string Text(RenderContext context) => (context.Glyphs.Tier == GlyphTier.Ascii ? _role?.AsciiMarker ?? _role?.Marker : _role?.Marker) ?? string.Empty;
+            private string Text(RenderContext context) => (context.Glyphs.Tier == GlyphTier.Ascii ? _role?.AsciiMarker ?? _role?.Marker : _role?.Marker) is string marker ? context.Own(marker) : string.Empty;
             public Size Measure(Constraints constraints, RenderContext context) => new Size(Math.Min(DisplayWidth.Measure(Text(context)), constraints.MaxWidth), Math.Min(1, constraints.MaxHeight));
             public void Render(Region region, RenderContext context) => region.Write(0, 0, Text(context), _role?.MarkerTone.ToToken() is Styling.ThemeToken tone ? context.Style(tone) : _role?.Style(context) ?? Styling.Style.Plain);
         }

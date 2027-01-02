@@ -132,7 +132,7 @@ namespace ConsoleMonster.Interactive {
                 }
                 string title = _stack[0].Title;
                 for (int i = 1; i < _stack.Count; i++) {
-                    title += " › " + _stack[i].Title;
+                    title += Glyphs.SymbolFallback.Own(" › ", Interactive.ResolveProfile().Glyphs) + _stack[i].Title;
                 }
                 SelectPrompt<object?> prompt = new SelectPrompt<object?>(title, choices) { Description = menu.Description, PageSize = 14 };
                 object? chosen;

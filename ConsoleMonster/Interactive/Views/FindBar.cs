@@ -150,8 +150,8 @@ namespace ConsoleMonster.Interactive {
             int room = Math.Max(0, row.Width - x - (showStatus ? statusWidth + 2 : 0));
             if (room > 0) {
                 string text = editor.Text;
-                string query = Glyphs.SymbolFallback.Constrain(text, context.Glyphs.Tier);
-                int caret = DisplayWidth.Measure(Glyphs.SymbolFallback.Constrain(text.Substring(0, Math.Min(text.Length, editor.Caret)), context.Glyphs.Tier));
+                string query = text;
+                int caret = DisplayWidth.Measure(text.Substring(0, Math.Min(text.Length, editor.Caret)));
                 int offset = editor.ScrollOffset;
                 if (caret - offset >= room) { offset = caret - room + 1; }
                 if (caret < offset) { offset = Math.Max(0, caret - room / 3); }

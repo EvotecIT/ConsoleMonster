@@ -97,7 +97,7 @@ namespace ConsoleMonster.Interactive {
                 }
                 if (IsMasked) { return Values.SecretValues.Masked((string)value); }
                 string text = Values.ValueShaper.ScalarText(value);
-                return text.Length > 240 ? text.Substring(0, 240) + "…" : text;
+                return text.Length > 240 ? text.Substring(0, 240) + Values.Placeholders.Ellipsis : text;
             }
         }
 
@@ -149,7 +149,7 @@ namespace ConsoleMonster.Interactive {
                         object? prepared = Values.ValueShaper.Prepare(ObjectInspector.UnwrapValue(raw, _options));
                         if (prepared is string text && !string.IsNullOrWhiteSpace(text)
                             && !(_options.MaskSecrets && Values.SecretValues.ShouldMask(name, text))) {
-                            _label = text.Length > 240 ? text.Substring(0, 240) + "…" : text;
+                            _label = text.Length > 240 ? text.Substring(0, 240) + Values.Placeholders.Ellipsis : text;
                             break;
                         }
                     } catch (Exception ex) when (!ObjectInspector.IsCancellation(ex)) { }

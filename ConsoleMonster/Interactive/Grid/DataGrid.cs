@@ -205,7 +205,7 @@ namespace ConsoleMonster.Interactive {
         });
         // Sorting is the keyboard path of a header click, so the app footer lists it.
         internal override void AddOwnKeys(List<KeyBinding> keys, RenderContext context) {
-            PromptLabels labels = PromptLabels.For(context.Profile.Language);
+            PromptLabels labels = PromptLabels.For(context.Profile.Language, context.Profile.Glyphs);
             if (Read(() => _find.AddKeys(keys, labels, QuickSearch))) { return; }
             keys.Add(new KeyBinding(labels.KeySort, () => { }, new KeyChord(ConsoleKey.F3)) { KeyText = "f3", Order = 32 });
             keys.Add(new KeyBinding(string.Empty, () => { }, new KeyChord(ConsoleKey.F3, KeyModifiers.Shift)) { InFooter = false });

@@ -57,7 +57,7 @@ namespace ConsoleMonster.Interactive {
                 }
                 region.Write(2, y, TextWrapper.Truncate(rows[i].Key, labelWidth - 2, context.Ellipsis), context.Style(ThemeToken.Muted));
                 bool empty = string.IsNullOrEmpty(rows[i].Value);
-                region.Write(valueX, y, TextWrapper.Truncate(empty ? "—" : rows[i].Value, Math.Max(1, region.Width - valueX - 1), context.Ellipsis), context.Style(empty ? ThemeToken.Subtle : ThemeToken.Text));
+                region.Write(valueX, y, TextWrapper.Truncate(empty ? context.Own("—") : rows[i].Value, Math.Max(1, region.Width - valueX - 1), context.Ellipsis), context.Style(empty ? ThemeToken.Subtle : ThemeToken.Text));
             }
             int problemTop = region.Height - 2 - problemRows;
             if (commandHeight > 0) {

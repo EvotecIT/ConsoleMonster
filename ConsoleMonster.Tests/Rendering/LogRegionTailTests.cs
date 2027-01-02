@@ -111,7 +111,7 @@ namespace ConsoleMonster.Tests.Rendering {
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
-        public void FindStylesSourceTextBeforeAsciiFallback(bool wrap) {
+        public void FindStylesTextAfterAWideSymbol(bool wrap) {
             LogRegion log = new LogRegion { ShowElapsed = false, Wrap = wrap };
             log.Write(RichText.FromMarkup("[pass]✅ needle[/]"));
             LogFind find = new LogFind(new LogTail(log) { VisibleRows = 2 });
@@ -121,8 +121,8 @@ namespace ConsoleMonster.Tests.Rendering {
             find.Handle(InputEvent.Character('/'));
             foreach (char key in "needle") { find.Handle(InputEvent.Character(key)); }
             find.Render(new Region(frame), context);
-            Assert.StartsWith("[OK] needle", frame.GetRowText(0));
-            for (int x = 5; x < 11; x++) { Assert.True((frame[x, 0].Style.Decoration & TextDecoration.Reverse) != 0); }
+            Assert.StartsWith("✅ needle", frame.GetRowText(0));
+            for (int x = 3; x < 9; x++) { Assert.True((frame[x, 0].Style.Decoration & TextDecoration.Reverse) != 0); }
             Assert.False((frame[0, 0].Style.Decoration & TextDecoration.Reverse) != 0);
         }
 

@@ -7,7 +7,7 @@ namespace ConsoleMonster.Interactive {
     /// accessible-mode questions. They follow the prompt's language (<see cref="Capabilities.TerminalProfile.Language"/>,
     /// <c>CONSOLEMONSTER_LANGUAGE</c> or the current UI culture): English, Polish, German, Spanish, French and Italian are
     /// built in. Assign <see cref="Default"/> to use your own everywhere, or pass labels in
-    /// <see cref="InteractiveOptions.Labels"/>; start from <see cref="For"/> and <see cref="Clone"/> to change a few words.
+    /// <see cref="InteractiveOptions.Labels"/>; start from <see cref="For(System.Globalization.CultureInfo)"/> and <see cref="Clone"/> to change a few words.
     /// Format strings use <see cref="string.Format(IFormatProvider, string, object[])"/> placeholders.
     /// </summary>
     public sealed class PromptLabels {
@@ -26,7 +26,34 @@ namespace ConsoleMonster.Interactive {
         /// <summary>The labels for a language: the assigned <see cref="Default"/>, otherwise the built-in translation (English when there is none).</summary>
         /// <param name="language">The language, or null for <see cref="Localization.LabelLanguage.Default"/>.</param>
         /// <returns>The labels; don't modify the shared instance, use <see cref="Clone"/>.</returns>
-        public static PromptLabels For(CultureInfo? language) => _default ?? Localization.LabelCatalog.Get(language ?? Localization.LabelLanguage.Default, "Prompt.", () => new PromptLabels(), LabelProperties);
+        public static PromptLabels For(CultureInfo? language) => _default ?? Translated(language);
+
+        private static PromptLabels Translated(CultureInfo? language) => Localization.LabelCatalog.Get(language ?? Localization.LabelLanguage.Default, "Prompt.", () => new PromptLabels(), LabelProperties);
+
+        internal static PromptLabels For(CultureInfo? language, Capabilities.GlyphTier tier) =>
+            _default?.InTier(language, tier) ?? Localization.LabelCatalog.ForTier(Translated(language), tier, labels => labels.CopyFor(tier), LabelProperties);
+
+        // Labels a caller replaced are their words and stay as written; the built-in ones beside them follow the tier.
+        internal PromptLabels InTier(CultureInfo? language, Capabilities.GlyphTier tier) {
+            if (tier == Tier) { return this; }
+            PromptLabels copy = CopyFor(tier), english = new PromptLabels(), translated = Translated(language);
+            foreach (System.Reflection.PropertyInfo property in LabelProperties) {
+                if (property.PropertyType == typeof(string) && property.CanWrite && property.GetValue(this, null) is string text
+                    && (text == property.GetValue(english, null) as string || text == property.GetValue(translated, null) as string)) {
+                    property.SetValue(copy, Glyphs.SymbolFallback.Own(text, tier), null);
+                }
+            }
+            return copy;
+        }
+
+        private PromptLabels CopyFor(Capabilities.GlyphTier tier) {
+            PromptLabels copy = Clone();
+            copy.Tier = tier;
+            return copy;
+        }
+
+        // The glyph tier of the signs a prompt puts between its own words and values, such as the dash of a range.
+        internal Capabilities.GlyphTier Tier { get; private set; } = Capabilities.GlyphTier.Full;
 
         /// <summary>A copy to modify.</summary>
         /// <returns>The copy.</returns>

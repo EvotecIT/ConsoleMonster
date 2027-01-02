@@ -239,7 +239,7 @@ namespace ConsoleMonster.Interactive {
                     return;
                 }
                 string title = Label ?? Key;
-                if (!_enabled) { title = PromptLabels.Format(PromptLabels.For(context.Profile.Language).Disabled, title); }
+                if (!_enabled) { title = PromptLabels.Format(PromptLabels.For(context.Profile.Language, context.Profile.Glyphs).Disabled, title); }
                 else if (_focused) { title = InteractiveGlyphs.For(context).Pointer + " " + title; }
                 int errorRows = string.IsNullOrEmpty(ValidationMessage) ? 0 : 1;
                 Panel panel = new Panel(new Content(this), Markup.Escape(title)) {

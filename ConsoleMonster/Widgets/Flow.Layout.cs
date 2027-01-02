@@ -21,7 +21,7 @@ namespace ConsoleMonster.Widgets {
             if (_nodes.Count == 0 || width <= 0) return plan;
             bool ascii = context.Glyphs.Tier == Capabilities.GlyphTier.Ascii;
             BoxGlyphs box = context.Glyphs.GetBox(BoxStyle.Single);
-            string right = ascii ? ">" : "→", down = ascii ? "v" : "▼", cut = ascii ? "x" : "✗";
+            string right = ascii ? ">" : "→", down = ascii ? "v" : "▼", cut = context.Own("✗");
             string[] labels = _nodes.Select(n => Marker(n.Status, context) + Literal(n.Label)).ToArray();
             int[] widths = labels.Select(l => DisplayWidth.Measure(l) + 4).ToArray();
             int[] gaps = Enumerable.Range(0, Math.Max(0, _nodes.Count - 1)).Select(i => Math.Max(5, DisplayWidth.Measure(EdgeText(Edge(i), context)) + 2)).ToArray();

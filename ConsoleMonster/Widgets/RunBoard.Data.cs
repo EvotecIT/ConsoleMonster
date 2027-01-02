@@ -172,7 +172,7 @@ namespace ConsoleMonster.Widgets {
         private string RunningTitle(BoardFrame frame, RenderContext context) {
             int running = frame.Running.Length;
             return running > 0
-                ? "Running · " + (Workers > 0 ? running.ToString("N0", context.Culture) + " of " + Workers.ToString("N0", context.Culture) + " workers busy" : running.ToString("N0", context.Culture) + " " + ItemsLabel)
+                ? context.Own("Running · ") + (Workers > 0 ? running.ToString("N0", context.Culture) + " of " + Workers.ToString("N0", context.Culture) + " workers busy" : running.ToString("N0", context.Culture) + " " + ItemsLabel)
                 : frame.Snapshot.IsFinished || frame.Snapshot.Done == frame.Snapshot.Total ? "Latest results" : "Waiting for work";
         }
 

@@ -19,7 +19,7 @@ namespace ConsoleMonster.FileSystem {
                 FileOperationResult result = await RunAsync(token).ConfigureAwait(false);
                 foreach (FileOperationError error in result.Errors) { context.Write(error.ToString(), "err"); }
                 foreach (string warning in result.Warnings) { context.Write(warning, "warn"); }
-                string bytes = result.BytesTransferred > 0 ? " · " + result.BytesTransferred.ToString("N0", CultureInfo.InvariantCulture) + " bytes" : string.Empty;
+                string bytes = result.BytesTransferred > 0 ? ", " + result.BytesTransferred.ToString("N0", CultureInfo.InvariantCulture) + " bytes" : string.Empty;
                 context.Write(result + bytes, result.Succeeded ? "out" : "warn");
                 completed?.Invoke(result);
                 // A Cancel answer to a conflict is a normal ending; only the cancel key reports the action as cancelled.

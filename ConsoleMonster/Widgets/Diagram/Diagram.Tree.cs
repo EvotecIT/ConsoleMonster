@@ -37,7 +37,7 @@ namespace ConsoleMonster.Widgets {
             }
             return result;
         }
-        private static string Literal(string? text, RenderContext context) => Markup.Escape(DiagramText.ForTier(text ?? string.Empty, context));
+        private static string Literal(string? text) => Markup.Escape(text ?? string.Empty);
         internal Dictionary<string, DiagramLink> ForestParents(IReadOnlyList<DiagramLink> links) {
             var parents = new Dictionary<string, DiagramLink>(StringComparer.Ordinal);
             if (Groups.Count == 0) foreach (DiagramLink link in links.Where(link => !link.Both)) {
@@ -77,7 +77,6 @@ namespace ConsoleMonster.Widgets {
         }
         internal IWidget TreeView(RenderContext? context = null) {
             if (context == null) return new TreeSnapshot(this);
-            string Literal(string? text) => Diagram.Literal(text, context);
             List<DiagramNode> nodes = Resolve();
             List<DiagramLink> links = AllLinks().ToList();
             bool accessible = context.Profile.IsAccessible;
@@ -104,7 +103,7 @@ namespace ConsoleMonster.Widgets {
                 if (incoming != null && incoming.HasStatus && incoming.Status != StatusKind.Pass)
                     label += " [" + incoming.Status.ToToken().ToString().ToLowerInvariant() + "]" + Literal(context.Glyphs.StatusSymbol(incoming.Status)) + "[/]";
                 string detail = string.Join("  ", new[] { node.Subtitle, node.Value, incoming == null ? null : LinkDetail(incoming) }.Where(value => !string.IsNullOrEmpty(value)));
-                TreeNode item = parent.Add(label, node.HasStatus ? node.Status : (StatusKind?)null, DiagramText.ForTier(detail, context));
+                TreeNode item = parent.Add(label, node.HasStatus ? node.Status : (StatusKind?)null, detail);
                 foreach (DiagramLink link in links.Where(l => l.From == node.Id)) {
                     if (parents.TryGetValue(link.To, out DiagramLink? nested) && ReferenceEquals(nested, link)) {
                         AddNode(item, nodes.First(n => n.Id == link.To), link);
@@ -112,7 +111,7 @@ namespace ConsoleMonster.Widgets {
                     }
                     string target = nodes.First(n => n.Id == link.To).Label;
                     item.Add(Literal(Arrow(link.Both) + " " + target), link.HasStatus && link.Status != StatusKind.Pass ? link.Status : (StatusKind?)null,
-                        DiagramText.ForTier(LinkDetail(link), context));
+                        LinkDetail(link));
                 }
             }
             void AddGroup(TreeNode parent, DiagramGroup group) {
@@ -146,20 +145,19 @@ namespace ConsoleMonster.Widgets {
             return widgets.Count == 1 ? tree : new Rows(widgets.ToArray());
         }
         internal IWidget? Attention(RenderContext context) {
-            string Literal(string? text) => Diagram.Literal(text, context);
             if (!ShowSummary) return null;
             List<DiagramNode> nodes = Resolve();
             var summary = new Tree("[bold]Needs attention[/]") { WrapLabels = true };
             var links = AllLinks().ToList();
             foreach (DiagramNode node in nodes.Where(n => n.HasStatus && n.Status != StatusKind.Pass)) {
                 string? problem = !string.IsNullOrEmpty(node.Value) ? node.Value : node.Subtitle;
-                TreeNode row = summary.Add(Literal(node.Label), node.Status, DiagramText.ForTier(problem ?? "", context));
+                TreeNode row = summary.Add(Literal(node.Label), node.Status, problem ?? "");
                 row.Bare = true;
             }
             foreach (DiagramLink link in links.Where(l => l.HasStatus && l.Status != StatusKind.Pass)) {
                 string from = nodes.First(n => n.Id == link.From).Label, to = nodes.First(n => n.Id == link.To).Label;
                 string arrow = context.Profile.Glyphs == Capabilities.GlyphTier.Ascii ? link.Both ? " <-> " : " -> " : link.Both ? " ↔ " : " → ";
-                TreeNode row = summary.Add(Literal(from + arrow + to), link.Status, DiagramText.ForTier(link.Label ?? "", context));
+                TreeNode row = summary.Add(Literal(from + arrow + to), link.Status, link.Label ?? "");
                 row.Bare = true;
             }
             return summary.Root.Children.Count == 0 ? null : summary;

@@ -115,7 +115,7 @@ namespace ConsoleMonster.Interactive {
             TextInput input = new TextInput(_filter, _modals.Count == 0 && !(_actions?.HasModal ?? false) && !(_actions?.HasBarFocus ?? false) ? frame.Caret : null) { Placeholder = Labels.TypeToFilter, Focused = _modals.Count == 0 && !(_actions?.HasModal ?? false) && !(_actions?.HasBarFocus ?? false) };
             Columns filter = new Columns(new Sized(new UiLine(context => new StyledLine(new[] { new TextSpan(InteractiveGlyphs.For(context).Pointer + " ", context.Style(ThemeToken.Accent)) })), LayoutSize.Fixed(2)), input) { Gap = 0 };
             rows.Add(new Padding(filter, 1, 1, 1, 0), LayoutSize.Fixed(2));
-            Panel panel = new Panel(new GridBody(this), SortTitle()) { BorderRole = ThemeToken.Accent };
+            Panel panel = new Panel(new GridBody(this), SortTitle(frame.Context)) { BorderRole = ThemeToken.Accent };
             if (_actions?.HasCommands == true) {
                 Columns panes = new Columns { CollapseBelow = 70 };
                 panes.Add(panel, LayoutSize.Fraction(3)).Add(new Panel(new GridActionDetails(this), Labels.GridSelectedRow), LayoutSize.Fraction(2));
@@ -146,11 +146,11 @@ namespace ConsoleMonster.Interactive {
             return index >= 0 && _grid.Rows[index].Values.Count > 0 ? PresenterValues.ToText(_grid.Rows[index].Values[0], (_grid.Presentation.Culture ?? CultureInfo.CurrentCulture)) : "selected row";
         }
 
-        private string? SortTitle() {
+        private string? SortTitle(RenderContext context) {
             if (_data.SortColumn < 0) {
                 return null;
             }
-            string arrow = _data.Descending ? "↓" : "↑";
+            string arrow = context.Own(_data.Descending ? "↓" : "↑");
             return Markup.Escape(Markup.Strip(_grid.Columns[_data.SortColumn].Header)) + " " + arrow;
         }
 

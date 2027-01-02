@@ -119,7 +119,7 @@ namespace ConsoleMonster.Interactive {
 
         // The caret index nearest a visible cell; rows above or below the view clamp to its first or last row.
         // Cells as drawn: the glyph tier can draw a character narrower than its natural width (an emoji as "+").
-        private static int Cells(string text, Capabilities.GlyphTier tier) => DisplayWidth.Measure(Glyphs.SymbolFallback.Constrain(text, tier));
+        private static int Cells(string text, Capabilities.GlyphTier tier) => DisplayWidth.Measure(text);
 
         private int IndexAt(int column, int row, Capabilities.GlyphTier tier) {
             if (_editor.Rows.Count == 0) { return 0; }
@@ -142,7 +142,7 @@ namespace ConsoleMonster.Interactive {
 
         internal override void AddOwnKeys(List<KeyBinding> keys, RenderContext context) {
             if (_find == null) { return; }
-            PromptLabels labels = PromptLabels.For(context.Profile.Language);
+            PromptLabels labels = PromptLabels.For(context.Profile.Language, context.Profile.Glyphs);
             if (Read(() => _find.Open)) { FindBar.AddKeys(keys, labels); }
             else { keys.Add(new KeyBinding(labels.KeySearch, () => { }, new Input.KeyChord(ConsoleKey.F, Input.KeyModifiers.Control)) { Order = 70 }); }
         }
@@ -177,7 +177,7 @@ namespace ConsoleMonster.Interactive {
 
         /// <inheritdoc />
         protected override void RenderContent(Region region, RenderContext context) {
-            if (_find != null && _find.Open) { InputArrangement.RecordBar(this, _find.Widget(PromptLabels.For(context.Profile.Language))); }
+            if (_find != null && _find.Open) { InputArrangement.RecordBar(this, _find.Widget(PromptLabels.For(context.Profile.Language, context.Profile.Glyphs))); }
             if (region.Width < 4 || region.Height <= 0) {
                 return;
             }
@@ -192,7 +192,7 @@ namespace ConsoleMonster.Interactive {
             string text = _editor.Text;
             _editor.Layout(width, context.Glyphs.Tier);
             if (_editor.IsEmpty && !string.IsNullOrEmpty(Placeholder)) {
-                region.Write(2, 0, TextWrapper.Truncate(Glyphs.SymbolFallback.Constrain(Placeholder!, context.Glyphs.Tier), width, context.Ellipsis), context.Style(ThemeToken.Muted).With(TextDecoration.Italic));
+                region.Write(2, 0, TextWrapper.Truncate(Placeholder!, width, context.Ellipsis), context.Style(ThemeToken.Muted).With(TextDecoration.Italic));
                 if (Focused) {
                     _caret?.Set(region.Bounds.X + 2, region.Bounds.Y);
                 }
@@ -209,7 +209,7 @@ namespace ConsoleMonster.Interactive {
             for (int y = 0; y < region.Height && ScrollRow + y < _editor.Rows.Count; y++) {
                 int[] row = _editor.Rows[ScrollRow + y];
                 string shown = text.Substring(row[0], Math.Max(0, row[1] - row[0])).TrimEnd('\n');
-                region.Write(2, y, Glyphs.SymbolFallback.Constrain(shown, context.Glyphs.Tier), style, width);
+                region.Write(2, y, shown, style, width);
                 if (_editor.HasSelection) {
                     int from = Math.Max(row[0], _editor.SelectionStart), to = Math.Min(row[0] + shown.Length, _editor.SelectionEnd);
                     if (to > from) {

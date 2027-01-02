@@ -213,7 +213,7 @@ namespace ConsoleMonster.Interactive {
             return bindings.Exists(binding => binding.Binds(chord));
         });
         internal override void AddOwnKeys(List<KeyBinding> keys, RenderContext context) {
-            PromptLabels labels = PromptLabels.For(context.Profile.Language);
+            PromptLabels labels = PromptLabels.For(context.Profile.Language, context.Profile.Glyphs);
             if (Read(() => _find.AddKeys(keys, labels, typeAhead: true)) || !Dropdown) { return; }
             if (!Read(() => _open)) {
                 keys.Add(new KeyBinding(labels.KeyOpen, () => { }, new KeyChord(ConsoleKey.Enter), new KeyChord(ConsoleKey.Spacebar), new KeyChord(ConsoleKey.DownArrow)) { Order = 1 });
@@ -286,7 +286,7 @@ namespace ConsoleMonster.Interactive {
                 if (_multiple ? _list.IsSelected(choice) : _value != null && labels.Count == 0 && Equals(choice.Value, _value)) { labels.Add(choice.Label); }
             }
             bool empty = labels.Count == 0;
-            string shown = empty ? (_multiple ? _list.Labels.KeyNone : "—") : string.Join(", ", labels.ToArray());
+            string shown = empty ? (_multiple ? _list.Labels.KeyNone : context.Own("—")) : string.Join(", ", labels.ToArray());
             string mark = " " + (_open ? glyphs.Up : glyphs.Dropdown);
             int width = Math.Max(1, region.Width - Text.DisplayWidth.Measure(mark));
             int x = region.Write(0, 0, Text.TextWrapper.Truncate(shown, width, context.Ellipsis), context.Style(empty ? Styling.ThemeToken.Muted : Styling.ThemeToken.Text));
@@ -297,7 +297,7 @@ namespace ConsoleMonster.Interactive {
 
         private void Configure(RenderContext context) {
             if (Dropdown && (!Focused || !Enabled)) { _open = false; _find.Discard(); }
-            _list.Labels = PromptLabels.For(context.Profile.Language);
+            _list.Labels = PromptLabels.For(context.Profile.Language, context.Profile.Glyphs);
             _list.Focused = Focused && Enabled;
             _list.Radio = Radio && !_multiple;
             _list.RadioValue = _value;

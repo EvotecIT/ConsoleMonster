@@ -168,7 +168,7 @@ namespace ConsoleMonster.Interactive {
                 region.Write(0, region.Height - summaryRows, Text.TextWrapper.Truncate(cursor, region.Width, context.Ellipsis), context.Style(ThemeToken.Text));
             }
             if (summaryRows > 1 || (summaryRows == 1 && selectedText != null)) {
-                string detail = selectedText ?? (Range ? "Space anchor · Enter select range" : "Enter select date");
+                string detail = selectedText ?? (Range ? context.Own("Space anchor · Enter select range") : "Enter select date");
                 region.Write(0, region.Height - 1, Text.TextWrapper.Truncate(detail, region.Width, context.Ellipsis), context.Style(ThemeToken.Muted));
             }
         }

@@ -42,9 +42,9 @@ namespace ConsoleMonster.Interactive {
                 return answer;
             }
             DateTime? first = Default is DateRange dates ? dates.Start : HasDefault && Default is DateTime date ? date : (DateTime?)null;
-            DateTime start = Read(Range ? Title + " — start" : Title, first);
+            DateTime start = Read(Range ? Title + Glyphs.SymbolFallback.Own(" — start", lines.Labels.Tier) : Title, first);
             if (!Range) { return start; }
-            DateTime end = Read(Title + " — end", Default is DateRange range ? range.End : first, start);
+            DateTime end = Read(Title + Glyphs.SymbolFallback.Own(" — end", lines.Labels.Tier), Default is DateRange range ? range.End : first, start);
             return new DateRange(start, end);
         }
         internal override string? CheckDefault(PromptLabels labels) => Selection.CreatePicker("Date", Range).Check(Default);

@@ -46,24 +46,25 @@ structural dictionary keys remain data identities.
 - Ordinary tables, cards, key/value lists, trees, inspectors and record sheets use the existing muted
   placeholder `—` (ASCII `-`) for null and missing values, and leave an empty string blank. They do not
   print `(null)`, `(empty)` or `(missing)`. `System.Reflection.Missing.Value` and omitted cells represent
-  absent data. Empty collections stay blank. Numeric NaN/infinity retains the unavailable marker.
+  absent data. Empty collections stay blank. Numeric NaN shows as `NaN` and
+  infinity as `∞` (ASCII `infinity`), so neither looks like a missing value.
 - Object diffs, `Compare-ConsoleObject` and the baseline matrix retain `(null)`, `(empty)` and `(missing)`:
   the distinction is the point of those views. Missing and empty labels use the translation catalog.
 - Record sheets hide null, empty and missing fields by default (`RecordView.HideEmpty = true`). Setting it to
   false includes those fields with the ordinary display policy; `ConsoleViewOptions.ShowEmpty` controls
   inclusion in the list renderer. Hidden fields are not converted into missing values.
-- ASCII output contains printable ASCII, including caller text. Basic output stays within WGL4, except for caller
-  text in redirected output (below).
-  Known symbols keep their tier alternatives. ASCII decomposes letters and drops combining marks,
-  transliterates letters such as `ł`, `ø`, `ß` and `æ`, and uses `?` only when there is no reasonable ASCII
-  form: `Łódź 東京 ✅ café` becomes `Lodz ?? [OK] cafe`. Basic retains WGL4 caller text; unsupported
-  graphemes become `?`. Full retains caller text.
-  Redirected output that chose Basic itself and is written in a Unicode encoding keeps caller text in any script,
-  because its reader has the font: `東京 🦄 ✅` becomes `東京 🦄 √`. Borders, markers and known symbols stay Basic. An
-  explicit `CONSOLEMONSTER_GLYPHS=basic`, an interactive console and a non-Unicode code page still substitute.
-  Reduced-tier conversion is a display operation: source values and search inputs
-  are not rewritten. Link destinations use IDNA hostnames and percent-encoded UTF-8 paths in reduced
-  tiers, preserving the URI. Plain log-tail output keeps literal lines and applies only the repertoire restriction.
+- The glyph tier applies to what ConsoleMonster draws: borders, markers, icons, separators, its own words and the
+  shortcodes you write, such as `:check:`. ASCII uses printable ASCII for them and Basic stays within WGL4.
+- Caller text is never converted, on any tier, on a screen or in a file: `Łódź 東京 ✅ café` stays `Łódź 東京 ✅ café`.
+  A font or a code page that lacks a character shows its own substitute. Control characters are still removed. To convert
+  your own symbols, call `SymbolFallback.Apply`. An address printed beside a link
+  stays as written; only the target of a clickable link uses an IDNA host and a percent-encoded path. Plain log-tail output keeps literal lines.
+- Dates keep their own time. A local value has no mark, a UTC value is followed by `UTC`, and a value with an offset other
+  than the local one by that offset. Only a time zone the caller names converts. Sorting and grouping compare the exact
+  moment. Relative dates are for the screen: saved and redirected output has the date.
+- Sizes have one notation everywhere, `1,82 TB` in a table, a chart and the overview, with the culture's decimal sign.
+- A table never leaves out a total or a column silently: a note below it names text that could not be added up and
+  columns that did not fit.
 
 ## Layout, live state and options
 

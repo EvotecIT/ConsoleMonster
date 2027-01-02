@@ -13,13 +13,13 @@ namespace ConsoleMonster.Interactive {
         private readonly HashSet<Action> _changed = new HashSet<Action>();
 
         /// <summary>Creates an asynchronous cell. Use a fresh cell for a new listing or a changed value.</summary>
-        public DataGridCell(Func<CancellationToken, Task<object?>> value, string placeholder = "…") {
+        public DataGridCell(Func<CancellationToken, Task<object?>> value, string placeholder = "...") {
             _value = value ?? throw new ArgumentNullException(nameof(value));
             Placeholder = placeholder ?? string.Empty;
         }
 
         /// <summary>Creates a lazy synchronous cell; computation is still moved off the renderer.</summary>
-        public DataGridCell(Func<object?> value, string placeholder = "…") : this(_ => Task.FromResult(value()), placeholder) {
+        public DataGridCell(Func<object?> value, string placeholder = "...") : this(_ => Task.FromResult(value()), placeholder) {
             if (value == null) { throw new ArgumentNullException(nameof(value)); }
         }
 

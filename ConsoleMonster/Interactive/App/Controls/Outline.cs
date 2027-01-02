@@ -118,7 +118,7 @@ namespace ConsoleMonster.Interactive {
                 || chord.Key == ConsoleKey.Home || chord.Key == ConsoleKey.End || chord.Key == ConsoleKey.Enter);
 
         internal override void AddOwnKeys(List<KeyBinding> keys, RenderContext context) {
-            PromptLabels labels = PromptLabels.For(context.Profile.Language);
+            PromptLabels labels = PromptLabels.For(context.Profile.Language, context.Profile.Glyphs);
             keys.Add(new KeyBinding(labels.KeyMove, () => { }, new KeyChord(ConsoleKey.UpArrow), new KeyChord(ConsoleKey.DownArrow)) { KeyText = InteractiveGlyphs.For(context).KeyUpDown, Order = 1 });
             keys.Add(new KeyBinding(labels.KeyOpen, () => { }, new KeyChord(ConsoleKey.Enter)) { Order = 2 });
         }
@@ -202,7 +202,7 @@ namespace ConsoleMonster.Interactive {
                 else if (current) { region.Write(0, y, glyphs.FocusBar, context.Style(ThemeToken.Accent)); }
                 if (linked) { region.Write(current ? 1 : 0, y, context.Glyphs.Get(Glyphs.Glyph.Bullet), context.Style(ThemeToken.Muted)); }
                 if (indent < region.Width) {
-                    string title = Glyphs.SymbolFallback.Constrain(item.Title, context.Glyphs.Tier);
+                    string title = item.Title;
                     region.Write(indent, y, TextWrapper.Truncate(title, region.Width - indent, context.Ellipsis), style);
                 }
             }

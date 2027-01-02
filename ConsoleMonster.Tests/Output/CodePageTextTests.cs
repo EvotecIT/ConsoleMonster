@@ -20,12 +20,14 @@ namespace ConsoleMonster.Tests.Output {
             Assert.DoesNotContain("─", text);
         }
 
-        [Fact]
-        public void ExplicitAsciiStillTransliteratesText() {
-            string text = Capture(Redirected(852, new Dictionary<string, string> { ["CONSOLEMONSTER_GLYPHS"] = "ascii" }));
+        // The tier is for ConsoleMonster's own marks; what somebody wrote stays, also where the font cannot show it.
+        [Theory]
+        [InlineData("ascii")]
+        [InlineData("basic")]
+        public void ExplicitTierKeepsTheCallersText(string tier) {
+            string text = Capture(Redirected(65001, new Dictionary<string, string> { ["CONSOLEMONSTER_GLYPHS"] = tier }), "Zażółć 東京 🚀 ✅");
 
-            Assert.Contains("Zazolc", text);
-            Assert.DoesNotContain("Zażółć", text);
+            Assert.Contains("Zażółć 東京 🚀 ✅", text);
         }
 
         [Fact]
@@ -44,34 +46,6 @@ namespace ConsoleMonster.Tests.Output {
             Assert.DoesNotContain("Zazolc", text);
         }
 
-        [Theory]
-        [InlineData(852, 0x017C, true)]      // ż
-        [InlineData(54936, 0x20000, true)]   // a supplementary ideograph GB18030 encodes as a surrogate pair
-        [InlineData(852, 0x20000, false)]
-        public void AsciiTextKeepsWholeCodePointsTheCodePageCanEncode(int codePage, int codePoint, bool kept) {
-            string glyph = char.ConvertFromUtf32(codePoint);
-
-            using (SymbolFallback.KeepCodePageText(Redirected(codePage))) {
-                string constrained = SymbolFallback.Constrain(glyph, GlyphTier.Ascii);
-
-                Assert.Equal(kept, constrained == glyph);
-            }
-        }
-
-        [Theory]
-        [InlineData(GlyphTier.Ascii)]
-        [InlineData(GlyphTier.Basic)]
-        public void ColorsInsideTheTextLeaveNothingBehind(GlyphTier tier) {
-            Assert.Equal("red x", SymbolFallback.Constrain("\u001b[31mred\u001b[0m x", tier));
-        }
-
-        [Fact]
-        public void AsciiTextDropsAnIsolatedSurrogate() {
-            using (SymbolFallback.KeepCodePageText(Redirected(54936))) {
-                Assert.Equal("a?", SymbolFallback.Constrain("a\uD840", GlyphTier.Ascii));
-            }
-        }
-
         private static TerminalProfile Redirected(int codePage, Dictionary<string, string>? variables = null) {
 #if NET
             // Legacy code pages need the provider on .NET; PowerShell and most console hosts register it.
@@ -81,10 +55,10 @@ namespace ConsoleMonster.Tests.Output {
                 isOutputRedirected: true, isConsoleHandle: false).WithOutputCodePage(codePage)).Detect();
         }
 
-        private static string Capture(TerminalProfile profile) {
+        private static string Capture(TerminalProfile profile, string title = "Zażółć") {
             StringTerminalWriter writer = new StringTerminalWriter();
             using (ITerminalOutput output = Terminal.CreateOutput(profile, writer)) {
-                output.WriteBlock(Terminal.Render(new Rule("Zażółć"), profile));
+                output.WriteBlock(Terminal.Render(new Rule(title), profile));
             }
             return writer.ToString();
         }
@@ -98,18 +72,8 @@ namespace ConsoleMonster.Tests.Output {
             }
             string text = writer.ToString();
             Assert.Contains("東京", text);
-            Assert.Contains("🦜 √", text);
+            Assert.Contains("🦜 ✅", text);
             Assert.DoesNotContain("╭", text);
-        }
-
-        [Fact]
-        public void ExplicitBasicStillReplacesTextOutsideItsRepertoire() {
-            string text = SymbolFallbackOf(Redirected(65001, new Dictionary<string, string> { ["CONSOLEMONSTER_GLYPHS"] = "basic" }));
-            Assert.Equal("??", text);
-        }
-
-        private static string SymbolFallbackOf(TerminalProfile profile) {
-            using (SymbolFallback.KeepCodePageText(profile)) { return SymbolFallback.Constrain("東京", profile.Glyphs); }
         }
     }
 }

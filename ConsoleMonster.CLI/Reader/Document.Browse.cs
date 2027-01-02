@@ -31,7 +31,7 @@ namespace ConsoleMonster.CLI.Reader {
                     return true;
                 }
             };
-            string hint = grid != null ? "F3 sort  F4 reverse" : _tree != null ? "←/→ fold  Enter open" : "Playback";
+            string hint = grid != null ? "F3 sort  F4 reverse" : _tree != null ? "Left/Right fold  Enter open" : "Playback";
             var layout = new Rows()
                 .Add(new HeaderBar(Markup.Escape(Title)) { HeaderRight = hint + "  q close" }, LayoutSize.Fixed(1))
                 .Add(new ReaderViewport(body, columns, fill: true), LayoutSize.Fraction());

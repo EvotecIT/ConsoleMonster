@@ -8,9 +8,9 @@ using ConsoleMonster.Text;
 
 namespace ConsoleMonster.Glyphs {
     /// <summary>
-    /// What emoji and special symbols become on glyph tiers that cannot show them: ✅ is √ on the Basic tier and [OK] on
-    /// ASCII, ⚠️ is !, ❌ is × or x, ➜ is → or ->. Rendering also constrains caller text to the destination repertoire:
-    /// ASCII is printable ASCII and Basic is WGL4, with ? for unsupported graphemes. The Full tier shows text as written.
+    /// What ConsoleMonster's own symbols become on glyph tiers that cannot show them: ✅ is √ on the Basic tier and [OK] on
+    /// ASCII, ⚠️ is !, ❌ is × or x, ➜ is → or ->. Text of the caller is never converted, on any tier; call
+    /// <see cref="Apply(string, GlyphTier)"/> to convert your own.
     /// Apps add or change symbol entries with
     /// <see cref="Register"/>.
     /// </summary>
@@ -18,7 +18,7 @@ namespace ConsoleMonster.Glyphs {
         private static readonly object Gate = new object();
         private static Dictionary<string, string[]> _map = Build();
 
-        /// <summary>Whether optional prose symbol substitution is applied (default true). Output still enforces the destination repertoire.</summary>
+        /// <summary>Whether <see cref="Apply(string, GlyphTier)"/> replaces symbols (default true).</summary>
         public static bool Enabled { get; set; } = true;
 
         /// <summary>Adds or replaces the fallback for a symbol.</summary>
@@ -164,7 +164,6 @@ namespace ConsoleMonster.Glyphs {
             string key = Strip(original);
             string replacement;
             if (map.TryGetValue(key, out string[]? entry)) replacement = Safe(entry[tier == GlyphTier.Basic ? 0 : 1], tier);
-            else if (KeptInUnicode(original, tier)) return original;
             else if (IsEmoji(original)) replacement = "*";
             else if (decorative) replacement = Safe(key, tier);
             else return key;
@@ -251,6 +250,8 @@ namespace ConsoleMonster.Glyphs {
             Add("•", "*", "📌", "📛");
             Add("•", "*", "🚦");
             Add("*", "*", "🌡", "🌶");
+            Add("≥", ">=", "≥");
+            Add("≤", "<=", "≤");
             Add("→", ">", "🔚");
             Add("↑", "^", "△");
             Add("↓", "v", "▽");
@@ -330,7 +331,10 @@ namespace ConsoleMonster.Glyphs {
         /// <summary>Replaces every known <c>:name:</c> in a text.</summary>
         /// <param name="text">The text.</param>
         /// <returns>The text with shortcodes replaced.</returns>
-        public static string Replace(string text) {
+        public static string Replace(string text) => Replace(text, GlyphTier.Full);
+
+        // A shortcode asks for a symbol, so it becomes one the tier can draw; the text around it stays as written.
+        internal static string Replace(string text, GlyphTier tier) {
             if (string.IsNullOrEmpty(text) || text.IndexOf(':') < 0) {
                 return text;
             }
@@ -340,7 +344,7 @@ namespace ConsoleMonster.Glyphs {
                 if (text[i] == ':') {
                     int end = text.IndexOf(':', i + 1);
                     if (end > i + 1 && IsName(text, i + 1, end) && TryGet(text.Substring(i + 1, end - i - 1), out string emoji)) {
-                        sb.Append(emoji);
+                        sb.Append(SymbolFallback.Own(emoji, tier));
                         i = end + 1;
                         continue;
                     }

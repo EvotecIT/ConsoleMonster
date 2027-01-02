@@ -92,7 +92,10 @@ namespace ConsoleMonster.Interactive {
             set => _surface = value;
         }
 
-        internal PromptLabels ResolveLabels() => Labels ?? PromptLabels.For(ResolveProfile().Language);
+        internal PromptLabels ResolveLabels() {
+            TerminalProfile profile = ResolveProfile();
+            return Labels?.InTier(profile.Language, profile.Glyphs) ?? PromptLabels.For(profile.Language, profile.Glyphs);
+        }
 
         internal ILineConsole ResolveLineConsole() => LineConsole ?? ConsoleLineConsole.Instance;
 

@@ -166,13 +166,13 @@ namespace ConsoleMonster.Tests.Widgets {
         }
 
         [Fact]
-        public void AsciiTree_UsesAsciiForLiteralLabelsSubtitlesValuesAndLinks() {
+        public void AsciiTree_DrawsInAsciiAndKeepsLabelsSubtitlesValuesAndLinks() {
             var diagram = new Diagram("Łódź 🔒") { Nodes = { new DiagramNode("📦") { Subtitle = "✓ готово", Value = "98 % →" } }, Links = { new DiagramLink("📦", "Ω") { Label = "🔑 night →", Status = StatusKind.Fail } } };
             string text = ConsoleExporter.ToText(diagram, new ExportOptions { Width = 34, Glyphs = GlyphTier.Ascii });
-            Assert.All(text, ch => Assert.True(ch < 128, "Non-ASCII character: " + ch));
+            Assert.All(text, ch => Assert.True(ch < 128 || "Łódź 🔒📦✓ готово→Ω🔑".IndexOf(ch) >= 0, "Non-ASCII character: " + ch));
             Assert.Contains("Needs attention", text);
             Assert.Contains("98 %", text);
-            Assert.Contains("Lodz", text);
+            Assert.Contains("Łódź 🔒", text);
         }
     }
 }

@@ -280,10 +280,10 @@ namespace ConsoleMonster.Widgets {
                 int units = escaped || (char.IsHighSurrogate(c) && i + 1 < markup.Length && char.IsLowSurrogate(markup[i + 1])) ? 2 : 1;
                 int cells = escaped ? 1 : c == '\t' ? 4 : units;
                 if (output != null && line >= first) {
-                    if (lengths[line] <= MaxLineLength || count + cells <= MaxLineLength - 1) {
+                    if (lengths[line] <= MaxLineLength || count + cells <= MaxLineLength - 3) {
                         output.Append(markup, i, units);
                     } else if (!cut) {
-                        output.Append('…');
+                        output.Append("...");
                         cut = true;
                     }
                 }
@@ -660,7 +660,7 @@ namespace ConsoleMonster.Widgets {
             line = TransformLine?.Invoke(entry, line, context) ?? line;
             StyledText text = new StyledText(new[] { line });
             if (entry.RichText != null) { text = Rendering.LinkTargets.Show(text, context); }
-            return Glyphs.SymbolFallback.ForOutput(text, context.Glyphs.Tier).Lines[0];
+            return text.Lines[0];
         }
 
         private StyledLine UnhighlightedEntryLine(LogEntry entry, Style style, RenderContext context) {

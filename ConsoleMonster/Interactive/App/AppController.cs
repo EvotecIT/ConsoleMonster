@@ -62,7 +62,7 @@ namespace ConsoleMonster.Interactive {
                 if (input is Button commandButton && commandButton.Command != null && !commands.Contains(commandButton.Command)) { commands.Add(commandButton.Command); }
             }
             try {
-                _actions = new AppCommandHost(commands, () => options?.CaptureSelection(_state) ?? Array.Empty<object?>(), PromptLabels.For(context.Profile.Language), cancellationToken, dispatcher: options?.Dispatcher, actionClock: actionClock, keys: _options.Keys, dialogs: _options.Dialogs, actions: _options.Actions);
+                _actions = new AppCommandHost(commands, () => options?.CaptureSelection(_state) ?? Array.Empty<object?>(), PromptLabels.For(context.Profile.Language, context.Profile.Glyphs), cancellationToken, dispatcher: options?.Dispatcher, actionClock: actionClock, keys: _options.Keys, dialogs: _options.Dialogs, actions: _options.Actions);
                 foreach (InputControl control in _focus.Controls) {
                     _inputs.Add(control.Key, control);
                     if (control is DocumentViewer viewer) { viewer.InitializeLayoutValue(context); }
@@ -91,7 +91,7 @@ namespace ConsoleMonster.Interactive {
                     _screens.Showing = ShowScreen;
                     _screens.Navigated = Navigated;
                     _screens.Requested = Invalidate;
-                    _screens.Attach(state, PromptLabels.For(context.Profile.Language));
+                    _screens.Attach(state, PromptLabels.For(context.Profile.Language, context.Profile.Glyphs));
                     ConstrainFocus();
                 }
                 foreach (AppBinding binding in _bindings) { if (!Hidden(binding)) { binding.Refresh(state, null); } }
@@ -352,7 +352,7 @@ namespace ConsoleMonster.Interactive {
         // Host gestures as hints; the host matches them itself. With screens, "back" means the previous screen, so the
         // Shift+Tab focus hint stays in the key map only.
         private List<KeyBinding> HostBindings() {
-            PromptLabels labels = PromptLabels.For(_context.Profile.Language);
+            PromptLabels labels = PromptLabels.For(_context.Profile.Language, _context.Profile.Glyphs);
             List<KeyBinding> hints = new List<KeyBinding>();
             if (_options.Keys.NextFocus.HasValue && !TypesTab) { hints.Add(new KeyBinding(labels.KeyNext, _focus.MoveNext, _options.Keys.NextFocus.Value)); }
             if (_options.Keys.PreviousFocus.HasValue) { hints.Add(new KeyBinding(labels.KeyBack, _focus.MovePrevious, _options.Keys.PreviousFocus.Value) { InFooter = _screens == null }); }
@@ -360,7 +360,7 @@ namespace ConsoleMonster.Interactive {
             // Text editing keeps its chords; list resize only while the focused input leaves it free.
             InputControl? focused = _focus.Current;
             Splitter? around = focused == null ? null : _splitters.LastOrDefault(splitter => FocusManager.Discover(splitter).Contains(focused));
-            if (around != null && around.ResizeKeys.All(chord => !ResizeKeyClaimed(chord))) { hints.Add(new KeyBinding(labels.KeyResize, () => { }, around.ResizeKeys) { KeyText = around.Vertical ? "ctrl+shift+↑/↓" : "ctrl+shift+←/→", Order = 60 }); }
+            if (around != null && around.ResizeKeys.All(chord => !ResizeKeyClaimed(chord))) { hints.Add(new KeyBinding(labels.KeyResize, () => { }, around.ResizeKeys) { KeyText = around.Vertical ? _context.Own("ctrl+shift+↑/↓") : _context.Own("ctrl+shift+←/→"), Order = 60 }); }
             // Inside a tab set the tab keys work from any control, so the footer lists them there too.
             if (focused != null && !focused.NavigationOnly && _tabSets.Any(tabs => FocusManager.Discover(tabs).Contains(focused))) {
                 hints.Add(new KeyBinding(labels.KeyTabs, () => { }, new KeyChord(ConsoleKey.PageUp, KeyModifiers.Control), new KeyChord(ConsoleKey.PageDown, KeyModifiers.Control)) { KeyText = "ctrl+pgup/pgdn", Order = 61 });
@@ -381,7 +381,7 @@ namespace ConsoleMonster.Interactive {
         private void Discover(IWidget widget, int reflowBelow, AppScreen? owner = null) {
             if (widget is FooterBar footer) { _footers.Add(footer); }
             if (widget is Tabs tabs) { _hasTabs = true; _tabSets.Add(tabs); }
-            if (widget is Accordion accordion) { accordion.UseLabels(PromptLabels.For(_context.Profile.Language)); }
+            if (widget is Accordion accordion) { accordion.UseLabels(PromptLabels.For(_context.Profile.Language, _context.Profile.Glyphs)); }
             if (widget is Splitter splitter) { _splitters.Add(splitter); }
             if (widget is LogRegion region && _logRegion == null) { _logRegion = region; }
             if (widget is AppScreens screens) {

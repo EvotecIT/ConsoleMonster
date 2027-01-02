@@ -218,11 +218,20 @@ namespace ConsoleMonster.Export {
                 options.Width = Math.Max(1, compact.Measure(new Constraints(options.Width), context).Width);
                 context = CreateContext(options, theme, contextHeight);
             }
-            if (options.Height > 0) {
-                return FrameComposer.Compose(widget, options.Width, options.Height, context);
+            CellBuffer frame = Compose(widget, options, context, out int missing);
+            while (options.MayGrow && missing > 0 && options.Width < 1000) {
+                options.Width = Math.Min(1000, options.Width + missing);
+                frame = Compose(widget, options, CreateContext(options, theme, contextHeight), out missing);
             }
-            CellBuffer block = FrameComposer.RenderBlock(widget, options.Width, context);
-            return block.Height > 0 ? block : FrameComposer.Compose(widget, options.Width, 1, context);
+            return frame;
+        }
+
+        private static CellBuffer Compose(IWidget widget, ExportOptions options, RenderContext context, out int missing) {
+            context.MissingWidth = new RenderContext.MissingCells();
+            CellBuffer frame = options.Height > 0 ? FrameComposer.Compose(widget, options.Width, options.Height, context) : FrameComposer.RenderBlock(widget, options.Width, context);
+            if (frame.Height == 0) { frame = FrameComposer.Compose(widget, options.Width, 1, context); }
+            missing = context.MissingWidth.Value;
+            return frame;
         }
 
         private static IWidget? CompactCode(IWidget widget) {
@@ -232,7 +241,7 @@ namespace ConsoleMonster.Export {
         }
 
         internal static RenderContext CreateContext(ExportOptions options, ITheme theme, int height) {
-            TerminalProfile profile = TerminalProfile.Fixed(options.Width, height, options.ColorDepth, options.Glyphs).WithBorder(options.Border).WithStatusMarkers(options.StatusMarkers).WithDensity(options.Density);
+            TerminalProfile profile = TerminalProfile.Fixed(options.Width, height, options.ColorDepth, options.Glyphs).WithBorder(options.Border).WithStatusMarkers(options.StatusMarkers).WithDensity(options.Density).WithDestination(OutputDestination.Saved);
             if (options.Culture != null) {
                 profile = profile.WithCulture(options.Culture);
             }
@@ -241,6 +250,7 @@ namespace ConsoleMonster.Export {
 
         internal static ExportOptions Ready(ExportOptions? options) {
             ExportOptions o = (options ?? new ExportOptions()).ResolveCurrent().Clone();
+            o.MayGrow |= o.Width == 0;
             o.Width = Terminal.ResolveWidth(o.Width);
             o.Validate();
             return o;

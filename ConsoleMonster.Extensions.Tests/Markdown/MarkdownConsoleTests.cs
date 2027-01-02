@@ -33,8 +33,10 @@ namespace ConsoleMonster.Extensions.Tests.Markdown {
             Assert.Contains("5. Continue only after verification.", text);
             Assert.Contains("incident review", text);
             Assert.Contains("deployment-notes", text);
-            if (tier == GlyphTier.Ascii) Assert.All(text, c => Assert.InRange((int)c, 0, 127));
-            else Assert.Contains("検証", text);
+            Assert.Contains("検証", text);
+            // The tier is for what the view draws; the characters of the document stay.
+            string document = System.Net.WebUtility.HtmlDecode(source);
+            if (tier == GlyphTier.Ascii) Assert.All(text, c => Assert.True(c < 128 || document.IndexOf(c) >= 0, "Drawn U+" + ((int)c).ToString("X4")));
             Assert.All(text.Split('\n'), line => Assert.True(DisplayWidth.Measure(line) <= width));
         }
 

@@ -134,7 +134,7 @@ namespace ConsoleMonster.Interactive {
         });
 
         internal override void AddOwnKeys(List<KeyBinding> keys, RenderContext context) =>
-            Read(() => _find.AddKeys(keys, PromptLabels.For(context.Profile.Language), typeAhead: false));
+            Read(() => _find.AddKeys(keys, PromptLabels.For(context.Profile.Language, context.Profile.Glyphs), typeAhead: false));
 
         /// <inheritdoc />
         protected override bool HandlePointerCore(InputEvent input, RenderContext context) {

@@ -37,7 +37,7 @@ namespace ConsoleMonster.Interactive {
         private IWidget Compose(ViewFrame? frame) {
             Refresh();
             Rows rows = new Rows();
-            rows.Add(new HeaderBar(_explorer.Title) { HeaderRight = _tree.VisibleCount + " members" }, LayoutSize.Fixed(1));
+            rows.Add(new HeaderBar(_explorer.Title) { HeaderRight = NumberFormat.CountPhrase(_tree.VisibleCount, "member", "members") }, LayoutSize.Fixed(1));
             rows.Add(TextBlock.Plain(_root.Path, ThemeToken.Accent), LayoutSize.Fixed(1));
             if (_searching) { rows.Add(TextBlock.Plain("/ " + _search.Text, ThemeToken.Muted), LayoutSize.Fixed(1)); }
             IWidget body = new ExplorerBody(this);
@@ -53,7 +53,7 @@ namespace ConsoleMonster.Interactive {
             rows.Add(new Panel(body, "Members") { BorderRole = ThemeToken.Accent }, LayoutSize.Fraction());
             List<KeyBinding> bindings = new List<KeyBinding>();
             if (frame != null) { AddBindings(bindings, frame); }
-            rows.Add(frame == null ? TextBlock.Plain("↑↓ move · → expand · ← collapse · Enter drill · Backspace up · / search · F10 choose · Esc quit", ThemeToken.Muted) : (IWidget)new KeyFooter(bindings), LayoutSize.Fixed(1));
+            rows.Add(frame == null ? (IWidget)new UiLine(context => StyledLine.From(context.Own("↑↓ move · → expand · ← collapse · Enter drill · Backspace up · / search · F10 choose · Esc quit"), context.Style(ThemeToken.Muted))) : new KeyFooter(bindings), LayoutSize.Fixed(1));
             return rows;
         }
 

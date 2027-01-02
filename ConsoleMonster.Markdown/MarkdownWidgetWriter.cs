@@ -93,8 +93,9 @@ namespace ConsoleMonster.Markdown {
                 Row(output, layout.Total.Cells.Select(cell => Cell(cell)).Select(Escape), true);
             }
             output.Append('\n');
-            string? omitted = table.OmittedNote(context);
-            if (omitted != null) { output.Append(Prose(omitted)).Append("\n\n"); }
+            foreach (string? note in new[] { table.TextTotalsNote(context), table.OmittedNote(context) }) {
+                if (note != null) { output.Append(Prose(note)).Append("\n\n"); }
+            }
             if (!string.IsNullOrEmpty(table.Caption)) { output.Append(Prose(Plain(table.Caption, context))).Append("\n\n"); }
         }
 
@@ -106,7 +107,7 @@ namespace ConsoleMonster.Markdown {
             foreach (RecordItem item in record.Items) {
                 if (item.Kind == RecordItemKind.Heading) {
                     if (started) { output.Append('\n'); started = false; }
-                    Heading(output, Plain(item.Text, context) + (string.IsNullOrEmpty(item.Note) ? string.Empty : " · " + item.Note));
+                    Heading(output, Plain(item.Text, context) + (string.IsNullOrEmpty(item.Note) ? string.Empty : context.Own(" · ") + item.Note));
                 } else if (item.Kind == RecordItemKind.Widget && item.Widget != null) {
                     if (started) { output.Append('\n'); started = false; }
                     Append(output, item.Widget, context, options);
@@ -129,9 +130,9 @@ namespace ConsoleMonster.Markdown {
                 CellContent content = CellRendering.Content(cell, column.Presenter, (IReadOnlyList<RoleRule>)column.RoleRules, presenter);
                 if (content.IsEmpty) { continue; }
                 string header = Plain(column.Header, presenter.Render);
-                label += " · " + (header.Length > 0 ? header + ": " : string.Empty) + Cell(content, cell, column.Presenter);
+                label += presenter.Render.Own(" · ") + (header.Length > 0 ? header + ": " : string.Empty) + Cell(content, cell, column.Presenter);
             }
-            if (!string.IsNullOrEmpty(note)) { label += " · " + note; }
+            if (!string.IsNullOrEmpty(note)) { label += presenter.Render.Own(" · ") + note; }
             output.Append(' ', depth * 2).Append("- ").Append(Prose(label)).Append('\n');
         }
 

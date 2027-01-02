@@ -36,7 +36,7 @@ namespace ConsoleMonster.Interactive {
             Move(0);
             Rows rows = new Rows();
             rows.Add(new HeaderBar(Text.Markup.Escape(_title)) {
-                HeaderRight = (_top + 1).ToString(CultureInfo.InvariantCulture) + "–"
+                HeaderRight = (_top + 1).ToString(CultureInfo.InvariantCulture) + frame.Context.Own("–")
                     + Math.Min(_document.Height, _top + _pageRows).ToString(CultureInfo.InvariantCulture)
                     + " / " + _document.Height.ToString(CultureInfo.InvariantCulture)
             }, LayoutSize.Fixed(1));
@@ -59,7 +59,7 @@ namespace ConsoleMonster.Interactive {
                 bindings.Add(new KeyBinding(Labels.KeyPrevious, () => Step(-1), new KeyChord('N')) { Order = 32 });
                 bindings.Add(new KeyBinding(string.Empty, () => _find.Close(false), new KeyChord(ConsoleKey.Escape)) { InFooter = false });
             }
-            bindings.Add(new KeyBinding(Labels.KeyMove, () => Move(-1), new KeyChord(ConsoleKey.UpArrow)) { KeyText = "↑/↓", Order = 10 });
+            bindings.Add(new KeyBinding(Labels.KeyMove, () => Move(-1), new KeyChord(ConsoleKey.UpArrow)) { KeyText = frame.Context.Own("↑/↓"), Order = 10 });
             bindings.Add(new KeyBinding(string.Empty, () => Move(1), new KeyChord(ConsoleKey.DownArrow), new KeyChord(ConsoleKey.Enter)) { InFooter = false });
             bindings.Add(new KeyBinding(Labels.KeyPage, () => Move(_pageRows), new KeyChord(ConsoleKey.PageDown), new KeyChord(ConsoleKey.Spacebar), new KeyChord(' ')) { KeyText = "pgup/pgdn", Order = 20 });
             bindings.Add(new KeyBinding(string.Empty, () => Move(-_pageRows), new KeyChord(ConsoleKey.PageUp)) { InFooter = false });

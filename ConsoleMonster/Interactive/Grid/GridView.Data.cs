@@ -84,7 +84,7 @@ namespace ConsoleMonster.Interactive {
                     bool focused = column == _focus;
                     Style text = focused ? context.Style(ThemeToken.Focus).With(TextDecoration.Bold) : context.Style(ThemeToken.Text);
                     return new StyledLine(new[] {
-                        new TextSpan(focused ? "▌" : " ", context.Style(ThemeToken.Accent)),
+                        new TextSpan(focused ? g.FocusBar : " ", context.Style(ThemeToken.Accent)),
                         new TextSpan(shown ? "[" + context.Glyphs.Get(Glyph.Check) + "] " : "[ ] ", shown ? context.Style(ThemeToken.Accent) : context.Style(ThemeToken.Subtle)),
                         new TextSpan(Markup.Strip(_view.Grid.Columns[column].Header), text)
                     });

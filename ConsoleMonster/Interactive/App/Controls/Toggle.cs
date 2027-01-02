@@ -67,7 +67,7 @@ namespace ConsoleMonster.Interactive {
             InteractiveGlyphs glyphs = InteractiveGlyphs.For(context);
             int x = region.Write(0, 0, _value ? glyphs.Checked : glyphs.Unchecked,
                 context.Style(_value ? ThemeToken.Accent : ThemeToken.Muted));
-            region.Write(x + 1, 0, _field.Display(_value, PromptLabels.For(context.Profile.Language)),
+            region.Write(x + 1, 0, _field.Display(_value, PromptLabels.For(context.Profile.Language, context.Profile.Glyphs)),
                 context.Style(_value ? ThemeToken.Text : ThemeToken.Muted));
         }
     }

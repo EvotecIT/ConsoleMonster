@@ -75,7 +75,7 @@ namespace ConsoleMonster.Tests.Widgets {
             foreach (string rendered in new[] { capture.Raw.ToPlainText(), capture.Decoded }) {
                 string foreignRow = Assert.Single(rendered.Split('\n'), row => row.Contains("Foreign.Off"));
                 string localRow = Assert.Single(rendered.Split('\n'), row => row.Contains("Local.On"));
-                Assert.Contains(tier == GlyphTier.Ascii ? "<-> Foreign.Off  disabled * cross-forest" : "<-> Foreign.Off  disabled · cross-forest", foreignRow);
+                Assert.Contains("<-> Foreign.Off  disabled · cross-forest", foreignRow);
                 Assert.True(foreignRow.IndexOf("disabled", StringComparison.Ordinal) < foreignRow.IndexOf("part", StringComparison.Ordinal), foreignRow);
                 Assert.DoesNotContain("enabled", foreignRow);
                 Assert.Contains("enabled", localRow);

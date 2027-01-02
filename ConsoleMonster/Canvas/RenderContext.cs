@@ -12,7 +12,7 @@ namespace ConsoleMonster.Canvas {
     /// </summary>
     public sealed class RenderContext {
         private readonly Style[] _tokenStyles;
-        private readonly Dictionary<string, (StyledText Source, StyledText Output)> _markupCache = new Dictionary<string, (StyledText, StyledText)>(StringComparer.Ordinal);
+        private readonly Dictionary<string, StyledText> _markupCache = new Dictionary<string, StyledText>(StringComparer.Ordinal);
 
         /// <summary>Creates a context.</summary>
         /// <param name="profile">The terminal profile.</param>
@@ -57,10 +57,10 @@ namespace ConsoleMonster.Canvas {
         public bool HasColor => Profile.ColorDepth != ColorDepth.None;
 
         /// <summary>The culture for numbers and dates: <see cref="TerminalProfile.Culture"/>, or the current culture when that is null.</summary>
-        public System.Globalization.CultureInfo Culture => Profile.Culture ?? System.Globalization.CultureInfo.CurrentCulture;
+        public System.Globalization.CultureInfo Culture => TierCulture.For(Profile.Culture ?? System.Globalization.CultureInfo.CurrentCulture, Glyphs.Tier);
 
         /// <summary>The built-in widget words for <see cref="TerminalProfile.Language"/> (or the default language).</summary>
-        public Localization.WidgetLabels Labels => _labels ?? (_labels = Localization.WidgetLabels.For(Profile.Language));
+        public Localization.WidgetLabels Labels => _labels ?? (_labels = Localization.WidgetLabels.For(Profile.Language, Glyphs.Tier));
 
         private Localization.WidgetLabels? _labels;
 
@@ -80,6 +80,11 @@ namespace ConsoleMonster.Canvas {
         // Set by a live session: containers report a child that throws here and draw a note in its place.
         internal Rendering.WidgetFailures? Failures { get; set; }
 
+        // Set by an export that may choose its own width: tables say how many cells they miss to show every column.
+        internal MissingCells? MissingWidth { get; set; }
+
+        internal sealed class MissingCells { internal int Value { get; set; } }
+
         /// <summary>The terminal window around an inline area; null when the frame is the window.</summary>
         internal Layout.Size? Window { get; private set; }
 
@@ -94,6 +99,9 @@ namespace ConsoleMonster.Canvas {
             final.FinalFrame = true;
             return final;
         }
+
+        // A separator, arrow or word of ConsoleMonster in this glyph tier. Text of the caller is never passed here.
+        internal string Own(string text) => SymbolFallback.Own(text, Glyphs.Tier);
 
         /// <summary>The ellipsis for this glyph tier.</summary>
         public string Ellipsis => Glyphs.Get(Glyph.Ellipsis);
@@ -114,26 +122,15 @@ namespace ConsoleMonster.Canvas {
         public Style Series(int index) => _tokenStyles[(int)ThemeToken.Series1 + (Math.Abs(index) % 6)];
 
         /// <summary>
-        /// Parses markup with this context's theme, colour depth and glyph repertoire (cached). Where the output cannot carry a
+        /// Parses markup with this context's theme and colour depth (cached). Where the output cannot carry a
         /// hyperlink, a link whose text differs from its target is followed by the target, as <c>text (url)</c>.
         /// </summary>
         /// <param name="markup">The markup.</param>
         /// <returns>The styled text.</returns>
-        public StyledText Markup(string markup) => ParseMarkup(markup).Output;
-
-        // Semantic separators must be split before repertoire conversion changes their spelling.
-        internal StyledText SourceMarkup(string markup) => ParseMarkup(markup).Source;
-
-        private (StyledText Source, StyledText Output) ParseMarkup(string markup) {
-            if (markup == null) {
-                StyledText empty = StyledText.FromPlain(string.Empty);
-                return (empty, empty);
-            }
-            if (!_markupCache.TryGetValue(markup, out var text)) {
-                StyledText source = Rendering.LinkTargets.Show(Text.Markup.Parse(markup, Theme, Depth), this);
-                using (SymbolFallback.KeepCodePageText(Profile)) {
-                    text = (source, SymbolFallback.ForOutput(source, Glyphs.Tier));
-                }
+        public StyledText Markup(string markup) {
+            if (markup == null) { return StyledText.FromPlain(string.Empty); }
+            if (!_markupCache.TryGetValue(markup, out StyledText? text)) {
+                text = Rendering.LinkTargets.Show(Text.Markup.Parse(markup, Theme, Depth, Text.Markup.Strict, Glyphs.Tier), this);
                 if (_markupCache.Count < 4096) {
                     _markupCache[markup] = text;
                 }
@@ -147,11 +144,11 @@ namespace ConsoleMonster.Canvas {
         /// <returns>A context sharing profile, theme and glyphs.</returns>
         public RenderContext WithClock(long tick, TimeSpan elapsed) {
             // A final frame stays final with another clock, so its key hints stay out.
-            RenderContext next = new RenderContext(Profile, Theme, Glyphs, tick, elapsed, _tokenStyles, _markupCache) { FinalFrame = FinalFrame, Failures = Failures, Window = Window };
+            RenderContext next = new RenderContext(Profile, Theme, Glyphs, tick, elapsed, _tokenStyles, _markupCache) { FinalFrame = FinalFrame, Failures = Failures, Window = Window, MissingWidth = MissingWidth };
             return next;
         }
 
-        private RenderContext(TerminalProfile profile, ITheme theme, IGlyphSet glyphs, long tick, TimeSpan elapsed, Style[] tokenStyles, Dictionary<string, (StyledText Source, StyledText Output)> markupCache) {
+        private RenderContext(TerminalProfile profile, ITheme theme, IGlyphSet glyphs, long tick, TimeSpan elapsed, Style[] tokenStyles, Dictionary<string, StyledText> markupCache) {
             Profile = profile;
             Theme = theme;
             Glyphs = glyphs;

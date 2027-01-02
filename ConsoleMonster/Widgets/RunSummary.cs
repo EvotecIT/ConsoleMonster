@@ -24,7 +24,7 @@ namespace ConsoleMonster.Widgets {
         private IWidget Build(RenderContext context) {
             RunSnapshot snapshot = _tracker.Snapshot();
             List<IWidget> rows = new List<IWidget> {
-                RunDashboard.Line(Title + " · " + snapshot.Done + " / " + snapshot.Total + " finished · " + NumberFormat.Duration(snapshot.Elapsed)),
+                RunDashboard.Line(Title + context.Own(" · ") + snapshot.Done + " / " + snapshot.Total + context.Own(" finished · ") + NumberFormat.Duration(snapshot.Elapsed)),
                 RunDashboard.Counts(snapshot, context)
             };
             var groups = snapshot.Items.Where(i => i.Item.Group.Length > 0).GroupBy(i => i.Item.Group).ToArray();

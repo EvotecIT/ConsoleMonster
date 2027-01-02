@@ -28,7 +28,7 @@ namespace ConsoleMonster.Data {
 
         private static InspectNode Normalize(InspectNode node, bool hideEmpty, ISet<string> repeated, bool root) {
             if (node is InspectError error) {
-                return new InspectScalar(error.Name, "InspectionUnavailable", error.Path, IsAccessDenied(error) ? "⊘ access denied" : "⊘ unavailable");
+                return new InspectScalar(error.Name, "InspectionUnavailable", error.Path, IsAccessDenied(error) ? "(access denied)" : "(unavailable)");
             }
             if (node is InspectCollection collection) {
                 return new InspectCollection(collection.Name, collection.TypeName, collection.Path,

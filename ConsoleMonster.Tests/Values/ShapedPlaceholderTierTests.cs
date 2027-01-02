@@ -11,7 +11,7 @@ namespace ConsoleMonster.Tests.Values {
             Terminal.RenderText(table, TerminalProfile.Fixed(90, 10, ColorDepth.None, tier), Theme.Dark);
 
         [Fact]
-        public void PlaceholdersAndCallerTextFollowTheDestinationTier() {
+        public void PlaceholdersFollowTheTierAndCallerTextStays() {
             var table = new Table { RecordViewRows = 0 };
             table.Column("Note");
             table.Column("Tags");
@@ -19,10 +19,10 @@ namespace ConsoleMonster.Tests.Values {
             table.Values("café — ✓ …", ValueShaper.Cell(new string[0]), ValueShaper.Cell(Enumerable.Range(1, 9).Select(i => "m" + i).ToList()));
 
             string ascii = Render(table, GlyphTier.Ascii);
-            Assert.Contains("cafe - + ...", ascii);
+            Assert.Contains("café — ✓ …", ascii);
             Assert.Contains("m5 ... +4", ascii);
             Assert.DoesNotContain("(empty)", ascii);
-            Assert.All(ascii, c => Assert.InRange((int)c, 0, 127));
+            Assert.All(ascii.Replace("café — ✓ …", ""), c => Assert.InRange((int)c, 0, 127));
 
             string full = Render(table, GlyphTier.Full);
             Assert.Contains("m5 … +4", full);

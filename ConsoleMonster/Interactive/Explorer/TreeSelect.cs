@@ -153,7 +153,7 @@ namespace ConsoleMonster.Interactive {
         internal override bool OpensOnDoubleClick => true;
 
         internal override void AddOwnKeys(List<KeyBinding> keys, RenderContext context) =>
-            Read(() => _find.AddKeys(keys, PromptLabels.For(context.Profile.Language), typeAhead: true));
+            Read(() => _find.AddKeys(keys, PromptLabels.For(context.Profile.Language, context.Profile.Glyphs), typeAhead: true));
 
         private bool MatchesFind(int index, string query) {
             ExplorerNode node = _visible[index].Node;
@@ -226,7 +226,7 @@ namespace ConsoleMonster.Interactive {
                 _pageRows = Math.Max(1, memberRows);
                 Refresh(arranging: true);
                 // The rows carry the focus pointer; without one the text does.
-                if (_visible.Count == 0) { region.Write(0, 0, TextBlockLine((MarksFocus ? "" : Focused ? "> " : "  ") + (limited ? "… member limit reached" : _search.Text.Length == 0 ? EmptyText : "No matching members"), context, ThemeToken.Muted)); return; }
+                if (_visible.Count == 0) { region.Write(0, 0, TextBlockLine((MarksFocus ? "" : Focused ? "> " : "  ") + (limited ? context.Own("… member limit reached") : _search.Text.Length == 0 ? EmptyText : "No matching members"), context, ThemeToken.Muted)); return; }
                 int keyWidth = 0;
                 foreach ((ExplorerNode node, int depth, int _) in _visible) {
                     keyWidth = Math.Max(keyWidth, 4 + depth * 2 + DisplayWidth.Measure(node.Name));
@@ -252,7 +252,7 @@ namespace ConsoleMonster.Interactive {
                     if (focused) { region.Fill(0, row, region.Width, 1, " ", style); }
                     region.Write(0, row, TextWrapper.Truncate(new StyledLine(spans), region.Width, context.Ellipsis));
                 }
-                if (_root.HasMore && region.Height > 1) { region.Write(0, region.Height - 1, TextBlockLine("… more items (limit)", context, ThemeToken.Muted)); }
+                if (_root.HasMore && region.Height > 1) { region.Write(0, region.Height - 1, TextBlockLine(context.Own("… more items (limit)"), context, ThemeToken.Muted)); }
         }
         private static StyledLine TextBlockLine(string text, RenderContext context, ThemeToken token) => new StyledLine(new[] { new TextSpan(text, context.Style(token)) });
     }

@@ -337,7 +337,7 @@ namespace ConsoleMonster.Tests.Rendering {
 
         [Theory]
         [MemberData(nameof(RenderingCases))]
-        public void Rendering_RespectsWidthAndDestinationRepertoire(string scene, int width, GlyphTier tier) {
+        public void Rendering_RespectsWidthAndDrawsItsOwnSignsInTheTier(string scene, int width, GlyphTier tier) {
             IWidget widget = Scenes[scene]();
             try {
                 CellBuffer block = TestTerminal.Render(widget, width, glyphs: tier);
@@ -349,7 +349,7 @@ namespace ConsoleMonster.Tests.Rendering {
                         string row = output.GetRowText(y);
                         Assert.True(DisplayWidth.Measure(row) <= width, scene + ": " + row);
                         if (tier != GlyphTier.Full) Assert.All(row, c => Assert.True(
-                            tier == GlyphTier.Ascii ? c >= ' ' && c <= '~' : Wgl4Repertoire.Contains(c),
+                            CallerText.IndexOf(c) >= 0 || (tier == GlyphTier.Ascii ? c >= ' ' && c <= '~' : Wgl4Repertoire.Contains(c)),
                             scene + ": U+" + ((int)c).ToString("X4")));
                     }
                 }
@@ -560,20 +560,13 @@ namespace ConsoleMonster.Tests.Rendering {
         [InlineData(OutputMode.Interactive, GlyphTier.Ascii)]
         [InlineData(OutputMode.Interactive, GlyphTier.Basic)]
         [InlineData(OutputMode.Interactive, GlyphTier.Full)]
-        public void DirectStyledLines_EnforceTheSameDestinationRepertoire(OutputMode mode, GlyphTier tier) {
+        public void DirectStyledLines_KeepTheTextAndEncodeLinkAddresses(OutputMode mode, GlyphTier tier) {
             var writer = new StringTerminalWriter();
             var profile = TestTerminal.Profile(glyphs: tier).WithMode(mode).WithHyperlinks(true);
             var line = new StyledLine(new[] { new TextSpan(CallerText, Style.Plain.WithLink("https://example.test/Łódź/東京")) });
             var domain = new StyledLine(new[] { new TextSpan("IDN", Style.Plain.WithLink("https://例え.テスト/报告")) });
             Terminal.WriteLines(new[] { line, domain }, profile: profile, writer: writer);
-            if (tier != GlyphTier.Full) Assert.All(writer.ToString().Where(c => c != '\r' && c != '\n' && c != '\u001b'), c => Assert.True(
-                tier == GlyphTier.Ascii ? c >= ' ' && c <= '~' : Wgl4Repertoire.Contains(c)));
-            Assert.Contains("caf", writer.ToString());
-            if (tier == GlyphTier.Ascii) {
-                Assert.Contains("Lodz ?? [OK] cafe", writer.ToString());
-                string latin = SymbolFallback.Constrain("ł Ł đ Đ ø Ø ß æ Æ œ Œ þ ð e\u0301", tier);
-                Assert.Equal("l L d D o O ss ae AE oe OE th d e", latin);
-            }
+            Assert.Contains(CallerText, writer.ToString());
             if (mode == OutputMode.Interactive) {
                 Assert.Contains(tier == GlyphTier.Full ? "https://example.test/Łódź/東京" : "https://example.test/%C5%81%C3%B3d%C5%BA/%E6%9D%B1%E4%BA%AC", writer.ToString());
                 Assert.Contains(tier == GlyphTier.Full ? "https://例え.テスト/报告" : "https://xn--r8jz45g.xn--zckzah/%E6%8A%A5%E5%91%8A", writer.ToString());
@@ -626,7 +619,7 @@ namespace ConsoleMonster.Tests.Rendering {
                 }));
             }
             Assert.Empty(ambient.Text);
-            Assert.Contains("State ??", destination.Text);
+            Assert.Contains("State 東京", destination.Text);
             Assert.All(destination.Text.Split('\n'), row => Assert.True(row.TrimEnd('\r').Length <= 20));
         }
 

@@ -113,7 +113,7 @@ namespace ConsoleMonster.Interactive {
             if (_editor.IsEmpty && !string.IsNullOrEmpty(Placeholder)) {
                 // Public controls paint their own caret; existing prompt compositions own its surrounding space.
                 int placeholderColumn = Focused && _reservePlaceholderCell ? 1 : 0;
-                region.Write(placeholderColumn, 0, TextWrapper.Truncate(Glyphs.SymbolFallback.Constrain(Placeholder!, context.Glyphs.Tier), Math.Max(0, width - placeholderColumn - 1), context.Ellipsis), context.Style(ThemeToken.Muted).With(TextDecoration.Italic));
+                region.Write(placeholderColumn, 0, TextWrapper.Truncate(Placeholder!, Math.Max(0, width - placeholderColumn - 1), context.Ellipsis), context.Style(ThemeToken.Muted).With(TextDecoration.Italic));
                 if (Focused) {
                     _caret?.Set(region.Bounds.X, region.Bounds.Y);
                 }
@@ -165,7 +165,7 @@ namespace ConsoleMonster.Interactive {
 
         private string Display(string text, RenderContext context) {
             if (Mask == null) {
-                return Glyphs.SymbolFallback.Constrain(text, context.Glyphs.Tier);
+                return text;
             }
             if (Mask.Length == 0) {
                 return string.Empty;
@@ -179,7 +179,7 @@ namespace ConsoleMonster.Interactive {
             for (int i = 0; i < count; i++) {
                 parts.Add(Mask);
             }
-            return Glyphs.SymbolFallback.Constrain(string.Concat(parts), context.Glyphs.Tier);
+            return string.Concat(parts);
         }
     }
 }

@@ -179,7 +179,7 @@ namespace ConsoleMonster.Widgets {
             }
 
             internal override void AddOwnKeys(List<KeyBinding> keys, RenderContext context) {
-                PromptLabels labels = PromptLabels.For(context.Profile.Language);
+                PromptLabels labels = PromptLabels.For(context.Profile.Language, context.Profile.Glyphs);
                 keys.Add(new KeyBinding(labels.KeyTabs, () => { }, new KeyChord(ConsoleKey.LeftArrow), new KeyChord(ConsoleKey.RightArrow)) { KeyText = InteractiveGlyphs.For(context).KeyLeftRight, Order = 1 });
                 if (_owner._tabs.Count > 1) {
                     keys.Add(new KeyBinding(labels.KeyOpenTab, () => { }, new KeyChord('1')) { KeyText = DigitKeys(_owner._tabs.Count), Order = 2 });

@@ -12,22 +12,16 @@ namespace ConsoleMonster.Rendering {
     internal static class CellEncoder {
         /// <summary>Encodes a direct styled line with the same link policy as widget frames and live redraws.</summary>
         internal static void AppendStyled(StringBuilder sb, StyledLine line, ColorDepth depth, bool hyperlinks, TerminalProfile? profile = null) {
-            using (Glyphs.SymbolFallback.KeepCodePageText(profile)) {
-                AppendStyledText(sb, line, depth, hyperlinks, profile);
-            }
-        }
-
-        private static void AppendStyledText(StringBuilder sb, StyledLine line, ColorDepth depth, bool hyperlinks, TerminalProfile? profile) {
             if (!hyperlinks) {
                 foreach (TextSpan span in line) {
                     SgrEncoder.Append(sb, span.Style, depth, profile);
-                    sb.Append(Glyphs.SymbolFallback.Constrain(TextSanitizer.Clean(span.Text), profile?.Glyphs ?? GlyphTier.Full));
+                    sb.Append(TextSanitizer.Clean(span.Text));
                 }
                 return;
             }
             List<TextSpan> spans = new List<TextSpan>(line.Count);
             for (int i = 0; i < line.Count; i++) {
-                spans.Add(new TextSpan(Glyphs.SymbolFallback.Constrain(TextSanitizer.Clean(line[i].Text), profile?.Glyphs ?? GlyphTier.Full), line[i].Style));
+                spans.Add(new TextSpan(TextSanitizer.Clean(line[i].Text), line[i].Style));
             }
             StyledLine clean = new StyledLine(spans);
             int width = clean.Width;
@@ -50,12 +44,6 @@ namespace ConsoleMonster.Rendering {
         /// With <paramref name="document"/>, an address that was cut or wrapped gets no link: its target would say more than the text.
         /// </remarks>
         public static void AppendRun(StringBuilder sb, CellBuffer buffer, int y, int start, int endExclusive, ColorDepth depth, ref Style? current, bool anchor = false, bool hyperlinks = false, TerminalProfile? profile = null, bool document = false) {
-            using (Glyphs.SymbolFallback.KeepCodePageText(profile)) {
-                AppendCells(sb, buffer, y, start, endExclusive, depth, ref current, anchor, hyperlinks, profile, document);
-            }
-        }
-
-        private static void AppendCells(StringBuilder sb, CellBuffer buffer, int y, int start, int endExclusive, ColorDepth depth, ref Style? current, bool anchor, bool hyperlinks, TerminalProfile? profile, bool document) {
             bool drifting = false;
             string? link = null;
             string? raw = null;
@@ -102,7 +90,7 @@ namespace ConsoleMonster.Rendering {
                     sb.Append("  ");
                     AppendColumn(sb, x);
                 }
-                sb.Append(Glyphs.SymbolFallback.Constrain(cell.Glyph, profile?.Glyphs ?? GlyphTier.Full));
+                sb.Append(cell.Glyph);
                 drifting = !trusted;
             }
             if (link != null) {

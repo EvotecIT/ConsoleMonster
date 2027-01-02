@@ -66,7 +66,7 @@ namespace ConsoleMonster.Export {
         /// </summary>
         public const string DefaultFontFamily = "'Cascadia Mono', 'Cascadia Code', 'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace";
 
-        /// <summary>Width in cells for widgets (frames and snapshots keep their own size). Zero resolves the current target width, falling back to 100 cells.</summary>
+        /// <summary>Width in cells for widgets (frames and snapshots keep their own size). Zero resolves the current target width, falling back to 100 cells, and grows for a table whose columns do not fit.</summary>
         public int Width { get; set; }
 
         /// <summary>Height in cells for widgets; 0 (default) uses the height the widget measures at <see cref="Width"/>.</summary>
@@ -154,6 +154,9 @@ namespace ConsoleMonster.Export {
 
         /// <summary>HTML only: writes a fragment (a styled element) instead of a whole page, for embedding.</summary>
         public bool Fragment { get; set; }
+
+        // No width was chosen, so the page may grow for columns that do not fit.
+        internal bool MayGrow { get; set; }
 
         internal double CellHeight => Math.Round(FontSize * LineHeight, 2);
 

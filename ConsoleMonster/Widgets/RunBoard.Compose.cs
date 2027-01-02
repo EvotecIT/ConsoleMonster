@@ -62,7 +62,7 @@ namespace ConsoleMonster.Widgets {
         // "200/300 · 66% · ETA 27s": the header bar's detail, beside the status and the clock.
         private static string Progress(RunSnapshot snapshot, RenderContext context) {
             int percent = snapshot.Total > 0 ? 100 * snapshot.Done / snapshot.Total : 100;
-            return snapshot.Done.ToString("N0", context.Culture) + "/" + snapshot.Total.ToString("N0", context.Culture) + " · " + percent + "% · " + Eta(snapshot);
+            return snapshot.Done.ToString("N0", context.Culture) + "/" + snapshot.Total.ToString("N0", context.Culture) + context.Own(" · ") + percent + context.Own("% · ") + Eta(snapshot);
         }
 
         // The work area: the wordmark and its chart, the stage track, the groups with their cells, the running work and

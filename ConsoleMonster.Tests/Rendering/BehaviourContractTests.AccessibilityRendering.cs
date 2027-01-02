@@ -58,7 +58,7 @@ namespace ConsoleMonster.Tests.Rendering {
                 widget = chart;
             }
             string text = FrameComposer.RenderBlock(widget, 80, context).ToPlainText();
-            if (scene == "bar expanded label") Assert.Contains(tier == GlyphTier.Ascii ? "ssabc " : "ßabc ", text);
+            if (scene == "bar expanded label") Assert.Contains("ßabc ", text);
             if (scene == "stacked") {
                 string bar = text.Split('\n')[0];
                 Assert.True(bar.Trim().Distinct().Count() >= 2, "Series fills must be distinguishable when styles are removed.");

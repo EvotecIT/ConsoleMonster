@@ -116,11 +116,11 @@ namespace ConsoleMonster.Widgets {
         private int Columns(int width) => View == CalendarView.Year ? Math.Max(1, (Math.Min(width, 112) + 2) / (MonthWidth + 2)) : 1;
 
         private void RenderMonth(Region region, int month, DayOfWeek first, CultureInfo culture, RenderContext context) {
-            string title = CalendarNames.Month(culture, GregorianDateFormat(culture), month) + " " + Year.ToString(CultureInfo.InvariantCulture);
+            string title = context.Own(CalendarNames.Month(culture, GregorianDateFormat(culture), month)) + " " + Year.ToString(CultureInfo.InvariantCulture);
             region.Write(0, 0, title, context.Style(ThemeToken.Title));
             region.Write(0, 2, "Week", context.Style(ThemeToken.Muted));
             for (int col = 0; col < 7; col++) {
-                string label = CalendarNames.Day(culture, (DayOfWeek)(((int)first + col) % 7));
+                string label = context.Own(CalendarNames.Day(culture, (DayOfWeek)(((int)first + col) % 7)));
                 region.Write(8 + col * 4, 2, label, context.Style(ThemeToken.Header), 3);
             }
             DateTime start = new DateTime(Year, month, 1);

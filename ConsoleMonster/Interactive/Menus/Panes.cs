@@ -98,7 +98,7 @@ namespace ConsoleMonster.Interactive {
                     any = true;
                 }
                 if (opens && !_compact) {
-                    builder.Append(any ? "  ›" : "›", ThemeToken.Subtle);
+                    builder.Append((any ? "  " : string.Empty) + SymbolFallback.Own("›", _glyphs.Tier), ThemeToken.Subtle);
                     any = true;
                 }
                 choice.Badge = any ? builder.Build() : null;

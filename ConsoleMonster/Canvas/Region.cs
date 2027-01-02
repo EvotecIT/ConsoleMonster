@@ -80,7 +80,7 @@ namespace ConsoleMonster.Canvas {
             if (x < 0) {
                 // The buffer clips at its own edge only, and this region can start further right.
                 int column = x;
-                foreach (TextCell cell in DisplayWidth.Cells(SymbolFallback.Constrain(text, Buffer.GlyphTier))) {
+                foreach (TextCell cell in DisplayWidth.Cells(text)) {
                     if (column + cell.Width > limit) { break; }
                     Put(column, y, cell.Glyph, style, cell.Width);
                     column += cell.Width;
@@ -101,9 +101,6 @@ namespace ConsoleMonster.Canvas {
         public int Write(int x, int y, StyledLine line, int maxWidth = -1, Style baseStyle = default) {
             if (line == null) {
                 return x;
-            }
-            if (Buffer.GlyphTier != GlyphTier.Full) {
-                line = SymbolFallback.ForOutput(new StyledText(new[] { line }), Buffer.GlyphTier).Lines[0];
             }
             int limit = maxWidth < 0 ? Width - x : maxWidth;
             if (line.Count == 1) {

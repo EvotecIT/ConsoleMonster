@@ -89,11 +89,11 @@ namespace ConsoleMonster.Hosting {
             if (length < text.Length && char.IsHighSurrogate(text[length - 1])) {
                 length--;
             }
-            StringBuilder result = new StringBuilder(length + 1);
+            StringBuilder result = new StringBuilder(length + 3);
             for (int i = 0; i < length; i++) {
                 result.Append(char.IsControl(text[i]) ? ' ' : text[i]);
             }
-            return length < text.Length ? result.Append('…').ToString() : result.ToString();
+            return length < text.Length ? result.Append("...").ToString() : result.ToString();
         }
 
         /// <summary>A measured value with its unit: <c>12,402</c>, <c>37.5 %</c>, <c>128 MB</c>, <c>85ms</c>.</summary>

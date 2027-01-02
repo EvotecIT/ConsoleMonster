@@ -28,7 +28,7 @@ namespace ConsoleMonster.Widgets {
             int[] widths = new int[labels.Count];
             int total = 0;
             for (int i = 0; i < labels.Count; i++) {
-                texts[i] = " " + SymbolFallback.Constrain(labels[i], tier) + " ";
+                texts[i] = " " + labels[i] + " ";
                 widths[i] = DisplayWidth.Measure(texts[i]);
                 total += widths[i];
             }

@@ -54,7 +54,7 @@ namespace ConsoleMonster.Tests.Rendering {
         public void HeaderBar_NarrowSubtitle_DropsWholeFactsInsteadOfCuttingANumber() {
             HeaderBar bar = new HeaderBar("Nightly checks") { Subtitle = "ad.adatum.com forest assessment · 12 targets · 332 rules" };
             string text = Render(bar, 64, 1);
-            Assert.Contains("ad.adatum.com forest assessment * 12 targets", text);
+            Assert.Contains("ad.adatum.com forest assessment · 12 targets", text);
             Assert.DoesNotContain("33", text);
         }
     }

@@ -31,7 +31,7 @@ namespace ConsoleMonster.Text {
         /// <summary>
         /// When true, <c>:name:</c> shortcodes in the text of markup become emoji (<c>:white_check_mark:</c> is ✅; see
         /// <see cref="Glyphs.Shortcodes"/>). Off by default, so colons in data are never touched. The emoji are written as
-        /// they are on every glyph tier; the <c>Emoji</c> cell presenter turns them into Basic or ASCII equivalents.
+        /// they are on the Full glyph tier and as their Basic or ASCII equivalents on the others.
         /// </summary>
         public static bool Shortcodes { get; set; }
 
@@ -50,7 +50,9 @@ namespace ConsoleMonster.Text {
         /// <param name="strict">Whether invalid markup throws instead of being rendered leniently.</param>
         /// <returns>Styled lines, with tabs expanded to four spaces.</returns>
         /// <exception cref="FormatException">The markup is invalid and <paramref name="strict"/> is true.</exception>
-        public static StyledText Parse(string? markup, ITheme? theme, ColorDepth depth, bool strict) {
+        public static StyledText Parse(string? markup, ITheme? theme, ColorDepth depth, bool strict) => Parse(markup, theme, depth, strict, GlyphTier.Full);
+
+        internal static StyledText Parse(string? markup, ITheme? theme, ColorDepth depth, bool strict, GlyphTier tier) {
             string text = markup ?? string.Empty;
             if (strict && !Process(text, theme, depth, true, out List<TextSpan> _, out string? error)) {
                 throw new FormatException("Invalid markup: " + error);
@@ -58,7 +60,7 @@ namespace ConsoleMonster.Text {
             Process(text, theme, depth, false, out List<TextSpan> spans, out string? _);
             if (Shortcodes) {
                 for (int i = 0; i < spans.Count; i++) {
-                    string replaced = Glyphs.Shortcodes.Replace(spans[i].Text);
+                    string replaced = Glyphs.Shortcodes.Replace(spans[i].Text, tier);
                     if (!ReferenceEquals(replaced, spans[i].Text)) {
                         spans[i] = new TextSpan(replaced, spans[i].Style);
                     }
