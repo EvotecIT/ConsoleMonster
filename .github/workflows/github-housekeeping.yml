@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   housekeeping:
-    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-github-housekeeping.yml@2603c56c31d189439d5feec4842987fa40d944a2
+    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-github-housekeeping.yml@0abf32701ba8d2717f63db54bca1b6b2b5f4a1b2
     with:
       config_path: ./.powerforge/github-housekeeping.json
       apply: ${{ (github.event_name == 'workflow_dispatch' && inputs.apply == 'true') || (github.event_name != 'workflow_dispatch' && vars.POWERFORGE_GITHUB_HOUSEKEEPING_APPLY == 'true') }}
