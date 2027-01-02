@@ -11,11 +11,41 @@
           "title": "Changed",
           "items": [
             {
-              "lead": "Redirected output in a Unicode encoding, such as a file, a pipe or a CI log, keeps your text in any script: <code>東京 &#129412;</code> stays, where it used to become <code>?? *</code>.",
+              "lead": "Your text is never changed.",
               "more": [
-                "Borders, markers and symbols such as <code>✅</code> still use the simpler set. <code>CONSOLEMONSTER_GLYPHS=basic</code> brings the replacements back."
+                "<code>Ł&#243;dź 東京 &#128640; ✅</code> stays like that on the screen and in every file, also in the classic console, in a scheduled task and with <code>CONSOLEMONSTER_GLYPHS=ascii</code>. The simpler sets still replace what ConsoleMonster draws itself: borders, marks and icons.",
+                "A character that the console font lacks looks the way the console shows it."
               ],
-              "text": "Redirected output in a Unicode encoding, such as a file, a pipe or a CI log, keeps your text in any script: 東京 \uD83E\uDD84 stays, where it used to become ?? *. Borders, markers and symbols such as ✅ still use the simpler set. CONSOLEMONSTER_GLYPHS=basic brings the replacements back."
+              "text": "Your text is never changed. Łódź 東京 \uD83D\uDE80 ✅ stays like that on the screen and in every file, also in the classic console, in a scheduled task and with CONSOLEMONSTER_GLYPHS=ascii. The simpler sets still replace what ConsoleMonster draws itself: borders, marks and icons. A character that the console font lacks looks the way the console shows it."
+            },
+            {
+              "lead": "Dates show their own time.",
+              "more": [
+                "A UTC value is followed by <code>UTC</code>, and a value with another offset by that offset, such as <code>+05:30</code>. Before, both were converted to local time without a word, so <code>LastWriteTimeUtc</code> looked the same as <code>LastWriteTime</code>. To see local time, pass <code>$_.LastWriteTimeUtc.ToLocalTime()</code>."
+              ],
+              "text": "Dates show their own time. A UTC value is followed by UTC, and a value with another offset by that offset, such as +05:30. Before, both were converted to local time without a word, so LastWriteTimeUtc looked the same as LastWriteTime. To see local time, pass $_.LastWriteTimeUtc.ToLocalTime()."
+            },
+            {
+              "lead": "Files and redirected output always have the date, not just <code>3 d ago</code>.",
+              "more": [],
+              "text": "Files and redirected output always have the date, not just 3 d ago."
+            },
+            {
+              "lead": "Sizes look the same in tables, charts and the overview, such as <code>1,82 TB</code>, with the decimal sign of your culture.",
+              "more": [
+                "Before, a chart showed <code>397G</code> and the overview <code>1492.8 GiB</code>."
+              ],
+              "text": "Sizes look the same in tables, charts and the overview, such as 1,82 TB, with the decimal sign of your culture. Before, a chart showed 397G and the overview 1492.8 GiB."
+            },
+            {
+              "lead": "An object inside a cell shows its names and values, such as <code>Cpu=2, Ram=4</code>, instead of one of its values or its type.",
+              "more": [],
+              "text": "An object inside a cell shows its names and values, such as Cpu=2, Ram=4, instead of one of its values or its type."
+            },
+            {
+              "lead": "<code>NaN</code> and infinity show as <code>NaN</code> and <code>∞</code> in tables, so they no longer look like a missing value.",
+              "more": [],
+              "text": "NaN and infinity show as NaN and ∞ in tables, so they no longer look like a missing value."
             },
             {
               "lead": "A default that the prompt itself would refuse, such as port 443 with <code>-Maximum 100</code> or an empty required text, is an error in a job where nobody can answer.",
@@ -78,6 +108,101 @@
         {
           "title": "Fixes",
           "items": [
+            {
+              "lead": "<code>Show-ConsoleTable &gt; file.txt</code>, <code>*&gt;</code> and <code>6&gt;</code> write the output to the file, for every <code>Show-*</code> command.",
+              "more": [
+                "<code>Write-ConsoleText</code> follows <code>*&gt;</code> and <code>6&gt;</code>, as <code>Write-Host</code> does. Before, a real console showed it on the screen and left the file empty."
+              ],
+              "text": "Show-ConsoleTable > file.txt, *> and 6> write the output to the file, for every Show-* command. Write-ConsoleText follows *> and 6>, as Write-Host does. Before, a real console showed it on the screen and left the file empty."
+            },
+            {
+              "lead": "<code>New-ConsoleTable</code> that PowerShell 7 prints itself or sends to <code>Out-File</code> is fast for long tables.",
+              "more": [
+                "Before, 4,000 rows took about 40 seconds and 10,000 about five minutes; now it is a few seconds."
+              ],
+              "text": "New-ConsoleTable that PowerShell 7 prints itself or sends to Out-File is fast for long tables. Before, 4,000 rows took about 40 seconds and 10,000 about five minutes; now it is a few seconds."
+            },
+            {
+              "lead": "HTML and text exports contain all columns of the table.",
+              "more": [
+                "Without <code>-Width</code>, the page is as wide as the table needs. Where columns still don&#39;t fit, the line below names all of them."
+              ],
+              "text": "HTML and text exports contain all columns of the table. Without -Width, the page is as wide as the table needs. Where columns still don't fit, the line below names all of them."
+            },
+            {
+              "lead": "A folder in a listing no longer turns the sizes into plain numbers and hides the total: <code>Get-ChildItem | Show-ConsoleTable Name, Length -ShowTotals</code>.",
+              "more": [],
+              "text": "A folder in a listing no longer turns the sizes into plain numbers and hides the total: Get-ChildItem | Show-ConsoleTable Name, Length -ShowTotals."
+            },
+            {
+              "lead": "A table with <code>-ShowTotals</code> says below which columns hold text and have no total, for example after <code>Import-Csv</code>.",
+              "more": [],
+              "text": "A table with -ShowTotals says below which columns hold text and have no total, for example after Import-Csv."
+            },
+            {
+              "lead": "Totals and averages are exact for every mix of whole numbers, decimals and fractions, also at the limits of <code>[decimal]</code>.",
+              "more": [],
+              "text": "Totals and averages are exact for every mix of whole numbers, decimals and fractions, also at the limits of [decimal]."
+            },
+            {
+              "lead": "<code>Export-ConsoleFrame</code> has <code>-NoClobber</code>, <code>-WhatIf</code> and <code>-Confirm</code>.",
+              "more": [],
+              "text": "Export-ConsoleFrame has -NoClobber, -WhatIf and -Confirm."
+            },
+            {
+              "lead": "<code>3, 5, 2, 8 | New-ConsoleChart -Type Line</code> draws a line, and <code>-Type Histogram</code> chooses the ranges itself when <code>-Edges</code> is left out.",
+              "more": [],
+              "text": "3, 5, 2, 8 | New-ConsoleChart -Type Line draws a line, and -Type Histogram chooses the ranges itself when -Edges is left out."
+            },
+            {
+              "lead": "Tab completes property names for <code>-Property</code>, <code>-GroupBy</code>, <code>-StatusProperty</code> and the chart parameters, and the names of the demos for <code>Get-ConsoleDemo -Slug</code>.",
+              "more": [],
+              "text": "Tab completes property names for -Property, -GroupBy, -StatusProperty and the chart parameters, and the names of the demos for Get-ConsoleDemo -Slug."
+            },
+            {
+              "lead": "<code>Show-ConsoleGrid</code> in a job or a file no longer groups the digits of ids.",
+              "more": [],
+              "text": "Show-ConsoleGrid in a job or a file no longer groups the digits of ids."
+            },
+            {
+              "lead": "The Updates panel of <code>Show-ConsoleOverview</code> says <code>Not read in time</code> instead of ending with <code>…</code>.",
+              "more": [],
+              "text": "The Updates panel of Show-ConsoleOverview says Not read in time instead of ending with …."
+            },
+            {
+              "lead": "Groups by a date use the exact time.",
+              "more": [
+                "Before, two times in the same second became one group."
+              ],
+              "text": "Groups by a date use the exact time. Before, two times in the same second became one group."
+            },
+            {
+              "lead": "Columns added to a table after its rows no longer make it fail.",
+              "more": [],
+              "text": "Columns added to a table after its rows no longer make it fail."
+            },
+            {
+              "lead": "Two different values at the ends of a chart axis always have different labels.",
+              "more": [],
+              "text": "Two different values at the ends of a chart axis always have different labels."
+            },
+            {
+              "lead": "A dashboard with a full queue takes a row together with its group or not at all.",
+              "more": [],
+              "text": "A dashboard with a full queue takes a row together with its group or not at all."
+            },
+            {
+              "lead": "Stopping a dashboard from its own clock or another callback no longer hangs.",
+              "more": [],
+              "text": "Stopping a dashboard from its own clock or another callback no longer hangs."
+            },
+            {
+              "lead": "Recordings keep the status of a table cell and no longer hold removed regions in memory.",
+              "more": [
+                "<code>AutoRecord</code> with a name such as <code>run?</code> leaves other recordings alone."
+              ],
+              "text": "Recordings keep the status of a table cell and no longer hold removed regions in memory. AutoRecord with a name such as run? leaves other recordings alone."
+            },
             {
               "lead": "<code>Get-Process | Show-ConsoleTable Name, Id</code> shows those columns, as <code>Format-Table</code> does, and <code>New-ConsoleTable</code> too.",
               "more": [

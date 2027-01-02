@@ -24,6 +24,8 @@ Pipe one object per row. Property is an ordered array: a string selects a proper
 
 Header changes the displayed heading. Presenter formats the cell value, such as rendering a byte count as a human-readable size. Priority affects which columns are kept when the grid has too little room. GroupBy adds group headings. ShowTotals automatically sums eligible numeric columns other than the key column and columns using the Identifier presenter. The column name can influence the default presenter. An explicit Presenter overrides that default, and an explicit Aggregate controls the total for its column. Wrap keeps long text readable. The renderer can use labelled cards for narrow output.
 
+A date keeps its own time: a UTC value is followed by UTC, and a value with another offset by that offset. Columns that hold text have no total, and a line below the table names them. Redirect the output with > to save it as text; Export-ConsoleFrame writes HTML, Markdown and pictures.
+
 Every value is shown, also passwords and tokens that Show-Console would mask. Leave such columns out with Property.
 
 Show-ConsoleTable displays the table immediately. Use New-ConsoleTable to place a table in a layout or pass it to Export-ConsoleFrame. Enable-ConsoleFormatting opts into ConsoleMonster's display for ordinary prompt output.
@@ -129,6 +131,23 @@ $disks | Show-ConsoleTable Name, @{ Name = 'Used'; Format = 'P0'; Align = 'Right
 ```
 
 Colour numbers by threshold and format them. The columns are the positional argument, and the objects come from the pipeline, as with Format-Table.
+
+### EXAMPLE 10
+```powershell
+Get-ChildItem | Show-ConsoleTable Name, Length, LastWriteTime -ShowTotals
+```
+
+List a folder with its total size. Folders have no size, so their cell stays empty and the total counts the files.
+
+### EXAMPLE 11
+```powershell
+'Name,MemoryGB', 'WEB01,16', 'SQL01,64' | Set-Content ./servers.csv
+Import-Csv ./servers.csv |
+    Select-Object Name, @{ Name = 'MemoryGB'; Expression = { [double] $_.MemoryGB } } |
+    Show-ConsoleTable -ShowTotals
+```
+
+Add up a column of a CSV file. Import-Csv reads every value as text, so the calculated column turns it into a number first.
 
 ## PARAMETERS
 

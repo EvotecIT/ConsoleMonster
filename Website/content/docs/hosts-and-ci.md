@@ -18,6 +18,7 @@ ConsoleMonster draws directly only on a real local interactive console. Everywhe
 | A real console with `Start-Transcript` running | Coloured text through the host UI; the transcript receives the same lines as plain text. |
 | The ISE | Coloured text through the host UI. Prompts ask through the host. |
 | Background jobs and remoting | `Write-Host` style information records (tag `PSHOST`) with foreground and background colours. |
+| `Show-*` with `>`, `*>` or `6>` | The same view as plain lines, in the file. See [Saving output to a file](/docs/saving-output/). |
 | Redirected output, thread jobs and other hosts | One plain record per line, so files, transcripts and redirected streams get whole lines of plain text. |
 | `NO_COLOR`, `CONSOLEMONSTER_COLOR=none`, plain mode | No colour on any route. |
 

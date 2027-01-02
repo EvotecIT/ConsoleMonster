@@ -15,7 +15,7 @@ New-ConsoleChart [[-InputObject] <psobject>] [-Type <ChartType>] [-WidgetId <str
 ```
 
 ## DESCRIPTION
-Type selects Bar, Stacked, Line, Scatter, Histogram or Sparkline. The shared C# Chart factory rejects options that do not apply to the selected kind. InputObject accepts chart records (Label and Value; Key, Label, Values and Role for series); Content emits the same records. For Bar, Histogram and Sparkline, -Property picks the number from ordinary objects and -Label (Bar only, default Name) their label. Use Update-Console for live changes.
+Type selects Bar, Stacked, Line, Scatter, Histogram or Sparkline. The shared C# Chart factory rejects options that do not apply to the selected kind. InputObject accepts chart records (Label and Value; Key, Label, Values and Role for series); Content emits the same records. For Bar, Histogram and Sparkline, -Property picks the number from ordinary objects and -Label (Bar only, default Name) their label. Plain numbers work for every kind but Stacked and Scatter; a Line chart draws them as one series. A dictionary gives a Line chart one series for each name. Use Update-Console for live changes.
 
 ## EXAMPLES
 
@@ -130,7 +130,7 @@ Accept wildcard characters: False
 ```
 
 ### -Edges
-Strictly ascending Histogram bucket edges.
+Strictly ascending Histogram bucket edges. Without them the chart divides the range of the values into even buckets.
 
 ```yaml
 Type: Double[]

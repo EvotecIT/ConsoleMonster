@@ -10,7 +10,7 @@ apis: [Enable-ConsoleFormatting, Disable-ConsoleFormatting, Get-ConsoleFormattin
 summary: "The view and summary line each everyday command gets, the features you can turn on or off, and what stays PowerShell's."
 ---
 
-`Enable-ConsoleFormatting` gives everyday commands a ConsoleMonster view when their output reaches the console. This page lists what each command shows, the features behind the switch and what stays as PowerShell writes it. To turn it on and keep it on, follow [Everyday PowerShell output](/guides/everyday-powershell/).
+`Enable-ConsoleFormatting` gives everyday commands a ConsoleMonster view when their output reaches the console. This page lists what each command shows, the features behind the switch and what stays as PowerShell writes it. It starts with the next prompt, not with the rest of the line or script that turns it on; in scripts, use `Show-ConsoleTable` and the other `Show-*` commands. To turn it on and keep it on, follow [Everyday PowerShell output](/guides/everyday-powershell/).
 
 ## Before and after
 
