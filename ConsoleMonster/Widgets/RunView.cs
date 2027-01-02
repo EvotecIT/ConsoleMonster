@@ -94,7 +94,7 @@ namespace ConsoleMonster.Widgets {
             if (snapshot.Running.Count > 0) {
                 ActivityList activities = new ActivityList("run-activities") { ShowIds = true, MaxVisible = Math.Max(1, MaxRunning) };
                 foreach (RunActivity running in snapshot.Running) {
-                    string text = running.Attempt < 2 ? running.Label : running.Label + " · " + Localization.WidgetLabels.Format(labels.RetryAttempt,
+                    string text = running.Attempt < 2 ? running.Label : running.Label + context.Own(" · ") + Localization.WidgetLabels.Format(labels.RetryAttempt,
                         (running.Attempt - 1).ToString(CultureInfo.InvariantCulture), Math.Max(RetryCount, running.Attempt - 1).ToString(CultureInfo.InvariantCulture));
                     activities.Apply(new LiveEvent(ActivityList.ProgressTarget, "update", key: (running.Index + 1).ToString(CultureInfo.InvariantCulture), text: text, value: -1, total: -1, time: Math.Max(1, (long)running.Started.TotalMilliseconds)));
                 }

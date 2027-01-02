@@ -47,7 +47,7 @@ namespace ConsoleMonster.Interactive {
             if (!string.IsNullOrEmpty(Warning)) {
                 lines.Say(Warning!);
             }
-            string answer = lines.Text(Title + " " + PromptLabels.Format(lines.Labels.TypeToConfirm, "'" + Expected + "'"), Description, string.Empty, null, false, cancellationToken);
+            string answer = lines.Text(Rendering.TextSanitizer.CleanOutput(Title) + " " + PromptLabels.Format(lines.Labels.TypeToConfirm, "'" + Rendering.TextSanitizer.CleanOutput(Expected) + "'"), Description, string.Empty, null, false, cancellationToken);
             return Matches(answer);
         }
 

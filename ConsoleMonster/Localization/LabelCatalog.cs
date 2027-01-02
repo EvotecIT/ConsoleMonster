@@ -30,6 +30,24 @@ namespace ConsoleMonster.Localization {
             return (T)Cache.GetOrAdd(prefix + code, _ => Apply(create(), properties, prefix, Entries(code)));
         }
 
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, object>[] Reduced = {
+            new System.Runtime.CompilerServices.ConditionalWeakTable<object, object>(), new System.Runtime.CompilerServices.ConditionalWeakTable<object, object>()
+        };
+
+        /// <summary>The labels in the characters a glyph tier has: a Polish word without its marks in ASCII.</summary>
+        internal static T ForTier<T>(T labels, Capabilities.GlyphTier tier, Func<T, T> clone, PropertyInfo[] properties) where T : class {
+            if (tier == Capabilities.GlyphTier.Full) { return labels; }
+            return (T)Reduced[tier == Capabilities.GlyphTier.Ascii ? 0 : 1].GetValue(labels, source => {
+                T copy = clone((T)source);
+                foreach (PropertyInfo property in properties) {
+                    if (property.PropertyType == typeof(string) && property.CanWrite && property.GetValue(source, null) is string text) {
+                        property.SetValue(copy, Glyphs.SymbolFallback.Own(text, tier), null);
+                    }
+                }
+                return copy;
+            });
+        }
+
         // Sets every public string property that has a translation; the rest keep their English defaults.
         private static object Apply(object labels, PropertyInfo[] properties, string prefix, IReadOnlyDictionary<string, string> entries) {
             if (entries.Count == 0) {

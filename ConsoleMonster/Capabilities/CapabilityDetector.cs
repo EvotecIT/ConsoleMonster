@@ -170,8 +170,7 @@ namespace ConsoleMonster.Capabilities {
             decisions.Add("size: " + width.ToString(CultureInfo.InvariantCulture) + "x" + height.ToString(CultureInfo.InvariantCulture) + (env.IsOutputRedirected ? " (COLUMNS/LINES or defaults)" : " (visible window or defaults)"));
             return new TerminalProfile(color, glyphs, mode, width, height, kind, vt,
                 env.IsOutputRedirected, env.IsConsoleHandle, ci, env.ConsoleFontFace, decisions.AsReadOnly(), widths, probeWidths, themeMode, culture, hyperlinks) {
-                WidthFromColumns = columns > 0, WidthIsDefault = env.IsOutputRedirected && columns <= 0, ImageSupport = images, ImageSource = imageSource,
-                TextCodePage = TextCodePage(glyphs, glyphReason, widths)
+                WidthFromColumns = columns > 0, WidthIsDefault = env.IsOutputRedirected && columns <= 0, ImageSupport = images, ImageSource = imageSource
             }.WithAccessibility(accessible, reducedMotion).WithBorder(border).WithStatusMarkers(markers).WithDensity(density).WithPalette(palette)
                 .WithPowerlineGlyphs(powerline);
         }
@@ -294,7 +293,7 @@ namespace ConsoleMonster.Capabilities {
                 profile.Kind, profile.SupportsVirtualTerminal, profile.IsOutputRedirected, profile.IsConsoleHandle,
                 profile.IsContinuousIntegration, fontFace, decisions.AsReadOnly(), profile.WidthProfile, profile.ProbeWidths,
                 profile.ThemeMode, profile.Culture, profile.HyperlinkSupport) {
-                ImageSupport = profile.ImageSupport, ImageSource = profile.ImageSource, TextCodePage = TextCodePage(glyphs, reason, profile.WidthProfile)
+                ImageSupport = profile.ImageSupport, ImageSource = profile.ImageSource
             }.WithLanguage(profile.Language)
                 .WithDefaultColors(profile.DefaultForeground, profile.DefaultBackground).WithAccessibility(profile.IsAccessible, profile.ReducedMotion, profile.MotionOverride)
                 .WithBorder(profile.Border).WithStatusMarkers(profile.StatusMarkers).WithDensity(profile.Density).WithPalette(profile.Palette)
@@ -385,18 +384,6 @@ namespace ConsoleMonster.Capabilities {
             return ColorDepth.None;
         }
 
-        private const string CodePageReason = "redirected, code page ";
-
-        private const string StreamReason = "stream/CI";
-
-        // Caller text keeps what the code page can encode only when the code page itself chose ASCII, and everything when
-        // redirected Unicode output chose the Basic tier (a file or a log has no font to draw it with; its reader has).
-        private int TextCodePage(GlyphTier glyphs, string reason, TerminalWidthProfile widths)
-            => glyphs == GlyphTier.Basic && widths.AmbiguousWidth != 2 && reason == StreamReason && _environment.IsOutputRedirected && !_environment.IsConsoleHandle
-                ? StreamEncoding.Utf8CodePage
-                : glyphs == GlyphTier.Ascii && widths.AmbiguousWidth != 2 && reason.StartsWith(CodePageReason, StringComparison.Ordinal)
-                ? _environment.OutputCodePage : 0;
-
         private GlyphTier DetectGlyphs(OutputMode mode, bool ci, out string reason) {
             return DetectGlyphs(mode, ci, _environment.ConsoleFontFace, _environment.ConsoleFontIsRaster, out reason);
         }
@@ -406,11 +393,11 @@ namespace ConsoleMonster.Capabilities {
             // (whatever the rendering mode); no OEM or ANSI code page holds the basic markers, so outside CI a
             // non-Unicode code page gets ASCII rather than '?' or misread bytes. Console handles use WriteConsoleW.
             if (!ci && _environment.IsWindows && !_environment.IsConsoleHandle && !StreamEncoding.IsUnicode(_environment.OutputCodePage)) {
-                reason = CodePageReason + _environment.OutputCodePage.ToString(CultureInfo.InvariantCulture);
+                reason = "redirected, code page " + _environment.OutputCodePage.ToString(CultureInfo.InvariantCulture);
                 return GlyphTier.Ascii;
             }
             if (mode != OutputMode.Interactive || ci) {
-                reason = StreamReason;
+                reason = "stream/CI";
                 return GlyphTier.Basic;
             }
             if (!_environment.IsWindows) {

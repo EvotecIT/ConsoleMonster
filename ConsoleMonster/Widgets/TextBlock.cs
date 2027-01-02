@@ -78,7 +78,7 @@ namespace ConsoleMonster.Widgets {
 
         private List<StyledLine> BuildLines(RenderContext context, int width) {
             string? separator = WrapSeparator;
-            StyledText text = IsMarkup ? context.SourceMarkup(Content) : StyledText.FromPlain(Content);
+            StyledText text = IsMarkup ? context.Markup(Content) : StyledText.FromPlain(Content);
             Style baseStyle = Role.HasValue ? context.Style(Role.Value) : Style.Plain;
             List<StyledLine> result = new List<StyledLine>();
             foreach (StyledLine raw in text.Lines) {
@@ -100,7 +100,7 @@ namespace ConsoleMonster.Widgets {
 
             StyledLine Convert(StyledLine line) {
                 if (WrapSeparator == " · ") line = FactFlow.TierSeparators(line, context);
-                return Glyphs.SymbolFallback.ForOutput(new StyledText(new List<StyledLine> { line }), context.Glyphs.Tier).Lines[0];
+                return line;
             }
         }
     }

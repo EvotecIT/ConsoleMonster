@@ -82,9 +82,11 @@ namespace ConsoleMonster.Tests.Widgets {
                 Assert.Contains(pinnedTime, Render(watch, Context("en")));
                 watch.Update(new TextBlock("sample"), 2, time: expected.AddHours(1));
                 Assert.Contains(expected.AddHours(1).ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture), Render(watch, Context("en")));
-                Assert.Contains("3 h ago", ConsoleExporter.ToText(table, new ExportOptions { Culture = CultureInfo.InvariantCulture }));
+                Assert.Contains("3 h ago", Render(table, Context("en")));
+                // A file is read later, when "3 h ago" means another time.
+                Assert.Contains("2026-10-21", ConsoleExporter.ToText(table, new ExportOptions { Culture = CultureInfo.InvariantCulture }));
                 table.Presentation.Now = expected.AddHours(1);
-                Assert.Contains("4 h ago", ConsoleExporter.ToText(table, new ExportOptions { Culture = CultureInfo.InvariantCulture }));
+                Assert.Contains("4 h ago", Render(table, Context("en")));
             } finally {
                 Environment.SetEnvironmentVariable("CONSOLEMONSTER_NOW", saved);
             }

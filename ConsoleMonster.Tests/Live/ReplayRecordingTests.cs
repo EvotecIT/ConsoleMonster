@@ -118,6 +118,25 @@ namespace ConsoleMonster.Tests.Live {
             }
         }
 
+        // File names may hold ? and * outside Windows; they stand for themselves, not for other recordings.
+        [Fact]
+        public void AutoRecord_NameWithAWildcard_LeavesOtherRecordingsAlone() {
+            string folder = Path.Combine(Path.GetTempPath(), "cm-autorecord-" + Guid.NewGuid().ToString("N"));
+            try {
+                Directory.CreateDirectory(folder);
+                string other = Path.Combine(folder, "run1-20260101-120000.jsonl");
+                File.WriteAllText(other, "{}\n");
+                LiveSessionOptions options = LiveSessionTests.Options(new FakeOutput(false));
+                options.AutoRecord = 1;
+                options.AutoRecordFolder = folder;
+                options.RecordingName = "run?";
+                using (LiveSession session = new LiveSession(new FakeTarget(), options)) { session.Start(); }
+                Assert.True(File.Exists(other));
+            } finally {
+                Directory.Delete(folder, true);
+            }
+        }
+
         [Fact]
         public void AutoRecord_StopsGrowingAtTheSizeLimit() {
             StringWriter writer = new StringWriter();
@@ -297,6 +316,23 @@ namespace ConsoleMonster.Tests.Live {
                 Assert.Equal(0, session.EventsDropped);
             }
             Assert.Equal(2, first.TotalLines);
+        }
+
+        [Fact]
+        public void Recording_StatusCellOfARow_KeepsItsStatus() {
+            LiveTable Create() => new LiveTable(new Table().Column("Name").Column("State"), "rows");
+            StringWriter recording = new StringWriter();
+            LiveSessionOptions options = LiveSessionTests.Options(new FakeOutput(false));
+            options.RecordWriter = recording;
+            LiveTable original = Create();
+            using (LiveSession session = new LiveSession(original, options)) {
+                session.Start();
+                session.Post(new LiveEvent("rows", "add", key: "1") { Payload = new object[] { "db", TableCell.ForStatus(Styling.StatusKind.Fail, "down") } });
+            }
+            LiveTable replayed = Create();
+            foreach (LiveEvent item in LiveRecordingReader.Read(new StringReader(recording.ToString()))) { replayed.Apply(item); }
+            string Text(LiveTable table) => Terminal.RenderText(table, ConsoleMonster.Capabilities.TerminalProfile.Fixed(40, 5));
+            Assert.Equal(Text(original), Text(replayed));
         }
 
         [Theory]

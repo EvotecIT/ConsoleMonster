@@ -116,11 +116,11 @@ namespace ConsoleMonster.Live.Tails {
             }
             _tail.RenderState(region, logRows, context, true);
             if (footerRows == 2) {
-                PromptLabels prompt = PromptLabels.For(context.Profile.Language);
+                PromptLabels prompt = PromptLabels.For(context.Profile.Language, context.Profile.Glyphs);
                 if (_find.Bar.Open) { _find.Bar.Draw(region.Sub(0, region.Height - 1, region.Width, 1), context, prompt); }
                 else {
-                    string keys = context.Labels.TailKeys + " [muted]·[/] [accent]/[/] [muted]" + Markup.Escape(prompt.KeySearch) + "[/]";
-                    if (_find.Bar.Active) { keys += " [muted]·[/] [accent]n[/] [muted]" + Markup.Escape(prompt.KeyNext) + "[/]"; }
+                    string keys = context.Labels.TailKeys + context.Own(" [muted]·[/] [accent]/[/] [muted]") + Markup.Escape(prompt.KeySearch) + "[/]";
+                    if (_find.Bar.Active) { keys += context.Own(" [muted]·[/] [accent]n[/] [muted]") + Markup.Escape(prompt.KeyNext) + "[/]"; }
                     region.Write(0, region.Height - 1, RichText.FromMarkup(keys).ToStyledText(context).Lines[0]);
                 }
             }

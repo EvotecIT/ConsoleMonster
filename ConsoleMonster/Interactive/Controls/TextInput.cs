@@ -113,7 +113,7 @@ namespace ConsoleMonster.Interactive {
             if (_editor.IsEmpty && !string.IsNullOrEmpty(Placeholder)) {
                 // Public controls paint their own caret; existing prompt compositions own its surrounding space.
                 int placeholderColumn = Focused && _reservePlaceholderCell ? 1 : 0;
-                region.Write(placeholderColumn, 0, TextWrapper.Truncate(Glyphs.SymbolFallback.Constrain(Placeholder!, context.Glyphs.Tier), Math.Max(0, width - placeholderColumn - 1), context.Ellipsis), context.Style(ThemeToken.Muted).With(TextDecoration.Italic));
+                region.Write(placeholderColumn, 0, TextWrapper.Truncate(Placeholder!, Math.Max(0, width - placeholderColumn - 1), context.Ellipsis), context.Style(ThemeToken.Muted).With(TextDecoration.Italic));
                 if (Focused) {
                     _caret?.Set(region.Bounds.X, region.Bounds.Y);
                 }
@@ -137,22 +137,16 @@ namespace ConsoleMonster.Interactive {
             int selectFrom = _editor.HasSelection ? DisplayWidth.Measure(Display(_editor.Text.Substring(0, _editor.SelectionStart), context)) : -1;
             int selectTo = _editor.HasSelection ? DisplayWidth.Measure(Display(_editor.Text.Substring(0, _editor.SelectionEnd), context)) : -1;
             Style selected = style.With(TextDecoration.Reverse);
-            int x = 0;
+            // The mark of hidden text takes the first cell, so a wide character that starts before or under it is left out whole.
+            int first = offset > 0 ? offset + 1 : 0;
             int column = 0;
             foreach (TextCell cell in DisplayWidth.Cells(shown)) {
-                if (column + cell.Width <= offset) {
-                    column += cell.Width;
-                    continue;
-                }
-                if (column < offset) {
-                    column += cell.Width;
-                    continue;
-                }
-                if (x + cell.Width > width) {
+                if (column - offset + cell.Width > width) {
                     break;
                 }
-                region.Put(x, 0, cell.Glyph, column >= selectFrom && column < selectTo ? selected : style, cell.Width);
-                x += cell.Width;
+                if (column >= first) {
+                    region.Put(column - offset, 0, cell.Glyph, column >= selectFrom && column < selectTo ? selected : style, cell.Width);
+                }
                 column += cell.Width;
             }
             if (offset > 0) {
@@ -165,7 +159,7 @@ namespace ConsoleMonster.Interactive {
 
         private string Display(string text, RenderContext context) {
             if (Mask == null) {
-                return Glyphs.SymbolFallback.Constrain(text, context.Glyphs.Tier);
+                return text;
             }
             if (Mask.Length == 0) {
                 return string.Empty;
@@ -179,7 +173,7 @@ namespace ConsoleMonster.Interactive {
             for (int i = 0; i < count; i++) {
                 parts.Add(Mask);
             }
-            return Glyphs.SymbolFallback.Constrain(string.Concat(parts), context.Glyphs.Tier);
+            return string.Concat(parts);
         }
     }
 }

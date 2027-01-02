@@ -57,7 +57,7 @@ namespace ConsoleMonster.Interactive {
             && (chord.Key == ConsoleKey.Enter || chord.Key == ConsoleKey.Spacebar || chord.Key == ConsoleKey.LeftArrow || chord.Key == ConsoleKey.RightArrow);
 
         internal override void AddOwnKeys(List<KeyBinding> keys, RenderContext context) {
-            PromptLabels labels = PromptLabels.For(context.Profile.Language);
+            PromptLabels labels = PromptLabels.For(context.Profile.Language, context.Profile.Glyphs);
             keys.Add(new KeyBinding(labels.KeyExpand, () => { }, new KeyChord(ConsoleKey.Enter), new KeyChord(ConsoleKey.Spacebar)) { Order = 1 });
         }
 
@@ -90,12 +90,12 @@ namespace ConsoleMonster.Interactive {
             if (focused) { region.Write(0, 0, glyphs.Pointer, marker); }
             string fold = context.Glyphs.Tier == GlyphTier.Ascii ? (_expanded ? "-" : "+") : (_expanded ? glyphs.Expanded : glyphs.Collapsed);
             int x = region.Write(Indent, 0, fold, context.Style(focused ? ThemeToken.Focus : ThemeToken.Accent));
-            string title = Glyphs.SymbolFallback.Constrain(Label ?? Key, context.Glyphs.Tier);
-            if (!Enabled) { title = PromptLabels.Format(PromptLabels.For(context.Profile.Language).Disabled, title); }
+            string title = Label ?? Key;
+            if (!Enabled) { title = PromptLabels.Format(PromptLabels.For(context.Profile.Language, context.Profile.Glyphs).Disabled, title); }
             Style titleStyle = context.Style(!Enabled ? ThemeToken.Muted : focused ? ThemeToken.Focus : ThemeToken.Text).With(TextDecoration.Bold);
             x = region.Write(x + 1, 0, TextWrapper.Truncate(title, Math.Max(0, region.Width - x - 1), context.Ellipsis), titleStyle);
             if (!_expanded && !string.IsNullOrEmpty(_summary) && x + 2 < region.Width) {
-                string summary = Glyphs.SymbolFallback.Constrain(_summary!, context.Glyphs.Tier);
+                string summary = _summary!;
                 x = region.Write(x + 2, 0, TextWrapper.Truncate(summary, region.Width - x - 2, context.Ellipsis), context.Style(ThemeToken.Muted));
             }
             string? problem = ValidationMessage;

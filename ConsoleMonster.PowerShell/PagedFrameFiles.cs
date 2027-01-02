@@ -204,7 +204,7 @@ namespace ConsoleMonster.PowerShell {
             return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(path))).Replace("-", "");
         }
 
-        private string Page(int index) => index == 0 ? _target :
+        internal string Page(int index) => index == 0 ? _target :
             Path.Combine(Path.GetDirectoryName(_target)!, Path.GetFileNameWithoutExtension(_target)
                 + "-" + index.ToString("D3", CultureInfo.InvariantCulture) + Path.GetExtension(_target));
 

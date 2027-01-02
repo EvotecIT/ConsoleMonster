@@ -125,7 +125,7 @@ namespace ConsoleMonster.Interactive {
         }
         // The app footer lists the keys this panel handles itself: history always, and the way back to the newest line while paused.
         internal override void AddOwnKeys(List<KeyBinding> keys, RenderContext context) {
-            PromptLabels prompt = PromptLabels.For(context.Profile.Language);
+            PromptLabels prompt = PromptLabels.For(context.Profile.Language, context.Profile.Glyphs);
             if (Read(() => _find.Bar.Open)) { FindBar.AddKeys(keys, prompt); return; }
             keys.Add(new KeyBinding(prompt.KeySearch, () => { }, new KeyChord('/')) { Order = 70 });
             if (Read(() => _find.Bar.Active)) {
@@ -169,7 +169,7 @@ namespace ConsoleMonster.Interactive {
             if (stateRows > 0) { _tail.RenderState(region, rows, context, false); }
             if (rows <= 0) { return; }
             _find.Render(region.Sub(0, 0, region.Width, rows), context);
-            if (_find.Bar.Open) { InputArrangement.RecordBar(this, _find.Bar.Widget(PromptLabels.For(context.Profile.Language))); }
+            if (_find.Bar.Open) { InputArrangement.RecordBar(this, _find.Bar.Widget(PromptLabels.For(context.Profile.Language, context.Profile.Glyphs))); }
         }
 
         // A click outside the find bar closes it; the matches stay highlighted for n and N.

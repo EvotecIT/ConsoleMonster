@@ -24,6 +24,7 @@ namespace ConsoleMonster.PowerShell {
 
         /// <summary><para type="description">The group heading of a choice: a property name or a scriptblock.</para></summary>
         [Parameter]
+        [ArgumentCompleter(typeof(Binding.PropertyNameCompleter))]
         public object? GroupBy { get; set; }
 
         /// <summary><para type="description">A sentence for the focused choice: a property name or a scriptblock.</para></summary>

@@ -95,7 +95,7 @@ namespace ConsoleMonster.Overview {
             return total > 0 && hasAvailable && available >= 0;
         }
 
-        internal static OverviewItem MemoryObservation(double total, double available) => new OverviewItem("Memory", GiB(total - available) + " / " + GiB(total), Math.Max(0, Math.Min(100, 100 * (1 - available / total))));
+        internal static OverviewItem MemoryObservation(double total, double available) => new OverviewItem("Memory", Size(total - available) + " / " + Size(total), Math.Max(0, Math.Min(100, 100 * (1 - available / total))));
 
         internal static OverviewSection? Disks(CancellationToken token) {
             List<OverviewItem> items = new List<OverviewItem>();
@@ -107,7 +107,7 @@ namespace ConsoleMonster.Overview {
                     long total = drive.TotalSize;
                     long free = drive.AvailableFreeSpace;
                     if (total > 0) {
-                        items.Add(new OverviewItem(Mac && drive.Name == "/" ? (string.IsNullOrEmpty(drive.VolumeLabel) || drive.VolumeLabel == "/" ? "Macintosh HD" : drive.VolumeLabel) : Mac ? Path.GetFileName(drive.Name.TrimEnd('/')) : drive.Name, GiB(total - free) + " / " + GiB(total), Math.Max(0, Math.Min(100, 100d * (total - free) / total))));
+                        items.Add(new OverviewItem(Mac && drive.Name == "/" ? (string.IsNullOrEmpty(drive.VolumeLabel) || drive.VolumeLabel == "/" ? "Macintosh HD" : drive.VolumeLabel) : Mac ? Path.GetFileName(drive.Name.TrimEnd('/')) : drive.Name, Size(total - free) + " / " + Size(total), Math.Max(0, Math.Min(100, 100d * (total - free) / total))));
                     }
                 } catch (Exception ex) when (OptionalFailure(ex)) { }
             }
@@ -165,7 +165,7 @@ namespace ConsoleMonster.Overview {
             return new OverviewSection("Updates", "Updates / reboot", items);
         }
 
-        private static string GiB(double bytes) => (bytes / (1024 * 1024 * 1024)).ToString("0.0", CultureInfo.InvariantCulture) + " GiB";
+        private static string Size(double bytes) => Presenters.BytesPresenter.Text(bytes, CultureInfo.CurrentCulture);
 
         internal static bool OptionalFailure(Exception ex) => ex is IOException || ex is UnauthorizedAccessException || ex is PlatformNotSupportedException
             || ex is System.Security.SecurityException || ex is DllNotFoundException || ex is EntryPointNotFoundException;

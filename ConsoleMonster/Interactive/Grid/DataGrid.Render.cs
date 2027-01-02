@@ -135,7 +135,7 @@ namespace ConsoleMonster.Interactive {
             _positionLine = -1;
             region.Buffer.Blit(buffer, 0, 0, Math.Min(region.Width, buffer.Width), Math.Min(region.Height, buffer.Height), region.Bounds.X, region.Bounds.Y);
             if (_visible.Count == 0) {
-                region.Write(0, Math.Min(region.Height - 1, head), PromptLabels.For(context.Profile.Language).NoMatches, context.Style(ThemeToken.Muted));
+                region.Write(0, Math.Min(region.Height - 1, head), PromptLabels.For(context.Profile.Language, context.Profile.Glyphs).NoMatches, context.Style(ThemeToken.Muted));
                 return;
             }
             int focused = _cursor - _top;
@@ -150,7 +150,7 @@ namespace ConsoleMonster.Interactive {
             string? position = footer ? _quickSearch.Length > 0 ? "Search: " + _quickSearch
                 : (_top + 1).ToString(Culture) + (context.Glyphs.Tier == Capabilities.GlyphTier.Ascii ? "-" : "–")
                 + Math.Min(_top + _rowLines.Count, _visible.Count).ToString(Culture) + " of " + _visible.Count.ToString(Culture) : null;
-            string? note = position == null ? hidden : position + (hidden == null ? string.Empty : " · " + hidden);
+            string? note = position == null ? hidden : position + (hidden == null ? string.Empty : context.Own(" · ") + hidden);
             if (note != null) {
                 _positionLine = region.Height - 1;
                 string text = TextWrapper.Truncate(note, region.Width, context.Ellipsis);

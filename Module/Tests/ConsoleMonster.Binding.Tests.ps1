@@ -62,6 +62,52 @@ $result = [ordered]@{
         $result.Quiet | Should -Not -Match 'c13'
     }
 
+    It 'keeps sizes and their total when a folder is in the listing' {
+        $result = Invoke-BindingChild @'
+$folder = Join-Path ([System.IO.Path]::GetTempPath()) ('cm-mixed-' + [guid]::NewGuid().ToString('N'))
+$null = New-Item -ItemType Directory (Join-Path $folder 'a')
+[System.IO.File]::WriteAllBytes((Join-Path $folder 'b.bin'), [byte[]]::new(3072))
+[System.IO.File]::WriteAllBytes((Join-Path $folder 'c.bin'), [byte[]]::new(2048))
+$text = Get-ChildItem $folder | New-ConsoleTable Name, Length -ShowTotals | Export-ConsoleFrame -Format Text
+Remove-Item -LiteralPath $folder -Recurse
+'BINDING:' + (@{ Text = $text } | ConvertTo-Json -Compress)
+'@
+        $result.Text | Should -Match 'b\.bin\W+3 KB'
+        $result.Text | Should -Match 'Total\W+5 KB'
+    }
+
+    It 'groups by the value of a property and writes a date format with a width' {
+        $local = [datetime]::new(2026, 10, 19, 14, 5, 33, [DateTimeKind]::Local)
+        $rows = $local, $local.ToUniversalTime(), [datetime]::MinValue, [datetime]::MaxValue | ForEach-Object { [pscustomobject] @{ When = $_; Name = 'row' } }
+        $text = $rows | New-ConsoleTable -Property Name -GroupBy When | Export-ConsoleFrame -Format Text -Width 80
+        ([regex]::Matches($text, '2026-10-19 14:05')).Count | Should -Be 1
+        $text | Should -Match '0001-01-01'
+        $text | Should -Match '9999-12-31'
+        $lists = (1, 2, 3, 4, 5, 6), (1, 2, 3, 4, 5, 7) | ForEach-Object { [pscustomobject] @{ List = $_; Name = 'row' } }
+        $text = $lists | New-ConsoleTable -Property Name -GroupBy List | Export-ConsoleFrame -Format Text -Width 80
+        $text | Should -Match '4, 5, 6'
+        $text | Should -Match '4, 5, 7'
+        $once = [Collections.Generic.Queue[int]]::new([int[]](1, 2, 3))
+        $sequence = [Linq.Enumerable]::Select([int[]](1, 2, 3), [Func[int, int]] { param($n) $once.Dequeue() })
+        $row = [pscustomobject] @{ List = $null; Name = 'row' }
+        $row.List = $sequence
+        New-ConsoleTable -InputObject $row -Property Name -GroupBy List | Export-ConsoleFrame -Format Text -Width 80 | Should -Match '1, 2, 3'
+        $utc = [pscustomobject] @{ When = [datetime]::new(2026, 10, 19, 14, 5, 33, [DateTimeKind]::Utc) }
+        $utc | New-ConsoleTable -Property @{ Name = 'When'; FormatString = '{0,30:O}' } | Export-ConsoleFrame -Format Text -Width 80 | Should -Not -Match 'UTC'
+    }
+
+    It 'completes the properties of the objects in the pipeline for <Command>' -ForEach @(
+        @{ Command = 'Show-ConsoleTable -Property'; Word = 'Hand' }
+        @{ Command = 'New-ConsoleTable -GroupBy'; Word = 'Hand' }
+    ) {
+        $result = Invoke-BindingChild (@'
+$line = "Get-Process | __COMMAND__ Hand"
+$found = [System.Management.Automation.CommandCompletion]::CompleteInput($line, $line.Length, $null).CompletionMatches
+'BINDING:' + (@{ Names = @($found.CompletionText) } | ConvertTo-Json -Compress)
+'@.Replace('__COMMAND__', $Command))
+        $result.Names | Should -Contain 'Handles'
+    }
+
     It 'evaluates calculated ScriptBlock and string expressions' {
         $result = Invoke-BindingChild @'
 $item = [pscustomobject]@{ Name = 'Ada'; Score = 42 }

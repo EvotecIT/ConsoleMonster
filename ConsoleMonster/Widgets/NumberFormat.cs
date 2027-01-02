@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 
 namespace ConsoleMonster.Widgets {
     /// <summary>Compact, invariant formatting for numbers, percentages and durations used across widgets.</summary>
@@ -73,6 +74,25 @@ namespace ConsoleMonster.Widgets {
             return Rounded(scaled, Math.Abs(scaled) < 10 ? 1 : 0) + Units[unit];
         }
 
+        // A compact number with its unit. A number of bytes reads as it does in tables.
+        internal static string WithUnit(double value, string? unit, CultureInfo culture) =>
+            IsBytes(unit) ? Presenters.BytesPresenter.Text(value, culture) : Compact(value) + unit;
+
+        // The same for a value that is written out instead of fitted into a plot, with all its digits.
+        internal static string FullWithUnit(double value, string? unit, CultureInfo culture) =>
+            IsBytes(unit) ? Presenters.BytesPresenter.Text(value, culture) : value.ToString("G", culture) + unit;
+
+        // Labels for the values of one axis with their unit: sizes as in tables unless two different ones would read the same.
+        internal static string[] TicksWithUnit(double[] values, string? unit, CultureInfo culture) {
+            if (IsBytes(unit)) {
+                string[] sizes = Array.ConvertAll(values, value => Presenters.BytesPresenter.Text(value, culture));
+                if (sizes.Distinct().Count() == values.Distinct().Count()) { return sizes; }
+            }
+            return Array.ConvertAll(Ticks(values), text => text + unit);
+        }
+
+        internal static bool IsBytes(string? unit) => unit != null && unit.Trim() == "B";
+
         // Compact labels for the values of one axis, or longer ones when two different values would read the same: 10000,
         // 10001 and 10002 instead of 10k three times.
         internal static string[] Ticks(params double[] values) {
@@ -90,10 +110,12 @@ namespace ConsoleMonster.Widgets {
             // The fewest decimals that place every value within a twentieth of the smallest step.
             for (int decimals = 0; decimals <= 12 && Math.Max(Math.Abs(sorted[0]), Math.Abs(sorted[sorted.Length - 1])) < 1e15; decimals++) {
                 if (Array.TrueForAll(values, value => Math.Abs(Math.Round(value, decimals) - value) <= gap / 20)) {
-                    return Array.ConvertAll(values, value => Math.Round(value, decimals).ToString("0.############", CultureInfo.InvariantCulture));
+                    labels = Array.ConvertAll(values, value => Math.Round(value, decimals).ToString("0.############", CultureInfo.InvariantCulture));
+                    break;
                 }
             }
-            return Array.ConvertAll(values, value => value.ToString("R", CultureInfo.InvariantCulture));
+            // A format string shows at most 15 digits, which can still be the same for two values.
+            return labels.Distinct().Count() == sorted.Distinct().Count() ? labels : Array.ConvertAll(values, value => value.ToString("R", CultureInfo.InvariantCulture));
         }
 
         private const string Units = "kMGT";

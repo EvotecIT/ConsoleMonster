@@ -283,7 +283,7 @@ public sealed partial class DefaultDisplaySession : IDisposable {
             } else if (operation.Hint) {
                 encoded = DefaultDisplayRenderer.Prepare(new ViewHint { MoreRows = operation.More }, profile);
             } else if (operation.NativeCount > 0) {
-                encoded = DefaultDisplayRenderer.Prepare(TextBlock.Plain(operation.NativeCount.ToString(context.Culture) + " rows · native output · collection budget exceeded", Styling.ThemeToken.Muted), profile);
+                encoded = DefaultDisplayRenderer.Prepare(TextBlock.Plain(operation.NativeCount.ToString(context.Culture) + context.Own(" rows · native output · collection budget exceeded"), Styling.ThemeToken.Muted), profile);
             } else if (operation.StreamEnd) {
                 encoded = _stream?.Complete() ?? string.Empty;
                 _stream = null;

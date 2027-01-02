@@ -292,7 +292,7 @@ namespace ConsoleMonster.Interactive {
                         display = PromptLabels.Format(Labels.SelectedCount, collection.Count, ((ChoiceField)field).EnabledCount) + "  " + g.Separator + "  " + display;
                     }
                     bool empty = display.Length == 0;
-                    string shown = empty ? (field.Kind == FieldKind.MultiChoice ? Labels.KeyNone : "—") : display;
+                    string shown = empty ? (field.Kind == FieldKind.MultiChoice ? Labels.KeyNone : context.Own("—")) : display;
                     string dropdown = " " + g.Dropdown;
                     int width = Math.Max(1, cell.Width - DisplayWidth.Measure(dropdown) - 1);
                     string value = TextWrapper.Truncate(shown, width, context.Ellipsis);
@@ -328,7 +328,7 @@ namespace ConsoleMonster.Interactive {
                 return;
             }
             if (editor.IsEmpty) {
-                cell.Write(0, 0, placeholder ?? "—", muted.With(TextDecoration.Italic));
+                cell.Write(0, 0, placeholder ?? context.Own("—"), muted.With(TextDecoration.Italic));
                 return;
             }
             string shownText = mask != null ? new string(mask[0], Math.Min(editor.Length, 12)) : editor.Text;

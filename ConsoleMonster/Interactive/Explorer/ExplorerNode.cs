@@ -76,13 +76,16 @@ namespace ConsoleMonster.Interactive {
         public bool CanExpand => Error == null && Depth < Math.Max(0, _options.MaxDepth) && !IsCycle && !ObjectInspector.IsScalarValue(Prepared) && !Pending(out _);
 
         /// <summary>A plain, bounded summary suitable for search and display.</summary>
-        public string Summary {
+        public string Summary => Values.Placeholders.Resolve(ShapedSummary, Capabilities.GlyphTier.Full);
+
+        // The summary with ConsoleMonster's own marks still to be drawn for a glyph tier.
+        internal string ShapedSummary {
             get {
                 object? value = Prepared;
                 if (Error != null) { return "error: " + Error; }
                 if (IsCycle) { return "(cycle)"; }
                 string? marker = Values.ValueDisplay.Marker(value);
-                if (marker != null || value == null) { return marker!; }
+                if (marker != null || value == null) { return marker!.Length == 0 ? marker : Values.Placeholders.Missing; }
                 if (Pending(out string? pending)) { return pending ?? "pending"; }
                 if (value is ICollection collection && !(value is IDictionary) && !(value is string)) {
                     string count;
@@ -95,9 +98,9 @@ namespace ConsoleMonster.Interactive {
                     if (type.IndexOf("AnonymousType", StringComparison.Ordinal) >= 0) { type = "Object"; }
                     return type + (Depth >= _options.MaxDepth ? " (depth limit)" : "");
                 }
-                if (IsMasked) { return Values.SecretValues.Masked((string)value); }
+                if (Mask is string mask) { return mask; }
                 string text = Values.ValueShaper.ScalarText(value);
-                return text.Length > 240 ? text.Substring(0, 240) + "…" : text;
+                return text.Length > 240 ? text.Substring(0, 240) + Values.Placeholders.Ellipsis : text;
             }
         }
 
@@ -105,7 +108,10 @@ namespace ConsoleMonster.Interactive {
         internal bool Revealed { get; set; }
 
         /// <summary>Whether the value looks like a secret and its text is replaced.</summary>
-        internal bool IsMasked => _options.MaskSecrets && !Revealed && Prepared is string text && Values.SecretValues.ShouldMask(SecretName, text);
+        internal bool IsMasked => Mask != null;
+
+        // Lists and objects open, and their values are judged one by one.
+        private string? Mask => _options.MaskSecrets && !Revealed && ObjectInspector.IsScalarValue(Prepared) ? Values.SecretValues.Hidden(SecretName, Prepared) : null;
 
         // An item of a list has no name of its own: the second entry of $passwords is judged by the list's name.
         private string SecretName {
@@ -117,8 +123,9 @@ namespace ConsoleMonster.Interactive {
         }
 
         // Labels do not create child nodes or spend the expansion budget. Identifier reads are shared with later expansion.
+        // The text still holds ConsoleMonster's own marks.
         internal (string Text, bool Descriptor) DisplayValue() {
-            string summary = Summary;
+            string summary = ShapedSummary;
             bool descriptor = Error == null && Prepared != null && !ObjectInspector.IsScalarValue(Prepared);
             if (descriptor && _collectionItem && CanExpand) {
                 string? label = IdentifyingLabel();
@@ -126,6 +133,9 @@ namespace ConsoleMonster.Interactive {
             }
             return (summary, descriptor);
         }
+
+        // What a search reads: the text as the full tier shows it.
+        internal string SearchText => Values.Placeholders.Resolve(DisplayValue().Text, Capabilities.GlyphTier.Full);
 
         private string? IdentifyingLabel() {
             if (_readLabel) { return _label; }
@@ -149,7 +159,7 @@ namespace ConsoleMonster.Interactive {
                         object? prepared = Values.ValueShaper.Prepare(ObjectInspector.UnwrapValue(raw, _options));
                         if (prepared is string text && !string.IsNullOrWhiteSpace(text)
                             && !(_options.MaskSecrets && Values.SecretValues.ShouldMask(name, text))) {
-                            _label = text.Length > 240 ? text.Substring(0, 240) + "…" : text;
+                            _label = text.Length > 240 ? text.Substring(0, 240) + Values.Placeholders.Ellipsis : text;
                             break;
                         }
                     } catch (Exception ex) when (!ObjectInspector.IsCancellation(ex)) { }

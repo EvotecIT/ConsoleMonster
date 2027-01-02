@@ -153,7 +153,7 @@ namespace ConsoleMonster.Interactive {
         /// <inheritdoc />
         protected override bool HandleInputCore(InputEvent input, RenderContext context) {
             if (input.Kind != InputEventKind.Key && input.Kind != InputEventKind.Paste) { return false; }
-            PromptLabels labels = PromptLabels.For(context.Profile.Language);
+            PromptLabels labels = PromptLabels.For(context.Profile.Language, context.Profile.Glyphs);
             _notice = null;
             _tools.Refused = error => Say(error.Describe(labels), true);
             if (_tools.Open) {
@@ -178,13 +178,13 @@ namespace ConsoleMonster.Interactive {
             return keys;
         }
 
-        internal override void AddOwnKeys(List<KeyBinding> keys, RenderContext context) => Read(() => { keys.AddRange(OwnBindings(PromptLabels.For(context.Profile.Language))); return true; });
+        internal override void AddOwnKeys(List<KeyBinding> keys, RenderContext context) => Read(() => { keys.AddRange(OwnBindings(PromptLabels.For(context.Profile.Language, context.Profile.Glyphs))); return true; });
 
         internal override bool TakesEditingKey(KeyChord chord) => Read(() => _tools.Open && (FindBar.TakesEditingKey(chord) || _tools.Replaces(chord)));
 
         internal override bool Takes(KeyChord chord, RenderContext context) => Read(() => {
             if (_tools.Open) { return true; }
-            foreach (KeyBinding binding in OwnBindings(PromptLabels.For(context.Profile.Language))) {
+            foreach (KeyBinding binding in OwnBindings(PromptLabels.For(context.Profile.Language, context.Profile.Glyphs))) {
                 foreach (KeyChord own in binding.Chords) { if (own.Equals(chord)) { return true; } }
             }
             return LineEditor.Takes(chord) || chord.Key == ConsoleKey.UpArrow || chord.Key == ConsoleKey.DownArrow || chord.Key == ConsoleKey.PageUp
@@ -194,7 +194,7 @@ namespace ConsoleMonster.Interactive {
         internal override StyledLine? FooterStatus(RenderContext context) => Read(() => {
             if (_notice != null) { return StyledLine.From(_notice, context.Style(_failed ? ThemeToken.Fail : ThemeToken.Muted)); }
             _buffer.Position(out int line, out int column);
-            string position = PromptLabels.Format(PromptLabels.For(context.Profile.Language).EditorPosition, line, column);
+            string position = PromptLabels.Format(PromptLabels.For(context.Profile.Language, context.Profile.Glyphs).EditorPosition, line, column);
             return StyledLine.From((_buffer.Text == _saved ? string.Empty : "* ") + position, context.Style(ThemeToken.Muted));
         });
 
@@ -217,7 +217,7 @@ namespace ConsoleMonster.Interactive {
             int bar = Math.Min(_tools.Rows, Math.Max(0, region.Height - 1));
             _surface.Input.Focused = Focused;
             _surface.Draw(region.Sub(0, 0, region.Width, region.Height - bar), context);
-            if (_tools.Open) { _tools.Draw(region.Sub(0, region.Height - Math.Max(1, bar), region.Width, Math.Max(1, bar)), context, PromptLabels.For(context.Profile.Language)); }
+            if (_tools.Open) { _tools.Draw(region.Sub(0, region.Height - Math.Max(1, bar), region.Width, Math.Max(1, bar)), context, PromptLabels.For(context.Profile.Language, context.Profile.Glyphs)); }
         }
     }
 }

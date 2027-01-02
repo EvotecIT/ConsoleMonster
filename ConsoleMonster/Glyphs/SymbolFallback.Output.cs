@@ -1,24 +1,22 @@
-using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using ConsoleMonster.Capabilities;
-using ConsoleMonster.Rendering;
 using ConsoleMonster.Text;
 
 namespace ConsoleMonster.Glyphs {
     public static partial class SymbolFallback {
-        /// <summary>Enforces the destination repertoire even for caller text and custom drawing code.</summary>
-        internal static string Constrain(string text, GlyphTier tier) {
+        /// <summary>
+        /// A word, separator or label of ConsoleMonster itself in the characters of a tier. Never pass text of the caller:
+        /// what somebody wrote stays as it is, also where the terminal's font or code page cannot show it.
+        /// </summary>
+        internal static string Own(string text, GlyphTier tier) {
             if (tier == GlyphTier.Full || string.IsNullOrEmpty(text)) return text;
             if (Kept(text, tier)) return text;
-            // Colour codes in the data never show. Clean them as a whole, before their parts look like unknown characters.
-            if (text.IndexOf('\u001B') >= 0 || text.IndexOf('\u009B') >= 0) text = TextSanitizer.Clean(text, preserveLineBreaks: true);
             var result = new StringBuilder(text.Length);
             foreach (TextCluster cluster in DisplayWidth.Clusters(text)) {
                 string glyph = text.Substring(cluster.Start, cluster.Length);
                 if (Kept(glyph, tier)) { result.Append(glyph); continue; }
                 if (TryGet(glyph, tier, out string fallback)) { result.Append(Safe(fallback, tier)); continue; }
-                if (KeptInUnicode(glyph, tier)) { result.Append(glyph); continue; }
                 // Invisible format characters (a byte order mark, zero-width spaces and joiners) take no cell: drop them
                 // rather than show a '?' for something the source never displayed.
                 string visible = WithoutFormatCharacters(glyph);
@@ -79,16 +77,9 @@ namespace ConsoleMonster.Glyphs {
         private static bool Allowed(char c, GlyphTier tier) => c == '\n' || c == '\r' || c == '\t'
             || (tier == GlyphTier.Ascii ? c >= ' ' && c <= '~' : Wgl4Repertoire.Contains(c));
 
-        internal static StyledText ForOutput(StyledText text, GlyphTier tier) {
-            if (tier == GlyphTier.Full) return text;
-            StyledText fallback = Apply(text, tier);
-            var lines = new List<StyledLine>(fallback.Lines.Count);
-            foreach (StyledLine line in fallback.Lines) {
-                var spans = new List<TextSpan>(line.Count);
-                foreach (TextSpan span in line) spans.Add(new TextSpan(Constrain(span.Text, tier), span.Style));
-                lines.Add(new StyledLine(spans));
-            }
-            return new StyledText(lines);
+        private static bool Kept(string text, GlyphTier tier) {
+            foreach (char c in text) { if (!Allowed(c, tier)) { return false; } }
+            return true;
         }
     }
 }

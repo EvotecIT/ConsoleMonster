@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Concurrent;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -93,8 +92,13 @@ namespace ConsoleMonster.Output {
         /// <summary>Whether records start with the time (default true).</summary>
         public bool IncludeTime { get; set; } = true;
 
-        /// <summary>The time format (default yyyy-MM-dd HH:mm:ss).</summary>
-        public string TimeFormat { get; set; } = "yyyy-MM-dd HH:mm:ss";
+        /// <summary>
+        /// The time format (default yyyy-MM-dd HH:mm:ss). With the default, Csv and JsonLines write ISO 8601 with the offset
+        /// (<c>2026-07-04T10:15:00+02:00</c>), so other programs read the same moment in every time zone.
+        /// </summary>
+        public string TimeFormat { get; set; } = DefaultTimeFormat;
+
+        private const string DefaultTimeFormat = "yyyy-MM-dd HH:mm:ss";
 
         /// <summary>Receives a message for each failed attempt (for example a PowerShell warning), or null.</summary>
         [Fluent("WarnTo")]
@@ -112,7 +116,7 @@ namespace ConsoleMonster.Output {
                 string? mismatch;
                 try {
                     // Writers in this process take turns instead of failing on each other's open file.
-                    lock (Gates.GetOrAdd(System.IO.Path.GetFullPath(Path), _ => new object())) { mismatch = Write(record); }
+                    lock (Gates[(StringComparer.OrdinalIgnoreCase.GetHashCode(System.IO.Path.GetFullPath(Path)) & int.MaxValue) % Gates.Length]) { mismatch = Write(record); }
                 } catch (Exception ex) when (IsFileFailure(ex)) {
                     string tried = attempt.ToString(CultureInfo.InvariantCulture) + "/" + attempts.ToString(CultureInfo.InvariantCulture);
                     if (attempt == attempts) {
@@ -135,7 +139,8 @@ namespace ConsoleMonster.Output {
 
         private static bool IsFileFailure(Exception ex) => ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException || ex is System.Security.SecurityException;
 
-        private static readonly ConcurrentDictionary<string, object> Gates = new ConcurrentDictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+        // A fixed set shared by all paths, so a program that writes a new file every hour does not collect locks.
+        private static readonly object[] Gates = Enumerable.Range(0, 64).Select(_ => new object()).ToArray();
         private bool _mismatchReported;
 
         // Whether the file is new, and its encoding, are decided with the file already open for writing. Returns a warning
@@ -245,7 +250,9 @@ namespace ConsoleMonster.Output {
         /// <param name="isNewFile">Whether the file is new or empty (CSV writes its header then).</param>
         /// <returns>The text.</returns>
         public string FormatRecord(ConsoleLogRecord record, bool isNewFile) {
-            string time = record.Time.ToString(TimeFormat, CultureInfo.InvariantCulture);
+            string time = Format != ConsoleLogFormat.Text && TimeFormat == DefaultTimeFormat
+                ? (record.Time.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(record.Time, DateTimeKind.Local) : record.Time).ToString("yyyy-MM-ddTHH:mm:ssK", CultureInfo.InvariantCulture)
+                : record.Time.ToString(TimeFormat, CultureInfo.InvariantCulture) + Presenters.DatePresenter.Mark(record.Time, TimeFormat);
             switch (Format) {
                 case ConsoleLogFormat.Csv:
                     string sep = string.IsNullOrEmpty(Separator) ? "," : Separator;

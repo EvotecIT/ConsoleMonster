@@ -261,7 +261,9 @@ $files | New-ConsoleTable -Property Name, Length, LastWriteTime `
 
 ## Thread safety
 
-Any thread can update the screen and one thread draws it, so parallel work never tears the view.
+Any thread can update a dashboard and one thread draws it, so parallel work never tears the view. Separate
+`Show-ConsoleTable` calls in parallel runspaces are separate output, and their lines can mix: return the objects and show
+them once at the end.
 
 ```powershell
 Import-Module ConsoleMonster

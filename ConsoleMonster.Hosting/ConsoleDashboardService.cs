@@ -86,7 +86,7 @@ namespace ConsoleMonster.Hosting {
                 // The live log counts time from the start (mm:ss); lines printed above the dashboard (exceptions) and the
                 // scrollback use the clock. The rule says which is which.
                 string started = Presenters.PresentationOptions.ReferenceNow().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
-                parts.Add(new Rule("[muted]log · times since " + started + "[/]"));
+                parts.Add(new Rule("[muted]log, times since " + started + "[/]"));
                 parts.Add(new LogRegion("log") { PreferredHeight = Math.Max(1, _options.LogHeight) });
             }
             // On a short terminal the telemetry shrinks, then leaves whole, before the log and the services are cut.

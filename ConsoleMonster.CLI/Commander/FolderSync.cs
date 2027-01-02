@@ -19,7 +19,7 @@ namespace ConsoleMonster.Apps.Commander {
 
         internal static void Open(string source, string destination, CancellationToken token) {
             var changes = Compare(source, destination, token);
-            string direction = TextSanitizer.Clean(source + " -> " + destination);
+            string direction = TextSanitizer.Clean(source) + " -> " + TextSanitizer.Clean(destination);
             if (!changes.Any(change => change.Disabled == null)) {
                 string message = changes.Count == 0 ? "No differences." :
                     "Nothing to copy.\n" + string.Join("\n", changes.Select(change => change.Label));
@@ -47,10 +47,10 @@ namespace ConsoleMonster.Apps.Commander {
                 token.ThrowIfCancellationRequested();
                 try {
                     string? backup = Apply(item, token);
-                    if (backup != null) { backups.Add(TextSanitizer.Clean(item.Name + " -> " + backup)); }
+                    if (backup != null) { backups.Add(TextSanitizer.Clean(item.Name) + " -> " + TextSanitizer.Clean(backup)); }
                     applied++;
                 } catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or NotSupportedException) {
-                    failures.Add(TextSanitizer.Clean(item.Name + "   " + ex.Message));
+                    failures.Add(TextSanitizer.Clean(item.Name) + "   " + TextSanitizer.Clean(ex.Message));
                 }
             }
             ShowResult($"{applied} applied, {failures.Count} failed\n" + string.Join("\n", failures) +

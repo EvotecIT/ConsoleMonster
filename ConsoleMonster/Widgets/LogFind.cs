@@ -166,6 +166,6 @@ namespace ConsoleMonster.Widgets {
         }
 
         private int MatchColumn(LogEntry entry, int offset) => _tail.Region.MessageColumn(entry)
-            + Text.DisplayWidth.Measure(SymbolFallback.Constrain(entry.Text.Substring(0, offset), Glyphs));
+            + Text.DisplayWidth.Measure(entry.Text.Substring(0, offset));
     }
 }

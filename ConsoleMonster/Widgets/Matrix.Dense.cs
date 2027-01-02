@@ -130,8 +130,8 @@ public sealed partial class Matrix {
         }
         string unit = string.IsNullOrEmpty(ColumnAxisCaption) ? "column" : ColumnAxisCaption!;
         string note = CellNote ?? (perBand
-            ? "one cell per group of " + unit + "s, showing the worst · widen for one cell per " + unit
-            : "one cell per " + unit + " · " + _columns.Count.ToString(CultureInfo.InvariantCulture) + " in " + bands.Count.ToString(CultureInfo.InvariantCulture) + (bands.Count == 1 ? " group" : " groups"));
+            ? "one cell per group of " + unit + context.Own("s, showing the worst · widen for one cell per ") + unit
+            : "one cell per " + unit + context.Own(" · ") + _columns.Count.ToString(CultureInfo.InvariantCulture) + " in " + bands.Count.ToString(CultureInfo.InvariantCulture) + (bands.Count == 1 ? " group" : " groups"));
         WidgetLines.Wrap(lines, StyledLine.From(note, context.Style(ThemeToken.Muted)), width);
         return lines;
     }

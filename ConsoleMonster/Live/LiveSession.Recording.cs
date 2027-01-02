@@ -103,6 +103,14 @@ namespace ConsoleMonster.Live {
                 if (_slotMembers[name].Remove(slot) && _slotMembers[name].Count == 0) { _slotMembers.Remove(name); }
             }
             AddMembers(slot.Content, slot);
+            // Regions that the new content took out of the layout are not recorded any more, so nothing holds on to them.
+            bool Gone(RegionWidget region) => !(_targets.TryGetValue(region.WidgetId, out ILiveTarget? current) && ReferenceEquals(current, region));
+            _pendingSnapshots.RemoveWhere(Gone);
+            foreach (RegionWidget region in new List<RegionWidget>(_lastSnapshot.Keys)) { if (Gone(region)) { _lastSnapshot.Remove(region); } }
+            foreach (string name in new List<string>(_slotMembers.Keys)) {
+                _slotMembers[name].RemoveWhere(Gone);
+                if (_slotMembers[name].Count == 0) { _slotMembers.Remove(name); }
+            }
         }
 
         private void AddMembers(IWidget widget, RegionWidget owner) {
@@ -200,7 +208,7 @@ namespace ConsoleMonster.Live {
         /// </summary>
         internal static void PruneRecordings(string folder, string name, int keep, long maxBytes) {
             List<FileInfo> files = new List<FileInfo>();
-            foreach (FileInfo file in new DirectoryInfo(folder).GetFiles(name + "-*.jsonl")) {
+            foreach (FileInfo file in new DirectoryInfo(folder).GetFiles("*.jsonl")) {
                 if (IsAutoRecording(file.Name, name)) {
                     files.Add(file);
                 }
@@ -223,6 +231,7 @@ namespace ConsoleMonster.Live {
 
         // name-yyyyMMdd-HHmmss.jsonl, optionally with -N before the extension.
         private static bool IsAutoRecording(string file, string name) {
+            if (!file.StartsWith(name + "-", StringComparison.Ordinal)) { return false; }
             string rest = Path.GetFileNameWithoutExtension(file).Substring(name.Length + 1);
             return System.Text.RegularExpressions.Regex.IsMatch(rest, "^[0-9]{8}-[0-9]{6}(-[0-9]+)?$");
         }

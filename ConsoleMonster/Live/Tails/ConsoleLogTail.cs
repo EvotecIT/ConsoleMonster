@@ -6,6 +6,7 @@ using ConsoleMonster.Capabilities;
 using ConsoleMonster.Input;
 using ConsoleMonster.Localization;
 using ConsoleMonster.Output;
+using ConsoleMonster.Rendering;
 
 namespace ConsoleMonster.Live.Tails {
     /// <summary>Runs a reusable log tail from a file, event reader or other caller-owned polling source.</summary>
@@ -16,9 +17,10 @@ namespace ConsoleMonster.Live.Tails {
         /// <param name="cancellationToken">Cooperative cancellation. Cancellation ends normally.</param>
         /// <remarks>
         /// The caller owns the reader and its resources. Redirected, CI, plain and non-live outputs never acquire input.
-        /// Plain output preserves original lines without added clocks, level tags or markup processing.
+        /// Plain output keeps the text of each line without added clocks, level tags or markup processing. Escape sequences
+        /// and control characters are removed from it.
         /// Unknown source timestamps stay blank in the live timestamp column. The live view uses each entry's display
-        /// message so recognized metadata is shown once; original lines remain intact for plain output and filtering.
+        /// message so recognized metadata is shown once; filtering reads the original lines.
         /// </remarks>
         public static void Run(Func<IReadOnlyList<TailedLogEntry>> read, LogTailOptions? options = null,
             CancellationToken cancellationToken = default) {
@@ -58,7 +60,7 @@ namespace ConsoleMonster.Live.Tails {
                     bool snapshot = options.NonInteractive || Interactive.InteractiveOptions.Default.IsNonInteractive
                         || new Interactive.InteractiveOptions { Profile = profile, Input = options.Input }.ResolveMode() != Interactive.InteractionMode.Rich;
                     Poll(read, options, entry => {
-                        using (Glyphs.SymbolFallback.KeepCodePageText(profile)) { write(Glyphs.SymbolFallback.Constrain(entry.Text, profile.Glyphs)); }
+                        write(TextSanitizer.CleanOutput(entry.Text));
                     }, null, linked.Token, snapshot: snapshot);
                 }
             } finally {

@@ -138,7 +138,7 @@ namespace ConsoleMonster.Live {
         private void Progress() {
             RunSnapshot snapshot = _tracker.Snapshot();
             _lastProgress = snapshot.Elapsed; _sinceProgress = 0;
-            _session.Post(new LiveEvent(Dashboard.Log.WidgetId, "write", text: "progress " + snapshot.ProgressLine()) {
+            _session.Post(new LiveEvent(Dashboard.Log.WidgetId, "write", text: "progress " + Glyphs.SymbolFallback.Own(snapshot.ProgressLine(), _session.GlyphTier)) {
                 Payload = new RunProgress(snapshot)
             });
         }

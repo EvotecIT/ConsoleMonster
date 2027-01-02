@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ConsoleMonster.Values;
 using Xunit;
 
@@ -61,6 +62,33 @@ namespace ConsoleMonster.Tests.Values {
         [Fact]
         public void ShouldMask_NonTextValue_IsShown() {
             Assert.False(SecretValues.ShouldMask("PASSWORD_AGE", 42));
+        }
+
+        [Fact]
+        public void Text_OfAValueUnderASecretName_IsMaskedWithoutReadingIt() {
+            int read = 0;
+            IEnumerable<string> Lazy() { read++; yield return "hunter22"; }
+            object[] values = { Lazy(), new HashSet<string> { "hunter22" }, new Dictionary<string, object> { ["first"] = "hunter22" }, new[] { "hunter22" }, 22 };
+            foreach (object value in values) {
+                string text = ValueShaper.Text(new Dictionary<string, object> { ["passwords"] = value, ["region"] = "eu" }, new ShapeOptions { MaskSecrets = true });
+                Assert.Equal("passwords=\u2022\u2022\u2022\u2022\u2022\u2022 (masked), region=eu", text);
+            }
+            Assert.Equal(0, read);
+        }
+
+        [Theory]
+        [InlineData("max_tokens", 4096, false)]
+        [InlineData("TokensUsed", 12.5, false)]
+        [InlineData("inputTokens", 120L, false)]
+        [InlineData("MAX_TOKENS", 120, false)]
+        [InlineData("max_tokens", "4096", true)]
+        [InlineData("max_tokens", new[] { 4096 }, true)]
+        [InlineData("token", 4711, true)]
+        [InlineData("TOKENSALT", 4711, true)]
+        [InlineData("tokens_password", 4711, true)]
+        [InlineData("pin_secret", 4711, true)]
+        public void Hidden_ANumberUnderASecretName_ShowsOnlyWhenItCountsTokens(string name, object value, bool hidden) {
+            Assert.Equal(hidden, SecretValues.Hidden(name, value) != null);
         }
 
         [Fact]

@@ -119,11 +119,11 @@ namespace ConsoleMonster.Widgets {
         }
 
         // The key wraps between whole entries ("1 DC01 · 2 DC02"), so every column keeps its name.
-        private static List<string> KeyText(IReadOnlyList<string> key, int width) {
+        private static List<string> KeyText(IReadOnlyList<string> key, int width, string separator = " · ") {
             List<string> lines = new List<string>();
             string line = string.Empty;
             foreach (string entry in key) {
-                string next = line.Length == 0 ? entry : line + " · " + entry;
+                string next = line.Length == 0 ? entry : line + separator + entry;
                 if (line.Length > 0 && Text.DisplayWidth.Measure(next) > width) {
                     lines.Add(line);
                     next = entry;
@@ -139,7 +139,7 @@ namespace ConsoleMonster.Widgets {
         private static int KeyLineCount(IReadOnlyList<string> key, int width) => KeyText(key, Math.Max(1, width)).Count;
 
         private static List<Text.StyledLine> KeyLines(IReadOnlyList<string> key, int width, Canvas.RenderContext context) =>
-            KeyText(key, Math.Max(1, width)).ConvertAll(line => Text.TextWrapper.Truncate(Text.StyledLine.From(line, context.Style(ThemeToken.Muted)), width, context.Ellipsis));
+            KeyText(key, Math.Max(1, width), context.Own(" · ")).ConvertAll(line => Text.TextWrapper.Truncate(Text.StyledLine.From(line, context.Style(ThemeToken.Muted)), width, context.Ellipsis));
 
         private readonly struct ColumnHeader {
             internal ColumnHeader(int step, int offset, IReadOnlyList<string>? labels, IReadOnlyList<string>? key) {

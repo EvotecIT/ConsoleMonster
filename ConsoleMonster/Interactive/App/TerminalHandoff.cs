@@ -51,7 +51,7 @@ namespace ConsoleMonster.Interactive {
                 CellBuffer frame = screen.Snapshot();
                 var region = new Region(frame);
                 for (int x = 0; x < width; x++) { region.Put(x, height - 1, " ", Style.Plain); }
-                region.Write(0, height - 1, Text.TextWrapper.Truncate("Last output · any key returns", width, "…"), Style.Plain.With(TextDecoration.Reverse));
+                region.Write(0, height - 1, Text.TextWrapper.Truncate(Glyphs.SymbolFallback.Own("Last output · any key returns", profile.Glyphs), width, Glyphs.SymbolFallback.Own("…", profile.Glyphs)), Style.Plain.With(TextDecoration.Reverse));
                 pause.Present(frame);
             }
             try {

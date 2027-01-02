@@ -45,7 +45,7 @@ namespace ConsoleMonster.Graphics {
             paint.Glyphs = ascii ? TopologyCellGlyphSet.Ascii : TopologyCellGlyphSet.Unicode;
             paint.FocusNodeId = _focus;
             paint.IncludeLegend = ShowLegend;
-            foreach (KeyValuePair<string, string> value in _values) paint.NodeValues[value.Key] = DiagramText.ForTier(value.Value, context);
+            foreach (KeyValuePair<string, string> value in _values) paint.NodeValues[value.Key] = value.Value;
             foreach (KeyValuePair<string, TopologyHealthStatus> status in _statuses) paint.NodeStatuses[status.Key] = status.Value;
             List<Line> above = new List<Line>();
             if (!string.IsNullOrWhiteSpace(_chart.Title)) above.Add(new Line(_chart.Title!, ThemeToken.Title));
@@ -55,10 +55,6 @@ namespace ConsoleMonster.Graphics {
             if (ShowStepPanel && _scenario != null) AddStepPanel(below, step, ascii);
             if (_showDetails && _focus != null) AddDetails(below, ascii);
             if (ShowKeys) AddKeyHints(below, ascii);
-            if (ascii) {
-                SanitizeLines(above, context);
-                SanitizeLines(below, context);
-            }
             return new Frame(layout.Paint(paint), above, below);
         }
 
@@ -72,7 +68,7 @@ namespace ConsoleMonster.Graphics {
                 if (ShowDetails && _focus != null) AddDetails(lines, ascii);
                 if (ShowKeys) AddKeyHints(lines, ascii);
                 return lines.Count == 0 ? null : new Rows(lines.Select(line => (IWidget)new PanelLine(TextBlock.Plain(
-                    new string(' ', line.Indent) + DiagramText.ForTier(line.Text, context), line.Token), line)).ToArray());
+                    new string(' ', line.Indent) + line.Text, line.Token), line)).ToArray());
             }
         }
 
@@ -134,14 +130,6 @@ namespace ConsoleMonster.Graphics {
                 : _chart.Nodes.Count > 0 ? (ascii ? "Up/Down focus" : "↑/↓ focus") : string.Empty;
             if (_chart.Nodes.Count > 0) navigation += (navigation.Length > 0 ? "  " : string.Empty) + "d details";
             if (navigation.Length > 0) lines.Add(new Line(navigation, ThemeToken.Subtle));
-        }
-
-        private static void SanitizeLines(List<Line> lines, RenderContext context) {
-            for (int index = 0; index < lines.Count; index++) {
-                Line line = lines[index];
-                string text = DiagramText.ForTier(line.Text, context);
-                lines[index] = new Line(text, line.Token, line.Indent, line.Click, line.ClickId);
-            }
         }
 
         private void AddDetails(List<Line> lines, bool ascii) {
@@ -224,7 +212,9 @@ namespace ConsoleMonster.Graphics {
                     if (cell.Role == TopologyCellRole.GroupBorder && cell.ElementId != null && BorderlessGroups.Contains(cell.ElementId)) continue;
                     if (cell.Width == 0 || cell.Role == TopologyCellRole.Empty) continue;
                     if (column + cell.Width > region.Width) break;
-                    string glyph = ascii ? SymbolFallback.GetGlyph(cell.Glyph, GlyphTier.Ascii, context.Profile.WidthProfile)
+                    bool text = cell.Role == TopologyCellRole.NodeLabel || cell.Role == TopologyCellRole.NodeDetail || cell.Role == TopologyCellRole.EdgeLabel
+                        || cell.Role == TopologyCellRole.GroupLabel || cell.Role == TopologyCellRole.LegendText;
+                    string glyph = text ? cell.Glyph : ascii ? SymbolFallback.GetGlyph(cell.Glyph, GlyphTier.Ascii, context.Profile.WidthProfile)
                         : basic ? BasicGlyph(cell.Glyph) : cell.Glyph;
                     Style style = CellStyle(cell, context);
                     // A failing or warning link is coloured along its whole length, and a failing node's box in its
@@ -243,7 +233,7 @@ namespace ConsoleMonster.Graphics {
                         glyph = context.Glyphs.StatusSymbol(linkStatus);
                         style = context.Style(linkStatus);
                     }
-                    region.Put(column, y, glyph, style, ascii ? 1 : cell.Width);
+                    region.Put(column, y, glyph, style, ascii && !text ? 1 : cell.Width);
                 }
             }
 

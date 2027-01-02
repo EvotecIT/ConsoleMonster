@@ -62,13 +62,13 @@ namespace ConsoleMonster.Tests.Text {
 
         [Fact]
         public void LogFile_FormatsTextCsvAndJsonLines_AndAppends() {
-            ConsoleLogRecord record = new ConsoleLogRecord(new DateTime(2026, 10, 17, 14, 3, 0), "first\nsecond, \"quoted\"", "Info", "Deploy");
+            ConsoleLogRecord record = new ConsoleLogRecord(new DateTime(2026, 10, 17, 14, 3, 0, DateTimeKind.Utc), "first\nsecond, \"quoted\"", "Info", "Deploy");
             ConsoleLogFile text = new ConsoleLogFile("x.log");
-            Assert.Equal("[2026-10-17 14:03:00] [Info] [Deploy] first" + Environment.NewLine + "                                      second, \"quoted\"" + Environment.NewLine, text.FormatRecord(record, true));
+            Assert.Equal("[2026-10-17 14:03:00 UTC] [Info] [Deploy] first" + Environment.NewLine + "                                          second, \"quoted\"" + Environment.NewLine, text.FormatRecord(record, true));
             ConsoleLogFile csv = new ConsoleLogFile("x.csv") { Format = ConsoleLogFormat.Csv, IncludeTime = false };
             Assert.Equal("Time,Level,Category,Message" + Environment.NewLine + ",Info,Deploy,\"first\nsecond, \"\"quoted\"\"\"" + Environment.NewLine, csv.FormatRecord(record, true));
             ConsoleLogFile json = new ConsoleLogFile("x.jsonl") { Format = ConsoleLogFormat.JsonLines };
-            Assert.Equal("{\"time\":\"2026-10-17 14:03:00\",\"level\":\"Info\",\"category\":\"Deploy\",\"message\":\"first\\nsecond, \\\"quoted\\\"\"}" + Environment.NewLine, json.FormatRecord(record, false));
+            Assert.Equal("{\"time\":\"2026-10-17T14:03:00Z\",\"level\":\"Info\",\"category\":\"Deploy\",\"message\":\"first\\nsecond, \\\"quoted\\\"\"}" + Environment.NewLine, json.FormatRecord(record, false));
             string path = Path.Combine(Path.GetTempPath(), "cm-log-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".log");
             try {
                 ConsoleLogFile file = new ConsoleLogFile(path) { Encoding = ConsoleLogFile.ResolveEncoding("utf8BOM") };

@@ -84,7 +84,7 @@ namespace ConsoleMonster.Interactive {
                     bool focused = column == _focus;
                     Style text = focused ? context.Style(ThemeToken.Focus).With(TextDecoration.Bold) : context.Style(ThemeToken.Text);
                     return new StyledLine(new[] {
-                        new TextSpan(focused ? "▌" : " ", context.Style(ThemeToken.Accent)),
+                        new TextSpan(focused ? g.FocusBar : " ", context.Style(ThemeToken.Accent)),
                         new TextSpan(shown ? "[" + context.Glyphs.Get(Glyph.Check) + "] " : "[ ] ", shown ? context.Style(ThemeToken.Accent) : context.Style(ThemeToken.Subtle)),
                         new TextSpan(Markup.Strip(_view.Grid.Columns[column].Header), text)
                     });
@@ -182,7 +182,7 @@ namespace ConsoleMonster.Interactive {
                 List<string> parts = new List<string>();
                 foreach (int c in shown) {
                     object? value = c < row.Values.Count ? row.Values[c] : null;
-                    parts.Add(PresenterValues.ToText(value is DataGridCell lazy ? lazy.Peek() : value, culture));
+                    parts.Add(Rendering.TextSanitizer.CleanOutput(PresenterValues.ToText(value is DataGridCell lazy ? lazy.Peek() : value, culture)));
                 }
                 choices.Add(new Choice(row.Item, string.Join(" | ", parts)));
             }

@@ -439,7 +439,7 @@ namespace ConsoleMonster.PowerShell {
                     case ErrorRecord native when PSStreams.IsNativeErrorLine(native):
                         // A native tool's stderr line (git, robocopy, curl write progress there): shown as host text,
                         // as PowerShell shows it without redirection; it does not fail the item.
-                        string line = native.ToString();
+                        string line = Rendering.TextSanitizer.CleanOutput(native.ToString());
                         emits.Add(() => HostOutput.WriteHostLine(this, line));
                         break;
                     case ErrorRecord error:

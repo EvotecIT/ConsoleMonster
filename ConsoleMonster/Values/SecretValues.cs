@@ -27,6 +27,8 @@ namespace ConsoleMonster.Values {
         private static readonly Regex Description = new Regex(
             "^(LAST|SET|POLIC|EXPIR|AGE|LENGTH|TYPE|ID|COUNT|LIFE|REQUIRED|ENABLED|DATE|TIME|NAME|URL|URI|ENDPOINT|ISSUE|PROVIDER|HISTORY|COMPLEX"
             + "|STATUS|STATE|NEVER|CHANGE|CANNOT|CANT|NOT|MIN|MAX|FORMAT|SCOPE|LIMIT|LESS|MANAGE|PROPERT|IZE|ARY)", Options | RegexOptions.IgnoreCase, Timeout);
+        // The plural counts them: max_tokens, TokensUsed. TokenSalt is one token's.
+        private static readonly Regex TokenCount = new Regex("(?:tokens|Tokens)(?![a-z])|TOKENS(?![A-Za-z])", Options | RegexOptions.RightToLeft, Timeout);
         // SMTP_PASS, db-pass, SmtpPass: a whole word, so BYPASS and a "Pass" column of results are not passwords.
         private static readonly Regex PassName = new Regex(
             @"(^|[_.-])(pass|PASS)$|[_.-]Pass$|(?i:(smtp|db|sql|user|proxy|auth|login|admin|root|ftp|mail|http|cert)pass$)", Options, Timeout);
@@ -128,6 +130,26 @@ namespace ConsoleMonster.Values {
         /// <param name="text">The secret; only its length is shown.</param>
         public static string Masked(string text) =>
             Placeholders.Secret + " (masked, " + text.Length.ToString("N0", CultureInfo.CurrentCulture) + (text.Length == 1 ? " char)" : " chars)");
+
+        /// <summary>
+        /// What stands for a value that must not show, or null when it may. Under a secret name that is every value except a
+        /// switch, a path, a count of tokens and nothing at all, whatever its type: it is not read, so a sequence is not enumerated.
+        /// </summary>
+        /// <param name="name">The value's name.</param>
+        /// <param name="value">The value, without a wrapper.</param>
+        /// <returns>The masked text with its placeholder, or null.</returns>
+        internal static string? Hidden(string? name, object? value) {
+            switch (value) {
+                case null: case DBNull _: case bool _: case System.Security.SecureString _: return null;
+                case string text: return ShouldMask(name, text) ? Masked(text) : null;
+                default: return IsSecretName(name) && !IsTokenCount(name!, value) ? Placeholders.Secret + " (masked)" : null;
+            }
+        }
+
+        // total_tokens: 120 says how many, while a number under any other secret name can be a PIN.
+        private static bool IsTokenCount(string name, object value) =>
+            !(value is TimeSpan) && Presenters.PresenterValues.TryGetNumber(value, out _)
+            && TokenCount.Match(name) is Match word && word.Success && !IsSecretName(name.Substring(word.Index + word.Length));
 
         /// <summary>A muted table cell holding the masked text.</summary>
         /// <param name="text">The secret.</param>

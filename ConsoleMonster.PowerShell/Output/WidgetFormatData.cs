@@ -72,6 +72,7 @@ namespace ConsoleMonster.PowerShell {
             xml.Append("      </ViewSelectedBy>\n");
             xml.Append("      <CustomControl>\n        <CustomEntries>\n          <CustomEntry>\n            <CustomItem>\n              <ExpressionBinding>\n");
             xml.Append("                <ScriptBlock>((Get-Command Show-Console).ImplementingType.Assembly.GetType('ConsoleMonster.PowerShell." + formatter + "'))::Format($_, $Host, $(if ($style = Get-Variable -Name PSStyle -ValueOnly -ErrorAction Ignore) { [string] $style.OutputRendering } else { '' }))</ScriptBlock>\n");
+            xml.Append("                <EnumerateCollection />\n                <CustomControl><CustomEntries><CustomEntry><CustomItem><ExpressionBinding><ScriptBlock>$_</ScriptBlock></ExpressionBinding><NewLine /></CustomItem></CustomEntry></CustomEntries></CustomControl>\n");
             xml.Append("              </ExpressionBinding>\n            </CustomItem>\n          </CustomEntry>\n        </CustomEntries>\n      </CustomControl>\n");
             xml.Append("    </View>\n");
         }

@@ -184,7 +184,7 @@ namespace ConsoleMonster.Changes {
                 // A nested record past the comparison depth: its title (pwsh (90836)), not its .NET type name.
                 return Values.ValueShaper.Title(value);
             }
-            // Dates read as they do in tables and records (yyyy-MM-dd HH:mm, local time).
+            // Dates read as they do in tables and records (yyyy-MM-dd HH:mm, with a mark when it is not local time).
             return Presenters.DatePresenter.Text(value) ?? Convert.ToString(value, CultureInfo.CurrentCulture) ?? string.Empty;
         }
 
@@ -351,7 +351,7 @@ namespace ConsoleMonster.Changes {
             }
             change.Values = values;
             List<string> parts = values.Take(5).Select(v => v.Path + ": " + Text(added ? v.After : v.Before)).ToList();
-            change.Summary = string.Join("; ", parts) + (values.Count > 5 ? "; …" : string.Empty);
+            change.Summary = string.Join("; ", parts) + (values.Count > 5 ? "; +" + (values.Count - 5).ToString(CultureInfo.InvariantCulture) + " more" : string.Empty);
             return change;
         }
 

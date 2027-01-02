@@ -70,7 +70,7 @@ $json = $svc | Show-Console  -View Json -AsWidget | Export-ConsoleFrame -Format 
         Get-Result $out 'JSON' | Should -Be 'True'
     }
 
-    It 'captures assignment, > file and *> on PowerShell 7.2+, and draws through the host on 5.1' {
+    It 'writes > file and *> everywhere, and captures an assignment on PowerShell 7.2+' {
         $out = Invoke-OutputChild @'
 $x = $svc | Show-ConsoleTable
 "ASSIGNED=$("$x" -match 'alpha')"
@@ -82,16 +82,44 @@ $svc | Show-ConsoleTable *> (Join-Path $folder 'all.txt')
 "ALL=$((Get-Content (Join-Path $folder 'all.txt') -Raw) -match 'alpha')"
 '@
         Get-Result $out 'ALL' | Should -Be 'True'
+        Get-Result $out 'REDIRECT' | Should -Be 'True'
         Get-Result $out 'REDIRECTESC' | Should -Be 'False'
         if ($script:IsCore) {
             Get-Result $out 'ASSIGNED' | Should -Be 'True'
-            Get-Result $out 'REDIRECT' | Should -Be 'True'
         } else {
             # Windows PowerShell 5.1 has no $PSStyle to keep escape codes out of captured text: the table is drawn through
             # the host (use Export-ConsoleFrame -Format Text to capture there).
             Get-Result $out 'ASSIGNED' | Should -Be 'False'
-            Get-Result $out 'REDIRECT' | Should -Be 'False'
             ($out -join "`n") | Should -Match 'alpha'
+        }
+    }
+
+    # A console of its own, as in a terminal: there the cmdlets draw directly, and only PowerShell knows about the redirection.
+    It 'writes a redirected Show command and the original text to the file from a real console' -Skip:([System.Environment]::OSVersion.Platform -ne 'Win32NT') {
+        $script = Join-Path $script:Folder 'console.ps1'
+        $text = "a$([char]0x17C) $([char]0x6771) $([char]::ConvertFromUtf32(0x1F680)) $([char]0x2705)"
+        @"
+Import-Module '$($script:ModulePath)' -Force
+`$folder = '$($script:Folder)'
+`$row = [pscustomobject] @{ Name = '$text' }
+`$row | Show-ConsoleTable > "`$folder/c-output.txt"
+`$row | Show-ConsoleTable *> "`$folder/c-all.txt"
+`$row | Show-ConsoleTable 6> "`$folder/c-information.txt"
+& { `$row | Show-ConsoleTable } *> "`$folder/c-block.txt"
+& { `$row | Show-ConsoleTable > "`$folder/c-inner.txt" } 6>&1 | Out-Null
+Write-ConsoleText '$text' 6> "`$folder/c-text.txt"
+`$row | New-ConsoleTable | Out-File "`$folder/c-formatted.txt"
+[System.IO.File]::WriteAllText("`$folder/c-real.txt", [string] (-not [Console]::IsOutputRedirected))
+"@ | Set-Content -LiteralPath $script -Encoding utf8
+        $start = @{
+            FilePath = $script:Runtime; WindowStyle = 'Hidden'; Wait = $true
+            ArgumentList = '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $script + '"')
+        }
+        Start-Process @start
+        Get-Content (Join-Path $script:Folder 'c-real.txt') | Should -Be 'True'
+        foreach ($name in 'output', 'all', 'information', 'block', 'inner', 'text', 'formatted') {
+            # Set-Content -Encoding utf8 of 5.1 and > both write a byte order mark, which ReadAllText follows.
+            [System.IO.File]::ReadAllText((Join-Path $script:Folder "c-$name.txt")).Contains($text) | Should -BeTrue -Because $name
         }
     }
 

@@ -21,6 +21,7 @@ namespace ConsoleMonster.PowerShell {
             List<object?> values = new List<object?>(items.Count);
             // Values that look like secrets are masked, as they are at the prompt.
             using IDisposable masking = SecretValues.Scope(SecretMasking.Enabled(cmdlet));
+            options.MaskSecrets = SecretValues.Enabled && items.All(EverydayDataView.IsMaskedRecord);
             // Nested JSON and XML records keep their fields here as they do at the prompt with formatting enabled.
             bool recordArrays = false;
             bool xml = items.Count > 0 && items.All(EverydayDataView.IsXml);

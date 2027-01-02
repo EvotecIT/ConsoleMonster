@@ -198,7 +198,7 @@ namespace ConsoleMonster.Graphics {
             int x = 1;
             for (int series = 0; series < _chart.Series.Count && x < region.Width; series++) {
                 string marker = (series + 1).ToString(CultureInfo.InvariantCulture);
-                string name = Glyphs.SymbolFallback.Constrain(_chart.Series[series].Name, context.Glyphs.Tier);
+                string name = _chart.Series[series].Name;
                 int start = x;
                 if (hidden.Contains(series)) {
                     string text = marker + " " + (context.HasColor ? name : "(" + name + ")");

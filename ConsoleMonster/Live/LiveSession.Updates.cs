@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Widgets;
 
@@ -26,8 +27,22 @@ namespace ConsoleMonster.Live {
                 }
                 int? count = target is CellMap cells ? ProjectedCount(cells) : (int?)null;
                 IReadOnlyList<LiveEvent> events = ConsoleUpdate.Events(target, update, count, target is Phases phases ? PhaseKeys(phases) : null);
-                foreach (LiveEvent item in events) { Post(item); }
+                // A full queue takes a whole update or none of it: new values must not appear under an old heading. The cells
+                // of a map are separate updates of their own.
+                if (events.Count < 2 || target is CellMap) { foreach (LiveEvent item in events) { Post(item); } }
+                else { PostTogether(events); }
             }
+        }
+
+        private void PostTogether(IReadOnlyList<LiveEvent> events) {
+            if (!TryReserve(events[0], events.Count)) { Interlocked.Add(ref _eventsDropped, events.Count); return; }
+            int taken = 0;
+            try {
+                foreach (LiveEvent item in events) {
+                    taken++;
+                    if (!TryPost(item, reserved: true)) { Interlocked.Increment(ref _eventsDropped); }
+                }
+            } finally { Interlocked.Add(ref _queued, taken - events.Count); }
         }
 
         /// <summary>Finds a target like an update does, which includes widgets that are queued but not drawn yet.</summary>

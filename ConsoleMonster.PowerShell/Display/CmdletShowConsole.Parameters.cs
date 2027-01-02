@@ -21,10 +21,12 @@ namespace ConsoleMonster.PowerShell {
         /// <summary><para type="description">Property names, patterns or calculated column records.</para></summary>
         [Parameter]
         [SupportsWildcards]
+        [ArgumentCompleter(typeof(Binding.PropertyNameCompleter))]
         public override object[]? Property { get; set; }
 
         /// <summary><para type="description">Groups rows or records by a property or script block.</para></summary>
         [Parameter]
+        [ArgumentCompleter(typeof(Binding.PropertyNameCompleter))]
         public override object? GroupBy { get; set; }
 
         /// <summary><para type="description">The view title, including markup.</para></summary>
@@ -86,6 +88,7 @@ namespace ConsoleMonster.PowerShell {
 
         /// <summary><para type="description">The property shown through the status presenter.</para></summary>
         [Parameter]
+        [ArgumentCompleter(typeof(Binding.PropertyNameCompleter))]
         public override string? StatusProperty { get; set; }
 
         /// <summary><para type="description">Keeps the grouped property in table rows.</para></summary>
@@ -125,6 +128,7 @@ namespace ConsoleMonster.PowerShell {
 
         /// <summary><para type="description">Object members omitted without reading their getters.</para></summary>
         [Parameter]
+        [ArgumentCompleter(typeof(Binding.PropertyNameCompleter))]
         public override string[]? Exclude { get; set; }
 
         /// <summary><para type="description">Code language; default Auto.</para></summary>

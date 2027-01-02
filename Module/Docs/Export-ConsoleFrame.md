@@ -11,7 +11,7 @@ Exports a widget, a rendered frame or a live-session snapshot to PNG, HTML, SVG,
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Export-ConsoleFrame [-InputObject] <Object> [[-Path] <string>] [-Format <string>] [-Width <int>] [-Height <int>] [-LinesPerPage <Int32>] [-IndentationGuides] [-NoCodeSource] [-Theme <ExportTheme>] [-Title <string>] [-ChromeStyle <WindowChromeStyle>] [-FontSize <double>] [-PassThru] [-Preset <string>] [-Fit <string>] [-Background <string>] [-BackgroundColor <string>] [-BackgroundEndColor <string>] [-FontFamily <string>] [-MaxFontSize <double>] [-FontFallbacks <string[]>] [<CommonParameters>]
+Export-ConsoleFrame [-InputObject] <Object> [[-Path] <string>] [-Format <string>] [-Width <int>] [-Height <int>] [-LinesPerPage <Int32>] [-IndentationGuides] [-NoCodeSource] [-Theme <ExportTheme>] [-Title <string>] [-ChromeStyle <WindowChromeStyle>] [-FontSize <double>] [-NoClobber] [-PassThru] [-Preset <string>] [-Fit <string>] [-Background <string>] [-BackgroundColor <string>] [-BackgroundEndColor <string>] [-FontFamily <string>] [-MaxFontSize <double>] [-FontFallbacks <string[]>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -267,6 +267,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -NoClobber
+With -Path, stops with an error instead of replacing a file that exists.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: $false
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -NoCodeSource
 Omit the recoverable source normally embedded in an SVG code export.
 
@@ -364,7 +380,7 @@ Accept wildcard characters: False
 ```
 
 ### -Width
-Width in cells for widgets (default 0: terminal width, falling back to 100).
+Width in cells for widgets (default 0: terminal width, falling back to 100, and wider when a table has more columns than fit).
 
 ```yaml
 Type: Int32

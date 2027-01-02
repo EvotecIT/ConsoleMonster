@@ -56,7 +56,7 @@ namespace ConsoleMonster.Interactive {
             && (chord.Key == ConsoleKey.LeftArrow || chord.Key == ConsoleKey.RightArrow || chord.Key == ConsoleKey.Home || chord.Key == ConsoleKey.End || chord.Key == ConsoleKey.Enter);
 
         internal override void AddOwnKeys(List<KeyBinding> keys, RenderContext context) {
-            PromptLabels labels = PromptLabels.For(context.Profile.Language);
+            PromptLabels labels = PromptLabels.For(context.Profile.Language, context.Profile.Glyphs);
             keys.Add(new KeyBinding(labels.KeyMove, () => { }, new KeyChord(ConsoleKey.LeftArrow), new KeyChord(ConsoleKey.RightArrow)) { KeyText = InteractiveGlyphs.For(context).KeyLeftRight, Order = 1 });
             keys.Add(new KeyBinding(labels.KeyOpen, () => { }, new KeyChord(ConsoleKey.Enter)) { Order = 2 });
         }
@@ -119,7 +119,7 @@ namespace ConsoleMonster.Interactive {
             string[] titles = new string[shown.Count];
             int total = 0;
             for (int i = 0; i < shown.Count; i++) {
-                titles[i] = Glyphs.SymbolFallback.Constrain(shown[i].Title, context.Glyphs.Tier);
+                titles[i] = shown[i].Title;
                 total += DisplayWidth.Measure(titles[i]) + (i > 0 ? separatorWidth : 0);
             }
             // Leading segments give way to an ellipsis until the rest fits; the last one is truncated only on its own.

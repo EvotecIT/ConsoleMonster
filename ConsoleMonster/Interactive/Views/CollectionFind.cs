@@ -82,7 +82,7 @@ namespace ConsoleMonster.Interactive {
             _scannedCount = count;
         }
 
-        internal void Draw(Region row, RenderContext context) => _bar.Draw(row, context, PromptLabels.For(context.Profile.Language));
+        internal void Draw(Region row, RenderContext context) => _bar.Draw(row, context, PromptLabels.For(context.Profile.Language, context.Profile.Glyphs));
 
         internal void Close() { if (_bar.Open) { _bar.Close(true); } }
 

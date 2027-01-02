@@ -16,20 +16,23 @@ public sealed class ViewHint : IWidget {
     public IList<string> Columns { get; } = new List<string>();
     // The columns are missing because of a limit on the object's own fields; Format-Table has one too, so it would not show them.
     internal bool FieldLimit { get; set; }
+    // A file names every column; a screen can be made wider.
+    internal bool AllNames { get; set; }
     private const int MaxNames = 12;
-    private FactFlow Build() {
+    private FactFlow Build(RenderContext context) {
         List<string> parts = new List<string>();
         if (MoreRows > 0) parts.Add("+" + MoreRows + " more");
         List<string> names = new List<string>();
         foreach (string column in Columns) if (!string.IsNullOrWhiteSpace(column)) names.Add(column);
-        if (names.Count > 0) parts.Add("+" + names.Count + (names.Count == 1 ? " column (" : " columns (") + Text.Markup.Escape(string.Join(", ", names.Count > MaxNames ? names.GetRange(0, MaxNames) : names)) + (names.Count > MaxNames ? ", …)" : ")"));
+        bool cut = names.Count > MaxNames && !AllNames;
+        if (names.Count > 0) parts.Add("+" + names.Count + (names.Count == 1 ? " column (" : " columns (") + Text.Markup.Escape(string.Join(", ", cut ? names.GetRange(0, MaxNames) : names)) + (cut ? ", " + context.Own("…") + ")" : ")"));
         if (FieldLimit && Output.HostHints.PowerShell) parts.Add("Show-ConsoleTable -Property * for all columns");
         else if (parts.Count > 0 && Output.HostHints.PowerShell) parts.Add("pipe to Format-Table for " + (MoreRows > 0 ? names.Count > 0 ? "every row and column" : "every row" : "all columns"));
         return new FactFlow(parts) { Role = ThemeToken.Muted };
     }
-    internal List<Text.StyledLine> Lines(int width, RenderContext context) => Build().Lines(width, context);
+    internal List<Text.StyledLine> Lines(int width, RenderContext context) => Build(context).Lines(width, context);
     /// <inheritdoc />
-    public Size Measure(Constraints constraints, RenderContext context) => Build().Measure(constraints, context);
+    public Size Measure(Constraints constraints, RenderContext context) => Build(context).Measure(constraints, context);
     /// <inheritdoc />
-    public void Render(Region region, RenderContext context) => Build().Render(region, context);
+    public void Render(Region region, RenderContext context) => Build(context).Render(region, context);
 }

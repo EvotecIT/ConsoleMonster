@@ -37,6 +37,7 @@ namespace ConsoleMonster.PowerShell {
         /// <summary><para type="description">The objects to list, one row each; the row is the object a selection returns.</para></summary>
         [Parameter(Mandatory = true, ParameterSetName = ObjectSet), AllowEmptyCollection] public PSObject[] InputObject { get; set; } = null!;
         /// <summary><para type="description">Columns: names, wildcards and calculated properties with the Show-ConsoleTable column options.</para></summary>
+        [ArgumentCompleter(typeof(Binding.PropertyNameCompleter))]
         [Parameter(ParameterSetName = ObjectSet)] public object[]? Property { get; set; }
         /// <summary><para type="description">Natural content height; the terminal viewport can constrain it further.</para></summary>
         [Parameter, ValidateRange(1, 10000)] [PSDefaultValue(Help = "20")]

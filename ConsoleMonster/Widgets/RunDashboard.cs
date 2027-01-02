@@ -63,17 +63,17 @@ namespace ConsoleMonster.Widgets {
                 }
                 totals.Render(region.Sub(0, 0, region.Width, 1), context);
                 if (region.Height == 1) { return; }
-                if (region.Height == 3) { Line(running.Length + " running · " + next.Length + " queued", ThemeToken.Muted).Render(region.Sub(0, 1, region.Width, 1), context); }
-                IWidget last = problems.Length > 0 ? Problem(problems[0], context) : Line("Problems · 0", ThemeToken.Muted);
+                if (region.Height == 3) { Line(running.Length + " running" + context.Own(" · ") + next.Length + " queued", ThemeToken.Muted).Render(region.Sub(0, 1, region.Width, 1), context); }
+                IWidget last = problems.Length > 0 ? Problem(problems[0], context) : Line("Problems" + context.Own(" · ") + "0", ThemeToken.Muted);
                 last.Render(region.Sub(0, region.Height - 1, region.Width, 1), context);
                 return;
             }
             if (region.Height < 7) {
                 List<IWidget> compact = new List<IWidget> {
-                    Label(Title + " · " + snapshot.Done + "/" + snapshot.Total + " · " + (snapshot.Total > 0 ? 100 * snapshot.Done / snapshot.Total : 100) + "%"),
+                    Label(Title + context.Own(" · ") + snapshot.Done + "/" + snapshot.Total + context.Own(" · ") + (snapshot.Total > 0 ? 100 * snapshot.Done / snapshot.Total : 100) + "%"),
                     Counts(snapshot, context, includeGlyphs: false),
-                    Line(running.Length + " running · " + next.Length + " queued · ETA " + (snapshot.Remaining.HasValue ? NumberFormat.Duration(snapshot.Remaining.Value) : "--"), ThemeToken.Muted),
-                    Label("Problems · " + problems.Length)
+                    Line(running.Length + " running" + context.Own(" · ") + next.Length + " queued" + context.Own(" · ") + "ETA " + (snapshot.Remaining.HasValue ? NumberFormat.Duration(snapshot.Remaining.Value) : "--"), ThemeToken.Muted),
+                    Label("Problems" + context.Own(" · ") + problems.Length)
                 };
                 if (problems.Length > 0) {
                     if (region.Height == 4) { compact[3] = Problem(problems[0], context); }
@@ -89,7 +89,7 @@ namespace ConsoleMonster.Widgets {
             int spare = Math.Max(0, region.Height - rows.Sum(RowHeight) - problemRows - (ShowKeys ? 1 : 0));
             rows.AddRange(Blocks(snapshot, running, next, spare, region.Width, context));
             // The title counts every problem, as "Up next" counts every queued item, so the rows show problems only.
-            List<IWidget> pinned = new List<IWidget> { SectionTitle("Problems so far · " + problems.Length) };
+            List<IWidget> pinned = new List<IWidget> { SectionTitle("Problems so far" + context.Own(" · ") + problems.Length) };
             int visible = Math.Max(0, problemRows - 1);
             foreach (RunItemSnapshot item in problems.Take(visible)) {
                 pinned.Add(Problem(item, context));
@@ -104,7 +104,7 @@ namespace ConsoleMonster.Widgets {
             }
             foreach (IWidget row in pinned) { if (y < region.Height) { row.Render(region.Sub(0, y++, region.Width, 1), context); } }
             if (ShowKeys && y < region.Height) {
-                string keys = ShowHelp ? "p pause/resume log · f problems only · g groups · ? help" : "p log" + (LogPaused ? " paused" : "") + " · f " + (ProblemsOnly ? "problems" : "all") + " · g groups · ? help";
+                string keys = ShowHelp ? "p pause/resume log" + context.Own(" · ") + "f problems only" + context.Own(" · ") + "g groups" + context.Own(" · ") + "? help" : "p log" + (LogPaused ? " paused" : "") + context.Own(" · ") + "f " + (ProblemsOnly ? "problems" : "all") + context.Own(" · ") + "g groups" + context.Own(" · ") + "? help";
                 Line(keys, ThemeToken.Muted).Render(region.Sub(0, y, region.Width, 1), context);
             }
         }
@@ -113,7 +113,7 @@ namespace ConsoleMonster.Widgets {
             string eta = snapshot.Remaining.HasValue ? NumberFormat.Duration(snapshot.Remaining.Value) : "--";
             List<IWidget> rows = new List<IWidget> {
                 new HeaderRow(Title, snapshot),
-                new RateRow(snapshot, "Elapsed " + NumberFormat.Duration(snapshot.Elapsed) + " · ETA " + eta + " · " + (snapshot.Rate * 60).ToString("0.0", CultureInfo.InvariantCulture) + "/min", ShowTrend),
+                new RateRow(snapshot, "Elapsed " + NumberFormat.Duration(snapshot.Elapsed) + context.Own(" · ") + "ETA " + eta + context.Own(" · ") + (snapshot.Rate * 60).ToString("0.0", CultureInfo.InvariantCulture) + "/min", ShowTrend),
                 Counts(snapshot, context)
             };
             return rows;
@@ -157,8 +157,8 @@ namespace ConsoleMonster.Widgets {
         internal static IWidget SectionTitle(string text) => new TextBlock(Markup.Escape(text)) { IsMarkup = true, Role = ThemeToken.Title, Overflow = TextOverflow.Ellipsis };
         internal static IWidget Label(string text) => new TextBlock("[bold]" + Markup.Escape(text) + "[/]") { IsMarkup = true, Role = ThemeToken.Muted, Overflow = TextOverflow.Ellipsis };
         internal static IWidget Line(string text, ThemeToken role = ThemeToken.Text) => new TextBlock(Markup.Escape(text)) { IsMarkup = true, Role = role, Overflow = TextOverflow.Ellipsis };
-        internal static string ItemName(RunItemSnapshot item) => item.Item.DisplayName;
-        internal static IWidget Problem(RunItemSnapshot item, RenderContext context) => Line(context.Glyphs.StatusSymbol(item.Status) + " " + ItemName(item) + (item.Detail.Length > 0 ? ": " + item.Detail : ""), item.Status.ToToken());
+        internal static string ItemName(RunItemSnapshot item, RenderContext context) => item.Item.Label + (item.Item.Target.Length > 0 ? context.Own(" · ") + item.Item.Target : string.Empty);
+        internal static IWidget Problem(RunItemSnapshot item, RenderContext context) => Line(context.Glyphs.StatusSymbol(item.Status) + " " + ItemName(item, context) + (item.Detail.Length > 0 ? ": " + item.Detail : ""), item.Status.ToToken());
         internal static bool IsProblem(StatusKind status) => status == StatusKind.Fail || status == StatusKind.Warn || status == StatusKind.Error || status == StatusKind.Investigate;
         // Failures first, then checks that could not run, results to investigate and warnings; the newest first within each.
         internal static int ProblemRank(StatusKind status) => status == StatusKind.Fail ? 0 : status == StatusKind.Error ? 1 : status == StatusKind.Investigate ? 2 : 3;

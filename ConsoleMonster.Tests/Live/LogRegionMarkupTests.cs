@@ -33,7 +33,7 @@ namespace ConsoleMonster.Tests.Live {
             log.Write(RichText.FromMarkup("[bold]" + many + "dropped " + new string('d', LogRegion.MaxLineLength * 4) + "\n[pass]" + new string('x', LogRegion.MaxLineLength * 4) + "[/]\nshort[/]"));
 
             Assert.Equal(new[] { LogRegion.MaxLineLength, 5 }, log.Entries.Select(e => e.Text.Length));
-            Assert.EndsWith("…", log.Entries.First().Text);
+            Assert.EndsWith("...", log.Entries.First().Text);
             Assert.True(log.Entries.First().RichText!.ToMarkup().Length < LogRegion.MaxLineLength + 100);
             Assert.Equal(new[] { 0, 1 }, log.Entries.Select(e => e.LineIndex));
             Assert.Equal(pushedOut + 3, log.TotalLines);

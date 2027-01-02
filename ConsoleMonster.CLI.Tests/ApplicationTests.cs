@@ -35,11 +35,11 @@ namespace ConsoleMonster.CLI.Tests {
         [Fact]
         public async Task ARedirectedFileKeepsItsLongLines() {
             using var temp = new TempFolder();
-            string json = "{\n  \"text\": \"" + new string('w', 300) + "\",\n  \"word\": \"Zażółć\"\n}";
+            string json = "{\n  \"text\": \"" + new string('w', 300) + "\",\n  \"word\": \"Café\"\n}";
             var shown = await CmonProcess.Run("", "explore", temp.File("long.json", json));
             Assert.Equal(0, shown.Code);
-            // These tests ask for ASCII output, which covers the text of a file too.
-            Assert.Equal(json.Replace("Zażółć", "Zazolc"), shown.Output.Replace("\r\n", "\n").TrimEnd());
+            // These tests ask for ASCII signs; the text of the file stays.
+            Assert.Equal(json, shown.Output.Replace("\r\n", "\n").TrimEnd());
         }
 
         [Fact]

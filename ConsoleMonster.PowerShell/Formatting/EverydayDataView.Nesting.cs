@@ -163,7 +163,9 @@ namespace ConsoleMonster.PowerShell {
             if (IsRecord(value)) {
                 // Default display properties name the only fields to show, which the ordinary views follow.
                 if (Binding.PropertyBinder.GetDefaultDisplayForSource(PSObject.AsPSObject(value!)) != null) { return false; }
-                return depth > ExpansionDepth || ReadRecord(value!).Fields.All(field => IsData(field.Value, depth + 1));
+                if (depth > ExpansionDepth) { return true; }
+                DataRecord record = ReadRecord(value!);
+                return record.Fields.All(field => Hidden(record.SecretName(field.Key), field.Value) != null || IsData(field.Value, depth + 1));
             }
             if (!(raw is IList list)) { return false; }
             for (int i = 0; i < Math.Min(list.Count, InlineItemLimit); i++) {
@@ -229,10 +231,11 @@ namespace ConsoleMonster.PowerShell {
 
         // Shown under its own heading: a list of records, or a record holding one.
         private static bool IsBranch(object? value, int depth) => depth < ExpansionDepth
-            && (IsRecordArray(value) || (IsRecord(value) && ReadRecord(value!).Fields.Any(child => IsRecordArray(child.Value))));
+            && (IsRecordArray(value) || (IsRecord(value) && ReadRecord(value!) is DataRecord record
+                && record.Fields.Any(child => Hidden(record.SecretName(child.Key), child.Value) == null && IsRecordArray(child.Value))));
 
         private static void AddField(RecordView view, int level, KeyValuePair<string, object?> field, string secretName, int depth, ExpansionBudget budget, List<KeyValuePair<string, object?>> branches) {
-            if (budget.Rows > 0 && IsBranch(field.Value, depth)) {
+            if (budget.Rows > 0 && Hidden(secretName, field.Value) == null && IsBranch(field.Value, depth)) {
                 branches.Add(field);
             } else {
                 view.FieldAt(level, BoundedText(field.Key, 48), ToCell(MaskedOr(secretName, field.Value) ?? FormatValue(field.Value, secretName, depth + 1, budget)));
@@ -263,31 +266,23 @@ namespace ConsoleMonster.PowerShell {
 
         private static TableCell ToCell(object? value) => value as TableCell ?? TableCell.FromValue(value);
 
-        // A text value to mask (a password, token or key by its name or shape), or null; masking is display-only.
-        private static string? Secret(string name, object? value) =>
-            Unwrap(value) is string text && SecretValues.Enabled && SecretValues.ShouldMask(name, text) ? text : null;
-
         /// <summary>Whether a record's fields are masked in the ordinary tables and lists of the automatic view: plain data without a registered view or shaper, as at the prompt.</summary>
         internal static bool IsMaskedRecord(PSObject item) => IsRecord(item) && !HasOwnView(item);
 
-        /// <summary>The cell of a field that holds a secret: text by its name or shape, or a list by its name. Null for any other value.</summary>
-        internal static TableCell? MaskedCell(string name, object? value) =>
-            MaskedOr(name, value) is object text ? ToCell(text) : IsSecretList(name, value) ? ToCell(FormatValue(value, name, 1, new ExpansionBudget())) : null;
+        /// <summary>The cell of a field that holds a secret: text by its name or shape, any other value by its name. Null for a value that may show.</summary>
+        internal static TableCell? MaskedCell(string name, object? value) => MaskedOr(name, value) is object text ? ToCell(text) : null;
 
-        private static bool IsSecretList(string name, object? value) =>
-            Unwrap(value) is IList && SecretValues.Enabled && SecretValues.IsSecretName(name) && IsNestedData(value) && HasSecretText(name, value, 0);
+        // What stands for a secret, or null; masking is display-only, and the value is not read.
+        private static string? Hidden(string name, object? value) => SecretValues.Enabled ? SecretValues.Hidden(name, Unwrap(value)) : null;
 
-        // Deeper lists count as secret unread: this view only counts their items.
-        private static bool HasSecretText(string name, object? value, int depth) =>
-            Unwrap(value) is IList list ? depth > ExpansionDepth || list.Cast<object?>().Any(item => HasSecretText(name, item, depth + 1)) : Secret(name, value) != null;
-
-        private static object? MaskedOr(string name, object? value) => Secret(name, value) is string secret ? SecretValues.Cell(secret) : null;
+        private static object? MaskedOr(string name, object? value) => Hidden(name, value) is string hidden ? Placeholders.Cell(hidden, "muted") : null;
 
         private static object? ShapeValue(object? value, string name, int depth, ExpansionBudget budget) {
             object? raw = Unwrap(value);
             if (raw == null) { return Placeholders.Missing; }
             if (raw is TableCell cell) { return cell; }
-            if (raw is string scalar) { return Secret(name, scalar) is string secret ? SecretValues.Masked(secret) : BoundedText(scalar, 160, Placeholders.Ellipsis); }
+            if (Hidden(name, raw) is string hidden) { return hidden; }
+            if (raw is string scalar) { return BoundedText(scalar, 160, Placeholders.Ellipsis); }
             if (ValueShaper.IsScalar(raw)) { return raw; }
             if (IsRecord(value)) {
                 DataRecord record = ReadRecord(value!);

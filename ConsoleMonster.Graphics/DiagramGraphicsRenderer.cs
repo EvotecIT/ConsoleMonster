@@ -114,13 +114,13 @@ namespace ConsoleMonster.Graphics {
             if (layout == null) return Tree(view, context);
             bool lost = layout.Columns > width || view.Chart.Nodes.Any(node => {
                 TopologyCellNode? placed = layout.FindNode(node.Id);
-                return placed == null || placed.Label != DiagramText.ForTier(node.Label, context) || (!string.IsNullOrEmpty(node.Subtitle) && placed.Subtitle != DiagramText.ForTier(node.Subtitle!, context));
+                return placed == null || placed.Label != node.Label || (!string.IsNullOrEmpty(node.Subtitle) && placed.Subtitle != node.Subtitle!);
             }) || layout.Edges.Any(edge => !string.IsNullOrEmpty(edge.Label) && !edge.LabelPosition.HasValue);
             // Check the painted group labels too: a positioned label can still be overwritten by a route.
             if (!lost && layout.Groups.Count > 0) {
                 TopologyCellCanvas canvas = layout.Paint();
                 string[] lines = Enumerable.Range(0, canvas.Rows).Select(row => string.Concat(Enumerable.Range(0, canvas.Columns).Select(column => canvas[column, row].Glyph))).ToArray();
-                lost = layout.Groups.Any(group => !lines.Any(line => line.Contains(DiagramText.ForTier(group.Label, context))));
+                lost = layout.Groups.Any(group => !lines.Any(line => line.Contains(group.Label)));
             }
             // A forest must retain its requested parent-to-child reading direction. Let the engine repair
             // the geometry; use the lossless hierarchy until its projection satisfies this contract.

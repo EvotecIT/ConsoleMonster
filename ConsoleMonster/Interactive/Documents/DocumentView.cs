@@ -93,7 +93,7 @@ namespace ConsoleMonster.Interactive {
         internal void RefreshModel(RenderContext context) => _page.Refresh(context);
 
         internal IWidget BuildEmbedded(ViewFrame frame, bool focused) {
-            Labels = PromptLabels.For(frame.Context.Profile.Language);
+            Labels = PromptLabels.For(frame.Context.Profile.Language, frame.Context.Profile.Glyphs);
             _embeddedFocused = focused;
             Poll(frame.Now);
             return BuildFrame(frame);
@@ -153,7 +153,7 @@ namespace ConsoleMonster.Interactive {
             Move(0);
             TrackOutline();
             if (!_embedded) { rows.Add(new HeaderBar(Markup.Escape(_page.Title)) {
-                HeaderRight = (State.Top + 1).ToString(CultureInfo.InvariantCulture) + "–"
+                HeaderRight = (State.Top + 1).ToString(CultureInfo.InvariantCulture) + frame.Context.Own("–")
                     + Math.Min(layout.Height, State.Top + _pageRows).ToString(CultureInfo.InvariantCulture)
                     + " / " + layout.Height.ToString(CultureInfo.InvariantCulture)
             }, LayoutSize.Fixed(1)); }
@@ -240,14 +240,14 @@ namespace ConsoleMonster.Interactive {
             }
             if (!_embedded) { bindings.Add(new KeyBinding(Labels.KeyGoTo, OpenPalette, new KeyChord(ConsoleKey.K, KeyModifiers.Control)) { KeyText = "ctrl+k", Order = 33 }); }
             if (_history.CanGoBack || _history.CanGoForward) {
-                bindings.Add(new KeyBinding(Labels.KeyBackForward, Back, new KeyChord(ConsoleKey.LeftArrow, KeyModifiers.Alt), new KeyChord(ConsoleKey.Backspace)) { KeyText = "alt+←/→", Order = 34 });
+                bindings.Add(new KeyBinding(Labels.KeyBackForward, Back, new KeyChord(ConsoleKey.LeftArrow, KeyModifiers.Alt), new KeyChord(ConsoleKey.Backspace)) { KeyText = frame.Context.Own("alt+←/→"), Order = 34 });
                 bindings.Add(new KeyBinding(string.Empty, Forward, new KeyChord(ConsoleKey.RightArrow, KeyModifiers.Alt)) { InFooter = false });
             }
             if (Outline().Count > 1) {
                 bindings.Add(new KeyBinding(Labels.KeyOutline, () => { _outlineChoice = !_outlineShown; }, new KeyChord('o')) { KeyText = "o", Order = 36, InFooter = _embedded });
             }
             if (_outlineShown) {
-                bindings.Add(new KeyBinding(Labels.KeyResize, () => Resize(-0.03), new KeyChord(ConsoleKey.LeftArrow, KeyModifiers.Control | KeyModifiers.Shift)) { KeyText = "ctrl+shift+←/→", Order = 60, InFooter = _embedded });
+                bindings.Add(new KeyBinding(Labels.KeyResize, () => Resize(-0.03), new KeyChord(ConsoleKey.LeftArrow, KeyModifiers.Control | KeyModifiers.Shift)) { KeyText = frame.Context.Own("ctrl+shift+←/→"), Order = 60, InFooter = _embedded });
                 bindings.Add(new KeyBinding(string.Empty, () => Resize(0.03), new KeyChord(ConsoleKey.RightArrow, KeyModifiers.Control | KeyModifiers.Shift)) { InFooter = false });
             }
             if (_find.Active) { bindings.Add(new KeyBinding(string.Empty, _find.Clear, new KeyChord(ConsoleKey.Escape)) { InFooter = false }); }

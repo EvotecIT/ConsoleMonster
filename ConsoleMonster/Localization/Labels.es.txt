@@ -207,6 +207,7 @@ Widget.OneRecord = {0} registro
 Widget.ManyRecords = {0} registros
 Widget.OneHiddenColumn = +{0} columna ({1})
 Widget.ManyHiddenColumns = +{0} columnas ({1})
+Widget.TextNotInTotals = Fuera del total: {0} (texto, no números)
 Widget.Total = Total
 Widget.Subtotal = Subtotal
 Widget.Never = nunca

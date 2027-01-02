@@ -1,7 +1,13 @@
 ### Unreleased
 
 #### Changed
-- Redirected output in a Unicode encoding, such as a file, a pipe or a CI log, keeps your text in any script: `東京 🦄` stays, where it used to become `?? *`. Borders, markers and symbols such as `✅` still use the simpler set. `CONSOLEMONSTER_GLYPHS=basic` brings the replacements back.
+- Your text keeps its characters. `Łódź 東京 🚀 ✅` stays like that on the screen and in every file, also in the classic console, in a scheduled task and with `CONSOLEMONSTER_GLYPHS=ascii`. The simpler sets still replace what ConsoleMonster draws itself: borders, marks and icons. A character that the console font lacks looks the way the console shows it. Only control characters and escape sequences are removed.
+- Dates show their own time. A UTC value is followed by `UTC`, and a value with another offset by that offset, such as `+05:30`. Before, both were converted to local time without a word, so `LastWriteTimeUtc` looked the same as `LastWriteTime`. To see local time, pass `$_.LastWriteTimeUtc.ToLocalTime()`.
+- Files and redirected output always have the date, not just `3 d ago`.
+- Sizes look the same in tables, charts and the overview, such as `1,82 TB`, with the decimal sign of your culture. Before, a chart showed `397G` and the overview `1492.8 GiB`.
+- Everyday views and `Show-Console` mask every value under a secret name as a whole, such as a number, a hashtable or the list in `{"passwords": ["a", "b"]}`, and do not read it. Counts of tokens, such as `max_tokens` or `TokensUsed`, stay readable when they are numbers. The variables pane of the script debugger masks numbers by the same rule. Before, a list showed the length of each value, and numbers and other collections were shown.
+- An object inside a cell shows its names and values, such as `Cpu=2, Ram=4`, instead of one of its values or its type.
+- `NaN` and infinity show as `NaN` and `∞` in tables, so they no longer look like a missing value.
 - A default that the prompt itself would refuse, such as port 443 with `-Maximum 100` or an empty required text, is an error in a job where nobody can answer. The message names the problem. Before, the script went on with that value.
 - `Compare-ConsoleObject` compares nested objects below `-Depth` by their values. Equal ones are no longer reported as changed, and a difference is one change under the name of the nested object. Values it cannot compare are listed as not compared.
 - `New-ConsoleChart` refuses a missing sample in a line, scatter or sparkline chart and says how many are missing. Before, `-Values 1,$null,3` drew a zero and a line closed the gap. A histogram leaves missing samples out with a warning.
@@ -12,6 +18,24 @@
 - `-Height` of a panel or another widget inside `New-ConsoleColumns` is its height. Before, it became the width. In C#, `Fixed` still sets the width there.
 
 #### Fixes
+- `Show-ConsoleTable > file.txt`, `*>` and `6>` write the output to the file, for every `Show-*` command. `Write-ConsoleText` follows `*>` and `6>`, as `Write-Host` does. Before, a real console showed it on the screen and left the file empty.
+- `New-ConsoleTable` that PowerShell 7 prints itself or sends to `Out-File` is fast for long tables. Before, 4,000 rows took about 40 seconds and 10,000 about five minutes; now it is a few seconds.
+- HTML and text exports contain all columns of the table. Without `-Width`, the page is as wide as the table needs. Where columns still don't fit, the line below names all of them.
+- A folder in a listing no longer turns the sizes into plain numbers and hides the total: `Get-ChildItem | Show-ConsoleTable Name, Length -ShowTotals`.
+- A table with `-ShowTotals` says below which columns hold text and have no total, for example after `Import-Csv`.
+- Totals and averages are exact for every mix of whole numbers, decimals and fractions, also at the limits of `[decimal]`.
+- `Export-ConsoleFrame` has `-NoClobber`, `-WhatIf` and `-Confirm`.
+- `3, 5, 2, 8 | New-ConsoleChart -Type Line` draws a line, and `-Type Histogram` chooses the ranges itself when `-Edges` is left out.
+- Tab completes property names for `-Property`, `-GroupBy`, `-StatusProperty` and the chart parameters, and the names of the demos for `Get-ConsoleDemo -Slug`.
+- `Show-ConsoleGrid` in a job or a file no longer groups the digits of ids.
+- The Updates panel of `Show-ConsoleOverview` says `Not read in time` instead of ending with `…`.
+- Groups use the exact value of a date, a number or a list. Before, two times in the same second, or two lists with the same first five items, became one group.
+- Escape sequences in data no longer reach the terminal from the plain output of `Watch-ConsoleLog`, from questions without the full-screen view, or from the lines that `Invoke-ConsoleRun` and `Invoke-ConsolePester` print.
+- Columns added to a table after its rows no longer make it fail.
+- Two different values at the ends of a chart axis always have different labels.
+- A dashboard with a full queue takes a row together with its group or not at all.
+- Stopping a dashboard from its own clock or another callback no longer hangs.
+- Recordings keep the status of a table cell and no longer hold removed regions in memory. `AutoRecord` with a name such as `run?` leaves other recordings alone.
 - `Get-Process | Show-ConsoleTable Name, Id` shows those columns, as `Format-Table` does, and `New-ConsoleTable` too. Column hashtables also take `A`/`Align`, `F`/`Format` and `W`.
 - `WarnAbove`, `FailAbove` and the other thresholds of a column colour numbers that `FormatString` formats too.
 - A misspelled property name gives a warning with the closest name instead of a column of `-`. `-GroupBy` does too.

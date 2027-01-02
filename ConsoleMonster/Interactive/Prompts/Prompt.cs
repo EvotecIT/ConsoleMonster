@@ -232,7 +232,7 @@ namespace ConsoleMonster.Interactive {
                 new StyledLine(new[] {
                     new TextSpan(context.Glyphs.Get(Glyphs.Glyph.Check) + " ", context.Style(ThemeToken.Pass)),
                     new TextSpan(Prompt.Title, context.Style(ThemeToken.Title)),
-                    new TextSpan("  " + Prompt.Describe(Result), context.Style(ThemeToken.Accent))
+                    new TextSpan("  " + (Prompt is SecretPrompt ? context.Own(Prompt.Describe(Result)) : Prompt.Describe(Result)), context.Style(ThemeToken.Accent))
                 })
             };
         }

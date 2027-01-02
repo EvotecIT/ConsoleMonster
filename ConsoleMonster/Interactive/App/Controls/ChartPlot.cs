@@ -111,7 +111,7 @@ namespace ConsoleMonster.Interactive {
             IReadOnlyList<double> values = _chart.Series[series].Values;
             return index >= 0 && index < values.Count ? values[index] : (double?)null;
         }
-        public override string FormatValue(double value, RenderContext context) => value.ToString("G", context.Culture) + (_chart.Unit ?? string.Empty);
+        public override string FormatValue(double value, RenderContext context) => NumberFormat.FullWithUnit(value, _chart.Unit, context.Culture);
         public override string? XLabel(int index, RenderContext context) => null;
 
         // Each level halves the window, down to two points.

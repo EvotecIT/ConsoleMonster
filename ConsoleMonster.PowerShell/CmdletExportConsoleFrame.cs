@@ -27,7 +27,7 @@ namespace ConsoleMonster.PowerShell {
     /// }
     /// New-ConsoleText -Text 'Nightly run' | Export-ConsoleFrame @frameOptions</code>
     /// </example>
-    [Cmdlet(VerbsData.Export, "ConsoleFrame", HelpUri = "https://consolemonster.dev/powershell/commands/export-consoleframe/")]
+    [Cmdlet(VerbsData.Export, "ConsoleFrame", SupportsShouldProcess = true, HelpUri = "https://consolemonster.dev/powershell/commands/export-consoleframe/")]
     [OutputType(typeof(string), typeof(byte[]), typeof(FileInfo))]
     public sealed class CmdletExportConsoleFrame : PSCmdlet {
         private readonly List<object> _items = new List<object>();
@@ -46,7 +46,7 @@ namespace ConsoleMonster.PowerShell {
         [Parameter(Position = 1)]
         public string? Path { get; set; }
 
-        /// <summary><para type="description">Width in cells for widgets (default 0: terminal width, falling back to 100).</para></summary>
+        /// <summary><para type="description">Width in cells for widgets (default 0: terminal width, falling back to 100, and wider when a table has more columns than fit).</para></summary>
         [Parameter]
         [ValidateRange(0, 1000)]
         [PSDefaultValue(Help = "0")]
@@ -89,6 +89,11 @@ namespace ConsoleMonster.PowerShell {
         [ValidateRange(4, 96)]
         [PSDefaultValue(Help = "14")]
         public double FontSize { get; set; } = 14;
+
+        /// <summary><para type="description">With -Path, stops with an error instead of replacing a file that exists.</para></summary>
+        [Parameter]
+        [PSDefaultValue(Help = "$false")]
+        public SwitchParameter NoClobber { get; set; }
 
         /// <summary><para type="description">With -Path, also writes the file to the pipeline.</para></summary>
         [Parameter]
@@ -150,6 +155,10 @@ namespace ConsoleMonster.PowerShell {
                 FontSize = FontSize, IncludeCodeSource = !NoCodeSource.IsPresent
             };
             string? path = Path == null ? null : SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path);
+            if (path != null) {
+                KeepExisting(path);
+                if (!ShouldProcess(path, "Export frame")) { return; }
+            }
             object? single = _items.Count == 1 ? PSText.Unwrap(_items[0]) : null;
             CultureScope? culture = single as CultureScope;
             CodeView? code = (culture?.Child ?? single) as CodeView;
@@ -168,6 +177,7 @@ namespace ConsoleMonster.PowerShell {
                 IReadOnlyList<CodeView> pages = LinesPerPage.HasValue ? code.Paginate(LinesPerPage.Value) : new[] { code };
                 var published = new List<FileInfo>();
                 using (var files = path == null ? null : new PagedFrameFiles(path, pages.Count)) {
+                    for (int i = 1; files != null && pages.Count > 1 && i <= pages.Count; i++) { KeepExisting(files.Page(i)); }
                     for (int i = 0; i < pages.Count; i++) {
                         IWidget widget = culture == null ? pages[i] : new CultureScope(pages[i], culture.Culture);
                         var items = new object[] { widget };
@@ -185,6 +195,12 @@ namespace ConsoleMonster.PowerShell {
             } else {
                 Export(_items, path, format, graphics, options);
             }
+        }
+
+        private void KeepExisting(string path) {
+            if (!NoClobber.IsPresent || !File.Exists(path)) { return; }
+            ThrowTerminatingError(new ErrorRecord(new IOException("The file '" + path + "' already exists. Choose another -Path, or leave out -NoClobber to replace it."),
+                "NoClobber", ErrorCategory.ResourceExists, path));
         }
 
         private void Export(IReadOnlyList<object> items, string? target, string format, bool graphics, ExportOptions options, bool emitFile = true) {

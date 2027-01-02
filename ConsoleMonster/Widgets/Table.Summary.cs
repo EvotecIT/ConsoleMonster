@@ -278,68 +278,14 @@ namespace ConsoleMonster.Widgets {
             return new StyledLine(spans);
         }
 
-        private static decimal? TryAdd(decimal sum, decimal value, List<double> lost) {
-            try {
-                decimal next = sum + value;
-                // Past 28 digits the smaller number loses its end, which still counts beside fractions.
-                decimal low = Math.Abs(sum) >= Math.Abs(value) ? value - (next - sum) : sum - (next - value);
-                if (low != 0) { lost.Add((double)low); }
-                return next;
-            } catch (OverflowException) {
-                return null;
-            }
-        }
-
-        // Adds doubles without losing a digit on the way: the parts never overlap, so together they are the exact sum
-        // (Shewchuk), whatever the order and size of the numbers.
-        private static double Sum(IEnumerable<double> values, double factor) {
-            List<double> parts = new List<double>();
-            foreach (double value in values) {
-                double next = value * factor;
-                int kept = 0;
-                for (int i = 0; i < parts.Count; i++) {
-                    double part = parts[i];
-                    double high = next + part;
-                    double low = Math.Abs(next) >= Math.Abs(part) ? part - (high - next) : next - (high - part);
-                    if (low != 0) { parts[kept++] = low; }
-                    next = high;
-                }
-                parts.RemoveRange(kept, parts.Count - kept);
-                parts.Add(next);
-            }
-            double sum = 0;
-            foreach (double part in parts) { sum += part; }
-            return sum;
-        }
-
-        // A decimal as doubles that keep every digit of its whole part; a single double holds about 16 of up to 29 digits.
-        private static double[] Parts(decimal number) {
-            const decimal half = 281474976710656; // 2^48
-            decimal whole = decimal.Truncate(number);
-            decimal high = decimal.Truncate(whole / half);
-            return new[] { (double)high * (double)half, (double)(whole - high * half), (double)(number - whole) };
-        }
-
-        private static object WholeOrExact(decimal exact) =>
-            decimal.Truncate(exact) == exact && Math.Abs(exact) <= long.MaxValue ? (object)(long)exact : exact;
-
         private object? AggregateOf(TableColumn column, int c, List<int> rows) {
             int count = 0;
             int numbers = 0;
-            bool allSpans = true;
-            // Integers and decimals add up exactly. Fractions held as a double join them at the end, and a sum past decimal
-            // is added as doubles.
-            decimal? exactSum = 0;
-            decimal exactMin = decimal.MaxValue;
-            decimal exactMax = decimal.MinValue;
-            List<double> doubles = new List<double>();
-            List<double> fractions = new List<double>();
-            List<double> lost = new List<double>();
-            double magnitude = 0;
-            // How far the fractions can be from the numbers that were meant: a double holds 0.1 only nearly.
-            double noise = 0;
-            double min = double.MaxValue;
-            double max = double.MinValue;
+            bool durations = true;
+            bool doubles = true;
+            ExactNumber sum = default;
+            ExactNumber min = default;
+            ExactNumber max = default;
             foreach (int r in rows) {
                 TableCell cell = _rows[r][c];
                 object? value = cell.HasValue ? cell.Value : Markup.Strip(cell.Markup);
@@ -347,23 +293,15 @@ namespace ConsoleMonster.Widgets {
                     continue;
                 }
                 count++;
-                if (!PresenterValues.TryGetNumber(value, out double number)) {
+                if (!ExactNumber.TryRead(value, out ExactNumber number)) {
                     continue;
                 }
-                allSpans &= value is TimeSpan;
+                durations &= value is TimeSpan;
+                doubles &= value is double || value is float;
+                sum += number;
+                min = numbers == 0 || number.CompareTo(min) < 0 ? number : min;
+                max = numbers == 0 || number.CompareTo(max) > 0 ? number : max;
                 numbers++;
-                doubles.Add(number);
-                magnitude += Math.Abs(number);
-                min = Math.Min(min, number);
-                max = Math.Max(max, number);
-                if (PresenterValues.TryGetExact(value, out decimal exact)) {
-                    exactMin = Math.Min(exactMin, exact);
-                    exactMax = Math.Max(exactMax, exact);
-                    if (exactSum.HasValue) { exactSum = TryAdd(exactSum.Value, exact, lost); }
-                } else {
-                    fractions.Add(number);
-                    noise += Math.Abs(number) * 1.2e-16;
-                }
             }
             ColumnAggregate aggregate = EffectiveAggregate(column);
             if (aggregate == ColumnAggregate.Count) {
@@ -372,61 +310,11 @@ namespace ConsoleMonster.Widgets {
             if (numbers == 0) {
                 return null;
             }
-            if (exactSum.HasValue && fractions.Count == 0) {
-                decimal exact;
-                switch (aggregate) {
-                    case ColumnAggregate.Average:
-                        exact = exactSum.Value / numbers;
-                        // A decimal stops at 28 places, so a very small average loses digits or becomes zero there.
-                        if (Math.Abs(exact) < (decimal)PresenterValues.SmallestExact && exact * numbers != exactSum.Value) { return (double)exactSum.Value / numbers; }
-                        break;
-                    case ColumnAggregate.Min:
-                        exact = exactMin;
-                        break;
-                    case ColumnAggregate.Max:
-                        exact = exactMax;
-                        break;
-                    default:
-                        exact = exactSum.Value;
-                        break;
-                }
-                return WholeOrExact(exact);
-            }
-            if (exactSum.HasValue) {
-                doubles = fractions;
-                doubles.AddRange(Parts(exactSum.Value));
-                doubles.AddRange(lost);
-            }
-            double result;
-            // Values near the largest double are added at a smaller scale; a power of two loses no digits.
-            double factor = double.IsInfinity(magnitude) ? Math.Pow(2, -Math.Ceiling(Math.Log(numbers, 2)) - 1) : 1;
-            switch (aggregate) {
-                case ColumnAggregate.Average:
-                    result = Sum(doubles, factor) / numbers / factor;
-                    noise = noise / numbers + Math.Abs(result) * 2.3e-16;
-                    break;
-                case ColumnAggregate.Min:
-                    if ((double)exactMin == min) { return WholeOrExact(exactMin); }
-                    result = min;
-                    noise = 0;
-                    break;
-                case ColumnAggregate.Max:
-                    if ((double)exactMax == max) { return WholeOrExact(exactMax); }
-                    result = max;
-                    noise = 0;
-                    break;
-                default:
-                    result = Sum(doubles, factor) / factor;
-                    noise += Math.Abs(result) * 2.3e-16;
-                    break;
-            }
-            noise = Math.Min(1e-9, noise);
-            if (allSpans) {
-                // A total beyond the TimeSpan range (a column holding TimeSpan.MaxValue) shows as unbounded, never throws.
-                bool representable = !double.IsNaN(result) && Math.Abs(result) < TimeSpan.MaxValue.TotalSeconds;
-                return representable ? TimeSpan.FromSeconds(result) : TimeSpan.MaxValue;
-            }
-            return Math.Abs(result - Math.Round(result)) <= noise && Math.Abs(result) < long.MaxValue ? (object)Convert.ToInt64(Math.Round(result), CultureInfo.InvariantCulture) : result;
+            ExactNumber result = aggregate == ColumnAggregate.Average ? sum.DividedBy(numbers)
+                : aggregate == ColumnAggregate.Min ? min
+                : aggregate == ColumnAggregate.Max ? max
+                : sum;
+            return durations ? result.ToTimeSpan() : result.ToValue(doubles);
         }
     }
 }

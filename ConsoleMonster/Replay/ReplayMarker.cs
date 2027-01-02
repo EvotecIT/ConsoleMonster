@@ -84,7 +84,7 @@ namespace ConsoleMonster.Replay {
                 states[id] = severity;
                 if (severity.HasValue && before != severity) {
                     string what = e.Key == null ? e.WidgetId : e.WidgetId + " " + e.Key;
-                    markers.Add(new ReplayMarker(time, severity.Value, what + ": " + e.Status!.ToLowerInvariant() + (text.Length > 0 ? " · " + text : string.Empty)));
+                    markers.Add(new ReplayMarker(time, severity.Value, what + ": " + e.Status!.ToLowerInvariant() + (text.Length > 0 ? ", " + text : string.Empty)));
                 }
             }
             // Events are applied in queue order, which can differ slightly from their stamps: a stable sort keeps the order.

@@ -96,9 +96,9 @@ namespace ConsoleMonster.CLI.Reader {
             }
             // A copy in a file or another program keeps its lines. Wrapping would break a JSON string in two.
             if (widget is CodeView code && !columns.HasValue && profile.IsOutputRedirected && profile.ColorDepth == ColorDepth.None) {
-                using (Glyphs.SymbolFallback.KeepCodePageText(profile)) {
+                {
                     foreach (string line in TextSanitizer.Clean(code.Text, preserveLineBreaks: true).TrimEnd('\r', '\n').Split('\n')) {
-                        string text = Glyphs.SymbolFallback.Constrain(line.TrimEnd('\r'), profile.Glyphs);
+                        string text = line.TrimEnd('\r');
                         // A file must not give commands to the build agent that shows it.
                         Console.Out.WriteLine(ContinuousIntegration.Provider == ContinuousIntegrationProvider.Azure ? ContinuousIntegration.AzureLiteral(text) : text);
                     }

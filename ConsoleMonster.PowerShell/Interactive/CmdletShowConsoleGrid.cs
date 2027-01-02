@@ -93,6 +93,7 @@ namespace ConsoleMonster.PowerShell {
 
         /// <summary><para type="description">Columns: names, wildcards and calculated properties with the Show-ConsoleTable column options.</para></summary>
         [Parameter(Position = 0)]
+        [ArgumentCompleter(typeof(Binding.PropertyNameCompleter))]
         public object[]? Property { get; set; }
 
         /// <summary><para type="description">The title in the header bar (default Grid).</para></summary>
@@ -111,6 +112,7 @@ namespace ConsoleMonster.PowerShell {
 
         /// <summary><para type="description">The column to sort by at the start.</para></summary>
         [Parameter]
+        [ArgumentCompleter(typeof(Binding.PropertyNameCompleter))]
         public string? SortColumn { get; set; }
 
         /// <summary><para type="description">Sorts descending at the start.</para></summary>
@@ -120,6 +122,7 @@ namespace ConsoleMonster.PowerShell {
 
         /// <summary><para type="description">Columns hidden at the start (F2 shows them again).</para></summary>
         [Parameter]
+        [ArgumentCompleter(typeof(Binding.PropertyNameCompleter))]
         public string[]? Exclude { get; set; }
 
         /// <summary><para type="description">In-app commands or a hashtable of action keys and script blocks. Use New-ConsoleCommand for shortcuts, optional confirmation and explicit arguments/modules. Ctrl+K opens actions; F6 cancels work.</para></summary>

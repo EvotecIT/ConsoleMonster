@@ -27,7 +27,7 @@ namespace ConsoleMonster.Interactive {
         public int MinLength { get; set; }
 
         /// <inheritdoc />
-        public override string Display(object? value, PromptLabels labels) => IsEmpty(value) ? string.Empty : "••••••••";
+        public override string Display(object? value, PromptLabels labels) => IsEmpty(value) ? string.Empty : Glyphs.SymbolFallback.Own("••••••••", labels.Tier);
 
         internal override string? Check(object? value, FormValues values, PromptLabels labels) {
             string text = value as string ?? string.Empty;

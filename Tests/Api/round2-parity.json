@@ -1391,6 +1391,21 @@
           "Static": false
         },
         {
+          "Parameter": "NoClobber",
+          "ParameterType": "System.Management.Automation.SwitchParameter",
+          "Default": false,
+          "Sets": [
+            {
+              "Name": "__AllParameterSets",
+              "Position": -2147483648,
+              "Mandatory": false
+            }
+          ],
+          "MemberKind": "HostPolicy",
+          "Conversion": "ShellOutputPolicy",
+          "Reason": "Stops before an existing file is replaced, as Out-File does; C# checks the path with File.Exists before it saves."
+        },
+        {
           "Parameter": "PassThru",
           "ParameterType": "System.Management.Automation.SwitchParameter",
           "Default": false,

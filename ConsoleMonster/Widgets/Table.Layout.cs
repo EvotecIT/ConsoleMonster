@@ -94,6 +94,7 @@ namespace ConsoleMonster.Widgets {
                 else { hiddenColumns.Add(victim); }
             }
             hiddenColumns.Sort();
+            if (hiddenColumns.Count > 0) { AskForWidth(desired, minimum, Overhead(Enumerable.Range(0, count).ToList(), gap), maxWidth, context); }
             foreach (int hidden in hiddenColumns) {
                 string name = Markup.Strip(_columns[hidden].Header);
                 if (!string.IsNullOrWhiteSpace(name)) { layout.Hidden.Add(name); }
@@ -603,23 +604,8 @@ namespace ConsoleMonster.Widgets {
             }
             // The caller's own limit comes after the columns that did not fit.
             layout.Hidden.AddRange(OmittedColumns);
-            if (layout.Hidden.Count > 0 && ShowHiddenColumns) {
-                string names = string.Join(", ", layout.Hidden.ToArray());
-                string text = Localization.WidgetLabels.Format(layout.Hidden.Count == 1 ? context.Labels.OneHiddenColumn : context.Labels.ManyHiddenColumns, layout.Hidden.Count.ToString(CultureInfo.InvariantCulture), names);
-                layout.HiddenMarker = TextWrapper.Truncate(StyledLine.From(text, context.Style(ThemeToken.Muted)), Math.Max(1, maxWidth - (IsBoxed ? 1 : 0)), context.Ellipsis);
-            }
-            if (ShowingText(context) is string showing) {
-                layout.ShowingLine = TextWrapper.Truncate(StyledLine.From(showing, context.Style(ThemeToken.Muted)), Math.Max(1, maxWidth - (IsBoxed ? 1 : 0)), context.Ellipsis);
-            }
-            int height = 0;
-            if (Border == TableBorder.Rule && (layout.HiddenMarker != null || layout.ShowingLine != null)) {
-                ViewHint hint = new ViewHint { MoreRows = Math.Max(0, (TotalRowCount ?? _rows.Count) - DisplayedRowCount), FieldLimit = ShowHiddenColumns && OmittedColumns.Count > 0 };
-                if (ShowHiddenColumns) foreach (string column in layout.Hidden) hint.Columns.Add(column);
-                layout.HintLines.AddRange(hint.Lines(maxWidth, context));
-                layout.HiddenMarker = null; layout.ShowingLine = null;
-                foreach (StyledLine line in layout.HintLines) layout.TotalWidth = Math.Max(layout.TotalWidth, line.Width);
-                height += layout.HintLines.Count;
-            }
+            AddNotes(layout, maxWidth, context);
+            int height = layout.Notes.Count;
             if (!string.IsNullOrEmpty(Title)) {
                 height++;
             }
@@ -634,12 +620,6 @@ namespace ConsoleMonster.Widgets {
             }
             if (layout.Total != null) {
                 height += layout.Total.Height + (IsBoxed || (Border == TableBorder.Minimal || Border == TableBorder.Rule) ? 1 : 0);
-            }
-            if (layout.HiddenMarker != null) {
-                height++;
-            }
-            if (layout.ShowingLine != null) {
-                height++;
             }
             if (!string.IsNullOrEmpty(Caption)) {
                 height++;

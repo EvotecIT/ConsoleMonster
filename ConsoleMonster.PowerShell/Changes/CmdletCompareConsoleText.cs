@@ -102,7 +102,7 @@ namespace ConsoleMonster.PowerShell {
             if (AsUnified.IsPresent) {
                 WriteObject(comparison.ToUnifiedText());
             } else {
-                PSFormatting.Write(this, new TextDiffView(comparison), 0);
+                PSFormatting.Emit(this, new TextDiffView(comparison), 0, null, false, asObject: false);
             }
         }
 

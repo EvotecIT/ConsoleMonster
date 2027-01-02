@@ -139,7 +139,7 @@ The PowerShell module includes the Markdown and Graphics bridges and loads them 
 
 ## One version per session
 
-Windows PowerShell 5.1 loads only one version of ConsoleMonster per session, so two modules that need different versions cannot both load there. PowerShell 7 keeps them apart. Keep the modules that use ConsoleMonster on the same, current version.
+Windows PowerShell 5.1 loads only one version of ConsoleMonster per session, so two modules that need different versions cannot both load there. PowerShell 7 keeps them apart. Keep the modules that use ConsoleMonster on the same, current version. After an update, or to try another copy, start a new session: importing a second copy into the same one stops with `A cmdlet named ... already exists`.
 
 Every type and cmdlet is in the [.NET API reference](/api/) and the [PowerShell command reference](/powershell/commands/), and the [widget gallery](/widgets/) shows every widget with its source.
 

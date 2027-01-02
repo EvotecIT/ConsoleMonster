@@ -68,8 +68,9 @@ namespace ConsoleMonster.Widgets {
                     }
                     return line;
                 case ChartType.Histogram:
-                    if (o.Edges == null) { throw new ArgumentException("Histogram requires Edges."); }
-                    var histogram = new Histogram(o.Edges, id) { Unit = o.Unit, Height = o.Height ?? 6 };
+                    double[]? edges = o.Edges ?? Histogram.EdgesFor(o.Values ?? Array.Empty<double>());
+                    if (edges == null) { throw new ArgumentException("Histogram requires Edges, or Values to choose them from."); }
+                    var histogram = new Histogram(edges, id) { Unit = o.Unit, Height = o.Height ?? 6 };
                     if (o.Role.HasValue) { histogram.Role = o.Role.Value; }
                     foreach (double value in o.Values ?? Array.Empty<double>()) { histogram.Add(value); }
                     foreach (string label in o.Labels) histogram.Labels.Add(label);

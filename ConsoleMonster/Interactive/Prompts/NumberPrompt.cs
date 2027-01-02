@@ -43,7 +43,8 @@ namespace ConsoleMonster.Interactive {
         /// <summary>Full precision for the editor and stepping, independent of compact hints.</summary>
         internal string FormatInput(decimal value) => DecimalInput.Format(value, Integer, EffectiveCulture);
 
-        internal string Format(decimal value) => value.ToString("0.############", EffectiveCulture);
+        // A limit too small for the usual decimals is still not zero.
+        internal string Format(decimal value) => value.ToString(value != 0 && decimal.Round(value, 12) == 0 ? "0.############################" : "0.############", EffectiveCulture);
 
         internal string? Parse(string text, PromptLabels labels, out decimal value) {
             value = 0;
@@ -75,13 +76,14 @@ namespace ConsoleMonster.Interactive {
         }
 
         internal string? RangeHint(PromptLabels labels) {
+            string Own(string text) => Glyphs.SymbolFallback.Own(text, labels.Tier);
             string? range = null;
             if (Minimum.HasValue && Maximum.HasValue) {
-                range = Format(Minimum.Value) + "–" + Format(Maximum.Value);
+                range = Format(Minimum.Value) + Own("–") + Format(Maximum.Value);
             } else if (Minimum.HasValue) {
-                range = "≥ " + Format(Minimum.Value);
+                range = Own("≥ ") + Format(Minimum.Value);
             } else if (Maximum.HasValue) {
-                range = "≤ " + Format(Maximum.Value);
+                range = Own("≤ ") + Format(Maximum.Value);
             }
             string? defaultHint = HasDefault ? PromptLabels.Format(labels.DefaultHint, Format(Default)) : null;
             if (range != null && defaultHint != null) {
@@ -96,7 +98,7 @@ namespace ConsoleMonster.Interactive {
 
         internal override decimal AskLines(LinePrompter lines, CancellationToken cancellationToken) {
             decimal value = 0;
-            lines.Text(Title + (RangeHint(lines.Labels) is string hint ? " [" + hint + "]" : string.Empty), Description, null, t => Parse(t, lines.Labels, out value), false, cancellationToken);
+            lines.Text(Rendering.TextSanitizer.CleanOutput(Title) + (RangeHint(lines.Labels) is string hint ? " [" + hint + "]" : string.Empty), Description, null, t => Parse(t, lines.Labels, out value), false, cancellationToken);
             return value;
         }
 

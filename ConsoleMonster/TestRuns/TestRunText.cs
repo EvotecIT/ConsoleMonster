@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using ConsoleMonster.Canvas;
@@ -156,18 +157,22 @@ namespace ConsoleMonster.TestRuns {
         /// <returns>The line (plain text).</returns>
         public static string FailureLine(TestRecord record, IGlyphSet glyphs) {
             StringBuilder sb = new StringBuilder();
-            sb.Append(glyphs.StatusSymbol(Problem(record))).Append(' ').Append(Path(record.Blocks, record.Name, glyphs));
+            sb.Append(glyphs.StatusSymbol(Problem(record))).Append(' ').Append(Path(record.Blocks.Select(Clean).ToArray(), Clean(record.Name), glyphs));
             if (TryParseExpectation(record.Message, out string expected, out string actual)) {
-                sb.Append(": ").Append(Localization.WidgetLabels.Current.TestsExpected).Append(' ').Append(expected).Append(", ").Append(Localization.WidgetLabels.Current.TestsActual).Append(' ').Append(actual);
+                sb.Append(": ").Append(Localization.WidgetLabels.Current.TestsExpected).Append(' ').Append(Clean(expected)).Append(", ").Append(Localization.WidgetLabels.Current.TestsActual).Append(' ').Append(Clean(actual));
             } else if (!string.IsNullOrEmpty(record.Message)) {
-                sb.Append(": ").Append(record.ErrorType == null ? string.Empty : record.ErrorType + ": ").Append(record.Message!.Replace("\r\n", "\n").Trim('\n').Split('\n')[0].Trim());
+                sb.Append(": ").Append(record.ErrorType == null ? string.Empty : Clean(record.ErrorType) + ": ").Append(Clean(record.Message!.Replace("\r\n", "\n").Trim('\n').Split('\n')[0].Trim()));
             }
             string? location = Location(record);
             if (location != null) {
-                sb.Append(" (").Append(location).Append(')');
+                sb.Append(" (").Append(Clean(location)).Append(')');
             }
             return sb.ToString();
         }
+
+        // Test names and messages are printed as they are, so they must not control the terminal. Each is cleaned by itself:
+        // one that ends inside an escape sequence must not take the message or the location after it.
+        private static string Clean(string? text) => Rendering.TextSanitizer.CleanOutput(text);
 
         /// <summary>The run totals: "3 failed · 3 passed · 1 skipped · 7 tests · 00:00:01" (separators per tier).</summary>
         /// <param name="snapshot">The snapshot.</param>
@@ -215,7 +220,7 @@ namespace ConsoleMonster.TestRuns {
         /// <returns>The line (plain text).</returns>
         public static string SummaryLine(TestRunSnapshot snapshot, IGlyphSet glyphs) {
             StatusKind status = snapshot.Status;
-            string outcome = snapshot.IncompleteReason ?? Outcome(status);
+            string outcome = Clean(snapshot.IncompleteReason ?? Outcome(status));
             return glyphs.StatusSymbol(status) + " " + outcome + ": " + Totals(snapshot, glyphs);
         }
 

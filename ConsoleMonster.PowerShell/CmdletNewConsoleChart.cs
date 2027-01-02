@@ -7,7 +7,7 @@ using ConsoleMonster.Widgets;
 
 namespace ConsoleMonster.PowerShell {
     /// <summary>Creates one numeric chart representation from records or samples.</summary>
-    /// <remarks><para>Type selects Bar, Stacked, Line, Scatter, Histogram or Sparkline. The shared C# Chart factory rejects options that do not apply to the selected kind. InputObject accepts chart records (Label and Value; Key, Label, Values and Role for series); Content emits the same records. For Bar, Histogram and Sparkline, -Property picks the number from ordinary objects and -Label (Bar only, default Name) their label. Use Update-Console for live changes.</para></remarks>
+    /// <remarks><para>Type selects Bar, Stacked, Line, Scatter, Histogram or Sparkline. The shared C# Chart factory rejects options that do not apply to the selected kind. InputObject accepts chart records (Label and Value; Key, Label, Values and Role for series); Content emits the same records. For Bar, Histogram and Sparkline, -Property picks the number from ordinary objects and -Label (Bar only, default Name) their label. Plain numbers work for every kind but Stacked and Scatter; a Line chart draws them as one series. A dictionary gives a Line chart one series for each name. Use Update-Console for live changes.</para></remarks>
     /// <example><para>Draw two bars from ordinary records. Property is a one-element array in this input mode. Its first entry selects Cpu, the numeric value for each bar. Label selects Name for the bar labels. The command returns a chart widget; Show-Console renders it outside a layout.</para><code>
     /// $servers = @(
     ///     [pscustomobject]@{ Name = 'web01'; Cpu = 42 }
@@ -47,10 +47,12 @@ namespace ConsoleMonster.PowerShell {
         public object? Title { get; set; }
         /// <summary><para type="description">One-element array for Bar, Histogram or Sparkline. Its first entry selects the numeric value from each input object. Supply a name, a pattern resolving to one property, or one calculated-property descriptor.</para></summary>
         [Parameter]
+        [ArgumentCompleter(typeof(Binding.PropertyNameCompleter))]
         public object[]? Property { get; set; }
         /// <summary><para type="description">For Bar with -Property: the label property or expression; default Name.</para></summary>
         [Parameter]
         [PSDefaultValue(Help = "Name")]
+        [ArgumentCompleter(typeof(Binding.PropertyNameCompleter))]
         public object Label { get; set; } = "Name";
         /// <summary><para type="description">Plot rows; omitted uses the selected kind default.</para></summary>
         [Parameter]
@@ -78,7 +80,7 @@ namespace ConsoleMonster.PowerShell {
         [Parameter]
         [PSDefaultValue(Help = "$false")]
         public SwitchParameter NoLatest { get; set; }
-        /// <summary><para type="description">Strictly ascending Histogram bucket edges.</para></summary>
+        /// <summary><para type="description">Strictly ascending Histogram bucket edges. Without them the chart divides the range of the values into even buckets.</para></summary>
         [Parameter, MissingSamples]
         public double[]? Edges { get; set; }
         /// <summary><para type="description">Sparkline point labels or Histogram bucket-edge labels, in sample or edge order.</para></summary>
@@ -167,7 +169,7 @@ namespace ConsoleMonster.PowerShell {
             if (Property != null && Property.Length > 0) { skipped += AddSelected(options); }
             else {
                 if (MyInvocation.BoundParameters.ContainsKey(nameof(Label))) { throw new PSArgumentException("Label picks the bar label of ordinary objects; use it with -Property."); }
-                PSItems.ChartData(options, _items);
+                PSItems.ChartData(options, _items, skipped);
             }
             if (skipped > 0 && Type == ChartType.Sparkline) { throw PSItems.Gap("A " + Type + " chart", skipped); }
             if (skipped > 0) { WriteWarning(skipped.ToString(System.Globalization.CultureInfo.InvariantCulture) + (skipped == 1 ? " row" : " rows") + " without chartable values skipped."); }

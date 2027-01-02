@@ -76,7 +76,7 @@ namespace ConsoleMonster.Interactive {
             // The preview pads itself, so its page colour reaches the frame.
             SettingsColumns body = new SettingsColumns(left, new Panel(preview, "Preview") { PaddingLeft = 0, PaddingRight = 0 }, settingsWidth);
             Rows layout = new Rows(
-                TextBlock.FromMarkup("[bold]ConsoleMonster settings[/] [muted]· the preview follows your choices · Save keeps them for every session[/]"),
+                TextBlock.FromMarkup("[bold]ConsoleMonster settings[/] [muted]The preview follows your choices. Save keeps them for every session.[/]"),
                 body) { Gap = 1 };
             ConsoleAppOptions run = options ?? new ConsoleAppOptions();
             // Each setting is a label beside its dropdown; keep that row side by side down to a narrow terminal.
@@ -184,7 +184,7 @@ namespace ConsoleMonster.Interactive {
             }
             if (string.Equals(value, setting.DefaultValue, StringComparison.OrdinalIgnoreCase)) { return value + " (default)"; }
             if ((setting.Name == "Language" || setting.Name == "Culture") && value != "Invariant") {
-                try { return value + " · " + CultureInfo.GetCultureInfo(value).NativeName; } catch (CultureNotFoundException) { }
+                try { return value + " (" + CultureInfo.GetCultureInfo(value).NativeName + ")"; } catch (CultureNotFoundException) { }
             }
             return value;
         }

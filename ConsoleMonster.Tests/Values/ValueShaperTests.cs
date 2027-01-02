@@ -169,7 +169,7 @@ namespace ConsoleMonster.Tests.Values {
             object root = ValueShaper.Prepare(xml)!;
             IReadOnlyList<InspectMember> fields = ValueShaper.Fields(root);
             Assert.Equal(new[] { "version", "server", "owner" }, fields.Select(f => f.Name));
-            Assert.Equal("web01, web02", ValueShaper.Text(fields[1].Value));
+            Assert.Equal("{name=web01}, {name=web02}", ValueShaper.Text(fields[1].Value));
             Assert.Equal("Jan", fields[2].Value);
         }
 

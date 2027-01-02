@@ -166,11 +166,11 @@ namespace ConsoleMonster.Interactive {
         }
 
         internal override void AddOwnKeys(List<KeyBinding> keys, RenderContext context) {
-            PromptLabels labels = PromptLabels.For(context.Profile.Language);
+            PromptLabels labels = PromptLabels.For(context.Profile.Language, context.Profile.Glyphs);
             int series = Read(() => _plot.SeriesCount > 0 && _plot.CanHide(0) ? _plot.SeriesCount : 0);
-            keys.Add(new KeyBinding(labels.KeyPoint, () => { }, new KeyChord(ConsoleKey.LeftArrow), new KeyChord(ConsoleKey.RightArrow)) { KeyText = "←/→", Order = 1 });
+            keys.Add(new KeyBinding(labels.KeyPoint, () => { }, new KeyChord(ConsoleKey.LeftArrow), new KeyChord(ConsoleKey.RightArrow)) { KeyText = context.Own("←/→"), Order = 1 });
             keys.Add(new KeyBinding(labels.KeyZoom, () => { }, new KeyChord('+'), new KeyChord('-')) { KeyText = "+/-", Order = 2 });
-            keys.Add(new KeyBinding(labels.KeyPan, () => { }, new KeyChord(ConsoleKey.LeftArrow, KeyModifiers.Shift), new KeyChord(ConsoleKey.RightArrow, KeyModifiers.Shift)) { KeyText = "shift+←/→", Order = 3 });
+            keys.Add(new KeyBinding(labels.KeyPan, () => { }, new KeyChord(ConsoleKey.LeftArrow, KeyModifiers.Shift), new KeyChord(ConsoleKey.RightArrow, KeyModifiers.Shift)) { KeyText = context.Own("shift+←/→"), Order = 3 });
             if (series > 1) {
                 List<KeyChord> digits = new List<KeyChord>();
                 for (int n = 1; n <= 9 && n <= series; n++) { digits.Add(new KeyChord((char)('0' + n))); }
@@ -301,7 +301,7 @@ namespace ConsoleMonster.Interactive {
                 string text = value.HasValue ? _plot.FormatValue(value.Value, context) : NumberFormat.Missing(context.Glyphs.Tier);
                 spans.Add(new TextSpan(first ? (styled ? "  " : ": ") : separator, styled ? muted : Style.Plain));
                 first = false;
-                string name = Glyphs.SymbolFallback.Constrain(_plot.SeriesName(series), context.Glyphs.Tier);
+                string name = _plot.SeriesName(series);
                 if (styled) {
                     if (_plot.SeriesCount > 1) { spans.Add(new TextSpan((series + 1).ToString(CultureInfo.InvariantCulture) + " ", _plot.SeriesStyle(series, context))); }
                     spans.Add(new TextSpan(name + " ", muted));
@@ -319,7 +319,7 @@ namespace ConsoleMonster.Interactive {
         }
 
         private string PointLabel(int index, RenderContext context) {
-            if (index < _labels.Count && !string.IsNullOrEmpty(_labels[index])) { return Glyphs.SymbolFallback.Constrain(_labels[index], context.Glyphs.Tier); }
+            if (index < _labels.Count && !string.IsNullOrEmpty(_labels[index])) { return _labels[index]; }
             return _plot.XLabel(index, context) ?? "#" + (index + 1).ToString(CultureInfo.InvariantCulture);
         }
 

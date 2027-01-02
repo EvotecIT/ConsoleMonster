@@ -7,7 +7,7 @@ using System.Text;
 namespace ConsoleMonster.Live {
     /// <summary>
     /// The typed cells of a recorded table row. The event's text keeps every cell as text; this second, optional field holds
-    /// a type letter and the exact value for each cell that is not text (<c>i10</c>, <c>d2.5</c>), tab-separated and empty for
+    /// a type letter and the exact value for each cell that is not text (<c>i10</c>, <c>d2.5</c>, <c>cPass</c> for a status), tab-separated and empty for
     /// cells the text already describes. Readers that don't know the field still get the text.
     /// </summary>
     internal static class RecordedValues {
@@ -38,7 +38,7 @@ namespace ConsoleMonster.Live {
             string[] typed = encoded.Split('\t');
             if (cells.Length != typed.Length) { throw new FormatException("The typed values do not match the text cells."); }
             object?[] result = new object?[cells.Length];
-            for (int i = 0; i < cells.Length; i++) { result[i] = typed[i].Length == 0 ? cells[i] : Decode(typed[i][0], typed[i].Substring(1)); }
+            for (int i = 0; i < cells.Length; i++) { result[i] = typed[i].Length == 0 ? cells[i] : Decode(typed[i][0], typed[i].Substring(1), cells[i]); }
             return result;
         }
 
@@ -58,6 +58,8 @@ namespace ConsoleMonster.Live {
                 case DateTimeOffset date: return "o" + date.ToString("o", culture);
                 case TimeSpan span: return "s" + span.Ticks.ToString(culture);
                 case Widgets.TableCell cell when cell.HasValue: return Encode(cell.Value);
+                case Widgets.TableCell cell when cell.Status.HasValue: return "c" + cell.Status.Value;
+                case Widgets.TableCell cell when cell.AssessmentSeverity.HasValue: return "a" + cell.AssessmentSeverity.Value;
                 default: return null;
             }
         }
@@ -73,7 +75,7 @@ namespace ConsoleMonster.Live {
             return float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float read) && read.Equals(number) ? text : number.ToString("G9", CultureInfo.InvariantCulture);
         }
 
-        private static object? Decode(char type, string text) {
+        private static object? Decode(char type, string text, string shown) {
             CultureInfo culture = CultureInfo.InvariantCulture;
             try {
                 switch (type) {
@@ -87,6 +89,9 @@ namespace ConsoleMonster.Live {
                     case 't': return DateTime.ParseExact(text, "o", culture, DateTimeStyles.RoundtripKind);
                     case 'o': return DateTimeOffset.ParseExact(text, "o", culture, DateTimeStyles.RoundtripKind);
                     case 's': return TimeSpan.FromTicks(long.Parse(text, NumberStyles.AllowLeadingSign, culture));
+                    // A status cell keeps its words in the text.
+                    case 'c' when Enum.TryParse(text, out Styling.StatusKind status): return Widgets.TableCell.ForStatus(status, shown);
+                    case 'a' when Enum.TryParse(text, out Styling.Severity severity): return Widgets.TableCell.ForSeverity(severity, shown);
                     default: throw new FormatException("Unknown typed value '" + type + text + "'.");
                 }
             } catch (OverflowException ex) { throw new FormatException("A typed value is out of range.", ex); }

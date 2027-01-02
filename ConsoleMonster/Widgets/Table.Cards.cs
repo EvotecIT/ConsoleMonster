@@ -60,17 +60,11 @@ namespace ConsoleMonster.Widgets {
             }
         }
 
-        // A record or card shows every column; fields the caller left out before that are still named.
+        // A record or card shows every column; fields the caller left out before that and columns without a total are still named.
         private void NoteOmitted(RecordView view, PresenterContext presenter) {
-            view.OmittedNote = OmittedNote(presenter.Render);
-        }
-
-        // Null when nothing was left out, or the caller does not want to be told.
-        internal string? OmittedNote(RenderContext context) {
-            if (OmittedColumns.Count == 0 || !ShowHiddenColumns) { return null; }
-            Localization.WidgetLabels labels = context.Labels;
-            return Localization.WidgetLabels.Format(OmittedColumns.Count == 1 ? labels.OneHiddenColumn : labels.ManyHiddenColumns,
-                OmittedColumns.Count.ToString(CultureInfo.InvariantCulture), string.Join(", ", OmittedColumns));
+            string? totals = TextTotalsNote(presenter.Render);
+            string? omitted = OmittedNote(presenter.Render);
+            view.OmittedNote = totals != null && omitted != null ? totals + "; " + omitted : totals ?? omitted;
         }
 
         // Narrow widths: every row becomes a card titled by the key column, with all other columns as labelled fields,

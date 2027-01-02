@@ -16,7 +16,7 @@ namespace ConsoleMonster.Presenters {
         /// <summary>The reference time for relative dates, or null for CONSOLEMONSTER_NOW (recordings/tests) and then the current time at render.</summary>
         public DateTimeOffset? Now { get; set; }
 
-        /// <summary>The time zone for absolute dates, or null for local time.</summary>
+        /// <summary>The time zone to convert dates to, or null to show each date in its own time.</summary>
         public TimeZoneInfo? TimeZone { get; set; }
 
         /// <summary>Creates a presenter context for a render.</summary>

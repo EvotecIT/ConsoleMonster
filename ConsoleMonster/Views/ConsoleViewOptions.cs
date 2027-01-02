@@ -88,5 +88,7 @@ namespace ConsoleMonster.Views {
         /// <summary>Member adapters and host shaping policies for structured values.</summary>
         public ShapeOptions? Shape { get; set; }
 
+        // The view shows records whose secrets are masked.
+        internal bool MaskSecrets { get; set; }
     }
 }

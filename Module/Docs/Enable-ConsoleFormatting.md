@@ -17,7 +17,7 @@ Enable-ConsoleFormatting [-Include <ConsoleFormattingFeature[]>] [-Exclude <Cons
 ## DESCRIPTION
 Three ways to use ConsoleMonster output: Automatic: enable formatting, then use ordinary commands for known and registered types. Explicit: pipe any objects to Show-ConsoleTable to choose columns, a title and grouping, or to Show-ConsoleObject to explore their members. These commands do not change session formatting; Show-ConsoleObject -Mode Snapshot avoids interactive input in scripts. Native Format commands: FormatCommands styles direct console output while keeping PowerShell's column choices; it is included by default; use -Exclude FormatCommands to leave it native. You do not need both automatic and explicit formatting.
 
-By default, Output, FormatCommands, Errors, Streams, ReadLine and LastOutput are enabled. LastOutput keeps the first objects of the last command that displayed any, so Get-ConsoleLastOutput can return them; Exclude LastOutput keeps nothing. Format-Table, Format-List and Format-Wide keep PowerShell's column choices and change only direct console output; pipelines, captures, files, jobs, remoting and transcripts remain native. Use Include to add opt-in features and Exclude to remove features from the default set. Prompt, Help, Progress and GridView require Include. ErrorLayout Compact opts into the compact error layout. Get-ConsoleFormatting reports what is enabled. Disable-ConsoleFormatting restores the session. In supported CI providers, the Errors feature also annotates displayed errors with a script position, including terminating errors; each output pipeline emits at most ten annotations and one overflow count.
+By default, Output, FormatCommands, Errors, Streams, ReadLine and LastOutput are enabled. LastOutput keeps the first objects of the last command that displayed any, so Get-ConsoleLastOutput can return them; Exclude LastOutput keeps nothing. Format-Table, Format-List and Format-Wide keep PowerShell's column choices and change only direct console output; pipelines, captures, files, jobs, remoting and transcripts remain native. Use Include to add opt-in features and Exclude to remove features from the default set. Prompt, Help, Progress and GridView require Include. ErrorLayout Compact opts into the compact error layout. Get-ConsoleFormatting reports what is enabled. Disable-ConsoleFormatting restores the session. Formatting starts with the next prompt: PowerShell has already chosen the output for the rest of the same line, or of the script, that turns it on. In a script use Show-ConsoleTable and the other Show commands instead. In supported CI providers, the Errors feature also annotates displayed errors with a script position, including terminating errors; each output pipeline emits at most ten annotations and one overflow count.
 
 Files, processes, services, structured records, commands, modules, history, IP addresses, volumes, versions, dictionaries and registered types get built-in or registered views. Explicit Show-Console commands remain available when you want to choose the view yourself. Custom Out-Default functions are kept unless Force is specified; Prompt does not replace oh-my-posh or Starship without Force.
 
@@ -25,7 +25,8 @@ Files, processes, services, structured records, commands, modules, history, IP a
 
 ### EXAMPLE 1
 ```powershell
-Enable-ConsoleFormatting; 'synthetic' | Get-Member -Name Length, Substring; Get-Command Get-Date | Format-Table Name, Source
+Enable-ConsoleFormatting
+'synthetic' | Get-Member -Name Length, Substring; Get-Command Get-Date | Format-Table Name, Source
 ```
 
 Inspect members with the built-in view, while keeping an explicit native column selection
@@ -39,10 +40,10 @@ Use the terminal grid where Out-GridView is unavailable; working native commands
 
 ### EXAMPLE 3
 ```powershell
-Enable-ConsoleFormatting; Get-ChildItem; Get-Process | Select-Object -First 10
+Enable-ConsoleFormatting
 ```
 
-Turn it on for the session
+Turn it on for the session; the commands you run afterwards use it
 
 ### EXAMPLE 4
 ```powershell

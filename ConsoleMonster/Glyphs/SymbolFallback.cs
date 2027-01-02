@@ -8,9 +8,9 @@ using ConsoleMonster.Text;
 
 namespace ConsoleMonster.Glyphs {
     /// <summary>
-    /// What emoji and special symbols become on glyph tiers that cannot show them: ✅ is √ on the Basic tier and [OK] on
-    /// ASCII, ⚠️ is !, ❌ is × or x, ➜ is → or ->. Rendering also constrains caller text to the destination repertoire:
-    /// ASCII is printable ASCII and Basic is WGL4, with ? for unsupported graphemes. The Full tier shows text as written.
+    /// What ConsoleMonster's own symbols become on glyph tiers that cannot show them: ✅ is √ on the Basic tier and [OK] on
+    /// ASCII, ⚠️ is !, ❌ is × or x, ➜ is → or ->. Text of the caller is never converted, on any tier; call
+    /// <see cref="Apply(string, GlyphTier)"/> to convert your own.
     /// Apps add or change symbol entries with
     /// <see cref="Register"/>.
     /// </summary>
@@ -18,7 +18,7 @@ namespace ConsoleMonster.Glyphs {
         private static readonly object Gate = new object();
         private static Dictionary<string, string[]> _map = Build();
 
-        /// <summary>Whether optional prose symbol substitution is applied (default true). Output still enforces the destination repertoire.</summary>
+        /// <summary>Whether <see cref="Apply(string, GlyphTier)"/> replaces symbols (default true).</summary>
         public static bool Enabled { get; set; } = true;
 
         /// <summary>Adds or replaces the fallback for a symbol.</summary>
@@ -164,7 +164,6 @@ namespace ConsoleMonster.Glyphs {
             string key = Strip(original);
             string replacement;
             if (map.TryGetValue(key, out string[]? entry)) replacement = Safe(entry[tier == GlyphTier.Basic ? 0 : 1], tier);
-            else if (KeptInUnicode(original, tier)) return original;
             else if (IsEmoji(original)) replacement = "*";
             else if (decorative) replacement = Safe(key, tier);
             else return key;
@@ -251,6 +250,8 @@ namespace ConsoleMonster.Glyphs {
             Add("•", "*", "📌", "📛");
             Add("•", "*", "🚦");
             Add("*", "*", "🌡", "🌶");
+            Add("≥", ">=", "≥");
+            Add("≤", "<=", "≤");
             Add("→", ">", "🔚");
             Add("↑", "^", "△");
             Add("↓", "v", "▽");
@@ -300,7 +301,9 @@ namespace ConsoleMonster.Glyphs {
     /// </summary>
     public static class Shortcodes {
         private static readonly object Gate = new object();
-        private static Dictionary<string, string> _codes = Build();
+        private static readonly Dictionary<string, string> BuiltIn = Build();
+        // What callers registered, apart from the built-in names, so their text is known as theirs whatever it is.
+        private static Dictionary<string, string> _registered = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>Adds or replaces a shortcode.</summary>
         /// <param name="name">The name without colons, for example <c>deploy</c>.</param>
@@ -310,7 +313,7 @@ namespace ConsoleMonster.Glyphs {
                 throw new ArgumentException("A shortcode name is required and has no colons.", nameof(name));
             }
             lock (Gate) {
-                _codes = new Dictionary<string, string>(_codes, StringComparer.OrdinalIgnoreCase) { [name] = text ?? string.Empty };
+                _registered = new Dictionary<string, string>(_registered, StringComparer.OrdinalIgnoreCase) { [name] = text ?? string.Empty };
             }
         }
 
@@ -319,7 +322,7 @@ namespace ConsoleMonster.Glyphs {
         /// <param name="text">The text.</param>
         /// <returns>Whether the name is known.</returns>
         public static bool TryGet(string name, out string text) {
-            if (name != null && _codes.TryGetValue(name, out string? found)) {
+            if (name != null && (_registered.TryGetValue(name, out string? found) || BuiltIn.TryGetValue(name, out found))) {
                 text = found;
                 return true;
             }
@@ -330,7 +333,11 @@ namespace ConsoleMonster.Glyphs {
         /// <summary>Replaces every known <c>:name:</c> in a text.</summary>
         /// <param name="text">The text.</param>
         /// <returns>The text with shortcodes replaced.</returns>
-        public static string Replace(string text) {
+        public static string Replace(string text) => Replace(text, GlyphTier.Full);
+
+        // A built-in shortcode asks for a symbol, so it becomes one the tier can draw. The text around it, and the text a
+        // caller registered, stay as written.
+        internal static string Replace(string text, GlyphTier tier) {
             if (string.IsNullOrEmpty(text) || text.IndexOf(':') < 0) {
                 return text;
             }
@@ -339,8 +346,8 @@ namespace ConsoleMonster.Glyphs {
             while (i < text.Length) {
                 if (text[i] == ':') {
                     int end = text.IndexOf(':', i + 1);
-                    if (end > i + 1 && IsName(text, i + 1, end) && TryGet(text.Substring(i + 1, end - i - 1), out string emoji)) {
-                        sb.Append(emoji);
+                    if (end > i + 1 && IsName(text, i + 1, end) && TryGet(text.Substring(i + 1, end - i - 1), tier, out string shown)) {
+                        sb.Append(shown);
                         i = end + 1;
                         continue;
                     }
@@ -350,6 +357,13 @@ namespace ConsoleMonster.Glyphs {
             }
             string result = sb.ToString();
             return string.Equals(result, text, StringComparison.Ordinal) ? text : result;
+        }
+
+        private static bool TryGet(string name, GlyphTier tier, out string text) {
+            if (_registered.TryGetValue(name, out string? registered)) { text = registered; return true; }
+            bool known = BuiltIn.TryGetValue(name, out string? symbol);
+            text = known ? SymbolFallback.Own(symbol!, tier) : string.Empty;
+            return known;
         }
 
         private static bool IsName(string text, int start, int end) {

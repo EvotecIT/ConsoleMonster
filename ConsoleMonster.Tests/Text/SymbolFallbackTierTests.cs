@@ -171,22 +171,22 @@ namespace ConsoleMonster.Tests.Text {
         [InlineData(GlyphTier.Ascii, "1\u20122", "1-2")]
         [InlineData(GlyphTier.Ascii, "\u1D2D", "?")]
         [InlineData(GlyphTier.Ascii, "\uA7F9", "?")]
-        public void Constrain_TypographicVariantOutsideTheTier_ShowsItsPlainForm(GlyphTier tier, string text, string expected) {
+        public void Own_TypographicVariantOutsideTheTier_ShowsItsPlainForm(GlyphTier tier, string text, string expected) {
             TerminalWidthProfile original = DisplayWidth.Profile;
             try {
                 DisplayWidth.Profile = TerminalWidthProfile.Standard;
-                Assert.Equal(expected, SymbolFallback.Constrain(text, tier));
+                Assert.Equal(expected, SymbolFallback.Own(text, tier));
             } finally { DisplayWidth.Profile = original; }
         }
 
         [Theory]
         [InlineData(GlyphTier.Basic)]
         [InlineData(GlyphTier.Ascii)]
-        public void Constrain_FigureDashWithWideAmbiguousCharacters_ShowsAHyphen(GlyphTier tier) {
+        public void Own_FigureDashWithWideAmbiguousCharacters_ShowsAHyphen(GlyphTier tier) {
             TerminalWidthProfile original = DisplayWidth.Profile;
             try {
                 DisplayWidth.Profile = TerminalWidthProfile.Standard.WithAmbiguousWidth(2);
-                Assert.Equal("1-2", SymbolFallback.Constrain("1\u20122", tier));
+                Assert.Equal("1-2", SymbolFallback.Own("1\u20122", tier));
             } finally { DisplayWidth.Profile = original; }
         }
     }

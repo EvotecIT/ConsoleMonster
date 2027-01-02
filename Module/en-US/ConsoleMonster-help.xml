@@ -2281,7 +2281,7 @@ Copy-ConsoleLastOutput</dev:code>
     </command:details>
     <maml:description>
       <maml:para>Three ways to use ConsoleMonster output: Automatic: enable formatting, then use ordinary commands for known and registered types. Explicit: pipe any objects to Show-ConsoleTable to choose columns, a title and grouping, or to Show-ConsoleObject to explore their members. These commands do not change session formatting; Show-ConsoleObject -Mode Snapshot avoids interactive input in scripts. Native Format commands: FormatCommands styles direct console output while keeping PowerShell's column choices; it is included by default; use -Exclude FormatCommands to leave it native. You do not need both automatic and explicit formatting.</maml:para>
-      <maml:para>By default, Output, FormatCommands, Errors, Streams, ReadLine and LastOutput are enabled. LastOutput keeps the first objects of the last command that displayed any, so Get-ConsoleLastOutput can return them; Exclude LastOutput keeps nothing. Format-Table, Format-List and Format-Wide keep PowerShell's column choices and change only direct console output; pipelines, captures, files, jobs, remoting and transcripts remain native. Use Include to add opt-in features and Exclude to remove features from the default set. Prompt, Help, Progress and GridView require Include. ErrorLayout Compact opts into the compact error layout. Get-ConsoleFormatting reports what is enabled. Disable-ConsoleFormatting restores the session. In supported CI providers, the Errors feature also annotates displayed errors with a script position, including terminating errors; each output pipeline emits at most ten annotations and one overflow count.</maml:para>
+      <maml:para>By default, Output, FormatCommands, Errors, Streams, ReadLine and LastOutput are enabled. LastOutput keeps the first objects of the last command that displayed any, so Get-ConsoleLastOutput can return them; Exclude LastOutput keeps nothing. Format-Table, Format-List and Format-Wide keep PowerShell's column choices and change only direct console output; pipelines, captures, files, jobs, remoting and transcripts remain native. Use Include to add opt-in features and Exclude to remove features from the default set. Prompt, Help, Progress and GridView require Include. ErrorLayout Compact opts into the compact error layout. Get-ConsoleFormatting reports what is enabled. Disable-ConsoleFormatting restores the session. Formatting starts with the next prompt: PowerShell has already chosen the output for the rest of the same line, or of the script, that turns it on. In a script use Show-ConsoleTable and the other Show commands instead. In supported CI providers, the Errors feature also annotates displayed errors with a script position, including terminating errors; each output pipeline emits at most ten annotations and one overflow count.</maml:para>
       <maml:para>Files, processes, services, structured records, commands, modules, history, IP addresses, volumes, versions, dictionaries and registered types get built-in or registered views. Explicit Show-Console commands remain available when you want to choose the view yourself. Custom Out-Default functions are kept unless Force is specified; Prompt does not replace oh-my-posh or Starship without Force.</maml:para>
     </maml:description>
     <command:syntax>
@@ -2625,7 +2625,8 @@ Copy-ConsoleLastOutput</dev:code>
     <command:examples>
       <command:example>
         <maml:title>EXAMPLE 1</maml:title>
-        <dev:code>Enable-ConsoleFormatting; 'synthetic' | Get-Member -Name Length, Substring; Get-Command Get-Date | Format-Table Name, Source</dev:code>
+        <dev:code>Enable-ConsoleFormatting&#xD;
+'synthetic' | Get-Member -Name Length, Substring; Get-Command Get-Date | Format-Table Name, Source</dev:code>
         <dev:remarks>
           <maml:para>Inspect members with the built-in view, while keeping an explicit native column selection</maml:para>
         </dev:remarks>
@@ -2639,9 +2640,9 @@ Copy-ConsoleLastOutput</dev:code>
       </command:example>
       <command:example>
         <maml:title>EXAMPLE 3</maml:title>
-        <dev:code>Enable-ConsoleFormatting; Get-ChildItem; Get-Process | Select-Object -First 10</dev:code>
+        <dev:code>Enable-ConsoleFormatting</dev:code>
         <dev:remarks>
-          <maml:para>Turn it on for the session</maml:para>
+          <maml:para>Turn it on for the session; the commands you run afterwards use it</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
@@ -2921,6 +2922,18 @@ Enable-ConsoleFormatting @formattingOptions; Write-Progress -Activity 'Backup' -
           <dev:defaultValue>72</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoClobber</maml:name>
+          <maml:description>
+            <maml:para>With -Path, stops with an error instead of replacing a file that exists.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>$false</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoCodeSource</maml:name>
           <maml:description>
             <maml:para>Omit the recoverable source normally embedded in an SVG code export.</maml:para>
@@ -3008,7 +3021,7 @@ Enable-ConsoleFormatting @formattingOptions; Write-Progress -Activity 'Backup' -
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Width</maml:name>
           <maml:description>
-            <maml:para>Width in cells for widgets (default 0: terminal width, falling back to 100).</maml:para>
+            <maml:para>Width in cells for widgets (default 0: terminal width, falling back to 100, and wider when a table has more columns than fit).</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -3016,6 +3029,28 @@ Enable-ConsoleFormatting @formattingOptions; Write-Progress -Activity 'Backup' -
             <maml:uri />
           </dev:type>
           <dev:defaultValue>0</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
       </command:syntaxItem>
     </command:syntax>
@@ -3212,6 +3247,18 @@ Enable-ConsoleFormatting @formattingOptions; Write-Progress -Activity 'Backup' -
         <dev:defaultValue>72</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoClobber</maml:name>
+        <maml:description>
+          <maml:para>With -Path, stops with an error instead of replacing a file that exists.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>$false</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NoCodeSource</maml:name>
         <maml:description>
           <maml:para>Omit the recoverable source normally embedded in an SVG code export.</maml:para>
@@ -3299,7 +3346,7 @@ Enable-ConsoleFormatting @formattingOptions; Write-Progress -Activity 'Backup' -
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Width</maml:name>
         <maml:description>
-          <maml:para>Width in cells for widgets (default 0: terminal width, falling back to 100).</maml:para>
+          <maml:para>Width in cells for widgets (default 0: terminal width, falling back to 100, and wider when a table has more columns than fit).</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -10756,7 +10803,7 @@ Get-ConsoleDemo -Slug 'parallel-patch' | Select-Object -ExpandProperty Source</d
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Type selects Bar, Stacked, Line, Scatter, Histogram or Sparkline. The shared C# Chart factory rejects options that do not apply to the selected kind. InputObject accepts chart records (Label and Value; Key, Label, Values and Role for series); Content emits the same records. For Bar, Histogram and Sparkline, -Property picks the number from ordinary objects and -Label (Bar only, default Name) their label. Use Update-Console for live changes.</maml:para>
+      <maml:para>Type selects Bar, Stacked, Line, Scatter, Histogram or Sparkline. The shared C# Chart factory rejects options that do not apply to the selected kind. InputObject accepts chart records (Label and Value; Key, Label, Values and Role for series); Content emits the same records. For Bar, Histogram and Sparkline, -Property picks the number from ordinary objects and -Label (Bar only, default Name) their label. Plain numbers work for every kind but Stacked and Scatter; a Line chart draws them as one series. A dictionary gives a Line chart one series for each name. Use Update-Console for live changes.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -10824,7 +10871,7 @@ Get-ConsoleDemo -Slug 'parallel-patch' | Select-Object -ExpandProperty Source</d
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Edges</maml:name>
           <maml:description>
-            <maml:para>Strictly ascending Histogram bucket edges.</maml:para>
+            <maml:para>Strictly ascending Histogram bucket edges. Without them the chart divides the range of the values into even buckets.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double[]</command:parameterValue>
           <dev:type>
@@ -11254,7 +11301,7 @@ Get-ConsoleDemo -Slug 'parallel-patch' | Select-Object -ExpandProperty Source</d
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Edges</maml:name>
         <maml:description>
-          <maml:para>Strictly ascending Histogram bucket edges.</maml:para>
+          <maml:para>Strictly ascending Histogram bucket edges. Without them the chart divides the range of the values into even buckets.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Double[]</command:parameterValue>
         <dev:type>
@@ -41963,6 +42010,7 @@ Show-ConsoleStatusLine -Complete -Text 'Done' -Status 'Pass'</dev:code>
     <maml:description>
       <maml:para>Pipe one object per row. Property is an ordered array: a string selects a property, and a hashtable configures a column. Name identifies the column and reads the like-named property by default. Expression can override the value with a different property name or with a script block that receives the row as $_.</maml:para>
       <maml:para>Header changes the displayed heading. Presenter formats the cell value, such as rendering a byte count as a human-readable size. Priority affects which columns are kept when the grid has too little room. GroupBy adds group headings. ShowTotals automatically sums eligible numeric columns other than the key column and columns using the Identifier presenter. The column name can influence the default presenter. An explicit Presenter overrides that default, and an explicit Aggregate controls the total for its column. Wrap keeps long text readable. The renderer can use labelled cards for narrow output.</maml:para>
+      <maml:para>A date keeps its own time: a UTC value is followed by UTC, and a value with another offset by that offset. Columns that hold text have no total, and a line below the table names them. Redirect the output with &gt; to save it as text; Export-ConsoleFrame writes HTML, Markdown and pictures.</maml:para>
       <maml:para>Every value is shown, also passwords and tokens that Show-Console would mask. Leave such columns out with Property.</maml:para>
       <maml:para>Show-ConsoleTable displays the table immediately. Use New-ConsoleTable to place a table in a layout or pass it to Export-ConsoleFrame. Enable-ConsoleFormatting opts into ConsoleMonster's display for ordinary prompt output.</maml:para>
     </maml:description>
@@ -42772,6 +42820,23 @@ $records | Show-ConsoleTable -Property $columns -Presentation @{ TimeZone = [Tim
 $disks | Show-ConsoleTable Name, @{ Name = 'Used'; Format = 'P0'; Align = 'Right'; WarnAbove = 0.8; FailAbove = 0.9 }</dev:code>
         <dev:remarks>
           <maml:para>Colour numbers by threshold and format them. The columns are the positional argument, and the objects come from the pipeline, as with Format-Table.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>EXAMPLE 10</maml:title>
+        <dev:code>Get-ChildItem | Show-ConsoleTable Name, Length, LastWriteTime -ShowTotals</dev:code>
+        <dev:remarks>
+          <maml:para>List a folder with its total size. Folders have no size, so their cell stays empty and the total counts the files.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>EXAMPLE 11</maml:title>
+        <dev:code>'Name,MemoryGB', 'WEB01,16', 'SQL01,64' | Set-Content ./servers.csv&#xD;
+Import-Csv ./servers.csv |&#xD;
+    Select-Object Name, @{ Name = 'MemoryGB'; Expression = { [double] $_.MemoryGB } } |&#xD;
+    Show-ConsoleTable -ShowTotals</dev:code>
+        <dev:remarks>
+          <maml:para>Add up a column of a CSV file. Import-Csv reads every value as text, so the calculated column turns it into a number first.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>

@@ -80,25 +80,56 @@ Describe 'Everyday structured data and discovery views' {
         $table | Should -Match 'alpha\s+│\s+\S+ \(masked, 57 chars\)'
         $single | Should -Match 'password\s+\S+ \(masked, 19 chars\)'
         $single | Should -Match 'client_secret=\S+ \(masked, 17 chars\), region=eu'
-        $single | Should -Match 'tokens\s+\S+ \(masked, 57 chars\), \S+ \(masked, 5 chars\)'
+        $single | Should -Match 'tokens\s+\S+ \(masked\)'
         ($table + $single) | Should -Not -Match 'eyJhbGci|not-a-real'
         $rows[0].access_token | Should -BeExactly $token
         $record.auth.client_secret | Should -BeExactly 'not-a-real-secret'
     }
 
-    It 'masks every text value of <Shape> under a secret name and leaves other lists readable' -ForEach @(
-        @{ Shape = 'a list'; Json = '{"passwords":["hidden-one","hidden-two"],"colours":["red","blue"]}'; Masked = 2 }
-        @{ Shape = 'nested lists'; Json = '{"passwords":[["hidden-one"],["hidden-two","hidden-six"]],"colours":["red","blue"]}'; Masked = 3 }
-        @{ Shape = 'a list in a nested object'; Json = '{"auth":{"passwords":["hidden-one","hidden-two"]},"colours":["red","blue"]}'; Masked = 2 }
-        @{ Shape = 'lists in several records'; Json = '[{"id":1,"passwords":["hidden-one","hidden-two"],"colours":["red","blue"]},{"id":2,"passwords":["hidden-six"],"colours":["red","blue"]}]'; Masked = 3 }
+    It 'masks <Shape> under a secret name and leaves other lists readable' -ForEach @(
+        @{ Shape = 'a list'; Json = '{"passwords":["hidden-one","hidden-two"],"colours":["red","blue"]}'; Masked = 1 }
+        @{ Shape = 'nested lists'; Json = '{"passwords":[["hidden-one"],["hidden-two","hidden-six"]],"colours":["red","blue"]}'; Masked = 1 }
+        @{ Shape = 'a list in a nested object'; Json = '{"auth":{"passwords":["hidden-one","hidden-two"]},"colours":["red","blue"]}'; Masked = 1 }
+        @{ Shape = 'lists in several records'; Json = '[{"id":1,"passwords":["hidden-one","hidden-two"],"colours":["red","blue"]},{"id":2,"passwords":["hidden-six"],"colours":["red","blue"]}]'; Masked = 2 }
+        @{ Shape = 'a list of records'; Json = '{"id":1,"credentials":[{"user":"hidden-one","code":1},{"user":"hidden-two","code":2}],"colours":["red","blue"]}'; Masked = 1 }
+        @{ Shape = 'an object'; Json = '{"id":1,"credential":{"user":"hidden-one","parts":[{"user":"hidden-two"}]},"colours":["red","blue"]}'; Masked = 1 }
         @{ Shape = 'lists in a nested table'; Json = '{"users":[{"id":1,"passwords":["hidden-one"]},{"id":2,"passwords":["hidden-two"]}],"colours":["red","blue"]}'; Masked = 2 }
     ) {
         $record = $Json | ConvertFrom-Json
         foreach ($text in @(($record | ConvertTo-TestEverydayText -Width 120), ($record | ConvertTo-TestEverydayText -Width 120 -ShowConsole))) {
-            [regex]::Matches($text, '\(masked, 10 chars\)').Count | Should -Be $Masked
+            [regex]::Matches($text, '\(masked\)').Count | Should -Be $Masked
             $text | Should -Not -Match 'hidden'
             $text | Should -Match 'red, blue'
         }
+    }
+
+    It 'shows counts of tokens, also in a nested object, and masks a number under any other secret name' {
+        $record = '{"model":"large","max_tokens":4096,"password":4711,"usage":{"total_tokens":120,"session_tokens":"hidden-one"}}' | ConvertFrom-Json
+        foreach ($items in @(, $record), @($record, $record)) {
+            foreach ($text in @(($items | ConvertTo-TestEverydayText -Width 160), ($items | ConvertTo-TestEverydayText -Width 160 -ShowConsole))) {
+                $text | Should -Match '4,?096'
+                $text | Should -Match 'total_tokens=120'
+                $text | Should -Match '\(masked\)'
+                $text | Should -Not -Match '4,?711|hidden'
+            }
+        }
+    }
+
+    It 'masks <Shape> under a secret name without reading it' -ForEach @(
+        @{ Shape = 'a lazy sequence'; Set = { param($to) $to.passwords = [Linq.Enumerable]::Select([int[]](1, 2), [Func[int, string]] { param($n) $script:SecretReads++; "hidden-$n" }) } }
+        @{ Shape = 'a set'; Set = { param($to) $to.passwords = [Collections.Generic.HashSet[string]]::new([string[]]('hidden-one', 'hidden-two')) } }
+        @{ Shape = 'a dictionary'; Set = { param($to) $to.passwords = @{ first = 'hidden-one' } } }
+    ) {
+        $script:SecretReads = 0
+        $record = [pscustomobject]@{ id = 7; passwords = $null; region = 'eu' }
+        & $Set $record
+        foreach ($items in @(, $record), @($record, $record), @(, @{ auth = $record }), @(, [pscustomobject]@{ auth = $record })) {
+            foreach ($text in @(($items | ConvertTo-TestEverydayText -Width 120), ($items | ConvertTo-TestEverydayText -Width 120 -ShowConsole))) {
+                $text | Should -Match '\(masked\)'
+                $text | Should -Not -Match 'hidden'
+            }
+        }
+        $script:SecretReads | Should -Be 0
     }
 
     It 'masks a single secret value in Show-Console and at the prompt, for <Shape>' -ForEach @(
@@ -122,14 +153,14 @@ Describe 'Everyday structured data and discovery views' {
 
     It 'masks secrets inside a hashtable at the prompt, for <Shape>' -ForEach @(
         @{ Shape = 'a nested hashtable'; Masked = 1; Items = { @{ db = @{ token = 'hidden-one'; region = 'eu' } } } }
-        @{ Shape = 'a list under a secret name'; Masked = 2; Items = { @{ auth = @{ passwords = 'hidden-one', 'hidden-two'; region = 'eu' } } } }
+        @{ Shape = 'a list under a secret name'; Masked = 1; Items = { @{ auth = @{ passwords = 'hidden-one', 'hidden-two'; region = 'eu' } } } }
         @{ Shape = 'a list of hashtables'; Masked = 2; Items = { @{ users = @{ id = 1; password = 'hidden-one'; region = 'eu' }, @{ id = 2; password = 'hidden-two'; region = 'eu' } } } }
         @{ Shape = 'values beside a file'; Masked = 1; Items = { @{ db = @{ token = 'hidden-one'; file = Get-Item $PSHOME; region = 'eu' } } } }
         @{ Shape = 'several hashtables'; Masked = 2; Items = { @{ id = 1; db = @{ token = 'hidden-one'; region = 'eu' } }, @{ id = 2; db = @{ token = 'hidden-two'; region = 'eu' } } } }
     ) {
         $records = @(& $Items)
         $text = $records | ConvertTo-TestEverydayText -Width 160
-        [regex]::Matches($text, '\u2022{6} \(masked, 10 chars\)').Count | Should -Be $Masked
+        [regex]::Matches($text, '\u2022{6} \(masked(, 10 chars)?\)').Count | Should -Be $Masked
         $text | Should -Not -Match 'hidden'
         $text | Should -Match '\beu\b'
         $ConsoleMaskSecrets = $false

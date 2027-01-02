@@ -112,7 +112,7 @@ internal sealed class DisplayStreamColumns {
             }
             return copy;
         }).ToArray();
-        Hidden = hidden.Count == 0 ? null : "+" + hidden.Count.ToString(context.Culture) + " more (" + string.Join(", ", hidden) + ") · pipe to Format-Table for every row";
+        Hidden = hidden.Count == 0 ? null : "+" + hidden.Count.ToString(context.Culture) + " more (" + string.Join(", ", hidden) + context.Own(") · ") + "pipe to Format-Table for every row";
     }
     internal int[] Indices { get; }
     internal TableColumn[] Columns { get; }

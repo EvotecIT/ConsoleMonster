@@ -291,7 +291,7 @@ namespace ConsoleMonster.Graphics {
             if (projection != _projectionGlyphs) { _projectionGlyphs = projection; _layout = null; _naturalColumns = 0; }
             PreparedTopology prepared = projection == GlyphTier.Ascii ? _asciiPrepared ??= PrepareText(GlyphTier.Ascii) : Prepared;
             // Grow only at reservation boundaries, and never shrink when a live value gets shorter.
-            int longest = _values.Count == 0 ? 0 : _values.Values.Max(value => DisplayWidth.Measure(projection == GlyphTier.Ascii ? SymbolFallback.Constrain(value, GlyphTier.Ascii) : value));
+            int longest = _values.Count == 0 ? 0 : _values.Values.Max(value => DisplayWidth.Measure(value));
             int requested = longest <= ValueColumns ? ValueColumns : Math.Min(MaximumValueColumns, ((longest + 7) / 8) * 8);
             int reserve = Math.Max(requested, _layoutReserve);
             int columns = Math.Max(20, Math.Min(1000, width));

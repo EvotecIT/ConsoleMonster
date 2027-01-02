@@ -22,7 +22,7 @@ namespace ConsoleMonster.Overview {
                     os = LinuxName(File.ReadAllLines("/etc/os-release"));
                 }
             } catch (Exception ex) when (OptionalFailure(ex) || ex is System.Xml.XmlException) { }
-            return Windows ? os : os + " · " + RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant();
+            return Windows ? os : os + " (" + RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant() + ")";
         }
 
         internal static string MacName(string version) {

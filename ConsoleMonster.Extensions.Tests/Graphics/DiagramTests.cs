@@ -286,12 +286,12 @@ namespace ConsoleMonster.Extensions.Tests.Graphics {
         }
 
         [Fact]
-        public void AsciiTopology_TransliteratesCallerTextBeforeCellProjection() {
+        public void AsciiTopology_KeepsCallerText() {
             var chart = TopologyChart.Create().AddAutoNode("city", "Łódź Straße", TopologyNodeKind.Service);
             var caption = chart.Nodes[0].LabelContent;
             Diagram diagram = chart.ToDiagram();
             string text = ConsoleExporter.ToText(diagram, new ExportOptions { Width = 120, Glyphs = GlyphTier.Ascii });
-            Assert.Contains("Lodz Strasse", text);
+            Assert.Contains("Łódź Straße", text);
             Assert.Contains("+", text);
             Assert.Contains("Łódź Straße", Text(diagram, 120));
             Assert.Same(caption, chart.Nodes[0].LabelContent);

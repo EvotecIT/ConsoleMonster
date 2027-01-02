@@ -74,7 +74,7 @@ internal sealed class DeclarativeView {
             try { return BuildTree(items, context, columns); }
             catch (TreeBudgetExceededException) when (String(_data, "OverBudget") != "Native") {
                 Table fallback = BuildTable(items, context, columns);
-                fallback.Caption = Markup.Escape(items.Count.ToString(context.Culture) + " top-level rows · tree budget exceeded");
+                fallback.Caption = Markup.Escape(items.Count.ToString(context.Culture) + context.Own(" top-level rows · tree budget exceeded"));
                 return fallback;
             }
         }
@@ -122,7 +122,7 @@ internal sealed class DeclarativeView {
         if (items.Count > Budget.Nodes) {
             if (String(_data, "OverBudget") == "Native") { throw new InvalidOperationException("Tree node budget exceeded."); }
             Table fallback = BuildTable(items, context, columns);
-            fallback.Caption = Markup.Escape(items.Count.ToString(context.Culture) + " rows · tree budget exceeded");
+            fallback.Caption = Markup.Escape(items.Count.ToString(context.Culture) + context.Own(" rows · tree budget exceeded"));
             return fallback;
         }
         Tree tree = new Tree(Template(String(_data, "Title"), items[0], context));
@@ -147,11 +147,11 @@ internal sealed class DeclarativeView {
                 if (!(materialized is Array array)) { throw new InvalidOperationException("Declarative children must be materialized arrays; use a compiled builder for another collection contract."); }
                 next = array.Cast<object>().ToList();
             } else { next = children.TryGetValue(identity, out var list) ? list : new List<object>(); }
-            if (depth >= Budget.Depth) { if (next.Count > 0) { node.Reference = TreeReferenceKind.Collapsed; node.ReferenceSummary = next.Count.ToString(context.Culture) + " children · depth limit"; } return; }
+            if (depth >= Budget.Depth) { if (next.Count > 0) { node.Reference = TreeReferenceKind.Collapsed; node.ReferenceSummary = next.Count.ToString(context.Culture) + context.Own(" children · depth limit"); } return; }
             path.Add(item);
             foreach (object child in next.Take(Budget.Children)) { append(node, child, depth + 1); }
             path.Remove(item);
-            if (next.Count > Budget.Children) { node.Detail = "+" + (next.Count - Budget.Children).ToString(context.Culture) + " more · pipe to Format-Table for every row"; }
+            if (next.Count > Budget.Children) { node.Detail = "+" + (next.Count - Budget.Children).ToString(context.Culture) + context.Own(" more · ") + "pipe to Format-Table for every row"; }
         };
         foreach (object root in roots) { append(tree.Root, root, 0); }
         // A separate cyclic component has no root. Keep it visible rather than silently dropping its records.

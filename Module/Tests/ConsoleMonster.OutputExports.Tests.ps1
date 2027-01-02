@@ -106,6 +106,57 @@
         }
     }
 
+    It 'keeps every column of a wide table in a <Format> export' -ForEach @(@{ Format = 'Html' }, @{ Format = 'Text' }) {
+        $row = [ordered] @{}
+        1..12 | ForEach-Object { $row["Column$_"] = "value-$_-of-it" }
+        $export = ([pscustomobject] $row), ([pscustomobject] $row) | New-ConsoleTable | Export-ConsoleFrame -Format $Format
+        1..12 | ForEach-Object { "$export".Contains("value-$_-of-it") | Should -BeTrue -Because "column $_ belongs in the file" }
+        $narrow = ([pscustomobject] $row), ([pscustomobject] $row) | New-ConsoleTable | Export-ConsoleFrame -Format Text -Width 60
+        $names = ($narrow -split 'columns \(')[1]
+        "$narrow" | Should -Match 'Column12'
+        $names | Should -Not -BeNullOrEmpty
+    }
+
+    It 'does not replace a file with -NoClobber and writes nothing with -WhatIf' {
+        $path = Join-Path $TestDrive 'existing.txt'
+        'mine' | Set-Content $path
+        $table = [pscustomobject] @{ Name = 'new' } | New-ConsoleTable
+        { $table | Export-ConsoleFrame -Path $path -NoClobber -ErrorAction Stop } | Should -Throw
+        $table | Export-ConsoleFrame -Path $path -WhatIf
+        Get-Content $path | Should -Be 'mine'
+        $table | Export-ConsoleFrame -Path (Join-Path $TestDrive 'free.txt') -NoClobber
+        Get-Content (Join-Path $TestDrive 'free.txt') -Raw | Should -Match 'new'
+    }
+
+    It 'does not replace the last page with -NoClobber when the first one is gone' {
+        $path = Join-Path $TestDrive 'pages.txt'
+        $last = Join-Path $TestDrive 'pages-002.txt'
+        $code = "first`nsecond" | Show-Console -View Code -AsWidget
+        $code | Export-ConsoleFrame -LinesPerPage 1 -Path $path
+        $before = Get-Content $last -Raw
+        Remove-Item (Join-Path $TestDrive 'pages-001.txt')
+        $other = "first`nchanged" | Show-Console -View Code -AsWidget
+        { $other | Export-ConsoleFrame -LinesPerPage 1 -Path $path -NoClobber -ErrorAction Stop } | Should -Throw '*already exists*'
+        Get-Content $last -Raw | Should -Be $before
+    }
+
+    It 'writes the date when a rendering that was on the screen is kept and saved later' {
+        $show = [AppDomain]::CurrentDomain.GetAssemblies() | ForEach-Object { $_.GetType('ConsoleMonster.PowerShell.ConsoleRendering') } | Where-Object { $_ } | Select-Object -First 1
+        $format = $show.Assembly.GetType('ConsoleMonster.PowerShell.WidgetFormatter').GetMethod('Format')
+        $table = [pscustomobject] @{ When = [datetime]::new(2020, 1, 2, 3, 4, 5) } | New-ConsoleTable -Property @{ Name = 'When'; Presenter = 'DateRelative' }
+        $rendering = $show.GetConstructors()[0].Invoke(@($table.PSObject.BaseObject, 60, $null))
+        $show.GetProperty('OnScreen', [Reflection.BindingFlags] 'Instance, NonPublic').SetValue($rendering, $true)
+        $saved = [ConsoleMonster.Terminal]::Profile
+        try {
+            # A terminal that is not redirected, as when the command was typed at the prompt.
+            [ConsoleMonster.Terminal]::Profile = ([ConsoleMonster.Terminal].Assembly.GetType('ConsoleMonster.Capabilities.TerminalProfile'))::Fixed(80, 20)
+            $first = $format.Invoke($null, @($rendering, $null, 'PlainText')) -join "`n"
+            $second = $format.Invoke($null, @($rendering, $null, 'PlainText')) -join "`n"
+        } finally { [ConsoleMonster.Terminal]::Profile = $saved }
+        $first | Should -Not -Match '2020-01-02'
+        $second | Should -Match '2020-01-02 03:04'
+    }
+
     It 'returns no document for empty export input' {
         @(@() | Export-ConsoleFrame -Format Markdown).Count | Should -Be 0
     }

@@ -207,6 +207,7 @@ Widget.OneRecord = {0} rekord
 Widget.ManyRecords = rekordy: {0}
 Widget.OneHiddenColumn = +{0} kolumna ({1})
 Widget.ManyHiddenColumns = ukryte kolumny: +{0} ({1})
+Widget.TextNotInTotals = Poza sumą: {0} (tekst, nie liczby)
 Widget.Total = Razem
 Widget.Subtotal = Suma częściowa
 Widget.Never = nigdy

@@ -8,7 +8,7 @@ namespace ConsoleMonster.Localization {
     /// small" and the like. Each render context resolves them for its language (<see cref="Capabilities.TerminalProfile.Language"/>,
     /// <c>CONSOLEMONSTER_LANGUAGE</c> or the current UI culture); English, Polish, German, Spanish, French and Italian are
     /// built in. Assign <see cref="Override"/> to replace them everywhere, or change a property on a copy from
-    /// <see cref="For"/>. Format strings take <c>{0}</c>, <c>{1}</c> placeholders.
+    /// <see cref="For(System.Globalization.CultureInfo)"/>. Format strings take <c>{0}</c>, <c>{1}</c> placeholders.
     /// </summary>
     public sealed partial class WidgetLabels {
         /// <summary>The compact error label.</summary>
@@ -44,7 +44,7 @@ namespace ConsoleMonster.Localization {
 
         /// <summary>
         /// The labels for code that renders without a context (stream lines of live widgets): the ones a live session set
-        /// for its render thread, otherwise <see cref="For"/> the default language.
+        /// for its render thread, otherwise <see cref="For(System.Globalization.CultureInfo)"/> the default language.
         /// </summary>
         public static WidgetLabels Current => Override ?? _scoped ?? For(LabelLanguage.Default);
 
@@ -55,6 +55,10 @@ namespace ConsoleMonster.Localization {
         /// <param name="language">The language, or null for <see cref="LabelLanguage.Default"/>.</param>
         /// <returns>The labels; don't modify the cached instance, use <see cref="Clone"/>.</returns>
         public static WidgetLabels For(CultureInfo? language) => Override ?? LabelCatalog.Get(language ?? LabelLanguage.Default, "Widget.", () => new WidgetLabels(), LabelProperties);
+
+        // Replaced labels are the caller's words and stay as written.
+        internal static WidgetLabels For(CultureInfo? language, Capabilities.GlyphTier tier) =>
+            Override ?? LabelCatalog.ForTier(For(language), tier, labels => labels.Clone(), LabelProperties);
 
         internal static IDisposable Scope(WidgetLabels labels) {
             WidgetLabels? previous = _scoped;
@@ -173,6 +177,9 @@ namespace ConsoleMonster.Localization {
 
         /// <summary>Several hidden columns: <c>+{0} columns ({1})</c>.</summary>
         public string ManyHiddenColumns { get; set; } = "+{0} columns ({1})";
+
+        /// <summary>Columns without a total because they hold text: <c>Not in the total: {0} (text, not numbers)</c>.</summary>
+        public string TextNotInTotals { get; set; } = "Not in the total: {0} (text, not numbers)";
 
         /// <summary>The totals row of a table.</summary>
         public string Total { get; set; } = "Total";

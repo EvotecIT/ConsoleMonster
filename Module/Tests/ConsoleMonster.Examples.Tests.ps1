@@ -529,7 +529,7 @@ Describe 'Examples run headless' -Tag 'Examples' {
             $setupPath = (Join-Path $script:RepositoryRoot $case['SetupFile']).Replace("'", "''")
             ". '$setupPath'"
         } else { '' }
-        $invoke = "& '$Path' $arguments | Out-String | Out-Null"
+        $invoke = "& '$Path' $arguments | Out-String"
         if ($case['ProjectLauncher']) {
             $project = $script:LauncherProject.Replace("'", "''")
             $invoke = "`$projectOutput = @(& '$Path' -Project '$project'); if ((`$projectOutput -join [Environment]::NewLine) -notmatch 'CM-PROJECT-LAUNCH') { throw 'The PowerShell launcher did not execute the supplied .NET project.' }"

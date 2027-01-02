@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -128,6 +129,85 @@ namespace ConsoleMonster.Tests.Widgets {
         }
 
         [Fact]
+        public void Totals_OfNumbersStoredAsText_SayWhyThereIsNone() {
+            Table table = new Table { ShowTotals = true, AutoTotals = true }.Column(new TableColumn("Name")).Column(new TableColumn("Size"));
+            table.Values("a", "10").Values("b", "2.5");
+            string text = string.Join("\n", Render(table, 80));
+            Assert.Contains("Not in the total: Size", text);
+            Assert.DoesNotContain("12.5", text);
+        }
+
+        [Fact]
+        public void Totals_OfPlainRowsWithNumbers_SayWhyThereIsNone() {
+            Table table = new Table { ShowTotals = true, AutoTotals = true }.Column(new TableColumn("Name")).Column(new TableColumn("Size"));
+            Assert.Contains("Not in the total: Size", string.Join("\n", Render(table.PlainRow("a", "10").PlainRow("b", "2.5"), 80)));
+        }
+
+        [Theory]
+        [InlineData(TableBorder.None)]
+        [InlineData(TableBorder.Rounded)]
+        public void Totals_InATableWithItsOwnWidth_KeepTheWholeNote(TableBorder border) {
+            Table table = new Table { ShowTotals = true, AutoTotals = true, Border = border }.Column(new TableColumn("Name") { Width = 4 }).Column(new TableColumn("Size") { Width = 4 });
+            table.PlainRow("a", "10").PlainRow("b", "2.5");
+            Assert.Contains("Not in the total: Size", string.Join("\n", Render(new Align(table, HorizontalAlignment.Left), 80)));
+        }
+
+        [Fact]
+        public void Export_OfColumnsWithTheirOwnGaps_GrowsForAllOfThem() {
+            Table table = new Table { Border = TableBorder.None };
+            foreach (string name in new[] { "First", "Second", "Third" }) { table.Column(new TableColumn(name) { Width = 10, Gap = 60 }); }
+            Assert.Contains("value 3", table.Values("value 1", "value 2", "value 3").Values("a", "b", "c").ToText());
+        }
+
+        [Fact]
+        public void Histogram_OfEqualSamples_HasThemInsideItsRange() {
+            foreach (double sample in new[] { 1.8, 1, -1.8, 1e17 }) {
+                double[] edges = Histogram.EdgesFor(new[] { sample, sample })!;
+                Assert.InRange(sample, edges[0], edges[1]);
+            }
+        }
+
+        [Fact]
+        public void Sizes_ReadTheSameInEveryViewOfAChart() {
+            string Accessible(IWidget widget) => Terminal.RenderText(widget, TerminalProfile.Fixed(60, 20, ColorDepth.None, GlyphTier.Ascii).WithCulture(CultureInfo.InvariantCulture).WithAccessibility(true, false), Theme.Dark);
+            Assert.Contains("2 KB", Accessible(new ScatterPlot { Unit = "B" }.Add(1, 2048)));
+            Assert.Contains("2 KB", Accessible(new LineChart { Unit = "B" }.Add("A", 2048)));
+            Assert.Contains("2 KB", string.Join("\n", Render(new Histogram(new double[] { 1024, 2048 }) { Unit = "B" }.Add(1500), 40)));
+        }
+
+        [Theory]
+        [InlineData(5, "1KB")]
+        [InlineData(3, "")]
+        public void Sparkline_WithALabelThatNeedsTheWholeWidth_KeepsTheTrend(int width, string label) {
+            string row = Render(new Sparkline { Unit = "B" }.Add(1024), width)[0].TrimEnd();
+            Assert.EndsWith(label, row);
+            Assert.NotEqual(label, row.Trim());
+        }
+
+        [Fact]
+        public void Sparkline_WithAUnitOfSeveralWords_NeverJoinsThem() {
+            for (int width = 1; width < 40; width++) {
+                string row = string.Join("\n", Render(new Sparkline { Unit = " requests per second" }.Add(5), width));
+                Assert.DoesNotContain("requestsper", row);
+            }
+        }
+
+        [Fact]
+        public void Column_AddedAfterRows_LeavesTheirCellsEmpty() {
+            string[] rows = Render(new Table().Column("A").Values(1).Column("B").Values(2, 3), 40);
+            string[] Cells(string first) => Assert.Single(rows, row => row.Trim('|', ' ').StartsWith(first, StringComparison.Ordinal)).Trim('|').Split('|').Select(cell => cell.Trim()).ToArray();
+            Assert.Equal(new[] { "A", "B" }, Cells("A"));
+            Assert.Equal(new[] { "1", "-" }, Cells("1"));
+            Assert.Equal(new[] { "2", "3" }, Cells("2"));
+        }
+
+        [Fact]
+        public void AxisLabels_OfNeighbouringLargeNumbers_StayDifferent() {
+            string[] labels = NumberFormat.Ticks(new[] { 100000000000000.1, 100000000000000.2 });
+            Assert.NotEqual(labels[0], labels[1]);
+        }
+
+        [Fact]
         public void Totals_NearTheLargestDouble_DoNotOverflowOnTheWay() {
             Assert.StartsWith("100", Total(ColumnAggregate.Average, 1000, 1e308, 1e308));
             Assert.StartsWith("100", Total(ColumnAggregate.Sum, 1000, 1e308, 1e308, -1e308));
@@ -231,6 +311,35 @@ namespace ConsoleMonster.Tests.Widgets {
             Table table = new Table { ShowTotals = true }.Column(new TableColumn("K")).Column(new TableColumn("N") { Aggregate = ColumnAggregate.Sum });
             foreach (object value in new object[] { 1e28m, 0.25m, -1e28m, 0.5 }) { table.Values("x", value); }
             Assert.Contains(" 0.75 ", Render(table, 120).Last(row => row.Contains("Total")));
+        }
+
+        // The expected sum is exact integer arithmetic over hundredths, done here without the library.
+        [Fact]
+        public void Totals_OfAnyMixOfNumbers_EqualTheExactSum() {
+            string Sum(IEnumerable<object> values) {
+                Table table = new Table { ShowTotals = true }.Column(new TableColumn("K")).Column(new TableColumn("N") { Aggregate = ColumnAggregate.Sum });
+                foreach (object value in values) { table.Values("x", value); }
+                return Render(table, 120).Last(row => row.Contains("Total")).Trim('|', ' ').Substring("Total".Length).Trim('|', ' ');
+            }
+            Assert.Equal("0.25", Sum(new object[] { decimal.MaxValue, 0.25m, -decimal.MaxValue }));
+            Assert.StartsWith("79,228,162,514,264,337,593,543,950,33", Sum(new object[] { decimal.MaxValue, -0.5 }));
+            Random random = new Random(20270101);
+            for (int round = 0; round < 200; round++) {
+                System.Numerics.BigInteger quarters = 0;
+                List<object> values = new List<object> { 0.25 };
+                quarters += 1;
+                for (int i = random.Next(2, 30); i > 0; i--) {
+                    long part = (long)(random.NextDouble() * (1L << random.Next(1, 52))) - (1L << 20);
+                    switch (random.Next(4)) {
+                        case 0: values.Add(part / 4.0); quarters += part; break;
+                        case 1: values.Add(part / 4m); quarters += part; break;
+                        case 2: values.Add(part); quarters += new System.Numerics.BigInteger(part) * 4; break;
+                        default: values.Add(part * 1e11m); quarters += new System.Numerics.BigInteger(part) * 4 * 100000000000; break;
+                    }
+                }
+                decimal shown = decimal.Parse(Sum(values), NumberStyles.Number, CultureInfo.InvariantCulture);
+                Assert.Equal((decimal)quarters, shown * 4);
+            }
         }
 
         [Fact]

@@ -61,17 +61,21 @@ namespace ConsoleMonster.Tests.Interactive.App {
 
         [Fact]
         public void AMaskedTreeHidesSecretsAtEveryLevelUntilOneIsRevealed() {
-            var values = new Dictionary<string, object> { ["$apiKey"] = "k-12345", ["$name"] = "web01", ["$config"] = new Dictionary<string, object> { ["Password"] = "hunter2" }, ["$tokens"] = new[] { "t-98765" } };
+            var values = new Dictionary<string, object> { ["$apiKey"] = "k-12345", ["$name"] = "web01", ["$config"] = new Dictionary<string, object> { ["Password"] = "hunter2" }, ["$tokens"] = new[] { "t-98765" }, ["$pinSecret"] = 4711, ["$maxTokens"] = 4096 };
             var explorer = new ObjectExplorer(values, new InspectorOptions { MaskSecrets = true });
             ExplorerNode[] nodes = explorer.Root.Children.ToArray();
             ExplorerNode password = Assert.Single(nodes.Single(node => node.Name == "$config").Children);
             ExplorerNode token = nodes.Single(node => node.Name == "$tokens").Children.First();
             string shown = string.Join(" ", nodes.Concat(new[] { password, token }).Select(node => node.DisplayValue().Text));
             Assert.Contains("web01", shown);
-            foreach (string secret in new[] { "k-12345", "hunter2", "t-98765" }) { Assert.DoesNotContain(secret, shown); }
+            Assert.Contains("4096", shown);
+            foreach (string secret in new[] { "k-12345", "hunter2", "t-98765", "4711" }) { Assert.DoesNotContain(secret, shown); }
 
             password.Revealed = true;
             Assert.Contains("hunter2", password.DisplayValue().Text);
+            ExplorerNode pin = nodes.Single(node => node.Name == "$pinSecret");
+            pin.Revealed = true;
+            Assert.Equal("4711", pin.DisplayValue().Text);
             Assert.DoesNotContain("k-12345", nodes.Single(node => node.Name == "$apiKey").DisplayValue().Text);
         }
 

@@ -57,7 +57,7 @@ namespace ConsoleMonster.Apps.Commander {
             var entry = _model.Active.Current;
             string content = entry == null ? "No selection" : entry.IsLink ? "Link   preview skipped" :
                 entry.IsFolder ? "Folder   Enter to open" :
-                !ReferenceEquals(_previewEntry, entry) || _reading != null ? "Reading…" : _previewText;
+                !ReferenceEquals(_previewEntry, entry) || _reading != null ? "Reading..." : _previewText;
             new Panel(TextBlock.Plain(content), "Quick preview") {
                 Caption = Markup.Escape(TextSanitizer.Clean(entry?.Name)), BorderRole = ThemeToken.Border
             }.Render(area, context);

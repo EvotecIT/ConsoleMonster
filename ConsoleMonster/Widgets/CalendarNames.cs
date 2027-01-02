@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using ConsoleMonster.Canvas;
 using ConsoleMonster.Text;
 
 namespace ConsoleMonster.Widgets {
@@ -10,7 +11,8 @@ namespace ConsoleMonster.Widgets {
     /// and Linux, NLS or another ICU build on Windows): shortest day names are "Mo" on one and "M" on another, and German
     /// abbreviations gain a period. So the languages ConsoleMonster ships labels for (English, Polish, German, Spanish, French
     /// and Italian) use the names below. Other cultures use abbreviated names without their shared prefix, fitting whole
-    /// text elements into the three-cell weekday header, and short month names without a trailing period.
+    /// text elements into the three-cell weekday header, and short month names without a trailing period. The built-in names
+    /// follow the glyph tier; the names of a culture stay as the culture writes them.
     /// </summary>
     internal static class CalendarNames {
         private sealed class Names {
@@ -48,9 +50,9 @@ namespace ConsoleMonster.Widgets {
         };
 
         /// <summary>A distinct weekday label that fits the calendar's three-cell header.</summary>
-        public static string Day(CultureInfo culture, DayOfWeek day) {
+        public static string Day(CultureInfo culture, DayOfWeek day, RenderContext context) {
             if (Builtin.TryGetValue(culture.TwoLetterISOLanguageName, out Names? names)) {
-                return names.Days[(int)day];
+                return context.Own(names.Days[(int)day]);
             }
             string[] abbreviated = new string[7];
             for (int index = 0; index < abbreviated.Length; index++) {
@@ -101,8 +103,8 @@ namespace ConsoleMonster.Widgets {
         }
 
         /// <summary>The month's name, for a calendar title.</summary>
-        public static string Month(CultureInfo culture, DateTimeFormatInfo gregorian, int month) =>
-            Builtin.TryGetValue(culture.TwoLetterISOLanguageName, out Names? names) ? names.Months[month - 1] : gregorian.GetMonthName(month);
+        public static string Month(CultureInfo culture, DateTimeFormatInfo gregorian, int month, RenderContext context) =>
+            Builtin.TryGetValue(culture.TwoLetterISOLanguageName, out Names? names) ? context.Own(names.Months[month - 1]) : gregorian.GetMonthName(month);
 
         /// <summary>The month's short name, without a trailing period.</summary>
         public static string ShortMonth(CultureInfo culture, DateTimeFormatInfo gregorian, int month) =>

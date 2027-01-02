@@ -38,10 +38,10 @@ namespace ConsoleMonster.Widgets {
         }
 
         // The full text of a key whose ordinary text leaves out a part that tells two rows apart, such as the milliseconds
-        // of a date; null when the ordinary text is complete.
+        // of a date or that it is in UTC; null when the ordinary text is complete.
         internal static string? ExactKey(object? key) {
             switch (key) {
-                case DateTime date when date.Ticks % TimeSpan.TicksPerSecond != 0:
+                case DateTime date when date.Kind == DateTimeKind.Utc || date.Ticks % TimeSpan.TicksPerSecond != 0:
                     return date.ToString("o", CultureInfo.InvariantCulture);
                 case DateTimeOffset date when date.Ticks % TimeSpan.TicksPerSecond != 0:
                     return date.ToString("o", CultureInfo.InvariantCulture);
@@ -51,6 +51,8 @@ namespace ConsoleMonster.Widgets {
 #endif
                 case double number when !double.TryParse(number.ToString(CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out double read) || !read.Equals(number):
                     return number.ToString("G17", CultureInfo.InvariantCulture);
+                case float number when !float.TryParse(number.ToString(CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out float read) || !read.Equals(number):
+                    return number.ToString("G9", CultureInfo.InvariantCulture);
                 default:
                     return null;
             }

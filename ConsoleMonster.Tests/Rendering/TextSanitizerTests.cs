@@ -29,6 +29,7 @@ namespace ConsoleMonster.Tests.Rendering {
             Assert.Equal("ab", TextSanitizer.Clean("a" + Esc + "(" + Esc + "]0;title\ab"));
             Assert.Equal("ab", TextSanitizer.Clean("a" + Esc + "[3" + Esc + "]0;title\ab"));
             Assert.Equal("cut", TextSanitizer.Clean("cut" + Esc + "]0;never terminated"));
+            Assert.Equal("ab", TextSanitizer.Clean("a" + Esc + "Xstart of string" + Esc + "\\b"));
         }
 
         [Fact]

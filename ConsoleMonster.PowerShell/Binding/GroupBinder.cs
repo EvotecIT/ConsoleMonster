@@ -73,13 +73,16 @@ namespace ConsoleMonster.PowerShell.Binding {
             } catch (Exception ex) when (!(ex is PipelineStoppedException) && !(ex is OperationCanceledException)) {
                 raw = null;
             }
-            string key = raw == null || raw is FieldError
-                ? string.Empty
-                : raw is DateTime date ? date.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
-                : ValueShaper.IsScalar(raw) ? PresenterValues.ToText(raw, CultureInfo.InvariantCulture) : ValueShaper.Text(raw, shape);
+            if (raw == null || raw is FieldError) { return null; }
+            if (raw is byte[] || !ValueShaper.IsScalar(raw)) {
+                (string itemsKey, string text) = ValueShaper.KeyAndText(raw, shape);
+                heading = text;
+                return itemsKey.Length == 0 ? null : itemsKey;
+            }
+            string key = ValueShaper.KeyText(raw, shape);
             if (key.Length == 0) { return null; }
             if (raw is DateTime || raw is DateTimeOffset) { heading = DatePresenter.Text(raw); }
-            else if (raw != null && !(raw is Enum) && PresenterValues.TryGetNumber(raw, out _)) { heading = PresenterValues.ToText(raw, shape.ResolvedCulture); }
+            else if (!(raw is Enum) && PresenterValues.TryGetNumber(raw, out _)) { heading = PresenterValues.ToText(raw, shape.ResolvedCulture); }
             return key;
         }
     }

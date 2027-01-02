@@ -17,10 +17,12 @@ namespace ConsoleMonster.PowerShell {
         /// <summary><para type="description">Property names, patterns or column hashtables, in order. With piped objects they can also be the positional argument: Get-Process | Show-ConsoleTable Name, Id. Besides Name and Expression, a column hashtable takes Header, Alignment (Align), Width, MinWidth, MaxWidth, Priority, Key, Flexible, Weight, Overflow, MaxLines, Presenter, Unit, Aggregate, Highlight and FormatString (Format). FailAbove, WarnAbove, PassAbove, FailBelow, WarnBelow and PassBelow colour a number by threshold, and Role takes rules such as @{ Equals = 'Stopped'; Role = 'Fail' }. To decide the colour in a script, return markup from Expression and set Markup = $true.</para></summary>
         [Parameter]
         [SupportsWildcards]
+        [ArgumentCompleter(typeof(Binding.PropertyNameCompleter))]
         public override object[]? Property { get; set; }
 
         /// <summary><para type="description">Groups rows or records by a property or script block.</para></summary>
         [Parameter]
+        [ArgumentCompleter(typeof(Binding.PropertyNameCompleter))]
         public override object? GroupBy { get; set; }
 
         /// <summary><para type="description">The view title, including markup.</para></summary>
@@ -77,6 +79,7 @@ namespace ConsoleMonster.PowerShell {
 
         /// <summary><para type="description">The property shown through the status presenter.</para></summary>
         [Parameter]
+        [ArgumentCompleter(typeof(Binding.PropertyNameCompleter))]
         public override string? StatusProperty { get; set; }
 
         /// <summary><para type="description">Keeps the grouped property in table rows.</para></summary>

@@ -153,6 +153,19 @@ namespace ConsoleMonster.Tests.Live {
             Assert.Equal(1, session.EventsPosted);
         }
 
+        // One update is a row's group and its values; half of it would put new values under the old heading.
+        [Fact]
+        public void FullQueueTakesAWholeUpdateOrNothing() {
+            var rows = new LiveTable(new Table().Column("A"), "rows");
+            var options = LiveSessionTests.Options(new FakeOutput(false));
+            options.MaxQueuedEvents = 3;
+            using var session = new LiveSession(rows, options);
+            for (int i = 0; i < 2; i++) { session.Post(new LiveEvent("rows", "add", key: "r" + i) { Payload = new object[] { i } }); }
+            long before = session.EventsPosted;
+            session.Update("rows", new WidgetUpdate { Row = new ConsoleTableRow { Key = "r0", Values = new object?[] { 5 }, Group = "new" } });
+            Assert.Equal(before, session.EventsPosted);
+        }
+
         [Fact]
         public void CellAppendUsesAcceptedQueuedCapacityIncludingRawEvents() {
             var cells = new CellMap("cells").Resize(CellMap.MaxItems - 1);
